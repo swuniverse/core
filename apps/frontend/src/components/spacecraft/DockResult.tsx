@@ -1,4 +1,5 @@
 import type { SpacecraftDockResultDto } from '@swuniverse/shared';
+import { BbCodeText } from '../BbCodeText';
 import { ShipName } from '../ShipName';
 
 const STATUS_LABEL = {
@@ -12,7 +13,7 @@ const STATUS_LABEL = {
 export function DockResult({ result }: { result: SpacecraftDockResultDto }) {
   return (
     <div role="status" className="px-3 py-2 text-swu-muted">
-      <p>{result.message}</p>
+      <p><BbCodeText text={result.message} as="span" inlineOnly /></p>
       {result.ships && result.ships.length > 0 && (
         <ul aria-label="Ergebnis je Schiff">
           {result.ships.map((entry) => (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BbCodeText } from '../components/BbCodeText';
 import { formatGameDateTime } from '../lib/format';
 import {
   GAME_EVENT_TYPES,
@@ -253,7 +254,7 @@ export function EventsPage() {
                         {formatGameDateTime(event.createdAt)}
                       </time>
                     </div>
-                    <p className="mt-1 text-sm text-swu-text">{event.text}</p>
+                    <p className="mt-1 text-sm text-swu-text"><BbCodeText text={event.text} as="span" inlineOnly /></p>
                     {location?.scope === 'GALAXY' &&
                     location.layerId != null ? (
                       <Link

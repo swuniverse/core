@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BbCodeText } from '../BbCodeText';
 import { formatGameDateTime } from '../../lib/format';
 import type {
   SpacecraftCommunicationLogPageDto,
@@ -222,7 +223,7 @@ export function CommunicationDrawer({
                   </span>
                 </button>
               </div>
-              <p className="px-2 py-1 text-swu-primary">{entry.body}</p>
+              <p className="px-2 py-1 text-swu-primary"><BbCodeText text={entry.body} as="span" inlineOnly /></p>
             </li>
           ))}
         </ul>
@@ -233,7 +234,7 @@ export function CommunicationDrawer({
             Aktuelles Notrufsignal
           </h3>
           <p role="status" className="px-2 py-2 text-sm text-red-300">
-            {distress.message}
+            <BbCodeText text={distress.message} as="span" inlineOnly />
           </p>
           <div className="border-t border-swu-border px-2 py-1">
             <button

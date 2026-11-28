@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { shipImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
@@ -1351,7 +1352,7 @@ export function PanelShipyard({
                     onClick={() => {
                       if (
                         !window.confirm(
-                          `${ship.name} wirklich demontieren?${lostCargoUnits > 0 ? `\n${lostCargoWarning}: ${formatReturns(lostCargo)}.` : ''}\nEinige eingebaute Module.\n${reactorReturn}\n${torpedoReturn}\nBegrenzt auf freien Lagerplatz; keine Rumpfkostenerstattung. Kosten: 20 Energie.`,
+                          `${stripShipNameBbCode(ship.name)} wirklich demontieren?${lostCargoUnits > 0 ? `\n${lostCargoWarning}: ${formatReturns(lostCargo)}.` : ''}\nEinige eingebaute Module.\n${reactorReturn}\n${torpedoReturn}\nBegrenzt auf freien Lagerplatz; keine Rumpfkostenerstattung. Kosten: 20 Energie.`,
                         )
                       )
                         return;
@@ -1404,7 +1405,7 @@ export function PanelShipyard({
                 className="flex items-center justify-between gap-3 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
               >
                 <div>
-                  <div className="font-bold text-swu-primary">{ship.name}</div>
+                  <div className="font-bold text-swu-primary"><ShipName name={ship.name} /></div>
                   <div className="text-[10px] text-swu-muted">
                     Hülle {ship.hull}/{ship.hullMax} · Schaden{' '}
                     {ship.damageSummary?.hullDamage ?? 0} · Module beschädigt{' '}
@@ -1447,7 +1448,7 @@ export function PanelShipyard({
                 className="flex items-center justify-between gap-3 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
               >
                 <div>
-                  <div className="font-bold text-swu-primary">{ship.name}</div>
+                  <div className="font-bold text-swu-primary"><ShipName name={ship.name} /></div>
                   <div className="text-[10px] text-swu-muted">
                     {ship.shipClassName ?? `Klasse #${ship.shipClassId}`} ·
                     Hülle {ship.hull}/{ship.hullMax}

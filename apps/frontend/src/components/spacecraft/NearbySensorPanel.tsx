@@ -663,10 +663,10 @@ export function NearbySensorPanel({
                             to={`/spacecraft/${fleet.leadShipId}`}
                             className="text-swu-primary hover:text-swu-accent"
                           >
-                            {fleet.name}
+                            <ShipName name={fleet.name} />
                           </Link>
                         ) : (
-                          <span className="text-swu-primary">{fleet.name}</span>
+                          <span className="text-swu-primary"><ShipName name={fleet.name} /></span>
                         )}{' '}
                         (
                         <button
@@ -686,7 +686,7 @@ export function NearbySensorPanel({
                               onClick={() =>
                                 void dock(`dock-fleet/${fleet.id}`)
                               }
-                              title={`Flotte ${fleet.name} andocken`}
+                              title={`Flotte ${stripShipNameBbCode(fleet.name)} andocken`}
                               className="text-swu-muted hover:text-swu-accent"
                             >
                               andocken
@@ -702,7 +702,7 @@ export function NearbySensorPanel({
                               <button
                                 type="button"
                                 onClick={() => setMessageTarget(lead)}
-                                title={`Nachricht an ${fleet.username ?? fleet.name} verfassen`}
+                                title={`Nachricht an ${fleet.username ?? stripShipNameBbCode(fleet.name)} verfassen`}
                                 className="mr-1"
                               >
                                 <img

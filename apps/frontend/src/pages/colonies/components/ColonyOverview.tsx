@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { BbCodeText } from '../../../components/BbCodeText';
 import { commodityImage } from '../../../lib/assets';
 import { PlanetImg } from '../../../components/PlanetImg';
 import { formatSignedAmount } from '../utils';
@@ -181,7 +182,7 @@ export function ColonyOverview({
                               className="size-5"
                             />
                           )}
-                          {c.name}
+                          <BbCodeText text={c.name} as="span" inlineOnly />
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-swu-muted">
                           {location?.systemTypeId && (

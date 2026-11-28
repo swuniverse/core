@@ -1,4 +1,5 @@
 import { PlayerName } from '../PlayerName';
+import { BbCodeText } from '../BbCodeText';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { TradeLicenseDto, TradeShoutboxDto } from '@swuniverse/shared';
@@ -95,7 +96,7 @@ export function ShoutboxBox({ networkId }: { networkId: number }) {
           <li key={entry.id} className="break-words">
             <span className="mr-1 font-mono text-[10px] text-swu-muted">{formatDateTime(entry.createdAt)}</span>
             <Link to={`/players/${entry.userId}`} className="mr-1 text-swu-accent hover:underline"><PlayerName name={entry.username} /></Link>
-            <span>{entry.message}</span>
+            <BbCodeText text={entry.message} as="span" inlineOnly />
           </li>
         ))}
       </ol>

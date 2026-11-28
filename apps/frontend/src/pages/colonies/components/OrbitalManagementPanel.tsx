@@ -243,7 +243,7 @@ export function OrbitalManagementPanel({
                         colSpan={columns}
                         className="border border-swu-border bg-black/30 p-1 font-bold text-swu-muted"
                       >
-                        {label}
+                        <ShipName name={label} />
                       </td>
                     </tr>,
                   ]

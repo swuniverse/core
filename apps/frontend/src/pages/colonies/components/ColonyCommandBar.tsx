@@ -1,4 +1,5 @@
 import { PlanetImg } from '../../../components/PlanetImg';
+import { BbCodeText } from '../../../components/BbCodeText';
 import { isColonyShielded, type Colony } from '../types';
 
 export function ColonyCommandBar({
@@ -31,7 +32,7 @@ export function ColonyCommandBar({
             className="truncate text-base font-bold text-swu-primary"
             style={{ fontFamily: 'var(--font-swu-display)' }}
           >
-            {colony.name}
+            <BbCodeText text={colony.name} as="span" inlineOnly />
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-swu-muted">
             {colony.locationLabel && <span>{colony.locationLabel}</span>}

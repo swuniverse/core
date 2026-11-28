@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ShipName } from '../ShipName';
 import type { StationSensorScanDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { LssMap, type LocalMapResponse } from './LssMap';
@@ -129,7 +130,7 @@ function SensorScanDialog({ scan, onClose }: { scan: StationSensorScanDto; onClo
             ) : (
               scan.ships.map((ship) => (
                 <tr key={ship.id} className="border border-swu-border">
-                  <td className="px-2 py-1">{ship.name}</td>
+                  <td className="px-2 py-1"><ShipName name={ship.name} /></td>
                   <td className="px-2 py-1">{ship.kind === 'STATION' ? 'Station' : 'Schiff'}</td>
                   <td className="px-2 py-1">{ship.isOwn ? 'eigen' : (ship.ownerName ?? '?')}</td>
                 </tr>

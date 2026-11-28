@@ -1,4 +1,5 @@
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
+import { BbCodeText } from '../BbCodeText';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type {
@@ -1063,7 +1064,7 @@ export function FieldContextPanel({
           label={actionMessage.title}
           onClose={() => setActionMessage(null)}
         >
-          <p>{actionMessage.message}</p>
+          <p><BbCodeText text={actionMessage.message} as="span" inlineOnly /></p>
         </Dialog>
       )}
       {analysedBuoy && (

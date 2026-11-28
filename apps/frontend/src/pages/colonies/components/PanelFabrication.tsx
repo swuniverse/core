@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BbCodeText } from '../../../components/BbCodeText';
 import type {
   ColonyDetailV2,
   ColonyEffectiveFunction,
@@ -844,7 +845,7 @@ export function PanelFabrication({
                 className="space-y-0.5 text-[10px]"
               >
                 <div className="font-bold text-swu-primary">
-                  {batchResult.message}
+                  <BbCodeText text={batchResult.message} as="span" inlineOnly />
                 </div>
                 {batchResult.items.map((r, i) => (
                   <div

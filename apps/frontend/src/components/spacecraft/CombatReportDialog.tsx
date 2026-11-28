@@ -1,4 +1,5 @@
 import { ShipName } from '../ShipName';
+import { BbCodeText } from '../BbCodeText';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 type Report = {
   attacker?: { name: string };
@@ -74,7 +75,7 @@ export function CombatReportDialog({
                     : 'text-swu-text'
               }
             >
-              {line.text}
+              <BbCodeText text={line.text} as="span" inlineOnly />
             </p>
           ))}
           <p className="mt-3 border-t border-swu-border pt-2 font-bold text-swu-primary">

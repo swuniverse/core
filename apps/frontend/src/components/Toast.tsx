@@ -1,3 +1,4 @@
+import { BbCodeText } from './BbCodeText';
 import {
   createContext,
   useCallback,
@@ -70,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   : 'bg-swu-surface/95 border-swu-accent/60 text-swu-accent'
             }`}
           >
-            {t.message}
+            <BbCodeText text={t.message} as="span" inlineOnly />
           </div>
         ))}
       </div>

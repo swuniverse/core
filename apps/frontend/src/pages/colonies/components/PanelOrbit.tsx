@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
 import { shipImage } from '../../../lib/assets';
 import { TransferDialog } from '../../../components/spacecraft/TransferDialog';
@@ -251,7 +252,7 @@ function OrbitShipActions({
           onClick={() => {
             if (
               window.confirm(
-                `${ship.name} wirklich demontieren? Demontage ist endgültig.`,
+                `${stripShipNameBbCode(ship.name)} wirklich demontieren? Demontage ist endgültig.`,
               )
             )
               void onDisassembleShip(ship.id);
@@ -345,7 +346,7 @@ function OrbitShipCard({
     return (
       <Link
         to={`/spacecraft/${ship.id}`}
-        title={`${ship.name} öffnen`}
+        title={`${stripShipNameBbCode(ship.name)} öffnen`}
         className="block cursor-pointer p-2 hover:bg-white/5 focus:outline-none focus:ring-1 focus:ring-swu-accent"
       >
         {content}
@@ -410,7 +411,7 @@ function OrbitSelectorDialog({
         {groups.map(([label, ships]) => (
           <div key={label}>
             <h4 className="border-b border-swu-border bg-swu-surface px-3 py-1 font-bold text-swu-muted">
-              {label}
+              <ShipName name={label} />
             </h4>
             {ships.map((entry) => (
               <button

@@ -1,4 +1,5 @@
 import { CREW_PER_FLEET, WsEventType, type SpacecraftVisibilityPayload } from '@swuniverse/shared';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { useSocket } from '../hooks/use-socket';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -318,7 +319,7 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
           cargoMax={ship.cargoMax}
         />
       </td>
-      <td className={`${cell} font-medium text-swu-primary`}>{ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}{leader ? <span aria-label={`Flottenführer ${ship.name}`} title="Flottenführer">{ship.name}</span> : ship.name}</td>
+      <td className={`${cell} font-medium text-swu-primary`}>{ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}{leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}</td>
       <td className={`${cell} text-center`}><img src={alertStateImage(ship.alertState)} title={alertLabel} alt={alertLabel} className="inline-block size-4" /></td>
       <td className={`${numberCell} text-center`}>{location}</td>
       <td className={numberCell}><Hull current={ship.hull} max={ship.hullMax} /></td>
@@ -456,10 +457,10 @@ function FleetHeader({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex flex-1 items-center gap-2">
-        <button type="button" disabled={pending} title="zuklappen/aufklappen" aria-label={`${fleet.name} ${fleet.isHidden ? 'aufklappen' : 'zuklappen'}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="disabled:opacity-40">
+        <button type="button" disabled={pending} title="zuklappen/aufklappen" aria-label={`${stripShipNameBbCode(fleet.name)} ${fleet.isHidden ? 'aufklappen' : 'zuklappen'}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="disabled:opacity-40">
           <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
         </button>
-        <h2 className="font-bold text-swu-primary">{fleet.name}</h2>
+        <h2 className="font-bold text-swu-primary"><ShipName name={fleet.name} /></h2>
         <span className="text-swu-muted">({crewSum}/{CREW_PER_FLEET} Crew)</span>
       </div>
       <form
@@ -469,12 +470,12 @@ function FleetHeader({
           if (trimmed && trimmed !== fleet.name) onRename(trimmed);
         }}
       >
-        <input aria-label={`Flottenname ${fleet.name}`} value={name} onChange={(event) => setName(event.target.value)} className="w-40 border border-swu-border bg-black/30 px-1 py-0.5" />
-        <button type="submit" title="Name ändern" aria-label={`Name von ${fleet.name} ändern`} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40">
+        <input aria-label={`Flottenname ${stripShipNameBbCode(fleet.name)}`} value={name} onChange={(event) => setName(event.target.value)} className="w-40 border border-swu-border bg-black/30 px-1 py-0.5" />
+        <button type="submit" title="Name ändern" aria-label={`Name von ${stripShipNameBbCode(fleet.name)} ändern`} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40">
           <img src="/assets/buttons/knedit2.png" alt="" aria-hidden="true" />
         </button>
       </form>
-      <button type="button" title="Schiff hinzufügen" aria-label={`Schiff zu ${fleet.name} hinzufügen`} onClick={onAdd}>
+      <button type="button" title="Schiff hinzufügen" aria-label={`Schiff zu ${stripShipNameBbCode(fleet.name)} hinzufügen`} onClick={onAdd}>
         <img src="/assets/buttons/fl_join2.png" alt="" aria-hidden="true" />
       </button>
     </div>

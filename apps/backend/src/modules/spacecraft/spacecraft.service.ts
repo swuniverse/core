@@ -3837,14 +3837,8 @@ export class SpacecraftService {
   }
 
   private assertFleetName(name: string): void {
-    const normalized = name?.trim();
-    if (!normalized)
-      throw new BadRequestException('Flottenname darf nicht leer sein');
-    if (normalized.length > 255) {
-      throw new BadRequestException(
-        'Flottenname ist zu lang (Maximum: 255 Zeichen)',
-      );
-    }
+    const nameError = validateShipName(name, 'Flottenname');
+    if (nameError) throw new BadRequestException(nameError);
   }
 
   async getUserFleets(

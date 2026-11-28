@@ -21,28 +21,28 @@ export function stripShipNameBbCode(name: string): string {
  * Validates a ship name with inline BB-Code.
  * Returns a German error message, or `null` when the name is valid.
  */
-export function validateShipName(name: unknown): string | null {
+export function validateShipName(name: unknown, noun = 'Schiffsname'): string | null {
   if (typeof name !== 'string' || !name.trim())
-    return 'Schiffsname darf nicht leer sein';
+    return `${noun} darf nicht leer sein`;
   const raw = name.trim();
   if (raw.length > SHIP_NAME_MAX_RAW_LENGTH)
-    return `Schiffsname ist zu lang (Maximum: ${SHIP_NAME_MAX_RAW_LENGTH} Zeichen mit BB-Code)`;
+    return `${noun} ist zu lang (Maximum: ${SHIP_NAME_MAX_RAW_LENGTH} Zeichen mit BB-Code)`;
   const open: string[] = [];
   for (const match of raw.matchAll(ANY_TAG)) {
     const closing = match[1] === '/';
     const tag = match[2].toLowerCase();
     if (closing) {
-      if (open.pop() !== tag) return 'BB-Codes im Schiffsnamen sind nicht korrekt geschlossen';
+      if (open.pop() !== tag) return `BB-Codes im ${noun} sind nicht korrekt geschlossen`;
     } else {
       if (tag === 'color' && !/^(#[0-9a-f]{3}(?:[0-9a-f]{3})?|[a-z]+)$/i.test(match[3] ?? ''))
-        return 'Ungültige Farbe im Schiffsnamen';
+        return `Ungültige Farbe im ${noun}`;
       open.push(tag);
     }
   }
-  if (open.length) return 'BB-Codes im Schiffsnamen sind nicht korrekt geschlossen';
+  if (open.length) return `BB-Codes im ${noun} sind nicht korrekt geschlossen`;
   const visible = stripShipNameBbCode(raw).trim();
-  if (!visible) return 'Schiffsname darf nicht nur aus BB-Codes bestehen';
+  if (!visible) return `${noun} darf nicht nur aus BB-Codes bestehen`;
   if (visible.length > SHIP_NAME_MAX_VISIBLE_LENGTH)
-    return `Schiffsname ist zu lang (Maximum: ${SHIP_NAME_MAX_VISIBLE_LENGTH} sichtbare Zeichen)`;
+    return `${noun} ist zu lang (Maximum: ${SHIP_NAME_MAX_VISIBLE_LENGTH} sichtbare Zeichen)`;
   return null;
 }
