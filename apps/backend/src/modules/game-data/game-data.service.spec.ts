@@ -681,7 +681,7 @@ describe('GameDataService hangar ship definitions', () => {
       startEnergyCost: 150,
       crewRequired: 1,
       defaultModuleCommodityIds: [
-        10101, 10201, 10301, 10401, 10501, 10601, 10901, 10701,
+        10101, 10201, 10301, 10401, 10501, 10601, 11901, 10901, 10701,
       ],
     });
     expect(service.getHangarShipDef('REBEL_WORKBEE_DROID')).toMatchObject({

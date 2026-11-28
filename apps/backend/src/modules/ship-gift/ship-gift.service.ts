@@ -12,7 +12,14 @@ import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-run
 import { createSmallCraft } from '../spacecraft/small-craft-launch';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipGift } from './entities/ship-gift.entity';
-import { SHIP_GIFT_MESSAGE, SHIP_GIFTS, type ShipGiftDef } from './ship-gifts';
+import { calculateShipCrewRequired } from '../spacecraft/shipbuilding-core.service';
+import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
+import {
+  SCOUT_SABOTAGE_MESSAGE,
+  SHIP_GIFT_MESSAGE,
+  SHIP_GIFTS,
+  type ShipGiftDef,
+} from './ship-gifts';
 
 export type ShipGiftResult = 'granted' | 'already-granted' | 'no-colony';
 
@@ -56,6 +63,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
     if (granted > 0)
       this.logger.log(`Granted ${granted} gift ships retroactively`);
     await this.crewUncrewedGifts();
+    await this.repairScoutOutfits();
     return granted;
   }
 
@@ -79,6 +87,72 @@ export class ShipGiftService implements OnApplicationBootstrap {
           await this.addMinimumCrew(manager, ship, gift.userId);
         }
       });
+    }
+  }
+
+  /**
+   * Scouts handed out before the standard outfit (computer, light laser) got only the
+   * basic modules: fit the missing ones once, lift the crew to the hull's minimum, fill the
+   * reactor and tell the pilot. The `*_OUTFIT` rows in `ship_gifts` keep this one-time.
+   */
+  private async repairScoutOutfits(): Promise<void> {
+    for (const gift of SHIP_GIFTS.filter((entry) => entry.moduleCommodityIds)) {
+      const fixKey = `${gift.key}_OUTFIT`;
+      const rows = await this.dataSource
+        .getRepository(ShipGift)
+        .createQueryBuilder('g')
+        .where('g."giftKey" = :key', { key: gift.key })
+        .andWhere('g."spacecraftId" IS NOT NULL')
+        .andWhere(
+          `NOT EXISTS (SELECT 1 FROM ship_gifts f WHERE f."userId" = g."userId" AND f."giftKey" = :fixKey)`,
+          { fixKey },
+        )
+        .getMany();
+      for (const row of rows) {
+        const fitted = await this.dataSource.transaction(async (manager) => {
+          const ship = await manager.getRepository(Spacecraft).findOne({
+            where: { id: row.spacecraftId! },
+            relations: { modules: true, shipClass: true },
+          });
+          await manager
+            .getRepository(ShipGift)
+            .insert({ userId: row.userId, giftKey: fixKey, spacecraftId: row.spacecraftId });
+          if (!ship || ship.userId !== row.userId) return false;
+          const installed = new Set(ship.modules.map((module) => module.moduleType));
+          const added: SpacecraftModule[] = [];
+          for (const commodityId of gift.moduleCommodityIds!) {
+            const item = this.gameData.getFabricationItemByOutputCommodity(commodityId);
+            if (!item?.moduleType || installed.has(item.moduleType)) continue;
+            installed.add(item.moduleType);
+            added.push(
+              manager.getRepository(SpacecraftModule).create({
+                spacecraftId: ship.id,
+                moduleType: item.moduleType,
+                category: item.shipyardType ?? item.moduleCategory,
+                level: item.moduleLevel ?? 1,
+                integrity: 100,
+                cooldown: 0,
+                isActive: true,
+              }),
+            );
+          }
+          if (!added.length) return false;
+          await manager.getRepository(SpacecraftModule).save(added);
+          ship.modules = [...ship.modules, ...added];
+          // Never below the hull's minimum crew: raise the requirement, then man the gap.
+          ship.crewRequired = Math.max(
+            ship.crewRequired,
+            calculateShipCrewRequired(this.gameData, ship.shipClass, [...gift.moduleCommodityIds!]),
+          );
+          ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
+          ship.reactorFuel = ship.reactorFuelMax;
+          ship.runtimeSystems = initializeSpacecraftRuntimeSystems(ship);
+          await manager.getRepository(Spacecraft).save(ship);
+          await this.addMinimumCrew(manager, ship, row.userId);
+          return true;
+        });
+        if (fitted) await this.orders.send(SCOUT_SABOTAGE_MESSAGE, row.userId);
+      }
     }
   }
 

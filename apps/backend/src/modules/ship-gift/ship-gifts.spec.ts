@@ -5,7 +5,7 @@ describe('SHIP_GIFTS', () => {
   const gameData = new GameDataService();
   gameData.onModuleInit();
 
-  it('points at existing crewless hangar ships', () => {
+  it('points at existing crewless droid hangar ships', () => {
     for (const gift of SHIP_GIFTS.filter((g) => !g.moduleCommodityIds)) {
       expect(gameData.getShipClassDefByKey(gift.shipClassKey)).toMatchObject({
         crewMin: 0,
@@ -31,6 +31,7 @@ describe('SHIP_GIFTS', () => {
       );
       expect(moduleTypes).not.toContain(undefined);
       expect(moduleTypes).toContain('Astrometrie-Labor');
+      expect(moduleTypes).toContain('Zielcomputer');
       if (gift.trigger.type !== 'RESEARCH') throw new Error('research gift');
       for (const techId of gift.trigger.techIds) {
         expect(gameData.getTech(techId)?.name).toBe('Kyber-Kristallmine');
