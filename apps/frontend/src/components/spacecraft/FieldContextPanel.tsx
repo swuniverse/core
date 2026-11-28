@@ -855,11 +855,11 @@ export function FieldContextPanel({
                     to={`/colonies?selected=${context.colony.id}`}
                     className="text-swu-primary hover:text-swu-accent"
                   >
-                    {context.colony.name}
+                    <BbCodeText text={context.colony.name} as="span" inlineOnly />
                   </Link>
                 ) : (
                   <span className="text-swu-primary">
-                    {context.colony.name}
+                    <BbCodeText text={context.colony.name} as="span" inlineOnly />
                   </span>
                 )}
                 {!context.colony.isOwn && context.colony.owner && (

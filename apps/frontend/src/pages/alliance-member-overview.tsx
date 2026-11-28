@@ -1,4 +1,5 @@
 import { PlayerName } from '../components/PlayerName';
+import { BbCodeText } from '../components/BbCodeText';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PmLink } from '../components/PmLink';
@@ -104,7 +105,7 @@ function ColonyRow({
         onClick={() => setOpen((value) => !value)}
         className="flex w-full flex-wrap gap-x-4 gap-y-1 text-left"
       >
-        <span className="font-bold text-swu-primary">{colony.name}</span>
+        <span className="font-bold text-swu-primary"><BbCodeText text={colony.name} as="span" inlineOnly /></span>
         <span>{formatLocation(colony.location)}</span>
         <span>
           Energie {colony.energy}/{colony.energyMax}

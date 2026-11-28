@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ShipName } from '../../../components/ShipName';
 import type { ColonyDetailV2 } from '../types';
 import { CrewSocialSection } from './CrewSocialSection';
 import { LostCrewSection } from './LostCrewSection';
@@ -151,7 +152,7 @@ export function PanelCrew({
                 className="flex items-center justify-between gap-2 border-b border-swu-border/20 pb-1 last:border-0 last:pb-0"
               >
                 <div>
-                  <div className="text-swu-primary">{ship.name}</div>
+                  <div className="text-swu-primary"><ShipName name={ship.name} /></div>
                   <div className="text-[10px] text-swu-muted">
                     Crew {ship.crew} ({ship.crewRequired},{ship.crewMax || 'kA'}
                     )

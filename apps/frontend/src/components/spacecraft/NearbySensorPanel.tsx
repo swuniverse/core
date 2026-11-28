@@ -537,7 +537,7 @@ export function NearbySensorPanel({
             <ShipName name={target.name} />
           </Link>
         ) : (
-          target.name
+          <ShipName name={target.name} />
         )}
         {target.rpgActive && (
           <img
@@ -763,7 +763,7 @@ export function NearbySensorPanel({
                     )}
                   </td>
                   <td className="border border-swu-border p-1">
-                    {pod.displayName} von {pod.originShipName}
+                    {pod.displayName} von <ShipName name={pod.originShipName} />
                   </td>
                   <td className="border border-swu-border p-1">
                     {pod.occupantCount} Insassen

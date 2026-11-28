@@ -1,4 +1,5 @@
 import { PlayerName } from '../PlayerName';
+import { BbCodeText } from '../BbCodeText';
 import { Link } from 'react-router-dom';
 import type { ColonyScanProjectionDto } from '@swuniverse/shared';
 
@@ -37,7 +38,7 @@ export function ColonyScans({
               <li key={scan.id} className="space-y-1 px-3 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">
-                    {scan.snapshot.colonyName ?? 'Unbenannte Kolonie'}
+                    <BbCodeText text={scan.snapshot.colonyName ?? 'Unbenannte Kolonie'} as="span" inlineOnly />
                   </span>
                   <span className="text-xs text-swu-muted">
                     <span>
@@ -134,7 +135,7 @@ export function ColonySurfaceDialog({
         <header className="mb-3 flex items-center justify-between border-b border-swu-border pb-2">
           <h2 className="font-bold text-swu-primary">
             Gespeicherte Oberfläche:{' '}
-            {scan.snapshot.colonyName ?? 'Unbenannte Kolonie'}
+            <BbCodeText text={scan.snapshot.colonyName ?? 'Unbenannte Kolonie'} as="span" inlineOnly />
           </h2>
           <button
             type="button"

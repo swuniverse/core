@@ -1831,7 +1831,7 @@ export function PanelShipyard({
             {designerMode === 'retrofit' && selectedShip && (
               <div className="mt-2 text-[10px] text-swu-muted">
                 Retrofit für{' '}
-                <span className="text-swu-primary">{selectedShip.name}</span>
+                <span className="text-swu-primary"><ShipName name={selectedShip.name} /></span>
               </div>
             )}
             {isFixedLayout && !isResourceOnlyFixedRump && (

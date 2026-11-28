@@ -1,4 +1,5 @@
 import { PlayerName } from '../PlayerName';
+import { BbCodeText } from '../BbCodeText';
 import { Link } from 'react-router-dom';
 
 export type ColonyScan = {
@@ -56,7 +57,7 @@ export function ColonyScanDialog({
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
           <div>
             <h3 className="font-bold text-swu-primary">
-              Kolonie-Oberflächenscan: {scan.colony.name}
+              Kolonie-Oberflächenscan: <BbCodeText text={scan.colony.name} as="span" inlineOnly />
             </h3>
             <p className="text-swu-muted">
               Besitzer: <PlayerName name={scan.colony.owner.username ?? 'unbekannt'} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BbCodeText } from '../components/BbCodeText';
 import { useNavigate } from 'react-router-dom';
 import {
   Faction,
@@ -386,7 +387,7 @@ export function OnboardingPage() {
                   Starter Colony
                 </p>
                 <h2 className="text-2xl font-bold text-swu-primary">
-                  {starterColony.name}
+                  <BbCodeText text={starterColony.name} as="span" inlineOnly />
                 </h2>
                 <p className="text-sm text-swu-muted mt-1">
                   {starterColony.locationLabel || 'Unknown location'}

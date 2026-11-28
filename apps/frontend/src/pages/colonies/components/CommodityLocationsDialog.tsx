@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BbCodeText } from '../../../components/BbCodeText';
 import type { CommodityLocationsDto } from '@swuniverse/shared';
 import { planetThumbnail, shipImage } from '../../../lib/assets';
 
@@ -167,7 +168,7 @@ export function CommodityLocationsDialog({
                           alt=""
                           className="h-7 w-7 object-contain"
                         />
-                        {location.colonyName}
+                        <BbCodeText text={location.colonyName} as="span" inlineOnly />
                       </a>
                     </td>
                   </tr>

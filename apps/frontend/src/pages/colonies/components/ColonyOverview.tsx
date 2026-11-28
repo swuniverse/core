@@ -324,7 +324,7 @@ export function ColonyOverview({
                       </span>
                     )}
                     <span className="text-swu-muted ml-auto">
-                      {job.colonyName}
+                      <BbCodeText text={job.colonyName} as="span" inlineOnly />
                     </span>
                   </div>
                 ))}
@@ -343,7 +343,7 @@ export function ColonyOverview({
                     key={i}
                     className="flex items-center gap-3 px-4 py-2 text-xs"
                   >
-                    <span className="text-swu-muted">{job.colonyName}</span>
+                    <span className="text-swu-muted"><BbCodeText text={job.colonyName} as="span" inlineOnly /></span>
                     <span className="text-swu-muted">
                       Feld {job.fieldIndex}
                     </span>
@@ -378,7 +378,7 @@ export function ColonyOverview({
                     key={i}
                     className="flex items-center gap-3 px-4 py-2 text-xs"
                   >
-                    <span className="text-swu-muted">{job.colonyName}</span>
+                    <span className="text-swu-muted"><BbCodeText text={job.colonyName} as="span" inlineOnly /></span>
                     <span className="text-swu-primary font-medium">
                       {job.name}
                     </span>

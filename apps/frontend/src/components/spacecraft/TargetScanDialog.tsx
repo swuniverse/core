@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ShipName } from '../ShipName';
 import type { SpacecraftTargetScanDto } from '@swuniverse/shared';
 import { LogbookEntries } from './LogbookEntries';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
@@ -116,7 +117,7 @@ export function TargetScanDialog({
         {tab === 'details' && (
           <>
             <h4 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-              Details · {result.name}
+              Details · <ShipName name={result.name} />
             </h4>
             <div className="p-2">
               {result.discovery?.discovered && (

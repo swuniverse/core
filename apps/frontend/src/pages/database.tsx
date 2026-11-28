@@ -1,4 +1,5 @@
 import { PlayerName } from '../components/PlayerName';
+import { BbCodeText } from '../components/BbCodeText';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PlanetImg } from '../components/PlanetImg';
@@ -477,7 +478,7 @@ export function DatabaseSystemDetailPage() {
           <ul className="divide-y divide-swu-border/60">
             {detail.colonies.map((colony) => (
               <li key={colony.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                <span>{colony.name}</span>
+                <span><BbCodeText text={colony.name} as="span" inlineOnly /></span>
                 <span className="font-mono text-xs text-swu-muted">
                   {colony.posX}:{colony.posY}
                 </span>

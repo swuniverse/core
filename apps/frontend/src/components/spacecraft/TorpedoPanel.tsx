@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BbCodeText } from '../BbCodeText';
 import { api } from '../../services/api';
 
 type Torpedo = {
@@ -102,7 +103,7 @@ export function TorpedoPanel({
             >
               {colonies.map((colony) => (
                 <option key={colony.id} value={colony.id}>
-                  {colony.name}
+                  <BbCodeText text={colony.name} as="span" inlineOnly />
                 </option>
               ))}
             </select>
