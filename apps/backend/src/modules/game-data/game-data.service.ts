@@ -291,7 +291,9 @@ export interface FabricationCostDef {
 }
 
 export type ShipyardGroup =
-  'CORE_SYSTEMS' | 'OFFENSE_SYSTEMS' | 'DEFENSE_SYSTEMS';
+  | 'CORE_SYSTEMS'
+  | 'OFFENSE_SYSTEMS'
+  | 'DEFENSE_SYSTEMS';
 
 export type ShipyardType =
   | 'HULL'
@@ -395,6 +397,8 @@ export interface FabricationItemDef {
   fabricationCategory?: string;
   shipyardGroup?: ShipyardGroup;
   shipyardType?: ShipyardType;
+  /** Restricts the module to these ship classes (SPECIAL modules on corvettes need an entry). */
+  allowedShipClassKeys?: string[];
   shipyardModuleStats?: ShipyardModuleStatsDef;
   moduleLevel?: number;
   moduleClass?: number;
@@ -446,6 +450,8 @@ export interface HangarShipDef {
   displayName: string;
   airfieldFunctionId: number;
   startEnergyCost: number;
+  /** Goods consumed when the hull leaves the hangar (besides energy). */
+  startCosts?: Array<{ commodityId: number; amount: number }>;
   buildEnergyCost: number;
   buildCosts: Array<{ commodityId: number; amount: number }>;
   defaultModuleCommodityIds: number[];
@@ -524,7 +530,11 @@ export interface SocialEffectsDef {
 }
 
 export type TorpedoDamageType =
-  'PROTON' | 'QUANTUM' | 'HEAVY_QUANTUM' | 'PLASMA' | 'HEAVY_PLASMA';
+  | 'PROTON'
+  | 'QUANTUM'
+  | 'HEAVY_QUANTUM'
+  | 'PLASMA'
+  | 'HEAVY_PLASMA';
 
 export interface WeaponShieldModifierDef {
   weaponFamily: string;
@@ -634,7 +644,9 @@ export class GameDataService implements OnModuleInit {
   }
 
   private loadBasicTrade() {
-    const data = this.loadYaml<Partial<BasicTradeConfig>>('trade/basic-trade.yaml');
+    const data = this.loadYaml<Partial<BasicTradeConfig>>(
+      'trade/basic-trade.yaml',
+    );
     this.basicTrade = {
       networks: data?.networks ?? [],
       commodities: data?.commodities ?? [],
@@ -1118,7 +1130,6 @@ export class GameDataService implements OnModuleInit {
       commodity.isShuttle = this.isSmallCraftCommodity(commodity.id);
       commodity.isWorkbee = commodity.id >= 20061 && commodity.id <= 20065;
     }
-
   }
 
   private loadShipClasses() {
@@ -1468,6 +1479,20 @@ export class GameDataService implements OnModuleInit {
     const stuRumpId = definition?.stuRumpId;
     const moduleRules = this.getShipyardRumpModuleRules(stuRumpId)?.moduleRules;
     const rule = moduleRules?.[item.shipyardType];
+    if (item.allowedShipClassKeys?.length) {
+      if (
+        !shipClass.key ||
+        !item.allowedShipClassKeys.includes(shipClass.key)
+      ) {
+        return false;
+      }
+    } else if (
+      item.shipyardType === 'SPECIAL' &&
+      shipClass.category === 'CORVETTE'
+    ) {
+      // Corvettes only take the special modules that explicitly list them.
+      return false;
+    }
     if (item.shipyardType === 'SPECIAL') {
       const specialSlots =
         this.getShipyardRumpStats(stuRumpId)?.specialSlots ?? 0;
@@ -1522,9 +1547,22 @@ export class GameDataService implements OnModuleInit {
   isSmallCraftCommodity(commodityId: number): boolean {
     if (commodityId >= 20061 && commodityId <= 20065) return true;
     const hangar = this.getHangarShipDefByCommodity(commodityId);
-    return !!hangar && ['SHUTTLE', 'WORKBEE'].includes(
-      this.getShipClassDefByKey(hangar.shipClassKey)?.role ?? '',
+    return (
+      !!hangar &&
+      ['SHUTTLE', 'WORKBEE'].includes(
+        this.getShipClassDefByKey(hangar.shipClassKey)?.role ?? '',
+      )
     );
+  }
+
+  /**
+   * Combat fighters are designed module by module like larger hulls (1er modules,
+   * crew fixed at crewMin). Shuttles, workbees and colonizers keep fixed hangar layouts.
+   */
+  isDesignFighter(shipClass: { key?: string; category: string }): boolean {
+    if (shipClass.category !== 'FIGHTER' || !shipClass.key) return false;
+    const role = this.getShipClassDefByKey(shipClass.key)?.role;
+    return role === 'PULSE' || role === 'STANDARD' || role === 'TORPEDO';
   }
 
   getAllHangarShipDefs(): HangarShipDef[] {

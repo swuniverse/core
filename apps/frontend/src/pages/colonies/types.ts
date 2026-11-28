@@ -574,6 +574,7 @@ export interface ColonyDetailV2 {
       displayName: string;
       buildEnergyCost: number;
       startEnergyCost: number;
+      startCosts?: Array<{ commodityId: number; amount: number }>;
       buildCosts: Array<{ commodityId: number; amount: number }>;
       defaultModules: Array<{ commodityId: number; name: string }>;
       maxBuildable: number;
@@ -588,6 +589,7 @@ export interface ColonyDetailV2 {
       amount: number;
       startLockReason?: string | null;
       startEnergyCost: number;
+      startCosts?: Array<{ commodityId: number; amount: number }>;
       crewRequired: number;
       defaultModules: Array<{ commodityId: number; name: string }>;
     }>;
@@ -711,6 +713,8 @@ export interface ColonyDetailV2 {
     }>;
     shipClassLayouts?: Array<{
       shipClassId: number;
+      /** Hull's unlock tech has been researched by the player (or needs none). */
+      unlocked?: boolean;
       /** Own non-destroyed ships of this hull. */
       inUseCount?: number;
       buildplanCount?: number;

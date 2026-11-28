@@ -155,7 +155,11 @@ const isContextViewAvailable = (
     case 'hangar':
       return active('airfield');
     case 'shipyard':
-      return active('shipyards');
+      return (
+        active('shipyards') ||
+        (groups.airfield?.presentFunctionIds.length ?? 0) > 0 ||
+        (groups.shipyards?.presentFunctionIds.length ?? 0) > 0
+      );
     case 'fabrication':
       return active('fabrication') || active('fabricationSupport');
     case 'defense':
@@ -957,6 +961,12 @@ export function ColonyDetail({
     sandboxColonyId.current = colony.id;
   }, [colony.id]);
   const [contextView, setContextView] = useState<ColonyContextView>(null);
+  const [hangarInitialView, setHangarInitialView] = useState<
+    'actions' | 'build' | 'start'
+  >('actions');
+  const [initialYardFunctionId, setInitialYardFunctionId] = useState<
+    number | null
+  >(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingDef | null>(
     null,
   );
@@ -1083,12 +1093,18 @@ export function ColonyDetail({
   const handleMainViewChange = (view: ColonyMainView) => {
     closeCommodityLocations();
     setMainView(view);
-    setContextView(null);
+    setInitialYardFunctionId(null);
+    // "Schiffsbau" opens the yard overview (yards + Jäger-Hangar) directly.
+    setContextView(view === 'shipbuilding' ? 'shipyard' : null);
     clearWorkspaceSelection();
   };
 
-  const handleOpenContext = (view: ColonyContextView) => {
+  const handleOpenContext = (
+    view: ColonyContextView,
+    shipyardFunctionId?: number,
+  ) => {
     clearWorkspaceSelection();
+    setInitialYardFunctionId(shipyardFunctionId ?? null);
     setContextView(view);
   };
 
@@ -1259,6 +1275,10 @@ export function ColonyDetail({
         content = (
           <PanelHangar
             hangar={detail.hangar}
+            key={hangarInitialView}
+            initialView={hangarInitialView}
+            shipClasses={shipClasses}
+            onBack={() => handleOpenContext('shipyard', 5)}
             commodityMap={commodityMap}
             onBuildAirfieldRump={onBuildAirfieldRump}
             onStartHangarShip={onStartHangarShip}
@@ -1269,6 +1289,24 @@ export function ColonyDetail({
         title = 'Werft';
         content = (
           <PanelShipyard
+            key={initialYardFunctionId ?? 'overview'}
+            initialYardFunctionId={initialYardFunctionId}
+            hangar={
+              (detail.featureAccess?.functions.groups.airfield
+                .presentFunctionIds.length ?? 0) > 0
+                ? {
+                    active: isContextViewAvailable('hangar', detail),
+                    startableCount: (detail.hangar?.startable ?? []).reduce(
+                      (sum, item) => sum + Math.max(0, item.amount),
+                      0,
+                    ),
+                    onOpen: (view) => {
+                      setHangarInitialView(view ?? 'actions');
+                      handleOpenContext('hangar');
+                    },
+                  }
+                : undefined
+            }
             shipyard={detail.shipyard}
             shipClasses={shipClasses}
             queue={detail.shipBuildQueue ?? []}
@@ -1396,6 +1434,15 @@ export function ColonyDetail({
       <ColonyPrimaryNav
         activeView={mainView}
         onViewChange={handleMainViewChange}
+        hiddenViews={
+          (detail?.featureAccess?.functions.groups.shipyards.presentFunctionIds
+            .length ?? 0) +
+            (detail?.featureAccess?.functions.groups.airfield.presentFunctionIds
+              .length ?? 0) >
+          0
+            ? []
+            : ['shipbuilding']
+        }
       />
 
       {/* Main: Map-first Leitstand */}

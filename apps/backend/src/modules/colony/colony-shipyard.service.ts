@@ -65,9 +65,7 @@ export class ColonyShipyardService {
     COLONY_BUILDING_ID_SETS.LEGACY_SHIPYARD;
   private readonly shipyardFunctionIds = COLONY_FUNCTION_ID_SETS.SHIPYARD;
   private readonly queuedBuildShipyardFunctionIds = new Set(
-    [...COLONY_FUNCTION_ID_SETS.SHIPYARD].filter(
-      (functionId) => functionId !== COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD,
-    ),
+    COLONY_FUNCTION_ID_SETS.SHIPYARD,
   );
   private readonly repairStationFunctionId = COLONY_FUNCTION_IDS.REPAIR_STATION;
   private readonly repairSparePartCommodityId = 10001;

@@ -1,6 +1,7 @@
 export type ColonyMainView =
   | 'information'
   | 'build'
+  | 'shipbuilding'
   | 'social'
   | 'building-control'
   | 'settings';
@@ -18,6 +19,7 @@ export type ColonyContextView =
 export const COLONY_MAIN_VIEWS = [
   { key: 'information', label: 'Informationen' },
   { key: 'build', label: 'Baumenü' },
+  { key: 'shipbuilding', label: 'Schiffsbau' },
   { key: 'social', label: 'Soziales' },
   { key: 'building-control', label: 'Gebäudeschaltung' },
   { key: 'settings', label: 'Einstellungen' },
@@ -36,11 +38,11 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   functionIds: readonly number[];
   requiresActiveField?: boolean;
 }> = [
-  { view: 'hangar', label: 'Hangar öffnen', functionIds: [4, 5] },
+  { view: 'hangar', label: 'Hangar öffnen', functionIds: [4] },
   {
     view: 'shipyard',
     label: 'Werft öffnen',
-    functionIds: [6, 7, 8, 21],
+    functionIds: [5, 6, 7, 8, 21],
     // STU opens shipyard menus for deactivated buildings too (disassembly needs no active yard).
     requiresActiveField: false,
   },
@@ -80,10 +82,13 @@ export function getBuildingContextActions(
   isFieldActive: boolean,
   availability?: BuildingContextAvailability,
 ): BuildingContextAction[] {
-  return BUILDING_CONTEXT_DEFINITIONS.filter((definition) =>
-    definition.functionIds.some((functionId) =>
-      functionIds.includes(functionId),
-    ),
+  return BUILDING_CONTEXT_DEFINITIONS.filter(
+    (definition) =>
+      definition.functionIds.some((functionId) =>
+        functionIds.includes(functionId),
+      ) &&
+      // The fighter yard (5) is the hangar's front door: no separate hangar entry.
+      !(definition.view === 'hangar' && functionIds.includes(5)),
   ).map(({ view, label, requiresActiveField = true }) => {
     const contextAvailability = availability?.[view];
     const enabled =

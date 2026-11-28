@@ -33,9 +33,11 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 /** Crew a hull needs with these modules; shared by the build quote and the buildplan list. */
 export function calculateShipCrewRequired(
   gameData: GameDataService,
-  shipClass: Pick<ShipClassDef, 'crewMin'>,
+  shipClass: Pick<ShipClassDef, 'crewMin' | 'key' | 'category'>,
   moduleCommodityIds: number[],
 ): number {
+  // Fighters always need exactly their minimum crew, whatever the modules add.
+  if (gameData.isDesignFighter(shipClass)) return shipClass.crewMin;
   return (
     shipClass.crewMin +
     moduleCommodityIds.reduce(
@@ -178,7 +180,7 @@ export class ShipbuildingCoreService {
         throw new BadRequestException(
           'Station hulls require station construction',
         );
-      if (!(await this.unlocks.isShipClassUnlocked(request.userId, hull.id)))
+      if (!(await this.unlocks.isShipClassBuildable(request.userId, hull.id)))
         throw new BadRequestException('Ship class is not unlocked');
       if (hull.isColonizer) {
         if (
@@ -533,7 +535,9 @@ export class ShipbuildingCoreService {
       );
     }
 
-    const fixed = this.gameData.getHangarShipDef?.(shipClass.key);
+    const fixed = this.gameData.isDesignFighter?.(shipClass)
+      ? undefined
+      : this.gameData.getHangarShipDef?.(shipClass.key);
     if (fixed) {
       const free = new Map<string, string[]>();
       for (const slot of layout.slots)

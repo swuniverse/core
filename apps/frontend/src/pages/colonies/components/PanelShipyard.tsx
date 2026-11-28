@@ -13,6 +13,12 @@ import type {
 } from '../types';
 import { ShipName } from '../../../components/ShipName';
 
+export type HangarLink = {
+  active: boolean;
+  onOpen: (view?: 'build' | 'start') => void;
+  startableCount: number;
+};
+
 type ShipyardView =
   | 'shipyardSelect'
   | 'yardActions'
@@ -81,13 +87,16 @@ const shipyardTypeLabels: Record<ShipyardTypeKey, string> = {
 };
 
 const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
+  5: 'Jäger-Hangar',
   6: 'Korvetten-Werft',
   7: 'Fregattenwerft',
   8: 'Kreuzer-Werft',
   21: 'MC-Kreuzer-Werft',
 };
 
-const SHIPYARD_FUNCTION_ORDER = [6, 7, 8, 21];
+const SHIPYARD_FUNCTION_ORDER = [5, 6, 7, 8, 21];
+/** The fighter yard: build and launch go through the hangar. */
+const FIGHTER_YARD_FUNCTION_ID = 5;
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
 const RESOURCE_ONLY_STU_RUMP_IDS = new Set([901, 903, 1501, 1503, 161, 163]);
 
@@ -112,7 +121,9 @@ function ShipyardSelectView({
   buildplans,
   shipClasses,
   onSelectYard,
+  hangar,
 }: {
+  hangar?: HangarLink;
   presentFunctionIds: number[];
   activeFunctionIds: number[];
   slotRules: NonNullable<ColonyDetailV2['shipyard']['slotRules']>;
@@ -204,6 +215,38 @@ function ShipyardSelectView({
             </div>
           );
         })}
+        {hangar && !sortedIds.includes(FIGHTER_YARD_FUNCTION_ID) && (
+          <div
+            className={`rounded border px-3 py-3 space-y-2 ${
+              hangar.active
+                ? 'border-swu-border bg-swu-surface'
+                : 'border-swu-border/30 bg-swu-surface/50 opacity-60'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-swu-primary">
+                Jäger-Hangar
+              </div>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded ${
+                  hangar.active
+                    ? 'bg-green-500/10 text-green-400 border border-green-500/30'
+                    : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/30'
+                }`}
+              >
+                {hangar.active ? 'aktiv' : 'inaktiv'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => hangar.onOpen()}
+              disabled={!hangar.active}
+              className="rounded border border-swu-accent/50 bg-swu-accent/10 px-2.5 py-1 text-[10px] font-semibold text-swu-accent hover:bg-swu-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Hangar öffnen
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -212,6 +255,10 @@ function ShipyardSelectView({
 const YARD_INACTIVE = 'Werft ist deaktiviert – nur Demontage möglich';
 
 type PanelShipyardProps = {
+  /** Open straight into this yard's actions (skips the yard overview). */
+  initialYardFunctionId?: number | null;
+  /** Jäger-Hangar entry shown next to the yards in the overview. */
+  hangar?: HangarLink;
   shipyard?: ColonyDetailV2['shipyard'];
   shipClasses: ShipClassDef[];
   queue: NonNullable<ColonyDetailV2['shipBuildQueue']>;
@@ -433,6 +480,7 @@ export function ShipHullDesigner({
   availableModules,
   moduleSelections,
   maxCrew,
+  fixedCrew = null,
   onChange,
 }: {
   layout: ShipLayout;
@@ -440,6 +488,8 @@ export function ShipHullDesigner({
   availableModules: ShipModuleOption[];
   moduleSelections: ShipModuleSelection[];
   maxCrew: number;
+  /** Combat fighters need a fixed crew regardless of modules. */
+  fixedCrew?: number | null;
   onChange: (next: ShipModuleSelection[]) => void;
 }) {
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -487,7 +537,7 @@ export function ShipHullDesigner({
   );
   const baseCrew = layout.baseStats?.baseCrew ?? 0;
   const selectedCrew = getSelectedModuleCrew(classModules, moduleSelections);
-  const requiredCrew = baseCrew + selectedCrew;
+  const requiredCrew = fixedCrew ?? baseCrew + selectedCrew;
   const selectedEffects = getSelectedModuleEffects(
     classModules,
     moduleSelections,
@@ -787,11 +837,15 @@ export function PanelShipyard({
   onRenameBuildplan,
   onDeleteBuildplan,
   onBuildFromBuildplan,
+  initialYardFunctionId = null,
+  hangar,
 }: PanelShipyardProps) {
-  const [view, setView] = useState<ShipyardView>('shipyardSelect');
+  const [view, setView] = useState<ShipyardView>(
+    initialYardFunctionId != null ? 'yardActions' : 'shipyardSelect',
+  );
   const [selectedShipyardFunctionId, setSelectedShipyardFunctionId] = useState<
     number | null
-  >(null);
+  >(initialYardFunctionId);
   const [designerMode, setDesignerMode] = useState<DesignerMode>('build');
   const [selectedClass, setSelectedClass] = useState<ShipClassDef | null>(null);
   const [shipName, setShipName] = useState('');
@@ -1043,6 +1097,7 @@ export function PanelShipyard({
     );
   };
 
+  const isFighterYard = selectedShipyardFunctionId === FIGHTER_YARD_FUNCTION_ID;
   const selectedShipyardLabel = selectedShipyardFunctionId
     ? (SHIPYARD_FUNCTION_LABELS[selectedShipyardFunctionId] ??
       `Werft #${selectedShipyardFunctionId}`)
@@ -1090,7 +1145,8 @@ export function PanelShipyard({
     <div className="space-y-3">
       {!shipyardActive && presentShipyardIds.length > 0 && (
         <div className="bg-yellow-500/10 border border-yellow-500/40 rounded px-3 py-2 text-[10px] text-yellow-400">
-          Werftgebäude ist vorhanden, aber nicht aktiv. Nur die Demontage ist möglich.
+          Werftgebäude ist vorhanden, aber nicht aktiv. Nur die Demontage ist
+          möglich.
         </div>
       )}
 
@@ -1102,6 +1158,7 @@ export function PanelShipyard({
           queue={queue}
           buildplans={buildplans}
           shipClasses={shipClasses}
+          hangar={hangar}
           onSelectYard={(functionId) => {
             setSelectedShipyardFunctionId(functionId);
             setView('yardActions');
@@ -1188,20 +1245,35 @@ export function PanelShipyard({
                 verfügbar.
               </div>
             </button>
-            <button
-              type="button"
-              onClick={() => setView('repairSelection')}
-              disabled={!selectedYardActive}
-              title={selectedYardActive ? undefined : YARD_INACTIVE}
-              className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
-            >
-              Schiffsreparatur
-              <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                {repairableShipsForSelectedShipyard.length} beschädigte passende
-                Schiff
-                {repairableShipsForSelectedShipyard.length === 1 ? '' : 'e'}.
-              </div>
-            </button>
+            {isFighterYard ? (
+              <button
+                type="button"
+                onClick={() => hangar?.onOpen('start')}
+                disabled={!hangar?.active}
+                className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
+              >
+                Starten
+                <div className="mt-1 text-[10px] font-normal text-swu-muted">
+                  {hangar?.startableCount ?? 0} startbare Rümpfe im Hangar.
+                  Reparatur erfolgt automatisch bei der Landung.
+                </div>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setView('repairSelection')}
+                disabled={!selectedYardActive}
+                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
+              >
+                Schiffsreparatur
+                <div className="mt-1 text-[10px] font-normal text-swu-muted">
+                  {repairableShipsForSelectedShipyard.length} beschädigte
+                  passende Schiff
+                  {repairableShipsForSelectedShipyard.length === 1 ? '' : 'e'}.
+                </div>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setView('retrofitSelection')}
@@ -1325,8 +1397,8 @@ export function PanelShipyard({
                     </div>
                     <div className="text-[10px] text-swu-muted">
                       {ship.shipClassName ?? `Klasse #${ship.shipClassId}`} ·
-                      Crew {ship.crew}/{ship.crewMax} · Einige eingebaute
-                      Module werden zurückgeführt.
+                      Crew {ship.crew}/{ship.crewMax} · Einige eingebaute Module
+                      werden zurückgeführt.
                     </div>
                     {lostCargoUnits > 0 && (
                       <div
@@ -1405,7 +1477,9 @@ export function PanelShipyard({
                 className="flex items-center justify-between gap-3 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
               >
                 <div>
-                  <div className="font-bold text-swu-primary"><ShipName name={ship.name} /></div>
+                  <div className="font-bold text-swu-primary">
+                    <ShipName name={ship.name} />
+                  </div>
                   <div className="text-[10px] text-swu-muted">
                     Hülle {ship.hull}/{ship.hullMax} · Schaden{' '}
                     {ship.damageSummary?.hullDamage ?? 0} · Module beschädigt{' '}
@@ -1448,7 +1522,9 @@ export function PanelShipyard({
                 className="flex items-center justify-between gap-3 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
               >
                 <div>
-                  <div className="font-bold text-swu-primary"><ShipName name={ship.name} /></div>
+                  <div className="font-bold text-swu-primary">
+                    <ShipName name={ship.name} />
+                  </div>
                   <div className="text-[10px] text-swu-muted">
                     {ship.shipClassName ?? `Klasse #${ship.shipClassId}`} ·
                     Hülle {ship.hull}/{ship.hullMax}
@@ -1622,6 +1698,7 @@ export function PanelShipyard({
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
             {shipClasses
               .filter((sc) => sc.unlocked !== false)
+              .filter((sc) => sc.role !== 'WORKBEE')
               .filter((sc) => {
                 if (!selectedShipyardFunctionId) return true;
                 return getAllowedBuildingFunctionIds(sc, slotRules).includes(
@@ -1831,7 +1908,9 @@ export function PanelShipyard({
             {designerMode === 'retrofit' && selectedShip && (
               <div className="mt-2 text-[10px] text-swu-muted">
                 Retrofit für{' '}
-                <span className="text-swu-primary"><ShipName name={selectedShip.name} /></span>
+                <span className="text-swu-primary">
+                  <ShipName name={selectedShip.name} />
+                </span>
               </div>
             )}
             {isFixedLayout && !isResourceOnlyFixedRump && (
@@ -1918,6 +1997,12 @@ export function PanelShipyard({
               availableModules={availableModules}
               moduleSelections={designerModuleSelections}
               maxCrew={selectedClass.crewMax ?? 0}
+              fixedCrew={
+                selectedClass.category === 'FIGHTER' &&
+                ['PULSE', 'STANDARD', 'TORPEDO'].includes(selectedClass.role)
+                  ? (selectedClass.crewMin ?? 1)
+                  : null
+              }
               onChange={isFixedLayout ? () => undefined : setModuleSelections}
             />
           )}

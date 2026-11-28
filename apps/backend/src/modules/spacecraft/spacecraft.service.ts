@@ -1641,7 +1641,7 @@ export class SpacecraftService {
 
     return Promise.all(
       classes.map(async (shipClass) => {
-        const unlocked = await this.unlockResolver.isShipClassUnlocked(
+        const unlocked = await this.unlockResolver.isShipClassBuildable(
           userId,
           shipClass.id,
         );

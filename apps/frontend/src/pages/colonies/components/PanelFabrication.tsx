@@ -356,9 +356,13 @@ export function PanelFabrication({
       // Earlier groups are already ordered and paid: show them and clear their
       // amounts so a retry does not order them twice.
       showResults();
-      const ordered = new Set(results.flatMap((r) => r.items.map((i) => i.itemKey)));
+      const ordered = new Set(
+        results.flatMap((r) => r.items.map((i) => i.itemKey)),
+      );
       setAmounts((prev) =>
-        Object.fromEntries(Object.entries(prev).filter(([key]) => !ordered.has(key))),
+        Object.fromEntries(
+          Object.entries(prev).filter(([key]) => !ordered.has(key)),
+        ),
       );
       setError(
         e instanceof Error ? e.message : 'Modulherstellung fehlgeschlagen',
@@ -588,12 +592,17 @@ export function PanelFabrication({
                   className="bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-swu-primary"
                 >
                   <option value="">Alle</option>
-                  {shipClassLayouts.map((layout) => (
-                    <option key={layout.shipClassId} value={layout.shipClassId}>
-                      {shipClasses.find((c) => c.id === layout.shipClassId)
-                        ?.name ?? `Rumpf #${layout.shipClassId}`}
-                    </option>
-                  ))}
+                  {shipClassLayouts
+                    .filter((layout) => layout.unlocked !== false)
+                    .map((layout) => (
+                      <option
+                        key={layout.shipClassId}
+                        value={layout.shipClassId}
+                      >
+                        {shipClasses.find((c) => c.id === layout.shipClassId)
+                          ?.name ?? `Rumpf #${layout.shipClassId}`}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="flex items-center gap-1 text-swu-muted">

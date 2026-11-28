@@ -100,7 +100,7 @@ export function ColonyFieldDialog({
   commodityMap: Record<number, CommodityDef>;
   terraformingDefs: TerraformingDef[];
   onClose: () => void;
-  onOpenContext: (view: ColonyContextView) => void;
+  onOpenContext: (view: ColonyContextView, shipyardFunctionId?: number) => void;
   onOpenBuildMenu: () => void;
   onFilterBuildMenuByCommodity: (commodityId: number) => void;
   onOpenAcademy: () => void;
@@ -644,7 +644,16 @@ export function ColonyFieldDialog({
                         <button
                           type="button"
                           disabled={!action.enabled}
-                          onClick={() => onOpenContext(action.view)}
+                          onClick={() =>
+                            onOpenContext(
+                              action.view,
+                              action.view === 'shipyard'
+                                ? (building.functions ?? []).find((id) =>
+                                    [5, 6, 7, 8, 21].includes(id),
+                                  )
+                                : undefined,
+                            )
+                          }
                           className="rounded border border-swu-accent/40 bg-swu-accent/15 px-3 py-1.5 text-xs font-bold text-swu-accent enabled:hover:bg-swu-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {action.label}

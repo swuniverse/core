@@ -1140,7 +1140,24 @@ export class ColonyService {
     if (hangarDef.salvageOnly) {
       throw new BadRequestException('Ship class can only be salvaged');
     }
-    const unlocked = await this.unlockResolver.isShipClassUnlocked(
+    if (this.gameData.isDesignFighter(shipClass)) {
+      throw new BadRequestException(
+        'Jäger werden in der Jäger-Werft per Modul-Designer gebaut',
+      );
+    }
+    if (
+      shipClass.category === 'FIGHTER' &&
+      !shipClass.isColonizer &&
+      !this.hasActiveBuildingFunction(
+        colony,
+        COLONY_FUNCTION_IDS.AIRFIELD_SPACEPORT,
+      )
+    ) {
+      throw new BadRequestException(
+        'Jäger, Shuttles und Arbeitsdroiden benötigen mindestens einen Raumbahnhof (Raumhafen-Upgrade)',
+      );
+    }
+    const unlocked = await this.unlockResolver.isShipClassBuildable(
       userId,
       shipClass.id,
     );
@@ -1244,11 +1261,31 @@ export class ColonyService {
       );
     }
 
+    for (const cost of hangarDef.startCosts ?? []) {
+      const have =
+        colony.storage?.find((row) => row.commodityId === cost.commodityId)
+          ?.amount ?? 0;
+      if (have < cost.amount) {
+        const name =
+          this.gameData.getCommodity(cost.commodityId)?.name ??
+          `Ware #${cost.commodityId}`;
+        throw new BadRequestException(
+          `Nicht genug ${name}: benötigt ${cost.amount}, vorhanden ${have}`,
+        );
+      }
+    }
     await this.colonyStorageService.lowerStorage(
       colony,
       hangarDef.hangarCommodityId,
       1,
     );
+    for (const cost of hangarDef.startCosts ?? []) {
+      await this.colonyStorageService.lowerStorage(
+        colony,
+        cost.commodityId,
+        cost.amount,
+      );
+    }
     deductColonyEnergy(colony, hangarDef.startEnergyCost);
     await this.colonyRepo.save(colony);
     const ship = await this.createShipFromClass(

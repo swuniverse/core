@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Research, ResearchStatus } from './entities/research.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { User } from '../auth/user.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 
 @Injectable()
@@ -12,8 +13,47 @@ export class UnlockResolverService {
     private readonly researchRepo: Repository<Research>,
     @InjectRepository(ShipClassDef)
     private readonly shipClassRepo: Repository<ShipClassDef>,
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User>,
     private readonly gameData: GameDataService,
   ) {}
+
+  /**
+   * Static buildability of a hull for a faction: oldtimer wrecks are salvage-only
+   * and hulls of the opposing faction can never be built.
+   */
+  isShipClassBuildableForFaction(
+    shipClassKey: string,
+    userFaction: string | null,
+  ): boolean {
+    const hullFaction = this.gameData.getShipClassDefByKey(shipClassKey)
+      ?.factionKey;
+    if (hullFaction === 'OLDTIMER' || hullFaction === 'DROIDS') return false;
+    if (this.gameData.getHangarShipDef(shipClassKey)?.salvageOnly) return false;
+    if (
+      userFaction &&
+      (hullFaction === 'REBEL_ALLIANCE' || hullFaction === 'GALACTIC_EMPIRE') &&
+      hullFaction !== userFaction
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  /** Researched (or free) AND buildable for the player's faction. */
+  async isShipClassBuildable(
+    userId: number,
+    shipClassId: number,
+  ): Promise<boolean> {
+    if (!(await this.isShipClassUnlocked(userId, shipClassId))) return false;
+    const shipClass = await this.shipClassRepo.findOneBy({ id: shipClassId });
+    if (!shipClass) return false;
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    return this.isShipClassBuildableForFaction(
+      shipClass.key,
+      user?.faction ?? null,
+    );
+  }
 
   async isBuildingUnlocked(
     userId: number,

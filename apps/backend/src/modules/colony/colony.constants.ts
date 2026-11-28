@@ -33,6 +33,8 @@ export const COLONY_FUNCTION_IDS = {
   FABRICATION_SUPPORT_LVL1: 29,
   FABRICATION_SUPPORT_LVL2: 30,
   UNDERGROUND_LOGISTICS: 31,
+  /** Raumbahnhof and up: fighters may be built (Landeplattform only allows colonizers/freighters). */
+  AIRFIELD_SPACEPORT: 32,
 } as const;
 
 export const COLONY_FUNCTION_GROUPS = {

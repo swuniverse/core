@@ -706,6 +706,10 @@ export class ColonyProjectionService {
       : null;
     const hasAirfield =
       featureAccess.functions.groups.airfield.activeFunctionIds.length > 0;
+    const hasSpaceport =
+      featureAccess.functions.active.some(
+        (fn) => fn.id === COLONY_FUNCTION_IDS.AIRFIELD_SPACEPORT,
+      );
     const hasFighterShipyard =
       featureAccess.functions.groups.fighterShipyards.activeFunctionIds.length >
       0;
@@ -1470,7 +1474,18 @@ export class ColonyProjectionService {
           hasFighterShipyard,
           inventory: hangarInventory,
           buildable: startableHangarShips
-            .filter(({ hangarDef }) => !hangarDef.salvageOnly)
+            .filter(
+              ({ shipClass, hangarDef }) =>
+                !hangarDef.salvageOnly &&
+                !this.gameData.isDesignFighter(shipClass) &&
+                this.unlockResolver.isShipClassBuildableForFaction(
+                  shipClass.key,
+                  userFaction,
+                ) &&
+                (shipClass.category !== 'FIGHTER' ||
+                  shipClass.isColonizer ||
+                  hasSpaceport),
+            )
             .map(({ shipClass, hangarDef }) => ({
               shipClassId: shipClass.id,
               shipClassKey: shipClass.key,
@@ -1479,6 +1494,7 @@ export class ColonyProjectionService {
               displayName: hangarDef.displayName,
               buildEnergyCost: hangarDef.buildEnergyCost,
               startEnergyCost: hangarDef.startEnergyCost,
+              startCosts: hangarDef.startCosts ?? [],
               buildCosts: this.getHangarBuildCosts(hangarDef, 1),
               defaultModules: this.defaultModuleSummaries(hangarDef),
               maxBuildable: this.maxBuildableHangarAmount(colony, hangarDef),
@@ -1496,6 +1512,7 @@ export class ColonyProjectionService {
                 ? colonizerLockReason
                 : null,
               startEnergyCost: hangarDef.startEnergyCost,
+              startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),
               crewRequired: hangarDef.crewRequired,
             }),
@@ -1580,12 +1597,22 @@ export class ColonyProjectionService {
           shipClassLayouts: shipyardShipClasses
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
+              const isDesignFighter =
+                this.gameData.isDesignFighter(shipClass);
               const layout =
                 this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??
                 this.gameData.getShipClassSlotRule(shipClass.category);
               return layout
                 ? {
                     shipClassId: shipClass.id,
+                    // Oldtimer wrecks are salvage-only: never a buildable hull.
+                    unlocked:
+                      this.unlockResolver.isShipClassBuildableForFaction(
+                        shipClass.key,
+                        userFaction,
+                      ) &&
+                      (!shipClass.unlockTechId ||
+                        completedTechIds.has(shipClass.unlockTechId)),
                     inUseCount: hullInUse.get(shipClass.id) ?? 0,
                     buildplanCount: buildplans.filter(
                       (plan) => plan.shipClassId === shipClass.id,
@@ -1594,10 +1621,13 @@ export class ColonyProjectionService {
                     layoutKey: layout.layoutKey,
                     slots: layout.slots,
                     fixedModuleCommodityIds:
-                      hangarDef?.defaultModuleCommodityIds ?? null,
-                    fixedBuildCosts: hangarDef
-                      ? this.getHangarBuildCosts(hangarDef, 1)
-                      : null,
+                      hangarDef && !isDesignFighter
+                        ? (hangarDef.defaultModuleCommodityIds ?? null)
+                        : null,
+                    fixedBuildCosts:
+                      hangarDef && !isDesignFighter
+                        ? this.getHangarBuildCosts(hangarDef, 1)
+                        : null,
                     stuRumpId:
                       this.gameData.getShipClassDefByKey(shipClass.key)
                         ?.stuRumpId ?? null,

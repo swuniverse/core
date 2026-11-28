@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import type { ColonyDetailV2, CommodityDef } from '../types';
+import { shipImage } from '../../../lib/assets';
+import type { ColonyDetailV2, CommodityDef, ShipClassDef } from '../types';
+
+const HULL_CATEGORY_LABELS: Record<string, string> = {
+  FIGHTER: 'Jäger',
+  FREIGHTER: 'Frachter',
+};
 
 // ─── Panel: Hangar ───────────────────────────────────────────
 
@@ -8,7 +14,14 @@ export function PanelHangar({
   commodityMap,
   onBuildAirfieldRump,
   onStartHangarShip,
+  onBack,
+  shipClasses = [],
+  initialView = 'actions',
 }: {
+  shipClasses?: ShipClassDef[];
+  initialView?: 'actions' | 'build' | 'start';
+  /** Back to the yard overview (Schiffsbau). */
+  onBack?: () => void;
   hangar: NonNullable<ColonyDetailV2['hangar']>;
   commodityMap: Record<number, CommodityDef>;
   // A returned string is the server message to show (e.g. partial build).
@@ -21,6 +34,7 @@ export function PanelHangar({
     name?: string,
   ) => Promise<void> | void;
 }) {
+  const [view, setView] = useState<'actions' | 'build' | 'start'>(initialView);
   const [amountByClass, setAmountByClass] = useState<Record<number, number>>(
     {},
   );
@@ -46,8 +60,81 @@ export function PanelHangar({
     }
   };
 
+  const startableCount = hangar.startable.reduce(
+    (sum, item) => sum + Math.max(0, item.amount),
+    0,
+  );
+
+  if (view === 'actions') {
+    return (
+      <div className="space-y-3">
+        <div className="rounded border border-swu-border bg-swu-surface px-3 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-lg font-semibold text-swu-primary">
+                Jäger-Hangar
+              </div>
+              <div className="text-xs text-swu-muted">
+                Wähle eine Hangaraktion. Schiffe werden beim Landen automatisch
+                repariert.
+              </div>
+              {!hangar.hasAirfield && (
+                <div className="text-[10px] text-yellow-300">
+                  Landeplattform, Raumbahnhof oder Raumhafen nicht aktiv.
+                </div>
+              )}
+            </div>
+            {onBack && (
+              <button
+                onClick={onBack}
+                className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
+              >
+                ← Werften
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-2 md:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setView('build')}
+            className="rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
+          >
+            Rumpfbau
+            <div className="mt-1 text-[10px] font-normal text-swu-muted">
+              Rümpfe dieses Hangars bauen ({hangar.buildable.length} Typen
+              verfügbar).
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('start')}
+            className="rounded border border-cyan-500/40 bg-cyan-500/5 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:bg-cyan-500/10"
+          >
+            Starten
+            <div className="mt-1 text-[10px] font-normal text-swu-muted">
+              {startableCount} startbare Rümpfe im Hangar.
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const backToActions = (
+    <button
+      onClick={() =>
+        initialView !== 'actions' && onBack ? onBack() : setView('actions')
+      }
+      className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
+    >
+      {initialView !== 'actions' && onBack ? '← Jäger-Hangar' : '← Hangar'}
+    </button>
+  );
+
   return (
     <div className="space-y-2">
+      <div>{backToActions}</div>
       <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs">
         <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
           Hangarbestand
@@ -73,32 +160,63 @@ export function PanelHangar({
         )}
       </div>
 
-      <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
-        <div className="text-[10px] font-bold text-swu-muted uppercase">
-          Rumpf bauen
-        </div>
-        {!hangar.hasAirfield && (
-          <div className="text-red-400">
-            Aktives Landefeld, aktiver Raumbahnhof oder Raumhafen erforderlich.
+      {view === 'build' && (
+        <div className="space-y-3">
+          <div className="rounded border border-swu-border bg-swu-surface px-3 py-2">
+            <div className="text-sm font-semibold text-swu-primary">
+              Rumpf auswählen
+              <span className="ml-2 text-xs font-normal text-swu-muted">
+                Jäger-Hangar
+              </span>
+            </div>
+            <div className="text-[10px] text-swu-muted">
+              Hangarrümpfe werden direkt aus Ressourcen gebaut, ohne
+              Moduldesigner.
+            </div>
+            {!hangar.hasAirfield && (
+              <div className="mt-1 text-[10px] text-red-400">
+                Aktives Landefeld, aktiver Raumbahnhof oder Raumhafen
+                erforderlich.
+              </div>
+            )}
           </div>
-        )}
-        {hangar.buildable.map((item) => {
-          const amount = amountByClass[item.shipClassId] ?? 1;
-          return (
-            <div
-              key={item.shipClassId}
-              className="border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
-            >
-              <div className="flex justify-between gap-2">
-                <div>
-                  <div className="font-bold text-swu-primary">
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {hangar.buildable.map((item) => {
+              const amount = amountByClass[item.shipClassId] ?? 1;
+              const shipClass = shipClasses.find(
+                (entry) => entry.id === item.shipClassId,
+              );
+              return (
+                <div
+                  key={item.shipClassId}
+                  className="flex flex-col rounded border border-swu-border bg-swu-surface px-3 py-3 text-left"
+                >
+                  <img
+                    src={shipImage(item.shipClassId, item.shipClassKey)}
+                    alt={item.shipClassName}
+                    className="mb-1 h-12 object-contain"
+                  />
+                  <div className="font-semibold text-swu-primary">
                     {item.shipClassName}
                   </div>
-                  <div className="text-[10px] text-swu-muted">
-                    Energie Bau {item.buildEnergyCost} · Start{' '}
-                    {item.startEnergyCost} · Crew {item.crewRequired}
+                  {shipClass && (
+                    <div className="text-[10px] text-swu-muted">
+                      Typ:{' '}
+                      {HULL_CATEGORY_LABELS[shipClass.category] ??
+                        shipClass.category}{' '}
+                      · Hülle {shipClass.hullBase} · Schilde{' '}
+                      {shipClass.shieldBase}
+                    </div>
+                  )}
+                  <div className="mt-2 text-[10px] text-swu-muted">
+                    Crew {item.crewRequired}
+                    {shipClass ? ` · Laderaum ${shipClass.cargoCapacity}` : ''}
                   </div>
-                  <div className="text-[10px] text-swu-muted">
+                  <div className="mt-1 text-[10px] text-swu-muted">
+                    Energie Bau {item.buildEnergyCost} · Start{' '}
+                    {item.startEnergyCost}
+                  </div>
+                  <div className="mt-1 text-[10px] text-swu-muted">
                     Kosten:{' '}
                     {item.buildCosts
                       .map(
@@ -108,114 +226,122 @@ export function PanelHangar({
                       .join(', ')}
                   </div>
                   {item.maxBuildable <= 0 && (
-                    <div className="text-[10px] text-red-400">
+                    <div className="mt-1 text-[10px] text-red-400">
                       Nicht baubar: Energie oder benötigte Ressourcen fehlen.
                     </div>
                   )}
+                  <div className="mt-auto flex items-center gap-1 pt-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={amount}
+                      onChange={(e) =>
+                        setAmountByClass((current) => ({
+                          ...current,
+                          [item.shipClassId]: Math.max(
+                            1,
+                            Number(e.target.value) || 1,
+                          ),
+                        }))
+                      }
+                      className="w-16 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
+                    />
+                    <div className="flex-1 text-[10px] text-swu-muted font-mono">
+                      max. {item.maxBuildable}
+                    </div>
+                    <button
+                      onClick={() =>
+                        run(`build-${item.shipClassId}`, () =>
+                          onBuildAirfieldRump(item.shipClassId, amount),
+                        )
+                      }
+                      disabled={
+                        (!hangar.hasAirfield && !hangar.hasFighterShipyard) ||
+                        amount > item.maxBuildable ||
+                        busy === `build-${item.shipClassId}`
+                      }
+                      className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
+                    >
+                      Bauen
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {view === 'start' && (
+        <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
+          <div className="text-[10px] font-bold text-swu-muted uppercase">
+            Startbereit
+          </div>
+          {hangar.startable.filter((item) => item.amount > 0).length === 0 ? (
+            <div className="text-swu-muted">Keine startbaren Rümpfe.</div>
+          ) : (
+            hangar.startable
+              .filter((item) => item.amount > 0)
+              .map((item) => (
+                <div
+                  key={item.shipClassId}
+                  className="flex items-center gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
+                >
+                  <div className="flex-1">
+                    <div className="font-bold text-swu-primary">
+                      {item.shipClassName} ×{item.amount}
+                    </div>
+                    <div className="text-[10px] text-swu-muted">
+                      Startenergie {item.startEnergyCost}
+                      {(item.startCosts ?? [])
+                        .map(
+                          (cost) =>
+                            ` + ${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
+                        )
+                        .join('')}{' '}
+                      · Crew {item.crewRequired}
+                    </div>
+                    {item.startLockReason && (
+                      <div className="text-[10px] text-red-400">
+                        {item.startLockReason}
+                      </div>
+                    )}
+                  </div>
                   <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={amount}
+                    type="text"
+                    placeholder="Name optional"
+                    value={nameByClass[item.shipClassId] ?? ''}
                     onChange={(e) =>
-                      setAmountByClass((current) => ({
+                      setNameByClass((current) => ({
                         ...current,
-                        [item.shipClassId]: Math.max(
-                          1,
-                          Number(e.target.value) || 1,
-                        ),
+                        [item.shipClassId]: e.target.value,
                       }))
                     }
-                    className="w-16 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
+                    className="w-36 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                   />
-                  <div className="text-[10px] text-swu-muted font-mono">
-                    max. baubar: {item.maxBuildable}
-                  </div>
                   <button
                     onClick={() =>
-                      run(`build-${item.shipClassId}`, () =>
-                        onBuildAirfieldRump(item.shipClassId, amount),
+                      run(`start-${item.shipClassId}`, () =>
+                        onStartHangarShip(
+                          item.shipClassId,
+                          nameByClass[item.shipClassId],
+                        ),
                       )
                     }
                     disabled={
-                      (!hangar.hasAirfield && !hangar.hasFighterShipyard) ||
-                      amount > item.maxBuildable ||
-                      busy === `build-${item.shipClassId}`
+                      !!item.startLockReason ||
+                      busy === `start-${item.shipClassId}`
                     }
                     className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
                   >
-                    Bauen
+                    Starten
                   </button>
                 </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
-        <div className="text-[10px] font-bold text-swu-muted uppercase">
-          Startbereit
+              ))
+          )}
         </div>
-        {hangar.startable.filter((item) => item.amount > 0).length === 0 ? (
-          <div className="text-swu-muted">Keine startbaren Rümpfe.</div>
-        ) : (
-          hangar.startable
-            .filter((item) => item.amount > 0)
-            .map((item) => (
-              <div
-                key={item.shipClassId}
-                className="flex items-center gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
-              >
-                <div className="flex-1">
-                  <div className="font-bold text-swu-primary">
-                    {item.shipClassName} ×{item.amount}
-                  </div>
-                  <div className="text-[10px] text-swu-muted">
-                    Startenergie {item.startEnergyCost} · Crew{' '}
-                    {item.crewRequired}
-                  </div>
-                  {item.startLockReason && (
-                    <div className="text-[10px] text-red-400">
-                      {item.startLockReason}
-                    </div>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Name optional"
-                  value={nameByClass[item.shipClassId] ?? ''}
-                  onChange={(e) =>
-                    setNameByClass((current) => ({
-                      ...current,
-                      [item.shipClassId]: e.target.value,
-                    }))
-                  }
-                  className="w-36 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
-                />
-                <button
-                  onClick={() =>
-                    run(`start-${item.shipClassId}`, () =>
-                      onStartHangarShip(
-                        item.shipClassId,
-                        nameByClass[item.shipClassId],
-                      ),
-                    )
-                  }
-                  disabled={
-                    !!item.startLockReason ||
-                    busy === `start-${item.shipClassId}`
-                  }
-                  className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
-                >
-                  Starten
-                </button>
-              </div>
-            ))
-        )}
-      </div>
+      )}
 
       {notice && <p className="text-[10px] text-swu-accent">{notice}</p>}
       {error && <p className="text-[10px] text-red-400">{error}</p>}
