@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BbCodeText } from '../../components/BbCodeText';
 import type { DashboardData } from './types';
 
 export function DashboardAttention({ data }: { data: DashboardData }) {
@@ -31,9 +32,9 @@ export function DashboardAttention({ data }: { data: DashboardData }) {
                     : 'text-swu-warning'
                 }
               >
-                {item.label}
+                <BbCodeText text={item.label} as="span" inlineOnly />
               </strong>
-              <span className="ml-2 text-swu-muted">{item.detail}</span>
+              <span className="ml-2 text-swu-muted"><BbCodeText text={item.detail} as="span" inlineOnly /></span>
             </span>
             <span className="ml-auto text-swu-muted">→</span>
           </Link>

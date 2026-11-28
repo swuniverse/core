@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BbCodeText } from '../../components/BbCodeText';
 import { PlanetImg } from '../../components/PlanetImg';
 import type { DashboardData } from './types';
 
@@ -36,7 +37,7 @@ export function DashboardColonies({ data }: { data: DashboardData }) {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-bold text-swu-primary">
-                    {colony.name}
+                    <BbCodeText text={colony.name} as="span" inlineOnly />
                   </div>
                   <div className="truncate text-[9px] text-swu-muted">
                     {colony.locationLabel ?? 'Unbekannter Standort'}
