@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CombatController } from './combat.controller';
 import { CombatService } from './combat.service';
 import { CombatEngine } from './combat.engine';
+import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule as SpacecraftModuleEntity } from '../spacecraft/entities/spacecraft-module.entity';
 import { WebsocketModule } from '../websocket/websocket.module';
@@ -25,6 +26,7 @@ import { BattlePreparationService } from './battle-preparation.service';
   imports: [
     TypeOrmModule.forFeature([
       Spacecraft,
+      ShipClassDef,
       SpacecraftModuleEntity,
       Colony,
       ColonyStats,

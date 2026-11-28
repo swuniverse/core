@@ -679,9 +679,9 @@ describe('GameDataService hangar ship definitions', () => {
     expect(service.hasFullyLoadedStart(6701)).toBe(false);
     expect(service.getHangarShipDef('REBEL_FREIGHTER_HAWK')).toMatchObject({
       startEnergyCost: 150,
-      crewRequired: 2,
+      crewRequired: 1,
       defaultModuleCommodityIds: [
-        10101, 10201, 10301, 10401, 10501, 10601, 10901,
+        10101, 10201, 10301, 10401, 10501, 10601, 10901, 10701,
       ],
     });
     expect(service.getHangarShipDef('REBEL_WORKBEE_DROID')).toMatchObject({

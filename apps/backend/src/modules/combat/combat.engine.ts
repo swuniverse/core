@@ -1,4 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import {
   Spacecraft,
   SpacecraftStatus,
@@ -96,7 +99,27 @@ export class CombatEngine {
     private readonly gameData: GameDataService,
     private readonly torpedoService: SpacecraftTorpedoService,
     @Optional() private readonly random: CombatRandom = new CombatRandom(),
+    @Optional()
+    @InjectRepository(ShipClassDef)
+    private readonly shipClassRepo?: Repository<ShipClassDef>,
   ) {}
+
+  /** Ship class id -> category for ships without a loaded class relation (one lookup per battle). */
+  private async loadCategories(ships: Spacecraft[]): Promise<Map<number, string>> {
+    const categories = new Map<number, string>();
+    const missing = [
+      ...new Set(
+        ships.filter((ship) => !ship.shipClass?.category).map((s) => s.shipClassId),
+      ),
+    ];
+    if (!missing.length || !this.shipClassRepo) return categories;
+    const classes = await this.shipClassRepo.find({
+      where: { id: In(missing) },
+    });
+    for (const shipClass of classes)
+      categories.set(shipClass.id, shipClass.category);
+    return categories;
+  }
 
   async resolveBattle(
     attackers: BattleParticipant[],
@@ -104,11 +127,14 @@ export class CombatEngine {
     cause: CombatCause = CombatCause.SHIP_FIGHT,
   ): Promise<BattleResult> {
     const formulas = this.gameData.getCombatFormulas();
+    const categories = await this.loadCategories(
+      [...attackers, ...defenders].map((p) => p.ship),
+    );
     const attackerParty = attackers.map((participant) =>
-      this.combatant(participant, 'attacker'),
+      this.combatant(participant, 'attacker', categories),
     );
     const defenderParty = defenders.map((participant) =>
-      this.combatant(participant, 'defender'),
+      this.combatant(participant, 'defender', categories),
     );
     const log: CombatLogEntry[] = [];
     this.logFieldEffects([...attackerParty, ...defenderParty], log);
@@ -205,11 +231,12 @@ export class CombatEngine {
   private combatant(
     participant: BattleParticipant,
     role: 'attacker' | 'defender',
+    categories: Map<number, string>,
   ): Combatant {
     return {
       ...participant,
       role,
-      shipClass: this.getShipClass(participant.ship.shipClassId),
+      shipClass: this.getShipClass(participant.ship, categories),
     };
   }
 
@@ -775,17 +802,16 @@ export class CombatEngine {
     return undefined;
   }
 
-  private getShipClass(shipClassId: number): string {
-    const classes = [
-      'FIGHTER',
-      'BOMBER',
-      'CORVETTE',
-      'FRIGATE',
-      'CRUISER',
-      'CAPITAL',
-      'TRANSPORT',
-    ];
-    return classes[shipClassId - 1] || 'CORVETTE';
+  /** Combat class of a ship: the category of its hull class (unknown hulls fight as corvettes). */
+  private getShipClass(
+    ship: Spacecraft,
+    categories: Map<number, string>,
+  ): string {
+    return (
+      ship.shipClass?.category ??
+      categories.get(ship.shipClassId) ??
+      'CORVETTE'
+    );
   }
 
   private buildRoundResult(

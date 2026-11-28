@@ -38,16 +38,17 @@ export function calculateShipCrewRequired(
 ): number {
   // Fighters always need exactly their minimum crew, whatever the modules add.
   if (gameData.isDesignFighter(shipClass)) return shipClass.crewMin;
-  return (
-    shipClass.crewMin +
-    moduleCommodityIds.reduce(
-      (sum, commodityId) =>
-        sum +
-        (gameData.getFabricationItemByOutputCommodity(commodityId)
-          ?.shipyardModuleStats?.crew ?? 0),
-      0,
-    )
+  const moduleCrew = moduleCommodityIds.reduce(
+    (sum, commodityId) =>
+      sum +
+      (gameData.getFabricationItemByOutputCommodity(commodityId)
+        ?.shipyardModuleStats?.crew ?? 0),
+    0,
   );
+  // A hull's standard modules are part of its minimum crew; smaller fits never go below it.
+  const baseModuleCrew =
+    gameData.getShipClassDefByKey?.(shipClass.key)?.baseModuleCrew ?? 0;
+  return shipClass.crewMin + Math.max(0, moduleCrew - baseModuleCrew);
 }
 
 /** Unscaled build seconds of a hull (STU: finish_date = time() + buildtime). */
