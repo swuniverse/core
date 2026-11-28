@@ -1139,7 +1139,11 @@ export class GameDataService implements OnModuleInit {
       'ship-building/ship-classes.yaml',
     );
     this.shipClassDefs = (data?.shipClasses ?? []).map((definition) => {
-      const crew = definition.crewFromClass
+      // Design fighters always carry exactly their class crew (1), never the STU rump range.
+      const isDesignFighter =
+        definition.category === 'FIGHTER' &&
+        ['PULSE', 'STANDARD', 'TORPEDO'].includes(definition.role);
+      const crew = definition.crewFromClass || isDesignFighter
         ? undefined
         : this.getShipyardRumpCrew(definition.stuRumpId);
       return crew
