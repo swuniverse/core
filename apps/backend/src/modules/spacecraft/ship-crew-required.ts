@@ -1,3 +1,4 @@
+import { DROID_SHIP_CLASS_KEYS } from '../game-data/ship-class-crew-rules';
 import type { GameDataService } from '../game-data/game-data.service';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
 
@@ -7,6 +8,8 @@ export function calculateShipCrewRequired(
   shipClass: Pick<ShipClassDef, 'crewMin' | 'key' | 'category'>,
   moduleCommodityIds: number[],
 ): number {
+  // Droid hulls fly crewless, whatever their modules ask for.
+  if (DROID_SHIP_CLASS_KEYS.has(shipClass.key)) return 0;
   // Fighters always need exactly their minimum crew, whatever the modules add.
   if (gameData.isDesignFighter(shipClass)) return Math.max(1, shipClass.crewMin);
   // Hangar hulls designed in the fighter shipyard need one crew member, like a fighter.
