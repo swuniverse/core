@@ -121,6 +121,7 @@ import {
   type FleetSwitchableSystemKey,
   type FleetSystemToggleResultDto,
   validateShipName,
+  Faction,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
 import {
@@ -193,7 +194,11 @@ import {
   DATABASE_DISCOVERY,
   type DatabaseDiscoveryPort,
 } from '../database/database-discovery.port';
-import { applyLssSensorEffects } from './lss-sensor-effects';
+import {
+  applyLssSensorEffects,
+  type LssSignatureFaction,
+  type LssSignatureGroup,
+} from './lss-sensor-effects';
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -4640,7 +4645,7 @@ export class SpacecraftService {
             .leftJoin('s.user', 'u')
             .leftJoinAndSelect('s.location', 'sl')
             .leftJoinAndSelect('sl.systemField', 'ssf')
-            .addSelect(['u.username'])
+            .addSelect(['u.username', 'u.faction'])
             .where('ssf.starSystemId = :sid', { sid: location.systemId })
             .andWhere('s.id != :shipId', { shipId: ship.id })
             .andWhere('s.status != :destroyed', {
@@ -4684,6 +4689,7 @@ export class SpacecraftService {
         (candidate) => !isHiddenFromViewer(candidate, userId),
       );
 
+      const viewerFaction = await this.loadViewerFaction(userId);
       const sensorView = applyLssSensorEffects({
         fields,
         observer: { x: shipX, y: shipY },
@@ -4692,6 +4698,7 @@ export class SpacecraftService {
           [ship, ...(scanExpiresAt !== null ? allNearbyShips.filter(candidate => !isRpgHidden(candidate)) : nearbyShips)],
           (entry) => resolveSpacecraftLocation(entry)?.x ?? null,
           (entry) => resolveSpacecraftLocation(entry)?.y ?? null,
+          viewerFaction,
         ),
       });
       const visiblePositions = new Set(
@@ -4836,7 +4843,7 @@ export class SpacecraftService {
         .leftJoin('s.user', 'u')
         .leftJoinAndSelect('s.location', 'sl')
         .leftJoinAndSelect('sl.galaxyField', 'sgf')
-        .addSelect(['u.username'])
+        .addSelect(['u.username', 'u.faction'])
         .where('sgf.layerId = :lid', { lid: location.layerId })
         .andWhere('s.id != :shipId', { shipId: ship.id })
         .andWhere('s.status != :destroyed', {
@@ -4886,6 +4893,7 @@ export class SpacecraftService {
         field.starSystemId != null,
     );
 
+    const viewerFaction = await this.loadViewerFaction(userId);
     const sensorView = applyLssSensorEffects({
       fields,
       observer: { x: location.x, y: location.y },
@@ -4894,6 +4902,7 @@ export class SpacecraftService {
         [ship, ...(scanExpiresAt !== null ? allNearbyShips.filter(candidate => !isRpgHidden(candidate)) : nearbyShips)],
         (entry) => resolveSpacecraftLocation(entry)?.x ?? null,
         (entry) => resolveSpacecraftLocation(entry)?.y ?? null,
+        viewerFaction,
       ),
     });
     const visiblePositions = new Set(
@@ -5021,14 +5030,47 @@ export class SpacecraftService {
     };
   }
 
+  private async loadViewerFaction(
+    userId: number,
+  ): Promise<{ userId: number; faction: Faction | null }> {
+    const user = await this.userRepo.findOne({
+      where: { id: userId },
+      select: { id: true, faction: true },
+    });
+    return { userId, faction: user?.faction ?? null };
+  }
+
+  private signatureFaction(
+    ship: Spacecraft,
+    viewer: { userId: number; faction: Faction | null },
+  ): LssSignatureFaction {
+    const faction =
+      ship.userId === viewer.userId ? viewer.faction : ship.user?.faction;
+    if (faction === Faction.GALACTIC_EMPIRE) return 'EMPIRE';
+    if (faction === Faction.REBEL_ALLIANCE) return 'REBELS';
+    if (faction === null) return 'NEUTRAL';
+    return 'UNKNOWN';
+  }
+
   private countFieldSignatures(
     ships: Spacecraft[],
     x: (ship: Spacecraft) => number | null,
     y: (ship: Spacecraft) => number | null,
-  ): Array<{ x: number; y: number; visibleCount: number }> {
+    viewer: { userId: number; faction: Faction | null },
+  ): Array<{
+    x: number;
+    y: number;
+    visibleCount: number;
+    groups: LssSignatureGroup[];
+  }> {
     const counts = new Map<
       string,
-      { x: number; y: number; visibleCount: number }
+      {
+        x: number;
+        y: number;
+        visibleCount: number;
+        groups: LssSignatureGroup[];
+      }
     >();
     for (const ship of ships) {
       if (ship.status === SpacecraftStatus.DESTROYED || isRpgHidden(ship)) continue;
@@ -5036,9 +5078,15 @@ export class SpacecraftService {
       const fieldY = y(ship);
       if (fieldX == null || fieldY == null) continue;
       const key = `${fieldX},${fieldY}`;
-      const current = counts.get(key);
-      if (current) current.visibleCount++;
-      else counts.set(key, { x: fieldX, y: fieldY, visibleCount: 1 });
+      const faction = this.signatureFaction(ship, viewer);
+      const current =
+        counts.get(key) ??
+        { x: fieldX, y: fieldY, visibleCount: 0, groups: [] };
+      current.visibleCount++;
+      const group = current.groups.find((g) => g.faction === faction);
+      if (group) group.count++;
+      else current.groups.push({ faction, count: 1 });
+      counts.set(key, current);
     }
     return [...counts.values()];
   }

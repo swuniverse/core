@@ -1762,7 +1762,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     const map = (await fixture.service.getLocalMap(ship.id, ship.userId)) as {
       overlays: { signatures: Array<{ x: number; y: number; count?: number; state: string }> };
     };
-    expect(map.overlays.signatures).toContainEqual({ x: 1, y: 1, count: 2, state: 'COUNT' });
+    expect(map.overlays.signatures).toContainEqual(expect.objectContaining({ x: 1, y: 1, count: 2, state: 'COUNT' }));
   });
 
   it('tows the held ship into a system and counts it in the long range sensor view (sc-WP-TRACT-1d)', async () => {
@@ -1812,7 +1812,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     const map = (await fixture.service.getLocalMap(ship.id, ship.userId)) as {
       overlays: { signatures: Array<{ x: number; y: number; count?: number; state: string }> };
     };
-    expect(map.overlays.signatures).toContainEqual({ x: 1, y: 1, count: 2, state: 'COUNT' });
+    expect(map.overlays.signatures).toContainEqual(expect.objectContaining({ x: 1, y: 1, count: 2, state: 'COUNT' }));
   });
 
   describe('movement result and reaction port', () => {

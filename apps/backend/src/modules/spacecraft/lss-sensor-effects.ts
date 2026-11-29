@@ -1,7 +1,10 @@
 import { FieldEffect, knownFieldEffects } from '@swuniverse/shared';
 
+export type LssSignatureFaction = 'EMPIRE' | 'REBELS' | 'NEUTRAL' | 'UNKNOWN';
+export type LssSignatureGroup = { faction: LssSignatureFaction; count: number };
+
 export type LssSignature =
-  | { x: number; y: number; state: 'COUNT'; count: number }
+  | { x: number; y: number; state: 'COUNT'; count: number; groups?: LssSignatureGroup[] }
   | { x: number; y: number; state: 'DUBIOUS' };
 
 export type RedactedLssField = { x: number; y: number; redacted: true };
@@ -11,7 +14,12 @@ type SensorField = {
   effects?: string[] | null;
 };
 
-type NumericSignature = { x: number; y: number; visibleCount: number };
+type NumericSignature = {
+  x: number;
+  y: number;
+  visibleCount: number;
+  groups?: LssSignatureGroup[];
+};
 
 export function applyLssSensorEffects<T extends SensorField>(input: {
   fields: T[];
@@ -82,7 +90,13 @@ export function applyLssSensorEffects<T extends SensorField>(input: {
         : [];
     }
     return signature.visibleCount > 0
-      ? [{ x: signature.x, y: signature.y, state: 'COUNT', count: signature.visibleCount }]
+      ? [{
+          x: signature.x,
+          y: signature.y,
+          state: 'COUNT',
+          count: signature.visibleCount,
+          ...(signature.groups ? { groups: signature.groups } : {}),
+        }]
       : [];
   });
 

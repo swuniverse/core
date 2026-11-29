@@ -683,12 +683,12 @@ describe('spacecraft core detail controls', () => {
         buildLocalMapContext: jest.fn(async () => ({})),
       });
       const detected = await service.getLocalMap(2, 1);
-      expect(detected.overlays.signatures).toContainEqual({ x: 2, y: 1, state: 'COUNT', count: 1 });
+      expect(detected.overlays.signatures).toContainEqual(expect.objectContaining({ x: 2, y: 1, state: 'COUNT', count: 1 }));
       expect(detected.ships).toEqual([]);
       expect(JSON.stringify(detected)).not.toContain('Geheim');
       jest.advanceTimersByTime(300_000);
       const expired = await service.getLocalMap(2, 1);
-      expect(expired.overlays.signatures).not.toContainEqual({ x: 2, y: 1, state: 'COUNT', count: 1 });
+      expect(expired.overlays.signatures).not.toContainEqual(expect.objectContaining({ x: 2, y: 1, state: 'COUNT', count: 1 }));
       expect(expired.tachyonScanExpiresAt).toBeNull();
     });
   });

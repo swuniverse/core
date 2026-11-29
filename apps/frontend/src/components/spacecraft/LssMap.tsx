@@ -78,8 +78,15 @@ interface SystemLocalField {
   damage?: number;
 }
 
+export type SignatureFaction = 'EMPIRE' | 'REBELS' | 'NEUTRAL' | 'UNKNOWN';
+
+export interface SignatureGroup {
+  faction: SignatureFaction;
+  count: number;
+}
+
 export type FieldSignatureOverlay =
-  | { x: number; y: number; state: 'COUNT'; count: number }
+  | { x: number; y: number; state: 'COUNT'; count: number; groups?: SignatureGroup[] }
   | { x: number; y: number; state: 'DUBIOUS' };
 
 export interface SubspaceTraceOverlay {
@@ -321,14 +328,23 @@ export function LssMap({
     const key = `${trace.x},${trace.y}`;
     tracesByPosition.set(key, [...(tracesByPosition.get(key) ?? []), trace]);
   }
-  const signaturesByPosition = new Map<string, string | number>(
-    (localMap.overlays?.signatures ?? []).map(
-      (signature: FieldSignatureOverlay) => [
-        `${signature.x},${signature.y}`,
-        signature.state === 'DUBIOUS' ? '!' : signature.count,
-      ],
-    ),
-  );
+  const signaturesByPosition = new Map<string, string | number>();
+  const signatureGroupsByPosition = new Map<string, SignatureGroup[]>();
+  for (const signature of localMap.overlays?.signatures ?? []) {
+    const key = `${signature.x},${signature.y}`;
+    if (signature.state === 'DUBIOUS') {
+      signaturesByPosition.set(key, '!');
+      signatureGroupsByPosition.set(key, [{ faction: 'UNKNOWN', count: 0 }]);
+    } else {
+      signaturesByPosition.set(key, signature.count);
+      signatureGroupsByPosition.set(
+        key,
+        signature.groups?.length
+          ? signature.groups
+          : [{ faction: 'UNKNOWN', count: signature.count }],
+      );
+    }
+  }
 
   // STU's LSS tiles are large enough to inspect and target individually.
   // Keep the map scrollable instead of shrinking tiles as sensor range grows.
@@ -470,16 +486,11 @@ export function LssMap({
                         />
                       )}
                       {signatureCount != null && (
-                        <span
-                          className={[
-                            'absolute z-40 font-bold text-white drop-shadow-[0_1px_1px_black]',
-                            isShip && shipCursorUrl
-                              ? 'bottom-0 right-0.5 text-xs leading-none'
-                              : 'inset-0 grid place-items-center',
-                          ].join(' ')}
-                        >
-                          {signatureCount}
-                        </span>
+                      <SignatureBadge
+                        groups={signatureGroupsByPosition.get(`${x},${y}`) ?? []}
+                        fallback={signatureCount}
+                        compact={isShip && Boolean(shipCursorUrl)}
+                      />
                       )}
                     </button>
                   );
@@ -619,16 +630,11 @@ export function LssMap({
                       />
                     )}
                     {signatureCount != null && (
-                      <span
-                        className={[
-                          'absolute z-40 font-bold text-white drop-shadow-[0_1px_1px_black]',
-                          isShip && shipCursorUrl
-                            ? 'bottom-0 right-0.5 text-xs leading-none'
-                            : 'inset-0 grid place-items-center',
-                        ].join(' ')}
-                      >
-                        {signatureCount}
-                      </span>
+                    <SignatureBadge
+                      groups={signatureGroupsByPosition.get(`${x},${y}`) ?? []}
+                      fallback={signatureCount}
+                      compact={isShip && Boolean(shipCursorUrl)}
+                    />
                     )}
                   </button>
                 );
@@ -638,5 +644,52 @@ export function LssMap({
         })}
       </div>
     </div>
+  );
+}
+
+const SIGNATURE_FACTION_COLOR: Record<SignatureFaction, string> = {
+  EMPIRE: 'text-red-500',
+  REBELS: 'text-blue-400',
+  NEUTRAL: 'text-yellow-300',
+  UNKNOWN: 'text-white',
+};
+
+/** Beacon digits tinted by owner faction; mixed owners stack vertically. */
+function SignatureBadge({
+  groups,
+  fallback,
+  compact,
+}: {
+  groups: SignatureGroup[];
+  fallback: string | number;
+  compact: boolean;
+}) {
+  const entries: Array<{ faction: SignatureFaction; label: string | number }> =
+    groups.length > 0
+      ? groups.map((g) => ({
+          faction: g.faction,
+          label: g.count > 0 ? g.count : fallback,
+        }))
+      : [{ faction: 'UNKNOWN', label: fallback }];
+  return (
+    <span
+      data-testid="signature-badge"
+      className={[
+        'pointer-events-none absolute z-40 flex flex-col items-center font-bold leading-none drop-shadow-[0_1px_1px_black]',
+        compact
+          ? 'bottom-0 right-0.5 text-xs'
+          : 'inset-0 justify-center',
+      ].join(' ')}
+    >
+      {entries.map((entry) => (
+        <span
+          key={entry.faction}
+          data-faction={entry.faction}
+          className={SIGNATURE_FACTION_COLOR[entry.faction]}
+        >
+          {entry.label}
+        </span>
+      ))}
+    </span>
   );
 }
