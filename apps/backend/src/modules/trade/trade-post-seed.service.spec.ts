@@ -80,7 +80,7 @@ describe('TradePostSeedService', () => {
       expect.objectContaining({ name: 'Imperialer Versorgungsposten Besh', networkId: 1, ownerId: 10, locationId: 102 }),
       expect.objectContaining({ name: 'Versorgungskreuzer Freiheit', networkId: 2, ownerId: 11, locationId: 104 }),
       expect.objectContaining({ name: 'Versorgungsstützpunkt Gerechtigkeit', networkId: 2, ownerId: 11, locationId: 105 }),
-      expect.objectContaining({ name: 'Hutten-Handelsposten', networkId: 3, ownerId: 12, locationId: 103 }),
+      expect.objectContaining({ name: 'The Roost', networkId: 3, ownerId: 12, locationId: 103 }),
     ]);
     for (const [post] of posts.save.mock.calls) {
       expect(post).toEqual(expect.objectContaining({ level: 1, storageLimit: 10_000, transferCapacity: 200 }));

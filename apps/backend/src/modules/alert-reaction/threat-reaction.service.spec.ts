@@ -36,6 +36,7 @@ function createService(options: {
   stance?: Stance;
   fleetLeaderId?: number;
   lines?: string[];
+  neutralPort?: boolean;
 }) {
   const resolve = jest.fn(
     async (): Promise<ResolvedStance> =>
@@ -55,6 +56,7 @@ function createService(options: {
       find: jest.fn(async () => options.ships),
     } as never,
     { findOneBy: jest.fn(async () => ({ leaderId: options.fleetLeaderId })) } as never,
+    { existsBy: jest.fn(async () => options.neutralPort ?? false) } as never,
     { resolve } as never,
     { resolve: battle } as never,
     { sendSystem } as never,
@@ -132,5 +134,14 @@ describe('ThreatReactionService', () => {
 
     await expect(service.reactToThreat(causer.id, target.id, 'BOARD_SHIP')).resolves.toBeNull();
     expect(sendSystem).not.toHaveBeenCalled();
+  });
+
+  it('does not fire on a neutral port field', async () => {
+    const causer = ship(10, CAUSER);
+    const target = ship(20, OWNER, { alertState: AlertState.RED });
+    const { service, battle } = createService({ ships: [causer, target], neutralPort: true });
+
+    await expect(service.reactToThreat(causer.id, target.id, 'BOARD_SHIP')).resolves.toBeNull();
+    expect(battle).not.toHaveBeenCalled();
   });
 });

@@ -24,6 +24,8 @@ type SeedDefinition = {
   previousNames?: string[];
   /** Inactive posts are hidden everywhere and cannot be used. */
   isActive?: boolean;
+  /** Neutral port: no automatic combat on the field. */
+  isNeutralPort?: boolean;
 };
 
 /** Licence of the NPC supply posts: 10 Doonium for 30 days. */
@@ -63,7 +65,9 @@ const SEED_DEFINITIONS: SeedDefinition[] = [
     factionZone: FactionZone.REBEL,
   },
   {
-    name: 'Hutten-Handelsposten',
+    name: 'The Roost',
+    previousNames: ['Hutten-Handelsposten'],
+    isNeutralPort: true,
     networkId: 3,
     owner: NpcKey.HUTT_CARTEL,
     factionZone: FactionZone.NEUTRAL,
@@ -146,6 +150,7 @@ export class TradePostSeedService implements OnApplicationBootstrap {
           storageLimit: TRADE_POST_DEFAULT_STORAGE_LIMIT,
           transferCapacity: TRADE_POST_DEFAULT_TRANSFER_CAPACITY,
           isActive: definition.isActive ?? true,
+          isNeutralPort: definition.isNeutralPort ?? false,
           ownerId: owner.id,
           locationId,
           stationId: existing?.stationId ?? null,

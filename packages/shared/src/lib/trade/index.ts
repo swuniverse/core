@@ -529,6 +529,8 @@ export interface TradeFactionShopPostDto {
   tradePostId: number;
   tradePostName: string;
   factionName: string;
+  /** Hutt post: sells the other faction's ships at a surcharge. */
+  foreign: boolean;
   hasLicense: boolean;
   ships: TradeFactionShipDto[];
 }

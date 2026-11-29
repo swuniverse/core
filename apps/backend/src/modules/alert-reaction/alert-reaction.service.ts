@@ -20,6 +20,8 @@ import {
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
+import { TradePost } from '../trade/entities/trade-post.entity';
+import { isNeutralPortLocation } from './neutral-port';
 import { isHiddenFromViewer } from '../spacecraft/spacecraft-cloak';
 import {
   MOVEMENT_REACTIONS,
@@ -92,6 +94,8 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     private readonly shipRepo: Repository<Spacecraft>,
     @InjectRepository(Fleet)
     private readonly fleetRepo: Repository<Fleet>,
+    @InjectRepository(TradePost)
+    private readonly tradePostRepo: Repository<TradePost>,
     private readonly relationships: RelationshipResolverService,
     private readonly battleResolver: BattleResolverService,
     private readonly messaging: MessagingService,
@@ -106,6 +110,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     participants,
     coordinate,
   }: MovementReactionContext): Promise<MovementReactionOutcome | void> {
+    if (await isNeutralPortLocation(this.tradePostRepo, leader.locationId)) return;
     const incomingUserId = leader.userId;
     const participantIds = new Set(participants.map((ship) => ship.id));
     const ships = await this.shipRepo.find({

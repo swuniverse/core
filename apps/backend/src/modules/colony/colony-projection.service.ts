@@ -1598,6 +1598,7 @@ export class ColonyProjectionService {
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
               const isDesignFighter =
+                this.gameData.buildsLikeFighterInYard?.(shipClass) ??
                 this.gameData.isDesignFighter(shipClass);
               const layout =
                 this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??

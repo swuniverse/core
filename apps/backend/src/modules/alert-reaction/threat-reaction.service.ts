@@ -9,6 +9,8 @@ import { CombatCause } from '../combat/combat-cause';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
+import { TradePost } from '../trade/entities/trade-post.entity';
+import { isNeutralPortLocation } from './neutral-port';
 import { AlertState, Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
 import { resolveSpacecraftLocation } from '../spacecraft/spacecraft-field';
 import {
@@ -37,6 +39,8 @@ export class ThreatReactionService implements ThreatReaction, OnModuleInit {
     private readonly shipRepo: Repository<Spacecraft>,
     @InjectRepository(Fleet)
     private readonly fleetRepo: Repository<Fleet>,
+    @InjectRepository(TradePost)
+    private readonly tradePostRepo: Repository<TradePost>,
     private readonly relationships: RelationshipResolverService,
     private readonly battleResolver: BattleResolverService,
     private readonly messaging: MessagingService,
@@ -53,6 +57,7 @@ export class ThreatReactionService implements ThreatReaction, OnModuleInit {
   ): Promise<CombatReportDto | null> {
     const source = await this.shipRepo.findOne({ where: { id: sourceId }, relations: COMBAT_RELATIONS });
     if (!source) return null;
+    if (await isNeutralPortLocation(this.tradePostRepo, source.locationId)) return null;
     const ships = await this.shipRepo.find({
       where: { locationId: source.locationId },
       relations: COMBAT_RELATIONS,

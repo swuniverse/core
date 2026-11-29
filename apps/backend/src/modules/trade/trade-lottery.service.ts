@@ -18,7 +18,7 @@ import { hasLicense, huttPost } from './trade-deal.service';
 import type { TradeDealFulfillment } from './trade-deal-fulfillment.port';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const NO_LICENSE = 'Um Lotterielose zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt';
+const NO_LICENSE = 'Um Sabacc-Karten zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt';
 export const TRADE_LOTTERY_CLOCK = Symbol('TRADE_LOTTERY_CLOCK');
 export const TRADE_LOTTERY_RANDOM = Symbol('TRADE_LOTTERY_RANDOM');
 
@@ -79,7 +79,7 @@ export class TradeLotteryService implements MaintenanceHandler {
 
   async run(now: Date): Promise<string | void> {
     const result = await this.draw(now);
-    if (result) return `Lotterie ${result.period}: ${result.tickets} Lose, ${result.jackpot} Aurodium`;
+    if (result) return `Sabacc ${result.period}: ${result.tickets} Karten, ${result.jackpot} Aurodium`;
   }
 
   async overview(userId: number, now = this.clock()): Promise<TradeLotteryDto> {
@@ -126,7 +126,7 @@ export class TradeLotteryService implements MaintenanceHandler {
       const post = await huttPost(manager, true);
       if (!post || !(await hasLicense(manager, post.id, userId, now))) throw new ForbiddenException(NO_LICENSE);
       const user = await manager.findOneBy(User, { id: userId });
-      if (!user || user.isNpc) throw new ForbiddenException('NPCs können keine Lose kaufen');
+      if (!user || user.isNpc) throw new ForbiddenException('NPCs können keine Karten kaufen');
       const storage = await manager.findOne(TradeAccountStorage, {
         where: { tradePostId: post.id, userId, commodityId: AURODIUM_COMMODITY_ID },
         lock: { mode: 'pessimistic_write' },
@@ -140,7 +140,7 @@ export class TradeLotteryService implements MaintenanceHandler {
       const period = this.period(now);
       await manager.insert(LotteryTicket, Array.from({ length: amount }, () => ({ userId, period, isWinner: null })));
     });
-    return { message: `${amount} Lotterielos(e) wurde gekauft` };
+    return { message: `${amount} Sabacc-Karte(n) wurde gekauft` };
   }
 
   /**
@@ -167,11 +167,11 @@ export class TradeLotteryService implements MaintenanceHandler {
       const winner = await manager.findOneByOrFail(User, { id: winnerTicket.userId });
 
       const own = tickets.filter((ticket) => ticket.userId === winner.id).length;
-      await this.prestige.change(winner.id, own, `${own} Ansehen erhalten für den Erwerb von ${own} Losen in der letzten Lotterieziehung`, manager);
+      await this.prestige.change(winner.id, own, `${own} Ansehen erhalten für den Erwerb von ${own} Karten im letzten Sabacc-Turnier`, manager);
       await creditAurodium(manager, post.id, winner.id, jackpot);
       await this.messaging.sendSystem(
         winner.id,
-        `Du hast ${jackpot} Aurodium in der Lotterie gewonnen.\nEs waren ${tickets.length} Lose im Topf.\nDer Gewinn wartet auf dich am Handelsposten '${post.name}'`,
+        `Du hast ${jackpot} Aurodium beim Sabacc gewonnen.\nEs waren ${tickets.length} Karten im Spiel.\nDer Gewinn wartet auf dich am Handelsposten '${post.name}'`,
         undefined, MessageFolder.TRADE, undefined, false, transaction,
       );
       await this.transmitShip(manager, winner, post, now, transaction);
@@ -180,7 +180,7 @@ export class TradeLotteryService implements MaintenanceHandler {
         if (loserId === winner.id) continue;
         await this.messaging.sendSystem(
           loserId,
-          `${winner.username} hat ${jackpot} Aurodium in der Lotterie gewonnen.\nEs waren ${tickets.length} Lose im Topf.\nViel Glück beim nächsten Mal!`,
+          `${winner.username} hat ${jackpot} Aurodium beim Sabacc gewonnen.\nEs waren ${tickets.length} Karten im Spiel.\nViel Glück beim nächsten Mal!`,
           undefined, MessageFolder.TRADE, undefined, false, transaction,
         );
       }
@@ -244,11 +244,11 @@ export class TradeLotteryService implements MaintenanceHandler {
       userId: winner.id,
       buildplanId: plan.buildplanId,
       locationId: post.locationId,
-      name: `Lotteriegewinn (${new Intl.DateTimeFormat('de-DE', { timeZone: this.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now)})`,
+      name: `Sabacc-Gewinn (${new Intl.DateTimeFormat('de-DE', { timeZone: this.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now)})`,
     });
     await this.messaging.sendSystem(
       winner.id,
-      `Als zusätzlicher Lotteriegewinn wurde dir ein Schiff der ${shipClass?.name ?? 'unbekannten'}-Klasse am Handelsposten '${post.name}' überstellt.`,
+      `Als zusätzlicher Sabacc-Gewinn wurde dir ein Schiff der ${shipClass?.name ?? 'unbekannten'}-Klasse am Handelsposten '${post.name}' überstellt.`,
       undefined, MessageFolder.TRADE, undefined, false, transaction,
     );
   }
@@ -270,7 +270,7 @@ export class TradeLotteryService implements MaintenanceHandler {
       await manager.insert(LotteryTicket, { userId: player.id, period, isWinner: null });
       await this.messaging.sendSystem(
         player.id,
-        'Du hast ein Gratislos für den aktuellen Lotteriezeitraum erhalten. Möge das Glück mit dir sein!',
+        'Du hast ein Gratiskarte für den aktuellen Sabacc-Zeitraum erhalten. Möge das Glück mit dir sein!',
         undefined, MessageFolder.TRADE, undefined, false, transaction,
       );
     }

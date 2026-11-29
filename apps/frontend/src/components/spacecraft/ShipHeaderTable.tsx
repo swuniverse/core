@@ -154,8 +154,11 @@ export function ShipHeaderTable({
     },
     {
       label: 'Hyperantrieb',
-      value: `${ship.warpdrive}/${ship.warpdriveMax}`,
+      value: energyFlow
+        ? `${ship.warpdrive}/${ship.warpdriveMax} +${energyFlow.effectiveWarpProduction}`
+        : `${ship.warpdrive}/${ship.warpdriveMax}`,
       icon: 'warp1.png',
+      tooltip: 'Aktuell/Maximum, +Zuwachs pro Tick',
     },
     {
       label: 'Energie',

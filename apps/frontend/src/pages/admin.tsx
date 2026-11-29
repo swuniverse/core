@@ -70,7 +70,7 @@ const adminCards = [
   {
     title: 'Hutten-Deals',
     path: '/admin/trade-deals',
-    description: 'Sofortangebote des Hutten-Kartells und Lotterie-Gewinnbaupläne verwalten.',
+    description: 'Sofortangebote des Hutten-Kartells und Sabacc-Gewinnbaupläne verwalten.',
     badge: 'Handel',
   },
 ];

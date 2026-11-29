@@ -16,7 +16,7 @@ const NPC_DEFINITIONS = [
     key: NpcKey.HUTT_CARTEL,
     username: 'Hutten-Kartell',
     faction: null,
-    description: 'Neutrale Händler für Deals, Auktionen, Lotterie und den Hutten-Handelsposten.',
+    description: 'Neutrale Händler für Deals, Auktionen, Sabacc und den Hutten-Handelsposten.',
   },
   {
     key: NpcKey.EMPIRE_SUPPLY,

@@ -15,6 +15,8 @@ export interface NpcOutpostDef {
   tradePostName: string;
   flagship: { name: string; shipClassKey: string };
   squadrons: NpcSquadronDef[];
+  /** Neutral port: the station never raises an alert and nobody fights on its field. */
+  neutral?: boolean;
 }
 
 const colored = (color: string, label: string) =>
@@ -59,6 +61,16 @@ export const NPC_OUTPOSTS: NpcOutpostDef[] = [
       squadron('white', 'Charlie', 'EMPIRE_FIGHTER_TIE_INTERCEPTOR'),
       squadron('#a0a0a0', 'Delta', 'EMPIRE_FIGHTER_TIE_SA'),
     ],
+  },
+  {
+    owner: NpcKey.HUTT_CARTEL,
+    tradePostName: 'The Roost',
+    flagship: {
+      name: '[color=yellow]The Roost[/color]',
+      shipClassKey: 'NEUTRAL_STATION_ROOST',
+    },
+    squadrons: [],
+    neutral: true,
   },
 ];
 

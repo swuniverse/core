@@ -7,7 +7,8 @@ import type {
   TradeDealsDto,
   TradeWonAuctionDto,
 } from '@swuniverse/shared';
-import { commodityImage, shipImage } from '../../lib/assets';
+import { TradeFactionShop } from './TradeFactionShop';
+import { commodityImage, npcTradeNetworkImage, shipImage } from '../../lib/assets';
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { PlayerName } from '../PlayerName';
@@ -96,6 +97,11 @@ function priceLabel(deal: TradeDealDto): string {
   return deal.want ? `${formatNumber(deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(deal.wantPrestige ?? 0)} Ansehen`;
 }
 
+const WELCOME_TEXT = `Wer hat euch verraten, wie Ihr uns findet? Sprich, oder mach dich bereit Banthafutter zu werden - Zappel nicht so, ja — das ist ein Blaster an deiner Kehle.
+Ach Ihr wollt Handel treiben! sagt das doch gleich!
+The Roost ist ein sicherer Hafen und ich kann dir die exotischsten Dinge beschaffen, solange du keine Dummen Fragen stellst und brav deine Rechnung zahlst.
+Du brauchst Rohstoffe? Du brauchst Schiffe? Du willst dein Glück beim Sabacc versuchen? Kein Ding - übrigens, du hast hier ein schnelles Schiff, willst du vielleicht für mich eine Aufgabe erledigen? Ich bezahle gut — am Leben zu bleiben ist doch eine gute Bezahlung, oder?`;
+
 /** „Hutten-Deals“: STU `ShowDeals` instant deals at the Hutt Cartel post. */
 export function TradeDealsTab() {
   const [data, setData] = useState<TradeDealsDto | null>(null);
@@ -136,6 +142,10 @@ export function TradeDealsTab() {
   };
   return (
     <div className="max-w-5xl space-y-2">
+      <header className="flex items-start gap-3 border border-swu-border bg-black/30 p-3">
+        <img src={npcTradeNetworkImage(3) ?? undefined} alt="" className="size-16 shrink-0 object-contain" />
+        <p className="whitespace-pre-line text-swu-primary">{WELCOME_TEXT}</p>
+      </header>
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       <section aria-label="Deals des Hutten-Kartells" className="border border-swu-border bg-black/30">
@@ -273,6 +283,7 @@ export function TradeDealsTab() {
           </div>
         </section>
       )}
+      <TradeFactionShop foreign />
       {taking && (
         <TakeDealDialog
           deal={taking}

@@ -9,6 +9,8 @@ export function calculateShipCrewRequired(
 ): number {
   // Fighters always need exactly their minimum crew, whatever the modules add.
   if (gameData.isDesignFighter(shipClass)) return shipClass.crewMin;
+  // Hangar hulls designed in the fighter shipyard need one crew member, like a fighter.
+  if (gameData.buildsLikeFighterInYard?.(shipClass)) return 1;
   const moduleCrew = moduleCommodityIds.reduce(
     (sum, commodityId) =>
       sum +

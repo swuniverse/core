@@ -156,7 +156,7 @@ export function AdminTradeDealsPage() {
       <div>
         <Link to="/admin" className="text-sm text-swu-muted hover:text-swu-accent">Admin</Link>
         <h1 className="mt-1 text-2xl font-bold text-swu-accent" style={{ fontFamily: 'var(--font-swu-display)' }}>
-          Hutten-Deals und Lotterie
+          Hutten-Deals und Sabacc
         </h1>
         <p className="mt-1 text-sm text-swu-muted">
           Sofortangebote des Hutten-Kartells anlegen, bearbeiten und beenden. Lizenzierte Spieler werden beim Start benachrichtigt.
@@ -313,9 +313,9 @@ export function AdminTradeDealsPage() {
         {deals.length === 0 && <p className="p-2 text-swu-muted">Noch keine Deals angelegt.</p>}
       </section>
 
-      <section aria-label="Lotterie-Gewinnbaupläne" className="max-w-3xl space-y-2 rounded-lg border border-swu-border bg-swu-surface p-4 text-sm">
-        <h2 className="font-bold text-swu-primary">Lotterie-Gewinnbaupläne</h2>
-        <p className="text-swu-muted">Der Lotteriegewinner erhält ein Schiff aus einem Bauplan seiner Fraktion, gewichtet nach Chance.</p>
+      <section aria-label="Sabacc-Gewinnbaupläne" className="max-w-3xl space-y-2 rounded-lg border border-swu-border bg-swu-surface p-4 text-sm">
+        <h2 className="font-bold text-swu-primary">Sabacc-Gewinnbaupläne</h2>
+        <p className="text-swu-muted">Der Sabacc-Gewinner erhält ein Schiff aus einem Bauplan seiner Fraktion, gewichtet nach Chance.</p>
         <table className="w-full">
           <thead className="text-left text-xs text-swu-muted">
             <tr><th className="px-2 py-1">Fraktion</th><th className="px-2 py-1">Bauplan</th><th className="px-2 py-1">Chance</th><th className="px-2 py-1" /></tr>

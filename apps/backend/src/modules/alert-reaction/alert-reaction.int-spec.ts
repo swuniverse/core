@@ -31,6 +31,7 @@ import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { CartographyPlanService } from '../spacecraft/cartography-plan.service';
 import { FlightSignature } from '../spacecraft/entities/flight-signature.entity';
+import { TradePost } from '../trade/entities/trade-post.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { AlertState, Spacecraft, SpacecraftStatus } from '../spacecraft/entities/spacecraft.entity';
@@ -143,6 +144,7 @@ async function flightWithAlerts(dataSource: DataSource) {
     reactions,
     dataSource.getRepository(Spacecraft),
     dataSource.getRepository(Fleet),
+    dataSource.getRepository(TradePost),
     relationships,
     battleResolver as unknown as BattleResolverService,
     messages as unknown as MessagingService,

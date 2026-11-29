@@ -142,7 +142,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
               to={`/spacecraft/${ship.dockedAtId}`}
               className="text-swu-primary"
             >
-              {ship.dockedAtName ?? 'Station'}
+              {ship.dockedAtName ? <ShipName name={ship.dockedAtName} /> : 'Station'}
             </Link>
           </span>
           <button

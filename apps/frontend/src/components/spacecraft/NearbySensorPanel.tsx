@@ -509,14 +509,14 @@ export function NearbySensorPanel({
             <img
               src={shipImage(target.shipClassId, target.shipClassKey)}
               alt=""
-              className="h-6 w-12 object-contain"
+              className="h-auto w-full object-contain"
             />
           </Link>
         ) : (
           <img
             src={shipImage(target.shipClassId, target.shipClassKey)}
             alt=""
-            className="h-6 w-12 object-contain"
+            className="h-auto w-full object-contain"
           />
         )}
       </td>
@@ -551,13 +551,13 @@ export function NearbySensorPanel({
           <span className="ml-1 text-swu-muted">Getarnt (aufgedeckt)</span>
         )}
       </td>
-      <td className="border border-swu-border p-1 font-mono">
-        {target.hull}/{target.hullMax}
+      <td className="border border-swu-border p-1 font-mono break-words">
+        <span className="block">{target.hull}/{target.hullMax}</span>
         {target.tractored && (
-          <span className="ml-1 text-swu-accent">Traktor</span>
+          <span className="block text-swu-accent">Traktor</span>
         )}
         {target.shieldsActive && (
-          <span className="text-cyan-300"> ({target.shields})</span>
+          <span className="block text-cyan-300">Schilde ({target.shields})</span>
         )}
       </td>
       <td className="border border-swu-border p-1">
@@ -602,7 +602,15 @@ export function NearbySensorPanel({
               Es befinden sich getarnte Schiffe in diesem Sektor
             </p>
           )}
-          <table className="w-full border-collapse">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] table-fixed border-collapse break-words">
+            <colgroup>
+              <col className="w-[12.5%]" />
+              <col className="w-1/4" />
+              <col className="w-1/4" />
+              <col className="w-[12.5%]" />
+              <col className="w-1/4" />
+            </colgroup>
             <thead className="text-left text-swu-muted">
               <tr>
                 <th className="border border-swu-border p-1">Aktionen</th>
@@ -806,6 +814,7 @@ export function NearbySensorPanel({
               ))}
             </tbody>
           </table>
+          </div>
           {dockResult && <DockResult result={dockResult} />}
           {salvageMessage && (
             <p role="status" className="p-2 text-swu-muted">

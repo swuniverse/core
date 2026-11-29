@@ -53,4 +53,8 @@ export class TradePost {
 
   @Column({ type: 'int', nullable: true })
   stationId: number | null;
+
+  /** Neutral port: no automatic combat (alert reactions, threat reactions) on its field. */
+  @Column({ type: 'boolean', default: false })
+  isNeutralPort: boolean;
 }

@@ -10,7 +10,9 @@ vi.mock('../../services/api', () => ({ api: apiMocks }));
 vi.mock('../../lib/assets', () => ({
   commodityImage: (id: number) => `/commodity-${id}.png`,
   shipImage: (id: number) => `/ship-${id}.png`,
+  npcTradeNetworkImage: () => '/avatar.png',
 }));
+vi.mock('./TradeFactionShop', () => ({ TradeFactionShop: () => null }));
 
 const plan = (id: number, name: string, shipClassName: string) => ({
   id, name, shipClassId: 30 + id, shipClassKey: null, shipClassName, crew: 7,

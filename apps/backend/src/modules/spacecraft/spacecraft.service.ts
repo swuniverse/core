@@ -2114,6 +2114,8 @@ export class SpacecraftService {
       location: SpaceLocation;
       name: string;
       preset: AdminShipSpawnPreset;
+      /** Salvaged foreign hulls keep their faction modules (Hutt post). */
+      ignoreFactionLock?: boolean;
     },
   ): Promise<{ ship: Spacecraft; modules: SpacecraftModule[] }> {
     const { user, shipClass, location, name, preset } = input;
@@ -2121,6 +2123,7 @@ export class SpacecraftService {
       shipClass,
       input.modules,
       user.faction,
+      input.ignoreFactionLock,
     );
     const savedShip = await manager.getRepository(Spacecraft).save(
       manager.getRepository(Spacecraft).create({
@@ -2214,6 +2217,7 @@ export class SpacecraftService {
     shipClass: ShipClassDef,
     selections: AdminSpawnShipDto['modules'],
     faction: User['faction'],
+    ignoreFactionLock = false,
   ) {
     const slots = new Map(
       this.getAdminShipLayout(shipClass).slots.map((slot) => [
@@ -2234,7 +2238,7 @@ export class SpacecraftService {
         throw new BadRequestException(
           `Commodity #${commodityId} is not a ship module`,
         );
-      if (item.faction != null && item.faction !== faction)
+      if (!ignoreFactionLock && item.faction != null && item.faction !== faction)
         throw new BadRequestException('Ship module is faction-locked');
       if (
         item.shipyardType !== slot.moduleCategory ||

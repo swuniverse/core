@@ -480,6 +480,11 @@ export interface ShipClassYamlDef {
   role: string;
   factionKey?: string | null;
   allowedBuildingFunctionIds?: number[];
+  /**
+   * Hangar hull that is built from the airfield as before, but designed like a fighter once the
+   * fighter shipyard (spaceport) exists: free level-1 modules, 1 crew.
+   */
+  fighterYardDesign?: boolean;
   unlockTechId: number | null;
   /** Build duration in seconds (despite the name). */
   buildTimeTicks: number;
@@ -1567,6 +1572,12 @@ export class GameDataService implements OnModuleInit {
    * Combat fighters are designed module by module like larger hulls (1er modules,
    * crew fixed at crewMin). Shuttles, workbees and colonizers keep fixed hangar layouts.
    */
+  /** Design fighters and hangar hulls flagged `fighterYardDesign` use the fighter shipyard's designer with 1 crew. */
+  buildsLikeFighterInYard(shipClass: { key?: string; category: string }): boolean {
+    if (this.isDesignFighter(shipClass)) return true;
+    return !!shipClass.key && this.getShipClassDefByKey(shipClass.key)?.fighterYardDesign === true;
+  }
+
   isDesignFighter(shipClass: { key?: string; category: string }): boolean {
     if (shipClass.category !== 'FIGHTER' || !shipClass.key) return false;
     const role = this.getShipClassDefByKey(shipClass.key)?.role;

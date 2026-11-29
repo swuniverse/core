@@ -5,6 +5,7 @@ import { NpcAccountService } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
+import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
@@ -45,6 +46,13 @@ const CRUISER_FUEL_STOCK: ReadonlyArray<{ commodityId: number; amount: number }>
 const CRUISER_DOCK_CAPACITY = 50;
 
 const NPC_FLEET_OWNERS = [...new Set(NPC_OUTPOSTS.map((outpost) => outpost.owner))];
+/** Owners of armed (non-neutral) outposts: only these are put on alert. */
+const ARMED_OWNERS = [
+  ...new Set(NPC_OUTPOSTS.filter((outpost) => !outpost.neutral).map((outpost) => outpost.owner)),
+];
+const NEUTRAL_OWNERS = new Set(
+  NPC_OUTPOSTS.filter((outpost) => outpost.neutral).map((outpost) => outpost.owner),
+);
 
 /**
  * Stations a crewed NPC cruiser plus colour-coded fighter squadrons at the
@@ -113,7 +121,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
    */
   async raiseAlert(): Promise<number> {
     const owners = await Promise.all(
-      NPC_FLEET_OWNERS.map((key) => this.npcAccounts.get(key)),
+      ARMED_OWNERS.map((key) => this.npcAccounts.get(key)),
     );
     const [, count] = (await this.dataSource.query(
       `UPDATE "spacecraft" SET "alertState" = $2
@@ -132,6 +140,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     const owners = await Promise.all(
       NPC_FLEET_OWNERS.map((key) => this.npcAccounts.get(key)),
     );
+    const neutralIds = await this.neutralOwnerIds();
     const repo = this.dataSource.getRepository(Spacecraft);
     const cruisers = await repo
       .createQueryBuilder('ship')
@@ -141,12 +150,17 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     let changed = 0;
     for (const cruiser of cruisers) {
       const restocked = await this.restock(cruiser);
-      if (this.calm(cruiser) || restocked) {
+      if (this.calm(cruiser, neutralIds.has(cruiser.userId)) || restocked) {
         await repo.save(cruiser);
         changed++;
       }
     }
     return changed;
+  }
+
+  private async neutralOwnerIds(): Promise<Set<number>> {
+    const owners = await Promise.all([...NEUTRAL_OWNERS].map((key) => this.npcAccounts.get(key)));
+    return new Set(owners.map((owner) => owner.id));
   }
 
   /** Tops the cruiser's hold up to the fuel stock; true when anything was added. */
@@ -169,8 +183,12 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
   }
 
   /** Returns true when the ship had to be changed. */
-  private calm(cruiser: Spacecraft): boolean {
+  private calm(cruiser: Spacecraft, neutral = false): boolean {
     let changed = false;
+    if (neutral && cruiser.alertState !== AlertState.GREEN) {
+      cruiser.alertState = AlertState.GREEN;
+      changed = true;
+    }
     const systems = initializeSpacecraftRuntimeSystems(cruiser);
     if (systems.SHIELDS?.active !== false) {
       systems.SHIELDS = { ...systems.SHIELDS!, active: false };
@@ -252,7 +270,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
         flagshipClass,
         outpost.flagship.name,
       );
-      await this.makeSupplyStation(cruiser, owner.factionId, post!);
+      await this.makeSupplyStation(cruiser, owner.factionId, post!, outpost.neutral === true);
     }
 
     for (const squadron of outpost.squadrons) {
@@ -281,6 +299,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     cruiser: Spacecraft,
     factionId: number | null,
     post: TradePost,
+    neutral: boolean,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Spacecraft);
@@ -288,14 +307,20 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       ship.kind = SpacecraftKind.STATION;
       ship.stationRole = ship.stationRole ?? StationRole.OUTPOST;
       ship.dockCapacity = Math.max(ship.dockCapacity, CRUISER_DOCK_CAPACITY);
-      this.calm(ship);
+      this.calm(ship, neutral);
       await repo.save(ship);
-      if (factionId !== null) {
-        const privileges = manager.getRepository(DockingPrivilege);
+      // A neutral port is open to every faction, a supply post only to its own.
+      const dockingFactionIds = neutral
+        ? (await manager.getRepository(FactionEntity).find()).map((faction) => faction.id)
+        : factionId !== null
+          ? [factionId]
+          : [];
+      const privileges = manager.getRepository(DockingPrivilege);
+      for (const targetId of dockingFactionIds) {
         const rule = {
           stationId: ship.id,
           targetType: DockingPrivilegeType.FACTION,
-          targetId: factionId,
+          targetId,
           mode: DockingPrivilegeMode.ALLOW,
         };
         if (!(await privileges.existsBy(rule))) await privileges.save(privileges.create(rule));

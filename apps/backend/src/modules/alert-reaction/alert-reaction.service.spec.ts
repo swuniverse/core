@@ -37,6 +37,7 @@ function createService(options: {
   stances?: Record<number, Stance>;
   fleets?: Array<{ id: number; leaderId: number }>;
   destroyed?: number[] | ((call: number) => number[]);
+  neutralPort?: boolean;
 }) {
   const resolve = jest.fn(async (alertOwner: number) => stance(options.stances?.[alertOwner] ?? 'NEUTRAL'));
   let calls = 0;
@@ -58,6 +59,7 @@ function createService(options: {
     registry,
     { find: jest.fn(async () => options.ships.map((entry) => ({ ...entry }))) } as never,
     { findBy: jest.fn(async () => options.fleets ?? []) } as never,
+    { existsBy: jest.fn(async () => options.neutralPort ?? false) } as never,
     { resolve } as never,
     { resolve: battle } as never,
     { sendSystem } as never,
@@ -131,6 +133,18 @@ describe('AlertReactionService', () => {
     await service.afterTransition(context([mover]));
 
     expect(resolve).toHaveBeenCalledWith(2, INCOMING);
+  });
+
+  it('never fires on a neutral port field', async () => {
+    const mover = incoming();
+    const { service, battle } = createService({
+      ships: [mover, ship(20, 2, { alertState: AlertState.RED })],
+      stances: { 2: 'ENEMY' },
+      neutralPort: true,
+    });
+
+    await expect(service.afterTransition(context([mover]))).resolves.toBeUndefined();
+    expect(battle).not.toHaveBeenCalled();
   });
 
   it('makes the alerted ship attacker and the incoming party defender without stopping the flight', async () => {

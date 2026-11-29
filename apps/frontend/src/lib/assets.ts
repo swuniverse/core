@@ -44,13 +44,15 @@ export function factionAvatarImage(
   }
 }
 
-/** Faction icon of the fixed NPC trade networks (STU race icon); Hutt network has none yet. */
+/** Avatar of the fixed NPC trade networks (Imperium, Rebellen, neutral Hutten). */
 export function npcTradeNetworkImage(networkId: number): string | null {
   return networkId === 1
     ? `${ASSET_BASE}/avatars/Avatar_Imperium.png`
     : networkId === 2
       ? `${ASSET_BASE}/avatars/Avatar_Rebellen.png`
-      : null;
+      : networkId === 3
+        ? `${ASSET_BASE}/avatars/Avatar_Neutral.png`
+        : null;
 }
 
 const PNG_PLANET_IMAGES = new Set([
@@ -170,6 +172,7 @@ const SHIP_CLASS_KEY_FILES: Record<string, string> = {
   SALVAGE_CRUISER_LUCREHULK: 'lucrehulk-freighter.png',
   EMPIRE_CRUISER_QUASAR_FIRE: 'quasar-fire-freighter.png',
   REBEL_CRUISER_TON_FALK: 'ton-falk-freighter.png',
+  NEUTRAL_STATION_ROOST: 'roost-station.png',
   SALVAGE_FRIGATE_PELTA: 'pelta-frigate.png',
   SALVAGE_CORVETTE_ST_70: 'st-70-gunship.png',
   SALVAGE_CORVETTE_LAAT_I: 'laat-i-gunship.png',

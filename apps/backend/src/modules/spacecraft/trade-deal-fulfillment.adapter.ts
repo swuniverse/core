@@ -36,7 +36,7 @@ export class TradeDealFulfillmentAdapter implements TradeDealFulfillment, OnModu
     this.factionShop.registerFulfillment(this);
   }
 
-  async createShip(manager: EntityManager, input: { userId: number; buildplanId: number; locationId: number; name?: string }): Promise<void> {
+  async createShip(manager: EntityManager, input: { userId: number; buildplanId: number; locationId: number; name?: string; ignoreFactionLock?: boolean }): Promise<void> {
     const { plan, shipClass } = await this.plan(manager, input.buildplanId);
     const user = await manager.findOneByOrFail(User, { id: input.userId });
     const location = await manager.findOneByOrFail(SpaceLocation, { id: input.locationId });
@@ -47,6 +47,7 @@ export class TradeDealFulfillmentAdapter implements TradeDealFulfillment, OnModu
       location,
       name: input.name ?? shipClass.name,
       preset: 'operational',
+      ignoreFactionLock: input.ignoreFactionLock,
     });
     ship.energy = Math.floor(ship.energyMax * DEAL_SHIP_LOAD);
     ship.reactorFuel = Math.floor(ship.reactorFuelMax * DEAL_SHIP_LOAD);

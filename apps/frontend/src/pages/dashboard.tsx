@@ -122,6 +122,7 @@ export function DashboardPage() {
             hullMax?: number;
             crew?: number;
             crewMax?: number;
+            crewRequired?: number;
             warpdrive?: number;
             warpdriveMax?: number;
           }>
@@ -181,252 +182,277 @@ export function DashboardPage() {
       (r) => r.status === 'COMPLETED',
     ).length;
 
-    const buildJobs: Array<
-      ActiveBuildJob & { colonyId: number; colonyName: string }
-    > = [];
-    let crewInfo: { assigned: number; globalLimit: number } | null = null;
-    const warnings: DashboardData['warnings'] = [];
+    const fetchDetails = () =>
+      colonies.length > 0
+        ? Promise.all(
+            colonies.map((c) =>
+              api
+                .get<{
+                  detailV2?: {
+                    activeBuildJobs: ActiveBuildJob[];
+                    energy: {
+                      current: number;
+                      max: number;
+                      delta: number | null;
+                    };
+                    crew?: { globalLimit: number; remainingGlobal: number };
+                  };
+                  deactivatedBuildings?: number;
+                  storageFull?: boolean;
+                }>(`/colonies/${c.id}`)
+                .catch(() => null),
+            ),
+          )
+        : Promise.resolve([]);
+    const fetchInbox = () =>
+      api
+        .get<{
+          data: Array<{
+            id: number;
+            body: string;
+            isRead: boolean;
+            isSystem: boolean;
+            sender?: { username: string };
+            createdAt: string;
+          }>;
+          total: number;
+        }>('/messages/inbox')
+        .catch(() => ({ data: [], total: 0 }));
 
-    if (colonies.length > 0) {
-      const details = await Promise.all(
-        colonies.map((c) =>
-          api
-            .get<{
-              detailV2?: {
-                activeBuildJobs: ActiveBuildJob[];
-                energy: { current: number; max: number; delta: number | null };
-                crew?: { globalLimit: number; remainingGlobal: number };
-              };
-              deactivatedBuildings?: number;
-              storageFull?: boolean;
-            }>(`/colonies/${c.id}`)
-            .catch(() => null),
-        ),
-      );
+    const fetchObjective = () =>
+      api
+        .get<{
+          id: number;
+          title: string;
+          description?: string;
+          progress?: number;
+          target?: number;
+        }>('/colonies/objectives/current')
+        .catch(() => null);
 
-      for (let i = 0; i < details.length; i++) {
-        const detail = details[i];
-        if (!detail) continue;
-        const jobs = detail.detailV2?.activeBuildJobs ?? [];
-        buildJobs.push(
-          ...jobs.map((j) => ({
-            ...j,
-            colonyId: colonies[i].id,
-            colonyName: colonies[i].name,
-          })),
-        );
-        if (!crewInfo && detail.detailV2?.crew) {
-          crewInfo = {
-            assigned:
-              detail.detailV2.crew.globalLimit -
-              detail.detailV2.crew.remainingGlobal,
-            globalLimit: detail.detailV2.crew.globalLimit,
-          };
+    type ColonyDetails = Awaited<ReturnType<typeof fetchDetails>>;
+    type Inbox = Awaited<ReturnType<typeof fetchInbox>>;
+    const assemble = (
+      details: ColonyDetails,
+      inboxRes: Inbox,
+      currentObjective: Awaited<ReturnType<typeof fetchObjective>>,
+    ): DashboardData => {
+      const buildJobs: Array<
+        ActiveBuildJob & { colonyId: number; colonyName: string }
+      > = [];
+      let crewInfo: { assigned: number; globalLimit: number } | null = null;
+      const warnings: DashboardData['warnings'] = [];
+
+      if (colonies.length > 0) {
+        for (let i = 0; i < details.length; i++) {
+          const detail = details[i];
+          if (!detail) continue;
+          const jobs = detail.detailV2?.activeBuildJobs ?? [];
+          buildJobs.push(
+            ...jobs.map((j) => ({
+              ...j,
+              colonyId: colonies[i].id,
+              colonyName: colonies[i].name,
+            })),
+          );
+          if (!crewInfo && detail.detailV2?.crew) {
+            crewInfo = {
+              assigned:
+                detail.detailV2.crew.globalLimit -
+                detail.detailV2.crew.remainingGlobal,
+              globalLimit: detail.detailV2.crew.globalLimit,
+            };
+          }
+          if (
+            detail.detailV2?.energy.delta != null &&
+            detail.detailV2.energy.delta < 0 &&
+            detail.detailV2.energy.current < 10
+          ) {
+            warnings.push({
+              colonyId: colonies[i].id,
+              colonyName: colonies[i].name,
+              type: 'energy',
+              message: `Energiedefizit (${detail.detailV2.energy.delta}/Tick)`,
+            });
+          }
+          if (colonies[i].storageUsed >= colonies[i].storageMax) {
+            warnings.push({
+              colonyId: colonies[i].id,
+              colonyName: colonies[i].name,
+              type: 'storage',
+              message: 'Lager voll',
+            });
+          }
+        }
+      }
+
+      // Handlungsbedarf: individual alerts per entity with direct links
+      const baustelleAlerts: BaustelleAlert[] = [];
+      for (const s of spacecraftData) {
+        if (
+          s.warpdriveMax &&
+          s.warpdriveMax > 0 &&
+          (s.warpdrive ?? 0) < s.warpdriveMax * 0.1
+        ) {
+          baustelleAlerts.push({
+            id: `hyperdrive-${s.id}`,
+            severity: 'critical',
+            icon: '⚡',
+            label: s.name,
+            detail: `Kritische Hyperantriebsenergie (${Math.round(((s.warpdrive ?? 0) / s.warpdriveMax) * 100)}%)`,
+            linkTo: `/spacecraft/${s.id}`,
+          });
+        }
+        // Droid hulls (crewRequired 0) fly without crew and raise no alert.
+        if ((s.crewRequired ?? s.crewMax ?? 0) > 0 && (s.crew ?? 0) === 0) {
+          baustelleAlerts.push({
+            id: `crew-${s.id}`,
+            severity: 'critical',
+            icon: '👤',
+            label: s.name,
+            detail: 'Ohne Crew',
+            linkTo: `/spacecraft/${s.id}`,
+          });
         }
         if (
-          detail.detailV2?.energy.delta != null &&
-          detail.detailV2.energy.delta < 0 &&
-          detail.detailV2.energy.current < 10
+          s.hullMax &&
+          s.hullMax > 0 &&
+          (s.hull ?? s.hullMax) < s.hullMax * 0.25
         ) {
-          warnings.push({
-            colonyId: colonies[i].id,
-            colonyName: colonies[i].name,
-            type: 'energy',
-            message: `Energiedefizit (${detail.detailV2.energy.delta}/Tick)`,
-          });
-        }
-        if (colonies[i].storageUsed >= colonies[i].storageMax) {
-          warnings.push({
-            colonyId: colonies[i].id,
-            colonyName: colonies[i].name,
-            type: 'storage',
-            message: 'Lager voll',
+          baustelleAlerts.push({
+            id: `hull-${s.id}`,
+            severity: 'warning',
+            icon: '🛡',
+            label: s.name,
+            detail: `Niedriger Rumpf (${Math.round(((s.hull ?? 0) / s.hullMax) * 100)}%)`,
+            linkTo: `/spacecraft/${s.id}`,
           });
         }
       }
-    }
+      for (const c of colonies) {
+        if (
+          c.storageMax > 0 &&
+          c.storageUsed / c.storageMax > 0.95 &&
+          c.storageUsed < c.storageMax
+        ) {
+          baustelleAlerts.push({
+            id: `storage-${c.id}`,
+            severity: 'warning',
+            icon: '📦',
+            label: c.name,
+            detail: `Lager ${Math.round((c.storageUsed / c.storageMax) * 100)}% voll`,
+            linkTo: `/colonies?selected=${c.id}`,
+          });
+        }
+      }
+      for (const w of warnings) {
+        if (w.type === 'energy') {
+          baustelleAlerts.push({
+            id: `energy-${w.colonyId}`,
+            severity: 'critical',
+            icon: '⚡',
+            label: w.colonyName,
+            detail: w.message,
+            linkTo: `/colonies?selected=${w.colonyId}`,
+          });
+        }
+        if (w.type === 'storage') {
+          baustelleAlerts.push({
+            id: `storage-full-${w.colonyId}`,
+            severity: 'critical',
+            icon: '📦',
+            label: w.colonyName,
+            detail: 'Lager voll',
+            linkTo: `/colonies?selected=${w.colonyId}`,
+          });
+        }
+      }
+      baustelleAlerts.sort(
+        (a, b) =>
+          (a.severity === 'critical' ? 0 : 1) -
+          (b.severity === 'critical' ? 0 : 1),
+      );
 
-    // Handlungsbedarf: individual alerts per entity with direct links
-    const baustelleAlerts: BaustelleAlert[] = [];
-    for (const s of spacecraftData) {
-      if (
-        s.warpdriveMax &&
-        s.warpdriveMax > 0 &&
-        (s.warpdrive ?? 0) < s.warpdriveMax * 0.1
-      ) {
-        baustelleAlerts.push({
-          id: `hyperdrive-${s.id}`,
-          severity: 'critical',
-          icon: '⚡',
-          label: s.name,
-          detail: `Kritische Hyperantriebsenergie (${Math.round(((s.warpdrive ?? 0) / s.warpdriveMax) * 100)}%)`,
-          linkTo: `/spacecraft/${s.id}`,
-        });
-      }
-      if (s.crewMax && s.crewMax > 0 && (s.crew ?? 0) === 0) {
-        baustelleAlerts.push({
-          id: `crew-${s.id}`,
-          severity: 'critical',
-          icon: '👤',
-          label: s.name,
-          detail: 'Ohne Crew',
-          linkTo: `/spacecraft/${s.id}`,
-        });
-      }
-      if (
-        s.hullMax &&
-        s.hullMax > 0 &&
-        (s.hull ?? s.hullMax) < s.hullMax * 0.25
-      ) {
-        baustelleAlerts.push({
-          id: `hull-${s.id}`,
-          severity: 'warning',
-          icon: '🛡',
-          label: s.name,
-          detail: `Niedriger Rumpf (${Math.round(((s.hull ?? 0) / s.hullMax) * 100)}%)`,
-          linkTo: `/spacecraft/${s.id}`,
-        });
-      }
-    }
-    for (const c of colonies) {
-      if (
-        c.storageMax > 0 &&
-        c.storageUsed / c.storageMax > 0.95 &&
-        c.storageUsed < c.storageMax
-      ) {
-        baustelleAlerts.push({
-          id: `storage-${c.id}`,
-          severity: 'warning',
-          icon: '📦',
-          label: c.name,
-          detail: `Lager ${Math.round((c.storageUsed / c.storageMax) * 100)}% voll`,
-          linkTo: `/colonies?selected=${c.id}`,
-        });
-      }
-    }
-    for (const w of warnings) {
-      if (w.type === 'energy') {
-        baustelleAlerts.push({
-          id: `energy-${w.colonyId}`,
-          severity: 'critical',
-          icon: '⚡',
-          label: w.colonyName,
-          detail: w.message,
-          linkTo: `/colonies?selected=${w.colonyId}`,
-        });
-      }
-      if (w.type === 'storage') {
-        baustelleAlerts.push({
-          id: `storage-full-${w.colonyId}`,
-          severity: 'critical',
-          icon: '📦',
-          label: w.colonyName,
-          detail: 'Lager voll',
-          linkTo: `/colonies?selected=${w.colonyId}`,
-        });
-      }
-    }
-    baustelleAlerts.sort(
-      (a, b) =>
-        (a.severity === 'critical' ? 0 : 1) -
-        (b.severity === 'critical' ? 0 : 1),
-    );
+      const processes = [
+        ...(activeResearch
+          ? [
+              {
+                id: 'research',
+                kind: 'FORSCHUNG' as const,
+                label: activeResearch.name,
+                detail: `${activeResearch.progress}/${activeResearch.pointsRequired}`,
+                progress:
+                  activeResearch.pointsRequired > 0
+                    ? Math.round(
+                        (activeResearch.progress /
+                          activeResearch.pointsRequired) *
+                          100,
+                      )
+                    : 0,
+                linkTo: '/research',
+              },
+            ]
+          : []),
+        ...buildJobs.slice(0, 8).map((job) => ({
+          id: `build-${job.colonyName}-${job.fieldIndex}`,
+          kind: 'BAU' as const,
+          label: job.buildingName,
+          detail: job.colonyName,
+          progress: job.progress,
+          linkTo: `/colonies?selected=${job.colonyId}`,
+        })),
+        ...shipyardProcesses.map((process) => ({
+          id: `shipyard-${process.id}`,
+          kind:
+            process.mode === 'BUILD'
+              ? ('SCHIFFSBAU' as const)
+              : process.mode === 'REPAIR'
+                ? ('REPARATUR' as const)
+                : ('UMRUESTUNG' as const),
+          label: process.label,
+          detail: `${process.colonyName} · ${process.paused ? 'Angehalten' : formatDateTime(process.finishesAt)}`,
+          linkTo: `/colonies?selected=${process.colonyId}`,
+        })),
+      ];
 
-    const inboxRes = await api
-      .get<{
-        data: Array<{
-          id: number;
-          body: string;
-          isRead: boolean;
-          isSystem: boolean;
-          sender?: { username: string };
-          createdAt: string;
-        }>;
-        total: number;
-      }>('/messages/inbox')
-      .catch(() => ({ data: [], total: 0 }));
-
-    const currentObjective = await api
-      .get<{
-        id: number;
-        title: string;
-        description?: string;
-        progress?: number;
-        target?: number;
-      }>('/colonies/objectives/current')
-      .catch(() => null);
-
-    const processes = [
-      ...(activeResearch
-        ? [
-            {
-              id: 'research',
-              kind: 'FORSCHUNG' as const,
-              label: activeResearch.name,
-              detail: `${activeResearch.progress}/${activeResearch.pointsRequired}`,
-              progress:
-                activeResearch.pointsRequired > 0
-                  ? Math.round(
-                      (activeResearch.progress /
-                        activeResearch.pointsRequired) *
-                        100,
-                    )
-                  : 0,
-              linkTo: '/research',
-            },
-          ]
-        : []),
-      ...buildJobs.slice(0, 8).map((job) => ({
-        id: `build-${job.colonyName}-${job.fieldIndex}`,
-        kind: 'BAU' as const,
-        label: job.buildingName,
-        detail: job.colonyName,
-        progress: job.progress,
-        linkTo: `/colonies?selected=${job.colonyId}`,
-      })),
-      ...shipyardProcesses.map((process) => ({
-        id: `shipyard-${process.id}`,
-        kind:
-          process.mode === 'BUILD'
-            ? ('SCHIFFSBAU' as const)
-            : process.mode === 'REPAIR'
-              ? ('REPARATUR' as const)
-              : ('UMRUESTUNG' as const),
-        label: process.label,
-        detail: `${process.colonyName} · ${process.paused ? 'Angehalten' : formatDateTime(process.finishesAt)}`,
-        linkTo: `/colonies?selected=${process.colonyId}`,
-      })),
-    ];
-
-    setData({
-      activeResearch,
-      queuedResearch,
-      buildJobs,
-      processes,
-      holonetPosts: (holonetData?.data ?? [])
-        .filter((post) => post.isUnread)
-        .slice(0, 5),
-      holonetNewCount,
-      colonizationLimits: colonizationData,
-      crewInfo,
-      onlinePlayers: onlineData,
-      colonies,
-      colonyCount: colonies.length,
-      fleetTotal: spacecraftData.length,
-      allShips: spacecraftData,
-      researchCompleted,
-      unreadMessages: unreadData,
-      warnings,
-      recentEvents,
-      inboxMessages: inboxRes.data,
-      tickStatus: tickData,
-      currentObjective,
-      baustelleAlerts,
-      distressSignals,
-      forumTopics,
-      profileVisitors,
-    });
+      return {
+        activeResearch,
+        queuedResearch,
+        buildJobs,
+        processes,
+        holonetPosts: (holonetData?.data ?? [])
+          .filter((post) => post.isUnread)
+          .slice(0, 5),
+        holonetNewCount,
+        colonizationLimits: colonizationData,
+        crewInfo,
+        onlinePlayers: onlineData,
+        colonies,
+        colonyCount: colonies.length,
+        fleetTotal: spacecraftData.length,
+        allShips: spacecraftData,
+        researchCompleted,
+        unreadMessages: unreadData,
+        warnings,
+        recentEvents,
+        inboxMessages: inboxRes.data,
+        tickStatus: tickData,
+        currentObjective,
+        baustelleAlerts,
+        distressSignals,
+        forumTopics,
+        profileVisitors,
+      };
+    };
+    // Paint as soon as the first wave is in; colony details (build jobs, crew, energy) arrive afterwards.
+    setData(assemble([], { data: [], total: 0 }, null));
     setLoading(false);
+    const [details, inboxRes, currentObjective] = await Promise.all([
+      fetchDetails(),
+      fetchInbox(),
+      fetchObjective(),
+    ]);
+    setData(assemble(details, inboxRes, currentObjective));
   }, []);
 
   useEffect(() => {

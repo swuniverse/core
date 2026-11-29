@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { TradeFactionShopDto } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
@@ -8,7 +8,18 @@ const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
 
 /** Prestige shop of the faction trade posts: standard-fit fighters and corvettes. */
-export function TradeFactionShop() {
+const SECTIONS: Array<{ category: string; title: string }> = [
+  { category: 'Zivil', title: 'Zivile Schiffe (Personenfähren, Kolonieschiffe)' },
+  { category: 'Frachter', title: 'Frachter' },
+  { category: 'Jäger', title: 'Jäger' },
+  { category: 'Korvette', title: 'Korvetten' },
+];
+const sectionIndex = (category: string) => {
+  const index = SECTIONS.findIndex((section) => section.category === category);
+  return index === -1 ? SECTIONS.length : index;
+};
+
+export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}) {
   const [shop, setShop] = useState<TradeFactionShopDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,14 +53,19 @@ export function TradeFactionShop() {
     }
   };
 
+  const posts = shop?.posts.filter((post) => post.foreign === foreign) ?? [];
   if (!shop) return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Schiffsangebote werden geladen...</p>;
   return (
     <section aria-label="Fraktionsschiffe" className="space-y-3">
-      <h2 className="text-sm font-bold">Fraktionsschiffe</h2>
-      <p>Dein Prestige: <strong>{formatNumber(shop.prestige)}</strong>. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.</p>
+      <h2 className="text-sm font-bold">{foreign ? 'Herrenlose Schiffe' : 'Fraktionsschiffe'}</h2>
+      {foreign ? (
+        <p className="text-swu-primary">Wir haben ein paar prächtige Schiffe bergen können, wie wärs - schau dich einmal um, vielleicht gefällt dir ja eines davon</p>
+      ) : (
+        <p>Dein Ansehen: <strong>{formatNumber(shop.prestige)}</strong>. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.</p>
+      )}
       {notice && <p role="status" className="text-green-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
-      {shop.posts.map((post) => (
+      {posts.map((post) => (
         <div key={post.tradePostId} className="space-y-1">
           <h3 className="font-bold">{post.tradePostName} <span className="text-swu-muted">({post.factionName})</span></h3>
           {!post.hasLicense && <p className="text-amber-200">Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.</p>}
@@ -58,10 +74,20 @@ export function TradeFactionShop() {
               <tr className="text-left text-swu-muted"><th>Schiff</th><th>Klasse</th><th>Preis</th><th /></tr>
             </thead>
             <tbody>
-              {post.ships.flatMap((ship) => {
+              {[...post.ships].sort((a, b) => sectionIndex(a.category) - sectionIndex(b.category)).flatMap((ship, shipIndex, ordered) => {
                 const key = `${post.tradePostId}-${ship.shipClassKey}`;
                 const plan = ship.buildplan;
-                const rows = [
+                const rows: ReactElement[] = [];
+                if (shipIndex === 0 || ordered[shipIndex - 1].category !== ship.category) {
+                  rows.push(
+                    <tr key={`${key}-section`}>
+                      <td colSpan={4} className="border-b border-t border-swu-border pt-2 font-bold text-swu-primary">
+                        {SECTIONS.find((section) => section.category === ship.category)?.title ?? ship.category}
+                      </td>
+                    </tr>,
+                  );
+                }
+                rows.push(
                   <tr key={key}>
                     <td>
                       <button
@@ -75,7 +101,7 @@ export function TradeFactionShop() {
                       </button>
                     </td>
                     <td>{ship.category}</td>
-                    <td>{formatNumber(ship.price)} Prestige</td>
+                    <td>{formatNumber(ship.price)} Ansehen</td>
                     <td>
                       <button
                         type="button"
@@ -87,7 +113,7 @@ export function TradeFactionShop() {
                       </button>
                     </td>
                   </tr>,
-                ];
+                );
                 if (open === key && plan) {
                   rows.push(
                     <tr key={`${key}-plan`}>
@@ -111,7 +137,7 @@ export function TradeFactionShop() {
           </table>
         </div>
       ))}
-      {!shop.posts.length && <p className="text-swu-muted">Keine Versorgungsstelle deiner Fraktion verfügbar.</p>}
+      {!posts.length && <p className="text-swu-muted">{foreign ? 'Kein Hutten-Handelsposten verfügbar.' : 'Keine Versorgungsstelle deiner Fraktion verfügbar.'}</p>}
     </section>
   );
 }

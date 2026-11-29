@@ -518,7 +518,11 @@ export class ShipbuildingCoreService {
       );
     }
 
-    const fixed = this.gameData.isDesignFighter?.(shipClass)
+    const fighterLike =
+      this.gameData.buildsLikeFighterInYard?.(shipClass) ??
+      this.gameData.isDesignFighter?.(shipClass);
+    const fixed =
+      fighterLike && (selections.length > 0 || this.gameData.isDesignFighter?.(shipClass))
       ? undefined
       : this.gameData.getHangarShipDef?.(shipClass.key);
     if (fixed) {
@@ -627,7 +631,7 @@ export class ShipbuildingCoreService {
       shipClass,
       modules.map((module) => module.commodityId),
     );
-    if (crewRequired > shipClass.crewMax) {
+    if (crewRequired > Math.max(shipClass.crewMax, fighterLike ? 1 : 0)) {
       throw new BadRequestException(
         `Crew maximum exceeded: build requires ${crewRequired}, hull allows ${shipClass.crewMax}`,
       );

@@ -7,7 +7,7 @@ export const AWARD_CATALOG = [
   { key: 'DATABASE_PLANET_TYPES', description: 'Der Spieler hat alle Planetentypen entdeckt', prestige: 50, isNpc: false },
   { key: 'DATABASE_SYSTEM_TYPES', description: 'Der Spieler hat alle Sternensystemtypen entdeckt', prestige: 75, isNpc: false },
   { key: 'LAYER_EXPLORED', description: 'Eine Galaxieebene vollständig erkundet', prestige: 20, isNpc: false },
-  { key: 'LOTTERY_WINNER', description: 'Gewinner der Hutten-Lotterie', prestige: 5, isNpc: false },
+  { key: 'LOTTERY_WINNER', description: 'Gewinner des Hutten-Sabacc', prestige: 5, isNpc: false },
   { key: 'RPG_DISTINGUISHED_ROLE', description: 'Herausragende Rolle im Rollenspiel', prestige: 10, isNpc: false },
   { key: 'COMMUNITY_HELPER', description: 'Verdienste um die Gemeinschaft', prestige: 10, isNpc: false },
   { key: 'REBEL_COMMAND_POS', description: 'Auszeichnung des Oberkommandos der Rebellenallianz', prestige: 5, isNpc: true },

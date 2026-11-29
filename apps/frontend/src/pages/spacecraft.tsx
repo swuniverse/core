@@ -319,7 +319,7 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
           cargoMax={ship.cargoMax}
         />
       </td>
-      <td className={`${cell} font-medium text-swu-primary`}>{ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ?? 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}{leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}</td>
+      <td className={`${cell} font-medium text-swu-primary`}>{ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}{leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}</td>
       <td className={`${cell} text-center`}><img src={alertStateImage(ship.alertState)} title={alertLabel} alt={alertLabel} className="inline-block size-4" /></td>
       <td className={`${numberCell} text-center`}>{location}</td>
       <td className={numberCell}><Hull current={ship.hull} max={ship.hullMax} /></td>

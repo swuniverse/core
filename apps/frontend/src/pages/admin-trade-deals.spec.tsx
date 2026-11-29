@@ -92,7 +92,7 @@ describe('AdminTradeDealsPage', () => {
 
   it('maintains the lottery prize buildplans per faction', async () => {
     renderPage();
-    const prizes = await screen.findByRole('region', { name: 'Lotterie-Gewinnbaupläne' });
+    const prizes = await screen.findByRole('region', { name: 'Sabacc-Gewinnbaupläne' });
     const row = (await within(prizes).findByText('Kartellfrachter', { selector: 'td' })).closest('tr') as HTMLElement;
     expect(row.textContent).toContain('Rebellenallianz');
     expect(row.textContent).toContain('30');

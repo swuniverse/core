@@ -87,7 +87,7 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
     it('pays one Aurodium per ticket at the Hutt post and creates tickets of the current period', async () => {
       await source.getRepository('TradeAccountStorage').save({ tradePostId: postId, userId: player.id, commodityId: AURODIUM, amount: 10 });
 
-      expect(await service.buy(player.id, 4)).toEqual({ message: '4 Lotterielos(e) wurde gekauft' });
+      expect(await service.buy(player.id, 4)).toEqual({ message: '4 Sabacc-Karte(n) wurde gekauft' });
 
       expect(await aurodium(player)).toBe(6);
       expect(await source.getRepository('LotteryTicket').find()).toMatchObject(
@@ -104,13 +104,13 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
       await license(npc);
       await source.getRepository('TradeAccountStorage').save({ tradePostId: postId, userId: player.id, commodityId: AURODIUM, amount: 2 });
 
-      await expect(service.buy(unlicensed.id, 1)).rejects.toThrow('Um Lotterielose zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt');
-      await expect(service.buy(npc.id, 1)).rejects.toThrow('NPCs können keine Lose kaufen');
+      await expect(service.buy(unlicensed.id, 1)).rejects.toThrow('Um Sabacc-Karten zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt');
+      await expect(service.buy(npc.id, 1)).rejects.toThrow('NPCs können keine Karten kaufen');
       await expect(service.buy(player.id, 3)).rejects.toThrow('Nicht genügend Aurodium auf diesem Handelsposten vorhanden');
       await expect(service.buy(player.id, 0)).rejects.toThrow('Anzahl muss eine positive ganze Zahl sein');
       expect(await aurodium(player)).toBe(2);
       expect(await source.getRepository('LotteryTicket').count()).toBe(0);
-      expect(await service.overview(unlicensed.id)).toMatchObject({ hasLicense: false, notice: 'Um Lotterielose zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt' });
+      expect(await service.overview(unlicensed.id)).toMatchObject({ hasLicense: false, notice: 'Um Sabacc-Karten zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt' });
     });
   });
 
@@ -156,21 +156,21 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
       expect(await aurodium(player)).toBe(4);
       expect(await source.getRepository('User').findOneByOrFail({ id: player.id })).toMatchObject({ prestige: 3 });
       expect(await source.getRepository('PrestigeHistoryEntry').find()).toMatchObject([
-        { userId: player.id, amount: 3, description: '3 Ansehen erhalten für den Erwerb von 3 Losen in der letzten Lotterieziehung' },
+        { userId: player.id, amount: 3, description: '3 Ansehen erhalten für den Erwerb von 3 Karten im letzten Sabacc-Turnier' },
       ]);
       const winners = await source.getRepository('LotteryTicket').find({ where: { period: '2026.11', isWinner: true } });
       expect(winners).toHaveLength(1);
       expect(await source.getRepository('LotteryTicket').countBy({ period: '2026.11', isWinner: false })).toBe(4);
       expect(await source.getRepository('LotteryTicket').countBy({ period: '2026.10', isWinner: true })).toBe(0);
       const rebelPlan2 = await source.getRepository('AdminShipBuildplan').findOneByOrFail({ name: 'Rebellenhauptpreis' });
-      expect(ships).toEqual([{ userId: player.id, buildplanId: rebelPlan2.id, locationId, name: 'Lotteriegewinn (01.12.2026)' }]);
+      expect(ships).toEqual([{ userId: player.id, buildplanId: rebelPlan2.id, locationId, name: 'Sabacc-Gewinn (01.12.2026)' }]);
 
       const messages = await source.getRepository('Message').find({ order: { recipientId: 'ASC', id: 'ASC' } });
       expect(messages.map((message) => [message.recipientId, message.body])).toEqual(expect.arrayContaining([
-        [player.id, "Du hast 4 Aurodium in der Lotterie gewonnen.\nEs waren 5 Lose im Topf.\nDer Gewinn wartet auf dich am Handelsposten 'Hutten-Handelsposten'"],
-        [player.id, "Als zusätzlicher Lotteriegewinn wurde dir ein Schiff der Glücksfrachter-Klasse am Handelsposten 'Hutten-Handelsposten' überstellt."],
-        [han.id, 'Lando hat 4 Aurodium in der Lotterie gewonnen.\nEs waren 5 Lose im Topf.\nViel Glück beim nächsten Mal!'],
-        [tarkin.id, 'Lando hat 4 Aurodium in der Lotterie gewonnen.\nEs waren 5 Lose im Topf.\nViel Glück beim nächsten Mal!'],
+        [player.id, "Du hast 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nDer Gewinn wartet auf dich am Handelsposten 'Hutten-Handelsposten'"],
+        [player.id, "Als zusätzlicher Sabacc-Gewinn wurde dir ein Schiff der Glücksfrachter-Klasse am Handelsposten 'Hutten-Handelsposten' überstellt."],
+        [han.id, 'Lando hat 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
+        [tarkin.id, 'Lando hat 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
       ]));
       expect(messages).toHaveLength(4);
       expect(drawn).toEqual([{ period: '2026.11', winnerUserId: player.id }]);
@@ -215,7 +215,7 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
       await service.draw(clock);
 
       expect(await source.getRepository('LotteryTicket').find({ where: { period: '2026.12' } })).toMatchObject([{ userId: tarkin.id, isWinner: null }]);
-      expect(await source.getRepository('Message').findOneByOrFail({ recipientId: tarkin.id, body: 'Du hast ein Gratislos für den aktuellen Lotteriezeitraum erhalten. Möge das Glück mit dir sein!' })).toBeTruthy();
+      expect(await source.getRepository('Message').findOneByOrFail({ recipientId: tarkin.id, body: 'Du hast ein Gratiskarte für den aktuellen Sabacc-Zeitraum erhalten. Möge das Glück mit dir sein!' })).toBeTruthy();
     });
 
     describe('award (soc-G2c)', () => {

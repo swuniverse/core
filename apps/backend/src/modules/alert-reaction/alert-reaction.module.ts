@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AllianceModule } from '../alliance/alliance.module';
 import { CombatModule } from '../combat/combat.module';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
+import { TradePost } from '../trade/entities/trade-post.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/spacecraft.module';
 import { AlertReactionService } from './alert-reaction.service';
@@ -14,7 +15,7 @@ import { ThreatReactionService } from './threat-reaction.service';
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Spacecraft, Fleet]),
+    TypeOrmModule.forFeature([Spacecraft, Fleet, TradePost]),
     SpacecraftModule,
     CombatModule,
     AllianceModule,

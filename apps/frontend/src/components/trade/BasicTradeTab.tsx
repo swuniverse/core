@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BasicTradeItemDto, BasicTradeOverviewDto } from '@swuniverse/shared';
-import { commodityImage, factionAvatarImage } from '../../lib/assets';
+import { commodityImage, npcTradeNetworkImage } from '../../lib/assets';
 import { useAuthStore } from '../../stores/auth.store';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
@@ -39,7 +39,7 @@ export function BasicTradeTab() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const faction = useAuthStore((state) => state.user?.faction);
-  const avatar = factionAvatarImage(faction ?? null);
+  const avatar = faction === 'REBEL_ALLIANCE' ? npcTradeNetworkImage(2) : faction === 'GALACTIC_EMPIRE' ? npcTradeNetworkImage(1) : null;
 
   const load = useCallback(async () => {
     try {
