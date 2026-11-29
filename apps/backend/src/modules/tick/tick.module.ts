@@ -53,6 +53,7 @@ import { LocationMiningRegenerationService } from '../spacecraft/location-mining
 import { RpgModule } from '../rpg/rpg.module';
 import { EmptyPlotMaintenanceService } from '../rpg/empty-plot-maintenance.service';
 import { CrewExperienceMaintenanceService } from './crew-experience-maintenance.service';
+import { AwardsModule } from '../awards/awards.module';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
 import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
@@ -61,6 +62,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
 @Module({
   imports: [
     ScheduleModule.forRoot(),
+    AwardsModule,
     TypeOrmModule.forFeature([
       Colony,
       ColonyField,
