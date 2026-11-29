@@ -509,14 +509,14 @@ export function NearbySensorPanel({
             <img
               src={shipImage(target.shipClassId, target.shipClassKey)}
               alt=""
-              className="h-auto w-full object-contain"
+              className="h-auto w-full max-w-[200px] object-contain"
             />
           </Link>
         ) : (
           <img
             src={shipImage(target.shipClassId, target.shipClassKey)}
             alt=""
-            className="h-auto w-full object-contain"
+            className="h-auto w-full max-w-[200px] object-contain"
           />
         )}
       </td>

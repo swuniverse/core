@@ -1,3 +1,4 @@
+import { ShipFacts } from './ShipFacts';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type {
@@ -79,7 +80,7 @@ function DealOffer({ deal, children }: { deal: DealItem; children?: ReactNode })
             <img key={`${module.commodityId}-${index}`} src={commodityImage(module.commodityId)} alt={module.name} title={module.name} className="size-5 object-contain" />
           ))}
         </div>
-        <div className="text-swu-muted">Crew: min. {plan.crew} / max. {plan.crewMax}</div>
+        <div className="text-swu-muted"><ShipFacts plan={plan} /></div>
       </div>
     </div>
   );

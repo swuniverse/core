@@ -96,7 +96,10 @@ export class ShipGiftService implements OnApplicationBootstrap {
    * reactor and tell the pilot. The `*_OUTFIT` rows in `ship_gifts` keep this one-time.
    */
   private async repairScoutOutfits(): Promise<void> {
-    for (const gift of SHIP_GIFTS.filter((entry) => entry.moduleCommodityIds)) {
+    for (const gift of SHIP_GIFTS) {
+      // Hangar-fitted gifts (droid hulls) get their standard fit, without the scout story.
+      const outfit = gift.moduleCommodityIds ?? this.gameData.getHangarShipDef(gift.shipClassKey)?.defaultModuleCommodityIds ?? [];
+      if (!outfit.length) continue;
       const fixKey = `${gift.key}_OUTFIT`;
       const rows = await this.dataSource
         .getRepository(ShipGift)
@@ -120,7 +123,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           if (!ship || ship.userId !== row.userId) return false;
           const installed = new Set(ship.modules.map((module) => module.moduleType));
           const added: SpacecraftModule[] = [];
-          for (const commodityId of gift.moduleCommodityIds!) {
+          for (const commodityId of outfit) {
             const item = this.gameData.getFabricationItemByOutputCommodity(commodityId);
             if (!item?.moduleType || installed.has(item.moduleType)) continue;
             installed.add(item.moduleType);
@@ -142,7 +145,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           // Never below the hull's minimum crew: raise the requirement, then man the gap.
           ship.crewRequired = Math.max(
             ship.crewRequired,
-            calculateShipCrewRequired(this.gameData, ship.shipClass, [...gift.moduleCommodityIds!]),
+            calculateShipCrewRequired(this.gameData, ship.shipClass, [...outfit]),
           );
           ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
           ship.reactorFuel = ship.reactorFuelMax;
@@ -151,7 +154,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           await this.addMinimumCrew(manager, ship, row.userId);
           return true;
         });
-        if (fitted) await this.orders.send(SCOUT_SABOTAGE_MESSAGE, row.userId);
+        if (fitted && gift.moduleCommodityIds) await this.orders.send(SCOUT_SABOTAGE_MESSAGE, row.userId);
       }
     }
   }

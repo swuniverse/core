@@ -1,3 +1,4 @@
+import { ShipFacts } from './ShipFacts';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { TradeFactionShopDto } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../lib/assets';
@@ -123,10 +124,7 @@ export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}
                             <img key={`${module.commodityId}-${index}`} src={commodityImage(module.commodityId)} alt={module.name} title={module.name} className="size-8 object-contain" />
                           ))}
                         </div>
-                        <ul className="mt-1 text-swu-muted">
-                          {plan.modules.map((module, index) => <li key={`${module.commodityId}-${index}-n`}>{module.name}</li>)}
-                        </ul>
-                        <div className="text-swu-muted">Crew: min. {plan.crew} / max. {plan.crewMax}</div>
+                        <div className="mt-1 text-swu-muted"><ShipFacts plan={plan} /></div>
                       </td>
                     </tr>,
                   );

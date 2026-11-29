@@ -1,5 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import type { GameDataService } from '../game-data/game-data.service';
+import { DROID_SHIP_CLASS_KEYS } from '../game-data/ship-class-crew-rules';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import {
   Spacecraft,
@@ -43,7 +44,10 @@ export function prepareSmallCraft(
     : null;
   return {
     modules,
-    crewRequired: hangar?.crewRequired ?? hull.crewMin,
+    // Droid hulls always fly crewless; crewed fighters always need their pilot.
+    crewRequired: DROID_SHIP_CLASS_KEYS.has(hull.key)
+      ? 0
+      : Math.max(hangar?.crewRequired ?? hull.crewMin, hull.category === 'FIGHTER' ? 1 : 0),
     energyCost: stats?.epsMax ?? hull.epsBase,
     stats,
   };
@@ -69,8 +73,8 @@ export async function createSmallCraft(
     status: SpacecraftStatus.IDLE,
     alertState: AlertState.GREEN,
     operatingMode: SpacecraftOperatingMode.NORMAL,
-    hull: hull.hullBase,
-    hullMax: hull.hullBase,
+    hull: plan.stats?.hullMax ?? hull.hullBase,
+    hullMax: plan.stats?.hullMax ?? hull.hullBase,
     shields: 0,
     shieldsMax: plan.stats?.shieldsMax ?? hull.shieldBase,
     energy: plan.energyCost,

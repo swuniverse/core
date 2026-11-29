@@ -376,6 +376,8 @@ export class ShipbuildingCoreService {
         installed,
         await this.stats.warpdriveFactor(ship.userId),
       );
+      // A new hull leaves the yard undamaged, module hull points included.
+      ship.hull = ship.hullMax;
       ship.crewRequired = crewRequired;
       ship.crewMax = Math.max(ship.crewMax, crewRequired);
       ship.modules = installed;

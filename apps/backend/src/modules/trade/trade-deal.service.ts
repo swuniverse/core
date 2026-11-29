@@ -1,6 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Between, DataSource, In, IsNull, LessThanOrEqual, MoreThan, Not, type EntityManager } from 'typeorm';
+import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
+import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import type { TradeDealBuildplanDto, TradeDealDto, TradeDealsDto } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
 import { NpcKey } from '../auth/npc-account.service';
@@ -236,6 +238,17 @@ export class TradeDealService {
           crew: item?.shipyardModuleStats?.crew ?? 0,
         };
       });
+      const stats = shipClass
+        ? new SpacecraftStatsService(this.gameData).calculateStats(
+            shipClass,
+            (plan.moduleSelections ?? []).flatMap((selection) => {
+              const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+              return item?.moduleType
+                ? [Object.assign(new SpacecraftModule(), { moduleType: item.moduleType, level: item.moduleLevel ?? 1, integrity: 100, isActive: true })]
+                : [];
+            }),
+          )
+        : null;
       return [plan.id, {
         id: plan.id,
         name: plan.name,
@@ -244,6 +257,10 @@ export class TradeDealService {
         shipClassName: shipClass?.name ?? `Rumpf #${plan.shipClassId}`,
         crew: shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0,
         crewMax: Math.max(shipClass?.crewMax ?? 0, shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0),
+        cargo: stats?.cargoMax ?? 0,
+        flightCost: shipClass?.flightEnergyCost ?? 1,
+        warpdrive: stats?.warpdriveMax ?? 0,
+        eps: stats?.epsMax ?? 0,
         modules: modules.map(({ crew: _crew, ...module }) => module),
       }];
     }));

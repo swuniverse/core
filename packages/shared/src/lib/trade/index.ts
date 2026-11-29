@@ -340,6 +340,14 @@ export interface TradeDealBuildplanDto {
   crew: number;
   /** Crew and passenger capacity of the hull. */
   crewMax: number;
+  /** Cargo capacity with the buildplan's modules. */
+  cargo: number;
+  /** EPS per entered field. */
+  flightCost: number;
+  /** Hyperdrive capacity. */
+  warpdrive: number;
+  /** EPS capacity. */
+  eps: number;
   modules: Array<{ commodityId: number; name: string; type: string | null }>;
 }
 

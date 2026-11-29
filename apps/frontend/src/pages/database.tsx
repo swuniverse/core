@@ -1392,12 +1392,12 @@ function ShipClasses({
                     to={`/database/${station ? 'station-classes' : 'ship-classes'}/${encodeURIComponent(entry.key)}`}
                     className="flex items-center gap-2 text-swu-accent hover:underline"
                   >
-                    <img src={shipImage(entry.id, entry.key)} alt="" className="h-8 w-8 object-contain" />
+                    <img src={shipImage(entry.id, entry.key)} alt="" className="w-[100px] object-contain" />
                     {entry.name}
                   </Link>
                 ) : (
                   <span className="flex items-center gap-2">
-                    <span className="inline-block h-8 w-8" aria-hidden="true" />
+                    <span className="inline-block w-[100px]" aria-hidden="true" />
                     ???
                   </span>
                 )}
