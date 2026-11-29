@@ -17,6 +17,6 @@ describe('NPC outposts', () => {
 
   it('uses the requested BBCode names', () => {
     expect(NPC_OUTPOSTS[0].squadrons[0].fleetName).toBe('[color=red]Rot[/color] Staffel');
-    expect(NPC_OUTPOSTS[1].squadrons[3].shipPrefix).toBe('[color=grey]Delta[/color]');
+    expect(NPC_OUTPOSTS[1].squadrons[3].shipPrefix).toBe('[color=#a0a0a0]Delta[/color]');
   });
 });

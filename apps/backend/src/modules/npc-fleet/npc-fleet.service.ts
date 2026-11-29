@@ -25,6 +25,7 @@ import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import type { MaintenanceHandler } from '../tick/maintenance.service';
 import {
+  LEGACY_COLOR_TAGS,
   NPC_OUTPOSTS,
   shipNumber,
   type NpcOutpostDef,
@@ -76,6 +77,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
   @Cron(CronExpression.EVERY_HOUR)
   async handleHourlyTick(): Promise<void> {
     try {
+      await this.parkInRealSpace();
       await this.calmCruisers();
     } catch (error) {
       this.logger.error(
@@ -88,6 +90,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
   async run(): Promise<string> {
     const refuelled = await this.refuel();
     const alerted = await this.raiseAlert();
+    await this.parkInRealSpace();
     const calmed = await this.calmCruisers();
     return `${refuelled} NPC ships refuelled, ${alerted} put on yellow alert, ${calmed} cruisers reset`;
   }
@@ -181,9 +184,42 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     return changed;
   }
 
+  /** NPC ships stay on the ground: the warp drive is never left running. */
+  async parkInRealSpace(): Promise<number> {
+    const owners = await Promise.all(
+      NPC_FLEET_OWNERS.map((key) => this.npcAccounts.get(key)),
+    );
+    const [, count] = (await this.dataSource.query(
+      `UPDATE "spacecraft"
+          SET "runtimeSystems" = jsonb_set("runtimeSystems", '{WARPDRIVE,active}', 'false')
+        WHERE "userId" = ANY($1) AND "runtimeSystems" #>> '{WARPDRIVE,active}' = 'true'`,
+      [owners.map((owner) => owner.id)],
+    )) as [unknown, number];
+    return count ?? 0;
+  }
+
+  /** Renames ships and fleets spawned with colour names the client does not render. */
+  private async fixLegacyColors(): Promise<void> {
+    const owners = await Promise.all(
+      NPC_FLEET_OWNERS.map((key) => this.npcAccounts.get(key)),
+    );
+    const ids = owners.map((owner) => owner.id);
+    for (const [old, replacement] of LEGACY_COLOR_TAGS) {
+      for (const table of ['spacecraft', 'fleets']) {
+        await this.dataSource.query(
+          `UPDATE "${table}" SET "name" = REPLACE("name", $2, $3)
+            WHERE "userId" = ANY($1) AND "name" LIKE '%' || $2 || '%'`,
+          [ids, old, replacement],
+        );
+      }
+    }
+  }
+
   async seed(): Promise<void> {
+    await this.fixLegacyColors();
     for (const outpost of NPC_OUTPOSTS) await this.seedOutpost(outpost);
     await this.raiseAlert();
+    await this.parkInRealSpace();
     await this.calmCruisers();
   }
 
@@ -347,6 +383,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
         state.cooldown = 0;
       }
     }
+    if (systems.WARPDRIVE) systems.WARPDRIVE = { ...systems.WARPDRIVE, active: false };
     ship.runtimeSystems = systems;
     ship.shields = ship.shieldsMax;
     if (systems.SHIELDS)

@@ -55,11 +55,17 @@ export const NPC_OUTPOSTS: NpcOutpostDef[] = [
     },
     squadrons: [
       squadron('red', 'Alpha', 'EMPIRE_FIGHTER_TIE_LN'),
-      squadron('orange', 'Bravo', 'EMPIRE_FIGHTER_TIE_LN'),
+      squadron('#ff8c00', 'Bravo', 'EMPIRE_FIGHTER_TIE_LN'),
       squadron('white', 'Charlie', 'EMPIRE_FIGHTER_TIE_INTERCEPTOR'),
-      squadron('grey', 'Delta', 'EMPIRE_FIGHTER_TIE_SA'),
+      squadron('#a0a0a0', 'Delta', 'EMPIRE_FIGHTER_TIE_SA'),
     ],
   },
+];
+
+/** Colour names the client cannot render, replaced in names that were already spawned. */
+export const LEGACY_COLOR_TAGS: ReadonlyArray<[old: string, replacement: string]> = [
+  ['[color=orange]', '[color=#ff8c00]'],
+  ['[color=grey]', '[color=#a0a0a0]'],
 ];
 
 export const shipNumber = (index: number) => String(index + 1).padStart(2, '0');

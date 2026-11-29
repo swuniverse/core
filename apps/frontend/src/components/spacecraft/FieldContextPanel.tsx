@@ -1,3 +1,4 @@
+import { ShipName } from '../ShipName';
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
 import { BbCodeText } from '../BbCodeText';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -781,7 +782,7 @@ export function FieldContextPanel({
         <div className="border border-swu-border bg-swu-surface p-2 text-sm">
           {context.construction.station ? (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-swu-primary">Station: {context.construction.station.name}</span>
+              <span className="text-swu-primary">Station: <ShipName name={context.construction.station.name} /></span>
               {context.construction.station.isOwn && (
                 <button type="button" onClick={() => setConstructionConfirm('REMOVE')} className="text-red-300 hover:text-red-200">
                   Konstrukt entfernen
