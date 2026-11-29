@@ -118,4 +118,21 @@ describe('AdminUsersPage', () => {
     );
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Ansehen buchen' })).toBeNull());
   });
+
+  it('makes another player admin after confirmation', async () => {
+    apiMocks.get.mockResolvedValue([
+      { id: 5, username: 'Leia', description: null, isNpc: false, isAdmin: false, permissions: [], faction: null, createdAt: '2026-01-01T12:00:00.000Z', lastActiveAt: null, vacationMode: false, deletionMark: 0, blocked: false, lock: null },
+    ]);
+    render(<AdminUsersPage />);
+    fireEvent.click(await screen.findByLabelText('ADMIN für Leia'));
+    expect(apiMocks.patch).not.toHaveBeenCalledWith('/auth/admin/users/5/admin', { isAdmin: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Zum Admin machen' }));
+    await waitFor(() => expect(apiMocks.patch).toHaveBeenCalledWith('/auth/admin/users/5/admin', { isAdmin: true }));
+    expect((screen.getByLabelText('ADMIN für Leia') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('does not allow making NPC accounts admin', async () => {
+    render(<AdminUsersPage />);
+    expect((await screen.findByLabelText('ADMIN für Hutten-Kartell') as HTMLInputElement).disabled).toBe(true);
+  });
 });

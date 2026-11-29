@@ -153,4 +153,15 @@ export class AuthController {
   ) {
     return this.authService.updatePermissions(Number(id), body.permissions);
   }
+
+  @RequiresGameAccess()
+  @UseGuards(AuthGuard('jwt'), AdminGuard)
+  @Patch('admin/users/:id/admin')
+  setAdmin(
+    @Request() req: { user: { sub: number } },
+    @Param('id') id: string,
+    @Body() body: { isAdmin: boolean },
+  ) {
+    return this.authService.setAdmin(req.user.sub, Number(id), body?.isAdmin);
+  }
 }

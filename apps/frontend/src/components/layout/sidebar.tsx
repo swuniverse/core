@@ -44,7 +44,7 @@ export function Sidebar() {
   const refreshHolonetUnread = useHolonetUnreadStore((state) => state.refresh);
   const { tick, serverTime } = useStatusBar();
   const extraItems = user?.isAdmin
-    ? [adminNavItem, mapEditorNavItem]
+    ? [adminNavItem]
     : user?.permissions?.includes('MAP_EDITOR')
       ? [mapEditorNavItem]
       : [];

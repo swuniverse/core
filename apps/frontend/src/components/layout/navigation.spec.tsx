@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { BottomNav } from './bottom-nav';
 import { Sidebar } from './sidebar';
 
-let user: { isAdmin?: boolean; username?: string; hasStationsNavigation?: boolean } | null = null;
+let user: { isAdmin?: boolean; username?: string; hasStationsNavigation?: boolean; permissions?: string[] } | null = null;
 
 vi.mock('../../stores/auth.store', () => ({
   useAuthStore: (selector: (state: object) => unknown) =>
@@ -141,5 +141,16 @@ describe('navigation icons', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Mehr' }));
     expect(screen.queryByRole('link', { name: 'Stationen' })).toBeNull();
+  });
+
+  it('shows the map editor link only to map editors without admin rights', () => {
+    user = { username: 'Leia', isAdmin: true };
+    const { unmount } = render(<MemoryRouter><Sidebar /></MemoryRouter>);
+    expect(screen.queryByRole('link', { name: 'Karteneditor' })).toBeNull();
+    unmount();
+
+    user = { username: 'Han', permissions: ['MAP_EDITOR'] };
+    render(<MemoryRouter><Sidebar /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Karteneditor' }).getAttribute('href')).toBe('/admin/starmap');
   });
 });

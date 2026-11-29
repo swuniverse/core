@@ -487,6 +487,19 @@ export class AuthService {
     await this.userRepo.update(userId, { permissions: [...new Set(permissions)] });
   }
 
+  async setAdmin(actorId: number, userId: number, isAdmin: boolean) {
+    if (typeof isAdmin !== 'boolean') {
+      throw new BadRequestException('isAdmin muss true oder false sein');
+    }
+    if (actorId === userId) {
+      throw new BadRequestException('Eigene Admin-Rechte können nicht geändert werden');
+    }
+    const user = await this.userRepo.findOneBy({ id: userId });
+    if (!user) throw new NotFoundException('Spieler nicht gefunden');
+    if (user.isNpc) throw new BadRequestException('NPC-Konten können keine Admins sein');
+    await this.userRepo.update(userId, { isAdmin });
+  }
+
   async lockUser(
     userId: number,
     input: { ticks: number; reason: string },

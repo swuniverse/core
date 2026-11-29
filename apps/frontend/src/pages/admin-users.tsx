@@ -1,6 +1,7 @@
 import { PlayerName } from '../components/PlayerName';
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { useAuthStore } from '../stores/auth.store';
 import { formatDateTime } from '../lib/format';
 import { AccountDeletionMark, type Faction } from '@swuniverse/shared';
 
@@ -35,6 +36,8 @@ export function AdminUsersPage() {
   const [prestigeAmount, setPrestigeAmount] = useState('');
   const [prestigeReason, setPrestigeReason] = useState('');
   const [prestigeError, setPrestigeError] = useState('');
+  const [adminUser, setAdminUser] = useState<UserEntry | null>(null);
+  const ownId = useAuthStore((state) => state.user?.id);
 
   useEffect(() => {
     api.get<UserEntry[]>('/auth/admin/users').then((data) => {
@@ -56,6 +59,14 @@ export function AdminUsersPage() {
       : [...user.permissions, permission];
     await api.patch(`/auth/admin/users/${user.id}/permissions`, { permissions: updated });
     setUsers((previous) => previous.map((item) => item.id === user.id ? { ...item, permissions: updated } : item));
+  }
+
+  async function submitAdmin() {
+    if (!adminUser) return;
+    const isAdmin = !adminUser.isAdmin;
+    await api.patch(`/auth/admin/users/${adminUser.id}/admin`, { isAdmin });
+    setUsers((previous) => previous.map((item) => item.id === adminUser.id ? { ...item, isAdmin } : item));
+    setAdminUser(null);
   }
 
   async function submitLock() {
@@ -116,7 +127,7 @@ export function AdminUsersPage() {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead><tr className="bg-black/40 text-center font-bold text-swu-primary">
-            {['ID', 'Spieler', 'Fraktion', 'Registriert', 'Letzte Aktivität', 'Status', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
+            {['ID', 'Spieler', 'Fraktion', 'Registriert', 'Letzte Aktivität', 'Status', 'ADMIN', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
           </tr></thead>
           <tbody>{visibleUsers.map((user) => (
             <tr key={user.id} className="hover:bg-white/5">
@@ -128,6 +139,7 @@ export function AdminUsersPage() {
               <td className="border border-swu-border px-1.5 py-1">{formatDateTime(user.createdAt)}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : '—'}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.isAdmin ? 'Admin' : user.isNpc ? 'NPC' : user.lock ? `Gesperrt (${user.lock.remainingTicks}): ${user.lock.reason}` : user.blocked ? 'Blockiert, zur Löschung freigegeben' : user.vacationMode ? 'Urlaub' : user.deletionMark === AccountDeletionMark.Forbidden ? 'Löschverbot' : user.deletionMark ? `Löschmarke ${user.deletionMark}` : 'Aktiv'}</td>
+              <td className="border border-swu-border px-1.5 py-1 text-center"><input type="checkbox" aria-label={`ADMIN für ${user.username}`} checked={user.isAdmin} disabled={user.isNpc || user.id === ownId} onChange={() => setAdminUser(user)} /></td>
               {AVAILABLE_PERMISSIONS.map((permission) => <td key={permission} className="border border-swu-border px-1.5 py-1 text-center"><input type="checkbox" aria-label={`${permission} für ${user.username}`} checked={user.isAdmin || user.permissions.includes(permission)} disabled={user.isAdmin} onChange={() => void togglePermission(user, permission)} /></td>)}
               <td className="border border-swu-border px-1.5 py-1 text-center">{!user.isAdmin && <div className="flex justify-center gap-2">{user.lock ? <button type="button" onClick={() => void unlock(user)}>Entsperren</button> : <button type="button" onClick={() => { setLockUser(user); setTicks('1'); setReason(''); }}>Sperren</button>}<label className="flex items-center gap-1"><input type="checkbox" checked={user.deletionMark === AccountDeletionMark.Forbidden} onChange={() => void toggleDeletionForbidden(user)} />Löschverbot</label>{!user.blocked && <button type="button" className="border border-red-500 px-1 text-red-400" onClick={() => setBlockUser(user)}>Blockieren</button>}{!user.isNpc && <button type="button" onClick={() => { setPrestigeUser(user); setPrestigeAmount(''); setPrestigeReason(''); setPrestigeError(''); }}>Ansehen</button>}<button type="button" onClick={() => setDeleteUser(user)}>Sofort löschen</button></div>}</td>
             </tr>
@@ -136,6 +148,7 @@ export function AdminUsersPage() {
       </div>
       {lockUser && <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70"><div className="w-96 border border-swu-border bg-swu-surface p-4"><h2 className="mb-3 text-swu-primary"><PlayerName name={lockUser.username} /> sperren</h2><label className="block text-xs">Anzahl Ticks<input aria-label="Anzahl Ticks" type="number" min="1" className="mt-1 w-full border border-swu-border bg-swu-bg p-2" value={ticks} onChange={(event) => setTicks(event.target.value)} /></label><label className="mt-3 block text-xs">Begründung<textarea aria-label="Begründung" maxLength={500} className="mt-1 h-28 w-full border border-swu-border bg-swu-bg p-2" value={reason} onChange={(event) => setReason(event.target.value)} /></label><div className="mt-3 flex justify-end gap-2"><button type="button" onClick={() => setLockUser(null)}>Abbrechen</button><button type="button" disabled={Number(ticks) < 1 || !reason.trim()} onClick={() => void submitLock()}>Sperre setzen</button></div></div></div>}
       {prestigeUser && <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70"><div className="w-96 border border-swu-border bg-swu-surface p-4"><h2 className="mb-3 text-swu-primary">Ansehen für <PlayerName name={prestigeUser.username} /> korrigieren</h2><label className="block text-xs">Betrag (negativ zieht ab)<input aria-label="Ansehen-Betrag" type="number" step="1" className="mt-1 w-full border border-swu-border bg-swu-bg p-2" value={prestigeAmount} onChange={(event) => setPrestigeAmount(event.target.value)} /></label><label className="mt-3 block text-xs">Beschreibung<textarea aria-label="Ansehen-Beschreibung" maxLength={500} className="mt-1 h-28 w-full border border-swu-border bg-swu-bg p-2" value={prestigeReason} onChange={(event) => setPrestigeReason(event.target.value)} /></label>{prestigeError && <p role="alert" className="mt-2 text-xs text-red-400">{prestigeError}</p>}<div className="mt-3 flex justify-end gap-2"><button type="button" onClick={() => setPrestigeUser(null)}>Abbrechen</button><button type="button" disabled={!Number.isInteger(Number(prestigeAmount)) || Number(prestigeAmount) === 0 || !prestigeReason.trim()} onClick={() => void submitPrestige()}>Ansehen buchen</button></div></div></div>}
+      {adminUser && <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70"><div className="w-96 border border-swu-border bg-swu-surface p-4"><h2 className="text-swu-primary">{adminUser.isAdmin ? <>Admin-Rechte von <PlayerName name={adminUser.username} /> entziehen?</> : <><PlayerName name={adminUser.username} /> zum Admin machen?</>}</h2><p className="my-3 text-sm text-swu-muted">Die Änderung gilt nach dem nächsten Login des Spielers.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setAdminUser(null)}>Abbrechen</button><button type="button" onClick={() => void submitAdmin()}>{adminUser.isAdmin ? 'Admin-Rechte entziehen' : 'Zum Admin machen'}</button></div></div></div>}
       {blockUser && <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70"><div className="w-96 border border-red-500 bg-swu-surface p-4"><h2 className="text-swu-primary"><PlayerName name={blockUser.username} /> blockieren?</h2><p className="my-3 text-sm text-swu-muted">Die E-Mail-Adresse wird für Registrierungen gesperrt und das Konto zur Löschung freigegeben.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setBlockUser(null)}>Abbrechen</button><button type="button" className="border border-red-500 px-2 text-red-400" onClick={() => void submitBlock()}>Spieler blockieren</button></div></div></div>}
       {deleteUser && <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70"><div className="w-96 border border-red-500 bg-swu-surface p-4"><h2 className="text-swu-primary"><PlayerName name={deleteUser.username} /> endgültig löschen?</h2><p className="my-3 text-sm text-swu-muted">Diese Aktion kann nicht rückgängig gemacht werden.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setDeleteUser(null)}>Abbrechen</button><button type="button" onClick={() => void deleteNow()}>Konto endgültig löschen</button></div></div></div>}
     </div>

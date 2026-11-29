@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AdminGuard } from './admin.guard';
 import { AuthController } from './auth.controller';
@@ -6,8 +6,12 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 
 function createService() {
-  const users = [{ id: 2, username: 'Leia', permissions: [] as string[] }];
+  const users = [
+    { id: 2, username: 'Leia', permissions: [] as string[], isAdmin: false, isNpc: false },
+    { id: 9, username: 'Hutten-Kartell', permissions: [] as string[], isAdmin: false, isNpc: true },
+  ];
   const userRepo = {
+    findOneBy: jest.fn(async ({ id }) => users.find((user) => user.id === id) ?? null),
     update: jest.fn(async (id, values) =>
       Object.assign(users.find((user) => user.id === id)!, values),
     ),
@@ -51,5 +55,26 @@ describe('feature grants', () => {
     await expect(
       strategy.validate({ sub: 2, username: 'Leia', permissions: ['COLONY_SANDBOX'] } as never),
     ).resolves.toMatchObject({ permissions: [] });
+  });
+
+  it('lets admins grant and revoke admin rights of other players', async () => {
+    const { service, users } = createService();
+    await service.setAdmin(1, 2, true);
+    expect(users[0].isAdmin).toBe(true);
+    await service.setAdmin(1, 2, false);
+    expect(users[0].isAdmin).toBe(false);
+  });
+
+  it('rejects changing own admin rights, NPCs, unknown players and non-booleans', async () => {
+    const { service } = createService();
+    await expect(service.setAdmin(2, 2, false)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.setAdmin(1, 9, true)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.setAdmin(1, 404, true)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.setAdmin(1, 2, 'true' as never)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('requires admin rights to change admin rights', () => {
+    const guards = Reflect.getMetadata(GUARDS_METADATA, AuthController.prototype.setAdmin);
+    expect(guards).toContain(AdminGuard);
   });
 });
