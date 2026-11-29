@@ -98,7 +98,17 @@ const SHIPYARD_FUNCTION_ORDER = [5, 6, 7, 8, 21];
 /** The fighter yard: build and launch go through the hangar. */
 const FIGHTER_YARD_FUNCTION_ID = 5;
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
-const RESOURCE_ONLY_STU_RUMP_IDS = new Set([901, 903, 1501, 1503, 161, 163]);
+/**
+ * Workbees are built from resources only. The start freighters (Hawk 901,
+ * Zeta 903) and first colony ships (1501, 1503) are built from resources at the
+ * airfield and designed with level 1 modules once a spaceport (fighter yard)
+ * exists.
+ */
+const RESOURCE_ONLY_STU_RUMP_IDS = new Set([161, 163]);
+/** Fighter-yard freighters and colony ships always fly with exactly one crew member. */
+const isSingleCrewYardFreighter = (shipClass: ShipClassDef) =>
+  (shipClass.category === 'FREIGHTER' || shipClass.role === 'COLONIZER') &&
+  (shipClass.allowedBuildingFunctionIds ?? []).includes(FIGHTER_YARD_FUNCTION_ID);
 
 function getAllowedBuildingFunctionIds(
   shipClass: ShipClassDef,
@@ -1998,9 +2008,10 @@ export function PanelShipyard({
               moduleSelections={designerModuleSelections}
               maxCrew={selectedClass.crewMax ?? 0}
               fixedCrew={
-                selectedClass.category === 'FIGHTER' &&
-                ['PULSE', 'STANDARD', 'TORPEDO'].includes(selectedClass.role)
-                  ? (selectedClass.crewMin ?? 1)
+                (selectedClass.category === 'FIGHTER' &&
+                  ['PULSE', 'STANDARD', 'TORPEDO'].includes(selectedClass.role)) ||
+                isSingleCrewYardFreighter(selectedClass)
+                  ? Math.max(1, selectedClass.crewMin ?? 1)
                   : null
               }
               onChange={isFixedLayout ? () => undefined : setModuleSelections}

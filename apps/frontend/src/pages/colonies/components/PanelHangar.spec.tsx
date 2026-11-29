@@ -13,9 +13,9 @@ describe('PanelHangar STU costs', () => {
             {
               shipClassId: 1,
               shipClassKey: 'REBEL_COLONIZER_ICARUS',
-              shipClassName: 'GR-75 Kolonietransporter',
+              shipClassName: 'I-TS Klasse Kolonieschiff',
               hangarCommodityId: 21501,
-              displayName: 'GR-75 Kolonietransporter Rumpf',
+              displayName: 'I-TS Klasse Kolonieschiff Rumpf',
               buildEnergyCost: 90,
               startEnergyCost: 125,
               buildCosts: [
@@ -33,9 +33,9 @@ describe('PanelHangar STU costs', () => {
             {
               shipClassId: 1,
               shipClassKey: 'REBEL_COLONIZER_ICARUS',
-              shipClassName: 'GR-75 Kolonietransporter',
+              shipClassName: 'I-TS Klasse Kolonieschiff',
               hangarCommodityId: 21501,
-              displayName: 'GR-75 Kolonietransporter Rumpf',
+              displayName: 'I-TS Klasse Kolonieschiff Rumpf',
               amount: 1,
               startEnergyCost: 125,
               crewRequired: 0,
@@ -103,9 +103,9 @@ describe('PanelHangar STU costs', () => {
   const colonizer = (startLockReason: string | null) => ({
     shipClassId: 1,
     shipClassKey: 'REBEL_COLONIZER_ICARUS',
-    shipClassName: 'GR-75 Kolonietransporter',
+    shipClassName: 'I-TS Klasse Kolonieschiff',
     hangarCommodityId: 21501,
-    displayName: 'GR-75 Kolonietransporter Rumpf',
+    displayName: 'I-TS Klasse Kolonieschiff Rumpf',
     buildEnergyCost: 90,
     startEnergyCost: 125,
     buildCosts: [{ commodityId: 2, amount: 30 }],

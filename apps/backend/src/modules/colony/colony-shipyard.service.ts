@@ -401,6 +401,8 @@ export class ColonyShipyardService {
     shipClass: ShipClassDef,
     moduleSelections: ShipModuleSelection[],
   ): number {
+    // Hangar hulls designed in the fighter yard (Hawk, Zeta) always need one crew member.
+    if (this.gameData.buildsLikeFighterInYard?.(shipClass)) return 1;
     const modules = moduleSelections.flatMap((selection) => {
       const item = this.gameData.getFabricationItemByOutputCommodity(
         selection.commodityId,

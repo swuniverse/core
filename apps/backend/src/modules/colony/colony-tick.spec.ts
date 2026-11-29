@@ -9185,14 +9185,14 @@ describe('airfield hangar loop', () => {
     const colonizerClass = {
       ...hangarShipClass,
       key: 'REBEL_COLONIZER_ICARUS',
-      name: 'GR-75 Kolonietransporter',
+      name: 'I-TS Klasse Kolonieschiff',
       crewMax: 0,
     };
     const hangarDef = {
       shipClassKey: colonizerClass.key,
       crewRequired: 0,
       hangarCommodityId: 21501,
-      displayName: 'GR-75 Kolonietransporter Rumpf',
+      displayName: 'I-TS Klasse Kolonieschiff Rumpf',
       airfieldFunctionId: 4,
       startEnergyCost: 125,
       buildEnergyCost: 90,

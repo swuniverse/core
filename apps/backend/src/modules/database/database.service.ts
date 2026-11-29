@@ -105,6 +105,20 @@ type RankingResult = {
   entries: RankingEntry[];
 };
 
+/** Catalogue order by hull type; matches the size prefix of the ship graphics (S1 civil, S2 freighters, S3 fighters, ...). */
+const HULL_CATEGORY_ORDER = ['FREIGHTER', 'FIGHTER', 'CORVETTE', 'FRIGATE', 'DESTROYER', 'CRUISER'];
+const CIVIL_ROLES = new Set(['SHUTTLE', 'COLONIZER', 'WORKBEE']);
+
+function hullTypeRank(definition: ShipClassDef): number {
+  if (CIVIL_ROLES.has(definition.role)) return 0;
+  const index = HULL_CATEGORY_ORDER.indexOf(definition.category);
+  return index < 0 ? HULL_CATEGORY_ORDER.length + 1 : index + 1;
+}
+
+function byHullCategory(a: ShipClassDef, b: ShipClassDef): number {
+  return hullTypeRank(a) - hullTypeRank(b) || a.id - b.id;
+}
+
 function hullEntry(
   definition: ShipClassDef,
   discovery: { discoveredAt: Date } | undefined,
@@ -802,7 +816,7 @@ export class DatabaseService {
     return {
       discovered: discoveries.length,
       total: definitions.length,
-      entries: definitions.map((definition) => {
+      entries: [...definitions].sort(byHullCategory).map((definition) => {
         const discovery = discoveredByClass.get(definition.id);
         return hullEntry(definition, discovery);
       }),
