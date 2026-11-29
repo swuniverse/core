@@ -71,7 +71,7 @@ export class ExplorationService {
         await this.prestigeService?.change(
           userId,
           prestige,
-          `${prestige} Prestige erhalten für den Datenbankeintrag des Sternensystems „${system.name}“`,
+          `${prestige} Ansehen erhalten für den Datenbankeintrag des Sternensystems „${system.name}“`,
           manager,
         );
         return true;

@@ -301,7 +301,7 @@ describe('database category completion (PostgreSQL)', () => {
       await discoverType(player, first.id);
       await discoverType(player, first.id);
 
-      expect(notices(player)).toEqual([expect.stringMatching(new RegExp(`^Neuer Datenbankeintrag: ${first.name} \\(\\+\\d+ Prestige\\)$`))]);
+      expect(notices(player)).toEqual([expect.stringMatching(new RegExp(`^Neuer Datenbankeintrag: ${first.name} \\(\\+\\d+ Ansehen\\)$`))]);
       expect(await awardsOf(player)).toEqual(['DATABASE_SYSTEM_TYPES']);
       expect(emitToUser).toHaveBeenCalledWith(player.id, WsEventType.AWARD_GRANTED, expect.objectContaining({ awardKey: 'DATABASE_SYSTEM_TYPES' }));
     });
@@ -334,8 +334,8 @@ describe('database category completion (PostgreSQL)', () => {
       await hulls.discover({ userId: player.id, shipClassId: hull.id, sourceSpacecraftId: scanner.id, targetSpacecraftId: target.id });
 
       expect(notices(player)).toEqual([
-        expect.stringMatching(/^Neuer Datenbankeintrag: .+ \(\+\d+ Prestige\)$/),
-        expect.stringMatching(/^Neuer Datenbankeintrag: A-Wing \(\+\d+ Prestige\)$/),
+        expect.stringMatching(/^Neuer Datenbankeintrag: .+ \(\+\d+ Ansehen\)$/),
+        expect.stringMatching(/^Neuer Datenbankeintrag: A-Wing \(\+\d+ Ansehen\)$/),
       ]);
       expect(await awardsOf(player)).toEqual(['DATABASE_SHIP_HULLS']);
     });
@@ -408,7 +408,7 @@ describe('database category completion (PostgreSQL)', () => {
       await port.notify?.(notice);
 
       expect(emitToUser).toHaveBeenCalledWith(player.id, WsEventType.DATABASE_ENTRY_DISCOVERED, expect.objectContaining({
-        text: 'Neuer Datenbankeintrag: Kern 2 (+10 Prestige)',
+        text: 'Neuer Datenbankeintrag: Kern 2 (+10 Ansehen)',
       }));
       expect(await awardsOf(player)).toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
       expect(emitToUser.mock.calls.filter(([, type]) => type === WsEventType.AWARD_GRANTED)).toHaveLength(1);

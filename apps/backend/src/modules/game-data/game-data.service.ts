@@ -1,3 +1,4 @@
+import { applyShipClassCrewRules } from './ship-class-crew-rules';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Faction } from '@swuniverse/shared';
 import * as yaml from 'js-yaml';
@@ -1146,9 +1147,10 @@ export class GameDataService implements OnModuleInit {
       const crew = definition.crewFromClass || isDesignFighter
         ? undefined
         : this.getShipyardRumpCrew(definition.stuRumpId);
-      return crew
+      const sized = crew
         ? { ...definition, crewMin: crew.baseCrew, crewMax: crew.maxCrew }
         : definition;
+      return applyShipClassCrewRules(sized, isDesignFighter);
     });
     if (this.shipClassDefs.length > 0) {
       this.logger.log(

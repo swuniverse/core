@@ -114,7 +114,7 @@ export function AdminAwardsPage() {
             <option value="">Award auswählen</option>
             {awards.map((award) => (
               <option key={award.key} value={award.key}>
-                {award.key} — {award.description} ({award.prestige} Prestige
+                {award.key} — {award.description} ({award.prestige} Ansehen
                 {award.isNpc ? ', NPC' : ''})
               </option>
             ))}

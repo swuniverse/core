@@ -28,7 +28,7 @@ export class DatabaseDiscoveryListener implements OnModuleInit {
       category,
       name,
       prestige,
-      text: `Neuer Datenbankeintrag: ${name} (+${prestige} Prestige)`,
+      text: `Neuer Datenbankeintrag: ${name} (+${prestige} Ansehen)`,
     };
     this.gateway.emitToUser(userId, WsEventType.DATABASE_ENTRY_DISCOVERED, event);
     try {

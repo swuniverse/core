@@ -64,11 +64,11 @@ export class TradeDealAdminService {
     }
     const wantCommodity = !optional(input.wantCommodityId);
     const wantPrestige = !optional(input.wantPrestige);
-    if (wantCommodity === wantPrestige) throw new BadRequestException('Genau eine Ware oder Prestige als Preis verlangen');
+    if (wantCommodity === wantPrestige) throw new BadRequestException('Genau eine Ware oder Ansehen als Preis verlangen');
     if (wantCommodity && (!this.gameData.getCommodity(input.wantCommodityId as number) || !positive(input.wantCommodityAmount))) {
       throw new BadRequestException('Verlangte Ware und Menge müssen gültig sein');
     }
-    if (wantPrestige && !positive(input.wantPrestige)) throw new BadRequestException('Prestigepreis muss positiv sein');
+    if (wantPrestige && !positive(input.wantPrestige)) throw new BadRequestException('Ansehenspreis muss positiv sein');
     if (!optional(input.amount) && !positive(input.amount)) throw new BadRequestException('Anzahl muss leer oder positiv sein');
     if (!optional(input.factionId) && !(await this.dataSource.manager.existsBy(FactionEntity, { id: input.factionId as number }))) {
       throw new BadRequestException('Fraktion nicht gefunden');

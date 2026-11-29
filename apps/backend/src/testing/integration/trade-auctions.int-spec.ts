@@ -124,7 +124,7 @@ describe('Hutt Cartel auctions (PostgreSQL)', () => {
       expect(await prestigeOf(lando)).toBe(90);
       expect(await dealOf(id)).toMatchObject({ auctionUserId: lando.id, auctionAmount: 1 });
       expect(await source.getRepository('PrestigeHistoryEntry').find()).toMatchObject([
-        { userId: lando.id, amount: -10, description: '-10 Prestige: Eingebüßt durch Setzen eines Erstgebots bei einer Auktion des Hutten-Kartells' },
+        { userId: lando.id, amount: -10, description: '-10 Ansehen: Eingebüßt durch Setzen eines Erstgebots bei einer Auktion des Hutten-Kartells' },
       ]);
     });
 
@@ -147,7 +147,7 @@ describe('Hutt Cartel auctions (PostgreSQL)', () => {
       expect(await prestigeOf(han)).toBe(100);
       expect(await dealOf(id)).toMatchObject({ auctionUserId: lando.id, auctionAmount: 9 });
       expect((await messagesTo(lando)).map((message) => message.body)).toEqual([
-        'Ein Spieler hat auf eine Auktion des Hutten-Kartells geboten, aber dein Maximalgebot nicht überschritten. Dein Höchstgebot liegt nun bei 9 Prestige',
+        'Ein Spieler hat auf eine Auktion des Hutten-Kartells geboten, aber dein Maximalgebot nicht überschritten. Dein Höchstgebot liegt nun bei 9 Ansehen',
       ]);
 
       // A tie keeps the earlier bidder.
@@ -167,16 +167,16 @@ describe('Hutt Cartel auctions (PostgreSQL)', () => {
       expect(await dealOf(id)).toMatchObject({ auctionUserId: han.id, auctionAmount: 16 });
       expect(await source.getRepository('PrestigeHistoryEntry').find({ where: { userId: lando.id }, order: { id: 'ASC' } })).toMatchObject([
         { amount: -15 },
-        { amount: 15, description: '15 Prestige: Du wurdest bei einer Auktion des Hutten-Kartells überboten und hast dein Prestige zurück erhalten' },
+        { amount: 15, description: '15 Ansehen: Du wurdest bei einer Auktion des Hutten-Kartells überboten und hast dein Ansehen zurück erhalten' },
       ]);
       expect((await messagesTo(lando)).map((message) => message.body)).toEqual([
-        'Du wurdest bei einer Auktion des Hutten-Kartells von Han überboten und hast 15 Prestige zurück bekommen. Das aktuelle Gebot liegt bei: 16 Prestige',
+        'Du wurdest bei einer Auktion des Hutten-Kartells von Han überboten und hast 15 Ansehen zurück bekommen. Das aktuelle Gebot liegt bei: 16 Ansehen',
       ]);
     });
 
     it('rejects bids without enough prestige, after the end, at or below the price and for other factions', async () => {
       const id = await auction();
-      await expect(auctions.bid(id, lando.id, 101, now)).rejects.toThrow('Du hast nicht genügend Prestige, benötigt: 1');
+      await expect(auctions.bid(id, lando.id, 101, now)).rejects.toThrow('Du hast nicht genügend Ansehen, benötigt: 1');
       await auctions.bid(id, lando.id, 10, now);
       await auctions.bid(id, han.id, 5, now);
       await expect(auctions.bid(id, leia.id, 6, now)).rejects.toThrow('Zu geringe Anzahl ausgewählt');
@@ -231,7 +231,7 @@ describe('Hutt Cartel auctions (PostgreSQL)', () => {
       expect((await deals.list(lando.id, now)).wonAuctions).toEqual([
         expect.objectContaining({ id, kind: 'COMMODITY', price: 13, refund: 17, currency: null }),
       ]);
-      expect(await auctions.claim(id, lando.id, now)).toEqual({ message: 'Dir wurden 17 Prestige gutgeschrieben. Du hast 500 Doonium erhalten' });
+      expect(await auctions.claim(id, lando.id, now)).toEqual({ message: 'Dir wurden 17 Ansehen gutgeschrieben. Du hast 500 Doonium erhalten' });
 
       expect(await prestigeOf(lando)).toBe(87);
       expect(await stock(lando, DOONIUM)).toBe(500);
@@ -248,7 +248,7 @@ describe('Hutt Cartel auctions (PostgreSQL)', () => {
       await auctions.bid(id, lando.id, 5, now);
       await end(id);
 
-      expect(await auctions.claim(id, lando.id, now)).toEqual({ message: 'Dir wurden 4 Prestige gutgeschrieben. Du hast dein Schiff erhalten' });
+      expect(await auctions.claim(id, lando.id, now)).toEqual({ message: 'Dir wurden 4 Ansehen gutgeschrieben. Du hast dein Schiff erhalten' });
       expect(ships).toEqual([expect.objectContaining({ userId: lando.id, buildplanId, locationId })]);
     });
 

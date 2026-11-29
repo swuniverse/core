@@ -35,7 +35,7 @@ export class TopFlightsRewardService implements MaintenanceHandler {
       await this.prestigeService.change(
         entry.userId,
         amount,
-        `${amount} Prestige erhalten für Platz ${place} unter den Vielfliegern`,
+        `${amount} Ansehen erhalten für Platz ${place} unter den Vielfliegern`,
       );
     }
     return `${Math.min(ranking.length, PRESTIGE_REWARDS.length)} Vielflieger belohnt`;

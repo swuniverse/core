@@ -309,7 +309,7 @@ export class DatabaseService {
         {
           key: 'rankings',
           title: 'Ranglisten',
-          description: 'Top Forscher, Prestige und Kolonieaufbau.',
+          description: 'Top Forscher, Ansehen und Kolonieaufbau.',
         },
       ],
     };
@@ -560,12 +560,17 @@ export class DatabaseService {
     user: User,
     factionById: Map<number, { name: string }>,
   ) {
-    const [colonies, ships, completedResearch] = await Promise.all([
+    const [colonies, ships, completedResearch, lifetime] = await Promise.all([
       this.colonyRepo.count({ where: { userId: user.id } }),
       this.shipRepo.count({ where: { userId: user.id } }),
       this.researchRepo.count({
         where: { userId: user.id, status: ResearchStatus.COMPLETED },
       }),
+      this.prestigeHistoryRepo
+        .createQueryBuilder('entry')
+        .select('COALESCE(SUM(entry.amount), 0)', 'total')
+        .where('entry.userId = :userId AND entry.amount > 0', { userId: user.id })
+        .getRawOne<{ total: string }>(),
     ]);
 
     const faction = user.factionId ? factionById.get(user.factionId) : null;
@@ -578,6 +583,8 @@ export class DatabaseService {
       faction: user.faction,
       factionName: faction?.name ?? user.faction ?? 'Unbekannt',
       prestige: user.prestige,
+      /** Everything ever earned: the sum of all positive history entries. */
+      lifetimePrestige: Number(lifetime?.total ?? 0),
       colonies,
       ships,
       completedResearch,

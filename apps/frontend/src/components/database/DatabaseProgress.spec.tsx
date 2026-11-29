@@ -78,14 +78,14 @@ describe('DatabaseNotices', () => {
       category: 'SHIP_HULLS',
       name: 'X-Wing',
       prestige: 5,
-      text: 'Neuer Datenbankeintrag: X-Wing (+5 Prestige)',
+      text: 'Neuer Datenbankeintrag: X-Wing (+5 Ansehen)',
     });
     emit(WsEventType.AWARD_GRANTED, {
       awardKey: 'DATABASE_SHIP_HULLS',
       description: 'Der Spieler hat die Raumfahrt gemeistert',
     });
 
-    expect(await screen.findByText('Neuer Datenbankeintrag: X-Wing (+5 Prestige)')).toBeTruthy();
+    expect(await screen.findByText('Neuer Datenbankeintrag: X-Wing (+5 Ansehen)')).toBeTruthy();
     expect(screen.getByText('Award erhalten: Der Spieler hat die Raumfahrt gemeistert')).toBeTruthy();
   });
 });

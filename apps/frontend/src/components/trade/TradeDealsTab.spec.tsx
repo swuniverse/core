@@ -76,7 +76,7 @@ describe('TradeDealsTab', () => {
 
     const list = await screen.findByRole('region', { name: 'Deals des Hutten-Kartells' });
     expect(list.textContent).toContain('Aurodium am Posten: 7');
-    expect(list.textContent).toContain('Prestige: 120');
+    expect(list.textContent).toContain('Ansehen: 120');
     const commodity = within(list).getByText('1.000 Doonium').closest('tr') as HTMLElement;
     expect(commodity.textContent).toContain('2 Aurodium');
     expect(commodity.textContent).toContain('noch 4');
@@ -84,9 +84,9 @@ describe('TradeDealsTab', () => {
     expect(ship.textContent).toContain('Schiff: Kartellfrachter');
     expect(ship.textContent).toContain('Crew: 7');
     expect(within(ship).getByRole('img', { name: 'Hyperantrieb Klasse 2' }).getAttribute('title')).toBe('Hyperantrieb Klasse 2');
-    expect(within(list).getByRole('rowgroup', { name: 'Schiffe gegen Prestige' }).contains(ship)).toBe(true);
+    expect(within(list).getByRole('rowgroup', { name: 'Schiffe gegen Ansehen' }).contains(ship)).toBe(true);
     expect(within(list).getByRole('rowgroup', { name: 'Waren gegen Waren' })).toBeTruthy();
-    expect(ship.textContent).toContain('50 Prestige');
+    expect(ship.textContent).toContain('50 Ansehen');
     expect(ship.textContent).toContain('unbegrenzt');
     expect(ship.textContent).toContain('nur Rebellenallianz');
   });
@@ -107,7 +107,7 @@ describe('TradeDealsTab', () => {
   });
 
   it('takes ship and buildplan deals once without an amount field', async () => {
-    apiMocks.post.mockRejectedValue(new Error('Du hast nicht genügend Prestige'));
+    apiMocks.post.mockRejectedValue(new Error('Du hast nicht genügend Ansehen'));
     renderTab();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Kartellfrachter annehmen' }));
@@ -116,7 +116,7 @@ describe('TradeDealsTab', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deal annehmen' }));
 
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/trade/deals/2/take', { amount: 1 }));
-    expect((await within(dialog).findByRole('alert')).textContent).toBe('Du hast nicht genügend Prestige');
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('Du hast nicht genügend Ansehen');
   });
 
   it('shows running auctions with price, own maximum and remaining time', async () => {
@@ -124,7 +124,7 @@ describe('TradeDealsTab', () => {
 
     const section = await screen.findByRole('region', { name: 'Auktionen' });
     const doonium = within(section).getByText('5.000 Doonium').closest('tr') as HTMLElement;
-    expect(doonium.textContent).toContain('16 Prestige');
+    expect(doonium.textContent).toContain('16 Ansehen');
     expect(doonium.textContent).toContain('Dein Maximum: 40 (Höchstbietender)');
     expect(doonium.textContent).toContain('noch 2 h 5 min');
     expect(within(doonium).getByRole('link', { name: 'Lando' }).getAttribute('href')).toBe('/players/3');
@@ -149,17 +149,17 @@ describe('TradeDealsTab', () => {
   });
 
   it('claims a won auction', async () => {
-    apiMocks.post.mockResolvedValue({ message: 'Dir wurden 9 Prestige gutgeschrieben. Du hast deinen Bauplan erhalten' });
+    apiMocks.post.mockResolvedValue({ message: 'Dir wurden 9 Ansehen gutgeschrieben. Du hast deinen Bauplan erhalten' });
     renderTab();
 
     const won = await screen.findByRole('region', { name: 'Gewonnene Auktionen' });
     expect(won.textContent).toContain('Bauplan: Schmugglerplan (Hutten-Frachter)');
 
-    expect(won.textContent).toContain('Preis: 21 Prestige, Rückerstattung: 9');
+    expect(won.textContent).toContain('Preis: 21 Ansehen, Rückerstattung: 9');
     fireEvent.click(within(won).getByRole('button', { name: 'Schmugglerplan abholen' }));
 
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/trade/deals/4/claim', {}));
-    expect((await screen.findByRole('status')).textContent).toBe('Dir wurden 9 Prestige gutgeschrieben. Du hast deinen Bauplan erhalten');
+    expect((await screen.findByRole('status')).textContent).toBe('Dir wurden 9 Ansehen gutgeschrieben. Du hast deinen Bauplan erhalten');
   });
 
   it('lists ended auctions with final price, highest bidder and end date', async () => {

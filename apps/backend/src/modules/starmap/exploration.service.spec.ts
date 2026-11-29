@@ -101,7 +101,7 @@ describe('ExplorationService catalog system entry', () => {
     expect(prestige.change).toHaveBeenCalledWith(
       1,
       10,
-      '10 Prestige erhalten für den Datenbankeintrag des Sternensystems „Yavin“',
+      '10 Ansehen erhalten für den Datenbankeintrag des Sternensystems „Yavin“',
       manager,
     );
     expect(port.notify).toHaveBeenCalledWith({

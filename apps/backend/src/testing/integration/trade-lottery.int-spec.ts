@@ -156,7 +156,7 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
       expect(await aurodium(player)).toBe(4);
       expect(await source.getRepository('User').findOneByOrFail({ id: player.id })).toMatchObject({ prestige: 3 });
       expect(await source.getRepository('PrestigeHistoryEntry').find()).toMatchObject([
-        { userId: player.id, amount: 3, description: '3 Prestige erhalten für den Erwerb von 3 Losen in der letzten Lotterieziehung' },
+        { userId: player.id, amount: 3, description: '3 Ansehen erhalten für den Erwerb von 3 Losen in der letzten Lotterieziehung' },
       ]);
       const winners = await source.getRepository('LotteryTicket').find({ where: { period: '2026.11', isWinner: true } });
       expect(winners).toHaveLength(1);

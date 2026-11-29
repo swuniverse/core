@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BasicTradeItemDto, BasicTradeOverviewDto } from '@swuniverse/shared';
-import { commodityImage } from '../../lib/assets';
+import { commodityImage, factionAvatarImage } from '../../lib/assets';
+import { useAuthStore } from '../../stores/auth.store';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { BasicTradeLineChart } from './BasicTradeLineChart';
+import { TradeFactionShop } from './TradeFactionShop';
 
 export const BASIC_TRADE_LIMIT_KEY = 'swu.basicTradeChartLimit';
 const LIMITS = [5, 10, 25, 50, 100];
 const NETWORK_NAMES: Record<number, string> = { 1: 'Imperium', 2: 'Rebellenallianz' };
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
+
+const WELCOME_TEXT = `Willkommen in der Versorgungsstelle, hier bieten wir Ihnen günstige Basisrohstoffe zum Selbstkostenpreis, um den Aufbau Ihrer Kolonie zu beschleunigen.
+Später kaufen wir auch Ihre Überschüsse ab. Nur zu, bedienen Sie sich.
+Wenn Ihr Ansehen steigt, können Sie auch Schiffe bei uns erstehen.
+Nehmen Sie sich Zeit und sehen Sie sich in Ruhe um.`;
 
 function storedLimit(): number {
   try {
@@ -24,19 +31,21 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** „Basishandel“: Aurodium for goods at licensed NPC posts, with rate charts. */
+/** „Versorgungsstelle“: Aurodium for goods at licensed NPC posts, with rate charts. */
 export function BasicTradeTab() {
   const [limit, setLimit] = useState(storedLimit);
   const [overview, setOverview] = useState<BasicTradeOverviewDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const faction = useAuthStore((state) => state.user?.faction);
+  const avatar = factionAvatarImage(faction ?? null);
 
   const load = useCallback(async () => {
     try {
       setOverview(await api.get<BasicTradeOverviewDto>(`/trade/basic?limit=${limit}`));
     } catch (err) {
-      setError(errorText(err, 'Basishandel konnte nicht geladen werden'));
+      setError(errorText(err, 'Versorgungsstelle konnte nicht geladen werden'));
     }
   }, [limit]);
 
@@ -69,15 +78,21 @@ export function BasicTradeTab() {
   };
 
   if (!overview) {
-    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Basishandel wird geladen...</p>;
+    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Versorgungsstelle wird geladen...</p>;
   }
   return (
     <div className="max-w-5xl space-y-2">
+      <header className="flex items-start gap-3 border border-swu-border bg-black/30 p-3">
+        {avatar && <img src={avatar} alt="" className="size-16 shrink-0 object-contain" />}
+        <p className="whitespace-pre-line text-swu-primary">
+          {WELCOME_TEXT}
+        </p>
+      </header>
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {overview.accounts.length === 0 ? (
         <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">
-          Basishandel ist nur mit einer gültigen Lizenz an einem NPC-Handelsposten deines Fraktionsnetzes möglich.
+          Der Handel an der Versorgungsstelle ist nur mit einer gültigen Lizenz an einem NPC-Handelsposten deines Fraktionsnetzes möglich.
         </p>
       ) : (
         overview.accounts.map((account) => (
@@ -151,6 +166,7 @@ export function BasicTradeTab() {
           </div>
         </section>
       )}
+      <TradeFactionShop />
     </div>
   );
 }

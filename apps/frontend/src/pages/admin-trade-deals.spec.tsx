@@ -48,7 +48,7 @@ describe('AdminTradeDealsPage', () => {
     fireEvent.change(within(form).getByRole('combobox', { name: 'Angebot' }), { target: { value: 'SHIP' } });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Bauplan' }), { target: { value: '9' } });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Preis' }), { target: { value: 'PRESTIGE' } });
-    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Prestigepreis' }), { target: { value: '250' } });
+    fireEvent.change(within(form).getByRole('spinbutton', { name: 'Ansehenspreis' }), { target: { value: '250' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Deal anlegen' }));
 
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/admin/trade/deals', expect.objectContaining({

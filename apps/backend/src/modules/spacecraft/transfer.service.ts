@@ -859,7 +859,7 @@ export class TransferService {
             `${amount} Siedler entsorgt`,
             manager,
           );
-          messages.push(`Prestigeverlust: ${loss}`);
+          messages.push(`Ansehensverlust: ${loss}`);
         }
       }
       ship.cargoUsed = await this.getCargoUsed(shipId, repo);

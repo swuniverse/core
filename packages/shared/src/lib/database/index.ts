@@ -113,7 +113,7 @@ export interface DatabaseEntryDiscoveredEventDto {
   category: DatabaseAwardCategory;
   name: string;
   prestige: number;
-  /** "Neuer Datenbankeintrag: <Name> (+x Prestige)" */
+  /** "Neuer Datenbankeintrag: <Name> (+x Ansehen)" */
   text: string;
 }
 

@@ -77,7 +77,7 @@ describe('CelestialClassDiscoveryService', () => {
     expect(prestigeService.change).toHaveBeenCalledWith(
       1,
       STU_PRESTIGE.DISCOVER_PLANET_CLASS,
-      '5 Prestige erhalten für die Entdeckung des Planetentyps „Erdähnlich“',
+      '5 Ansehen erhalten für die Entdeckung des Planetentyps „Erdähnlich“',
       manager,
     );
   });

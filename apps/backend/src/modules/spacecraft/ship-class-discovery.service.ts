@@ -51,7 +51,7 @@ export class ShipClassDiscoveryService {
       await this.prestigeService.change(
         input.userId,
         STU_PRESTIGE.SCAN_SHIP_HULL,
-        `${STU_PRESTIGE.SCAN_SHIP_HULL} Prestige erhalten für die Entdeckung des Schiffsrumpfs „${shipClass.name}“`,
+        `${STU_PRESTIGE.SCAN_SHIP_HULL} Ansehen erhalten für die Entdeckung des Schiffsrumpfs „${shipClass.name}“`,
         manager,
       );
       return {

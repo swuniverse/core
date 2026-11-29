@@ -804,7 +804,7 @@ export class ColonizationService {
       await this.colonySeedService.ensureAsteroidDepositMining(userId, target);
     }
 
-    // STU checkDatabaseItem: Datenbankeintrag der Klasse samt Prestige, einmalig.
+    // STU checkDatabaseItem: Datenbankeintrag der Klasse samt Ansehen, einmalig.
     await this.celestialClassDiscoveryService.discover({
       userId,
       object: target,

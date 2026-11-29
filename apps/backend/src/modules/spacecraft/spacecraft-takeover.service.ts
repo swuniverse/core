@@ -48,7 +48,7 @@ export class SpacecraftTakeoverService {
       });
       if (existing) throw new BadRequestException('Ein beteiligtes Schiff ist bereits in einer Übernahme');
       const prestigeCost = BASE_PRESTIGE + (target.modules ?? []).reduce((sum, module) => sum + module.level * PRESTIGE_PER_MODULE_LEVEL, 0);
-      if ((attacker.user?.prestige ?? 0) < prestigeCost) throw new BadRequestException('Nicht genug Prestige');
+      if ((attacker.user?.prestige ?? 0) < prestigeCost) throw new BadRequestException('Nicht genug Ansehen');
       await this.prestige.change(userId, -prestigeCost, `Übernahme von ${target.name} gestartet`, manager);
       return manager.save(manager.create(SpacecraftTakeover, {
         attackerId, targetId, attackerUserId: userId, targetUserId: target.userId,
@@ -66,7 +66,7 @@ export class SpacecraftTakeoverService {
       await this.cancelInManager(manager, takeover);
       return takeover;
     });
-    await this.notify(result, 'Die Übernahme wurde abgebrochen; das eingesetzte Prestige wurde erstattet.');
+    await this.notify(result, 'Die Übernahme wurde abgebrochen; das eingesetzte Ansehen wurde erstattet.');
     return this.toDto(result);
   }
 
@@ -78,7 +78,7 @@ export class SpacecraftTakeoverService {
       return takeover;
     });
     if (!result) return false;
-    await this.notify(result, `Die Übernahme wurde abgebrochen: ${reason}. Das eingesetzte Prestige wurde erstattet.`);
+    await this.notify(result, `Die Übernahme wurde abgebrochen: ${reason}. Das eingesetzte Ansehen wurde erstattet.`);
     return true;
   }
 
@@ -94,7 +94,7 @@ export class SpacecraftTakeoverService {
     });
     for (const takeover of takeovers) {
       await this.cancelInManager(transaction.manager, takeover);
-      await this.notify(takeover, `Die Übernahme wurde abgebrochen: ${reason}. Das eingesetzte Prestige wurde erstattet.`, transaction);
+      await this.notify(takeover, `Die Übernahme wurde abgebrochen: ${reason}. Das eingesetzte Ansehen wurde erstattet.`, transaction);
     }
   }
 

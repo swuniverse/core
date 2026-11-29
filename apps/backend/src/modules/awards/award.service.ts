@@ -67,7 +67,7 @@ export class AwardService {
       await this.prestigeService.change(
         userId,
         award.prestige,
-        `${award.prestige} Prestige erhalten für den Erhalt des Awards "${award.description}"`,
+        `${award.prestige} Ansehen erhalten für den Erhalt des Awards "${award.description}"`,
         manager,
       );
       if (inserted) {
@@ -97,7 +97,7 @@ export class AwardService {
   }
 
   /**
-   * Withdraws an award together with its effects. Prestige is not taken back; a later
+   * Withdraws an award together with its effects. Ansehen is not taken back; a later
    * re-grant pays it out again. Returns false when the player did not own the award.
    */
   async revoke(userId: number, awardKey: string): Promise<boolean> {

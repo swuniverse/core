@@ -7,6 +7,7 @@ import { TradeDealAdminService } from './trade-deal-admin.service';
 import { TradeDealService } from './trade-deal.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { TradeAuctionService } from './trade-auction.service';
+import { TradeFactionShopService } from './trade-faction-shop.service';
 
 @Controller('trade/deals')
 @RequiresGameAccess()
@@ -107,5 +108,26 @@ export class AdminTradeLotteryController {
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.lottery.removeWinnerBuildplan(id);
+  }
+}
+
+@Controller('trade/faction-shop')
+@RequiresGameAccess()
+@UseGuards(AuthGuard('jwt'))
+export class TradeFactionShopController {
+  constructor(private readonly shop: TradeFactionShopService) {}
+
+  @Get()
+  list(@Request() req: { user: { sub: number } }) {
+    return this.shop.list(req.user.sub);
+  }
+
+  @Post(':postId/ships/:key/buy')
+  buy(
+    @Param('postId', ParseIntPipe) postId: number,
+    @Param('key') key: string,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.shop.buy(req.user.sub, postId, key);
   }
 }

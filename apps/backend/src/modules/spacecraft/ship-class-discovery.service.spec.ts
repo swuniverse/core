@@ -53,7 +53,7 @@ describe('ShipClassDiscoveryService', () => {
     expect(prestigeService.change).toHaveBeenCalledWith(
       1,
       STU_PRESTIGE.SCAN_SHIP_HULL,
-      '5 Prestige erhalten für die Entdeckung des Schiffsrumpfs „Ikarus“',
+      '5 Ansehen erhalten für die Entdeckung des Schiffsrumpfs „Ikarus“',
       expect.anything(),
     );
   });

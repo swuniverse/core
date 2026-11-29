@@ -167,7 +167,7 @@ export class SpacecraftBoardingService {
         25,
     );
     if ((attacker.user?.prestige ?? 0) < prestigeCost) {
-      throw new BadRequestException(`Nicht genügend Prestige vorhanden, benötigt wird: ${prestigeCost}`);
+      throw new BadRequestException(`Nicht genügend Ansehen vorhanden, benötigt wird: ${prestigeCost}`);
     }
     return { attacker, target, attackerCrew, defenderCrew, prestigeCost };
   }
@@ -198,7 +198,7 @@ export class SpacecraftBoardingService {
     await this.prestige.change(
       userId,
       -prestigeCost,
-      `-${prestigeCost} Prestige für einen Enterversuch auf die ${target.name}`,
+      `-${prestigeCost} Ansehen für einen Enterversuch auf die ${target.name}`,
       manager,
     );
     if (combat.winner === 'ATTACKER' && target.crew === 0) {

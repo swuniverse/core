@@ -184,7 +184,7 @@ const alliancesMetric: StatisticMetric = {
 // Bestandswert über Zeit besser lesbar als eine robuste, aber träge Mitte.
 const prestigeMetric: StatisticMetric = {
   key: 'prestige',
-  title: 'Prestige',
+  title: 'Ansehen',
   aggregation: 'last',
   series: [{ key: 'total', label: 'Gesamt' }],
   async capture(dataSource) {

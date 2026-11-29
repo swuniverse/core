@@ -6,11 +6,13 @@ import { GameDataService } from '../game-data/game-data.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import type { TradeDealFulfillment } from '../trade/trade-deal-fulfillment.port';
 import { TradeDealService } from '../trade/trade-deal.service';
+import { TradeFactionShopService } from '../trade/trade-faction-shop.service';
 import { TradeLotteryService } from '../trade/trade-lottery.service';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
+import { allSystemsOff, CREWLESS_SHIP_CLASS_KEYS } from './spacecraft-crew-systems';
 import { SpacecraftService } from './spacecraft.service';
 
 /** STU `ShipCreator` loads EPS, reactor and warp drive to 25%. */
@@ -25,11 +27,13 @@ export class TradeDealFulfillmentAdapter implements TradeDealFulfillment, OnModu
     private readonly spacecraft: SpacecraftService,
     private readonly shipbuilding: ShipbuildingCoreService,
     private readonly gameData: GameDataService,
+    private readonly factionShop: TradeFactionShopService,
   ) {}
 
   onModuleInit(): void {
     this.deals.registerFulfillment(this);
     this.lottery.registerShipFactory(this);
+    this.factionShop.registerFulfillment(this);
   }
 
   async createShip(manager: EntityManager, input: { userId: number; buildplanId: number; locationId: number; name?: string }): Promise<void> {
@@ -47,6 +51,8 @@ export class TradeDealFulfillmentAdapter implements TradeDealFulfillment, OnModu
     ship.energy = Math.floor(ship.energyMax * DEAL_SHIP_LOAD);
     ship.reactorFuel = Math.floor(ship.reactorFuelMax * DEAL_SHIP_LOAD);
     ship.warpdrive = Math.floor(ship.warpdriveMax * DEAL_SHIP_LOAD);
+    // A new ship has no crew: all systems off (and so not in hyperspace); droid hulls run crewless.
+    if (!CREWLESS_SHIP_CLASS_KEYS.has(shipClass.key)) ship.runtimeSystems = allSystemsOff(ship.runtimeSystems) ?? ship.runtimeSystems;
     await manager.save(Spacecraft, ship);
   }
 

@@ -181,7 +181,7 @@ export function Header() {
                 <PlayerName name={user?.name ?? 'Kommandant'} playerId={user?.id} />
               </div>
               <div className="mt-0.5 hidden text-[9px] text-swu-muted sm:block">
-                ID {user?.id ?? '-'} · Prestige{' '}
+                ID {user?.id ?? '-'} · Ansehen{' '}
                 <b className="text-swu-accent">{user?.prestige ?? 0}</b>
               </div>
             </div>

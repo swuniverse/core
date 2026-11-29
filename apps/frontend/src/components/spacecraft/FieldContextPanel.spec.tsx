@@ -922,7 +922,7 @@ describe('FieldContextPanel', () => {
 
     expect(
       await screen.findByText(
-        'Neuer Datenbankeintrag: Klasse M (+100 Prestige)',
+        'Neuer Datenbankeintrag: Klasse M (+100 Ansehen)',
       ),
     ).toBeTruthy();
   });

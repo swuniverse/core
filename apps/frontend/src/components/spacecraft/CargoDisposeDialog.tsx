@@ -108,7 +108,7 @@ export function CargoDisposeDialog({
                   <span>
                     {name} (Bestand: {item.amount})
                     {item.commodityId === 9990 && (
-                      <span className="text-red-300"> · −10 Prestige je Siedler</span>
+                      <span className="text-red-300"> · −10 Ansehen je Siedler</span>
                     )}
                   </span>
                   <input

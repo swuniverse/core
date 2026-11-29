@@ -50,7 +50,7 @@ describe('AdminPrestigeController', () => {
     expect(prestige.change).toHaveBeenCalledWith(12, -25, 'Bugausnutzung', manager);
     expect(messaging.sendSystem).toHaveBeenCalledWith(
       12,
-      'Dein Prestige wurde von der Spielleitung um -25 geändert.\nGrund: Bugausnutzung',
+      'Dein Ansehen wurde von der Spielleitung um -25 geändert.\nGrund: Bugausnutzung',
     );
     expect(order).toEqual(['commit', 'message']);
   });

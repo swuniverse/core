@@ -20,18 +20,17 @@ import { TradeAccountBox } from '../components/trade/TradeAccountBox';
 import { formatDateTime, formatNumber } from '../lib/format';
 import { api } from '../services/api';
 
-type TradeTab = 'accounts' | 'licenses' | 'market' | 'offers' | 'basic' | 'deals' | 'lottery' | 'shoutbox';
+type TradeTab = 'accounts' | 'licenses' | 'market' | 'offers' | 'basic' | 'deals' | 'shoutbox';
 
 type CommodityName = { id: number; name: string };
 
 const TABS: { key: TradeTab; label: string }[] = [
-  { key: 'accounts', label: 'Warenkonten' },
   { key: 'licenses', label: 'Lizenzen' },
+  { key: 'basic', label: 'Versorgungsstelle' },
+  { key: 'accounts', label: 'Warenkonten' },
   { key: 'market', label: 'Angebote' },
   { key: 'offers', label: 'Meine Angebote' },
-  { key: 'basic', label: 'Basishandel' },
   { key: 'deals', label: 'Hutten-Deals' },
-  { key: 'lottery', label: 'Lotterie' },
   { key: 'shoutbox', label: 'Shoutbox' },
 ];
 
@@ -68,15 +67,15 @@ export function TradePage() {
 
   const tabParam = searchParams.get('tab');
   const tab: TradeTab =
+    tabParam === 'accounts' ||
     tabParam === 'licenses' ||
     tabParam === 'market' ||
     tabParam === 'offers' ||
     tabParam === 'basic' ||
     tabParam === 'deals' ||
-    tabParam === 'lottery' ||
     tabParam === 'shoutbox'
       ? tabParam
-      : 'accounts';
+      : 'licenses';
   const selectedPostId = Number(searchParams.get('post')) || null;
   const shipId = Number(searchParams.get('ship')) || null;
 
@@ -135,11 +134,9 @@ export function TradePage() {
   } else if (tab === 'licenses') {
     segments.push({ label: 'Lizenzen' });
   } else if (tab === 'basic') {
-    segments.push({ label: 'Basishandel' });
+    segments.push({ label: 'Versorgungsstelle' });
   } else if (tab === 'deals') {
     segments.push({ label: 'Hutten-Deals' });
-  } else if (tab === 'lottery') {
-    segments.push({ label: 'Lotterie' });
   } else if (tab === 'shoutbox') {
     segments.push({ label: 'Shoutbox' });
   } else if (tab === 'market') {
@@ -190,9 +187,10 @@ export function TradePage() {
       ) : tab === 'basic' ? (
         <BasicTradeTab />
       ) : tab === 'deals' ? (
-        <TradeDealsTab />
-      ) : tab === 'lottery' ? (
-        <TradeLotteryTab />
+        <div className="space-y-4">
+          <TradeDealsTab />
+          <TradeLotteryTab />
+        </div>
       ) : tab === 'shoutbox' ? (
         <TradeShoutboxTab />
       ) : tab === 'market' ? (

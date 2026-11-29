@@ -59,7 +59,7 @@ export class SystemTypeDiscoveryService {
       await this.prestigeService.change(
         input.userId,
         STU_PRESTIGE.DISCOVER_SYSTEM_TYPE,
-        `${STU_PRESTIGE.DISCOVER_SYSTEM_TYPE} Prestige erhalten für die Entdeckung des Sternensystemtyps „${definition.name}“`,
+        `${STU_PRESTIGE.DISCOVER_SYSTEM_TYPE} Ansehen erhalten für die Entdeckung des Sternensystemtyps „${definition.name}“`,
         manager,
       );
       return {

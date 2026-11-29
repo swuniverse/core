@@ -344,7 +344,7 @@ describe('SpacecraftDestructionService', () => {
     expect(prestige.change).toHaveBeenCalledWith(
       9,
       6,
-      '6 Prestige erhalten für die Zerstörung von: X-Wing Jäger',
+      '6 Ansehen erhalten für die Zerstörung von: X-Wing Jäger',
       manager,
     );
   });
@@ -372,7 +372,7 @@ describe('SpacecraftDestructionService', () => {
     expect(prestige.change).toHaveBeenCalledWith(
       1,
       -6,
-      '-6 Prestige erhalten für die Selbstzerstörung von: X-Wing Jäger',
+      '-6 Ansehen erhalten für die Selbstzerstörung von: X-Wing Jäger',
       manager,
     );
   });

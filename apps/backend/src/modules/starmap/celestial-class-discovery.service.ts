@@ -60,7 +60,7 @@ export class CelestialClassDiscoveryService {
       await this.prestigeService.change(
         input.userId,
         STU_PRESTIGE.DISCOVER_PLANET_CLASS,
-        `${STU_PRESTIGE.DISCOVER_PLANET_CLASS} Prestige erhalten für die Entdeckung des Planetentyps „${definition.name}“`,
+        `${STU_PRESTIGE.DISCOVER_PLANET_CLASS} Ansehen erhalten für die Entdeckung des Planetentyps „${definition.name}“`,
         manager,
       );
       return {

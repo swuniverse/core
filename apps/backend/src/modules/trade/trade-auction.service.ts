@@ -15,10 +15,10 @@ const NOT_AVAILABLE = 'Das Angebot ist nicht mehr verfügbar';
 
 type BidType = 'FIRST' | 'RAISE_OWN' | 'REVISE';
 const PRESTIGE_TEXT: Record<BidType | 'REVISE_OLD', (amount: number) => string> = {
-  FIRST: (amount) => `-${amount} Prestige: Eingebüßt durch Setzen eines Erstgebots bei einer Auktion des Hutten-Kartells`,
-  RAISE_OWN: (amount) => `-${amount} Prestige: Eingebüßt durch Erhöhen deines Maximalgebots bei einer Auktion des Hutten-Kartells`,
-  REVISE: (amount) => `-${amount} Prestige: Eingebüßt bei einer Auktion des Hutten-Kartells`,
-  REVISE_OLD: (amount) => `${amount} Prestige: Du wurdest bei einer Auktion des Hutten-Kartells überboten und hast dein Prestige zurück erhalten`,
+  FIRST: (amount) => `-${amount} Ansehen: Eingebüßt durch Setzen eines Erstgebots bei einer Auktion des Hutten-Kartells`,
+  RAISE_OWN: (amount) => `-${amount} Ansehen: Eingebüßt durch Erhöhen deines Maximalgebots bei einer Auktion des Hutten-Kartells`,
+  REVISE: (amount) => `-${amount} Ansehen: Eingebüßt bei einer Auktion des Hutten-Kartells`,
+  REVISE_OLD: (amount) => `${amount} Ansehen: Du wurdest bei einer Auktion des Hutten-Kartells überboten und hast dein Ansehen zurück erhalten`,
 };
 
 /**
@@ -106,7 +106,7 @@ export class TradeAuctionService {
       if (refund > 0) {
         await this.refund(
           manager, deal, post, userId, refund,
-          `${refund} Prestige: Du hast Prestige bei einer Auktion zurückerhalten, weil dein Maximalgebot über dem Höchstgebot lag`,
+          `${refund} Ansehen: Du hast Ansehen bei einer Auktion zurückerhalten, weil dein Maximalgebot über dem Höchstgebot lag`,
         );
         result.push(`Dir wurden ${refund} ${this.currencyName(deal)} gutgeschrieben`);
       }
@@ -136,7 +136,7 @@ export class TradeAuctionService {
   /** STU `isEnoughAvailable`. */
   private async assertAvailable(manager: EntityManager, deal: TradeDeal, post: TradePost, user: User, amount: number): Promise<TradeAccountStorage | null> {
     if (deal.wantCommodityId === null) {
-      if (amount > user.prestige) throw new BadRequestException(`Du hast nicht genügend Prestige, benötigt: ${amount - user.prestige}`);
+      if (amount > user.prestige) throw new BadRequestException(`Du hast nicht genügend Ansehen, benötigt: ${amount - user.prestige}`);
       return null;
     }
     const storage = await manager.findOne(TradeAccountStorage, {
@@ -176,7 +176,7 @@ export class TradeAuctionService {
   }
 
   private currencyName(deal: TradeDeal): string {
-    return deal.wantCommodityId === null ? 'Prestige' : this.deals.commodityName(deal.wantCommodityId);
+    return deal.wantCommodityId === null ? 'Ansehen' : this.deals.commodityName(deal.wantCommodityId);
   }
 }
 

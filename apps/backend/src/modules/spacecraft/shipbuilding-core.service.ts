@@ -28,28 +28,10 @@ import { ColonyFabricationQueueType } from '../colony/entities/colony-fabricatio
 import { GameDataService } from '../game-data/game-data.service';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
+import { calculateShipCrewRequired } from './ship-crew-required';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 
-/** Crew a hull needs with these modules; shared by the build quote and the buildplan list. */
-export function calculateShipCrewRequired(
-  gameData: GameDataService,
-  shipClass: Pick<ShipClassDef, 'crewMin' | 'key' | 'category'>,
-  moduleCommodityIds: number[],
-): number {
-  // Fighters always need exactly their minimum crew, whatever the modules add.
-  if (gameData.isDesignFighter(shipClass)) return shipClass.crewMin;
-  const moduleCrew = moduleCommodityIds.reduce(
-    (sum, commodityId) =>
-      sum +
-      (gameData.getFabricationItemByOutputCommodity(commodityId)
-        ?.shipyardModuleStats?.crew ?? 0),
-    0,
-  );
-  // A hull's standard modules are part of its minimum crew; smaller fits never go below it.
-  const baseModuleCrew =
-    gameData.getShipClassDefByKey?.(shipClass.key)?.baseModuleCrew ?? 0;
-  return shipClass.crewMin + Math.max(0, moduleCrew - baseModuleCrew);
-}
+export { calculateShipCrewRequired };
 
 /** Unscaled build seconds of a hull (STU: finish_date = time() + buildtime). */
 export function shipBuildSeconds(hull: Pick<ShipClassDef, 'buildTimeTicks'>) {

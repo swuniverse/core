@@ -1296,7 +1296,7 @@ function SectorScanDialog({
       {scan.result.discovery?.discovered && (
         <p className="mb-2 border border-emerald-400/50 bg-emerald-400/10 p-2 text-emerald-200">
           Neuer Datenbankeintrag: {scan.result.discovery.name} (+
-          {scan.result.discovery.prestigeAwarded} Prestige)
+          {scan.result.discovery.prestigeAwarded} Ansehen)
         </p>
       )}
       <div className="grid grid-cols-[64px_1fr] gap-3">

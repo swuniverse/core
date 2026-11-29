@@ -158,7 +158,7 @@ describe('DatabasePage', () => {
       url === '/database/rankings/research'
         ? Promise.resolve({
             title: 'Die 10 besten Forscher',
-            metricLabel: 'Prestige',
+            metricLabel: 'Ansehen',
             entries: [
               { userId: 1, username: 'Leia', score: 120, rank: 1 },
               { userId: 2, username: 'Han', score: 45, rank: 2 },
@@ -464,7 +464,7 @@ describe('DatabasePage', () => {
     expect(within(row).getByRole('link', { name: 'Sith-Orden' }).getAttribute('href')).toBe('/alliances/7');
     expect(within(row).getByText('1')).toBeTruthy();
     // Settler without alliance; the old SWU columns are gone.
-    expect(screen.queryByText('Prestige')).toBeNull();
+    expect(screen.queryByText('Ansehen')).toBeNull();
     expect(screen.queryByText('Kolonien')).toBeNull();
   });
 

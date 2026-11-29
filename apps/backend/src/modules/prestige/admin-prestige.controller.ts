@@ -37,14 +37,14 @@ export class AdminPrestigeController {
       });
       if (!user) throw new NotFoundException('Spieler nicht gefunden');
       if (user.isNpc) {
-        throw new BadRequestException('NPC-Konten haben kein Prestige');
+        throw new BadRequestException('NPC-Konten haben kein Ansehen');
       }
       await this.prestige.change(user.id, input.amount, input.description, manager);
       return user.prestige + input.amount;
     });
     await this.messaging.sendSystem(
       input.playerId,
-      `Dein Prestige wurde von der Spielleitung um ${input.amount} geändert.\nGrund: ${input.description}`,
+      `Dein Ansehen wurde von der Spielleitung um ${input.amount} geändert.\nGrund: ${input.description}`,
     );
     return { playerId: input.playerId, prestige: total };
   }

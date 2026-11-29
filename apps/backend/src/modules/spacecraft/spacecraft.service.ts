@@ -83,6 +83,8 @@ import {
   mayUseCloak,
 } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
+import { calculateShipCrewRequired } from './shipbuilding-core.service';
+import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
 import { ExplorationService } from '../starmap/exploration.service';
 import { ExplorationLevel } from '../starmap/entities/exploration-state.entity';
@@ -2172,11 +2174,13 @@ export class SpacecraftService {
       createdModules,
       await this.spacecraftStatsService.warpdriveFactor(savedShip.userId),
     );
-    this.spacecraftCrewService.applyRequiredCrew(
-      savedShip,
-      shipClass.crewMin,
-      createdModules,
+    // Same crew rule as the shipyard: fighters need their minimum crew, standard modules are included.
+    savedShip.crewRequired = calculateShipCrewRequired(
+      this.gameData,
+      shipClass,
+      selections.map((selection) => selection.commodityId),
     );
+    savedShip.crewMax = Math.max(savedShip.crewMax, savedShip.crewRequired);
     this.applyAdminSpawnPreset(savedShip, preset);
     this.spacecraftRuntimeStateService.initialize(savedShip);
     if (preset === 'operational') {
@@ -5282,6 +5286,14 @@ export class SpacecraftService {
     ship.modules = modules;
     if (shipClass) ship.shipClass = shipClass;
     if (hasStationUplink(ship)) await new StationUplinkService(this.dataSource).prepareTick(ship);
+    // Crew needed but missing: every system is off (also repairs ships that lost their crew while flying).
+    if (
+      isCrewlessShip(ship, shipClass?.key) &&
+      !(await this.userRepo.existsBy({ id: ship.userId, isNpc: true }))
+    ) {
+      const off = allSystemsOff(ship.runtimeSystems);
+      if (off) ship.runtimeSystems = off;
+    }
     const energyBefore = ship.energy;
     const resourceFlow = this.spacecraftResourceFlowService.recharge(
       ship,

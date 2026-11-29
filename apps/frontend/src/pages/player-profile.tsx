@@ -37,6 +37,7 @@ interface PlayerProfile {
   faction: string | null;
   factionName: string;
   prestige: number;
+  lifetimePrestige?: number;
   colonies: number;
   ships: number;
   completedResearch: number;
@@ -324,7 +325,11 @@ export function PlayerProfilePage() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ProfileMetric label="Prestige" value={player.prestige} />
+        <ProfileMetric
+          label="Ansehen"
+          value={player.prestige}
+          note={player.lifetimePrestige === undefined ? undefined : `Insgesamt erworben: ${player.lifetimePrestige}`}
+        />
         <ProfileMetric label="Kolonien" value={player.colonies} />
         <ProfileMetric label="Schiffe" value={player.ships} />
         <ProfileMetric label="Forschung" value={player.completedResearch} />
@@ -475,11 +480,12 @@ export function PlayerProfilePage() {
   );
 }
 
-function ProfileMetric({ label, value }: { label: string; value: number }) {
+function ProfileMetric({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <div className="rounded-lg border border-swu-border bg-swu-surface p-4">
       <p className="text-xs uppercase tracking-wider text-swu-muted">{label}</p>
       <p className="mt-2 text-2xl font-bold text-swu-accent">{value}</p>
+      {note && <p className="mt-1 text-xs text-swu-muted">{note}</p>}
     </div>
   );
 }

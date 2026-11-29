@@ -336,8 +336,10 @@ export interface TradeDealBuildplanDto {
   shipClassId: number;
   shipClassKey: string | null;
   shipClassName: string;
-  /** Hull minimum crew plus the crew of every module. */
+  /** Crew needed to operate the ship (shipyard rule). */
   crew: number;
+  /** Crew and passenger capacity of the hull. */
+  crewMax: number;
   modules: Array<{ commodityId: number; name: string; type: string | null }>;
 }
 
@@ -509,4 +511,29 @@ export interface LotteryWinnerBuildplanDto {
   factionId: number;
   buildplanId: number;
   chance: number;
+}
+
+/** A ship the faction trade post sells for prestige in its standard configuration. */
+export interface TradeFactionShipDto {
+  shipClassKey: string;
+  shipClassName: string;
+  /** Fighter, freighter, corvette, frigate, destroyer or cruiser. */
+  category: string;
+  price: number;
+  buildplanName: string | null;
+  /** The standard configuration: modules and required crew. */
+  buildplan: TradeDealBuildplanDto | null;
+}
+
+export interface TradeFactionShopPostDto {
+  tradePostId: number;
+  tradePostName: string;
+  factionName: string;
+  hasLicense: boolean;
+  ships: TradeFactionShipDto[];
+}
+
+export interface TradeFactionShopDto {
+  prestige: number;
+  posts: TradeFactionShopPostDto[];
 }

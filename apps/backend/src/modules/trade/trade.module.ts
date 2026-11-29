@@ -20,7 +20,8 @@ import { TradeAuctionBid } from './entities/trade-auction-bid.entity';
 import { TradeDealService } from './trade-deal.service';
 import { TradeDealAdminService } from './trade-deal-admin.service';
 import { TradeDealNotificationService } from './trade-deal-notification.service';
-import { AdminTradeDealController, AdminTradeLotteryController, TradeDealController, TradeLotteryController } from './trade-deal.controller';
+import { AdminTradeDealController, AdminTradeLotteryController, TradeDealController, TradeFactionShopController, TradeLotteryController } from './trade-deal.controller';
+import { TradeFactionShopService } from './trade-faction-shop.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { LotteryAwardListener } from './lottery-award.listener';
 import { TradeAuctionService } from './trade-auction.service';
@@ -87,6 +88,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeController,
     TradeShipController,
     TradeDealController,
+    TradeFactionShopController,
     AdminTradeDealController,
     TradeLotteryController,
     AdminTradeLotteryController,
@@ -108,6 +110,7 @@ import { TradeQueryService } from './trade-query.service';
     TradePostPresencePolicy,
     TradeDeletionHandler,
     TradeDealService,
+    TradeFactionShopService,
     TradeDealAdminService,
     TradeDealNotificationService,
     TradeNetworkTransferService,
@@ -122,6 +125,7 @@ import { TradeQueryService } from './trade-query.service';
     PlayerTradePostService,
     TradeLotteryService,
     TradeDealService,
+    TradeFactionShopService,
     TradeDealNotificationService,
     TradeLicenseMaintenanceService,
     TradeOfferMaintenanceService,

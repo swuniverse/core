@@ -167,7 +167,7 @@ export class TradeLotteryService implements MaintenanceHandler {
       const winner = await manager.findOneByOrFail(User, { id: winnerTicket.userId });
 
       const own = tickets.filter((ticket) => ticket.userId === winner.id).length;
-      await this.prestige.change(winner.id, own, `${own} Prestige erhalten für den Erwerb von ${own} Losen in der letzten Lotterieziehung`, manager);
+      await this.prestige.change(winner.id, own, `${own} Ansehen erhalten für den Erwerb von ${own} Losen in der letzten Lotterieziehung`, manager);
       await creditAurodium(manager, post.id, winner.id, jackpot);
       await this.messaging.sendSystem(
         winner.id,

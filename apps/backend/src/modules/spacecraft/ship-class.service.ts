@@ -111,6 +111,14 @@ export class ShipClassService {
       });
 
       if (existing) {
+        const crewMaxDelta = definition.crewMax - existing.crewMax;
+        if (crewMaxDelta !== 0) {
+          // Existing hulls follow a changed crew limit (passenger seats, jump seats) but never drop below their crew.
+          await this.shipClassRepo.manager.query(
+            `UPDATE "spacecraft" SET "crewMax" = GREATEST("crew", "crewRequired", "crewMax" + $2) WHERE "shipClassId" = $1`,
+            [existing.id, crewMaxDelta],
+          );
+        }
         Object.assign(existing, definition);
         await this.shipClassRepo.save(existing);
       } else {

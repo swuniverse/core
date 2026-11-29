@@ -145,6 +145,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { TradeModule } from '../trade/trade.module';
 import { AccountDeletionModule } from '../account-deletion/account-deletion.module';
 import { SpacecraftDeletionHandler } from './spacecraft-deletion.handler';
+import { SpacecraftCrewSystemsSubscriber } from './spacecraft-crew-systems.subscriber';
 import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
 @Module({
   imports: [
@@ -213,6 +214,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     { provide: APP_INTERCEPTOR, useClass: RpgSpacecraftAccessInterceptor },
     SpacecraftDeletionHandler,
     TradeDealFulfillmentAdapter,
+    SpacecraftCrewSystemsSubscriber,
     SpacecraftService,
     WormholePassageService,
     NavicomputerJumpService,

@@ -277,7 +277,7 @@ const groups: Array<{
       { label: 'NPCs & Administratoren', view: 'npcs' },
       { label: 'Warenübersicht', view: 'commodity-overview' },
       { label: 'Statistiken', view: 'statistics' },
-      { label: 'Prestigehistorie', view: 'prestige-history' },
+      { label: 'Ansehenshistorie', view: 'prestige-history' },
     ],
   },
 ];
@@ -954,9 +954,9 @@ function PrestigeHistory({ data }: { data: PrestigeHistory }) {
   return (
     <div className="max-w-5xl border border-swu-border bg-black/30">
       <div className="flex items-center gap-4 border-b border-swu-border px-2 py-1">
-        <h1 className="font-bold text-swu-primary">Prestigehistorie</h1>
+        <h1 className="font-bold text-swu-primary">Ansehenshistorie</h1>
         <span className="font-mono text-sm text-swu-text">
-          Prestige: {data.prestige}
+          Ansehen: {data.prestige}
         </span>
       </div>
       <table className="w-full text-sm">
@@ -977,10 +977,10 @@ function PrestigeHistory({ data }: { data: PrestigeHistory }) {
                     }
                   >
                     {entry.amount > 0 ? '+' : ''}
-                    {entry.amount} Prestige
+                    {entry.amount} Ansehen
                   </span>{' '}
                   {entry.description.replace(
-                    /^[-+]?\d+ Prestige(?: erhalten)?\s*/,
+                    /^[-+]?\d+ Ansehen(?: erhalten)?\s*/,
                     '',
                   )}
                 </td>
@@ -1459,7 +1459,7 @@ function titleFor(view: View) {
       'ship-classes': 'Schiffsrümpfe',
       'station-classes': 'Stationsrümpfe',
       'planet-types': 'Planetentypen',
-      'prestige-history': 'Prestigehistorie',
+      'prestige-history': 'Ansehenshistorie',
       'commodity-overview': 'Warenübersicht',
       'trade-posts': 'Handelsstationen',
       npcs: 'NPCs & Administratoren',

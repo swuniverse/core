@@ -8,6 +8,7 @@ import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
+import { calculateShipCrewRequired } from '../spacecraft/ship-crew-required';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeDeal } from './entities/trade-deal.entity';
@@ -149,7 +150,7 @@ export class TradeDealService {
 
       let amount = requested;
       if (deal.wantPrestige !== null && user.prestige < deal.wantPrestige) {
-        throw new BadRequestException('Du hast nicht genügend Prestige');
+        throw new BadRequestException('Du hast nicht genügend Ansehen');
       }
       const wantStorage = deal.wantCommodityId === null
         ? null
@@ -194,7 +195,7 @@ export class TradeDealService {
       }
       if (deal.wantPrestige !== null) {
         const price = deal.wantPrestige * amount;
-        await this.prestige.change(userId, -price, `-${price} Prestige: Eingebüßt beim Deal des Hutten-Kartells`, manager);
+        await this.prestige.change(userId, -price, `-${price} Ansehen: Eingebüßt beim Deal des Hutten-Kartells`, manager);
       }
       return amount;
     });
@@ -213,9 +214,13 @@ export class TradeDealService {
     }
   }
 
-  /** STU `deals.twig`: hull, buildplan modules and required crew (hull minimum plus module crew, as in the shipyard). */
-  private async buildplans(manager: EntityManager, deals: TradeDeal[]): Promise<Map<number, TradeDealBuildplanDto>> {
-    const ids = [...new Set(deals.flatMap((deal) => (deal.buildplanId === null ? [] : [deal.buildplanId])))];
+  /** STU `deals.twig`: hull, buildplan modules and required crew (the shipyard rule: hull minimum, module crew above the standard fit). */
+  private buildplans(manager: EntityManager, deals: TradeDeal[]): Promise<Map<number, TradeDealBuildplanDto>> {
+    return this.buildplansByIds(manager, deals.flatMap((deal) => (deal.buildplanId === null ? [] : [deal.buildplanId])));
+  }
+
+  async buildplansByIds(manager: EntityManager, planIds: number[]): Promise<Map<number, TradeDealBuildplanDto>> {
+    const ids = [...new Set(planIds)];
     if (!ids.length) return new Map();
     const plans = await manager.find(AdminShipBuildplan, { where: { id: In(ids) } });
     const classes = await manager.find(ShipClassDef, { where: { id: In(plans.map((plan) => plan.shipClassId)) } });
@@ -237,7 +242,8 @@ export class TradeDealService {
         shipClassId: plan.shipClassId,
         shipClassKey: shipClass?.key ?? null,
         shipClassName: shipClass?.name ?? `Rumpf #${plan.shipClassId}`,
-        crew: (shipClass?.crewMin ?? 0) + modules.reduce((sum, module) => sum + module.crew, 0),
+        crew: shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0,
+        crewMax: Math.max(shipClass?.crewMax ?? 0, shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0),
         modules: modules.map(({ crew: _crew, ...module }) => module),
       }];
     }));

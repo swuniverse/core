@@ -530,7 +530,7 @@ describe('HolonetService public behavior', () => {
     expect(prestigeService.change).toHaveBeenCalledWith(
       authorId,
       STU_PRESTIGE.HOLONET_POSITIVE_RATING,
-      `${STU_PRESTIGE.HOLONET_POSITIVE_RATING} Prestige erhalten für eine positive Holonet-Bewertung`,
+      `${STU_PRESTIGE.HOLONET_POSITIVE_RATING} Ansehen erhalten für eine positive Holonet-Bewertung`,
     );
     expect(userRepo.decrement).not.toHaveBeenCalled();
   });

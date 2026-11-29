@@ -105,17 +105,17 @@ describe('AdminUsersPage', () => {
     render(<AdminUsersPage />);
     await screen.findByText('NPC');
     // NPC accounts carry no prestige.
-    expect(screen.getAllByRole('button', { name: 'Prestige' })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Prestige' }));
-    const submit = screen.getByRole('button', { name: 'Prestige buchen' }) as HTMLButtonElement;
-    fireEvent.change(screen.getByLabelText('Prestige-Betrag'), { target: { value: '-25' } });
+    expect(screen.getAllByRole('button', { name: 'Ansehen' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Ansehen' }));
+    const submit = screen.getByRole('button', { name: 'Ansehen buchen' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText('Ansehen-Betrag'), { target: { value: '-25' } });
     expect(submit.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Prestige-Beschreibung'), { target: { value: '  Bugausnutzung  ' } });
+    fireEvent.change(screen.getByLabelText('Ansehen-Beschreibung'), { target: { value: '  Bugausnutzung  ' } });
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith('/admin/prestige/correction', { playerId: 12, amount: -25, description: 'Bugausnutzung' }),
     );
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Prestige buchen' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ansehen buchen' })).toBeNull());
   });
 });

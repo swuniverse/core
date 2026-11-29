@@ -307,7 +307,7 @@ export class SeasonalAnomalyService {
         throw new BadRequestException('Nicht genügend Crew');
       const today = berlinDay(this.now());
       const isHunter = key === 'LIFE_DAY_GIFT';
-      // Bounty hunter: 100 Prestige per day, on 6 Dec a second opening for 500; the prisoner comes on 24 Dec.
+      // Bounty hunter: 100 Ansehen per day, on 6 Dec a second opening for 500; the prisoner comes on 24 Dec.
       const opened = isHunter
         ? Number(
             (
@@ -360,8 +360,8 @@ export class SeasonalAnomalyService {
           userId,
           prestigeAwarded,
           isHunter
-            ? `${prestigeAwarded} Prestige für die Jagd auf den Kopfgeldjäger`
-            : '500 Prestige für die letzte Frühlings-Kapsel',
+            ? `${prestigeAwarded} Ansehen für die Jagd auf den Kopfgeldjäger`
+            : '500 Ansehen für die letzte Frühlings-Kapsel',
           manager,
         );
       // The bounty hunter escapes to a new field right after every collection.
@@ -375,8 +375,8 @@ export class SeasonalAnomalyService {
         amount: givesGoods ? 1 : 0,
         prestigeAwarded,
         message: givesGoods
-          ? `1 ${reward.commodityName} erhalten${prestigeAwarded ? ` und ${prestigeAwarded} Prestige` : ''}.${isHunter ? ' Der Kopfgeldjäger ist entkommen.' : ''}`
-          : `${prestigeAwarded} Prestige erhalten. Der Kopfgeldjäger ist entkommen.`,
+          ? `1 ${reward.commodityName} erhalten${prestigeAwarded ? ` und ${prestigeAwarded} Ansehen` : ''}.${isHunter ? ' Der Kopfgeldjäger ist entkommen.' : ''}`
+          : `${prestigeAwarded} Ansehen erhalten. Der Kopfgeldjäger ist entkommen.`,
       };
     });
   }

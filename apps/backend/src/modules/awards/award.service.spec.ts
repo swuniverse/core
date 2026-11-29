@@ -68,7 +68,7 @@ describe('AwardService', () => {
     expect(prestige.change).toHaveBeenCalledWith(
       7,
       5,
-      '5 Prestige erhalten für den Erhalt des Awards "Gewinner der Hutten-Lotterie"',
+      '5 Ansehen erhalten für den Erhalt des Awards "Gewinner der Hutten-Lotterie"',
       expect.anything(),
     );
     expect(messaging.sendSystem).toHaveBeenCalledWith(

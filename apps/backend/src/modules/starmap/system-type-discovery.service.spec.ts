@@ -55,7 +55,7 @@ describe('SystemTypeDiscoveryService', () => {
     expect(prestigeService.change).toHaveBeenCalledWith(
       1,
       STU_PRESTIGE.DISCOVER_SYSTEM_TYPE,
-      '5 Prestige erhalten für die Entdeckung des Sternensystemtyps „Gelber Stern“',
+      '5 Ansehen erhalten für die Entdeckung des Sternensystemtyps „Gelber Stern“',
       expect.anything(),
     );
   });

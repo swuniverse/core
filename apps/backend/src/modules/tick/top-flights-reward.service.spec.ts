@@ -27,7 +27,7 @@ describe('TopFlightsRewardService', () => {
       [20, 15, 10, 7, 6, 5, 4, 3, 2, 1].map((amount, index) => [
         index + 1,
         amount,
-        `${amount} Prestige erhalten für Platz ${index + 1} unter den Vielfliegern`,
+        `${amount} Ansehen erhalten für Platz ${index + 1} unter den Vielfliegern`,
       ]),
     );
   });

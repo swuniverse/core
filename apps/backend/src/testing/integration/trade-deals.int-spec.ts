@@ -63,7 +63,7 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
       new PrestigeService(source.getRepository('PrestigeHistoryEntry') as never),
       gameData as never,
     );
-    new TradeDealFulfillmentAdapter(instance, { registerShipFactory: () => undefined } as never, spacecraft as never, new ShipbuildingCoreService({} as never, {} as never, {} as never, {} as never, {} as never), gameData as never).onModuleInit();
+    new TradeDealFulfillmentAdapter(instance, { registerShipFactory: () => undefined } as never, spacecraft as never, new ShipbuildingCoreService({} as never, {} as never, {} as never, {} as never, {} as never), gameData as never, { registerFulfillment: () => undefined } as never).onModuleInit();
     return instance;
   }
 
@@ -169,10 +169,10 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
 
       expect(await source.getRepository('User').findOneByOrFail({ id: player.id })).toMatchObject({ prestige: 10 });
       expect(await source.getRepository('PrestigeHistoryEntry').find()).toMatchObject([
-        { userId: player.id, amount: -90, description: '-90 Prestige: Eingebüßt beim Deal des Hutten-Kartells' },
+        { userId: player.id, amount: -90, description: '-90 Ansehen: Eingebüßt beim Deal des Hutten-Kartells' },
       ]);
       expect(await stock(player, DOONIUM)).toBe(30);
-      await expect(deals.take(id, player.id, 1, now)).rejects.toThrow('Du hast nicht genügend Prestige');
+      await expect(deals.take(id, player.id, 1, now)).rejects.toThrow('Du hast nicht genügend Ansehen');
     });
 
     it('rejects missing goods, NPCs and invalid amounts without side effects', async () => {
@@ -307,8 +307,8 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
       [{ buildplanId: 1 }, 'Genau eine Ware oder einen Bauplan anbieten'],
       [{ giveCommodityId: null, giveCommodityAmount: null }, 'Genau eine Ware oder einen Bauplan anbieten'],
       [{ giveCommodityAmount: 0 }, 'Angebotene Ware und Menge müssen gültig sein'],
-      [{ wantPrestige: 5 }, 'Genau eine Ware oder Prestige als Preis verlangen'],
-      [{ wantCommodityId: null, wantCommodityAmount: null, wantPrestige: -1 }, 'Prestigepreis muss positiv sein'],
+      [{ wantPrestige: 5 }, 'Genau eine Ware oder Ansehen als Preis verlangen'],
+      [{ wantCommodityId: null, wantCommodityAmount: null, wantPrestige: -1 }, 'Ansehenspreis muss positiv sein'],
       [{ amount: 0 }, 'Anzahl muss leer oder positiv sein'],
       [{ factionId: 999999 }, 'Fraktion nicht gefunden'],
       [{ startsAt: '2026-11-02T00:00:00.000Z', endsAt: '2026-11-01T00:00:00.000Z' }, 'Das Ende muss nach dem Start liegen'],

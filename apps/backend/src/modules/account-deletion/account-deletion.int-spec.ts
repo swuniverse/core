@@ -166,7 +166,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
 
       await source.getRepository('UserSetting').save({ userId: doomed.id, key: 'show_pm_read_receipt', value: 'false' });
       await source.getRepository('Note').save({ userId: doomed.id, title: 'Notiz', text: 'geheim' });
-      await source.getRepository('PrestigeHistoryEntry').save({ userId: doomed.id, amount: 5, description: 'Prestige' });
+      await source.getRepository('PrestigeHistoryEntry').save({ userId: doomed.id, amount: 5, description: 'Ansehen' });
       await source.getRepository('News').save({ title: 'News', text: 'Text', authorId: doomed.id });
       const broadcastId = '00000000-0000-4000-8000-000000000006';
       await source.getRepository('AdminBroadcastDelivery').save([

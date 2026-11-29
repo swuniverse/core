@@ -23,7 +23,7 @@ function errorText(err: unknown, fallback: string): string {
 type DealItem = Pick<TradeDealDto, 'kind' | 'give' | 'buildplan'>;
 
 function currencyLabel(currency: TradeAuctionDto['currency']): string {
-  return currency ? currency.commodityName : 'Prestige';
+  return currency ? currency.commodityName : 'Ansehen';
 }
 
 function remaining(endsAt: string, now = Date.now()): string {
@@ -50,7 +50,7 @@ function groupByTypeAndCurrency<T extends { kind: TradeDealDto['kind'] }>(
   for (const kind of ['COMMODITY', 'SHIP', 'BUILDPLAN'] as const) {
     for (const prestige of [false, true]) {
       const matching = entries.filter((entry) => entry.kind === kind && paysPrestige(entry) === prestige);
-      if (matching.length) groups.set(`${KIND_LABEL[kind]} gegen ${prestige ? 'Prestige' : 'Waren'}`, matching);
+      if (matching.length) groups.set(`${KIND_LABEL[kind]} gegen ${prestige ? 'Ansehen' : 'Waren'}`, matching);
     }
   }
   return [...groups].map(([label, grouped]) => ({ label, entries: grouped }));
@@ -78,7 +78,7 @@ function DealOffer({ deal, children }: { deal: DealItem; children?: ReactNode })
             <img key={`${module.commodityId}-${index}`} src={commodityImage(module.commodityId)} alt={module.name} title={module.name} className="size-5 object-contain" />
           ))}
         </div>
-        <div className="text-swu-muted">Crew: {plan.crew}</div>
+        <div className="text-swu-muted">Crew: min. {plan.crew} / max. {plan.crewMax}</div>
       </div>
     </div>
   );
@@ -93,7 +93,7 @@ function Bidder({ bidder }: { bidder: TradeDealPlayerDto | null }) {
 }
 
 function priceLabel(deal: TradeDealDto): string {
-  return deal.want ? `${formatNumber(deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(deal.wantPrestige ?? 0)} Prestige`;
+  return deal.want ? `${formatNumber(deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(deal.wantPrestige ?? 0)} Ansehen`;
 }
 
 /** „Hutten-Deals“: STU `ShowDeals` instant deals at the Hutt Cartel post. */
@@ -141,7 +141,7 @@ export function TradeDealsTab() {
       <section aria-label="Deals des Hutten-Kartells" className="border border-swu-border bg-black/30">
         <h2 className="flex flex-wrap justify-between gap-2 border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
           <span>Deals des Hutten-Kartells · {data.tradePostName}</span>
-          <span className="font-mono text-swu-muted">Aurodium am Posten: {formatNumber(aurodium)} · Prestige: {formatNumber(data.prestige)}</span>
+          <span className="font-mono text-swu-muted">Aurodium am Posten: {formatNumber(aurodium)} · Ansehen: {formatNumber(data.prestige)}</span>
         </h2>
         {data.deals.length === 0 ? (
           <p className="p-2 text-swu-muted">Das Hutten-Kartell bietet derzeit keine Deals an.</p>
@@ -339,7 +339,7 @@ function TakeDealDialog({
             </label>
             {valid && deal.give && (
               <p>
-                Du gibst {deal.want ? `${formatNumber(amount * deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(amount * (deal.wantPrestige ?? 0))} Prestige`}{' '}
+                Du gibst {deal.want ? `${formatNumber(amount * deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(amount * (deal.wantPrestige ?? 0))} Ansehen`}{' '}
                 und erhältst {formatNumber(amount * deal.give.amount)} {deal.give.commodityName}.
               </p>
             )}

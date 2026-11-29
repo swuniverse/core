@@ -177,7 +177,7 @@ function ProfileTab() {
                 : (user?.faction ?? 'Keine')
           }
         />
-        <InfoRow label="Prestige" value={String(user?.prestige ?? 0)} />
+        <InfoRow label="Ansehen" value={String(user?.prestige ?? 0)} />
         <InfoRow
           label="Mitglied seit"
           value={

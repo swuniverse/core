@@ -117,7 +117,7 @@ export class SpacecraftDestructionService {
         await this.prestige.change(
           userId,
           loss,
-          `${loss} Prestige erhalten für die Selbstzerstörung von: ${ship.shipClass.name}`,
+          `${loss} Ansehen erhalten für die Selbstzerstörung von: ${ship.shipClass.name}`,
           manager,
         );
       }
@@ -233,7 +233,7 @@ export class SpacecraftDestructionService {
         await this.prestige.change(
           destroyerUserId,
           ship.shipClass.prestige,
-          `${ship.shipClass.prestige} Prestige erhalten für die Zerstörung von: ${ship.shipClass.name}`,
+          `${ship.shipClass.prestige} Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`,
           manager,
         );
       }

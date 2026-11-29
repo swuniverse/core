@@ -123,7 +123,7 @@ export function TargetScanDialog({
               {result.discovery?.discovered && (
                 <p className="mb-2 border border-emerald-400/50 bg-emerald-400/10 p-2 text-emerald-200">
                   Neuer Datenbankeintrag: {result.discovery.name} (+
-                  {result.discovery.prestigeAwarded} Prestige)
+                  {result.discovery.prestigeAwarded} Ansehen)
                 </p>
               )}
               <div className="grid grid-cols-[1fr_1fr] border border-swu-border">

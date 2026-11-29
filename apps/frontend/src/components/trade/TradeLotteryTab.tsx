@@ -64,7 +64,7 @@ export function TradeLotteryTab() {
           <p>Möglicher Jackpot: <span className="font-mono">{formatNumber(lottery.jackpot)}</span> Aurodium</p>
         </div>
         <p className="px-2 text-swu-muted">
-          Ein Los kostet 1 Aurodium. Am Monatsersten gewinnt ein zufälliges Los 80 % der Lose als Aurodium, dazu Prestige in Höhe der eigenen Lose und
+          Ein Los kostet 1 Aurodium. Am Monatsersten gewinnt ein zufälliges Los 80 % der Lose als Aurodium, dazu Ansehen in Höhe der eigenen Lose und
           eventuell ein Schiff.
         </p>
         {lottery.hasLicense ? (

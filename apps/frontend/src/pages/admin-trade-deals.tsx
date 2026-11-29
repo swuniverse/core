@@ -148,8 +148,8 @@ export function AdminTradeDealsPage() {
       : `${deal.ship ? 'Schiff' : 'Bauplan'}: ${name(buildplans, deal.buildplanId)}`;
   const price = (deal: AdminTradeDealDto) =>
     deal.auction
-      ? `Auktion in ${deal.wantPrestige !== null ? 'Prestige' : name(commodities, deal.wantCommodityId)}: ${deal.auctionAmount ?? 'kein Gebot'}${deal.takenAt ? ' (abgeholt)' : ''}`
-      : deal.wantPrestige !== null ? `${deal.wantPrestige} Prestige` : `${deal.wantCommodityAmount} ${name(commodities, deal.wantCommodityId)}`;
+      ? `Auktion in ${deal.wantPrestige !== null ? 'Ansehen' : name(commodities, deal.wantCommodityId)}: ${deal.auctionAmount ?? 'kein Gebot'}${deal.takenAt ? ' (abgeholt)' : ''}`
+      : deal.wantPrestige !== null ? `${deal.wantPrestige} Ansehen` : `${deal.wantCommodityAmount} ${name(commodities, deal.wantCommodityId)}`;
 
   return (
     <div className="space-y-6 p-6">
@@ -212,7 +212,7 @@ export function AdminTradeDealsPage() {
           Preis
           <select aria-label="Preis" className={fieldClass} value={form.price} onChange={(event) => set('price', event.target.value as PriceKind)}>
             <option value="COMMODITY">Ware</option>
-            <option value="PRESTIGE">Prestige</option>
+            <option value="PRESTIGE">Ansehen</option>
           </select>
         </label>
         {form.price === 'COMMODITY' ? (
@@ -232,11 +232,11 @@ export function AdminTradeDealsPage() {
             )}
           </div>
         ) : form.auction ? (
-          <p className="self-end text-swu-muted">Geboten wird in Prestige.</p>
+          <p className="self-end text-swu-muted">Geboten wird in Ansehen.</p>
         ) : (
           <label>
-            Prestige
-            <input aria-label="Prestigepreis" type="number" min={1} className={fieldClass} value={form.wantPrestige} onChange={(event) => set('wantPrestige', event.target.value)} />
+            Ansehen
+            <input aria-label="Ansehenspreis" type="number" min={1} className={fieldClass} value={form.wantPrestige} onChange={(event) => set('wantPrestige', event.target.value)} />
           </label>
         )}
         {!form.auction && (

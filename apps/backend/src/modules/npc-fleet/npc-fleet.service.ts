@@ -316,7 +316,14 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       const existing = await manager
         .getRepository(Spacecraft)
         .findOneBy({ userId, name });
-      if (existing) return existing;
+      if (existing) {
+        // Ships spawned before they were crewed: crew them and bring them online.
+        if (existing.crew < Math.min(existing.crewRequired, existing.crewMax)) {
+          await this.crew(manager, existing, userId);
+          await this.bringOnline(manager, existing);
+        }
+        return existing;
+      }
       const ship = await createSmallCraft(
         manager,
         hull,

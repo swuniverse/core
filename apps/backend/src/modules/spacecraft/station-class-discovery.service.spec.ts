@@ -52,7 +52,7 @@ describe('StationClassDiscoveryService', () => {
     expect(prestigeService.change).toHaveBeenCalledWith(
       1,
       STU_PRESTIGE.SCAN_STATION_HULL,
-      '5 Prestige erhalten für die Entdeckung des Stationsrumpfs „Raumwerft“',
+      '5 Ansehen erhalten für die Entdeckung des Stationsrumpfs „Raumwerft“',
       expect.anything(),
     );
   });
