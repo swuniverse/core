@@ -296,6 +296,7 @@ export class ColonyConstructionService {
       actualBuildingId,
       actualDef.costs.buildTime,
       activateAfterBuild,
+      await this.timing.colonyWorkTimeFactor(colony.userId),
     );
 
     return (manager?.getRepository(ColonyField) ?? this.fieldRepo).save(field);
@@ -1088,7 +1089,7 @@ export class ColonyConstructionService {
     deductColonyEnergy(colony, terraforming.energyCost);
     field.terraformingId = terraforming.id;
     field.terraformingFinishesAt = this.timing.dateAfterScaledSeconds(
-      terraforming.duration,
+      terraforming.duration * (await this.timing.colonyWorkTimeFactor(userId)),
     );
     await this.colonyRepo.save(colony);
     return this.fieldRepo.save(field);
@@ -1225,6 +1226,8 @@ export class ColonyConstructionService {
       field,
       upgrade.toBuildingId,
       targetDefinition.costs.buildTime,
+      true,
+      await this.timing.colonyWorkTimeFactor(colony.userId),
     );
     field.activateAfterBuild = wasActive;
     await this.colonyRepo.save(colony);

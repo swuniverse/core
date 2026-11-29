@@ -116,6 +116,12 @@ export class InMemoryAllianceStore implements AllianceStore {
     });
   }
 
+  /** Test helper: marks a seeded player as an NPC account. */
+  markNpc(id: number) {
+    const player = this.state.players.find((p) => p.id === id);
+    if (player) player.isNpc = true;
+  }
+
   /** Test helper: the player's last recorded activity. */
   setLastActive(id: number, at: Date | null) {
     const player = this.state.players.find((p) => p.id === id);

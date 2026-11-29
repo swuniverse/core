@@ -1,0 +1,65 @@
+import { NpcKey } from '../auth/npc-account.service';
+
+export interface NpcSquadronDef {
+  /** Fleet name, shown with BBCode colour. */
+  fleetName: string;
+  /** Prefix of the ship names, counted up as "<prefix> 01" .. "<prefix> 10". */
+  shipPrefix: string;
+  shipClassKey: string;
+  count: number;
+}
+
+export interface NpcOutpostDef {
+  owner: NpcKey;
+  /** Name of the trade post whose location the ships appear at. */
+  tradePostName: string;
+  flagship: { name: string; shipClassKey: string };
+  squadrons: NpcSquadronDef[];
+}
+
+const colored = (color: string, label: string) =>
+  `[color=${color}]${label}[/color]`;
+
+const squadron = (
+  color: string,
+  label: string,
+  shipClassKey: string,
+): NpcSquadronDef => ({
+  fleetName: `${colored(color, label)} Staffel`,
+  shipPrefix: colored(color, label),
+  shipClassKey,
+  count: 10,
+});
+
+export const NPC_OUTPOSTS: NpcOutpostDef[] = [
+  {
+    owner: NpcKey.REBEL_SUPPLY,
+    tradePostName: 'Versorgungskreuzer Freiheit',
+    flagship: {
+      name: '[color=blue][b]Versorgungskreuzer Freiheit[/b][/color]',
+      shipClassKey: 'REBEL_CRUISER_TON_FALK',
+    },
+    squadrons: [
+      squadron('red', 'Rot', 'REBEL_FIGHTER_X_WING'),
+      squadron('green', 'Grün', 'REBEL_FIGHTER_X_WING'),
+      squadron('yellow', 'Gold', 'REBEL_FIGHTER_Y_WING'),
+      squadron('blue', 'Blau', 'REBEL_FIGHTER_B_WING'),
+    ],
+  },
+  {
+    owner: NpcKey.EMPIRE_SUPPLY,
+    tradePostName: 'Imperialer Versorgungskreuzer Aurek',
+    flagship: {
+      name: '[color=red][b]Imperialer Versorgungskreuzer Aurek[/b][/color]',
+      shipClassKey: 'EMPIRE_CRUISER_QUASAR_FIRE',
+    },
+    squadrons: [
+      squadron('red', 'Alpha', 'EMPIRE_FIGHTER_TIE_LN'),
+      squadron('orange', 'Bravo', 'EMPIRE_FIGHTER_TIE_LN'),
+      squadron('white', 'Charlie', 'EMPIRE_FIGHTER_TIE_INTERCEPTOR'),
+      squadron('grey', 'Delta', 'EMPIRE_FIGHTER_TIE_SA'),
+    ],
+  },
+];
+
+export const shipNumber = (index: number) => String(index + 1).padStart(2, '0');

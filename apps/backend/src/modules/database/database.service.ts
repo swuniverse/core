@@ -203,6 +203,7 @@ export class DatabaseService {
         .leftJoinAndSelect('location.systemField', 'systemField')
         .leftJoinAndSelect('systemField.starSystem', 'system')
         .leftJoinAndSelect('system.layer', 'systemLayer')
+        .where('post.isActive = true')
         .orderBy('post.networkId', 'ASC')
         .addOrderBy('post.name', 'ASC')
         .addOrderBy('post.id', 'ASC')

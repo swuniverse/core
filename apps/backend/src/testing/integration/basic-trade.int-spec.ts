@@ -51,8 +51,8 @@ describe('basic trade (PostgreSQL)', () => {
     }
     const tradePosts = source.getRepository('TradePost');
     posts = {
-      rebelNpc: (await tradePosts.save({ name: 'Versorgungsstützpunkt Aurek', networkId: 2, ownerId: rebels.id, locationId: locations[0] })).id,
-      empireNpc: (await tradePosts.save({ name: 'Imperialer Versorgungsknoten Aurek', networkId: 1, ownerId: empire.id, locationId: locations[1] })).id,
+      rebelNpc: (await tradePosts.save({ name: 'Versorgungskreuzer Freiheit', networkId: 2, ownerId: rebels.id, locationId: locations[0] })).id,
+      empireNpc: (await tradePosts.save({ name: 'Imperialer Versorgungskreuzer Aurek', networkId: 1, ownerId: empire.id, locationId: locations[1] })).id,
       player: (await tradePosts.save({ name: 'Spielerposten', networkId: 2, ownerId: trader.id, locationId: locations[2] })).id,
     };
     for (const tradePostId of Object.values(posts)) await license(tradePostId, userId);
@@ -164,7 +164,7 @@ describe('basic trade (PostgreSQL)', () => {
     const overview = await service.getOverview(userId, 3);
 
     expect(overview.limit).toBe(5);
-    expect(overview.accounts.map((account) => account.tradePostName)).toEqual(['Imperialer Versorgungsknoten Aurek', 'Versorgungsstützpunkt Aurek']);
+    expect(overview.accounts.map((account) => account.tradePostName)).toEqual(['Imperialer Versorgungskreuzer Aurek', 'Versorgungskreuzer Freiheit']);
     const rebel = overview.accounts.find((account) => account.tradePostId === posts.rebelNpc);
     expect(rebel).toMatchObject({ networkId: 2, aurodium: 1 });
     expect(rebel?.items.find((item) => item.commodityId === DOONIUM)).toEqual({

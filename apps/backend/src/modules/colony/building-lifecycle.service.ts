@@ -209,6 +209,7 @@ export class BuildingLifecycleService {
     buildingId: number,
     buildTimeSeconds: number,
     activateAfterBuild = true,
+    timeFactor = 1,
   ): ColonyField {
     field.buildingId = buildingId;
     field.isBuilding = true;
@@ -218,7 +219,7 @@ export class BuildingLifecycleService {
     field.maxIntegrity = 0;
     field.activateAfterBuild = activateAfterBuild;
     field.buildFinishesAt = new Date(
-      Date.now() + this.scaleBuildTimeSeconds(buildTimeSeconds) * 1000,
+      Date.now() + this.scaleBuildTimeSeconds(buildTimeSeconds * timeFactor) * 1000,
     );
     return field;
   }

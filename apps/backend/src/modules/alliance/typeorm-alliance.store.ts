@@ -110,6 +110,7 @@ function toPlayer(user: User): PlayerRecord {
     avatar: user.avatar,
     faction: user.faction,
     factionId: user.factionId,
+    isNpc: user.isNpc,
     lastActiveAt: user.lastActiveAt,
   };
 }

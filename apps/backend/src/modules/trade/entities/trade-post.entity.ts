@@ -47,6 +47,10 @@ export class TradePost {
   @Column({ type: 'int' })
   locationId: number;
 
+  /** Deactivated posts are not listed and cannot be used. */
+  @Column({ type: 'boolean', default: true })
+  isActive: boolean;
+
   @Column({ type: 'int', nullable: true })
   stationId: number | null;
 }

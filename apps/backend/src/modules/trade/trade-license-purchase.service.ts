@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In, type EntityManager } from 'typeorm';
 import type { SpacecraftRuntimeSystemsDto } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
+import { AwardService } from '../awards/award.service';
+import { factionAwardKey } from '../awards/faction-awards';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
@@ -35,7 +37,21 @@ export class TradeLicensePurchaseService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly presence: TradePostPresencePolicy,
     private readonly messaging: MessagingService,
+    @Optional() private readonly awards?: AwardService,
   ) {}
+
+  private readonly logger = new Logger(TradeLicensePurchaseService.name);
+
+  /** The first licence earns "Kleine Schritte"; the grant is once per player and never fails the purchase. */
+  private async grantFirstLicenseAward(userId: number): Promise<void> {
+    if (!this.awards) return;
+    try {
+      const buyer = await this.dataSource.manager.findOneBy(User, { id: userId });
+      await this.awards.grant(userId, factionAwardKey('SMALL_STEPS_REBEL', buyer?.faction));
+    } catch (error) {
+      this.logger.warn(`Award "Kleine Schritte" failed: ${error instanceof Error ? error.message : error}`);
+    }
+  }
 
   async purchase(
     tradePostId: number,
@@ -97,6 +113,7 @@ export class TradeLicensePurchaseService {
       return saved;
     });
     for (const notify of afterCommit) notify();
+    await this.grantFirstLicenseAward(userId);
     return {
       license: {
         id: license.id,

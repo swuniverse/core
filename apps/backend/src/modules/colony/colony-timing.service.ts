@@ -6,6 +6,10 @@ import { DataSource } from 'typeorm';
 export const SHIP_WORK_TIME_AWARD_PREFIX = 'HULL_INSPECTOR_';
 export const SHIP_WORK_TIME_FACTOR = 0.9;
 
+/** Award `SMALL_STEPS_*` (Kleine Schritte): colony construction and geoengineering times −5 %. */
+export const COLONY_WORK_TIME_AWARD_PREFIX = 'SMALL_STEPS_';
+export const COLONY_WORK_TIME_FACTOR = 0.95;
+
 @Injectable()
 export class ColonyTimingService {
   constructor(
@@ -36,6 +40,16 @@ export class ColonyTimingService {
       [userId, `${SHIP_WORK_TIME_AWARD_PREFIX}%`],
     );
     return rows.length > 0 ? SHIP_WORK_TIME_FACTOR : 1;
+  }
+
+  /** Player-specific factor for building construction and terraforming durations (awards). */
+  async colonyWorkTimeFactor(userId: number | null | undefined): Promise<number> {
+    if (userId == null || !this.dataSource) return 1;
+    const rows: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM "user_awards" WHERE "userId" = $1 AND "awardKey" LIKE $2 LIMIT 1`,
+      [userId, `${COLONY_WORK_TIME_AWARD_PREFIX}%`],
+    );
+    return rows.length > 0 ? COLONY_WORK_TIME_FACTOR : 1;
   }
 
   async dateAfterShipWorkSeconds(userId: number | null | undefined, seconds: number): Promise<Date> {

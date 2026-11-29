@@ -64,6 +64,8 @@ export interface PlayerRecord {
   avatar: string | null;
   faction: Faction | null;
   factionId: number | null;
+  /** NPC accounts treat every player of their own faction as a friend. */
+  isNpc?: boolean;
   /** Last recorded activity; empty counts as the oldest value. */
   lastActiveAt: Date | null;
 }

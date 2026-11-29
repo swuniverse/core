@@ -22,6 +22,15 @@ export interface FactionAwardDef {
 const AWARD_IMAGE_DIR = '/assets/awards';
 
 export const FACTION_AWARDS = {
+  SMALL_STEPS: {
+    name: 'Kleine Schritte',
+    prestige: 20,
+    imageRebel: `${AWARD_IMAGE_DIR}/AAS0.png`,
+    imageEmpire: `${AWARD_IMAGE_DIR}/AIS0.png`,
+    order:
+      'Ihr habt die Ersten Schritte in der Finsternis des Alls gemacht und Anschluss {faction} gefunden. Das war gute Arbeit.\nAb jetzt wird es einfacher! An diesem Kreuzer könnt ihr eure Vorräte auffüllen und mit anderen Bürgern in Kontakt treten.\nWir übergeben Ihnen diesen BDX Droiden, diese kleinen Kundschafter sind beharrlich und werden Ihnen beim Aufbau der Kolonie helfen.',
+    effects: ['Bau- und Geoengineering-Zeiten: -5 %'],
+  },
   HULL_INSPECTOR: {
     name: 'Werft Inspektor',
     prestige: 30,
@@ -123,5 +132,6 @@ export function awardOrderMessage(key: string): string | null {
   const name = match?.[1] as FactionAwardName | undefined;
   if (!name || !(name in FACTION_AWARDS)) return null;
   const def: FactionAwardDef = FACTION_AWARDS[name];
-  return [def.order, ...(def.effects ?? []).map((effect) => `${ORDER_EFFECT_MARKER}Effekt: ${effect}`)].join('');
+  const faction = key.includes('_EMPIRE') ? 'ans Imperium' : 'an die Allianz';
+  return [def.order.replace('{faction}', faction), ...(def.effects ?? []).map((effect) => `${ORDER_EFFECT_MARKER}Effekt: ${effect}`)].join('');
 }

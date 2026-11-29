@@ -54,6 +54,8 @@ import { RpgModule } from '../rpg/rpg.module';
 import { EmptyPlotMaintenanceService } from '../rpg/empty-plot-maintenance.service';
 import { CrewExperienceMaintenanceService } from './crew-experience-maintenance.service';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
+import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
+import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
 
 @Module({
@@ -71,6 +73,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
       SpacecraftRepairTask,
     ]),
     ColonyModule,
+    NpcFleetModule,
     SpacecraftModule,
     ResearchModule,
     WebsocketModule,
@@ -122,7 +125,8 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         crewExperience: CrewExperienceMaintenanceService,
         emptyPlots: EmptyPlotMaintenanceService,
         missingAwards: MissingAwardsMaintenanceService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards],
+        npcFleet: NpcFleetService,
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
@@ -135,6 +139,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         CrewExperienceMaintenanceService,
         EmptyPlotMaintenanceService,
         MissingAwardsMaintenanceService,
+        NpcFleetService,
       ],
     },
   ],

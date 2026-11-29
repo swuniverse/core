@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { NpcAccountService, NpcKey } from '../auth/npc-account.service';
 import {
   FactionZone,
@@ -20,29 +20,44 @@ type SeedDefinition = {
   networkId: number;
   owner: NpcKey;
   factionZone: FactionZone;
+  /** Earlier names of the same post, so a rename updates the existing row. */
+  previousNames?: string[];
+  /** Inactive posts are hidden everywhere and cannot be used. */
+  isActive?: boolean;
 };
+
+/** Licence of the NPC supply posts: 10 Doonium for 30 days. */
+const LICENSE_COMMODITY_ID = 2;
+const LICENSE_AMOUNT = 10;
+const LICENSE_DURATION_DAYS = 30;
 
 const SEED_DEFINITIONS: SeedDefinition[] = [
   {
-    name: 'Imperialer Versorgungsknoten Aurek',
+    name: 'Imperialer Versorgungskreuzer Aurek',
+    previousNames: ['Imperialer Versorgungsknoten Aurek'],
     networkId: 1,
     owner: NpcKey.EMPIRE_SUPPLY,
     factionZone: FactionZone.EMPIRE,
   },
   {
-    name: 'Imperialer Versorgungsknoten Besh',
+    name: 'Imperialer Versorgungsposten Besh',
+    previousNames: ['Imperialer Versorgungsknoten Besh'],
+    isActive: false,
     networkId: 1,
     owner: NpcKey.EMPIRE_SUPPLY,
     factionZone: FactionZone.EMPIRE,
   },
   {
-    name: 'Versorgungsstützpunkt Aurek',
+    name: 'Versorgungskreuzer Freiheit',
+    previousNames: ['Versorgungsstützpunkt Aurek'],
     networkId: 2,
     owner: NpcKey.REBEL_SUPPLY,
     factionZone: FactionZone.REBEL,
   },
   {
-    name: 'Versorgungsstützpunkt Besh',
+    name: 'Versorgungsstützpunkt Gerechtigkeit',
+    previousNames: ['Versorgungsstützpunkt Besh'],
+    isActive: false,
     networkId: 2,
     owner: NpcKey.REBEL_SUPPLY,
     factionZone: FactionZone.REBEL,
@@ -119,7 +134,7 @@ export class TradePostSeedService implements OnApplicationBootstrap {
       if (locationId === undefined) continue;
       const owner = await this.npcAccounts.get(definition.owner);
       const existing = await this.tradePostRepo.findOneBy({
-        name: definition.name,
+        name: In([definition.name, ...(definition.previousNames ?? [])]),
       });
       const post = await this.tradePostRepo.save(
         this.tradePostRepo.create({
@@ -130,21 +145,28 @@ export class TradePostSeedService implements OnApplicationBootstrap {
           level: TRADE_POST_DEFAULT_LEVEL,
           storageLimit: TRADE_POST_DEFAULT_STORAGE_LIMIT,
           transferCapacity: TRADE_POST_DEFAULT_TRANSFER_CAPACITY,
+          isActive: definition.isActive ?? true,
           ownerId: owner.id,
           locationId,
-          stationId: null,
+          stationId: existing?.stationId ?? null,
         }),
       );
       const condition = await this.licenseConditionRepo.findOneBy({
         tradePostId: post.id,
       });
-      if (!condition) {
+      if (
+        !condition ||
+        condition.commodityId !== LICENSE_COMMODITY_ID ||
+        condition.amount !== LICENSE_AMOUNT ||
+        condition.durationDays !== LICENSE_DURATION_DAYS
+      ) {
         await this.licenseConditionRepo.save(
           this.licenseConditionRepo.create({
+            ...condition,
             tradePostId: post.id,
-            commodityId: 50,
-            amount: 10,
-            durationDays: 30,
+            commodityId: LICENSE_COMMODITY_ID,
+            amount: LICENSE_AMOUNT,
+            durationDays: LICENSE_DURATION_DAYS,
           }),
         );
       }

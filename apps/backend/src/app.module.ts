@@ -100,6 +100,7 @@ import { AdminShipBuildplan } from './modules/spacecraft/entities/admin-ship-bui
 import { Research } from './modules/research/entities/research.entity';
 import { ShipGift } from './modules/ship-gift/entities/ship-gift.entity';
 import { ShipGiftModule } from './modules/ship-gift/ship-gift.module';
+import { NpcFleetModule } from './modules/npc-fleet/npc-fleet.module';
 import { ResearchRewardGrant } from './modules/research/entities/research-reward-grant.entity';
 import { Message } from './modules/messaging/entities/message.entity';
 import { AdminBroadcastDelivery } from './modules/messaging/entities/admin-broadcast-delivery.entity';
@@ -335,6 +336,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     AccountDeletionModule,
     OrderBroadcastModule,
     ShipGiftModule,
+    NpcFleetModule,
     AuthModule,
     OnboardingModule,
     ColonyModule,

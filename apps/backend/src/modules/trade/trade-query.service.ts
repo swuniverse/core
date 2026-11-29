@@ -30,6 +30,7 @@ export class TradeQueryService {
   async listPosts(userId: number): Promise<TradePostListItemDto[]> {
     const [posts, accounts, ownSpacecraft] = await Promise.all([
       this.postRepo.find({
+        where: { isActive: true },
         order: { networkId: 'ASC', name: 'ASC', id: 'ASC' },
       }),
       this.accountRepo.find({ where: { userId } }),

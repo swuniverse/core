@@ -148,7 +148,7 @@ export class GalaxyFieldDetailsQuery {
     fields: GalaxyField[],
   ): Promise<Map<number, StarmapFieldTradePostDto>> {
     // shortcut: loads every post (a few dozen), filter by layer in SQL once posts number in the thousands.
-    const posts = await this.tradePostRepo.find({ order: { id: 'ASC' } });
+    const posts = await this.tradePostRepo.find({ where: { isActive: true }, order: { id: 'ASC' } });
     if (posts.length === 0) return new Map();
     const [locations, conditions] = await Promise.all([
       this.locationRepo.find({

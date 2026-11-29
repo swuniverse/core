@@ -319,6 +319,9 @@ export class RelationshipResolverService {
         return resolved('ENEMY');
       }
 
+      // NPC accounts (supply posts, patrols) are always friends with their own faction.
+      if (firstPlayer.isNpc || secondPlayer.isNpc) return resolved('FRIEND');
+
       const firstMembership = context.memberships.get(firstPlayer.id);
       const secondMembership = context.memberships.get(secondPlayer.id);
       if (

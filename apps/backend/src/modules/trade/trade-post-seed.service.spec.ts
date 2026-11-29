@@ -76,10 +76,10 @@ describe('TradePostSeedService', () => {
 
     expect(posts.save).toHaveBeenCalledTimes(5);
     expect(posts.save.mock.calls.map(([post]) => post)).toEqual([
-      expect.objectContaining({ name: 'Imperialer Versorgungsknoten Aurek', networkId: 1, ownerId: 10, locationId: 101 }),
-      expect.objectContaining({ name: 'Imperialer Versorgungsknoten Besh', networkId: 1, ownerId: 10, locationId: 102 }),
-      expect.objectContaining({ name: 'Versorgungsstützpunkt Aurek', networkId: 2, ownerId: 11, locationId: 104 }),
-      expect.objectContaining({ name: 'Versorgungsstützpunkt Besh', networkId: 2, ownerId: 11, locationId: 105 }),
+      expect.objectContaining({ name: 'Imperialer Versorgungskreuzer Aurek', networkId: 1, ownerId: 10, locationId: 101 }),
+      expect.objectContaining({ name: 'Imperialer Versorgungsposten Besh', networkId: 1, ownerId: 10, locationId: 102 }),
+      expect.objectContaining({ name: 'Versorgungskreuzer Freiheit', networkId: 2, ownerId: 11, locationId: 104 }),
+      expect.objectContaining({ name: 'Versorgungsstützpunkt Gerechtigkeit', networkId: 2, ownerId: 11, locationId: 105 }),
       expect.objectContaining({ name: 'Hutten-Handelsposten', networkId: 3, ownerId: 12, locationId: 103 }),
     ]);
     for (const [post] of posts.save.mock.calls) {
@@ -88,7 +88,7 @@ describe('TradePostSeedService', () => {
     expect(conditions.save).toHaveBeenCalledTimes(5);
     for (const [condition] of conditions.save.mock.calls) {
       expect(condition).toEqual(
-        expect.objectContaining({ commodityId: 50, amount: 10, durationDays: 30 }),
+        expect.objectContaining({ commodityId: 2, amount: 10, durationDays: 30 }),
       );
     }
   });
@@ -105,14 +105,14 @@ describe('TradePostSeedService', () => {
       [1, 2, 3, 4, 5].map((id) => ({ id: 100 + id, galaxyFieldId: id })) as SpaceLocation[],
     );
     posts.findOneBy.mockResolvedValue(null);
-    conditions.findOneBy.mockResolvedValue({ id: 9 } as TradeLicenseCondition);
+    conditions.findOneBy.mockResolvedValue({ id: 9, commodityId: 2, amount: 10, durationDays: 30 } as TradeLicenseCondition);
 
     await service.seed();
 
     expect(conditions.save).not.toHaveBeenCalled();
   });
 
-  it('updates existing named posts instead of duplicating them', async () => {
+  it('renames existing posts instead of duplicating them', async () => {
     fields.find.mockResolvedValue([
       { id: 1, layerId: 1, cx: 1, cy: 1, factionZone: FactionZone.EMPIRE },
       { id: 2, layerId: 1, cx: 1, cy: 2, factionZone: FactionZone.EMPIRE },
@@ -122,14 +122,15 @@ describe('TradePostSeedService', () => {
     ] as GalaxyField[]);
     locations.find.mockResolvedValue([1, 2, 3, 4, 5].map((id) => ({ id: 100 + id, galaxyFieldId: id })) as SpaceLocation[]);
     posts.findOneBy.mockImplementation(async (where) => {
-      const name = (where as FindOptionsWhere<TradePost>).name;
-      return name === 'Imperialer Versorgungsknoten Aurek'
-        ? ({ id: 99, name } as TradePost)
+      const names = ((where as FindOptionsWhere<TradePost>).name as unknown as { value: string[] }).value;
+      // The old name is still in the database: the rename must update this row.
+      return names.includes('Imperialer Versorgungsknoten Aurek')
+        ? ({ id: 99, name: 'Imperialer Versorgungsknoten Aurek' } as TradePost)
         : null;
     });
 
     await service.seed();
 
-    expect(posts.create).toHaveBeenCalledWith(expect.objectContaining({ id: 99, name: 'Imperialer Versorgungsknoten Aurek' }));
+    expect(posts.create).toHaveBeenCalledWith(expect.objectContaining({ id: 99, name: 'Imperialer Versorgungskreuzer Aurek' }));
   });
 });

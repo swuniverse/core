@@ -10,10 +10,15 @@ import type {
   SpacecraftReactorTransferTargetDto,
 } from '@swuniverse/shared';
 import { DataSource, EntityManager, In } from 'typeorm';
+import { User } from '../auth/user.entity';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { CargoItem } from './entities/cargo-item.entity';
-import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
+import {
+  Spacecraft,
+  SpacecraftKind,
+  SpacecraftStatus,
+} from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { resolveSpacecraftLocation } from './spacecraft-field';
@@ -39,9 +44,11 @@ export class SpacecraftEngineeringService {
         where: { spacecraftId: ship.id },
       });
       const profile = reactorFuelProfile(modules);
+      // Docked at an NPC supply post the fuel comes from the post's freely accessible hold.
+      const supply = await this.npcSupplyStation(manager, ship);
       const cargo = await manager.find(CargoItem, {
         where: {
-          spacecraftId: ship.id,
+          spacecraftId: (supply ?? ship).id,
           commodityId: In(profile.costs.map((cost) => cost.commodityId)),
         },
         lock: { mode: 'pessimistic_write' },
@@ -82,8 +89,10 @@ export class SpacecraftEngineeringService {
       for (const cost of profile.costs) {
         const item = cargoByCommodity.get(cost.commodityId)!;
         item.amount -= cost.amount * units;
-        ship.cargoUsed = Math.max(0, ship.cargoUsed - cost.amount * units);
+        const holder = supply ?? ship;
+        holder.cargoUsed = Math.max(0, holder.cargoUsed - cost.amount * units);
       }
+      if (supply) await manager.save(supply);
       ship.reactorFuel += amount;
       await Promise.all(
         cargo.map((item) =>
@@ -345,6 +354,24 @@ export class SpacecraftEngineeringService {
       throw new BadRequestException('Amount must be a positive integer or MAX');
     }
     return requested;
+  }
+
+  /** The NPC-owned station the ship is docked at, if any. */
+  private async npcSupplyStation(
+    manager: EntityManager,
+    ship: Spacecraft,
+  ): Promise<Spacecraft | null> {
+    if (ship.dockedAtId == null) return null;
+    const station = await manager.findOne(Spacecraft, {
+      where: { id: ship.dockedAtId, kind: SpacecraftKind.STATION },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!station) return null;
+    const owner = await manager.findOne(User, {
+      where: { id: station.userId },
+      select: { id: true, isNpc: true },
+    });
+    return owner?.isNpc ? station : null;
   }
 
   private async lockOwnedShip(

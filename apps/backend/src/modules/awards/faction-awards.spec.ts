@@ -16,4 +16,10 @@ describe('faction awards', () => {
     expect(awardOrderMessage('NAVIGATOR_REBEL_L12')).toContain('Navigations Droiden');
     expect(awardOrderMessage('BOUNTY_HUNTER_CAUGHT_REBEL')).toBeNull();
   });
+
+  it('addresses "Kleine Schritte" to the faction of the player', () => {
+    expect(awardOrderMessage('SMALL_STEPS_EMPIRE')).toContain('Anschluss ans Imperium gefunden');
+    expect(awardOrderMessage('SMALL_STEPS_REBEL')).toContain('Anschluss an die Allianz gefunden');
+    expect(awardOrderMessage('SMALL_STEPS_REBEL')).toContain('Bau- und Geoengineering-Zeiten: -5 %');
+  });
 });

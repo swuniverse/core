@@ -107,6 +107,19 @@ describe('RelationshipResolverService', () => {
     });
   });
 
+  it('treats players of the same faction as friends of an NPC, other factions stay enemies', async () => {
+    const store = new InMemoryAllianceStore();
+    store.addPlayer(1, 'Rebel Supply');
+    store.markNpc(1);
+    store.addPlayer(2, 'Rebel Pilot');
+    store.addPlayer(3, 'Imperial', EMPIRE.id);
+
+    const resolver = resolverFor(store);
+    await expect(resolver.resolve(1, 2)).resolves.toMatchObject({ status: 'FRIEND', isFriend: true });
+    await expect(resolver.resolve(2, 1)).resolves.toMatchObject({ status: 'FRIEND', isFriend: true });
+    await expect(resolver.resolve(1, 3)).resolves.toMatchObject({ status: 'ENEMY', isEnemy: true });
+  });
+
   it('shares live positions independently from friendship', async () => {
     const store = new InMemoryAllianceStore();
     store.addPlayer(1, 'Rebel One');
