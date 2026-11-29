@@ -13,6 +13,7 @@ import { Research } from '../research/entities/research.entity';
 import { FactionModule } from '../faction/faction.module';
 import { ColonyModule } from '../colony/colony.module';
 import { TutorialModule } from '../tutorial/tutorial.module';
+import { AwardsModule } from '../awards/awards.module';
 import { StarmapModule } from '../starmap/starmap.module';
 
 @Module({
@@ -31,6 +32,7 @@ import { StarmapModule } from '../starmap/starmap.module';
     TutorialModule,
     StarmapModule,
     ShipGiftModule,
+    AwardsModule,
   ],
   controllers: [OnboardingController],
   providers: [OnboardingService],

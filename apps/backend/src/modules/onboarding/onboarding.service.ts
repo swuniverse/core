@@ -17,6 +17,7 @@ import {
   OnboardingSelection,
   OnboardingSelectionStatus,
 } from './entities/onboarding-selection.entity';
+import { TestpilotAwardService } from '../awards/testpilot-award.service';
 import { FactionService, lockJoinableFaction } from '../faction/faction.service';
 import { Layer } from '../starmap/entities/layer.entity';
 import { StarSystem } from '../starmap/entities/star-system.entity';
@@ -90,6 +91,7 @@ export class OnboardingService {
     @Optional()
     private readonly celestialClassDiscovery?: CelestialClassDiscoveryService,
     @Optional() private readonly shipGiftService?: ShipGiftService,
+    @Optional() private readonly testpilotAward?: TestpilotAwardService,
   ) {}
 
   async getOrCreateSelection(userId: number): Promise<OnboardingSelection> {
@@ -507,6 +509,12 @@ export class OnboardingService {
     await this.grantFirstColonyGift(user.id);
     await this.ensureBaseResearchCompleted(user.id, factionId);
     await this.tutorialService.activateForNewPlayer(user.id);
+    try {
+      await this.testpilotAward?.grantIfEligible(user.id);
+    } catch (error) {
+      // The onboarding is done either way; the maintenance grants the award later.
+      this.logger.warn(`Testpilot award failed: ${String(error)}`);
+    }
     await this.deliverWelcomeMessage(user.id, faction.key as Faction);
 
     return {

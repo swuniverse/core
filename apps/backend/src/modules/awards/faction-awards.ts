@@ -76,6 +76,14 @@ export const FACTION_AWARDS = {
       'Eure Kundschafter konnten ihre Datenbanken komplettieren! Wir programmieren gerade einen Navigations Droiden mit den neuesten Daten, er wird euch sicher eine Hilfe sein.',
     effects: ['Schaltet die Forschung Schwere Asteroiden-Kolonisierung frei', 'Systemreichweite: +5 % (aufgerundet)'],
   },
+  TESTPILOT: {
+    name: 'Testpilot',
+    prestige: 100,
+    imageRebel: `${AWARD_IMAGE_DIR}/AAAT.png`,
+    imageEmpire: `${AWARD_IMAGE_DIR}/AIAT.png`,
+    order:
+      'Du bist einer dieser wagemutigen Helden die das Fundament unseres Erfolgs legen! Furchtlos ins Cockpit springen, obwohl noch nicht einmal die Lebenserhaltung in Funktion war. Unser Dank ist dir sicher — solltest du den Weg zurück finden.',
+  },
   RPG_SILVER: {
     name: 'Protokoll Droide',
     prestige: 200,
@@ -93,6 +101,9 @@ export const FACTION_AWARDS = {
 } as const satisfies Record<string, FactionAwardDef>;
 
 export type FactionAwardName = keyof typeof FACTION_AWARDS;
+
+/** Testpilot: registered before this moment (1 March 2027, 00:00 Berlin time, CET). */
+export const TESTPILOT_REGISTRATION_DEADLINE = new Date('2027-03-01T00:00:00+01:00');
 
 const REBEL_SUFFIX = /_REBEL(?=_|$)/;
 const EMPIRE_SUFFIX = /_EMPIRE(?=_|$)/;

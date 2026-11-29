@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { DATABASE_AWARD_CATEGORIES } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
+import { TestpilotAwardService } from '../awards/testpilot-award.service';
 import { DatabaseCompletionService } from '../database/database-completion.service';
 import type { MaintenanceHandler } from './maintenance.service';
 
@@ -20,11 +21,17 @@ export class MissingAwardsMaintenanceService implements MaintenanceHandler {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly completion: DatabaseCompletionService,
+    private readonly testpilot: TestpilotAwardService,
   ) {}
 
   async run(): Promise<string> {
     let lastId = 0;
     let granted = 0;
+    try {
+      granted += await this.testpilot.backfill();
+    } catch (error) {
+      this.logger.error(`Testpilot-Nachvergabe fehlgeschlagen: ${String(error)}`);
+    }
     let failed = 0;
     for (;;) {
       const batch = await this.users.find({
