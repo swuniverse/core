@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { StationUplinkDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
+import { useToastSetter } from '../Toast';
 
 export function StationUplinkPanel({
   shipId,
@@ -14,7 +15,8 @@ export function StationUplinkPanel({
 }) {
   const [uplink, setUplink] = useState<StationUplinkDto | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
+  const [loadError, setLoadError] = useState<string | null>(null);
   const refresh = () =>
     api.get<StationUplinkDto>(`/spacecraft/${shipId}/uplink`).then(setUplink);
   useEffect(() => {
@@ -26,7 +28,7 @@ export function StationUplinkPanel({
       })
       .catch((err: unknown) => {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Uplink-Daten fehlen');
+          setLoadError(err instanceof Error ? err.message : 'Uplink-Daten fehlen');
       });
     return () => {
       cancelled = true;
@@ -52,7 +54,7 @@ export function StationUplinkPanel({
       setPending(false);
     }
   }
-  if (!uplink) return error ? <p role="alert">{error}</p> : null;
+  if (!uplink) return loadError ? <p role="alert">{loadError}</p> : null;
   return (
     <section
       aria-label="Kooperationsuplink"
@@ -87,7 +89,6 @@ export function StationUplinkPanel({
           <ShipName name={guest.name} /> · {guest.ownerName}
         </div>
       ))}
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

@@ -188,7 +188,7 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     const cloaked = await setup({ cloak: true });
     await expect(
       cloaked.transfer.loadCargo(cloaked.ship.id, cloaked.colonist.id, cloaked.colony.id, COMMODITY, 1, 'COLONY'),
-    ).rejects.toThrow('Ship not found');
+    ).rejects.toThrow('Schiff nicht gefunden');
     expect(
       (await cloaked.context.getQuote(cloaked.ship.id, cloaked.colonist.id, cloaked.colony.id, 'COLONY')).available,
     ).toBe(false);
@@ -197,10 +197,10 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     const { colonist, colony, ship, transfer } = await setup();
     await expect(
       transfer.loadCargo(ship.id, colonist.id, colony.id, COMMODITY, 1),
-    ).rejects.toThrow('Ship not found');
+    ).rejects.toThrow('Schiff nicht gefunden');
     await expect(
       transfer.loadCrew(ship.id, colonist.id, colony.id, 1),
-    ).rejects.toThrow('Ship not found');
+    ).rejects.toThrow('Schiff nicht gefunden');
   });
 
   it('quotes a foreign ship without crew details and shows its cargo only when beaming from it', async () => {

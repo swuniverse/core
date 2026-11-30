@@ -695,7 +695,7 @@ describe('Public fleet mutations across committed relocation (PostgreSQL)', () =
         expect.objectContaining({
           message:
             changed === 'owner'
-              ? 'Spacecraft not found'
+              ? 'Schiff nicht gefunden'
               : 'Das Schiff ist nicht einsatzbereit',
         }),
       );

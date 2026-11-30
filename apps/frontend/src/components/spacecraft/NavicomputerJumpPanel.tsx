@@ -4,6 +4,7 @@ import type {
   NavicomputerLayerDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 interface Props {
   shipId: number;
@@ -22,7 +23,7 @@ export function NavicomputerJumpPanel({
   const [layerId, setLayerId] = useState('');
   const [x, setX] = useState('');
   const [y, setY] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
+  const setMessage = useToastSetter('info');
   const [pending, setPending] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [localCooldown, setLocalCooldown] = useState(cooldown);
@@ -51,7 +52,7 @@ export function NavicomputerJumpPanel({
     return () => {
       cancelled = true;
     };
-  }, [shipId]);
+  }, [shipId, setMessage]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
@@ -161,7 +162,6 @@ export function NavicomputerJumpPanel({
       {remaining > 0 && (
         <p role="status">Spule kühlt ab: {remaining} Sekunden</p>
       )}
-      {message && <p role="status">{message}</p>}
     </form>
   );
 }

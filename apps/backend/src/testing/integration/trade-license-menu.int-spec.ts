@@ -18,6 +18,7 @@ describe('trade license menu (PostgreSQL)', () => {
   let shipClassId: number;
   let posts: { licensed: number; sameNetwork: number; otherNetwork: number };
   let menus: TradeLicenseMenuService;
+  let stationId: number;
 
   beforeEach(async () => {
     buyerId = (await createUser(source)).id;
@@ -46,10 +47,12 @@ describe('trade license menu (PostgreSQL)', () => {
     };
     await source.getRepository('TradeLicenseCondition').save({ tradePostId: posts.licensed, commodityId: COMMODITY, amount: 10, durationDays: 30 });
     shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
+    stationId = (await source.getRepository('Spacecraft').save({ name: 'Mos Eisley Dock', userId: ownerId, shipClassId, locationId: locations[0], kind: 'STATION', runtimeSystems: {} })).id;
+    await tradePosts.update(posts.licensed, { stationId });
   });
 
   async function ship(name: string, cargo: number, values: Record<string, unknown> = {}) {
-    const saved = await source.getRepository('Spacecraft').save({ name, userId: buyerId, shipClassId, locationId: locations[0], runtimeSystems: {}, ...values });
+    const saved = await source.getRepository('Spacecraft').save({ name, userId: buyerId, shipClassId, locationId: locations[0], dockedAtId: stationId, runtimeSystems: {}, ...values });
     if (cargo) await source.getRepository('CargoItem').save({ spacecraftId: saved.id, commodityId: COMMODITY, amount: cargo });
     return saved;
   }
@@ -75,6 +78,7 @@ describe('trade license menu (PostgreSQL)', () => {
     expect(menu).toEqual({
       tradePostId: posts.licensed,
       tradePostName: 'Mos Eisley',
+      description: '',
       networkId: 1,
       isOwner: false,
       condition: { commodityId: COMMODITY, commodityName: 'Aurodium', amount: 10, durationDays: 30 },
@@ -128,14 +132,16 @@ describe('trade license menu (PostgreSQL)', () => {
     ]);
   });
 
-  it('reports the trade post at a ship and why the ship cannot use it', async () => {
+  it('reports the trade post only to a ship that can trade there', async () => {
     const present = await ship('Falke', 0);
+    const undocked = await ship('Draußen', 0, { dockedAtId: null });
     const cloaked = await ship('Schatten', 0, { runtimeSystems: { CLOAK: { active: true } } });
     const elsewhere = await ship('Leer', 0, { locationId: locations[3] });
     const foreign = await ship('Fremd', 0, { userId: ownerId });
 
-    expect(await menus.getPostAtSpacecraft(present.id, buyerId)).toEqual({ tradePostId: posts.licensed, tradePostName: 'Mos Eisley', reason: null });
-    expect(await menus.getPostAtSpacecraft(cloaked.id, buyerId)).toMatchObject({ reason: 'Die Tarnung ist aktiv' });
+    expect(await menus.getPostAtSpacecraft(present.id, buyerId)).toEqual({ tradePostId: posts.licensed, tradePostName: 'Mos Eisley' });
+    expect(await menus.getPostAtSpacecraft(undocked.id, buyerId)).toBeNull();
+    expect(await menus.getPostAtSpacecraft(cloaked.id, buyerId)).toBeNull();
     expect(await menus.getPostAtSpacecraft(elsewhere.id, buyerId)).toBeNull();
     await expect(menus.getPostAtSpacecraft(foreign.id, buyerId)).rejects.toThrow('Schiff nicht gefunden');
   });

@@ -15,7 +15,7 @@ vi.mock('../../lib/assets', () => ({
 vi.mock('./TradeFactionShop', () => ({ TradeFactionShop: () => null }));
 
 const plan = (id: number, name: string, shipClassName: string) => ({
-  id, name, shipClassId: 30 + id, shipClassKey: null, shipClassName, crew: 7,
+  id, name, shipClassId: 30 + id, shipClassKey: null, shipClassName, crew: 7, crewMax: 9,
   modules: [{ commodityId: 901, name: 'Durastahlhülle', type: 'HULL' }, { commodityId: 902, name: 'Hyperantrieb Klasse 2', type: 'HYPERDRIVE' }],
 });
 
@@ -84,7 +84,7 @@ describe('TradeDealsTab', () => {
     expect(commodity.textContent).toContain('noch 4');
     const ship = within(list).getByRole('img', { name: 'Hutten-Frachter' }).closest('tr') as HTMLElement;
     expect(ship.textContent).toContain('Schiff: Kartellfrachter');
-    expect(ship.textContent).toContain('Crew: 7');
+    expect(ship.textContent).toContain('Crew: min. 7 / max. 9');
     expect(within(ship).getByRole('img', { name: 'Hyperantrieb Klasse 2' }).getAttribute('title')).toBe('Hyperantrieb Klasse 2');
     expect(within(list).getByRole('rowgroup', { name: 'Schiffe gegen Ansehen' }).contains(ship)).toBe(true);
     expect(within(list).getByRole('rowgroup', { name: 'Waren gegen Waren' })).toBeTruthy();

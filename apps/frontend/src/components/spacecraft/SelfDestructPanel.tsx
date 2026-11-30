@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SpacecraftSelfDestructResultDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipSymbol } from './ShipSymbol';
+import { useToastSetter } from '../Toast';
 
 interface Props {
   shipId: number;
@@ -23,14 +24,14 @@ export function SelfDestructPanel({
   const [confirmed, setConfirmed] = useState(false);
   const [typedName, setTypedName] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setConfirmed(false);
     setTypedName('');
     setError(null);
-  }, [shipId, open]);
+  }, [shipId, open, setError]);
 
   useEffect(() => {
     if (open) {
@@ -122,11 +123,6 @@ export function SelfDestructPanel({
             </button>
           </div>
         </div>
-        {error && (
-          <p role="alert" className="text-xs text-red-300">
-            {error}
-          </p>
-        )}
       </section>
     </div>
   );

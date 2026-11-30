@@ -19,6 +19,7 @@ describe('trade license purchase (PostgreSQL)', () => {
   let service: TradeLicensePurchaseService;
   let locations: number[];
   let shipClassId: number;
+  let dockStationId: number;
   let posts: { licensed: number; sameNetwork: number; otherNetwork: number };
 
   beforeEach(async () => {
@@ -49,10 +50,12 @@ describe('trade license purchase (PostgreSQL)', () => {
     };
     await source.getRepository('TradeLicenseCondition').save({ tradePostId: posts.licensed, commodityId: COMMODITY, amount: 10, durationDays: 30 });
     shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
+    dockStationId = (await source.getRepository('Spacecraft').save({ name: 'Andockring', userId: ownerId, shipClassId, locationId: locations[0], kind: 'STATION', runtimeSystems: {} })).id;
+    await source.getRepository('TradePost').update(posts.licensed, { stationId: dockStationId });
   });
 
   async function ship(values: Record<string, unknown> = {}) {
-    return source.getRepository('Spacecraft').save({ name: 'Frachter', userId: buyerId, shipClassId, locationId: locations[0], runtimeSystems: {}, ...values });
+    return source.getRepository('Spacecraft').save({ name: 'Frachter', userId: buyerId, shipClassId, locationId: locations[0], dockedAtId: dockStationId, runtimeSystems: {}, ...values });
   }
 
   async function cargo(spacecraftId: number, amount: number) {

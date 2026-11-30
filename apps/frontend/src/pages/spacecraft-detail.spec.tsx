@@ -22,7 +22,6 @@ vi.mock('../hooks/use-socket', () => ({
     if (!socketHandlers.has(event)) socketHandlers.set(event, handler);
   },
 }));
-vi.mock('../components/Toast', () => ({ useToast: () => ({ info: vi.fn() }) }));
 vi.mock('../lib/assets', () => ({
   shipImage: () => '/ship.png',
   commodityImage: () => '/commodity.png',
@@ -61,6 +60,7 @@ const ship = {
   reactorWarpSplit: 30,
   reactorAutoCarryOver: false,
   runtimeSystems: {
+    REACTOR: { active: true, cooldown: 0, integrity: 100 },
     SHIELDS: {
       active: true,
       cooldown: 0,

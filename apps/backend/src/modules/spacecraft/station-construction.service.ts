@@ -32,6 +32,26 @@ const WORKBEE_COMMODITY_IDS = [20061, 20062, 20063, 20064, 20065];
 const WORKBEE_COUNT = 5;
 const CONSTRUCTION_LIMIT = 2;
 
+/**
+ * STU `StationUtility::canShipBuildConstruction`: whether the ship view offers
+ * "Konstrukt errichten". `build()` still runs every check with its own message.
+ */
+export function canShipBuildConstruction(
+  ship: Pick<Spacecraft, 'kind' | 'runtimeSystems'>,
+  cargo: Pick<CargoItem, 'commodityId' | 'amount'>[],
+): boolean {
+  const amount = (ids: number[]) =>
+    cargo.filter((item) => ids.includes(item.commodityId)).reduce((sum, item) => sum + item.amount, 0);
+  const shuttleRamp = ship.runtimeSystems?.SHUTTLE_RAMP as { integrity?: number } | undefined;
+  return (
+    ship.kind !== SpacecraftKind.STATION &&
+    (shuttleRamp?.integrity ?? 0) > 0 &&
+    amount(WORKBEE_COMMODITY_IDS) >= WORKBEE_COUNT &&
+    amount([BUILDING_MATERIALS_ID]) >= 100 &&
+    amount([DURANIUM_ID]) >= 50
+  );
+}
+
 @Injectable()
 export class StationConstructionService {
   constructor(
@@ -58,7 +78,7 @@ export class StationConstructionService {
         ],
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
-      if (!ship) throw new NotFoundException('Spacecraft not found');
+      if (!ship) throw new NotFoundException('Schiff nicht gefunden');
       initializeSpacecraftRuntimeSystems(ship);
       this.assertShipCanBuild(ship);
       if (this.isWormhole(ship)) {

@@ -1,5 +1,6 @@
 import {
   pickWreckShip,
+  WRECK_LOOT_DROIDS,
   WRECK_MAX_DAMAGE,
   WRECK_MIN_DAMAGE,
   wreckDamageForField,
@@ -36,8 +37,7 @@ describe('wreck repair', () => {
       counts[key] = (counts[key] ?? 0) + 1;
     }
     expect(
-      counts.SALVAGE_FIGHTER_VULTURE_DROID +
-        counts.SALVAGE_FIGHTER_VULTURE_B_DROID,
+      WRECK_LOOT_DROIDS.reduce((sum, entry) => sum + counts[entry.shipClassKey], 0),
     ).toBe(n * 0.4);
     expect(counts.SALVAGE_FIGHTER_VULTURE_DROID).toBeGreaterThan(
       counts.SALVAGE_FIGHTER_VULTURE_B_DROID,
@@ -45,8 +45,8 @@ describe('wreck repair', () => {
     expect(counts.SALVAGE_FIGHTER_ARC_170).toBeGreaterThan(
       counts.SALVAGE_FIGHTER_N1,
     );
-    expect(counts.SALVAGE_FIGHTER_N1).toBeGreaterThan(
-      counts.SALVAGE_CORVETTE_LAAT_I,
+    expect(counts.SALVAGE_CORVETTE_LAAT_I).toBeGreaterThan(
+      counts.SALVAGE_FIGHTER_N1,
     );
     expect(counts.SALVAGE_CORVETTE_LAAT_I).toBeGreaterThan(
       counts.SALVAGE_CORVETTE_ST_70,

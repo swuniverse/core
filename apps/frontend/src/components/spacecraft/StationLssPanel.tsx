@@ -3,6 +3,7 @@ import { ShipName } from '../ShipName';
 import type { StationSensorScanDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { LssMap, type LocalMapResponse } from './LssMap';
+import { useToastSetter } from '../Toast';
 
 /** STU station view: LSS without flight controls; a sensor array scans the clicked field. */
 export function StationLssPanel({
@@ -17,7 +18,7 @@ export function StationLssPanel({
   const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [scan, setScan] = useState<StationSensorScanDto | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
+  const setScanError = useToastSetter('error');
   const [scanning, setScanning] = useState(false);
 
   const fetchLocalMap = useCallback(async () => {
@@ -67,11 +68,6 @@ export function StationLssPanel({
           ? 'Feld anklicken für einen Sensorscan (15 EPS).'
           : 'Sensorscans sind nur mit einer Sensorphalanx möglich.'}
       </p>
-      {scanError && (
-        <p role="alert" className="mt-1 text-red-300">
-          {scanError}
-        </p>
-      )}
       {scan && <SensorScanDialog scan={scan} onClose={() => setScan(null)} />}
     </section>
   );

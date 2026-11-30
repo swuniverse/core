@@ -685,7 +685,8 @@ describe('MessagesPage folders', () => {
       recipientId: 7,
       body: 'Entwurf bleibt erhalten',
     }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Der Text ist zu kurz');
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((alert) => alert.textContent?.includes('Der Text ist zu kurz'))).toBe(true);
     expect(screen.getByDisplayValue('Entwurf bleibt erhalten')).toBeTruthy();
   });
 

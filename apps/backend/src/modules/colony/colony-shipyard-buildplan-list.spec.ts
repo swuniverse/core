@@ -62,6 +62,7 @@ describe('shipyard buildplan list DTO', () => {
         shipBuildQueueRepo,
         shipBuildplanRepo: { find: jest.fn(async () => plans) },
         gameData: {
+          isDesignFighter: () => false,
           getFabricationItemByOutputCommodity: (id: number) => ({
             displayName: `Modul ${id}`,
             shipyardModuleStats: { crew: 5 },

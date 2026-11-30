@@ -60,6 +60,7 @@ export class TradeLicenseMenuService {
     return {
       tradePostId: post.id,
       tradePostName: post.name,
+      description: post.description,
       networkId: post.networkId,
       isOwner: post.ownerId === userId,
       condition: condition
@@ -94,12 +95,8 @@ export class TradeLicenseMenuService {
     const ship = await this.dataSource.manager.findOneBy(Spacecraft, { id: shipId, userId });
     if (!ship) throw new NotFoundException('Schiff nicht gefunden');
     const post = await this.dataSource.manager.findOneBy(TradePost, { locationId: ship.locationId });
-    if (!post) return null;
-    return {
-      tradePostId: post.id,
-      tradePostName: post.name,
-      reason: this.presence.reason(this.presenceShip(ship), post, userId),
-    };
+    if (!post || this.presence.reason(this.presenceShip(ship), post, userId)) return null;
+    return { tradePostId: post.id, tradePostName: post.name };
   }
 
   private async payingShips(post: TradePost, userId: number, condition: TradeLicenseCondition) {

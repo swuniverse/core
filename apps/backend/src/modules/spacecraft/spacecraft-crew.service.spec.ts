@@ -154,7 +154,7 @@ describe('SpacecraftCrewService', () => {
       status: 'IDLE',
     });
     await expect(service.assignSlot(10, 4, 99, 'CAPTAIN' as any)).rejects.toThrow(
-      'Spacecraft not found',
+      'Schiff nicht gefunden',
     );
 
     shipClassRepo.findOneBy.mockResolvedValue({ id: 3, key: 'REBEL_CRUISER' });
@@ -171,7 +171,7 @@ describe('SpacecraftCrewService', () => {
     crewAssignmentRepo.count.mockResolvedValue(1);
 
     await expect(service.assignSlot(10, 4, 7, 'CAPTAIN' as any)).rejects.toThrow(
-      'Crew position is full',
+      'Diese Crewposition ist voll besetzt',
     );
   });
 

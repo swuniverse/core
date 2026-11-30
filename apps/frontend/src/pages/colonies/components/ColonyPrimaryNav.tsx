@@ -6,18 +6,16 @@ import {
 type ColonyPrimaryNavProps = {
   activeView: ColonyMainView;
   onViewChange: (view: ColonyMainView) => void;
-  hiddenViews?: ColonyMainView[];
 };
 
 export function ColonyPrimaryNav({
   activeView,
   onViewChange,
-  hiddenViews = [],
 }: ColonyPrimaryNavProps) {
   return (
     <nav aria-label="Koloniebereiche" className="overflow-x-auto scrollbar-none">
       <div className="flex w-max min-w-full gap-1">
-        {COLONY_MAIN_VIEWS.filter((view) => !hiddenViews.includes(view.key)).map((view) => (
+        {COLONY_MAIN_VIEWS.map((view) => (
           <button
             key={view.key}
             type="button"

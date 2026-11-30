@@ -142,7 +142,7 @@ export class ShipbuildingCoreService {
         where: { id: request.userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!user) throw new NotFoundException('Player not found');
+      if (!user) throw new NotFoundException('Spieler nicht gefunden');
       const sourcePlan =
         request.buildPlanId == null
           ? null
@@ -150,21 +150,21 @@ export class ShipbuildingCoreService {
               where: { id: request.buildPlanId, userId: request.userId },
             });
       if (request.buildPlanId != null && !sourcePlan)
-        throw new NotFoundException('Buildplan not found');
+        throw new NotFoundException('Bauplan nicht gefunden');
       const shipClassId = sourcePlan?.shipClassId ?? request.shipClassId;
       if (shipClassId == null)
-        throw new BadRequestException('Ship class is required');
+        throw new BadRequestException('Schiffsklasse fehlt');
       const hull = await manager.findOne(ShipClassDef, {
         where: { id: shipClassId },
       });
       if (!hull || hull.isNpc)
-        throw new BadRequestException('Unknown ship class');
+        throw new BadRequestException('Unbekannte Schiffsklasse');
       if (this.gameData.getShipClassDefByKey(hull.key)?.station)
         throw new BadRequestException(
           'Station hulls require station construction',
         );
       if (!(await this.unlocks.isShipClassBuildable(request.userId, hull.id)))
-        throw new BadRequestException('Ship class is not unlocked');
+        throw new BadRequestException('Diese Schiffsklasse ist noch nicht freigeschaltet');
       if (hull.isColonizer) {
         if (
           await ownsOperationalColonizer(
@@ -185,7 +185,7 @@ export class ShipbuildingCoreService {
           })
         ) {
           throw new BadRequestException(
-            'A colonization ship is already under construction',
+            'Ein Kolonieschiff ist bereits im Bau',
           );
         }
       }
@@ -214,7 +214,7 @@ export class ShipbuildingCoreService {
             ?.amount ?? 0) < cost.amount
         )
           throw new BadRequestException(
-            `Not enough resources for commodity #${cost.commodityId}`,
+            `Nicht genügend Waren für Ware #${cost.commodityId}`,
           );
       }
       const signature = this.signature(hull.id, build.moduleSelections);
@@ -313,7 +313,7 @@ export class ShipbuildingCoreService {
           );
           if (!item?.moduleType)
             throw new BadRequestException(
-              `Missing queued module #${selection.commodityId}`,
+              `Modul #${selection.commodityId} fehlt im Lager`,
             );
           return {
             ...selection,
@@ -410,12 +410,12 @@ export class ShipbuildingCoreService {
         where: { id: request.userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!user) throw new NotFoundException('Player not found');
+      if (!user) throw new NotFoundException('Spieler nicht gefunden');
       const hull = await manager.findOne(ShipClassDef, {
         where: { id: request.shipClassId },
       });
       if (!hull || hull.isNpc)
-        throw new BadRequestException('Unknown ship class');
+        throw new BadRequestException('Unbekannte Schiffsklasse');
       const build = await this.prepare(
         request.userId,
         hull,
@@ -516,7 +516,7 @@ export class ShipbuildingCoreService {
       this.gameData.getShipClassSlotRule(shipClass.category);
     if (!layout) {
       throw new BadRequestException(
-        `Missing ship layout for ${shipClass.category}`,
+        `Kein Schiffslayout für ${shipClass.category} vorhanden`,
       );
     }
 
@@ -540,7 +540,7 @@ export class ShipbuildingCoreService {
             this.gameData.getFabricationItemByOutputCommodity(commodityId);
           const slotId = free.get(item?.shipyardType ?? '')?.shift();
           if (!slotId)
-            throw new BadRequestException('Missing fixed hangar module slot');
+            throw new BadRequestException('Fester Hangar-Modulslot fehlt');
           return { slotId, commodityId };
         },
       );
@@ -550,7 +550,7 @@ export class ShipbuildingCoreService {
           this.signature(shipClass.id, defaults)
       )
         throw new BadRequestException(
-          `${shipClass.name} uses a fixed module layout and cannot be customized`,
+          `${shipClass.name} hat eine feste Modulbelegung und kann nicht angepasst werden`,
         );
       selections = defaults;
     }
@@ -564,7 +564,7 @@ export class ShipbuildingCoreService {
       const commodityId = Number(selection?.commodityId);
       const slot = slots.get(slotId);
       if (!slot || !Number.isInteger(commodityId)) {
-        throw new BadRequestException('Invalid module selection');
+        throw new BadRequestException('Ungültige Modulauswahl');
       }
       if (
         seenSlots.has(slotId) ||
@@ -583,11 +583,11 @@ export class ShipbuildingCoreService {
         !item.moduleType
       ) {
         throw new BadRequestException(
-          `Commodity #${commodityId} is not a ship module`,
+          `Ware #${commodityId} ist kein Schiffsmodul`,
         );
       }
       if (item.faction != null && item.faction !== faction) {
-        throw new BadRequestException('Ship module is faction-locked');
+        throw new BadRequestException('Dieses Modul ist einer anderen Fraktion vorbehalten');
       }
       if ((item.shipyardType ?? 'UNKNOWN') !== slot.moduleCategory) {
         throw new BadRequestException(
@@ -604,7 +604,7 @@ export class ShipbuildingCoreService {
         !(await this.unlocks.hasTech(userId, item.researchId))
       ) {
         throw new BadRequestException(
-          `Research required: ${item.researchRequired || item.researchId}`,
+          `Forschung erforderlich: ${item.researchRequired || item.researchId}`,
         );
       }
 
@@ -624,7 +624,7 @@ export class ShipbuildingCoreService {
     ).length;
     if (special > (layout.moduleSlots.SPECIAL ?? 0)) {
       throw new BadRequestException(
-        'More special modules selected than the hull allows',
+        'Mehr Spezialmodule gewählt, als die Hülle erlaubt',
       );
     }
 
@@ -635,7 +635,7 @@ export class ShipbuildingCoreService {
     );
     if (crewRequired > Math.max(shipClass.crewMax, fighterLike ? 1 : 0)) {
       throw new BadRequestException(
-        `Crew maximum exceeded: build requires ${crewRequired}, hull allows ${shipClass.crewMax}`,
+        `Crew-Maximum überschritten: der Bau benötigt ${crewRequired}, die Hülle erlaubt ${shipClass.crewMax}`,
       );
     }
 

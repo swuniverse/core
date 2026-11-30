@@ -20,6 +20,22 @@ function renderPanel(ship: Partial<SpacecraftDetailDto>, onChanged = vi.fn()) {
 describe('DockingPanel', () => {
   beforeEach(() => {
     apiMocks.post.mockReset();
+    apiMocks.get.mockReset().mockResolvedValue(null);
+  });
+
+  it('offers the trade transfer window only when docked at a trade post (STU dockedOnTradepost)', async () => {
+    apiMocks.get.mockResolvedValue({ tradePostId: 4, tradePostName: 'The Roost' });
+    renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Roost' });
+
+    expect(await screen.findByRole('button', { name: 'Handelstransferfenster öffnen' })).toBeTruthy();
+    expect(apiMocks.get).toHaveBeenCalledWith('/trade/spacecraft/2/post');
+  });
+
+  it('shows no trade entry when docked elsewhere', async () => {
+    renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Werft' });
+
+    await waitFor(() => expect(apiMocks.get).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Handelstransferfenster öffnen' })).toBeNull();
   });
 
   it('renders nothing for an undocked ship', () => {
@@ -30,11 +46,21 @@ describe('DockingPanel', () => {
   it('lets a docked ship undock', async () => {
     apiMocks.post.mockResolvedValue({ message: 'Abdockvorgang abgeschlossen', shipIds: [2] });
     const onChanged = renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Hoth-Depot' });
-    expect(screen.getByText('Hoth-Depot')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Abdocken/ }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/undock', {}));
     expect(await screen.findByText('Abdockvorgang abgeschlossen')).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('links to the station only when the viewer owns it (STU "Zu Station wechseln")', () => {
+    renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Hoth-Depot', dockedAtOwned: true });
+    expect(screen.getByRole('link', { name: 'Zu Station wechseln' }).getAttribute('href')).toBe('/spacecraft/9');
+  });
+
+  it('hides the station link at a foreign station', () => {
+    renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Roost', dockedAtOwned: false });
+    expect(screen.queryByRole('link', { name: 'Zu Station wechseln' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Abdocken' })).toBeTruthy();
   });
 
   it('lists the per-ship result of a fleet undock', async () => {
@@ -49,7 +75,8 @@ describe('DockingPanel', () => {
     });
     renderPanel({ kind: 'SHIP', dockedAtId: 9, dockedAtName: 'Hoth-Depot' });
     fireEvent.click(screen.getByRole('button', { name: /Abdocken/ }));
-    const list = await screen.findByRole('list', { name: 'Ergebnis je Schiff' });
+    const list = await screen.findByRole('status');
+    expect(list.textContent).toContain('Flottenbefehl ausgeführt: Abdocken von Hoth-Depot');
     expect(list.textContent).toContain('Falke: abgedockt');
     expect(list.textContent).toContain('Adler: übersprungen – Nicht genügend Crew vorhanden');
     expect(list.textContent).toContain('Kondor: abgebrochen – Nicht genügend Energie vorhanden');

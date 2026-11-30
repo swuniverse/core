@@ -1094,8 +1094,7 @@ export function ColonyDetail({
     closeCommodityLocations();
     setMainView(view);
     setInitialYardFunctionId(null);
-    // "Schiffsbau" opens the yard overview (yards + Jäger-Hangar) directly.
-    setContextView(view === 'shipbuilding' ? 'shipyard' : null);
+    setContextView(null);
     clearWorkspaceSelection();
   };
 
@@ -1293,7 +1292,7 @@ export function ColonyDetail({
             initialYardFunctionId={initialYardFunctionId}
             hangar={
               (detail.featureAccess?.functions.groups.airfield
-                .presentFunctionIds.length ?? 0) > 0
+                ?.presentFunctionIds.length ?? 0) > 0
                 ? {
                     active: isContextViewAvailable('hangar', detail),
                     startableCount: (detail.hangar?.startable ?? []).reduce(
@@ -1434,15 +1433,6 @@ export function ColonyDetail({
       <ColonyPrimaryNav
         activeView={mainView}
         onViewChange={handleMainViewChange}
-        hiddenViews={
-          (detail?.featureAccess?.functions.groups.shipyards.presentFunctionIds
-            .length ?? 0) +
-            (detail?.featureAccess?.functions.groups.airfield.presentFunctionIds
-              .length ?? 0) >
-          0
-            ? []
-            : ['shipbuilding']
-        }
       />
 
       {/* Main: Map-first Leitstand */}

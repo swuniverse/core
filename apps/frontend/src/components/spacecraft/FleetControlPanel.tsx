@@ -6,6 +6,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { useToastSetter } from '../Toast';
 
 const SYSTEMS: Array<[FleetSwitchableSystemKey, string, string, string]> = [
   ['SHORT_RANGE_SENSORS', 'kss1', 'kss2', 'Nahbereichssensoren'],
@@ -39,7 +40,7 @@ export function FleetControlPanel({
   onUpdate: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [failures, setFailures] = useState<string[]>([]);
+  const showFailures = useToastSetter('error');
   if (fleetId == null || fleetLeaderId !== shipId) return null;
 
   async function run(
@@ -48,14 +49,12 @@ export function FleetControlPanel({
     setBusy(true);
     try {
       const { failed } = await request();
-      setFailures(
-        failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`),
+      showFailures(
+        failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`).join('\n'),
       );
       onUpdate();
     } catch (err: unknown) {
-      setFailures([
-        err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen',
-      ]);
+      showFailures(err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen');
     } finally {
       setBusy(false);
     }
@@ -139,13 +138,6 @@ export function FleetControlPanel({
           </div>
         </div>
       </div>
-      {failures.length > 0 && (
-        <ul role="alert" className="mt-2 text-red-300">
-          {failures.map((failure) => (
-            <li key={failure}>{failure}</li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

@@ -563,18 +563,26 @@ describe('GameDataService fabrication items', () => {
       });
     }
 
+    // The Astrometrie-Labor is reserved for the scout corvettes.
+    expect(
+      service.isShipyardModuleAllowedForShipClass(
+        service.getFabricationItem('module.special.astrometrie-labor')!,
+        { key: 'REBEL_CORVETTE_BRAHATOK', category: 'CORVETTE' },
+      ),
+    ).toBe(true);
     expect(
       service.isShipyardModuleAllowedForShipClass(
         service.getFabricationItem('module.special.astrometrie-labor')!,
         { key: 'REBEL_CORVETTE_DEFENDER', category: 'CORVETTE' },
       ),
-    ).toBe(true);
+    ).toBe(false);
+    // Corvettes only take special modules that list them explicitly.
     expect(
       service.isShipyardModuleAllowedForShipClass(
         service.getFabricationItem('module.special.matrixsensoren')!,
         { key: 'REBEL_CORVETTE_BRAHATOK', category: 'CORVETTE' },
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('reserves the cloaking field generator for the Galactic Empire', () => {
@@ -656,7 +664,8 @@ describe('GameDataService hangar ship definitions', () => {
       shipClassKey: 'EMPIRE_FIGHTER_TIE_SA',
     });
     expect(service.getHangarShipDef('REBEL_SHUTTLE_LAAT')).toBeUndefined();
-    expect(service.getAllHangarShipDefs()).toHaveLength(21);
+    // Buildable hangar hulls plus the salvage-only wrecks and supply cruisers.
+    expect(service.getAllHangarShipDefs()).toHaveLength(33);
 
     expect(service.getHangarShipDef('REBEL_FIGHTER_X_WING')).toMatchObject({
       hangarCommodityId: 21201,
@@ -668,7 +677,8 @@ describe('GameDataService hangar ship definitions', () => {
 
   it('loads STU hangar buildplans for colonizers, freighters and workbees', () => {
     expect(service.getHangarShipDef('REBEL_COLONIZER_ICARUS')).toMatchObject({
-      startEnergyCost: 125,
+      startEnergyCost: 20,
+      startCosts: [{ commodityId: 5, amount: 20 }],
       crewRequired: 0,
       defaultModuleCommodityIds: [
         10101, 10201, 10301, 10401, 10501, 10601, 10901,
@@ -678,7 +688,7 @@ describe('GameDataService hangar ship definitions', () => {
     expect(service.hasFullyLoadedStart(1503)).toBe(true);
     expect(service.hasFullyLoadedStart(6701)).toBe(false);
     expect(service.getHangarShipDef('REBEL_FREIGHTER_HAWK')).toMatchObject({
-      startEnergyCost: 150,
+      startEnergyCost: 20,
       crewRequired: 1,
       defaultModuleCommodityIds: [
         10101, 10201, 10301, 10401, 10501, 10601, 11901, 10901, 10701,
@@ -758,31 +768,18 @@ describe('GameDataService ship class slot rules', () => {
     for (const definition of definitions.filter(
       (entry) => entry.role !== 'CONSTRUCTION' && entry.category !== 'STATION',
     )) {
+      // SWU hulls carry their own balanced stats and crew; the STU rump only supplies module rules.
       expect(definition.stuRumpId).toBeDefined();
-      expect(service.getShipyardRumpStats(definition.stuRumpId)).toMatchObject({
-        baseEps: definition.epsBase,
-        baseReactor: definition.reactorBase,
-        baseHull: definition.hullBase,
-        baseShield: definition.shieldBase,
-        baseSensorRange: definition.sensorRangeBase,
-        baseWarpdrive: definition.warpdriveBase,
-      });
-      if (!definition.crewFromClass) {
-        expect(
-          service.getShipyardRumpCrew(definition.stuRumpId),
-        ).toMatchObject({
-          baseCrew: definition.crewMin,
-          maxCrew: definition.crewMax,
-        });
-      }
+      expect(service.getShipyardRumpStats(definition.stuRumpId)).toBeDefined();
       expect(
         service.getShipyardRumpModuleRules(definition.stuRumpId),
       ).toBeDefined();
     }
   });
 
-  it('uses only STU-compatible modules in each hangar buildplan', () => {
-    for (const hangar of service.getAllHangarShipDefs()) {
+  it('uses only STU-compatible modules in each buildable hangar buildplan', () => {
+    // Salvage-only wrecks come with their historic fit (e.g. N-1 with class 2 modules).
+    for (const hangar of service.getAllHangarShipDefs().filter((entry) => !entry.salvageOnly)) {
       const shipClass = service.getShipClassDefByKey(hangar.shipClassKey)!;
       for (const commodityId of hangar.defaultModuleCommodityIds) {
         const item = service.getFabricationItemByOutputCommodity(commodityId);

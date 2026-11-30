@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { SpacecraftListDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 /** STU `control_right.twig` macro `fleetInfo`. */
 export function FleetStatusPanel({
@@ -22,7 +23,7 @@ export function FleetStatusPanel({
 }) {
   const isLeader = fleetId != null && fleetLeaderId === shipId;
   const [members, setMembers] = useState<SpacecraftListDto[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
 
   useEffect(() => {
     if (!isLeader) return;
@@ -171,11 +172,6 @@ export function FleetStatusPanel({
           </li>
         ))}
       </ul>
-      {error && (
-        <p role="alert" className="mt-1 text-red-300">
-          {error}
-        </p>
-      )}
     </section>
   );
 }

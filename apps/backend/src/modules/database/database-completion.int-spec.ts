@@ -154,10 +154,10 @@ describe('database category completion (PostgreSQL)', () => {
       ['SHIP_HULLS', null, 'DATABASE_SHIP_HULLS', 25],
       ['PLANET_TYPES', null, 'DATABASE_PLANET_TYPES', 50],
       ['SYSTEM_TYPES', null, 'DATABASE_SYSTEM_TYPES', 75],
-      ['SYSTEMS', core.id, `DATABASE_SYSTEMS_L${core.id}`, 25],
-      ['SYSTEMS', outer.id, `DATABASE_SYSTEMS_L${outer.id}`, 25],
+      ['SYSTEMS', core.id, `NAVIGATOR_REBEL_L${core.id}`, 100],
+      ['SYSTEMS', outer.id, `NAVIGATOR_REBEL_L${outer.id}`, 100],
     ]);
-    expect(mappings[3].award.description).toBe('Der Spieler hat sämtliche Sternensysteme der Ebene Kern kartographiert');
+    expect(mappings[3].award.description).toBe('Navigator Kern');
     await expect(
       dataSource.query(`INSERT INTO "database_category_awards" ("category", "layerId", "awardKey") VALUES ('REGIONS', NULL, 'DATABASE_SHIP_HULLS')`),
     ).rejects.toThrow();
@@ -171,18 +171,22 @@ describe('database category completion (PostgreSQL)', () => {
     await expect(service.checkCompletion(player.id, 'SYSTEMS', core.id)).resolves.toEqual([]);
 
     await explore(player, [coreSystems[1]]);
-    await expect(service.checkCompletion(player.id, 'SYSTEMS', core.id)).resolves.toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
+    await expect(service.checkCompletion(player.id, 'SYSTEMS', core.id)).resolves.toEqual([`NAVIGATOR_REBEL_L${core.id}`]);
     await expect(service.checkCompletion(player.id, 'SYSTEMS')).resolves.toEqual([]);
 
-    expect(await awardsOf(player)).toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
+    expect(await awardsOf(player)).toEqual([`NAVIGATOR_REBEL_L${core.id}`]);
     expect(prestige.change).toHaveBeenCalledTimes(1);
     expect(emitToUser).toHaveBeenCalledWith(player.id, WsEventType.AWARD_GRANTED, {
-      awardKey: `DATABASE_SYSTEMS_L${core.id}`,
-      description: 'Der Spieler hat sämtliche Sternensysteme der Ebene Kern kartographiert',
+      awardKey: `NAVIGATOR_REBEL_L${core.id}`,
+      description: 'Navigator Kern',
     });
   });
 
   it('grants a category without layer once it is complete', async () => {
+    // System types count only where they occur on a reachable layer.
+    await dataSource
+      .getRepository(StarSystem)
+      .save({ name: 'Kern 3', layerId: core.id, cx: 3, cy: 1, systemTypeId: SYSTEM_TYPE_DEFINITIONS[0].id });
     await dataSource.getRepository(SystemTypeDiscovery).save(
       SYSTEM_TYPE_DEFINITIONS.slice(1).map((definition) => ({
         userId: player.id,
@@ -253,7 +257,7 @@ describe('database category completion (PostgreSQL)', () => {
         discovered: 2,
         total: 2,
         completed: true,
-        awardKey: `DATABASE_SYSTEMS_L${core.id}`,
+        awardKey: `NAVIGATOR_REBEL_L${core.id}`,
         awarded: true,
       },
       {
@@ -263,12 +267,13 @@ describe('database category completion (PostgreSQL)', () => {
         discovered: 0,
         total: 1,
         completed: false,
-        awardKey: `DATABASE_SYSTEMS_L${outer.id}`,
+        awardKey: `NAVIGATOR_REBEL_L${outer.id}`,
         awarded: false,
       },
     ]);
     expect(progress.map((row) => row.category)).toEqual([
       'SHIP_HULLS',
+      'SHIP_HULLS_OLDTIMER',
       'PLANET_TYPES',
       'SYSTEM_TYPES',
       'SYSTEMS',
@@ -277,7 +282,8 @@ describe('database category completion (PostgreSQL)', () => {
     expect(progress.find((row) => row.category === 'SYSTEM_TYPES')).toMatchObject({
       layerId: null,
       discovered: 0,
-      total: SYSTEM_TYPE_DEFINITIONS.length,
+      // Only types that occur on reachable layers count; the fixture systems use no catalogued type.
+      total: 0,
       completed: false,
       awardKey: 'DATABASE_SYSTEM_TYPES',
       awarded: false,
@@ -294,6 +300,10 @@ describe('database category completion (PostgreSQL)', () => {
 
     it('announces a new system type once and grants the category award with the last one', async () => {
       const [first, ...rest] = SYSTEM_TYPE_DEFINITIONS;
+      // The award needs the type on a reachable layer.
+      await dataSource
+        .getRepository(StarSystem)
+        .save({ name: 'Kern 3', layerId: core.id, cx: 3, cy: 1, systemTypeId: first.id });
       await dataSource.getRepository(SystemTypeDiscovery).save(
         rest.map((definition) => ({ userId: player.id, systemTypeId: definition.id, source: 'SECTOR_SCAN' as const })),
       );
@@ -397,7 +407,9 @@ describe('database category completion (PostgreSQL)', () => {
       const progress = await service.progress(player.id);
 
       expect(progress.find((row) => row.layerId === core.id)).toMatchObject({ discovered: 2, total: 2, completed: true });
-      await expect(service.checkCompletion(player.id, 'SYSTEMS', core.id)).resolves.toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
+      // The hub view grants completed awards itself; a later check finds nothing new.
+      expect(await awardsOf(player)).toEqual([`NAVIGATOR_REBEL_L${core.id}`]);
+      await expect(service.checkCompletion(player.id, 'SYSTEMS', core.id)).resolves.toEqual([]);
     });
 
     it('announces a charted system and grants only its layer award, once', async () => {
@@ -410,7 +422,7 @@ describe('database category completion (PostgreSQL)', () => {
       expect(emitToUser).toHaveBeenCalledWith(player.id, WsEventType.DATABASE_ENTRY_DISCOVERED, expect.objectContaining({
         text: 'Neuer Datenbankeintrag: Kern 2 (+10 Ansehen)',
       }));
-      expect(await awardsOf(player)).toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
+      expect(await awardsOf(player)).toEqual([`NAVIGATOR_REBEL_L${core.id}`]);
       expect(emitToUser.mock.calls.filter(([, type]) => type === WsEventType.AWARD_GRANTED)).toHaveLength(1);
     });
   });
@@ -418,12 +430,13 @@ describe('database category completion (PostgreSQL)', () => {
   it('maintenance backfills missing awards once, for players only (sh-AUD-11a)', async () => {
     await explore(player, coreSystems);
     await explore(npc, coreSystems);
-    const handler = new MissingAwardsMaintenanceService(dataSource.getRepository(User), service);
+    // Testpilot backfill has its own spec; here only the database awards count.
+    const handler = new MissingAwardsMaintenanceService(dataSource.getRepository(User), service, { backfill: async () => 0 } as never);
 
     await expect(handler.run()).resolves.toBe('1 fehlende Awards vergeben');
     await expect(handler.run()).resolves.toBe('0 fehlende Awards vergeben');
 
-    expect(await awardsOf(player)).toEqual([`DATABASE_SYSTEMS_L${core.id}`]);
+    expect(await awardsOf(player)).toEqual([`NAVIGATOR_REBEL_L${core.id}`]);
     expect(await awardsOf(npc)).toEqual([]);
     expect(prestige.change).toHaveBeenCalledTimes(1);
   });

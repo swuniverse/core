@@ -27,7 +27,6 @@ vi.mock('../lib/assets', () => ({
   systemTypeImage: () => '/system.png',
   shipCursorImage: () => null,
 }));
-vi.mock('../components/Toast', () => ({ useToast: () => ({ info: vi.fn(), error: vi.fn() }) }));
 vi.mock('../components/spacecraft/LssMap', () => ({
   LssMap: ({ onFieldClick }: { onFieldClick?: (x: number, y: number) => void }) => <div><button type="button" onClick={() => onFieldClick?.(6, 6)}>Ziel wählen</button></div>,
 }));

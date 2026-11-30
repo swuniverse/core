@@ -117,7 +117,7 @@ describe('player trade posts (PostgreSQL)', () => {
     await expect(licenses.setCondition(post.id, trader.id, { commodityId: AURODIUM, amount: 1, durationDays: 7 })).rejects.toThrow();
 
     const shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
-    const ship = await source.getRepository('Spacecraft').save({ name: 'Falke', userId: trader.id, shipClassId, locationId, runtimeSystems: {} });
+    const ship = await source.getRepository('Spacecraft').save({ name: 'Falke', userId: trader.id, shipClassId, locationId, dockedAtId: station.id, runtimeSystems: {} });
     await source.getRepository('CargoItem').save([
       { spacecraftId: ship.id, commodityId: AURODIUM, amount: 5 },
       { spacecraftId: ship.id, commodityId: DURASTAHL, amount: 40 },

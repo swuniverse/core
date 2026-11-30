@@ -68,7 +68,7 @@ export class RpgSpacecraftAccessInterceptor implements NestInterceptor {
             rpgHidden: true,
           })
         )
-          throw new NotFoundException('Spacecraft not found');
+          throw new NotFoundException('Schiff nicht gefunden');
         return await lastValueFrom(next.handle());
       }),
     );

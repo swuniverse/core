@@ -160,9 +160,9 @@ export class SpacecraftCrewService {
       where: { crewId, spacecraftId, userId },
       relations: ['crew'],
     });
-    if (!assignment) throw new NotFoundException('Crew member not found');
+    if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
     if (slot != null && !SpacecraftCrewService.positionOrder.includes(slot)) {
-      throw new BadRequestException('Unknown crew position');
+      throw new BadRequestException('Unbekannte Crewposition');
     }
     if (slot && slot !== CrewType.CREWMAN) {
       const targets = await this.getPositionTargets(ship);
@@ -170,7 +170,7 @@ export class SpacecraftCrewService {
         where: { spacecraftId, userId, slot },
       });
       if (assigned >= (targets[slot] ?? 0) && assignment.slot !== slot) {
-        throw new BadRequestException('Crew position is full');
+        throw new BadRequestException('Diese Crewposition ist voll besetzt');
       }
     }
     assignment.slot = slot;
@@ -189,7 +189,7 @@ export class SpacecraftCrewService {
       where: { crewId, spacecraftId, userId },
       relations: ['crew'],
     });
-    if (!assignment) throw new NotFoundException('Crew member not found');
+    if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
     assignment.crew.name = this.validateName(name);
     await this.crewRepo.save(assignment.crew);
     return this.getCrewManagement(spacecraftId, userId);
@@ -270,7 +270,7 @@ export class SpacecraftCrewService {
     const ship = await this.shipRepo.findOne({
       where: { id: spacecraftId, userId },
     });
-    if (!ship) throw new NotFoundException('Spacecraft not found');
+    if (!ship) throw new NotFoundException('Schiff nicht gefunden');
     return ship;
   }
 
@@ -290,12 +290,12 @@ export class SpacecraftCrewService {
 
   private validateName(name: string) {
     const trimmed = name?.trim();
-    if (!trimmed) throw new BadRequestException('Crew name is required');
+    if (!trimmed) throw new BadRequestException('Der Crewname fehlt');
     if (/\p{Cc}/u.test(trimmed)) {
       throw new BadRequestException('Crew name contains control characters');
     }
     if ([...trimmed].length > 255) {
-      throw new BadRequestException('Crew name is too long');
+      throw new BadRequestException('Der Crewname ist zu lang');
     }
     return trimmed;
   }

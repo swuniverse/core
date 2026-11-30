@@ -93,7 +93,7 @@ export class SpacecraftDestructionService {
         // Lock the ship row only; Postgres refuses FOR UPDATE on the outer join.
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
-      if (!ship) throw new NotFoundException('Spacecraft not found');
+      if (!ship) throw new NotFoundException('Schiff nicht gefunden');
       if (ship.status === SpacecraftStatus.DESTROYED) {
         return {
           spacecraftId: ship.id,
@@ -107,7 +107,7 @@ export class SpacecraftDestructionService {
       });
       if (ship.crewRequired > 0 && assignments.length === 0) {
         throw new BadRequestException(
-          'At least one assigned crew member is required to self-destruct',
+          'Für die Selbstzerstörung muss mindestens ein Crewmitglied an Bord sein',
         );
       }
       const finalized = await this.finalizeInManager(manager, ship, 'SELF_DESTRUCT');
@@ -452,7 +452,7 @@ export class SpacecraftDestructionService {
       where: { id: ship.locationId },
       relations: ['galaxyField', 'systemField'],
     });
-    if (!location) throw new NotFoundException('Spacecraft location not found');
+    if (!location) throw new NotFoundException('Position des Schiffs nicht gefunden');
     return location;
   }
 }

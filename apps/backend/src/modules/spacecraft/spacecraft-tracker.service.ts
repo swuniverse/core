@@ -46,7 +46,7 @@ export class SpacecraftTrackerService {
       const source = ships.find((ship) => ship.id === sourceId);
       const target = ships.find((ship) => ship.id === targetId);
       if (!source || source.userId !== userId) {
-        throw new NotFoundException('Spacecraft not found');
+        throw new NotFoundException('Schiff nicht gefunden');
       }
       if (!target || target.userId === userId) {
         throw new BadRequestException('Zielschiff nicht gefunden');
@@ -94,7 +94,7 @@ export class SpacecraftTrackerService {
       where: { id: sourceId, userId },
       relations: { modules: true },
     });
-    if (!source || isRpgHidden(source)) throw new NotFoundException('Spacecraft not found');
+    if (!source || isRpgHidden(source)) throw new NotFoundException('Schiff nicht gefunden');
     this.clearTracker(source, true);
     await this.dataSource.manager.save(source);
   }
@@ -104,7 +104,7 @@ export class SpacecraftTrackerService {
       where: { id: sourceId, userId },
       relations: { modules: true },
     });
-    if (!source || isRpgHidden(source)) throw new NotFoundException('Spacecraft not found');
+    if (!source || isRpgHidden(source)) throw new NotFoundException('Schiff nicht gefunden');
     const tracker = this.runtimeState.initialize(source).TRACKER;
     if (!tracker?.active || tracker.targetId == null) return null;
     const target = await this.dataSource.manager.findOne(Spacecraft, {

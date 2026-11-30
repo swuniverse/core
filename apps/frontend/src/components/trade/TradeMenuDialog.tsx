@@ -7,7 +7,7 @@ import type {
 import { commodityImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
-import { TradeLicensePanel } from './TradeLicensePanel';
+import { TradeLicensePurchase } from './TradeLicensePurchase';
 
 type Direction = 'to-account' | 'from-account';
 
@@ -82,7 +82,7 @@ export function TradeMenuDialog({
         ) : menu.reason ? (
           <p className="p-3 text-amber-200">{menu.reason}</p>
         ) : !menu.hasLicense ? (
-          <TradeLicensePanel tradePostId={tradePostId} shipId={shipId} onChanged={() => void load()} />
+          <TradeLicensePurchase tradePostId={tradePostId} shipId={shipId} onChanged={() => void load()} />
         ) : (
           <>
             <div className="border-b border-swu-border px-3 py-2 text-swu-muted">

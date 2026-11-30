@@ -93,7 +93,7 @@ export class CombatService {
       where: { id: attackerId, userId },
       relations: this.combatLocationRelations,
     });
-    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Attacker not found');
+    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     this.trackerService.assertTrackedTarget(attacker, targetId);
     return this.attack(attackerId, targetId, userId);
   }
@@ -107,20 +107,20 @@ export class CombatService {
       where: { id: attackerId, userId },
       relations: this.combatLocationRelations,
     });
-    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Attacker not found');
+    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
 
     const defender = await this.shipRepo.findOne({
       where: { id: targetId },
       relations: this.combatLocationRelations,
     });
-    if (!defender || isRpgHidden(defender)) throw new NotFoundException('Target not found');
+    if (!defender || isRpgHidden(defender)) throw new NotFoundException('Ziel nicht gefunden');
 
     if (attacker.id === defender.id) {
-      throw new BadRequestException('Cannot attack own ship');
+      throw new BadRequestException('Eigene Schiffe können nicht angegriffen werden');
     }
     if (attacker.status !== SpacecraftStatus.IDLE) {
-      throw new BadRequestException('Ship must be idle to initiate combat');
+      throw new BadRequestException('Das Schiff muss untätig sein, um einen Kampf zu beginnen');
     }
     initializeSpacecraftRuntimeSystems(attacker);
     const context = await this.interactionContext.load(attacker.id, defender.id, [
@@ -141,14 +141,14 @@ export class CombatService {
     );
     if (!vacation.allowed) throw new BadRequestException(vacation.reason);
     if (defender.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Target already destroyed');
+      throw new BadRequestException('Das Ziel ist bereits zerstört');
     }
     if (!(await this.spacecraftCrewService.hasEnoughCrew(attacker))) {
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     }
 
     if (!sameSpacecraftLocation(attacker, defender)) {
-      throw new BadRequestException('Target must be on same field');
+      throw new BadRequestException('Das Ziel muss sich auf demselben Feld befinden');
     }
 
     const nearby = await this.shipRepo.find({
@@ -201,18 +201,18 @@ export class CombatService {
       where: { id: attackerId, userId },
       relations: ['location', 'location.systemField'],
     });
-    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Attacker not found');
+    if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
     const colony = await this.colonyRepo.findOne({
       where: { id: colonyId },
       relations: ['fields', 'stats', 'changeable', 'systemField'],
     });
-    if (!colony) throw new NotFoundException('Colony not found');
+    if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
     if (colony.userId == null || colony.isAbandoned) {
-      throw new BadRequestException('Cannot attack abandoned colony');
+      throw new BadRequestException('Verlassene Kolonien können nicht angegriffen werden');
     }
     if (colony.userId === attacker.userId) {
-      throw new BadRequestException('Cannot attack own colony');
+      throw new BadRequestException('Die eigene Kolonie kann nicht angegriffen werden');
     }
     const vacation = checkInteraction(
       await this.interactionContext.load(attacker.id, attacker.id, [
@@ -222,24 +222,24 @@ export class CombatService {
     );
     if (!vacation.allowed) throw new BadRequestException(vacation.reason);
     if (attacker.status !== SpacecraftStatus.IDLE) {
-      throw new BadRequestException('Ship must be idle to initiate combat');
+      throw new BadRequestException('Das Schiff muss untätig sein, um einen Kampf zu beginnen');
     }
     if (!(await this.spacecraftCrewService.hasEnoughCrew(attacker))) {
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     }
     if (!matchesColonyOrbit(attacker, colony)) {
-      throw new BadRequestException('Colony must be in same orbit');
+      throw new BadRequestException('Die Kolonie muss sich im selben Orbit befinden');
     }
-    if (!colony.stats) throw new BadRequestException('Colony stats missing');
+    if (!colony.stats) throw new BadRequestException('Koloniewerte fehlen');
     const targetField = (colony.fields ?? []).find(
       (field) => field.fieldIndex === fieldIndex,
     );
-    if (!targetField) throw new BadRequestException('Selected field not found');
+    if (!targetField) throw new BadRequestException('Gewähltes Feld nicht gefunden');
     if (!targetField.buildingId || targetField.isBuilding) {
-      throw new BadRequestException('Selected field has no finished building');
+      throw new BadRequestException('Auf dem gewählten Feld steht kein fertiges Gebäude');
     }
     if (targetField.layer === 'UNDERGROUND') {
-      throw new BadRequestException('Underground fields cannot be attacked');
+      throw new BadRequestException('Untergrundfelder können nicht angegriffen werden');
     }
 
     const functionIds = this.getActiveColonyFunctionIds(colony);

@@ -1,3 +1,4 @@
+import { GameDataService } from '../game-data/game-data.service';
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 jest.mock('./entities/colony-field.entity', () => ({
   ColonyField: class ColonyField {},
@@ -221,6 +222,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     })),
   };
   const gameData: any = {
+    isDesignFighter: (shipClass: { key?: string; category: string }) =>
+      GameDataService.prototype.isDesignFighter.call(gameData, shipClass),
     getBuilding: jest.fn((id: number) => {
       const buildings: Record<number, any> = {
         72010100: {
@@ -564,9 +567,9 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         : buildingId === 81110100
           ? [4]
           : buildingId === 81120100
-            ? [4]
+            ? [4, 5, 32]
             : buildingId === 81130100
-              ? [4]
+              ? [4, 5, 32]
               : buildingId === 85110100
                 ? [5]
                 : buildingId === 85130100
@@ -1183,6 +1186,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   };
   const spacecraftStatsService = {
     applyStats: jest.fn((ship) => ship),
+    warpdriveFactor: jest.fn(async () => 1),
     fillResources: jest.fn((ship) => ship),
   };
   const buildingManagementService = new ColonyBuildingManagementService(
@@ -1229,7 +1233,15 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     hasTech: jest.fn(async () => true),
     hasTechByName: jest.fn(async () => true),
     getCompletedTechIds: jest.fn(async () => new Set<number>()),
-    isShipClassUnlocked: jest.fn(async () => true),
+    isShipClassUnlocked: jest.fn(
+      async (_userId: number, _shipClassId: number): Promise<boolean> => true,
+    ),
+    // Faction rules are covered in unlock-resolver specs; here buildable follows the research unlock.
+    isShipClassBuildableForFaction: jest.fn(() => true),
+    isShipClassBuildable: jest.fn(
+      async (userId: number, shipClassId: number): Promise<boolean> =>
+        unlockResolver.isShipClassUnlocked(userId, shipClassId),
+    ),
   };
   const ownershipService = {
     findOwnedColony: jest.fn(async (colonyId: number, userId: number) => {
@@ -5383,15 +5395,15 @@ describe('ship building compatibility', () => {
 
     await expect(
       service.buildShip(1, 1, 1, 'Imperial Build', [imperialSelection], undefined, undefined, 6),
-    ).rejects.toThrow('Ship module is faction-locked');
+    ).rejects.toThrow('Dieses Modul ist einer anderen Fraktion vorbehalten');
     await expect(
       service.queueShipRetrofit(1, 1, 7, [imperialSelection], undefined, 6),
-    ).rejects.toThrow('Ship module is faction-locked');
+    ).rejects.toThrow('Dieses Modul ist einer anderen Fraktion vorbehalten');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Imperial Plan', [
         imperialSelection,
       ]),
-    ).rejects.toThrow('Ship module is faction-locked');
+    ).rejects.toThrow('Dieses Modul ist einer anderen Fraktion vorbehalten');
     gameData.getFabricationItemByOutputCommodity.mockReturnValue({
       itemKey: 'module.neutral.eps-k1',
       queueType: 'MODULE',
@@ -5523,13 +5535,13 @@ describe('ship building compatibility', () => {
 
     await expect(
       service.buildShip(1, 1, 1, 'Overcrewed', [weaponSelection], undefined, undefined, 6),
-    ).rejects.toThrow('Crew maximum exceeded');
+    ).rejects.toThrow('Crew-Maximum überschritten');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Overcrewed', [weaponSelection]),
-    ).rejects.toThrow('Crew maximum exceeded');
+    ).rejects.toThrow('Crew-Maximum überschritten');
     await expect(
       service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, 6),
-    ).rejects.toThrow('Crew maximum exceeded');
+    ).rejects.toThrow('Crew-Maximum überschritten');
   });
 
   it('rejects special modules beyond the hull slot limit for builds, buildplans, and retrofits', async () => {
@@ -5600,13 +5612,13 @@ describe('ship building compatibility', () => {
 
     await expect(
       service.buildShip(1, 1, 1, 'Too Special', selections, undefined, undefined, 6),
-    ).rejects.toThrow('More special modules selected than the hull allows');
+    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Too Special', selections),
-    ).rejects.toThrow('More special modules selected than the hull allows');
+    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
     await expect(
       service.queueShipRetrofit(1, 1, 7, selections, undefined, 6),
-    ).rejects.toThrow('More special modules selected than the hull allows');
+    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
   });
 
   it('finishes queued ship builds through the explicit queue processor', async () => {
@@ -5737,6 +5749,7 @@ describe('ship building compatibility', () => {
       expect.arrayContaining([
         expect.objectContaining({ category: 'ENERGY_WEAPON' }),
       ]),
+      1,
     );
     expect(job.status).toBe('COMPLETED');
   });
@@ -6165,7 +6178,7 @@ describe('ship building compatibility', () => {
 
     await expect(
       service.buildShip(1, 1, 1, 'Locked Module', [weaponSelection], 'Plan', undefined, 6),
-    ).rejects.toThrow('Research required: Lasertechnik');
+    ).rejects.toThrow('Forschung erforderlich: Lasertechnik');
   });
 
   it('validates colony ownership before creating buildplans', async () => {
@@ -8888,7 +8901,7 @@ describe('ship retrofit queues', () => {
 
     await expect(
       service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, 6),
-    ).rejects.toThrow('Research required: Lasertechnik');
+    ).rejects.toThrow('Forschung erforderlich: Lasertechnik');
   });
 
   it('rejects unchanged retrofit selection', async () => {
@@ -9399,7 +9412,10 @@ describe('airfield hangar loop', () => {
   });
 
   it('rejects normal build queues when only the fighter shipyard is active', async () => {
-    const { service, colonyRepo, gameData } = createColonyService();
+    const { service, colonyRepo, shipClassRepo, gameData } = createColonyService();
+    // The fighter shipyard counts as a queue shipyard (fighter designer); hulls that need a real yard still fail.
+    shipClassRepo.findOneBy.mockResolvedValue({ id: 1, key: 'FRIGATE', category: 'FRIGATE', isNpc: false });
+    gameData.getShipClassSlotRule.mockReturnValue({ category: 'FRIGATE', allowedBuildingFunctionIds: [7] });
     colonyRepo.findOne.mockResolvedValue({
       ...airfieldColony(),
       fields: [
@@ -9417,7 +9433,7 @@ describe('airfield hangar loop', () => {
     );
 
     await expect(service.buildShip(1, 1, 1, 'Queued fighter')).rejects.toThrow(
-      'Colony needs a completed Shipyard',
+      'Active matching shipyard required',
     );
   });
 
@@ -10628,7 +10644,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
 
     await expect(
       service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6),
-    ).rejects.toThrow('Not enough');
+    ).rejects.toThrow('Nicht genügend');
     expect(transactionManager.update).not.toHaveBeenCalled();
   });
 });

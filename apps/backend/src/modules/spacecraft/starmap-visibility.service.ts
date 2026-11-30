@@ -70,7 +70,7 @@ export class StarmapVisibilityService {
     layerId: number,
   ): Promise<StarmapContactsDto> {
     const layer = await this.layerRepo.findOneBy({ id: layerId });
-    if (!layer) throw new NotFoundException('Layer not found');
+    if (!layer) throw new NotFoundException('Kartenebene nicht gefunden');
 
     const { visibility, viewerAlliance } =
       await this.visibilityByOwner(viewerId);

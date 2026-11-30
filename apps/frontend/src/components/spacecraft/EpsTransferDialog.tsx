@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SpacecraftEpsTransferResultDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
+import { useToastSetter } from '../Toast';
 
 export function EpsTransferDialog({
   shipId,
@@ -16,8 +17,8 @@ export function EpsTransferDialog({
 }) {
   const [amount, setAmount] = useState(1);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const setError = useToastSetter('error');
+  const setMessage = useToastSetter('info');
 
   async function send() {
     setPending(true);
@@ -81,12 +82,6 @@ export function EpsTransferDialog({
             Transferieren
           </button>
         </label>
-        {message && <p className="mt-2 text-swu-text">{message}</p>}
-        {error && (
-          <p role="alert" className="mt-2 text-red-300">
-            {error}
-          </p>
-        )}
       </section>
     </div>
   );

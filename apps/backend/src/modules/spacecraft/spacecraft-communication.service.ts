@@ -67,9 +67,9 @@ export class SpacecraftCommunicationService {
         ? ['location', 'location.galaxyField', 'location.systemField']
         : undefined,
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Ship not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     return ship;
   }
@@ -275,7 +275,7 @@ export class SpacecraftCommunicationService {
     const text = body.trim();
     if (!text || text.length > 1000) {
       throw new BadRequestException(
-        'Broadcast must contain 1 to 1000 characters',
+        'Der Rundruf muss 1 bis 1000 Zeichen enthalten',
       );
     }
     const recent = await this.logRepo.findOne({
@@ -286,7 +286,7 @@ export class SpacecraftCommunicationService {
       recent?.body.startsWith('[BROADCAST]') &&
       Date.now() - recent.createdAt.getTime() < BROADCAST_COOLDOWN_MS
     ) {
-      throw new BadRequestException('Broadcast rate limit active');
+      throw new BadRequestException('Rundruf zu häufig, bitte später erneut versuchen');
     }
     const recipients = await this.getRecipients(shipId, userId);
     await Promise.all(
@@ -329,7 +329,7 @@ export class SpacecraftCommunicationService {
     const text = body.trim();
     if (!text || text.length > 5000) {
       throw new BadRequestException(
-        'Log entry must contain 1 to 5000 characters',
+        'Der Logbucheintrag muss 1 bis 5000 Zeichen enthalten',
       );
     }
     return this.logRepo.save(
@@ -353,11 +353,11 @@ export class SpacecraftCommunicationService {
     const entry = await this.logRepo.findOne({
       where: { id: entryId, spacecraftId: shipId, authorId: userId },
     });
-    if (!entry) throw new NotFoundException('Log entry not found');
+    if (!entry) throw new NotFoundException('Logbucheintrag nicht gefunden');
     const text = body.trim();
     if (!text || text.length > 5000) {
       throw new BadRequestException(
-        'Log entry must contain 1 to 5000 characters',
+        'Der Logbucheintrag muss 1 bis 5000 Zeichen enthalten',
       );
     }
     if (text !== entry.body) {
@@ -375,7 +375,7 @@ export class SpacecraftCommunicationService {
       spacecraftId: shipId,
       authorId: userId,
     });
-    if (!result.affected) throw new NotFoundException('Log entry not found');
+    if (!result.affected) throw new NotFoundException('Logbucheintrag nicht gefunden');
   }
 
   async getDistress(shipId: number, userId: number) {
@@ -391,7 +391,7 @@ export class SpacecraftCommunicationService {
     const text = message.trim();
     if (!text || text.length > 250) {
       throw new BadRequestException(
-        'Distress message must contain 1 to 250 characters',
+        'Der Notruf muss 1 bis 250 Zeichen enthalten',
       );
     }
     const active = await this.distressRepo.findOne({
@@ -399,7 +399,7 @@ export class SpacecraftCommunicationService {
     });
     if (active) {
       if (active.message === text) return active;
-      throw new BadRequestException('Distress signal already active');
+      throw new BadRequestException('Notruf bereits aktiv');
     }
     const signal = await this.distressRepo.save(
       this.distressRepo.create({
@@ -510,11 +510,11 @@ export class SpacecraftCommunicationService {
       where: { id: colonyId },
       relations: ['celestialObject', 'changeable', 'systemField'],
     });
-    if (!colony) throw new NotFoundException('Colony not found');
+    if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
     const shipLocation = resolveSpacecraftLocation(ship);
     const colonyLocation = resolveColonyLocation(colony);
     if (!sameSpaceLocation(shipLocation, colonyLocation)) {
-      throw new BadRequestException('Colony is not on the current field');
+      throw new BadRequestException('Die Kolonie befindet sich nicht auf diesem Feld');
     }
     return {
       colonyId,

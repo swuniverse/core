@@ -89,7 +89,7 @@ describe('TradeMenuDialog', () => {
       url === '/spacecraft/77/trade/1'
         ? { ...menu, hasLicense: false }
         : {
-            tradePostId: 1, tradePostName: 'Mos Eisley', networkId: 1, isOwner: false,
+            tradePostId: 1, tradePostName: 'Mos Eisley', description: 'NPC-Handelsposten. Position: 41|99.', networkId: 1, isOwner: false,
             condition: { commodityId: 5, commodityName: 'Aurodium', amount: 10, durationDays: 30 },
             license: null, renewalExpiresAt: null,
             purchase: { shipId: 77, rejection: null, payShips: [{ id: 77, name: 'Barke', amount: 12 }] },
@@ -98,9 +98,40 @@ describe('TradeMenuDialog', () => {
     );
     renderDialog();
 
-    expect(await screen.findByRole('button', { name: 'Lizenz kaufen' })).toBeTruthy();
+    expect(await screen.findByText('NPC-Handelsposten. Position: 41|99.')).toBeTruthy();
     expect(apiMocks.get).toHaveBeenCalledWith('/trade/posts/1/license-menu?shipId=77');
     expect(screen.queryByRole('button', { name: 'ins Konto' })).toBeNull();
+    expect(screen.getByText(/10 Aurodium/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bezahlmethode wählen' }));
+    const payment = screen.getByRole('region', { name: 'Bezahlmethode wählen' });
+    expect(within(payment).getByText('Angedockte Schiffe')).toBeTruthy();
+    expect(within(payment).getByText('Warenkonten')).toBeTruthy();
+    apiMocks.post.mockResolvedValue({});
+    const reloads = apiMocks.get.mock.calls.length;
+    fireEvent.click(within(payment).getByRole('button', { name: 'Barke' }));
+
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/trade/posts/1/licenses', { method: 'ship', payShipId: 77, shipId: 77 }),
+    );
+    await waitFor(() => expect(apiMocks.get.mock.calls.length).toBeGreaterThan(reloads));
+  });
+
+  it('explains when the post sells no licenses', async () => {
+    apiMocks.get.mockImplementation(async (url: string) =>
+      url === '/spacecraft/77/trade/1'
+        ? { ...menu, hasLicense: false }
+        : {
+            tradePostId: 1, tradePostName: 'Mos Eisley', description: '', networkId: 1, isOwner: false,
+            condition: null, license: null, renewalExpiresAt: null,
+            purchase: { shipId: 77, rejection: 'Dieser Handelsposten vergibt keine Lizenzen', payShips: [] },
+            accounts: [], tradeableCommodities: [],
+          },
+    );
+    renderDialog();
+
+    expect(await screen.findByRole('heading', { name: 'Lizenzerwerb nicht möglich' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bezahlmethode wählen' })).toBeNull();
   });
 
   it('explains why the ship cannot trade', async () => {

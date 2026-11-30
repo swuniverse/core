@@ -1813,7 +1813,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
         moduleType: 'Impulse',
       });
     await expect(service.enter(ship.id, ship.userId)).rejects.toThrow(
-      'Not enough crew',
+      'Nicht genügend Crew',
     );
     expect(
       await dataSource.getRepository(Spacecraft).find({ order: { id: 'ASC' } }),

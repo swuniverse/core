@@ -99,8 +99,8 @@ export class ShipColonyContextService {
       isRpgHidden(ship) ||
       (ship.userId !== userId && isCloaked(ship))
     )
-      throw new NotFoundException('Ship not found');
-    if (!colony) throw new NotFoundException('Colony not found');
+      throw new NotFoundException('Schiff nicht gefunden');
+    if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
     const changeable = await (
       manager?.getRepository(ColonyChangeable) ??
       this.colonyRepo.manager.getRepository(ColonyChangeable)
@@ -110,10 +110,10 @@ export class ShipColonyContextService {
     });
     if (changeable) colony.changeable = changeable;
     if (ship.status !== SpacecraftStatus.IDLE) {
-      throw new BadRequestException('Ship must be idle');
+      throw new BadRequestException('Das Schiff muss untätig sein');
     }
     if (!matchesColonyOrbit(ship, colony)) {
-      throw new BadRequestException('Ship must be in colony orbit');
+      throw new BadRequestException('Das Schiff muss sich im Orbit einer Kolonie befinden');
     }
     return { ship, colony };
   }
@@ -165,7 +165,7 @@ export class ShipColonyContextService {
   chargeEnergy(ship: Spacecraft, amount: number): number {
     const cost = calculateTransferEnergyCost(amount);
     if (ship.energy < cost) {
-      throw new BadRequestException(`${cost} ship energy required`);
+      throw new BadRequestException(`${cost} EPS erforderlich`);
     }
     ship.energy -= cost;
     return cost;

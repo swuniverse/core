@@ -541,7 +541,7 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
         attackerUserId: viewer,
         defenderUserId: admin,
       }),
-    ).rejects.toThrow('Spacecraft not found');
+    ).rejects.toThrow('Schiff nicht gefunden');
     expect(engine.resolveBattle).not.toHaveBeenCalled();
     await scenes().setHidden(scene.id, admin, false);
   });

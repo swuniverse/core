@@ -95,7 +95,7 @@ describe('FieldTransitionExecutor', () => {
       resolveField: async (x, y) => (x === 3 ? field(x, y, false) : field(x, y)),
     });
 
-    await expect(new FieldTransitionExecutor().execute(route)).rejects.toThrow('passable');
+    await expect(new FieldTransitionExecutor().execute(route)).rejects.toThrow('passierbar');
     expect(route.entered).toEqual(['2|1']);
   });
 

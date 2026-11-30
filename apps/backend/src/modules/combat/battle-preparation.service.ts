@@ -73,7 +73,7 @@ export class BattlePreparationService {
       const log: CombatLogEntry[] = [];
       for (const member of selected) {
         const stored = current.find((ship) => ship.id === member.ship.id);
-        if (!stored) throw new NotFoundException('Spacecraft not found');
+        if (!stored) throw new NotFoundException('Schiff nicht gefunden');
         if (stored.userId !== member.ship.userId)
           throw new ConflictException(
             'Schiffsbesitzer hat sich vor dem Kampf geändert',

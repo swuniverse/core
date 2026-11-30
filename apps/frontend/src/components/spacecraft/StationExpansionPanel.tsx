@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StationExpansionOptionDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 type StationExpansionPanelProps = {
   stationId: number;
@@ -12,7 +13,7 @@ export function StationExpansionPanel({
   onExpanded,
 }: StationExpansionPanelProps) {
   const [options, setOptions] = useState<StationExpansionOptionDto[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [building, setBuilding] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function StationExpansionPanel({
     return () => {
       current = false;
     };
-  }, [stationId]);
+  }, [stationId, setError]);
 
   async function expand(classKey: string) {
     setBuilding(classKey);
@@ -61,11 +62,6 @@ export function StationExpansionPanel({
       <h2 className="mb-2 text-sm font-bold text-swu-primary">
         Station ausbauen
       </h2>
-      {error && (
-        <p role="alert" className="mb-2 text-xs text-red-300">
-          {error}
-        </p>
-      )}
       <div className="space-y-2">
         {options.map((option) => (
           <article

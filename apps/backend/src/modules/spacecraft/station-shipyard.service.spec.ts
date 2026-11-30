@@ -30,8 +30,9 @@ describe('StationShipyardService', () => {
     }),
   };
   const prepared = { moduleSelections: [{ slotId: 'w', commodityId: 1 }], moduleCommodityIds: [1], moduleTypes: ['M1'], modules: [{ slotId: 'w', commodityId: 1, moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }], materialCosts: [{ commodityId: 7, amount: 4 }], crewRequired: 4 };
-  const stats: any = { applyStats: jest.fn((ship: any) => { ship.hullMax = 125; ship.cargoMax = 30; return ship; }) };
+  const stats: any = { warpdriveFactor: async () => 1, applyStats: jest.fn((ship: any) => { ship.hullMax = 125; ship.cargoMax = 30; return ship; }) };
   const gameData: any = {
+    isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: jest.fn(() => ({
       imageKey: 'corvette',
       layoutKey: 'corvette',
@@ -59,13 +60,13 @@ describe('StationShipyardService', () => {
     getCommodity: jest.fn(() => ({ name: 'Laserkanone' })),
   };
   const dataSource: any = { transaction: (fn: any) => fn(manager), manager };
-  const core = new ShipbuildingCoreService(gameData as never, { isShipClassUnlocked: async () => true, hasTech: async () => true } as never, dataSource, stats as never, { dateAfterScaledMinutes: () => new Date(), dateAfterScaledSeconds: () => new Date() } as never);
+  const core = new ShipbuildingCoreService(gameData as never, { isShipClassUnlocked: async () => true, isShipClassBuildable: async () => true, hasTech: async () => true } as never, dataSource, stats as never, { dateAfterScaledMinutes: () => new Date(), dateAfterScaledSeconds: () => new Date(), dateAfterShipWorkSeconds: async () => new Date() } as never);
   const service = new StationShipyardService(
     { transaction: (fn: any) => fn(manager), manager } as never,
     queueRepo as never,
     { find: jest.fn(async () => [hull]), findOneBy: jest.fn(async () => hull) } as never,
     core,
-    { isShipClassUnlocked: jest.fn(async () => true) } as never,
+    { isShipClassUnlocked: jest.fn(async () => true), isShipClassBuildable: jest.fn(async () => true) } as never,
     { findOne: jest.fn(async () => ({ faction: null })) } as never,
     gameData as GameDataService,
   );

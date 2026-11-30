@@ -72,7 +72,7 @@ const baseMenu = {
   tradeableCommodities: [],
 };
 
-function renderPage(entry = '/trade') {
+function renderPage(entry = '/trade?tab=accounts') {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <TradePage />

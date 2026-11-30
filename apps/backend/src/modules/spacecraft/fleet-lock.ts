@@ -28,7 +28,7 @@ export async function lockFleetParticipants(
     throw new Error('Fleet participant locks require a caller transaction');
   }
   const hint = await manager.findOneBy(Spacecraft, { id: shipId, userId });
-  if (!hint) throw new NotFoundException('Spacecraft not found');
+  if (!hint) throw new NotFoundException('Schiff nicht gefunden');
   const fleetId = targetFleetId ?? hint.fleetId;
   const fleet =
     fleetId == null
@@ -68,7 +68,7 @@ export async function lockFleetParticipants(
   }
   const ship = locked.find((member) => member.id === shipId);
   if (!ship || ship.userId !== userId)
-    throw new NotFoundException('Spacecraft not found');
+    throw new NotFoundException('Schiff nicht gefunden');
   if (targetFleetId === undefined && ship.fleetId !== fleetId) {
     throw new BadRequestException(
       'Flottenmitgliedschaft hat sich geändert; bitte erneut versuchen',

@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { GameDataService } from '../../modules/game-data/game-data.service';
+import { ANOMALY_MASS_BY_CLASS } from '../../modules/spacecraft/anomaly-mass';
 import { ShipClassDef } from '../../modules/spacecraft/entities/ship-class-def.entity';
 import { ShipClassService } from '../../modules/spacecraft/ship-class.service';
 import { connectIntegrationDatabase, resetDatabase } from './database';
@@ -61,36 +62,58 @@ describe('ship class anomaly mass', () => {
     const service = new ShipClassService(classes, source.getRepository(FactionEntity), gameData);
     await service.seedDefaults();
     expect(await classes.findOneByOrFail({ key: 'REBEL_FIGHTER_X_WING' }))
-      .toMatchObject({ anomalyMass: 27 });
+      .toMatchObject({ anomalyMass: ANOMALY_MASS_BY_CLASS.REBEL_FIGHTER_X_WING });
   });
 
   it('seeds all other pinned class masses from their mapped STU hulls', async () => {
-    const expected = [
-      ['REBEL_FIGHTER_X_WING', 27], ['REBEL_FIGHTER_Y_WING', 57],
-      ['REBEL_FIGHTER_B_WING', 27], ['REBEL_SHUTTLE_U_WING', 197],
-      ['REBEL_COLONIZER_ICARUS', 325], ['REBEL_FREIGHTER_HAWK', 2114],
-      ['REBEL_CORVETTE_DEFENDER', 72000],
-      ['REBEL_CORVETTE_HAMMERHEAD', 520000], ['REBEL_FRIGATE_CR90', 355000],
-      ['REBEL_CORVETTE_BRAHATOK', 127000], 
-      ['REBEL_DESTROYER_DREADNOUGHT', 622000], ['REBEL_DESTROYER_MC75', 375000],
-      ['REBEL_FRIGATE_NEBULON_B', 3055000], ['REBEL_CRUISER_MC80', 2100000],
-      ['REBEL_CRUISER_VENATOR', 2150000], ['REBEL_COLONIZER_CR90', 133000],
-      ['REBEL_FREIGHTER_BFF1', 53000], ['REBEL_FREIGHTER_GR75', 74000],
-      ['EMPIRE_FIGHTER_TIE_LN', 30], ['EMPIRE_FIGHTER_TIE_INTERCEPTOR', 54],
-      ['EMPIRE_FIGHTER_TIE_SA', 30],
-      ['EMPIRE_SHUTTLE_LAMBDA', 161], ['EMPIRE_COLONIZER_SENTINEL', 321],
-      ['EMPIRE_FREIGHTER_ZETA', 2201], ['EMPIRE_CORVETTE_RENDILI', 77000],
-      
-      ['EMPIRE_CORVETTE_RAIDER', 342000], ['EMPIRE_DESTROYER_INTERDICTOR', 639000],
-      ['EMPIRE_DESTROYER_PRAETOR', 400000], ['EMPIRE_CRUISER_VINDICATOR', 3130000],
-      ['EMPIRE_CRUISER_IMPERIAL', 2238000], ['EMPIRE_COLONIZER_LAMBDA_SETTLEMENT', 141000],
-      ['EMPIRE_FREIGHTER_MOSE', 49000], ['EMPIRE_FREIGHTER_ETA', 77000],
-      ['REBEL_OUTPOST', 34500000], ['REBEL_BASE', 71000000],
-      ['EMPIRE_OUTPOST', 38000000], ['EMPIRE_BASE', 69000000],
-      ['REBEL_WORKBEE_DROID', 2], ['EMPIRE_WORKBEE_DROID', 2],
-      ['EMPIRE_CORVETTE_LISTENER', 125000], ['REBEL_CRUISER_HAMMERHEAD_RESEARCH', 700000],
-      ['REBEL_CRUISER_CORVUS_RESEARCH', 1400000], ['EMPIRE_CRUISER_GOZANTI_RESEARCH', 712000],
-    ] as const;
+    // Balance changes live in ANOMALY_MASS_BY_CLASS; the test checks the seed applies every pinned mass.
+    const expected = (
+      [
+        'REBEL_FIGHTER_X_WING',
+        'REBEL_FIGHTER_Y_WING',
+        'REBEL_FIGHTER_B_WING',
+        'REBEL_SHUTTLE_U_WING',
+        'REBEL_COLONIZER_ICARUS',
+        'REBEL_FREIGHTER_HAWK',
+        'REBEL_CORVETTE_DEFENDER',
+        'REBEL_CORVETTE_HAMMERHEAD',
+        'REBEL_FRIGATE_CR90',
+        'REBEL_CORVETTE_BRAHATOK',
+        'REBEL_DESTROYER_DREADNOUGHT',
+        'REBEL_DESTROYER_MC75',
+        'REBEL_FRIGATE_NEBULON_B',
+        'REBEL_CRUISER_MC80',
+        'REBEL_CRUISER_VENATOR',
+        'REBEL_COLONIZER_CR90',
+        'REBEL_FREIGHTER_BFF1',
+        'REBEL_FREIGHTER_GR75',
+        'EMPIRE_FIGHTER_TIE_LN',
+        'EMPIRE_FIGHTER_TIE_INTERCEPTOR',
+        'EMPIRE_FIGHTER_TIE_SA',
+        'EMPIRE_SHUTTLE_LAMBDA',
+        'EMPIRE_COLONIZER_SENTINEL',
+        'EMPIRE_FREIGHTER_ZETA',
+        'EMPIRE_CORVETTE_RENDILI',
+        'EMPIRE_CORVETTE_RAIDER',
+        'EMPIRE_DESTROYER_INTERDICTOR',
+        'EMPIRE_DESTROYER_PRAETOR',
+        'EMPIRE_CRUISER_VINDICATOR',
+        'EMPIRE_CRUISER_IMPERIAL',
+        'EMPIRE_COLONIZER_LAMBDA_SETTLEMENT',
+        'EMPIRE_FREIGHTER_MOSE',
+        'EMPIRE_FREIGHTER_ETA',
+        'REBEL_OUTPOST',
+        'REBEL_BASE',
+        'EMPIRE_OUTPOST',
+        'EMPIRE_BASE',
+        'REBEL_WORKBEE_DROID',
+        'EMPIRE_WORKBEE_DROID',
+        'EMPIRE_CORVETTE_LISTENER',
+        'REBEL_CRUISER_HAMMERHEAD_RESEARCH',
+        'REBEL_CRUISER_CORVUS_RESEARCH',
+        'EMPIRE_CRUISER_GOZANTI_RESEARCH',
+      ] as const
+    ).map((key) => [key, ANOMALY_MASS_BY_CLASS[key]] as const);
     const template = {
       name: 'Class', category: 'SHIP', role: 'SHIP', factionKey: null,
       unlockTechId: null, buildTimeTicks: 0, cargoCapacity: 0, crewMin: 0,

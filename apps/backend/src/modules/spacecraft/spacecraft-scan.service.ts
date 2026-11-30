@@ -103,14 +103,14 @@ export class SpacecraftScanService {
         relations: { modules: true },
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
-      if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+      if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
       assertSpacecraftNotInStandby(ship, 'einem Scan');
       if (ship.status === SpacecraftStatus.DESTROYED)
-        throw new BadRequestException('Destroyed ship cannot scan');
+        throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
       if (ship.locationId == null)
         throw new BadRequestException('Schiff hat kein aktuelles Feld');
       if (!(await this.spacecraftCrewService.hasEnoughCrew(ship)))
-        throw new BadRequestException('Not enough crew');
+        throw new BadRequestException('Nicht genügend Crew');
       const systems = this.runtimeState.initialize(ship);
       this.runtimeState.requireActivation(systems, 'TACHYON_SCANNER');
       const scanner = systems.TACHYON_SCANNER;
@@ -147,14 +147,14 @@ export class SpacecraftScanService {
         relations: { modules: true, location: { galaxyField: true, systemField: true } },
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
-      if (!station || isRpgHidden(station)) throw new NotFoundException('Spacecraft not found');
+      if (!station || isRpgHidden(station)) throw new NotFoundException('Schiff nicht gefunden');
       if (station.kind !== SpacecraftKind.STATION || station.stationRole !== StationRole.SENSOR) {
         throw new BadRequestException('Nur eine Sensorphalanx kann Sensorscans durchführen');
       }
       if (station.status === SpacecraftStatus.DESTROYED)
-        throw new BadRequestException('Destroyed ship cannot scan');
+        throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
       if (!(await this.spacecraftCrewService.hasEnoughCrew(station)))
-        throw new BadRequestException('Not enough crew');
+        throw new BadRequestException('Nicht genügend Crew');
       const lss = this.runtimeState.initialize(station).LONG_RANGE_SENSORS;
       if (!lss?.active) throw new BadRequestException('Langstreckensensoren sind nicht aktiv');
       if (lss.integrity <= 0) throw new BadRequestException('Langstreckensensoren sind zerstört');
@@ -375,7 +375,7 @@ export class SpacecraftScanService {
       where: { id: shipId, userId },
       relations: ['modules', 'location'],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const systems = this.runtimeState.initialize(ship);
     const subspace = systems.SUBSPACE_SCANNER;
     if (!subspace?.active || subspace.integrity <= 0) {
@@ -473,7 +473,7 @@ export class SpacecraftScanService {
     limit = 20,
   ): Promise<SpacecraftScanPageDto> {
     const ship = await this.shipRepo.findOneBy({ id: shipId, userId });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const safePage = Math.max(1, page);
     const safeLimit = Math.max(1, Math.min(50, limit));
     const [rows, total] = await this.scanResultRepo.findAndCount({
@@ -506,12 +506,12 @@ export class SpacecraftScanService {
         'location.systemField',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     assertSpacecraftNotInStandby(ship, 'einem Scan');
     if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Destroyed ship cannot scan');
+      throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
     if (!(await this.spacecraftCrewService.hasEnoughCrew(ship)))
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     const systems = this.runtimeState.initialize(ship);
     const sensor = systems[key];
     if (!sensor?.active)
@@ -613,34 +613,34 @@ export class SpacecraftScanService {
         'location.systemField',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     assertSpacecraftNotInStandby(ship, 'einem Scan');
     const location = resolveSpacecraftLocation(ship);
     if (location?.scope !== 'SYSTEM') {
       throw new BadRequestException(
-        'Surface scan requires ship inside a system',
+        'Für einen Oberflächenscan muss sich das Schiff in einem System befinden',
       );
     }
     if (!this.hasSurfaceScanner(ship.modules ?? [])) {
-      throw new BadRequestException('Matrixsensoren module required');
+      throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Destroyed ship cannot scan');
+      throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
     }
     if (!(await this.spacecraftCrewService.hasEnoughCrew(ship))) {
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     }
 
     const object = await this.objectRepo.findOneBy({ id: celestialObjectId });
-    if (!object) throw new NotFoundException('Celestial object not found');
+    if (!object) throw new NotFoundException('Himmelskörper nicht gefunden');
     if (object.systemId !== location.systemId) {
       throw new BadRequestException(
-        'Celestial object is not in current system',
+        'Der Himmelskörper befindet sich nicht im aktuellen System',
       );
     }
     if (!supportsStuSurface(object.classId)) {
       throw new BadRequestException(
-        'Celestial object has no scannable surface',
+        'Der Himmelskörper hat keine scanbare Oberfläche',
       );
     }
 
@@ -650,7 +650,7 @@ export class SpacecraftScanService {
     );
     const range = await this.getSensorRange(ship);
     if (distance > range) {
-      throw new BadRequestException('Celestial object is outside sensor range');
+      throw new BadRequestException('Der Himmelskörper liegt außerhalb der Sensorreichweite');
     }
 
     const created = await this.planetGenerator.generateAndPersist(object.id);
@@ -710,36 +710,36 @@ export class SpacecraftScanService {
         'location.systemField',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     assertSpacecraftNotInStandby(ship, 'einem Scan');
     const location = resolveSpacecraftLocation(ship);
     if (location?.scope !== 'SYSTEM') {
       throw new BadRequestException(
-        'Colony scan requires ship inside a system',
+        'Für einen Kolonie-Scan muss sich das Schiff in einem System befinden',
       );
     }
     if (!this.hasSurfaceScanner(ship.modules ?? [])) {
-      throw new BadRequestException('Matrixsensoren module required');
+      throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Destroyed ship cannot scan');
+      throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
     }
     if (!(await this.spacecraftCrewService.hasEnoughCrew(ship))) {
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     }
 
     const colony = await this.colonyRepo.findOne({
       where: { id: colonyId },
       relations: ['fields', 'user', 'celestialObject', 'systemField'],
     });
-    if (!colony) throw new NotFoundException('Colony not found');
+    if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
     const colonyLocation = resolveColonyLocation(colony);
     if (colonyLocation?.systemId !== location.systemId) {
-      throw new BadRequestException('Colony is not in current system');
+      throw new BadRequestException('Die Kolonie befindet sich nicht im aktuellen System');
     }
     if (colonyLocation.x !== location.x || colonyLocation.y !== location.y) {
       throw new BadRequestException(
-        'Colony scan requires ship to orbit the colony',
+        'Für einen Kolonie-Scan muss das Schiff die Kolonie umkreisen',
       );
     }
 
@@ -899,7 +899,7 @@ export class SpacecraftScanService {
     const scan = (await this.colonyScanProjection.allAccessible(userId)).find(
       (candidate) => candidate.id === scanId,
     );
-    if (!scan) throw new NotFoundException('Colony scan not found');
+    if (!scan) throw new NotFoundException('Kolonie-Scan nicht gefunden');
     return {
       id: scan.id,
       colonyId: scan.colonyId,
@@ -925,7 +925,7 @@ export class SpacecraftScanService {
     const scan = await this.colonyScanRepo.findOne({
       where: { id: scanId, userId },
     });
-    if (!scan) throw new NotFoundException('Colony scan not found');
+    if (!scan) throw new NotFoundException('Kolonie-Scan nicht gefunden');
     await this.colonyScanRepo.remove(scan);
     return { deleted: true, id: scanId };
   }

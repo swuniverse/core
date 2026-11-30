@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SpacecraftTransferQuoteDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 type Direction = 'TO_SHIP' | 'TO_COLONY' | 'TO_TARGET' | 'FROM_TARGET';
 
@@ -67,8 +68,8 @@ export function TransferDialog({
   >('CARGO');
   const [crewAmount, setCrewAmount] = useState(1);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const setError = useToastSetter('error');
+  const setNotice = useToastSetter('info');
 
   const refresh = useCallback(async () => {
     if (isShipTransfer) {
@@ -92,7 +93,7 @@ export function TransferDialog({
     void refresh().catch((err: unknown) =>
       setError(err instanceof Error ? err.message : 'Transferdaten fehlen'),
     );
-  }, [refresh]);
+  }, [refresh, setError]);
 
   const unload = direction === 'TO_COLONY' || direction === 'TO_TARGET';
   const items = unload ? shipCargo : colonyCargo;
@@ -538,19 +539,6 @@ export function TransferDialog({
               ))
             )}
           </div>
-        )}
-        {notice && (
-          <p role="status" className="border-t border-swu-border p-2 text-xs">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="border-t border-red-500/40 p-2 text-xs text-red-300"
-          >
-            {error}
-          </p>
         )}
       </section>
     </div>

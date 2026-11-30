@@ -25,6 +25,7 @@ import {
   GameDataService,
   HangarShipDef,
   ModuleDef,
+  ShipyardRumpStatsDef,
 } from '../game-data/game-data.service';
 import { User } from '../auth/user.entity';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
@@ -1632,11 +1633,7 @@ export class ColonyProjectionService {
                     stuRumpId:
                       this.gameData.getShipClassDefByKey(shipClass.key)
                         ?.stuRumpId ?? null,
-                    baseStats:
-                      this.gameData.getShipyardRumpStats(
-                        this.gameData.getShipClassDefByKey(shipClass.key)
-                          ?.stuRumpId,
-                      ) ?? null,
+                    baseStats: this.shipyardBaseStats(shipClass),
                   }
                 : null;
             })
@@ -1756,6 +1753,27 @@ export class ColonyProjectionService {
           .getBuildingFunctions(field.buildingId)
           .includes(functionId),
     );
+  }
+
+  /**
+   * Designer preview: the STU rump supplies slots, module level and build EPS, the hull
+   * values come from our own class balance (what a built ship actually gets).
+   */
+  private shipyardBaseStats(shipClass: ShipClassDef): ShipyardRumpStatsDef | null {
+    const rump = this.gameData.getShipyardRumpStats(
+      this.gameData.getShipClassDefByKey(shipClass.key)?.stuRumpId,
+    );
+    if (!rump) return null;
+    return {
+      ...rump,
+      baseHull: shipClass.hullBase,
+      baseShield: shipClass.shieldBase,
+      baseEps: shipClass.epsBase,
+      baseReactor: shipClass.reactorBase,
+      baseSensorRange: shipClass.sensorRangeBase,
+      baseWarpdrive: shipClass.warpdriveBase,
+      baseEvadeChance: shipClass.evadeBase,
+    };
   }
 
   private getHangarDefForShipClass(

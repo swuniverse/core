@@ -297,7 +297,7 @@ describe('SpacecraftTractorService', () => {
     const { service, source, target } = setup();
     source.tractoredShipId = target.id;
 
-    await expect(service.deactivate(source.id, source.userId + 1)).rejects.toThrow('Spacecraft not found');
+    await expect(service.deactivate(source.id, source.userId + 1)).rejects.toThrow('Schiff nicht gefunden');
     expect(source.tractoredShipId).toBe(target.id);
   });
 });

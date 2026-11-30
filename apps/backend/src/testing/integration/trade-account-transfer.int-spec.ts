@@ -26,6 +26,7 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
   let postId: number;
   let locations: number[];
   let shipClassId: number;
+  let dockStationId: number;
   let service: TradeAccountTransferService;
 
   beforeEach(async () => {
@@ -43,11 +44,13 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
     postId = (await source.getRepository('TradePost').save({ name: 'Mos Eisley', networkId: 1, ownerId: owner.id, locationId: locations[0], storageLimit: 100 })).id;
     await source.getRepository('TradeLicense').save({ tradePostId: postId, userId, startsAt: new Date(Date.now() - DAY_MS), expiresAt: new Date(Date.now() + DAY_MS) });
     shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
+    dockStationId = (await source.getRepository('Spacecraft').save({ name: 'Andockring', userId: owner.id, shipClassId, locationId: locations[0], kind: 'STATION', runtimeSystems: {} })).id;
+    await source.getRepository('TradePost').update(postId, { stationId: dockStationId });
   });
 
   async function ship(cargo: Record<number, number>, values: Record<string, unknown> = {}) {
     const saved = await source.getRepository('Spacecraft').save({
-      name: 'Barke', userId, shipClassId, locationId: locations[0], energy: 10, cargoMax: 50, runtimeSystems: {}, ...values,
+      name: 'Barke', userId, shipClassId, locationId: locations[0], dockedAtId: dockStationId, energy: 10, cargoMax: 50, runtimeSystems: {}, ...values,
     });
     for (const [commodityId, amount] of Object.entries(cargo)) {
       await source.getRepository('CargoItem').save({ spacecraftId: saved.id, commodityId: Number(commodityId), amount });

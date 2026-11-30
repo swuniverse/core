@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -29,6 +30,19 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
+/** Drop-in for a message `useState` setter: shows each non-empty message as a toast. */
+export function useToastSetter(
+  severity: Severity,
+): (message: string | null | undefined) => void {
+  const toast = useToast();
+  return useCallback(
+    (message: string | null | undefined) => {
+      if (message) toast[severity](message);
+    },
+    [toast, severity],
+  );
+}
+
 const MAX_VISIBLE = 3;
 const AUTO_DISMISS_MS = 4000;
 
@@ -47,11 +61,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }, AUTO_DISMISS_MS);
   }, []);
 
-  const value: ToastContextValue = {
-    error: useCallback((msg: string) => add(msg, 'error'), [add]),
-    warning: useCallback((msg: string) => add(msg, 'warning'), [add]),
-    info: useCallback((msg: string) => add(msg, 'info'), [add]),
-  };
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      error: (msg: string) => add(msg, 'error'),
+      warning: (msg: string) => add(msg, 'warning'),
+      info: (msg: string) => add(msg, 'info'),
+    }),
+    [add],
+  );
 
   return (
     <ToastContext.Provider value={value}>
@@ -60,6 +77,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.severity === 'error' ? 'alert' : 'status'}
             onClick={() =>
               setToasts((prev) => prev.filter((x) => x.id !== t.id))
             }

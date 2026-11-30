@@ -406,7 +406,7 @@ describe('SpacecraftScanService colonyScan', () => {
     });
 
     await expect(service.colonyScan(10, 1, 20)).rejects.toThrow(
-      new BadRequestException('Colony scan requires ship to orbit the colony'),
+      new BadRequestException('Für einen Kolonie-Scan muss das Schiff die Kolonie umkreisen'),
     );
   });
 
@@ -429,7 +429,7 @@ describe('SpacecraftScanService colonyScan', () => {
     colonyRepo.findOne.mockResolvedValue(null);
 
     await expect(service.colonyScan(10, 1, 20)).rejects.toThrow(
-      new NotFoundException('Colony not found'),
+      new NotFoundException('Kolonie nicht gefunden'),
     );
     expect(colonyRepo.findOne).toHaveBeenCalledWith({
       where: { id: 20 },
@@ -537,7 +537,7 @@ describe('SpacecraftScanService colonyScan', () => {
 
     colonyScanProjection.allAccessible.mockResolvedValue([]);
     await expect(service.getColonyScan(7, 1)).rejects.toThrow(
-      new NotFoundException('Colony scan not found'),
+      new NotFoundException('Kolonie-Scan nicht gefunden'),
     );
   });
 
@@ -546,7 +546,7 @@ describe('SpacecraftScanService colonyScan', () => {
     colonyScanRepo.findOne.mockResolvedValue(null);
 
     await expect(service.deleteColonyScan(7, 1)).rejects.toThrow(
-      new NotFoundException('Colony scan not found'),
+      new NotFoundException('Kolonie-Scan nicht gefunden'),
     );
     expect(colonyScanRepo.findOne).toHaveBeenCalledWith({
       where: { id: 7, userId: 1 },

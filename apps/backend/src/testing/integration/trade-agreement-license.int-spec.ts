@@ -31,6 +31,7 @@ describe('trade agreement licenses (PostgreSQL)', () => {
   let postId: number;
   let locationId: number;
   let shipClassId: number;
+  let dockStationId: number;
   let resolver: RelationshipResolverService;
   let purchases: TradeLicensePurchaseService;
   let menus: TradeLicenseMenuService;
@@ -52,6 +53,8 @@ describe('trade agreement licenses (PostgreSQL)', () => {
     postId = (await source.getRepository('TradePost').save({ name: 'Partnerposten', networkId: 1, ownerId: owner.id, locationId })).id;
     await source.getRepository('TradeLicenseCondition').save({ tradePostId: postId, commodityId: COMMODITY, amount: 10, durationDays: 30 });
     shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
+    dockStationId = (await source.getRepository('Spacecraft').save({ name: 'Andockring', userId: owner.id, shipClassId, locationId: locationId, kind: 'STATION', runtimeSystems: {} })).id;
+    await source.getRepository('TradePost').update(postId, { stationId: dockStationId });
   });
 
   function wire(relationships: Pick<RelationshipResolverService, 'resolve'>) {
@@ -76,7 +79,7 @@ describe('trade agreement licenses (PostgreSQL)', () => {
   }
 
   async function shipWithCargo(amount: number) {
-    const ship = await source.getRepository('Spacecraft').save({ name: 'Frachter', userId: buyer.id, shipClassId, locationId, runtimeSystems: {} });
+    const ship = await source.getRepository('Spacecraft').save({ name: 'Frachter', userId: buyer.id, shipClassId, locationId, dockedAtId: dockStationId, runtimeSystems: {} });
     if (amount > 0) await source.getRepository('CargoItem').save({ spacecraftId: ship.id, commodityId: COMMODITY, amount });
     return ship.id as number;
   }

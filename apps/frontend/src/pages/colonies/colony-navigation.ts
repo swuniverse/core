@@ -1,7 +1,6 @@
 export type ColonyMainView =
   | 'information'
   | 'build'
-  | 'shipbuilding'
   | 'social'
   | 'building-control'
   | 'settings';
@@ -19,7 +18,6 @@ export type ColonyContextView =
 export const COLONY_MAIN_VIEWS = [
   { key: 'information', label: 'Informationen' },
   { key: 'build', label: 'Baumenü' },
-  { key: 'shipbuilding', label: 'Schiffsbau' },
   { key: 'social', label: 'Soziales' },
   { key: 'building-control', label: 'Gebäudeschaltung' },
   { key: 'settings', label: 'Einstellungen' },

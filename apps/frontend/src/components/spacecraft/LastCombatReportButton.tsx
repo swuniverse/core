@@ -3,6 +3,7 @@ import type { CombatReportDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { CombatReportDialog } from './CombatReportDialog';
 import { ShipSymbol } from './ShipSymbol';
+import { useToastSetter } from '../Toast';
 
 export function LastCombatReportButton({
   shipId,
@@ -13,11 +14,11 @@ export function LastCombatReportButton({
 }) {
   const [report, setReport] = useState<CombatReportDto | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   useEffect(() => {
     setReport(null);
     setError(null);
-  }, [shipId]);
+  }, [shipId, setError]);
   async function open() {
     setPending(true);
     setError(null);
@@ -50,11 +51,6 @@ export function LastCombatReportButton({
       >
         <ShipSymbol kind="combat-report" className="size-4" />
       </button>
-      {error && (
-        <p role="alert" className="text-xs text-red-300">
-          {error}
-        </p>
-      )}
       {report && (
         <CombatReportDialog report={report} onClose={() => setReport(null)} />
       )}

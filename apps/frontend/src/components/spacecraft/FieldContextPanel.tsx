@@ -1,4 +1,3 @@
-import { ShipName } from '../ShipName';
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
 import { BbCodeText } from '../BbCodeText';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -27,6 +26,7 @@ import { TransferDialog } from './TransferDialog';
 import { ColonyScanDialog, type ColonyScan } from './ColonyScanDialog';
 import { CombatReportDialog } from './CombatReportDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
+import { useToastSetter } from '../Toast';
 
 type SectorScanResult = {
   field: {
@@ -86,6 +86,7 @@ export function FieldContextPanel({
   onLanded,
   runtimeSystems,
   canDropBuoy = true,
+  isShuttle = false,
 }: {
   shipId: number;
   context: SpacecraftFieldContextDto | null;
@@ -96,6 +97,8 @@ export function FieldContextPanel({
   runtimeSystems?: SpacecraftRuntimeSystemsDto;
   /** STU `hasStoredBuoy`: a buoy is in the ship's storage. */
   canDropBuoy?: boolean;
+  /** Shuttles land through the shuttle endpoint (STU colony block "Landen"). */
+  isShuttle?: boolean;
 }) {
   const navigate = useNavigate();
   const [transfer, setTransfer] = useState<'TO_SHIP' | 'TO_COLONY' | null>(
@@ -139,8 +142,7 @@ export function FieldContextPanel({
     message: string;
   } | null>(null);
   const [landing, setLanding] = useState(false);
-  const [constructionConfirm, setConstructionConfirm] = useState<'BUILD' | 'REMOVE' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [cartography, setCartography] = useState<CartographyPlanDto | null>(
     null,
   );
@@ -157,7 +159,7 @@ export function FieldContextPanel({
   const [buoys, setBuoys] = useState<SpacecraftBuoyDto[]>(context?.buoys ?? []);
   const [buoyDropOpen, setBuoyDropOpen] = useState(false);
   const [buoyText, setBuoyText] = useState('');
-  const [buoyError, setBuoyError] = useState<string | null>(null);
+  const setBuoyError = useToastSetter('error');
   const [buoyBusy, setBuoyBusy] = useState(false);
   const [analysedBuoy, setAnalysedBuoy] = useState<SpacecraftBuoyDto | null>(null);
 
@@ -240,25 +242,6 @@ export function FieldContextPanel({
           err instanceof Error
             ? err.message
             : 'Kartographieaktion fehlgeschlagen',
-      });
-    }
-  }
-
-  async function confirmConstruction() {
-    if (!constructionConfirm) return;
-    try {
-      if (constructionConfirm === 'BUILD') {
-        await api.post(`/spacecraft/${shipId}/construction`, {});
-      } else if (context?.construction?.station) {
-        await api.delete(`/spacecraft/${context.construction.station.id}/construction`);
-      }
-      setConstructionConfirm(null);
-      await onUpdate();
-    } catch (err: unknown) {
-      setConstructionConfirm(null);
-      setActionMessage({
-        title: 'Stationsbau',
-        message: err instanceof Error ? err.message : 'Stationsaktion fehlgeschlagen',
       });
     }
   }
@@ -469,12 +452,17 @@ export function FieldContextPanel({
     }
   }
 
+  const canLand =
+    context?.colony?.canLand === true ||
+    (isShuttle && context?.colony?.isOwn === true);
   async function landShip() {
-    if (!context?.colony?.canLand || landing) return;
+    if (!context?.colony || !canLand || landing) return;
     setLanding(true);
     setError(null);
     try {
-      await api.post(`/colonies/${context.colony.id}/ships/${shipId}/land`, {});
+      await (isShuttle
+        ? api.post(`/spacecraft/${shipId}/shuttles/land`, { colonyId: context.colony.id })
+        : api.post(`/colonies/${context.colony.id}/ships/${shipId}/land`, {}));
       onLanded?.(context.colony.id);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Landen fehlgeschlagen');
@@ -559,14 +547,7 @@ export function FieldContextPanel({
     }
   }
 
-  if (!context)
-    return error ? (
-      <section className="space-y-3 text-xs">
-        <p role="alert" className="text-xs text-red-300">
-          {error}
-        </p>
-      </section>
-    ) : null;
+  if (!context) return null;
   return (
     <section className="space-y-3 text-xs">
       <div className="border border-swu-border bg-swu-surface">
@@ -579,7 +560,7 @@ export function FieldContextPanel({
           </h3>
         </div>
         <div className="grid grid-cols-2">
-          <div className="space-y-2 p-2">
+          <div className="min-w-0 space-y-2 p-2">
             <button
               type="button"
               disabled={scanPending}
@@ -600,6 +581,15 @@ export function FieldContextPanel({
               >
                 Boje setzen
               </button>
+            )}
+            {(context.starSystem || context.region) && (
+              <CartographyStatus
+                plan={cartography}
+                loading={cartographyLoading}
+                labActive={runtimeSystems?.ASTROMETRY_LAB?.active === true}
+                onPlan={() => setCartographyDialog('PLAN')}
+                onFinalize={() => setCartographyDialog('FINALIZE')}
+              />
             )}
             {context.wormholePassages?.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
@@ -654,17 +644,8 @@ export function FieldContextPanel({
                 <OpenSeasonalAnomalyButton shipId={shipId} anomaly={anomaly} onUpdate={onUpdate} />
               </span>
             ))}
-            {(context.starSystem || context.region) && (
-              <CartographyStatus
-                plan={cartography}
-                loading={cartographyLoading}
-                labActive={runtimeSystems?.ASTROMETRY_LAB?.active === true}
-                onPlan={() => setCartographyDialog('PLAN')}
-                onFinalize={() => setCartographyDialog('FINALIZE')}
-              />
-            )}
           </div>
-          <div className="border-l border-swu-border p-2">
+          <div className="min-w-0 border-l border-swu-border p-2">
             {context.starSystem ? (
               <div className="flex flex-col items-start gap-1">
                 <Link
@@ -732,219 +713,196 @@ export function FieldContextPanel({
           onAnalyse={setAnalysedBuoy}
         />
       )}
-      {context.information.colonizationTarget && (
+      {(context.colony ||
+        context.information.colonizationTarget ||
+        context.orbitOrder) && (
         <div className="border border-swu-border bg-swu-surface">
           <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-            {context.information.colonizationTarget.name ??
+            {context.colony?.planetName ??
+              context.information.colonizationTarget?.name ??
               'Unbekannter Himmelskörper'}
           </h3>
           <div className="grid grid-cols-2">
-            <span className="inline-flex items-center gap-1 p-2 text-swu-primary">
-              {context.information.colonizationTarget.classId != null && (
-                <img
-                  src={planetThumbnail(
-                    context.information.colonizationTarget.classId,
+            {context.colony ? (
+              <div className="min-w-0 space-y-1 p-2">
+                <div className="flex items-center gap-1">
+                  {context.colony.classId != null && (
+                    <img
+                      src={planetThumbnail(context.colony.classId)}
+                      alt=""
+                      className="size-4 object-contain"
+                    />
                   )}
-                  alt=""
-                  className="size-4 object-contain"
-                />
-              )}
-              {context.information.colonizationTarget.className ??
-                'Unbekannter Himmelskörper'}
-            </span>
-            {canColonize &&
-            context.information.colonizationTarget.isColonizable ? (
-              <button
-                type="button"
-                onClick={() => setColonizationOpen(true)}
-                className="inline-flex items-center gap-1 border-l border-swu-border p-2 text-left text-swu-muted hover:text-swu-accent"
-              >
-                {context.information.colonizationTarget.classId != null && (
-                  <img
-                    src={planetThumbnail(
-                      context.information.colonizationTarget.classId,
-                    )}
-                    alt=""
-                    className="size-4 object-contain"
-                  />
-                )}
-                {context.information.colonizationTarget.isAbandoned
-                  ? 'Ruinen übernehmen'
-                  : 'Kolonie gründen'}
-              </button>
-            ) : (
-              <span className="border-l border-swu-border p-2" />
-            )}
-          </div>
-        </div>
-      )}
-      {context.construction && (
-        <div className="border border-swu-border bg-swu-surface p-2 text-sm">
-          {context.construction.station ? (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-swu-primary">Station: <ShipName name={context.construction.station.name} /></span>
-              {context.construction.station.isOwn && (
-                <button type="button" onClick={() => setConstructionConfirm('REMOVE')} className="text-red-300 hover:text-red-200">
-                  Konstrukt entfernen
-                </button>
-              )}
-            </div>
-          ) : context.construction.canBuild ? (
-            <button type="button" onClick={() => setConstructionConfirm('BUILD')} className="text-swu-primary hover:text-swu-accent">
-              Konstrukt errichten
-            </button>
-          ) : null}
-        </div>
-      )}
-      {context.orbitOrder && (
-        <div className="border border-swu-border bg-swu-surface p-2 text-sm" aria-label="Orbitauftrag">
-          <h3 className="mb-1 font-bold text-swu-primary">Orbitauftrag</h3>
-          <p className="mb-2 text-xs text-swu-muted">
-            {context.orbitOrder.order
-              ? `Die Flotte ${context.orbitOrder.order.mode === 'DEFEND' ? 'verteidigt' : 'blockiert'} ${context.orbitOrder.order.colonyName}.`
-              : 'Die Flotte hat keinen Orbitauftrag.'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {(context.orbitOrder.order
-              ? [
-                  {
-                    label: context.orbitOrder.order.mode === 'DEFEND' ? 'Verteidigung beenden' : 'Blockade beenden',
-                    action: context.orbitOrder.stop,
-                    mode: null,
-                  },
-                ]
-              : [
-                  { label: 'Kolonie verteidigen', action: context.orbitOrder.defend, mode: 'DEFEND' as const },
-                  { label: 'Kolonie blockieren', action: context.orbitOrder.blockade, mode: 'BLOCKADE' as const },
-                ]
-            ).map(({ label, action, mode }) => (
-              <div key={label} className="flex flex-col">
+                  {context.colony.isOwn ? (
+                    <Link
+                      to={`/colonies?selected=${context.colony.id}`}
+                      className="text-swu-primary hover:text-swu-accent"
+                    >
+                      <BbCodeText text={context.colony.name} as="span" inlineOnly />
+                    </Link>
+                  ) : (
+                    <span className="text-swu-primary">
+                      <BbCodeText text={context.colony.name} as="span" inlineOnly />
+                    </span>
+                  )}
+                  {!context.colony.isOwn && context.colony.owner && (
+                    <button
+                      type="button"
+                      onClick={() => setColonyPmOpen(true)}
+                      title={`Nachricht an ${context.colony.owner.name} verfassen`}
+                    >
+                      <img
+                        src="/assets/buttons/msg1.png"
+                        alt="Nachricht"
+                        className="inline size-4"
+                      />
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
-                  disabled={!action.available || orbitBusy}
-                  title={action.reason ?? undefined}
-                  onClick={() => void changeOrbitOrder(mode)}
-                  className="text-left text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:text-swu-muted"
+                  onClick={() => void showMessage()}
+                  title="Koloniebotschaft anzeigen"
+                  className="border border-swu-border px-1 text-swu-primary"
                 >
-                  {label}
+                  ?
                 </button>
-                {!action.available && action.reason && (
-                  <span className="text-[11px] text-swu-muted">{action.reason}</span>
-                )}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {context.colony && (
-        <div className="border border-swu-border bg-swu-surface">
-          <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-            {context.colony.planetName}
-          </h3>
-          <div className="grid grid-cols-2">
-            <div className="space-y-1 p-2">
-              <div className="flex items-center gap-1">
-                {context.colony.classId != null && (
-                  <img
-                    src={planetThumbnail(context.colony.classId)}
-                    alt=""
-                    className="size-4 object-contain"
-                  />
-                )}
-                {context.colony.isOwn ? (
-                  <Link
-                    to={`/colonies?selected=${context.colony.id}`}
-                    className="text-swu-primary hover:text-swu-accent"
-                  >
-                    <BbCodeText text={context.colony.name} as="span" inlineOnly />
-                  </Link>
-                ) : (
-                  <span className="text-swu-primary">
-                    <BbCodeText text={context.colony.name} as="span" inlineOnly />
+            ) : (
+              <div className="min-w-0 p-2">
+                {context.information.colonizationTarget && (
+                  <span className="inline-flex items-center gap-1 text-swu-primary">
+                    {context.information.colonizationTarget.classId != null && (
+                      <img
+                        src={planetThumbnail(
+                          context.information.colonizationTarget.classId,
+                        )}
+                        alt=""
+                        className="size-4 object-contain"
+                      />
+                    )}
+                    {context.information.colonizationTarget.className ??
+                      'Unbekannter Himmelskörper'}
                   </span>
                 )}
-                {!context.colony.isOwn && context.colony.owner && (
+              </div>
+            )}
+            <div className="flex min-w-0 flex-wrap items-start gap-2 border-l border-swu-border p-2">
+              {context.colony && (
+                <>
+                  {context.colony.canSurfaceScan && (
+                    <button
+                      type="button"
+                      onClick={() => void scanColony()}
+                      title="Kolonieoberfläche scannen"
+                      className="inline-flex items-center gap-1 text-swu-muted hover:text-swu-accent"
+                    >
+                      <img
+                        src="/assets/buttons/lupe1.png"
+                        alt=""
+                        className="size-5"
+                      />
+                      Scannen
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setColonyPmOpen(true)}
-                    title={`Nachricht an ${context.colony.owner.name} verfassen`}
+                    onClick={() => setTransfer('TO_COLONY')}
+                    title="Zur Kolonie beamen"
                   >
                     <img
-                      src="/assets/buttons/msg1.png"
-                      alt="Nachricht"
-                      className="inline size-4"
+                      src="/assets/buttons/b_down1.png"
+                      alt="Entladen"
+                      className="size-5"
                     />
                   </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => void showMessage()}
-                title="Koloniebotschaft anzeigen"
-                className="border border-swu-border px-1 text-swu-primary"
-              >
-                ?
-              </button>
-            </div>
-            <div className="flex items-start gap-2 border-l border-swu-border p-2">
-              {context.colony.canSurfaceScan && (
+                  <button
+                    type="button"
+                    onClick={() => setTransfer('TO_SHIP')}
+                    title="Von der Kolonie beamen"
+                  >
+                    <img
+                      src="/assets/buttons/b_up1.png"
+                      alt="Verladen"
+                      className="size-5"
+                    />
+                  </button>
+                  {!context.colony.isOwn && (
+                    <button
+                      type="button"
+                      disabled={!context.colony.canAttack}
+                      title={context.colony.attackReason ?? undefined}
+                      onClick={() => void openColonyAttack()}
+                      className="px-1 text-red-300 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Kolonie angreifen
+                    </button>
+                  )}
+                  {canLand && (
+                    <button
+                      type="button"
+                      disabled={landing}
+                      onClick={() => void landShip()}
+                      title="Schiff auf der Kolonie landen"
+                      className="px-1 text-swu-muted hover:text-swu-accent disabled:opacity-40"
+                    >
+                      Landen
+                    </button>
+                  )}
+                </>
+              )}
+              {canColonize &&
+                context.information.colonizationTarget?.isColonizable && (
                 <button
                   type="button"
-                  onClick={() => void scanColony()}
-                  title="Kolonieoberfläche scannen"
-                  className="inline-flex items-center gap-1 text-swu-muted hover:text-swu-accent"
+                  onClick={() => setColonizationOpen(true)}
+                  className="inline-flex items-center gap-1 text-left text-swu-muted hover:text-swu-accent"
                 >
-                  <img
-                    src="/assets/buttons/lupe1.png"
-                    alt=""
-                    className="size-5"
-                  />
-                  Scannen
+                  {context.information.colonizationTarget.classId != null && (
+                    <img
+                      src={planetThumbnail(
+                        context.information.colonizationTarget.classId,
+                      )}
+                      alt=""
+                      className="size-4 object-contain"
+                    />
+                  )}
+                  {context.information.colonizationTarget.isAbandoned
+                    ? 'Ruinen übernehmen'
+                    : 'Kolonie gründen'}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setTransfer('TO_COLONY')}
-                title="Zur Kolonie beamen"
-              >
-                <img
-                  src="/assets/buttons/b_down1.png"
-                  alt="Entladen"
-                  className="size-5"
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransfer('TO_SHIP')}
-                title="Von der Kolonie beamen"
-              >
-                <img
-                  src="/assets/buttons/b_up1.png"
-                  alt="Verladen"
-                  className="size-5"
-                />
-              </button>
-              {!context.colony.isOwn && (
-                <button
-                  type="button"
-                  disabled={!context.colony.canAttack}
-                  title={context.colony.attackReason ?? undefined}
-                  onClick={() => void openColonyAttack()}
-                  className="px-1 text-red-300 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Kolonie angreifen
-                </button>
-              )}
-              {context.colony.canLand && (
-                <button
-                  type="button"
-                  disabled={landing}
-                  onClick={() => void landShip()}
-                  title="Schiff auf der Kolonie landen"
-                  className="px-1 text-swu-muted hover:text-swu-accent disabled:opacity-40"
-                >
-                  Landen
-                </button>
+              {context.orbitOrder && (
+                <div className="flex flex-wrap gap-3" aria-label="Orbitauftrag">
+                  {(context.orbitOrder.order
+                    ? [
+                        {
+                          label: context.orbitOrder.order.mode === 'DEFEND' ? 'Verteidigung beenden' : 'Blockade beenden',
+                          action: context.orbitOrder.stop,
+                          mode: null,
+                        },
+                      ]
+                    : [
+                        { label: 'Kolonie verteidigen', action: context.orbitOrder.defend, mode: 'DEFEND' as const },
+                        { label: 'Kolonie blockieren', action: context.orbitOrder.blockade, mode: 'BLOCKADE' as const },
+                      ]
+                  ).map(({ label, action, mode }) => (
+                    <div key={label} className="flex flex-col">
+                      <button
+                        type="button"
+                        disabled={!action.available || orbitBusy}
+                        title={action.reason ?? undefined}
+                        onClick={() => void changeOrbitOrder(mode)}
+                        className="text-left text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:text-swu-muted"
+                      >
+                        {label}
+                      </button>
+                      {!action.available && action.reason && (
+                        <span className="text-[11px] text-swu-muted">{action.reason}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -961,19 +919,6 @@ export function FieldContextPanel({
           onClose={() => setColonizationOpen(false)}
           onColonized={(colonyId) => onColonized?.(colonyId)}
         />
-      )}
-      {constructionConfirm && (
-        <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(null)}>
-          <p>
-            {constructionConfirm === 'BUILD'
-              ? 'Konstrukt für 5 Workbees, 100 Doonium und 50 Durastahl-Legierung errichten?'
-              : 'Konstrukt entfernen und angedockte Workbees freigeben?'}
-          </p>
-          <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={() => setConstructionConfirm(null)}>Abbrechen</button>
-            <button type="button" onClick={() => void confirmConstruction()} className="text-swu-primary">Bestätigen</button>
-          </div>
-        </Dialog>
       )}
       {cartographyDialog && (
         <CartographyDialog
@@ -1017,11 +962,6 @@ export function FieldContextPanel({
               />
             </label>
             <p className="text-swu-muted">Verbraucht eine Sondenboje und 1 EPS.</p>
-            {buoyError && (
-              <p role="alert" className="text-red-300">
-                {buoyError}
-              </p>
-            )}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setBuoyDropOpen(false)}>
                 Abbrechen
@@ -1115,11 +1055,6 @@ export function FieldContextPanel({
           </p>
         </Dialog>
       )}
-      {error && (
-        <p role="alert" className="text-xs text-red-300">
-          {error}
-        </p>
-      )}
       {transfer && context.colony && (
         <TransferDialog
           shipId={shipId}
@@ -1152,28 +1087,29 @@ function CartographyStatus({
   onFinalize: () => void;
 }) {
   if (loading)
-    return <span className="text-swu-muted">Kartographie wird geladen…</span>;
+    return <span className="block text-swu-muted">Kartographie wird geladen…</span>;
   if (!plan) return null;
   if (plan.status === 'NONE') return null;
   const region = plan.targetType === 'REGION';
   const type = region ? 'Region' : 'System';
   const mapLine = (text: string, icon = 'map2.png') => (
-    <div className="flex min-h-5 items-center gap-1 whitespace-nowrap text-swu-muted">
+    <div className="flex items-start gap-1 text-swu-muted">
       <img src={`/assets/buttons/${icon}`} alt="" className="size-5 shrink-0" />
-      {text}
+      <span className="leading-5">{text}</span>
     </div>
   );
+  const mapAction = (text: string, onClick: () => void, icon: string) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-start gap-1 text-left text-swu-primary hover:text-swu-accent"
+    >
+      <img src={`/assets/buttons/${icon}`} alt="" className="size-5 shrink-0" />
+      <span className="leading-5">{text}</span>
+    </button>
+  );
   if (plan.status === 'PLANNABLE') {
-    if (labActive)
-      return (
-        <button
-          type="button"
-          onClick={onPlan}
-          className="text-swu-primary hover:text-swu-accent"
-        >
-          {type} kartographieren
-        </button>
-      );
+    if (labActive) return mapAction(`${type} kartographieren`, onPlan, 'map2.png');
     return region ? null : mapLine('System nicht kartographiert');
   }
   if (plan.status === 'PLANNED')
@@ -1182,15 +1118,7 @@ function CartographyStatus({
       : mapLine(`Kartographierung ist geplant (${type})`);
   if (plan.status === 'MEASURED') {
     if (labActive)
-      return (
-        <button
-          type="button"
-          onClick={onFinalize}
-          className="text-swu-primary hover:text-swu-accent"
-        >
-          Kartographierung finalisieren ({type})
-        </button>
-      );
+      return mapAction(`Kartographierung finalisieren (${type})`, onFinalize, 'map1.png');
     return region ? null : mapLine(`Kartographierung ist geplant (${type})`);
   }
   if (plan.status === 'FINISHING') {
@@ -1201,13 +1129,9 @@ function CartographyStatus({
     );
   }
   if (plan.status === 'DONE' && plan.completionOutcome === 'INVALIDATED')
-    return (
-      <span className="text-swu-muted">
-        Kartographie ohne Belohnung beendet
-      </span>
-    );
+    return mapLine('Kartographie ohne Belohnung beendet');
   if (plan.status === 'DONE') return mapLine(`${type} ist kartographiert`, 'map1.png');
-  return <span className="text-swu-muted">Kartographiestatus unbekannt</span>;
+  return mapLine('Kartographiestatus unbekannt');
 }
 
 function CartographyDialog({
@@ -1531,7 +1455,7 @@ function formatSignatureAge(createdAt: string): string {
   return `${Math.floor(minutes / 60)} h`;
 }
 
-function Dialog({
+export function Dialog({
   title,
   label,
   onClose,

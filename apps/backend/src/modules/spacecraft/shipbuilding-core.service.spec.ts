@@ -6,6 +6,7 @@ import { ShipbuildingCoreService } from './shipbuilding-core.service';
 
 describe('ShipbuildingCoreService', () => {
   const gameData = {
+    isDesignFighter: jest.fn(() => false),
     getHangarShipDef: jest.fn(),
     getShipClassSlotRuleForShipClass: jest.fn(),
     getShipClassSlotRule: jest.fn(() => ({
@@ -92,7 +93,7 @@ describe('ShipbuildingCoreService', () => {
     });
     await expect(
       service.prepare(7, hull, [{ slotId: 'special', commodityId: 2 }], null),
-    ).rejects.toThrow('fixed module layout');
+    ).rejects.toThrow('feste Modulbelegung');
   });
 
   it('rejects two special modules assigned to the same physical slot', async () => {
@@ -120,7 +121,7 @@ describe('ShipbuildingCoreService', () => {
     unlocks.hasTech.mockResolvedValueOnce(false);
     await expect(
       service.prepare(7, hull, [{ slotId: 'special', commodityId: 2 }], null),
-    ).rejects.toThrow('Research required');
+    ).rejects.toThrow('Forschung erforderlich');
   });
 
   it('enforces crew and special-module rules for every source adapter', async () => {

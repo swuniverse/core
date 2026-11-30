@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SpacecraftLssMode } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 interface Props {
   shipId: number;
@@ -26,7 +27,7 @@ export function SensorOperationsPanel({
   const [available, setAvailable] = useState(false);
   const [tachyonAvailable, setTachyonAvailable] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +50,7 @@ export function SensorOperationsPanel({
             : 'LSS-Filter konnte nicht geladen werden',
         ),
       );
-  }, [open, shipId]);
+  }, [open, shipId, setError]);
 
   async function changeMode(next: SpacecraftLssMode) {
     setPending(true);
@@ -135,11 +136,6 @@ export function SensorOperationsPanel({
           {!available && (
             <p className="mt-2 text-[10px] text-amber-300">
               Langstreckensensoren sind nicht aktiv.
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="mt-2 text-xs text-red-300">
-              {error}
             </p>
           )}
         </div>

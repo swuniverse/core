@@ -124,7 +124,7 @@ describe('SpacecraftTorpedoService', () => {
       },
     ]);
     await expect(service.loadFromColony(colony, ship, 81, 1)).rejects.toThrow(
-      'Not enough torpedo capacity',
+      'Nicht genügend Torpedokapazität',
     );
   });
 

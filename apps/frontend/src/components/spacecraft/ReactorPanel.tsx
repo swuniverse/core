@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { SignatureMaskRow } from './SignatureMaskRow';
 import { ShipName } from '../ShipName';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { useToastSetter } from '../Toast';
 
 interface ReactorPanelProps {
   shipId: number;
@@ -16,6 +17,8 @@ interface ReactorPanelProps {
   batteryMax: number;
   reactorFuel: number;
   reactorFuelMax: number;
+  /** STU getReactorLoadStyle: load below one tick of output turns red. */
+  reactorOutput?: number;
   reactorWarpSplit: number;
   reactorAutoCarryOver: boolean;
   hyperdriveActive: boolean;
@@ -45,6 +48,7 @@ export function ReactorPanel({
   batteryMax,
   reactorFuel,
   reactorFuelMax,
+  reactorOutput = 0,
   reactorWarpSplit,
   reactorAutoCarryOver,
   hyperdriveActive,
@@ -60,7 +64,7 @@ export function ReactorPanel({
     split: false,
     battery: false,
   });
-  const [fleetResult, setFleetResult] = useState<string[] | null>(null);
+  const showFleetResult = useToastSetter('info');
   const forFleet = (command: FleetCommand) =>
     fleetMembers && fleetFlags[command] ? fleetMembers : null;
 
@@ -80,7 +84,7 @@ export function ReactorPanel({
         );
       }
     }
-    setFleetResult([`Flottenbefehl ausgeführt: ${title}`, ...failures]);
+    showFleetResult([`Flottenbefehl ausgeführt: ${title}`, ...failures].join('\n'));
   }
 
   const fleetBox = (command: FleetCommand) =>
@@ -112,6 +116,8 @@ export function ReactorPanel({
     null,
   );
   const [amount, setAmount] = useState(1);
+  const [batteryAmount, setBatteryAmount] = useState(1);
+  const [warpToggleHover, setWarpToggleHover] = useState(false);
   const [transferTargets, setTransferTargets] = useState<
     SpacecraftReactorTransferTargetDto[] | null
   >(null);
@@ -119,7 +125,7 @@ export function ReactorPanel({
     Record<number, number>
   >({});
   const [transferringCharge, setTransferringCharge] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -194,7 +200,7 @@ export function ReactorPanel({
       if (debounce) debounceRef.current = setTimeout(() => void save(), 300);
       else void save();
     },
-    [confirmedDistribution, shipId, onUpdate, fleetFlags, fleetMembers],
+    [confirmedDistribution, shipId, onUpdate, fleetFlags, fleetMembers, setError],
   );
 
   async function transferEngineering(
@@ -284,231 +290,216 @@ export function ReactorPanel({
 
   const warpProduction = flow?.warpProduction ?? 0;
   const epsProduction = flow?.epsProduction ?? 0;
+  // STU FusionCore vs. WarpCore: ships with a hyperdrive carry the warp core.
+  const reactorIcon = hasWarpdrive ? 'warpk.png' : 'fusrkt.png';
+  // STU ReactorWrapper::getReactorLoadStyle
+  const reactorLoadClass =
+    reactorFuel < reactorOutput
+      ? 'text-red-500'
+      : reactorFuelMax > 0 && reactorFuel / reactorFuelMax <= 0.3
+        ? 'text-yellow-400'
+        : 'text-swu-primary';
+  // STU onOffToggle.twig: active shows icon 1, inactive icon 2, hover swaps.
+  const warpToggleIcon =
+    hyperdriveActive === warpToggleHover ? 'warp2.png' : 'warp1.png';
+
+  const row = 'flex flex-wrap items-center gap-2 p-2';
+  const header =
+    'border-b border-swu-border/60 bg-black/30 px-2 py-1 text-center font-bold text-swu-primary';
 
   if (!hasReactor && !hasWarpdrive && batteryMax <= 0) return null;
   return (
-    <section
-      aria-labelledby="reactor-panel-heading"
-      className="rounded-lg border border-swu-border bg-swu-surface p-3 text-xs"
-    >
-      <h3
-        id="reactor-panel-heading"
-        className="mb-2 border-b border-swu-border/60 pb-1 text-center font-bold text-swu-primary"
-      >
-        <img
-          src="/assets/buttons/fusrkt.png"
-          alt=""
-          aria-hidden="true"
-          className="mr-1 inline size-5 align-middle"
-        />
-        Reaktor + Antrieb
-      </h3>
-
-      <div className="overflow-hidden rounded-md border border-swu-border/60 divide-y divide-swu-border/60">
-        {hasReactor && (
-          <div className="flex flex-wrap items-center gap-2 p-2">
+    <section aria-labelledby="reactor-panel-heading" className="space-y-2 text-xs">
+      {(hasReactor || hasWarpdrive) && (
+        <div className="overflow-hidden rounded-md border border-swu-border bg-swu-surface divide-y divide-swu-border/60">
+          <h3 id="reactor-panel-heading" className={header}>
             <img
-              src="/assets/buttons/fusrkt.png"
+              src={`/assets/buttons/${reactorIcon}`}
               alt=""
               aria-hidden="true"
-              className="size-4"
+              className="mr-1 inline size-5 align-middle"
             />
-            <span className="flex-1 font-mono text-swu-primary">
-              Reaktortreibstoff {reactorFuel}/{reactorFuelMax}
-            </span>
-            <EngineeringControls
-              label="aufladen"
-              amountLabel="Reaktor laden Menge"
-              pending={engineering === 'reactor'}
-              amount={amount}
-              onAmount={setAmount}
-              onSubmit={(value) => transferEngineering('reactor/load', value)}
-            />
-            {fleetBox('reactor')}
-            {canTransferReactorCharge && (
+            Reaktor + Antrieb
+          </h3>
+
+          {hasReactor && (
+            <div className={row}>
+              <img
+                src={`/assets/buttons/${reactorIcon}`}
+                alt=""
+                title={hasWarpdrive ? 'Hyperkern' : 'Fusionsreaktor'}
+                className="size-5"
+              />
+              <span className={`font-mono ${reactorLoadClass}`}>
+                {reactorFuel}/{reactorFuelMax}
+              </span>
+              <EngineeringControls
+                label="aufladen"
+                amountLabel="Reaktor laden Menge"
+                pending={engineering === 'reactor'}
+                amount={amount}
+                onAmount={setAmount}
+                onSubmit={(value) => transferEngineering('reactor/load', value)}
+              />
+              {canTransferReactorCharge && (
+                <button
+                  type="button"
+                  onClick={() => void openReactorTransfer()}
+                  className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5"
+                >
+                  Reaktorladung übertragen
+                </button>
+              )}
+              {fleetBox('reactor')}
+            </div>
+          )}
+
+          {transferTargets && (
+            <div className="space-y-1 p-2">
+              {transferTargets.map((target) => (
+                <label key={target.shipId} className="flex items-center gap-2">
+                  <span className="flex-1">
+                    <ShipName name={target.name} /> {target.reactorFuel}/{target.reactorFuelMax}
+                  </span>
+                  <input
+                    aria-label={`${stripShipNameBbCode(target.name)} Transfermenge`}
+                    type="number"
+                    min={0}
+                    max={target.reactorFuelMax - target.reactorFuel}
+                    value={transferAmounts[target.shipId] ?? 0}
+                    onChange={(event) =>
+                      setTransferAmounts((current) => ({
+                        ...current,
+                        [target.shipId]: Math.max(
+                          0,
+                          Math.min(
+                            target.reactorFuelMax - target.reactorFuel,
+                            Number(event.target.value) || 0,
+                          ),
+                        ),
+                      }))
+                    }
+                    className="w-14 border border-swu-border bg-swu-bg px-1"
+                  />
+                </label>
+              ))}
               <button
                 type="button"
-                onClick={() => void openReactorTransfer()}
-                className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5"
+                disabled={transferringCharge}
+                onClick={() => void transferReactorCharge()}
+                className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
               >
-                Reaktorladung übertragen
+                Transfer ausführen
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          )}
 
-        {transferTargets && (
-          <div className="space-y-1 p-2">
-            {transferTargets.map((target) => (
-              <label key={target.shipId} className="flex items-center gap-2">
-                <span className="flex-1">
-                  <ShipName name={target.name} /> {target.reactorFuel}/{target.reactorFuelMax}
-                </span>
-                <input
-                  aria-label={`${stripShipNameBbCode(target.name)} Transfermenge`}
-                  type="number"
-                  min={0}
-                  max={target.reactorFuelMax - target.reactorFuel}
-                  value={transferAmounts[target.shipId] ?? 0}
-                  onChange={(event) =>
-                    setTransferAmounts((current) => ({
-                      ...current,
-                      [target.shipId]: Math.max(
-                        0,
-                        Math.min(
-                          target.reactorFuelMax - target.reactorFuel,
-                          Number(event.target.value) || 0,
-                        ),
-                      ),
-                    }))
-                  }
-                  className="w-14 border border-swu-border bg-swu-bg px-1"
-                />
-              </label>
-            ))}
-            <button
-              type="button"
-              disabled={transferringCharge}
-              onClick={() => void transferReactorCharge()}
-              className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
-            >
-              Transfer ausführen
-            </button>
-          </div>
-        )}
-
-        {hasWarpdrive && (
-          <div className="space-y-2 p-2">
-            <div className="flex items-center gap-1">
+          {hasWarpdrive && (
+            <div className={row}>
               <img
                 src="/assets/buttons/wkp2.png"
                 alt=""
-                aria-hidden="true"
+                title="Zuwachs zum Hyperantrieb"
                 className="size-5"
               />
-              <span className="w-6 font-mono text-swu-primary">
-                {warpProduction}
-              </span>
-              <button
-                type="button"
-                onClick={() => updateDistribution(split - 5, autoCarryOver)}
-                disabled={savingSplit}
-                aria-label="Hyperantriebsaufladung erhöhen"
-                className="rounded border border-swu-border bg-black/40 px-1 text-[10px] text-swu-primary hover:border-swu-accent disabled:opacity-40"
-              >
-                −
-              </button>
+              <span className="font-mono text-swu-primary">{warpProduction}</span>
               <input
                 aria-label="Reaktorverteilung EPS-Anteil"
                 type="range"
                 min={0}
                 max={100}
                 value={split}
+                disabled={savingSplit}
                 onChange={(event) =>
                   updateDistribution(Number(event.target.value), autoCarryOver)
                 }
-                className="h-2 min-w-20 flex-1 cursor-pointer appearance-none rounded bg-swu-border accent-swu-accent"
+                className="min-w-20 flex-1 cursor-pointer accent-swu-accent"
               />
-              <button
-                type="button"
-                onClick={() => updateDistribution(split + 5, autoCarryOver)}
-                disabled={savingSplit}
-                aria-label="EPS-Anteil erhöhen"
-                className="rounded border border-swu-border bg-black/40 px-1 text-[10px] text-swu-primary hover:border-swu-accent disabled:opacity-40"
-              >
-                +
-              </button>
               <img
                 src="/assets/buttons/battp2.png"
                 alt=""
-                aria-hidden="true"
+                title="Zuwachs zum EPS"
                 className="size-5"
               />
-              <span className="w-6 font-mono text-swu-primary">
-                +{epsProduction}
-              </span>
+              <span className="font-mono text-swu-primary">+{epsProduction}</span>
+              <label
+                title="Überschüssige Energie wird in andere Speicher übertragen"
+                className="ml-4 inline-flex items-center gap-1"
+              >
+                <img
+                  src="/assets/buttons/transfer.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-5 w-auto"
+                />
+                <input
+                  type="checkbox"
+                  checked={autoCarryOver}
+                  disabled={savingSplit}
+                  onChange={(event) =>
+                    updateDistribution(split, event.target.checked, false)
+                  }
+                  aria-label="Überschüssige Energie übertragen"
+                  className="accent-swu-accent"
+                />
+              </label>
+              {fleetBox('split')}
             </div>
-            <label
-              title="Überschüssige Energie wird in andere Speicher übertragen"
-              className="inline-flex items-center gap-1 text-[10px] text-swu-muted"
-            >
-              <img
-                src="/assets/buttons/transfer.png"
-                alt=""
-                aria-hidden="true"
-                className="h-5 w-auto"
-              />
-              <input
-                type="checkbox"
-                checked={autoCarryOver}
-                disabled={savingSplit}
-                onChange={(event) =>
-                  updateDistribution(split, event.target.checked, false)
-                }
-                aria-label="Überschüssige Energie übertragen"
-                className="accent-swu-accent"
-              />
-            </label>
-            {fleetBox('split')}
-          </div>
-        )}
+          )}
 
-        {hasWarpdrive && !inSystem && (
-          <div className="flex items-center justify-between gap-2 p-2">
-            <span className="font-mono text-swu-primary">
-              Hyperantrieb {warpdrive}/{warpdriveMax}
-            </span>
-            <button
-              type="button"
-              onClick={() => void toggleHyperdrive()}
-              className="rounded border border-swu-border px-2 py-0.5 text-[10px] text-swu-primary hover:border-swu-accent"
-            >
-              {hyperdriveActive ? 'deaktivieren' : 'aktivieren'}
-            </button>
-          </div>
-        )}
+          {/* STU isWarpPossible: warp drive present and outside a system. */}
+          {hasWarpdrive && !inSystem && (
+            <div className={row}>
+              <button
+                type="button"
+                onClick={() => void toggleHyperdrive()}
+                onMouseEnter={() => setWarpToggleHover(true)}
+                onMouseLeave={() => setWarpToggleHover(false)}
+                className="inline-flex items-center gap-1 text-swu-primary hover:text-swu-accent"
+              >
+                <img
+                  src={`/assets/buttons/${warpToggleIcon}`}
+                  alt=""
+                  aria-hidden="true"
+                  className="size-5"
+                />
+                Hyperantrieb {hyperdriveActive ? 'deaktivieren' : 'aktivieren'}
+              </button>
+            </div>
+          )}
 
-        {/* STU isWarpPossible: warp drive present and outside a system. */}
-        {hasWarpdrive && !inSystem && (
-          <SignatureMaskRow shipId={shipId} onRefresh={onUpdate} />
-        )}
+          {hasWarpdrive && !inSystem && (
+            <SignatureMaskRow shipId={shipId} onRefresh={onUpdate} />
+          )}
+        </div>
+      )}
 
-        {batteryMax > 0 && (
-          <div className="flex flex-wrap items-center gap-2 p-2">
+      {batteryMax > 0 && (
+        <div className="overflow-hidden rounded-md border border-swu-border bg-swu-surface divide-y divide-swu-border/60">
+          <h3 className={header}>
             <img
               src="/assets/buttons/batt.png"
               alt=""
-              aria-hidden="true"
-              className="size-4"
+              title="Ersatzbatterie"
+              className="mr-1 inline size-5 align-middle"
             />
-            <span className="flex-1 font-mono text-swu-primary">
-              Ersatzbatterie {battery}/{batteryMax}
-            </span>
+            Ersatzbatterie {battery} / {batteryMax}
+          </h3>
+          <div className={row}>
+            <span className="text-swu-muted">Einheiten</span>
             <EngineeringControls
               label="entladen"
               amountLabel="Batterie entladen Menge"
               pending={engineering === 'battery'}
-              amount={amount}
-              onAmount={setAmount}
+              amount={batteryAmount}
+              onAmount={setBatteryAmount}
               onSubmit={(value) =>
                 transferEngineering('battery/discharge', value)
               }
             />
             {fleetBox('battery')}
           </div>
-        )}
-      </div>
-      {fleetResult && (
-        <ul role="status" className="mt-2 text-[11px] text-swu-primary">
-          {fleetResult.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-[11px] text-red-300">
-          {error}
-        </p>
+        </div>
       )}
     </section>
   );

@@ -14,6 +14,7 @@ import { tutorialEvent } from '../tutorial/useTutorial';
 import { DirectionalControls, HUNTER_SIGNAL_STYLE } from './DirectionalControls';
 import { LssMap } from './LssMap';
 import type { LocalMapResponse } from './LssMap';
+import { useToast } from '../Toast';
 
 interface Ship {
   id: number;
@@ -63,7 +64,17 @@ export function NavigationPanel({
   const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
   const hunterSignal =
     localMap?.mode === 'galaxy' ? (localMap.bountyHunterSignal ?? null) : null;
-  const [navMessage, setNavMessage] = useState<string | null>(null);
+  const toast = useToast();
+  const setNavMessage = useCallback(
+    (message: string | null) => {
+      if (!message) return;
+      const failed = ['fehl', 'Fehler', 'gestoppt', 'abgebrochen'].some(
+        (word) => message.includes(word),
+      );
+      (failed ? toast.error : toast.info)(message);
+    },
+    [toast],
+  );
   const [combatReports, setCombatReports] = useState<CombatReportDto[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [stepSize, setStepSize] = useState(1);
@@ -137,6 +148,7 @@ export function NavigationPanel({
     ship.runtimeSystems?.TACHYON_SCANNER?.active,
     ship.runtimeSystems?.TACHYON_SCANNER?.lastScanAt,
     navigationLocationKey,
+    setNavMessage,
   ]);
 
   // Silent reload (e.g. after collecting the bounty hunter, which then moves away).
@@ -266,11 +278,6 @@ export function NavigationPanel({
   }
 
   const isDocked = ship.status === 'IDLE';
-  const isErrorMessage =
-    navMessage?.includes('fehl') ||
-    navMessage?.includes('Fehler') ||
-    navMessage?.includes('gestoppt') ||
-    navMessage?.includes('abgebrochen');
 
   return (
     <section
@@ -338,14 +345,6 @@ export function NavigationPanel({
           <span>
             E {ship.energy}/{ship.energyMax}
           </span>
-          {navMessage && (
-            <span
-              role="status"
-              className={isErrorMessage ? 'text-red-300' : 'text-emerald-400'}
-            >
-              {navMessage}
-            </span>
-          )}
         </div>
       </div>
 

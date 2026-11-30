@@ -591,7 +591,7 @@ export class EscapePodService {
       where: { id: ship.locationId },
       relations: ['galaxyField', 'systemField'],
     });
-    if (!origin) throw new NotFoundException('Spacecraft location not found');
+    if (!origin) throw new NotFoundException('Position des Schiffs nicht gefunden');
     const field = origin.galaxyField ?? origin.systemField;
     if (!field || (field.damage ?? 0) === 0) return origin;
 

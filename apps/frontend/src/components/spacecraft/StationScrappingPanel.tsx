@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StationScrappingDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 export function StationScrappingPanel({
   stationId,
@@ -17,7 +18,7 @@ export function StationScrappingPanel({
   const [code, setCode] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   useEffect(() => {
     let current = true;
     setData(null);
@@ -40,7 +41,7 @@ export function StationScrappingPanel({
     return () => {
       current = false;
     };
-  }, [stationId, refreshKey]);
+  }, [stationId, refreshKey, setError]);
 
   async function start() {
     setPending(true);
@@ -149,11 +150,6 @@ export function StationScrappingPanel({
             </button>
           </>
         )
-      )}
-      {error && (
-        <p role="alert" className="text-red-300">
-          {error}
-        </p>
       )}
     </section>
   );

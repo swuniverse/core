@@ -91,7 +91,7 @@ export class WormholePassageService {
         const locked = await lockFleetParticipants(manager, userId, shipId);
         const ships = locked.fleet ? locked.members : [locked.ship];
         if (locked.fleet && locked.fleet.leaderId !== shipId)
-          throw new BadRequestException('Only the fleet leader can fly');
+          throw new BadRequestException('Nur das Flaggschiff der Flotte kann fliegen');
         if (locked.fleet) {
           const blocked = await this.orbitOrders?.lifecycle?.flightBlockReason(
             manager,
@@ -220,7 +220,7 @@ export class WormholePassageService {
               (assignment) => assignment.spacecraftId === ship.id,
             ).length < Math.max(0, ship.crewRequired)
           )
-            throw new BadRequestException('Not enough crew');
+            throw new BadRequestException('Nicht genügend Crew');
         }
         const positions = await manager.find(Spacecraft, {
           where: { id: In(ships.map((ship) => ship.id)) },
@@ -238,7 +238,7 @@ export class WormholePassageService {
           )!.location;
         const origin = resolveSpacecraftLocation(locked.ship);
         if (origin?.scope !== 'GALAXY')
-          throw new BadRequestException('Ship is not on a galaxy field');
+          throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
         const wormholes = await manager.find(Wormhole, {
           where: [
             {

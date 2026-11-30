@@ -88,18 +88,18 @@ describe('wormhole passage planner', () => {
     };
     await expect(
       planWormholePassage({ ...input, wormholes: [] }),
-    ).rejects.toThrow('Wormhole not available');
+    ).rejects.toThrow('Wurmloch nicht verfügbar');
     await expect(
       planWormholePassage({
         ...input,
         wormholes: [{ ...wormhole(), isActive: false }],
       }),
-    ).rejects.toThrow('Wormhole not available');
+    ).rejects.toThrow('Wurmloch nicht verfügbar');
     const reverse = ship();
     reverse.location.galaxyField = { layerId: 2, cx: 8, cy: 9 } as GalaxyField;
     await expect(
       planWormholePassage({ ...input, ships: [reverse] }),
-    ).rejects.toThrow('Wormhole not available');
+    ).rejects.toThrow('Wurmloch nicht verfügbar');
     const choices = [wormhole(), { ...wormhole(), id: 6 }];
     await expect(
       planWormholePassage({ ...input, wormholes: choices }),
@@ -115,7 +115,7 @@ describe('wormhole passage planner', () => {
     ).toBe(6);
     await expect(
       planWormholePassage({ ...input, wormholeId: 99 }),
-    ).rejects.toThrow('Wormhole not available');
+    ).rejects.toThrow('Wurmloch nicht verfügbar');
   });
 
   it('plans each inactive drive activation at its own cost and rejects insufficient EPS without mutation', async () => {
@@ -142,7 +142,7 @@ describe('wormhole passage planner', () => {
         participant.id === 7 ? 2 : 5,
     };
     const before = structuredClone(input.ships);
-    await expect(planWormholePassage(input)).rejects.toThrow('Not enough EPS');
+    await expect(planWormholePassage(input)).rejects.toThrow('Nicht genügend EPS');
     expect(input.ships).toEqual(before);
     second.energy = 5;
     expect((await planWormholePassage(input)).participants).toEqual([
@@ -161,7 +161,7 @@ describe('wormhole passage planner', () => {
         wormholes: [wormhole()],
         fields: [field(20, 2, 8, 9)],
       }),
-    ).rejects.toThrow('modules not loaded');
+    ).rejects.toThrow('Schiffsmodule nicht geladen');
   });
 
   it('requires a functional drive on entry, including if it is already active', async () => {
@@ -234,11 +234,11 @@ describe('wormhole passage planner', () => {
       fields: [field(20, 2, 8, 9)],
     };
     const cases: [Partial<Spacecraft>, string][] = [
-      [{ userId: 2 }, 'ownership'],
+      [{ userId: 2 }, 'gehört dir nicht'],
       [{ kind: SpacecraftKind.STATION }, 'Stationen'],
       [{ operatingMode: SpacecraftOperatingMode.STANDBY }, 'Standby'],
-      [{ status: SpacecraftStatus.IN_COMBAT }, 'combat'],
-      [{ status: SpacecraftStatus.DESTROYED }, 'destroyed'],
+      [{ status: SpacecraftStatus.IN_COMBAT }, 'Kampfes'],
+      [{ status: SpacecraftStatus.DESTROYED }, 'zerstört'],
       [
         {
           runtimeSystems: {
@@ -258,7 +258,7 @@ describe('wormhole passage planner', () => {
       ],
       [
         { location: { kind: 'SYSTEM_FIELD' } as Spacecraft['location'] },
-        'galaxy field',
+        'Galaxiefeld',
       ],
     ];
     for (const [changes, message] of cases) {
@@ -276,13 +276,13 @@ describe('wormhole passage planner', () => {
     } as GalaxyField;
     await expect(
       planWormholePassage({ ...input, ships: [ship(), elsewhere] }),
-    ).rejects.toThrow('same field');
+    ).rejects.toThrow('demselben Feld');
     await expect(planWormholePassage({ ...input, ships: [] })).rejects.toThrow(
-      'No ships',
+      'Keine Schiffe ausgewählt',
     );
     await expect(
       planWormholePassage({ ...input, ships: [ship(), ship()] }),
-    ).rejects.toThrow('Duplicate ship');
+    ).rejects.toThrow('Schiff doppelt ausgewählt');
   });
 
   it('rejects a missing or impassable configured destination field', async () => {
@@ -293,11 +293,11 @@ describe('wormhole passage planner', () => {
       fields: [],
     };
     await expect(planWormholePassage(input)).rejects.toThrow(
-      'Destination field not found',
+      'Zielfeld nicht gefunden',
     );
     await expect(
       planWormholePassage({ ...input, fields: [field(20, 2, 8, 9, false)] }),
-    ).rejects.toThrow('not passable');
+    ).rejects.toThrow('nicht passierbar');
   });
 
   it('chooses a passable target-layer field with the injected RNG and rejects an empty destination', async () => {
@@ -321,7 +321,7 @@ describe('wormhole passage planner', () => {
     });
     await expect(
       planWormholePassage({ ...input, fields: [field(1, 2, 1, 1, false)] }),
-    ).rejects.toThrow('No passable destination');
+    ).rejects.toThrow('Kein passierbares Ziel');
   });
 
   it('plans reverse exit only for a bidirectional wormhole without requiring a drive', async () => {

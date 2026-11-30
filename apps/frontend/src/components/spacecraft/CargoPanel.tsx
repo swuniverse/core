@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 interface CargoItemData {
   id: number;
@@ -28,8 +29,8 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
   const [transferAmount, setTransferAmount] = useState(1);
   const [loading, setLoading] = useState(true);
   const [transferring, setTransferring] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setMessage = useToastSetter('info');
+  const setError = useToastSetter('error');
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -47,7 +48,7 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
     } finally {
       setLoading(false);
     }
-  }, [shipId]);
+  }, [shipId, setError]);
 
   useEffect(() => {
     void loadData();
@@ -150,8 +151,6 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
             Entladen
           </button>
         </div>
-        {message && <p role="status" className="text-[11px] text-swu-accent">{message}</p>}
-        {error && <p role="alert" className="text-[11px] text-red-300">{error}</p>}
       </div>
     </section>
   );

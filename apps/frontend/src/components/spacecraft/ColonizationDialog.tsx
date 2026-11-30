@@ -4,6 +4,7 @@ import { colonyFieldTileImage } from '../../lib/assets';
 import { SettlementBadge, type SwuSettlementAssessment } from '../../lib/settlement-rating';
 import { FIELD_TYPE_NAMES } from '../../pages/colonies/constants';
 import { BONUS_MARKER_FRAME_CLASS, BonusMarkerBadge } from '../../lib/bonus-markers';
+import { useToastSetter } from '../Toast';
 
 type SwuZoneSlot = 1 | 2 | 3;
 
@@ -344,7 +345,7 @@ export function ColonizationDialog({
   const [check, setCheck] = useState<Check | null>(null);
   const [fieldIndex, setFieldIndex] = useState<number | null>(null);
   const [zoneSlot, setZoneSlot] = useState<SwuZoneSlot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -358,7 +359,7 @@ export function ColonizationDialog({
             : 'Kolonisierungsprüfung fehlgeschlagen',
         ),
       );
-  }, [celestialObjectId, shipId]);
+  }, [celestialObjectId, shipId, setError]);
 
   const isSwu = !!check?.swu;
   const ruinsNeedHq = isRuins && !!check?.ruins?.needsHeadquarters;
@@ -526,11 +527,6 @@ export function ColonizationDialog({
                 ? 'Ruinen übernehmen'
                 : 'Kolonie gründen'}
           </button>
-          {error && (
-            <p role="alert" className="text-red-300">
-              {error}
-            </p>
-          )}
         </div>
       </section>
     </div>

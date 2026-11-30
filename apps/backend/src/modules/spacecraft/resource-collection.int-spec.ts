@@ -114,6 +114,8 @@ describe('Resource collection (PostgreSQL)', () => {
       shipClassId: shipClass.id,
       locationId: location.id,
       energy: 80,
+      // Galaxy flight pays from the Hyperantrieb.
+      warpdrive: 80,
       energyMax: 100,
       epsMax: 100,
       cargoMax: 150,
@@ -348,7 +350,7 @@ describe('Resource collection (PostgreSQL)', () => {
     const before = await snapshot();
     await expect(
       navigation.flyGalaxy(ship.id, ship.userId, 0, 1),
-    ).rejects.toThrow('Next field');
+    ).rejects.toThrow('nächste Feld');
     expect(await snapshot()).toEqual(before);
     const movement = await navigation.flyGalaxy(ship.id, ship.userId, 2, 1);
     expect(movement.movement.completedSteps).toBe(1);

@@ -467,7 +467,7 @@ describe('CombatService attackColony', () => {
     );
 
     await expect(service.attackColony(7, 5, 4, 1)).rejects.toThrow(
-      'Selected field has no finished building',
+      'Auf dem gewählten Feld steht kein fertiges Gebäude',
     );
   });
 
@@ -479,7 +479,7 @@ describe('CombatService attackColony', () => {
     );
 
     await expect(service.attackColony(7, 5, 99, 1)).rejects.toThrow(
-      'Selected field not found',
+      'Gewähltes Feld nicht gefunden',
     );
   });
 
@@ -605,7 +605,7 @@ describe('CombatService attackColony', () => {
     colonyRepo.findOne.mockResolvedValue(colony());
 
     await expect(service.attackColony(7, 5, 2, 1)).rejects.toThrow(
-      'Colony must be in same orbit',
+      'Die Kolonie muss sich im selben Orbit befinden',
     );
   });
 

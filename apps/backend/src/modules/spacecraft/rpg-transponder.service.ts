@@ -42,7 +42,7 @@ export class RpgTransponderService {
 
   private async admin(manager: EntityManager, userId: number) {
     const user = await manager.findOneBy(User, { id: userId });
-    if (!user?.isAdmin) throw new ForbiddenException('Admin access required');
+    if (!user?.isAdmin) throw new ForbiddenException('Nur für Administratoren');
   }
   async list(userId: number): Promise<RpgSceneSpacecraftDto[]> {
     await this.admin(this.db.manager, userId);

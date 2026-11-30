@@ -33,7 +33,7 @@ describe('TradeLotteryTab', () => {
     expect(running.textContent).toContain('Aurodium am Hutten-Handelsposten: 40');
     const last = screen.getByRole('region', { name: 'Letzte Ziehung 2026.10' });
     expect(last.textContent).toContain('Gewinner: Han');
-    expect(last.textContent).toContain('40 Aurodium aus 50 Losen');
+    expect(last.textContent).toContain('40 Aurodium aus 50 Karten');
     expect(last.textContent).toContain('Deine Karten: 3');
   });
 

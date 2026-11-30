@@ -532,11 +532,11 @@ describe('ColoniesPage socket refresh', () => {
       await screen.findByRole('button', { name: 'Feld 1: Raumhafen' }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Hangar öffnen' }));
-    expect(screen.getByText('Hangarbestand')).toBeTruthy();
+    expect(screen.getByText('Jäger-Hangar')).toBeTruthy();
 
     emitSocket('COLONY_UPDATED', { colonyId: 1 });
 
-    await waitFor(() => expect(screen.queryByText('Hangarbestand')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Jäger-Hangar')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Planet' })).toBeTruthy();
   });
 

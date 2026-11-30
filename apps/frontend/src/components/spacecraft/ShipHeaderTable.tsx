@@ -11,6 +11,7 @@ import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEMS } from './ship-system-presentation';
 import { validateShipName } from '@swuniverse/shared';
 import { ShipName } from '../ShipName';
+import { useToastSetter } from '../Toast';
 
 interface ShipHeaderTableProps {
   ship: {
@@ -75,7 +76,7 @@ export function ShipHeaderTable({
   const isConstruction =
     ship.kind === 'STATION' && ship.stationRole === 'CONSTRUCTION';
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [alertOpen, setAlertOpen] = useState(false);
   const [energyFlow, setEnergyFlow] = useState<SpacecraftEnergyFlowDto | null>(
     null,
@@ -85,7 +86,7 @@ export function ShipHeaderTable({
   useEffect(() => {
     setDraftName(ship.name);
     setError(null);
-  }, [ship.id, ship.name]);
+  }, [ship.id, ship.name, setError]);
 
   useEffect(() => {
     let current = true;
@@ -452,15 +453,6 @@ export function ShipHeaderTable({
             )}
           </section>
         </div>
-      )}
-
-      {error && (
-        <p
-          role="alert"
-          className="border-t border-red-500/30 px-3 py-2 text-xs text-red-300"
-        >
-          {error}
-        </p>
       )}
     </section>
   );

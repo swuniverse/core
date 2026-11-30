@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationRepairDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
+import { useToastSetter } from '../Toast';
 
 const REPAIRING_ROLES = ['SHIPYARD', 'BASE'];
 
@@ -17,8 +18,9 @@ export function StationRepairPanel({
   onChanged?: () => Promise<void> | void;
 }) {
   const [overview, setOverview] = useState<StationRepairDto | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setMessage = useToastSetter('info');
+  const setError = useToastSetter('error');
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const relevant = ship.kind === 'STATION';
 
@@ -29,14 +31,14 @@ export function StationRepairPanel({
   useEffect(() => {
     if (!relevant) return;
     load().catch((reason: unknown) =>
-      setError(reason instanceof Error ? reason.message : 'Reparaturdaten nicht ladbar'),
+      setLoadError(reason instanceof Error ? reason.message : 'Reparaturdaten nicht ladbar'),
     );
   }, [relevant, load]);
 
   if (!relevant || !overview) {
-    return error ? (
+    return loadError ? (
       <p role="alert" className="mt-2 px-3 py-1 text-xs text-red-300">
-        {error}
+        {loadError}
       </p>
     ) : null;
   }
@@ -80,16 +82,6 @@ export function StationRepairPanel({
           </button>
         )}
       </header>
-      {message && (
-        <p role="status" className="px-3 py-2 text-swu-muted">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="px-3 py-2 text-red-300">
-          {error}
-        </p>
-      )}
       {showSelf && (
         <div className="flex items-center justify-between gap-2 border-b border-swu-border/50 px-3 py-2">
           <span>

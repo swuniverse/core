@@ -5,6 +5,7 @@ import { BASIC_TRADE_LIMIT_KEY, BasicTradeTab } from './BasicTradeTab';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
+vi.mock('./TradeFactionShop', () => ({ TradeFactionShop: () => null }));
 vi.mock('../../lib/assets', () => ({ commodityImage: (id: number) => `/commodity-${id}.png`, npcTradeNetworkImage: () => '/npc.png' }));
 
 const overview = {

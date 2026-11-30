@@ -292,17 +292,27 @@ const fz2Building: BuildingDef = {
   bevPro: 0,
 };
 
+/** The yard overview also lists the Jäger-Hangar card; open the regular shipyard card. */
+function openShipyardCard() {
+  const button = screen
+    .getAllByRole('button', { name: 'Werft öffnen' })
+    .find((entry) => !entry.closest('div.rounded')?.textContent?.includes('Jäger-Hangar'));
+  if (!button) throw new Error('no shipyard card');
+  fireEvent.click(button);
+}
+
 const contextPanelFixtures = [
   {
     functionId: 4,
     action: 'Hangar öffnen',
-    content: 'Hangarbestand',
+    content: 'Jäger-Hangar',
     view: 'hangar',
   },
   {
     functionId: 6,
     action: 'Werft öffnen',
-    content: 'Werften',
+    // A field action opens the yard of that building directly.
+    content: 'Korvetten-Werft',
     view: 'shipyards',
   },
   {
@@ -1502,7 +1512,7 @@ describe('ColonyDetail', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+    openShipyardCard();
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
     expect(screen.getByText('Rumpf auswählen')).toBeTruthy();
 
@@ -1608,7 +1618,7 @@ describe('ColonyDetail', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+    openShipyardCard();
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
     const deleteButton = screen.getByRole('button', {
       name: 'Bauplan Aktiver Bauplan löschen',
@@ -1665,7 +1675,7 @@ describe('ColonyDetail', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+    openShipyardCard();
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
     fireEvent.click(screen.getByRole('button', { name: /Nebulon-B/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Schiff bauen' }));
@@ -1732,7 +1742,7 @@ describe('ColonyDetail', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+    openShipyardCard();
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
 
     expect(screen.getByText('GR-75 Frachter')).toBeTruthy();

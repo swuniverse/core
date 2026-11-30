@@ -43,7 +43,11 @@ function createService() {
   const factionService = { findAll: jest.fn() };
   const gameData = { getAllCommodities: jest.fn() };
   const gameGateway = { onlineUserIds: [] as number[] };
-  const prestigeHistoryRepo = { find: jest.fn() };
+  const prestigeQuery: Record<string, jest.Mock> = {
+    getRawOne: jest.fn().mockResolvedValue({ total: '0' }),
+  };
+  for (const method of ['select', 'where']) prestigeQuery[method] = jest.fn(() => prestigeQuery);
+  const prestigeHistoryRepo = { find: jest.fn(), createQueryBuilder: jest.fn(() => prestigeQuery) };
   const allianceService = {
     getRef: jest.fn().mockResolvedValue(null),
     getMemberIds: jest.fn().mockResolvedValue([]),
@@ -307,6 +311,7 @@ describe('DatabaseService settlers', () => {
       faction: 'IMPERIUM',
       factionName: 'Imperium',
       prestige: 10,
+      lifetimePrestige: 0,
       colonies: 1,
       ships: 2,
       completedResearch: 3,

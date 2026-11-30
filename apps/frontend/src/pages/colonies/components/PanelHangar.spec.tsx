@@ -5,6 +5,7 @@ describe('PanelHangar STU costs', () => {
   it('shows resource costs without exposing fixed start modules', () => {
     render(
       <PanelHangar
+        initialView="build"
         hangar={{
           hasAirfield: true,
           hasFighterShipyard: false,
@@ -64,6 +65,7 @@ describe('PanelHangar STU costs', () => {
   it('allows fighter construction with a fighter shipyard and no airfield', () => {
     render(
       <PanelHangar
+        initialView="build"
         hangar={{
           hasAirfield: false,
           hasFighterShipyard: true,
@@ -120,6 +122,7 @@ describe('PanelHangar STU costs', () => {
     const onBuild = vi.fn(async () => 'Es wurden daher nur 2 Stück gebaut');
     render(
       <PanelHangar
+        initialView="build"
         hangar={{
           hasAirfield: true,
           hasFighterShipyard: false,
@@ -142,6 +145,7 @@ describe('PanelHangar STU costs', () => {
     const reason = 'Es kann nur ein Schiff mit Kolonisierungsfunktion genutzt werden';
     render(
       <PanelHangar
+        initialView="start"
         hangar={{
           hasAirfield: true,
           hasFighterShipyard: false,

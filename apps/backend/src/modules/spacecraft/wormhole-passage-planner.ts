@@ -64,32 +64,32 @@ export interface WormholePassageInput {
 export async function planWormholePassage(
   input: WormholePassageInput,
 ): Promise<WormholePassagePlan> {
-  if (!input.ships.length) throw new BadRequestException('No ships');
+  if (!input.ships.length) throw new BadRequestException('Keine Schiffe ausgewählt');
   if (new Set(input.ships.map((ship) => ship.id)).size !== input.ships.length)
-    throw new BadRequestException('Duplicate ship');
+    throw new BadRequestException('Schiff doppelt ausgewählt');
   const systemsByShip = new Map<
     number,
     ReturnType<typeof initializeSpacecraftRuntimeSystems>
   >();
   const location = resolveSpacecraftLocation(input.ships[0]);
   if (location?.scope !== 'GALAXY')
-    throw new BadRequestException('Ship is not on a galaxy field');
+    throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
   for (const ship of input.ships) {
     if (ship.userId !== input.userId)
-      throw new BadRequestException('Ship ownership required');
+      throw new BadRequestException('Das Schiff gehört dir nicht');
     if (ship.kind === 'STATION')
       throw new BadRequestException('Stationen können nicht fliegen');
     assertSpacecraftNotInStandby(ship, 'dem Flug');
     if (ship.status === 'IN_COMBAT')
-      throw new BadRequestException('Cannot fly during combat');
+      throw new BadRequestException('Während eines Kampfes ist kein Flug möglich');
     if (ship.status === 'DESTROYED')
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     const current = resolveSpacecraftLocation(ship);
     if (current?.scope !== 'GALAXY')
-      throw new BadRequestException('Ship is not on a galaxy field');
+      throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
     if (!sameSpaceLocation(location, current))
-      throw new BadRequestException('Ships must be on the same field');
-    if (!ship.modules) throw new BadRequestException('Ship modules not loaded');
+      throw new BadRequestException('Die Schiffe müssen sich auf demselben Feld befinden');
+    if (!ship.modules) throw new BadRequestException('Schiffsmodule nicht geladen');
     const copy = {
       ...ship,
       runtimeSystems: Object.fromEntries(
@@ -121,7 +121,7 @@ export async function planWormholePassage(
     input.wormholeId == null
       ? candidates[0]
       : candidates.find((hole) => hole.id === input.wormholeId);
-  if (!wormhole) throw new BadRequestException('Wormhole not available');
+  if (!wormhole) throw new BadRequestException('Wurmloch nicht verfügbar');
   const direction =
     location.layerId === wormhole.entryLayerId &&
     location.x === wormhole.entryCx &&
@@ -154,9 +154,9 @@ export async function planWormholePassage(
       throw new BadRequestException('Impulsantrieb kühlt noch ab');
     const activationEps = drive.active ? 0 : (input.activationEps?.(ship) ?? 0);
     if (!Number.isFinite(activationEps) || activationEps < 0)
-      throw new BadRequestException('Invalid activation EPS');
+      throw new BadRequestException('Ungültige Aktivierungs-EPS');
     if (ship.energy < activationEps)
-      throw new BadRequestException('Not enough EPS');
+      throw new BadRequestException('Nicht genügend EPS');
     return { shipId: ship.id, activateSublight: !drive.active, activationEps };
   });
   const target =
@@ -177,10 +177,10 @@ export async function planWormholePassage(
       (field) => field.layerId === target.layerId && field.isPassable,
     );
     if (!passable.length)
-      throw new BadRequestException('No passable destination');
+      throw new BadRequestException('Kein passierbares Ziel');
     const random = (input.random ?? Math.random)();
     if (!Number.isFinite(random) || random < 0 || random >= 1)
-      throw new BadRequestException('Invalid random value');
+      throw new BadRequestException('Ungültiger Zufallswert');
     destination = passable[Math.floor(random * passable.length)];
   } else {
     destination = input.fields.find(
@@ -191,9 +191,9 @@ export async function planWormholePassage(
     );
   }
   if (!destination)
-    throw new BadRequestException('Destination field not found');
+    throw new BadRequestException('Zielfeld nicht gefunden');
   if (!destination.isPassable)
-    throw new BadRequestException('Destination field is not passable');
+    throw new BadRequestException('Das Zielfeld ist nicht passierbar');
   return {
     wormholeId: wormhole.id,
     direction,

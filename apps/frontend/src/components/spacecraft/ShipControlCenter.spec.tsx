@@ -43,6 +43,18 @@ const baseProps: {
 };
 
 describe('ShipControlCenter', () => {
+  it('offers "Konstrukt errichten" only when the ship can build one and confirms it', async () => {
+    apiMocks.get.mockResolvedValue(null);
+    apiMocks.post.mockResolvedValue({});
+    const { rerender } = render(<ShipControlCenter shipId={7} onUpdate={onUpdate} systems={{}} />);
+    expect(screen.queryByRole('button', { name: 'Konstrukt errichten' })).toBeNull();
+
+    rerender(<ShipControlCenter shipId={7} onUpdate={onUpdate} systems={{}} canBuildConstruction />);
+    fireEvent.click(screen.getByRole('button', { name: 'Konstrukt errichten' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/construction', {}));
+  });
   it('shows the built-in beamblocker without an activation or deactivation button', async () => {
     render(<ShipControlCenter shipId={2} onUpdate={onUpdate} systems={{ BEAM_BLOCKER: { active: true, cooldown: 0, integrity: 72 } }} />);
     expect(screen.getByText(/Beamblocker · aktiv · 72% · 0 EPS/)).toBeTruthy();

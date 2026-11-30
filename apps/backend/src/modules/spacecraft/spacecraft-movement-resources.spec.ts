@@ -373,7 +373,7 @@ describe('SpacecraftService movement resources', () => {
     galaxyFieldRepo.findOne.mockResolvedValue({ isPassable: false });
 
     await expect(service.flyGalaxy(7, 1, 2, 1)).rejects.toThrow(
-      'Next field is not passable',
+      'Das nächste Feld ist nicht passierbar',
     );
 
     expect(layerKnowledgeService.markKnown).not.toHaveBeenCalled();

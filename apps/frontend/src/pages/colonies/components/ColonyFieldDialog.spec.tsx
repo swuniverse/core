@@ -509,7 +509,7 @@ describe('ColonyFieldDialog', () => {
 
     fireEvent.click(hangarButton);
 
-    expect(onOpenContext).toHaveBeenCalledWith('hangar');
+    expect(onOpenContext).toHaveBeenCalledWith('hangar', undefined);
   });
 
   it('opens the academy from a colony central', () => {
@@ -564,7 +564,7 @@ describe('ColonyFieldDialog', () => {
       const action = screen.getByRole('button', { name: 'Müllverbrennung' });
       expect((action as HTMLButtonElement).disabled).toBe(false);
       fireEvent.click(action);
-      expect(onOpenContext).toHaveBeenCalledWith('waste');
+      expect(onOpenContext).toHaveBeenCalledWith('waste', undefined);
     },
   );
 

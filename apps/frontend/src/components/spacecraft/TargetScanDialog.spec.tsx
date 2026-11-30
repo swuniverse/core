@@ -42,12 +42,12 @@ describe('TargetScanDialog', () => {
   it('shows details first and switches to logbook and read-only crew tabs', () => {
     render(<TargetScanDialog result={result} onClose={vi.fn()} />);
 
-    expect(screen.getByText('Details · Falke')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Details · Falke' })).toBeTruthy();
     expect(screen.getByText('Logbuch verfügbar')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Logbuch' }));
     expect(screen.getByText('Kessel-Flug in 12 Parsec')).toBeTruthy();
-    expect(screen.queryByText('Details · Falke')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Details · Falke' })).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Crew' }));
     expect(screen.getByText('CAPTAIN · 1/1')).toBeTruthy();

@@ -73,7 +73,7 @@ export class SpacecraftTractorService {
       throw new BadRequestException('Das Ziel wurde bei dem Angriff zerstört');
     }
     if (!source || source.userId !== userId) {
-      throw new NotFoundException('Spacecraft not found');
+      throw new NotFoundException('Schiff nicht gefunden');
     }
     if (!target) throw new BadRequestException('Ziel nicht gefunden');
     // STU `ActivateTractorBeam` only tractors ships; stations (and their trade posts) stay put.
@@ -137,7 +137,7 @@ export class SpacecraftTractorService {
     return this.dataSource.transaction(async (manager) => {
       const target = await this.lock(manager, targetId);
       if (!target || target.userId !== userId) {
-        throw new NotFoundException('Spacecraft not found');
+        throw new NotFoundException('Schiff nicht gefunden');
       }
       const source = await manager.findOne(Spacecraft, {
         where: { tractoredShipId: target.id },
@@ -198,7 +198,7 @@ export class SpacecraftTractorService {
     return this.dataSource.transaction(async (manager) => {
       const source = await this.lock(manager, sourceId);
       if (!source || source.userId !== userId) {
-        throw new NotFoundException('Spacecraft not found');
+        throw new NotFoundException('Schiff nicht gefunden');
       }
       source.tractoredShipId = null;
       source.tractoredShip = null;

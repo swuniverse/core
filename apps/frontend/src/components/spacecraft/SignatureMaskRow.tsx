@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SignatureMaskDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 /** STU `control_right.twig` "Warp-Signatur fälschen", in SWU terms below the hyperdrive. */
 export function SignatureMaskRow({
@@ -13,7 +14,7 @@ export function SignatureMaskRow({
   const [menu, setMenu] = useState<SignatureMaskDto | null>(null);
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const setError = useToastSetter('error');
   const [now, setNow] = useState(Date.now());
   const path = `/spacecraft/${shipId}/signature-mask`;
   useEffect(() => {
@@ -85,11 +86,6 @@ export function SignatureMaskRow({
         >
           Hyperantrieb-Signatur fälschen
         </button>
-        {error && (
-          <span role="alert" className="w-full text-[11px] text-red-300">
-            {error}
-          </span>
-        )}
       </div>
       {menu.active && remaining > 0 && (
         <div className="flex items-center justify-center gap-2 p-2">

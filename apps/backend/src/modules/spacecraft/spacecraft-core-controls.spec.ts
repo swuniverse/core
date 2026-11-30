@@ -658,6 +658,8 @@ describe('spacecraft core detail controls', () => {
     it('counts foreign cloaks only during detection without revealing ship details', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-11-16T12:00:00Z'));
       const { service, ship } = createService();
+      // getLocalMap loads the viewer faction for the faction-coloured map signals.
+      (service as any).userRepo = { findOne: jest.fn(async () => ({ id: 1, faction: 'REBEL_ALLIANCE' })) };
       const location = (x: number) => scope === 'SYSTEM'
         ? { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 1, sx: x, sy: 1, starSystem: { maxX: 5, maxY: 5 } } }
         : { kind: 'GALAXY_FIELD', galaxyField: { layerId: 1, cx: x, cy: 1 } };

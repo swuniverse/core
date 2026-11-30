@@ -84,6 +84,7 @@ function fixture() {
     },
   };
   const gameData: any = {
+    isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: () => ({
       moduleSlots: { SPECIAL: 0 },
       slots: [
@@ -106,6 +107,9 @@ function fixture() {
   };
   const unlocks: any = {
     isShipClassUnlocked: async () => true,
+    // Tests flip isShipClassUnlocked; faction rules are covered in the unlock resolver specs.
+    isShipClassBuildable: (userId: number, shipClassId: number) =>
+      unlocks.isShipClassUnlocked(userId, shipClassId),
     hasTech: async () => true,
   };
   const core = new ShipbuildingCoreService(
@@ -113,7 +117,7 @@ function fixture() {
     unlocks,
     dataSource,
     new SpacecraftStatsService(gameData),
-    { dateAfterScaledMinutes: () => new Date(0), dateAfterScaledSeconds: () => new Date(0) } as never,
+    { dateAfterScaledMinutes: () => new Date(0), dateAfterScaledSeconds: () => new Date(0), dateAfterShipWorkSeconds: async () => new Date(0) } as never,
   );
   let full = false;
   const adapter: any = {
@@ -203,7 +207,7 @@ describe('source-neutral shipbuilding workflow', () => {
         { userId: 2, shipClassId: 4, name: 'Second' },
         f.adapter,
       ),
-    ).rejects.toThrow('already under construction');
+    ).rejects.toThrow('bereits im Bau');
     expect(f.cargo()).toBe(4);
     expect(f.rows().ColonyShipBuildplan).toHaveLength(0);
     expect(f.rows().ColonyShipBuildQueue).toHaveLength(1);
@@ -228,7 +232,7 @@ describe('source-neutral shipbuilding workflow', () => {
     const f = fixture();
     await expect(
       f.core.startBuild({ userId: 2, name: 'Missing hull' }, f.adapter),
-    ).rejects.toThrow('Ship class is required');
+    ).rejects.toThrow('Schiffsklasse fehlt');
     expect(f.cargo()).toBe(4);
   });
 
@@ -293,7 +297,7 @@ describe('source-neutral shipbuilding workflow', () => {
         },
         f.adapter,
       ),
-    ).rejects.toThrow('Invalid module selection');
+    ).rejects.toThrow('Ungültige Modulauswahl');
     expect(f.rows().ColonyShipBuildplan).toHaveLength(0);
     expect(f.rows().ColonyShipBuildQueue).toHaveLength(0);
     expect(f.cargo()).toBe(4);

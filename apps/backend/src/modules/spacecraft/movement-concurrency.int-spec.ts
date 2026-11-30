@@ -275,6 +275,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: shipClass.id,
       locationId: locations[0].id,
       energy: 71,
+      warpdrive: 71,
       runtimeSystems: {
         ...SENSORS_ON,
         SUBLIGHT_DRIVE: { active: false, integrity: 100, cooldown: 0 },
@@ -497,7 +498,9 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         .findOneByOrFail({ id: ship.id }),
     ).toMatchObject({
       locationId: locations[1].id,
-      energy: 70,
+      // Galaxy flight pays from the Hyperantrieb.
+      energy: 71,
+      warpdrive: 70,
       battery: 23,
       name: 'Renamed during flight',
     });
@@ -800,7 +803,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         await dataSource
           .getRepository(Spacecraft)
           .findOneByOrFail({ id: ship.id }),
-      ).toMatchObject({ locationId: locations[1].id, energy: 70 });
+      ).toMatchObject({ locationId: locations[1].id, energy: 71, warpdrive: 70 });
       expect(await dataSource.getRepository(FlightSignature).count()).toBe(2);
       await dataSource
         .getRepository(Spacecraft)
@@ -861,7 +864,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       release.release();
     }
     expect(await pending).toEqual({
-      error: expect.objectContaining({ message: 'Ship is destroyed' }),
+      error: expect.objectContaining({ message: 'Das Schiff ist zerstört' }),
     });
     expect(
       await dataSource
@@ -929,7 +932,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       release.release();
     }
     expect(await pending).toEqual({
-      error: expect.objectContaining({ message: 'Ship is destroyed' }),
+      error: expect.objectContaining({ message: 'Das Schiff ist zerstört' }),
     });
     expect(
       await dataSource
@@ -964,7 +967,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     await expect(
       fixture.service.flyGalaxy(ship.id, ship.userId, 3, 1),
     ).resolves.toMatchObject({
-      ship: { locationId: locations[2].id, energy: 64 },
+      ship: { locationId: locations[2].id, energy: 66, warpdrive: 69 },
       movement: { stopReason: 'ARRIVED', completedSteps: 2 },
     });
     expect(await dataSource.getRepository(FlightSignature).count()).toBe(4);
@@ -1074,6 +1077,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       fleetId: fleet.id,
       locationId: systemLocations[0].id,
       energy: 53,
+      warpdrive: 53,
       status: SpacecraftStatus.IDLE,
       runtimeSystems: { ...SENSORS_ON },
     });
@@ -1252,6 +1256,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: ship.shipClassId,
       locationId: location.id,
       energy: 53,
+      warpdrive: 53,
     });
     await dataSource
       .getRepository(Spacecraft)
@@ -1338,7 +1343,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     });
     expect(moved).toMatchObject({
       locationId: locations[2].id,
-      energy: 69,
+      energy: 71,
+      warpdrive: 69,
       status: SpacecraftStatus.IDLE,
     });
     expect(await dataSource.getRepository(FlightSignature).count()).toBe(4);
@@ -1376,6 +1382,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: ship.shipClassId,
       locationId: location.id,
       energy: 53,
+      warpdrive: 53,
     });
     const fleet = await dataSource
       .getRepository(Fleet)
@@ -1463,6 +1470,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: ship.shipClassId,
       locationId: locations[0].id,
       energy: 53,
+      warpdrive: 53,
     });
     const fleet = await dataSource
       .getRepository(Fleet)
@@ -1742,6 +1750,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: ship.shipClassId,
       locationId: location.id,
       energy: 20,
+      warpdrive: 20,
     });
     await dataSource
       .getRepository(Spacecraft)
@@ -1758,6 +1767,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     // The fixture stubs AnomalyQueryService empty; the sensor view only needs "no anomalies".
     Object.assign((fixture.service as unknown as { anomalyQuery: object }).anomalyQuery, {
       findAtGalaxyFields: async () => new Map(),
+      hunterSignal: async () => null,
     });
     const map = (await fixture.service.getLocalMap(ship.id, ship.userId)) as {
       overlays: { signatures: Array<{ x: number; y: number; count?: number; state: string }> };
@@ -1793,6 +1803,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       shipClassId: ship.shipClassId,
       locationId: locations[0].id,
       energy: 20,
+      warpdrive: 20,
     });
     await dataSource
       .getRepository(Spacecraft)
@@ -1879,7 +1890,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       ]);
       expect(stopped).toMatchObject({
         locationId: locations[1].id,
-        energy: 70,
+        energy: 71,
+        warpdrive: 70,
       });
       expect(
         await dataSource
@@ -1887,7 +1899,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           .findOneByOrFail({ id: ship.id }),
       ).toMatchObject({
         locationId: locations[1].id,
-        energy: 70,
+        energy: 71,
+        warpdrive: 70,
         status: SpacecraftStatus.IDLE,
       });
       expect(await dataSource.getRepository(FlightSignature).count()).toBe(2);
@@ -1915,6 +1928,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         fleetId: fleet.id,
         locationId: locations[0].id,
         energy: 50,
+        warpdrive: 50,
         status: SpacecraftStatus.IDLE,
         runtimeSystems: { ...SENSORS_ON },
       });
@@ -1925,6 +1939,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         fleetId: fleet.id,
         locationId: locations[0].id,
         energy: 50,
+        warpdrive: 50,
         status: SpacecraftStatus.IDLE,
         runtimeSystems: { ...SENSORS_ON },
       });
@@ -2116,6 +2131,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           fleetId: fleet.id,
           locationId: locations[0].id,
           energy: 50,
+          warpdrive: 50,
           status: SpacecraftStatus.IDLE,
           runtimeSystems: { ...SENSORS_ON },
         });
@@ -2138,11 +2154,11 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         const rows = await dataSource
           .getRepository(Spacecraft)
           .find({ order: { id: 'ASC' } });
-        // Two fields: 1 flight EPS plus 3 deflector EPS each.
-        expect(rows.map((row) => [row.id, row.locationId, row.energy])).toEqual(
+        // Flight pays Hyperantrieb; the deflector's upkeep is per tick, not per field.
+        expect(rows.map((row) => [row.id, row.locationId, row.energy, row.warpdrive])).toEqual(
           [
-            [ship.id, locations[2].id, 63],
-            [member.id, locations[2].id, 42],
+            [ship.id, locations[2].id, 71, 69],
+            [member.id, locations[2].id, 50, 48],
           ],
         );
         expect(rows[0].runtimeSystems).toHaveProperty('DEFLECTOR');
@@ -2151,7 +2167,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       it('persists field damage of a ship without deflector energy', async () => {
         await dataSource
           .getRepository(Spacecraft)
-          .update(ship.id, { energy: 5, hull: 200, hullMax: 200 });
+          .update(ship.id, { energy: 0, hull: 200, hullMax: 200 });
         await dataSource
           .getRepository(SpacecraftModule)
           .save(warpModules(ship.id));
@@ -2168,8 +2184,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           completedSteps: 2,
           stopReason: 'ARRIVED',
         });
-        // Field 1: 1 flight EPS, 3 deflector EPS (1 left). Field 2: flight EPS
-        // empties the store, the deflector fails: 10 % of 200 hull.
+        // Without EPS the deflector fails on every field: 10 % of 200 hull per nebula field.
         expect(
           await dataSource
             .getRepository(Spacecraft)
@@ -2177,7 +2192,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         ).toMatchObject({
           locationId: locations[2].id,
           energy: 0,
-          hull: 180,
+          hull: 160,
         });
         expect(fixture.messaging.sendSystem).toHaveBeenCalledWith(
           ship.userId,
@@ -2434,6 +2449,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
             shipClassId: ship.shipClassId,
             locationId: origin.id,
             energy: 71,
+            warpdrive: 71,
           }),
         );
       }

@@ -34,7 +34,7 @@ export class SpacecraftTorpedoService {
 
   private assertUsableShip(ship: Spacecraft): void {
     if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Wreck torpedo inventory is inaccessible');
+      throw new BadRequestException('Das Torpedolager des Wracks ist nicht zugänglich');
   }
 
   private async getShipClass(ship: Spacecraft): Promise<ShipClassDef> {
@@ -99,7 +99,7 @@ export class SpacecraftTorpedoService {
     amount: number,
   ) {
     this.assertUsableShip(ship);
-    if (amount <= 0) throw new BadRequestException('Amount must be positive');
+    if (amount <= 0) throw new BadRequestException('Die Menge muss positiv sein');
     const type = this.requireTorpedoType(torpedoTypeId);
     await this.assertCompatible(ship, type);
     const storages = await this.getStorage(ship.id);
@@ -108,7 +108,7 @@ export class SpacecraftTorpedoService {
       storages.reduce((sum, storage) => sum + storage.amount, 0) + amount >
       capacity
     ) {
-      throw new BadRequestException('Not enough torpedo capacity');
+      throw new BadRequestException('Nicht genügend Torpedokapazität');
     }
     await this.colonyStorageService.lowerStorage(
       colony,
@@ -144,7 +144,7 @@ export class SpacecraftTorpedoService {
     if (!storage || storage.amount <= 0) return storage ?? null;
     const unloadAmount = Math.min(amount ?? storage.amount, storage.amount);
     if (unloadAmount <= 0)
-      throw new BadRequestException('Amount must be positive');
+      throw new BadRequestException('Die Menge muss positiv sein');
     await this.colonyStorageService.upperStorage(
       colony,
       storage.commodityId,
@@ -215,7 +215,7 @@ export class SpacecraftTorpedoService {
 
   requireTorpedoType(torpedoTypeId: number): TorpedoTypeDef {
     const type = this.gameData.getTorpedoType(torpedoTypeId);
-    if (!type) throw new BadRequestException('Unknown torpedo type');
+    if (!type) throw new BadRequestException('Unbekannter Torpedotyp');
     return type;
   }
 }

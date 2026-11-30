@@ -16,6 +16,9 @@ const AURODIUM = 50;
 const DOONIUM = 2;
 const HOUR_MS = 60 * 60 * 1000;
 const gameData = {
+  // Stats of a delivered ship look up module definitions; the deal flow does not need any.
+  getAllModules: () => [],
+  isDesignFighter: () => false,
   getCommodity: (id: number) => ({ id, name: id === AURODIUM ? 'Aurodium' : id === DOONIUM ? 'Doonium' : `Ware ${id}` }),
   getFabricationItemByOutputCommodity: () => ({
     moduleType: 'HULL', displayName: 'Durastahlhülle', shipyardType: 'HULL', shipyardModuleStats: { crew: 2 },

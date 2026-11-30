@@ -5,6 +5,7 @@ import type {
   DockingPrivilegeTargetType,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 const TYPE_LABELS: Record<DockingPrivilegeTargetType, string> = {
   USER: 'Spieler-ID',
@@ -20,7 +21,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
   const [targetType, setTargetType] = useState<DockingPrivilegeTargetType>('USER');
   const [targetId, setTargetId] = useState('');
   const [mode, setMode] = useState<DockingPrivilegeMode>('ALLOW');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -29,7 +30,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : 'Dockingrechte konnten nicht geladen werden');
     }
-  }, [base]);
+  }, [base, setError]);
 
   useEffect(() => {
     void load();
@@ -70,11 +71,6 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
           Dock-Nachrichten automatisch gelesen
         </label>
       </header>
-      {error && (
-        <p role="alert" className="px-3 py-2 text-red-300">
-          {error}
-        </p>
-      )}
       {data && data.privileges.length === 0 && (
         <p className="px-3 py-2 text-swu-muted">
           Keine Regeln: Nur du darfst andocken.

@@ -50,6 +50,31 @@ describe('NearbySensorPanel', () => {
     apiMocks.patch.mockReset();
     apiMocks.delete.mockReset();
   });
+  it('collects a nearby shuttle from its NBS row when the shuttle ramp can take it (STU)', async () => {
+    apiMocks.get.mockImplementation(async (url: string) =>
+      url === '/spacecraft/2/shuttles'
+        ? { nearby: [{ id: 3, name: 'Ziel', blockReason: null }] }
+        : nearby,
+    );
+    apiMocks.post.mockResolvedValue({});
+    const onUpdate = vi.fn();
+    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, SHUTTLE_RAMP: { active: true } }} onUpdate={onUpdate} />);
+
+    fireEvent.click(await screen.findByTitle('Ziel aufsammeln'));
+
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/shuttles/store', { targetId: 3 }));
+    expect(onUpdate).toHaveBeenCalled();
+  });
+
+  it('offers no shuttle pickup without a shuttle ramp', async () => {
+    apiMocks.get.mockResolvedValue(nearby);
+    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+
+    expect(await screen.findByText('Ziel')).toBeTruthy();
+    expect(screen.queryByTitle('Ziel aufsammeln')).toBeNull();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/2/shuttles');
+  });
+
   it('labels a detected cloak and attacks it through the regular combat API', async () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [{ ...nearby.ships[0], cloaked: true }] });
     apiMocks.post.mockResolvedValue({ rounds: [], outcome: { winner: 'draw' } });
@@ -57,7 +82,11 @@ describe('NearbySensorPanel', () => {
     render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, TRACKER: { active: false } }} onUpdate={onUpdate} />);
     expect(await screen.findByText('Getarnt (aufgedeckt)')).toBeTruthy();
     expect(screen.queryByTitle('Ziel mit Peilsender markieren')).toBeNull();
-    fireEvent.click(screen.getByTitle('Getarntes Ziel angreifen'));
+    const attackButton = screen.getByTitle('Getarntes Ziel angreifen');
+    expect(
+      Array.from(attackButton.querySelectorAll('img')).map((img) => img.getAttribute('src')),
+    ).toEqual(['/assets/buttons/phaser1.png', '/assets/buttons/phaser2.png']);
+    fireEvent.click(attackButton);
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/combat/attack', { attackerId: 2, targetId: 3 }));
     expect(onUpdate).toHaveBeenCalled();
   });
@@ -317,7 +346,12 @@ describe('NearbySensorPanel', () => {
     );
 
     expect(
-      await screen.findByText(/Rettungskapseln der Rebellenallianz von Falcon/),
+      // The origin ship name renders in its own <ShipName> element, so match the whole cell.
+      await screen.findByText(
+        (_, el) =>
+          el?.tagName === 'TD' &&
+          el.textContent === 'Rettungskapseln der Rebellenallianz von Falcon',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('4 Insassen')).toBeTruthy();
     expect(screen.queryByTitle(/angreifen|übergeben|transferieren/)).toBeNull();
@@ -629,7 +663,9 @@ describe('NearbySensorPanel', () => {
         onUpdate={vi.fn()}
       />,
     );
-    await screen.findByText(/von Fremd/);
+    await screen.findByText(
+      (_, el) => el?.tagName === 'TD' && /von Fremd$/.test(el.textContent ?? ''),
+    );
     expect(screen.queryByTitle('Rettungskapseln bergen')).toBeNull();
   });
   it('docks at an own station from the NBS list', async () => {
@@ -735,8 +771,9 @@ describe('NearbySensorPanel', () => {
     );
     fireEvent.click(await screen.findByTitle('Flotte Rotte andocken'));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/dock-fleet/7', {}));
-    expect(await screen.findByText('Station aktiviert Andockleitsystem zur Flotte: Rotte')).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Ergebnis je Schiff' }).textContent).toContain('Ziel: abgebrochen – Station: Nicht genügend Energie vorhanden');
+    const result = await screen.findByRole('status');
+    expect(result.textContent).toContain('Station aktiviert Andockleitsystem zur Flotte: Rotte');
+    expect(result.textContent).toContain('Ziel: abgebrochen – Station: Nicht genügend Energie vorhanden');
     expect(onUpdate).toHaveBeenCalled();
   });
 

@@ -7,6 +7,7 @@ import type {
   SpacecraftDistressSignalDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 type Tab = 'broadcast' | 'log' | 'distress';
 
@@ -31,7 +32,7 @@ export function CommunicationDrawer({
   const [editingLogId, setEditingLogId] = useState<number | null>(null);
   const [isPrivate, setIsPrivate] = useState(false);
   const [pending, setPending] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const setFeedback = useToastSetter('info');
 
   const refresh = useCallback(async () => {
     const [recipientData, logData, distressData] = await Promise.all([
@@ -54,7 +55,7 @@ export function CommunicationDrawer({
     void refresh().catch(() =>
       setFeedback('Kommunikation konnte nicht geladen werden'),
     );
-  }, [refresh]);
+  }, [refresh, setFeedback]);
 
   const submit = async () => {
     if (!text.trim()) return;
@@ -297,11 +298,6 @@ export function CommunicationDrawer({
                   : 'Notruf senden'}
           </button>
         </div>
-      )}
-      {feedback && (
-        <p role="status" className="mt-2 text-[11px] text-swu-muted">
-          {feedback}
-        </p>
       )}
     </section>
   );

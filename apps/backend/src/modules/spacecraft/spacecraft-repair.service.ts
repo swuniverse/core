@@ -115,7 +115,7 @@ export class SpacecraftRepairService {
         where: { id: spacecraftId, userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!ship) throw new NotFoundException('Spacecraft not found');
+      if (!ship) throw new NotFoundException('Schiff nicht gefunden');
       if (ship.alertState !== AlertState.GREEN) {
         throw new BadRequestException('Reparaturen erfordern Alarmstufe Grün');
       }
@@ -320,7 +320,7 @@ export class SpacecraftRepairService {
 
   private async findOwnedShip(id: number, userId: number): Promise<Spacecraft> {
     const ship = await this.shipRepo.findOneBy({ id, userId });
-    if (!ship) throw new NotFoundException('Spacecraft not found');
+    if (!ship) throw new NotFoundException('Schiff nicht gefunden');
     return ship;
   }
 

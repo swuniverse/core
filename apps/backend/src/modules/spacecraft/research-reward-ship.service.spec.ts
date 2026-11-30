@@ -116,7 +116,7 @@ function setup(opts: {
         ? { moduleType: 'HULL', shipyardType: 'HULL', moduleLevel: 1 }
         : opts.commodity,
   };
-  const stats = { applyStats: jest.fn() };
+  const stats = { applyStats: jest.fn(), warpdriveFactor: jest.fn(async () => 1) };
   const crew = {
     applyRequiredCrew: jest.fn((ship: any, base: number) => {
       ship.crewRequired = base;

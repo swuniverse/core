@@ -72,7 +72,7 @@ export class SpacecraftEngineeringService {
         (!Number.isInteger(requested) || requested < 1)
       ) {
         throw new BadRequestException(
-          'Amount must be a positive integer or MAX',
+          'Die Menge muss eine positive ganze Zahl oder MAX sein',
         );
       }
       const requestedUnits =
@@ -112,7 +112,7 @@ export class SpacecraftEngineeringService {
       where: { id: shipId, userId },
       relations: { modules: true, location: { galaxyField: true, systemField: true } },
     });
-    if (!source) throw new NotFoundException('Spacecraft not found');
+    if (!source) throw new NotFoundException('Schiff nicht gefunden');
     this.assertReactorTransferAvailable(source);
     const location = resolveSpacecraftLocation(source);
     if (!location) return [];
@@ -163,7 +163,7 @@ export class SpacecraftEngineeringService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
       const source = ships.find((ship) => ship.id === shipId && ship.userId === userId);
-      if (!source) throw new NotFoundException('Spacecraft not found');
+      if (!source) throw new NotFoundException('Schiff nicht gefunden');
       this.assertReactorTransferAvailable(source);
       let transferred = 0;
       const notices: Array<{ userId: number; targetName: string }> = [];
@@ -250,7 +250,7 @@ export class SpacecraftEngineeringService {
         );
       }
       if (ship.energy < 100) {
-        throw new BadRequestException('Not enough EPS capacity');
+        throw new BadRequestException('Nicht genügend EPS-Kapazität');
       }
       const amount = Math.min(
         Math.round(ship.warpdriveMax / 3),
@@ -282,10 +282,10 @@ export class SpacecraftEngineeringService {
         Math.min(ship.battery, capacity),
       );
       if (ship.battery < amount) {
-        throw new BadRequestException('Not enough battery charge');
+        throw new BadRequestException('Nicht genügend Batterieladung');
       }
       if (capacity < amount) {
-        throw new BadRequestException('Not enough EPS capacity');
+        throw new BadRequestException('Nicht genügend EPS-Kapazität');
       }
       ship.battery -= amount;
       ship.energy += amount;
@@ -347,11 +347,11 @@ export class SpacecraftEngineeringService {
     maximum: number,
   ): number {
     if (requested === 'MAX') {
-      if (maximum <= 0) throw new BadRequestException('Nothing to transfer');
+      if (maximum <= 0) throw new BadRequestException('Nichts zu transferieren');
       return maximum;
     }
     if (!Number.isInteger(requested) || requested <= 0) {
-      throw new BadRequestException('Amount must be a positive integer or MAX');
+      throw new BadRequestException('Die Menge muss eine positive ganze Zahl oder MAX sein');
     }
     return requested;
   }
@@ -383,9 +383,9 @@ export class SpacecraftEngineeringService {
       where: { id: shipId, userId },
       lock: { mode: 'pessimistic_write' },
     });
-    if (!ship) throw new NotFoundException('Spacecraft not found');
+    if (!ship) throw new NotFoundException('Schiff nicht gefunden');
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     return ship;
   }

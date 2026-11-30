@@ -13,33 +13,6 @@ vi.mock('../../services/api', () => ({
 }));
 
 describe('FieldContextPanel', () => {
-  it('confirms construction creation from the field context', async () => {
-    apiMocks.post.mockResolvedValue({});
-    render(
-      <MemoryRouter>
-        <FieldContextPanel
-          shipId={7}
-          context={{
-            wormholePassages: [],
-            coordinates: { x: 1, y: 2 },
-            starSystem: null,
-            colony: null,
-            construction: { station: null, canBuild: true },
-            information: { canSectorScan: false, cartographyKnown: false },
-          }}
-          onUpdate={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Konstrukt errichten' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
-
-    await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/construction', {}),
-    );
-  });
-
   beforeEach(() => {
     apiMocks.get.mockReset();
     apiMocks.post.mockReset();
@@ -78,7 +51,6 @@ describe('FieldContextPanel', () => {
       );
 
       const panel = screen.getByLabelText('Orbitauftrag');
-      expect(within(panel).getByText('Die Flotte hat keinen Orbitauftrag.')).toBeTruthy();
       const blockade = within(panel).getByRole('button', { name: 'Kolonie blockieren' }) as HTMLButtonElement;
       expect(blockade.disabled).toBe(true);
       expect(blockade.title).toBe('Aktion nicht möglich, die Kolonie wird verteidigt!');
@@ -106,7 +78,6 @@ describe('FieldContextPanel', () => {
       );
 
       const panel = screen.getByLabelText('Orbitauftrag');
-      expect(within(panel).getByText('Die Flotte blockiert Endor.')).toBeTruthy();
       expect(within(panel).queryByRole('button', { name: 'Kolonie verteidigen' })).toBeNull();
       fireEvent.click(within(panel).getByRole('button', { name: 'Blockade beenden' }));
 
@@ -402,9 +373,10 @@ describe('FieldContextPanel', () => {
     const remainingPoints = await screen.findByText(
       'Verbleibende Messpunkte: 2',
     );
-    expect(remainingPoints.tagName).toBe('DIV');
-    expect(remainingPoints.className).toContain('min-h-5');
-    expect(remainingPoints.querySelector('img')?.getAttribute('src')).toBe(
+    const remainingRow = remainingPoints.closest('div');
+    // Wraps inside the narrow Informationen cell instead of overflowing it.
+    expect(remainingRow?.className).not.toContain('whitespace-nowrap');
+    expect(remainingRow?.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/map2.png',
     );
     expect(
@@ -598,7 +570,7 @@ describe('FieldContextPanel', () => {
     );
     const finalizationStatus = await screen.findByText('Kartographierung wird finalisiert (noch 2 Ticks)');
     const finalizationRow = finalizationStatus.closest('div');
-    expect(finalizationRow?.className).toContain('whitespace-nowrap');
+    expect(finalizationRow?.className).not.toContain('whitespace-nowrap');
     expect(finalizationRow?.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/map1.png',
     );
@@ -646,7 +618,7 @@ describe('FieldContextPanel', () => {
 
     const successStatus = await screen.findByText('System ist kartographiert');
     const successRow = successStatus.closest('div');
-    expect(successRow?.className).toContain('whitespace-nowrap');
+    expect(successRow?.className).not.toContain('whitespace-nowrap');
     expect(successRow?.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/map1.png',
     );
@@ -752,7 +724,7 @@ describe('FieldContextPanel', () => {
 
     const successStatus = await screen.findByText('System ist kartographiert');
     const successRow = successStatus.closest('div');
-    expect(successRow?.className).toContain('whitespace-nowrap');
+    expect(successRow?.className).not.toContain('whitespace-nowrap');
     expect(successRow?.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/map1.png',
     );
@@ -1297,7 +1269,7 @@ describe('FieldContextPanel', () => {
         .getByRole('link', { name: 'Systemdatenbank öffnen' })
         .getAttribute('href'),
     ).toBe('/database/systems/8');
-    expect(screen.getByText('Kolonie-Oberflächenscan: Alpha')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kolonie-Oberflächenscan: Alpha' })).toBeTruthy();
   });
 
   it('does not render a system link for a scan of an undiscovered system', async () => {
@@ -1456,6 +1428,33 @@ describe('FieldContextPanel', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Landen' })).toBeNull();
+  });
+
+  it('lands a shuttle on an own colony through the shuttle endpoint (STU colony block)', async () => {
+    apiMocks.post.mockResolvedValue({});
+    const onLanded = vi.fn();
+    render(
+      <MemoryRouter>
+        <FieldContextPanel
+          shipId={7}
+          isShuttle
+          onLanded={onLanded}
+          context={{
+            wormholePassages: [],
+            coordinates: { x: 1, y: 4 },
+            starSystem: null,
+            colony: { id: 3, name: 'Alpha', planetName: 'Alpha', isOwn: true, canLand: false, canSurfaceScan: false },
+            information: { canSectorScan: false, cartographyKnown: true },
+          }}
+          onUpdate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Landen' }));
+
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/shuttles/land', { colonyId: 3 }));
+    expect(onLanded).toHaveBeenCalledWith(3);
   });
 
   it('shows landing errors in the ship context', async () => {
@@ -1961,7 +1960,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
     const update = vi.fn();
     render(<MemoryRouter><FieldContextPanel shipId={7} onUpdate={update} context={{
       wormholePassages: [], coordinates: { x: 1, y: 2 }, starSystem: null, colony: null,
-      construction: { station: null, canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
+      construction: { canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
       anomalies: [{ id: 15, type: 'LIFE_DAY_GIFT', name: 'Lebenstag-Geschenk', remainingTicks: 10, canOpen: true }],
     }} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Lebenstag-Geschenk öffnen' }));
@@ -1973,7 +1972,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
     apiMocks.get.mockReset().mockResolvedValue(null);
     render(<MemoryRouter><FieldContextPanel shipId={7} onUpdate={vi.fn()} context={{
       wormholePassages: [], coordinates: { x: 1, y: 2 }, starSystem: null, colony: null,
-      construction: { station: null, canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
+      construction: { canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
       anomalies: [{ type: 'ION_STORM', name: 'Ionensturm', remainingTicks: 3 }],
     }} /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: /öffnen/i })).toBeNull();
@@ -2037,7 +2036,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
       fireEvent.change(within(dialog).getByLabelText(/Botschaft/), { target: { value: 'x' } });
       fireEvent.click(within(dialog).getByRole('button', { name: 'Setzen' }));
 
-      expect((await within(dialog).findByRole('alert')).textContent).toBe('Maximal 16 aktive Bojen erlaubt');
+      expect((await screen.findByRole('alert')).textContent).toBe('Maximal 16 aktive Bojen erlaubt');
     });
 
     it('lists buoys in the sector scan and picks one up there', async () => {

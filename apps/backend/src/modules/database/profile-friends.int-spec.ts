@@ -42,7 +42,13 @@ describe('profile friends (Postgres)', () => {
     const count = { count: async () => 0 };
     const service = new DatabaseService(
       users, count as never, database.getRepository(Spacecraft), count as never,
-      {} as never, {} as never, {} as never, {} as never, {} as never, {} as never,
+      {} as never, {} as never, {} as never,
+      // Lifetime prestige sum on the profile; not under test here.
+      { createQueryBuilder: () => {
+        const query = { select: () => query, where: () => query, getRawOne: async () => ({ total: '0' }) };
+        return query;
+      } } as never,
+      {} as never, {} as never,
       { findAll: async () => [] } as never, {} as never, {} as never, {} as never,
       alliance, {} as never, {} as never, {} as never, {} as never, {} as never,
       { find: async () => [] } as never,

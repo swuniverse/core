@@ -170,7 +170,7 @@ import { FLOWN_FIELDS_EVENT } from '../statistics/statistic-events';
 
 import { StatisticsService } from '../statistics/statistics.service';
 import { FlightSignatureService } from './flight-signature.service';
-import { StationConstructionService } from './station-construction.service';
+import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import { StationScrappingService } from './station-scrapping.service';
 import { LastCombatReportService } from './last-combat-report.service';
 import { StationRepairService } from './station-repair.service';
@@ -221,6 +221,38 @@ const tractorPeer = (peer: Spacecraft) => ({
   shipClassId: peer.shipClassId,
   shipClassKey: peer.shipClass?.key ?? null,
 });
+
+/** German player-facing names of the runtime systems. */
+const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
+  SHIELDS: 'Schilde',
+  REACTOR: 'Reaktor',
+  EPS: 'Energiesystem',
+  WARPDRIVE: 'Hyperantrieb',
+  SUBLIGHT_DRIVE: 'Impulsantrieb',
+  LONG_RANGE_SENSORS: 'Langstreckensensoren',
+  SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
+  COMPUTER: 'Navigationscomputer',
+  WEAPONS: 'Strahlenwaffen',
+  TORPEDO_BANK: 'Projektilwaffe',
+  SPECIAL: 'Spezialsysteme',
+  ASTROMETRY_LAB: 'Astrometrie-Labor',
+  CLOAK: 'Tarnung',
+  TRACTOR_BEAM: 'Traktorstrahl',
+  REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
+  HYPERDRIVE_BOOSTER: 'Hyperantriebs-Notladegerät',
+  SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
+  TACHYON_SCANNER: 'Gravitationswellenscanner',
+  MATRIX_SCANNER: 'Matrixsensoren',
+  TRACKER: 'Peilsender',
+  HYPERSPACE_COIL: 'Hyperraum-Spule',
+  RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
+  RESOURCE_CONVERTER: 'Molekular-Raffinerie',
+  SHUTTLE_RAMP: 'Shuttlerampe',
+  LIFE_SUPPORT: 'Lebenserhaltung',
+  DEFLECTOR: 'Deflektor',
+  BEAM_BLOCKER: 'Beamblocker',
+  UPLINK: 'Kooperationsuplink',
+};
 
 @Injectable()
 export class SpacecraftService {
@@ -323,6 +355,7 @@ export class SpacecraftService {
     @InjectRepository(CargoItem)
     private readonly cargoRepo: Repository<CargoItem> = {
       findOneBy: async () => null,
+      findBy: async () => [],
     } as unknown as Repository<CargoItem>,
     private readonly trackerService: SpacecraftTrackerService = {
       processTick: async () => undefined,
@@ -366,7 +399,7 @@ export class SpacecraftService {
   async getTorpedoStorage(shipId: number, userId: number) {
     const ship = await this.findOne(shipId, userId);
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Wreck torpedo inventory is inaccessible');
+      throw new BadRequestException('Das Torpedolager des Wracks ist nicht zugänglich');
     }
     const [storages, compatible] = await Promise.all([
       this.spacecraftTorpedoService.getStorage(shipId),
@@ -504,7 +537,7 @@ export class SpacecraftService {
         'location.systemField.starSystem',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     return this.toShipDetail(ship);
   }
 
@@ -584,6 +617,7 @@ export class SpacecraftService {
       ...ship,
       dockedAtId: ship.dockedAtId ?? null,
       dockedAtName: dockedAt?.name ?? null,
+      dockedAtOwned: dockedAt?.userId === userId,
       crew: crewRoster.length,
       shieldRegeneration: await this.shieldRegenerationFor(ship, crewRoster.length, crewRequired),
       crewMax: effective?.crewMax ?? ship.crewMax,
@@ -716,7 +750,7 @@ export class SpacecraftService {
     if (!location)
       throw new BadRequestException('Schiff ist keiner Karte zugeordnet');
     const layer = await this.layerRepo.findOneBy({ id: location.layerId });
-    if (!layer) throw new NotFoundException('Layer not found');
+    if (!layer) throw new NotFoundException('Kartenebene nicht gefunden');
     const origin = { x: location.x, y: location.y };
     const size = 20;
     const center = {
@@ -1286,7 +1320,7 @@ export class SpacecraftService {
     }
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
     const system = systems[systemKey];
-    if (!system) throw new BadRequestException(`Unknown system: ${systemKey}`);
+    if (!system) throw new BadRequestException(`Unbekanntes System: ${systemKey}`);
     if (systemKey === 'BEAM_BLOCKER' && !active)
       throw new BadRequestException('Der Beamblocker ist ein dauerhaft aktives Stationssystem');
     if (systemKey === 'BEAM_BLOCKER' && active) {
@@ -1434,40 +1468,10 @@ export class SpacecraftService {
       );
     }
     await this.shipRepo.save(ship);
-    const systemName: Record<SpacecraftRuntimeSystemKey, string> = {
-      SHIELDS: 'Schilde',
-      REACTOR: 'Reaktor',
-      EPS: 'Energiesystem',
-      WARPDRIVE: 'Hyperantrieb',
-      SUBLIGHT_DRIVE: 'Impulsantrieb',
-      LONG_RANGE_SENSORS: 'Langstreckensensoren',
-      SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
-      COMPUTER: 'Navigationscomputer',
-      WEAPONS: 'Strahlenwaffen',
-      TORPEDO_BANK: 'Projektilwaffe',
-      SPECIAL: 'Spezialsysteme',
-      ASTROMETRY_LAB: 'Astrometrie-Labor',
-      CLOAK: 'Tarnung',
-      TRACTOR_BEAM: 'Traktorstrahl',
-      REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
-      HYPERDRIVE_BOOSTER: 'Hyperantriebs-Notladegerät',
-      SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
-      TACHYON_SCANNER: 'Gravitationswellenscanner',
-      MATRIX_SCANNER: 'Matrixsensoren',
-      TRACKER: 'Peilsender',
-      HYPERSPACE_COIL: 'Hyperraum-Spule',
-      RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
-      RESOURCE_CONVERTER: 'Molekular-Raffinerie',
-      SHUTTLE_RAMP: 'Shuttlerampe',
-      LIFE_SUPPORT: 'Lebenserhaltung',
-      DEFLECTOR: 'Deflektor',
-      BEAM_BLOCKER: 'Beamblocker',
-      UPLINK: 'Kooperationsuplink',
-    };
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
       type: 'SYSTEM_TOGGLED',
-      detail: `${systemName[systemKey]} ${active ? 'aktiviert' : 'deaktiviert'}`,
+      detail: `${SYSTEM_NAMES[systemKey]} ${active ? 'aktiviert' : 'deaktiviert'}`,
     });
     return { systems };
   }
@@ -1492,7 +1496,7 @@ export class SpacecraftService {
     autoCarryOver?: boolean,
   ): Promise<{ reactorWarpSplit: number; reactorAutoCarryOver: boolean }> {
     if (warpSplit < 0 || warpSplit > 100) {
-      throw new BadRequestException('warpSplit must be 0-100');
+      throw new BadRequestException('Die Reaktorverteilung muss zwischen 0 und 100 liegen');
     }
     const ship = await this.findOne(shipId, userId);
     ship.reactorWarpSplit = Math.round(warpSplit);
@@ -1517,11 +1521,11 @@ export class SpacecraftService {
   ): Promise<{ energy: number; warpdrive: number; battery: number }> {
     const ship = await this.findOne(shipId, userId);
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     this.spacecraftResourceFlowService.recharge(ship);
     if (!(await this.destructionService.saveUnlessDestroyed(ship))) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
@@ -1553,7 +1557,7 @@ export class SpacecraftService {
     ]);
     if (crewNeeded > assigned) {
       throw new BadRequestException(
-        `Not enough crew to activate ${systemKey}: need ${crewNeeded}, have ${assigned}`,
+        `Nicht genügend Crew, um ${SYSTEM_NAMES[systemKey]} zu aktivieren: benötigt ${crewNeeded}, vorhanden ${assigned}`,
       );
     }
   }
@@ -1591,27 +1595,27 @@ export class SpacecraftService {
         'location.systemField',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const location = resolveSpacecraftLocation(ship);
     if (location?.scope !== 'SYSTEM') {
       throw new BadRequestException(
-        'Surface scan requires ship inside a system',
+        'Für einen Oberflächenscan muss sich das Schiff in einem System befinden',
       );
     }
     if (!this.hasSurfaceScanner(ship.modules ?? [])) {
-      throw new BadRequestException('Matrixsensoren module required');
+      throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
 
     const object = await this.objectRepo.findOneBy({ id: celestialObjectId });
-    if (!object) throw new NotFoundException('Celestial object not found');
+    if (!object) throw new NotFoundException('Himmelskörper nicht gefunden');
     if (object.systemId !== location.systemId) {
       throw new BadRequestException(
-        'Celestial object is not in current system',
+        'Der Himmelskörper befindet sich nicht im aktuellen System',
       );
     }
     if (!supportsStuSurface(object.classId)) {
       throw new BadRequestException(
-        'Celestial object has no scannable surface',
+        'Der Himmelskörper hat keine scanbare Oberfläche',
       );
     }
 
@@ -1621,7 +1625,7 @@ export class SpacecraftService {
       Math.abs(object.posY - location.y),
     );
     if (distance > range) {
-      throw new BadRequestException('Celestial object is outside sensor range');
+      throw new BadRequestException('Der Himmelskörper liegt außerhalb der Sensorreichweite');
     }
 
     const created = await this.planetGenerator.generateAndPersist(object.id);
@@ -1897,7 +1901,7 @@ export class SpacecraftService {
   ) {
     const repository = this.dataSource.getRepository(AdminShipBuildplan);
     const buildplan = await repository.findOneBy({ id });
-    if (!buildplan) throw new NotFoundException('Buildplan not found');
+    if (!buildplan) throw new NotFoundException('Bauplan nicht gefunden');
     buildplan.name = name.trim();
     buildplan.shipClassId = shipClassId;
     buildplan.moduleSelections = moduleSelections;
@@ -1908,7 +1912,7 @@ export class SpacecraftService {
     const result = await this.dataSource
       .getRepository(AdminShipBuildplan)
       .delete(id);
-    if (!result.affected) throw new NotFoundException('Buildplan not found');
+    if (!result.affected) throw new NotFoundException('Bauplan nicht gefunden');
     return { deleted: true, id };
   }
 
@@ -1918,7 +1922,7 @@ export class SpacecraftService {
     moduleSelections: Array<{ slotId: string; commodityId: number }>,
   ) {
     const shipClass = await this.shipClassService.findById(shipClassId);
-    if (!shipClass) throw new NotFoundException('Ship class not found');
+    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
     const repository = this.dataSource.getRepository(AdminShipBuildplan);
     return repository.save(
       repository.create({
@@ -1944,7 +1948,7 @@ export class SpacecraftService {
 
   async getAdminSpawnOptions(shipClassId: number) {
     const shipClass = await this.shipClassService.findById(shipClassId);
-    if (!shipClass) throw new NotFoundException('Ship class not found');
+    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
     const layout = this.getAdminShipLayout(shipClass);
     const modules = this.gameData
       .getAllFabricationItems()
@@ -1995,27 +1999,27 @@ export class SpacecraftService {
         })
       : null;
     if (dto.buildplanId && !buildplan)
-      throw new NotFoundException('Buildplan not found');
+      throw new NotFoundException('Bauplan nicht gefunden');
     const shipClassId = buildplan?.shipClassId ?? dto.shipClassId;
     const modules = buildplan?.moduleSelections ?? dto.modules;
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('Spieler nicht gefunden');
     }
 
     const shipClass = await this.shipClassService.findById(shipClassId);
     if (!shipClass) {
-      throw new NotFoundException('Ship class not found');
+      throw new NotFoundException('Schiffsklasse nicht gefunden');
     }
 
     const layer = await this.layerRepo.findOne({ where: { id: layerId } });
     if (!layer) {
-      throw new NotFoundException('Layer not found');
+      throw new NotFoundException('Kartenebene nicht gefunden');
     }
 
     if (posX < 1 || posX > layer.width || posY < 1 || posY > layer.height) {
       throw new BadRequestException(
-        `Target out of bounds. Layer size: ${layer.width}x${layer.height}`,
+        `Ziel außerhalb der Karte. Kartengröße: ${layer.width}x${layer.height}`,
       );
     }
 
@@ -2024,13 +2028,13 @@ export class SpacecraftService {
       relations: ['starSystem'],
     });
     if (!galaxyField) {
-      throw new BadRequestException('Target galaxy field does not exist');
+      throw new BadRequestException('Das Ziel-Galaxiefeld existiert nicht');
     }
     if (!galaxyField.isPassable) {
-      throw new BadRequestException('Target galaxy field is not passable');
+      throw new BadRequestException('Das Ziel-Galaxiefeld ist nicht passierbar');
     }
     const location = await this.findLocationByGalaxyField(galaxyField.id);
-    if (!location) throw new NotFoundException('Space location not found');
+    if (!location) throw new NotFoundException('Position nicht gefunden');
 
     const ship = await this.dataSource.transaction(async (manager) => {
       const { ship: savedShip, modules: createdModules } =
@@ -2208,7 +2212,7 @@ export class SpacecraftService {
       this.gameData.getShipClassSlotRule(shipClass.category);
     if (!layout)
       throw new BadRequestException(
-        `Missing ship layout for ${shipClass.category}`,
+        `Kein Schiffslayout für ${shipClass.category} vorhanden`,
       );
     return layout;
   }
@@ -2231,21 +2235,21 @@ export class SpacecraftService {
         throw new BadRequestException(`Duplicate module slot: ${slotId}`);
       seen.add(slotId);
       const slot = slots.get(slotId);
-      if (!slot) throw new BadRequestException(`Unknown ship slot: ${slotId}`);
+      if (!slot) throw new BadRequestException(`Unbekannter Schiffsslot: ${slotId}`);
       const item =
         this.gameData.getFabricationItemByOutputCommodity(commodityId);
       if (!item?.moduleType || item.queueType !== 'MODULE')
         throw new BadRequestException(
-          `Commodity #${commodityId} is not a ship module`,
+          `Ware #${commodityId} ist kein Schiffsmodul`,
         );
       if (!ignoreFactionLock && item.faction != null && item.faction !== faction)
-        throw new BadRequestException('Ship module is faction-locked');
+        throw new BadRequestException('Dieses Modul ist einer anderen Fraktion vorbehalten');
       if (
         item.shipyardType !== slot.moduleCategory ||
         !this.gameData.isShipyardModuleAllowedForShipClass(item, shipClass)
       ) {
         throw new BadRequestException(
-          `${item.displayName} does not fit ${slot.label}`,
+          `${item.displayName} passt nicht in ${slot.label}`,
         );
       }
       return { slotId, commodityId };
@@ -2274,7 +2278,7 @@ export class SpacecraftService {
 
   private async assertEnoughCrew(ship: Spacecraft): Promise<void> {
     if (!(await this.spacecraftCrewService.hasEnoughCrew(ship))) {
-      throw new BadRequestException('Not enough crew');
+      throw new BadRequestException('Nicht genügend Crew');
     }
   }
 
@@ -2306,12 +2310,12 @@ export class SpacecraftService {
     assertSpacecraftNotInStandby(ship, 'dem Flug');
     await this.assertNotTractored(ship);
     if (ship.status === SpacecraftStatus.IN_COMBAT)
-      throw new BadRequestException('Cannot navigate during combat');
+      throw new BadRequestException('Während eines Kampfes ist keine Navigation möglich');
     if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     if (currentLocation?.scope !== 'SYSTEM') {
       throw new BadRequestException(
-        'Ship is not in a system. Use galaxy flight instead.',
+        'Das Schiff befindet sich nicht in einem System. Nutze den Galaxieflug.',
       );
     }
     await this.assertEnoughCrew(ship);
@@ -2320,7 +2324,7 @@ export class SpacecraftService {
     const system = await this.systemRepo.findOne({
       where: { id: currentLocation.systemId },
     });
-    if (!system) throw new NotFoundException('Current star system not found');
+    if (!system) throw new NotFoundException('Aktuelles Sternensystem nicht gefunden');
     if (
       targetX < 1 ||
       targetX > system.maxX ||
@@ -2328,7 +2332,7 @@ export class SpacecraftService {
       targetY > system.maxY
     ) {
       throw new BadRequestException(
-        `Target out of bounds. System size: ${system.maxX}x${system.maxY}`,
+        `Ziel außerhalb des Systems. Systemgröße: ${system.maxX}x${system.maxY}`,
       );
     }
     const distance =
@@ -2339,7 +2343,7 @@ export class SpacecraftService {
       distance,
     );
     const shipClass = await this.shipClassService.findById(ship.shipClassId);
-    if (!shipClass) throw new NotFoundException('Ship class not found');
+    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
     this.undockForFlight(ship);
     const fleetMembers = await this.prepareFleetMembers(
       ship,
@@ -2432,7 +2436,7 @@ export class SpacecraftService {
         this.refreshMovementParticipants(participants, originals, flight),
     });
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
-      throw new BadRequestException('Not enough EPS for navigation');
+      throw new BadRequestException('Nicht genügend EPS für die Navigation');
     }
     // Every participant may have been destroyed and removed.
     if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
@@ -2597,12 +2601,12 @@ export class SpacecraftService {
     assertSpacecraftNotInStandby(ship, 'dem Flug');
     await this.assertNotTractored(ship);
     if (ship.status === SpacecraftStatus.IN_COMBAT)
-      throw new BadRequestException('Cannot fly during combat');
+      throw new BadRequestException('Während eines Kampfes ist kein Flug möglich');
     if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     if (currentLocation?.scope !== 'GALAXY') {
       throw new BadRequestException(
-        'Ship is inside a system. Leave system first.',
+        'Das Schiff befindet sich in einem System. Verlasse zuerst das System.',
       );
     }
     await this.assertEnoughCrew(ship);
@@ -2616,7 +2620,7 @@ export class SpacecraftService {
       distance,
     );
     const shipClass = await this.shipClassService.findById(ship.shipClassId);
-    if (!shipClass) throw new NotFoundException('Ship class not found');
+    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
     this.undockForFlight(ship);
     const fleetMembers = await this.prepareFleetMembers(
       ship,
@@ -2721,7 +2725,7 @@ export class SpacecraftService {
         this.refreshMovementParticipants(participants, originals, flight),
     });
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
-      throw new BadRequestException('Not enough hyperdrive for galaxy flight');
+      throw new BadRequestException('Nicht genügend Hyperantriebsladung für den Galaxieflug');
     }
     // Every participant may have been destroyed and removed.
     if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
@@ -2934,7 +2938,7 @@ export class SpacecraftService {
                   (row) => row.id === member.id,
                 ));
           if (!current || current.status === SpacecraftStatus.DESTROYED) {
-            throw new BadRequestException('Ship is destroyed');
+            throw new BadRequestException('Das Schiff ist zerstört');
           }
           const original = originals.get(member);
           if (!original) throw new Error('Movement original state missing');
@@ -3050,13 +3054,13 @@ export class SpacecraftService {
     await this.assertNotTractored(ship);
 
     if (ship.status === SpacecraftStatus.IN_COMBAT) {
-      throw new BadRequestException('Cannot enter system during combat');
+      throw new BadRequestException('Während eines Kampfes kann kein System angeflogen werden');
     }
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     if (currentLocation?.scope !== 'GALAXY') {
-      throw new BadRequestException('Ship is already in a system');
+      throw new BadRequestException('Das Schiff befindet sich bereits in einem System');
     }
     await this.assertEnoughCrew(ship);
     this.activateDriveForFlight(ship, 'SUBLIGHT_DRIVE');
@@ -3071,7 +3075,7 @@ export class SpacecraftService {
     });
     if (!galaxyField || !galaxyField.starSystemId) {
       throw new BadRequestException(
-        'No star system at current galaxy position',
+        'An dieser Position gibt es kein Sternensystem',
       );
     }
 
@@ -3218,16 +3222,16 @@ export class SpacecraftService {
     await this.assertNotTractored(ship);
 
     if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Ship is destroyed');
+      throw new BadRequestException('Das Schiff ist zerstört');
     }
     if (ship.status === SpacecraftStatus.IN_COMBAT) {
-      throw new BadRequestException('Cannot leave system during combat');
+      throw new BadRequestException('Während eines Kampfes kann das System nicht verlassen werden');
     }
     if (currentLocation?.scope !== 'SYSTEM') {
-      throw new BadRequestException('Ship is not in a system');
+      throw new BadRequestException('Das Schiff befindet sich nicht in einem System');
     }
     if (ship.status !== SpacecraftStatus.IDLE) {
-      throw new BadRequestException('Ship must be docked to leave system');
+      throw new BadRequestException('Das Schiff muss angedockt sein, um das System zu verlassen');
     }
     await this.assertEnoughCrew(ship);
     this.activateDriveForFlight(ship, 'WARPDRIVE');
@@ -3238,7 +3242,7 @@ export class SpacecraftService {
       where: { id: currentLocation.systemId },
     });
     if (!system) {
-      throw new NotFoundException('Current star system not found');
+      throw new NotFoundException('Aktuelles Sternensystem nicht gefunden');
     }
 
     const galaxyField = await this.galaxyFieldRepo.findOne({
@@ -3408,7 +3412,7 @@ export class SpacecraftService {
         );
       }
       if (currentLeader.status === SpacecraftStatus.DESTROYED) {
-        throw new BadRequestException('Ship is destroyed');
+        throw new BadRequestException('Das Schiff ist zerstört');
       }
       const original = originals.get(leader);
       if (!original) throw new Error('Movement original state missing');
@@ -3892,7 +3896,7 @@ export class SpacecraftService {
     ship: Spacecraft,
     location: SpaceLocation | null,
   ): Promise<void> {
-    if (!location) throw new NotFoundException('Space location not found');
+    if (!location) throw new NotFoundException('Position nicht gefunden');
     ship.locationId = location.id;
     ship.location = location;
   }
@@ -4253,14 +4257,12 @@ export class SpacecraftService {
       runtimeSystems: systems,
       orbitOrder: (await this.orbitOrderView?.view?.(ship.id, userId)) ?? null,
       construction: {
-        station: station
-          ? {
-              id: station.id,
-              name: station.name,
-              isOwn: station.userId === userId,
-            }
-          : null,
-        canBuild: station == null && ship.kind !== 'STATION',
+        canBuild:
+          station == null &&
+          canShipBuildConstruction(
+            ship,
+            await this.cargoRepo.findBy({ spacecraftId: ship.id }),
+          ),
       },
       information: {
         canSectorScan: systems.SHORT_RANGE_SENSORS?.active === true,
@@ -4534,7 +4536,9 @@ export class SpacecraftService {
               attack:
                 attackDecision.allowed && systems.WEAPONS?.active === true,
               attackReason:
-                targetOnVacation && !attackDecision.allowed
+                targetOnVacation &&
+                !attackDecision.allowed &&
+                systems.WEAPONS?.active === true
                   ? attackDecision.reason
                   : null,
               scan: interactionDecision('SCAN').allowed,
@@ -4557,8 +4561,8 @@ export class SpacecraftService {
                 targetSystems.CLOAK?.active !== true &&
                 targetSystems.SHIELDS?.active !== true &&
                 !targetHyperdriveActive &&
-                ship.tractoredShipId == null &&
-                systems.TRACTOR_BEAM != null,
+                // STU isTractorBeamPossible only looks at the target; a missing beam fails on use.
+                ship.tractoredShipId == null,
               takeover:
                 target.kind === 'SHIP' &&
                 target.userId !== ship.userId &&
@@ -4609,7 +4613,7 @@ export class SpacecraftService {
         'location.systemField.starSystem',
       ],
     });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const location = resolveSpacecraftLocation(ship);
     if (!location) throw new NotFoundException('Aktuelles Feld nicht gefunden');
     const systems = this.spacecraftRuntimeStateService.initialize(ship);

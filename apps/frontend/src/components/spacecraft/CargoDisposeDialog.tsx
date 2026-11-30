@@ -3,6 +3,7 @@ import type { SpacecraftCargoDisposeResultDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { commodityImage } from '../../lib/assets';
 import type { CargoItem } from './ShipStoragePanel';
+import { useToastSetter } from '../Toast';
 
 export function CargoDisposeDialog({
   shipId,
@@ -25,7 +26,7 @@ export function CargoDisposeDialog({
   }, []);
   const [amounts, setAmounts] = useState<Record<number, string>>({});
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const inventory = cargo.filter((item) => item.amount > 0);
   const items = inventory
     .map((item) => ({
@@ -145,11 +146,6 @@ export function CargoDisposeDialog({
             );
           })}
         </div>
-        {error && (
-          <p role="alert" className="mt-2 text-red-300">
-            {error}
-          </p>
-        )}
         <button
           type="button"
           disabled={pending || !items.length}

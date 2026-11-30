@@ -38,7 +38,7 @@ export class SpacecraftTakeoverService {
       });
       const attacker = ships.find((ship) => ship.id === attackerId);
       const target = ships.find((ship) => ship.id === targetId);
-      if (!attacker || attacker.userId !== userId) throw new NotFoundException('Spacecraft not found');
+      if (!attacker || attacker.userId !== userId) throw new NotFoundException('Schiff nicht gefunden');
       if (!target) throw new BadRequestException('Ziel nicht gefunden');
       this.validate(attacker, target);
       const assigned = await manager.count(CrewAssignment, { where: { spacecraftId: attacker.id } });

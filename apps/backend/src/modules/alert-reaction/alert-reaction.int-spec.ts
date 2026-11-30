@@ -212,6 +212,8 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       shipClassId,
       locationId,
       energy: 50,
+      // Galaxy flight pays from the Hyperantrieb, not EPS.
+      warpdrive: 50,
       fleetId: fleetId ?? null,
       // Sensors start OFF like STU (sc-AUD-02); a pilot switches them on before flying.
       runtimeSystems: {
@@ -267,7 +269,9 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     });
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
       locationId: galaxy[2].id,
-      energy: 48,
+      // Two galaxy steps cost 1 Hyperantrieb each; EPS stays untouched.
+      energy: 50,
+      warpdrive: 48,
     });
     expect(await dataSource.getRepository(FlightSignature).count()).toBe(4);
     expect(fixture.messages.sendSystem.mock.calls.map(([userId, body]) => [userId, String(body).split('\n')[0]])).toEqual([

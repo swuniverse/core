@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StationAllianceDepotDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 export function AllianceDepotPanel({
   stationId,
@@ -12,7 +13,7 @@ export function AllianceDepotPanel({
   onChanged: () => void;
 }) {
   const [data, setData] = useState<StationAllianceDepotDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let current = true;
@@ -34,7 +35,7 @@ export function AllianceDepotPanel({
     return () => {
       current = false;
     };
-  }, [stationId, refreshKey]);
+  }, [stationId, refreshKey, setError]);
   async function change(remove: boolean) {
     setPending(true);
     setError(null);
@@ -94,11 +95,6 @@ export function AllianceDepotPanel({
             </>
           )}
         </>
-      )}
-      {error && (
-        <p role="alert" className="text-red-300">
-          {error}
-        </p>
       )}
     </section>
   );

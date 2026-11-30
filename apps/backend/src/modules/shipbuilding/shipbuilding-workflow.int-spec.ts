@@ -72,7 +72,8 @@ import { ShipbuildingModule } from './shipbuilding.module';
 // Keep the real unlock resolver and database queries, without importing the
 // unrelated research controller, websocket gateway, awards and reward workflow.
 @Module({
-  imports: [TypeOrmModule.forFeature([Research, ShipClassDef])],
+  // User: hull buildability depends on the player's faction.
+  imports: [TypeOrmModule.forFeature([Research, ShipClassDef, User])],
   providers: [UnlockResolverService],
   exports: [UnlockResolverService],
 })
@@ -159,6 +160,7 @@ function gameDataFixtures() {
     modules,
     getShipClassSlotRuleForShipClass: () => layout,
     getShipClassSlotRule: () => layout,
+    isDesignFighter: () => false,
     getHangarShipDef: () => undefined,
     getShipClassDefByKey: () => ({
       stuRumpId: 42,
@@ -226,6 +228,8 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       type: 'postgres',
       url,
       schema,
+      // Raw SQL (award time factors) has no schema prefix; resolve it in the test schema.
+      extra: { options: `-c search_path=${schema}` },
       entities: [
         ...INTEGRATION_ENTITIES,
         ColonyShipBuildplan,
@@ -621,7 +625,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
           buildPlanName: 'Must not survive',
           moduleSelections: selections,
         }),
-      ).rejects.toThrow(`Not enough resources for commodity #${commodityId}`);
+      ).rejects.toThrow(`Nicht genügend Waren für Ware #${commodityId}`);
 
       const overview = await stationShipyard.overview(station.id, user.id);
       expect(overview.buildplans).toEqual([]);
@@ -720,7 +724,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       (result) => result.status === 'rejected',
     ) as PromiseRejectedResult;
     expect(rejected.reason.message).toBe(
-      'A colonization ship is already under construction',
+      'Ein Kolonieschiff ist bereits im Bau',
     );
     expect(await database.getRepository(ColonyShipBuildQueue).count()).toBe(1);
     expect(await database.getRepository(ColonyShipBuildplan).count()).toBe(1);

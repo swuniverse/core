@@ -195,7 +195,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
     {} as never,
     eventService as never,
     { findOwnedColony: async () => colony } as never,
-    {} as never,
+    { colonyWorkTimeFactor: async () => 1 } as never,
   );
   jest.spyOn(construction, 'validateUpgrade').mockResolvedValue({
     upgrade: {

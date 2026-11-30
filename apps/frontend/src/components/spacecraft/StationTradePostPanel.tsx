@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationTradePostDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { useToast } from '../Toast';
 
 const inputClass = 'border border-swu-border bg-swu-bg px-1 py-0.5';
 const buttonClass = 'border border-swu-border px-2 py-0.5 disabled:opacity-40';
 
-type Notice = { ok: boolean; text: string };
 
 function errorText(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -16,7 +16,8 @@ function errorText(reason: unknown, fallback: string): string {
 /** Owner box of a station's trade post: data, renaming and license condition (STU station trade post box). */
 export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
   const [post, setPost] = useState<StationTradePostDto | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const toast = useToast();
   const relevant = ship.kind === 'STATION';
 
   const load = useCallback(async () => {
@@ -25,25 +26,24 @@ export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
 
   useEffect(() => {
     if (!relevant) return;
-    load().catch((reason: unknown) => setNotice({ ok: false, text: errorText(reason, 'Handelsposten nicht ladbar') }));
+    load().catch((reason: unknown) => setLoadError(errorText(reason, 'Handelsposten nicht ladbar')));
   }, [relevant, load]);
 
   if (!relevant || !post) {
-    return notice && !notice.ok ? (
+    return loadError ? (
       <p role="alert" className="mt-2 px-3 py-1 text-xs text-red-300">
-        {notice.text}
+        {loadError}
       </p>
     ) : null;
   }
 
   async function run(action: () => Promise<unknown>, success: string, fallback: string) {
-    setNotice(null);
     try {
       await action();
       await load();
-      setNotice({ ok: true, text: success });
+      toast.info(success);
     } catch (reason: unknown) {
-      setNotice({ ok: false, text: errorText(reason, fallback) });
+      toast.error(errorText(reason, fallback));
     }
   }
 
@@ -55,11 +55,6 @@ export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
           Zum Handel
         </Link>
       </header>
-      {notice && (
-        <p role={notice.ok ? 'status' : 'alert'} className={`px-3 py-2 ${notice.ok ? 'text-emerald-300' : 'text-red-300'}`}>
-          {notice.text}
-        </p>
-      )}
       <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 border-b border-swu-border/50 px-3 py-2">
         <dt className="text-swu-muted">Name</dt>
         <dd>{post.name}</dd>

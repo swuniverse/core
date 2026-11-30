@@ -101,8 +101,11 @@ function setup(overrides: { station?: Row; jobs?: Row[]; parts?: number; compone
     transaction: jest.fn(async (work: (m: Row) => unknown) => work(manager)),
   };
   const messaging = { sendSystem: jest.fn(async () => ({})) };
-  const stats = { applyStats: jest.fn() };
-  const timing = { dateAfterScaledMinutes: jest.fn((minutes: number) => new Date(Date.now() + minutes * 60_000)) };
+  const stats = { applyStats: jest.fn(), warpdriveFactor: jest.fn(async () => 1) };
+  const timing = {
+    dateAfterScaledMinutes: jest.fn((minutes: number) => new Date(Date.now() + minutes * 60_000)),
+    dateAfterShipWorkSeconds: jest.fn(async (_userId: number, seconds: number) => new Date(Date.now() + seconds * 1000)),
+  };
   const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   const service = new StationRepairService(
     dataSource as any,

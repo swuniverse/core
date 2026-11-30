@@ -52,7 +52,7 @@ export class FieldTransitionExecutor {
     isPassable: (field: TField) => boolean,
     enter: (field: TField) => void | Promise<void>,
   ): Promise<void> {
-    if (!isPassable(field)) throw new BadRequestException('Destination field is not passable');
+    if (!isPassable(field)) throw new BadRequestException('Das Zielfeld ist nicht passierbar');
     await enter(field);
   }
 
@@ -79,9 +79,9 @@ export class FieldTransitionExecutor {
 
     for (const coordinate of route) {
       const field = await plan.resolveField(coordinate.x, coordinate.y);
-      if (!field) throw new BadRequestException('Next field does not exist');
+      if (!field) throw new BadRequestException('Das nächste Feld existiert nicht');
       if (!plan.isPassable(field)) {
-        throw new BadRequestException('Next field is not passable');
+        throw new BadRequestException('Das nächste Feld ist nicht passierbar');
       }
       if (lost()) return result('DESTROYED');
       const moving = active();
@@ -127,11 +127,11 @@ export class FieldTransitionExecutor {
     const dy = target.y - start.y;
     if (dx !== 0 && dy !== 0) {
       throw new BadRequestException(
-        'Only orthogonal movement allowed (horizontal or vertical)',
+        'Nur waagerechte oder senkrechte Bewegung möglich',
       );
     }
     if (dx === 0 && dy === 0) {
-      throw new BadRequestException('Already at target position');
+      throw new BadRequestException('Das Schiff befindet sich bereits am Ziel');
     }
     const steps = Math.abs(dx || dy);
     const stepX = Math.sign(dx);

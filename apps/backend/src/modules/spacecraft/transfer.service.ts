@@ -128,12 +128,12 @@ export class TransferService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!storage || storage.amount < amount) {
-        throw new BadRequestException('Not enough resources in colony');
+        throw new BadRequestException('Nicht genügend Waren in der Kolonie');
       }
       const cargoRepo = manager.getRepository(CargoItem);
       const currentCargo = await this.getCargoUsed(shipId, cargoRepo);
       if (currentCargo + amount > ship.cargoMax) {
-        throw new BadRequestException('Not enough cargo space');
+        throw new BadRequestException('Nicht genügend Lagerraum');
       }
       storage.amount -= amount;
       await manager.save(storage);
@@ -371,7 +371,7 @@ export class TransferService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!cargoItem || cargoItem.amount < amount) {
-        throw new BadRequestException('Not enough cargo on ship');
+        throw new BadRequestException('Nicht genügend Fracht an Bord');
       }
       const storageRepo = manager.getRepository(ColonyStorage);
       let storage = await storageRepo.findOne({
@@ -384,7 +384,7 @@ export class TransferService {
         .where('storage.colonyId = :colonyId', { colonyId })
         .getRawOne<{ total: string }>();
       if (Number(totalStorage?.total ?? 0) + amount > this.contextService.getEffectiveStorageMax(colony)) {
-        throw new BadRequestException('Not enough colony storage capacity');
+        throw new BadRequestException('Nicht genügend Lagerkapazität in der Kolonie');
       }
       cargoItem.amount -= amount;
       if (cargoItem.amount === 0) await cargoRepo.remove(cargoItem);
@@ -690,7 +690,7 @@ export class TransferService {
     amount: number,
   ): Promise<void> {
     if (!Number.isInteger(amount) || amount < 1) {
-      throw new BadRequestException('Invalid recovery amount');
+      throw new BadRequestException('Ungültige Bergungsmenge');
     }
     await this.dataSource.transaction(async (manager) => {
       const ship = await manager.findOne(Spacecraft, {
@@ -708,7 +708,7 @@ export class TransferService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft_wrecks'] },
       });
       if (!ship || !wreck)
-        throw new BadRequestException('Ship or wreck not found');
+        throw new BadRequestException('Schiff oder Wrack nicht gefunden');
       const context = buildNearbyInteractionContext(
         ship,
         (ship.runtimeSystems ?? {}) as SpacecraftRuntimeSystems,
@@ -731,13 +731,13 @@ export class TransferService {
         (item) => item.commodityId === commodityId,
       );
       if (!entry || entry.amount < amount)
-        throw new BadRequestException('Not enough salvageable cargo');
+        throw new BadRequestException('Nicht genügend bergbare Fracht');
       const used = await this.getCargoUsed(
         ship.id,
         manager.getRepository(CargoItem),
       );
       if (used + amount > ship.cargoMax)
-        throw new BadRequestException('Not enough cargo space');
+        throw new BadRequestException('Nicht genügend Lagerraum');
       entry.amount -= amount;
       wreck.cargo = wreck.cargo.filter((item) => item.amount > 0);
       wreck.modules = wreck.modules.filter((item) => item.amount > 0);
@@ -879,9 +879,9 @@ export class TransferService {
       const ship = await this.dataSource.getRepository(Spacecraft).findOne({
         where: { id: shipId, userId },
       });
-      if (!ship) throw new BadRequestException('Ship not found');
+      if (!ship) throw new BadRequestException('Schiff nicht gefunden');
       if (ship.status === SpacecraftStatus.DESTROYED) {
-        throw new BadRequestException('Wreck inventory is inaccessible');
+        throw new BadRequestException('Das Lager des Wracks ist nicht zugänglich');
       }
     }
     return this.withCommodityNames(

@@ -78,6 +78,16 @@ function createService(overrides: Record<string, unknown> = {}) {
     },
     shipRepo: { count: jest.fn().mockResolvedValue(2) },
     researchRepo: { count: jest.fn().mockResolvedValue(3) },
+    prestigeHistoryRepo: {
+      createQueryBuilder: jest.fn(() => {
+        const query = {
+          select: () => query,
+          where: () => query,
+          getRawOne: async () => ({ total: '0' }),
+        };
+        return query;
+      }),
+    },
     userAwardRepo: { find: jest.fn().mockResolvedValue([]) },
     colonyScanProjection: {
       newestAccessibleForColonies: jest.fn().mockResolvedValue([

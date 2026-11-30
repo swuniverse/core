@@ -50,7 +50,7 @@ describe('ReactorPanel', () => {
       screen.getByRole('heading', { name: /Reaktor \+ Antrieb/ }),
     ).toBeTruthy();
     expect(
-      document.querySelector('[src="/assets/buttons/fusrkt.png"]'),
+      document.querySelector('[src="/assets/buttons/warpk.png"]'),
     ).toBeTruthy();
     expect(
       document.querySelector('[src="/assets/buttons/battp2.png"]'),
@@ -66,14 +66,41 @@ describe('ReactorPanel', () => {
       }),
     ).toBeTruthy();
 
-    expect(screen.getByText('Hyperantrieb 5/20')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'deaktivieren' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Hyperantrieb deaktivieren' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Ersatzbatterie 3 / 10')).toBeTruthy();
+  });
+
+  it('toggles the hyperdrive with the STU warp icons', async () => {
+    apiMocks.patch.mockResolvedValue({});
+    render(<ReactorPanel {...props} hyperdriveActive={false} />);
+    const toggle = screen.getByRole('button', { name: 'Hyperantrieb aktivieren' });
+    expect(toggle.querySelector('img')?.getAttribute('src')).toBe('/assets/buttons/warp2.png');
+    fireEvent.mouseEnter(toggle);
+    expect(toggle.querySelector('img')?.getAttribute('src')).toBe('/assets/buttons/warp1.png');
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/2/systems/WARPDRIVE', {
+        active: true,
+      }),
+    );
+  });
+
+  it('colours the reactor load like STU', () => {
+    const { rerender } = render(<ReactorPanel {...props} reactorOutput={5} />);
+    expect(screen.getByText('4/12').className).toContain('text-red-500');
+    rerender(<ReactorPanel {...props} reactorFuel={3} reactorOutput={1} />);
+    expect(screen.getByText('3/12').className).toContain('text-yellow-400');
+    rerender(<ReactorPanel {...props} reactorFuel={10} reactorOutput={1} />);
+    expect(screen.getByText('10/12').className).toContain('text-swu-primary');
   });
 
   it('hides hyperdrive controls inside a star system', () => {
     render(<ReactorPanel {...props} inSystem />);
-    expect(screen.queryByText('Hyperantrieb 5/20')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'deaktivieren' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Hyperantrieb deaktivieren' }),
+    ).toBeNull();
   });
 
   it('sends clamped split changes and rolls back after failure', async () => {
@@ -82,9 +109,9 @@ describe('ReactorPanel', () => {
       throw new Error('Verteilung blockiert');
     });
     render(<ReactorPanel {...props} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Hyperantriebsaufladung erhöhen' }),
-    );
+    fireEvent.change(screen.getByLabelText('Reaktorverteilung EPS-Anteil'), {
+      target: { value: '25' },
+    });
     expect(
       (
         screen.getByLabelText(
@@ -219,8 +246,9 @@ describe('ReactorPanel', () => {
       <ReactorPanel {...props} hasWarpdrive={false} batteryMax={0} />,
     );
     expect(document.querySelector('[src="/assets/buttons/fusrkt.png"]')).toBeTruthy();
+    expect(document.querySelector('[src="/assets/buttons/warpk.png"]')).toBeNull();
     expect(document.querySelector('[src="/assets/buttons/battp2.png"]')).toBeNull();
-    expect(screen.queryByText(/^Hyperantrieb \d/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Hyperantrieb/ })).toBeNull();
     expect(screen.queryByText(/Ersatzbatterie/)).toBeNull();
     unmount();
 

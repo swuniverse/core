@@ -537,6 +537,8 @@ export interface SpacecraftDetailDto {
   reloadBattery?: boolean;
   dockedAtId?: number | null;
   dockedAtName?: string | null;
+  /** STU "Zu Station wechseln": the station the ship is docked at belongs to the viewer. */
+  dockedAtOwned?: boolean;
   dockedShips?: Array<{
     id: number;
     name: string;
@@ -1052,8 +1054,8 @@ export interface SpacecraftFieldContextDto {
   runtimeSystems?: SpacecraftRuntimeSystemsDto;
   /** Set in a colony orbit or while the fleet holds an orbit order. */
   orbitOrder?: SpacecraftOrbitOrderViewDto | null;
+  /** STU `canBuildConstruction`: workbees, materials and an intact shuttle ramp. */
   construction?: {
-    station: { id: number; name: string; isOwn: boolean } | null;
     canBuild: boolean;
   };
   buoys?: SpacecraftBuoyDto[];

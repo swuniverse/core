@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { CargoDisposeDialog } from './CargoDisposeDialog';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { useToastSetter } from '../Toast';
 
 export interface CargoItem {
   id: number;
@@ -153,7 +154,7 @@ export function ShipStoragePanel({
 }) {
   const [cargo, setCargo] = useState<CargoItem[]>([]);
   const [disposeOpen, setDisposeOpen] = useState(false);
-  const [messages, setMessages] = useState<string[]>([]);
+  const showResult = useToastSetter('info');
   const [error, setError] = useState<string | null>(null);
   const visibleCargo = cargo.filter((item) => item.amount > 0);
   const used = visibleCargo.reduce((sum, item) => sum + item.amount, 0);
@@ -228,10 +229,7 @@ export function ShipStoragePanel({
         <button
           type="button"
           disabled={hyperdriveActive || !visibleCargo.length || !!error}
-          onClick={() => {
-            setMessages([]);
-            setDisposeOpen(true);
-          }}
+          onClick={() => setDisposeOpen(true)}
           className="border border-swu-border px-2 py-1 disabled:opacity-40"
         >
           Waren entsorgen
@@ -240,13 +238,6 @@ export function ShipStoragePanel({
           <p className="mt-1 text-swu-muted">
             Entsorgung im Hyperraum nicht möglich.
           </p>
-        )}
-        {messages.length > 0 && (
-          <div role="status" className="mt-1">
-            {messages.map((message, index) => (
-              <p key={index}>{message}</p>
-            ))}
-          </div>
         )}
       </div>
       {disposeOpen && !hyperdriveActive && (
@@ -257,7 +248,7 @@ export function ShipStoragePanel({
           onClose={() => setDisposeOpen(false)}
           onComplete={(result) => {
             setCargo(result.cargo);
-            setMessages(result.messages);
+            showResult(result.messages.join('\n'));
             cargoRequests.delete(shipId);
             onChanged?.();
           }}

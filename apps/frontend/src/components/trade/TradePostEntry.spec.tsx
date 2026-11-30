@@ -17,28 +17,21 @@ function renderEntry() {
 describe('TradePostEntry', () => {
   beforeEach(() => apiMocks.get.mockReset());
 
-  it('opens the trade menu of the post at the ship and links the post info', async () => {
+  it('opens the trade menu of the docked post', async () => {
     apiMocks.get.mockImplementation(async (url: string) =>
       url === '/trade/spacecraft/77/post'
-        ? { tradePostId: 1, tradePostName: 'Mos Eisley', reason: null }
+        ? { tradePostId: 1, tradePostName: 'Mos Eisley' }
         : { tradePostId: 1, tradePostName: 'Mos Eisley', reason: 'Die Tarnung ist aktiv' },
     );
     renderEntry();
 
-    expect((await screen.findByRole('link', { name: 'Posteninfo' })).getAttribute('href')).toBe('/trade?post=1&ship=77');
+    const open = await screen.findByRole('button', { name: 'Handelstransferfenster öffnen' });
+    expect(open.querySelector('img')?.getAttribute('src')).toBe('/assets/buttons/menu_trade0.png');
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Handelsmenü' }));
+    fireEvent.click(open);
 
     expect(await screen.findByRole('dialog', { name: 'Handelsmenü · Mos Eisley' })).toBeTruthy();
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/77/trade/1');
-  });
-
-  it('explains why the trade menu is unavailable', async () => {
-    apiMocks.get.mockResolvedValue({ tradePostId: 1, tradePostName: 'Mos Eisley', reason: 'Die Tarnung ist aktiv' });
-    renderEntry();
-
-    expect(await screen.findByText('Handelsmenü nicht verfügbar – Die Tarnung ist aktiv')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Handelsmenü' })).toBeNull();
   });
 
   it('renders nothing without a trade post at the ship', async () => {

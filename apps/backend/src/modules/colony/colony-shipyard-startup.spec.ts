@@ -25,7 +25,7 @@ describe('colony retrofit system startup', () => {
       resolveModuleCommodityId: (module: typeof scanner) => module.id,
       colonyStatsService: { calculateSummary: () => ({ effectiveStorageMax: 100 }) },
       colonyStorageService: { upperStorage: jest.fn(async () => 1) },
-      spacecraftStatsService: { applyStats: jest.fn() },
+      spacecraftStatsService: { applyStats: jest.fn(), warpdriveFactor: async () => 1 },
       calculateCrewRequired: () => 1,
       gameData: { getFabricationItemByOutputCommodity: () => ({ moduleType: 'Hyperraumfeldscanner', shipyardType: 'SPECIAL', moduleLevel: 2 }) },
     });

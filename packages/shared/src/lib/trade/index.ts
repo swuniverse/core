@@ -103,6 +103,8 @@ export interface TradeLicensePaymentAccountDto {
 export interface TradeLicenseMenuDto {
   tradePostId: number;
   tradePostName: string;
+  /** STU `getTradePostDescription`, shown above the license purchase. */
+  description: string;
   networkId: number;
   isOwner: boolean;
   condition: {
@@ -127,12 +129,10 @@ export interface TradeLicenseMenuDto {
   tradeableCommodities: Array<{ id: number; name: string }>;
 }
 
-/** The trade post at a spacecraft's location (`GET trade/spacecraft/:id/post`). */
+/** The trade post the spacecraft can trade at right now (`GET trade/spacecraft/:id/post`). */
 export interface TradePostAtSpacecraftDto {
   tradePostId: number;
   tradePostName: string;
-  /** Why the ship cannot use the post now; `null` when it can. */
-  reason: string | null;
 }
 
 /** The owner's view of the trade post of an own station (`GET trade/stations/:id/post`). */

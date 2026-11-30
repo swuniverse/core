@@ -63,11 +63,11 @@ export class CrewEnhancementService {
         where: { id: crewId, userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!crew) throw new NotFoundException('Crew member not found');
+      if (!crew) throw new NotFoundException('Crewmitglied nicht gefunden');
       const skills = await manager.find(CrewSkill, { where: { crewId } });
       const highestExpertise = Math.max(0, ...skills.map((skill) => skill.expertise));
       const next = nextPromotableRank(crew.rank ?? CrewRank.CADET, highestExpertise);
-      if (!next) throw new BadRequestException('Crew member is not eligible for promotion');
+      if (!next) throw new BadRequestException('Dieses Crewmitglied kann nicht befördert werden');
       const definition = crewRankDefinition(next.rank);
       const limit = 'limit' in definition ? definition.limit : null;
       const rankCount = await manager.count(Crew, { where: { userId, rank: next.rank } });

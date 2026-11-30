@@ -11,5 +11,5 @@ export function requirePlayerSpacecraft(
   ship: RpgVisibility | null | undefined,
 ): void {
   if (!ship || isRpgHidden(ship))
-    throw new NotFoundException('Spacecraft not found');
+    throw new NotFoundException('Schiff nicht gefunden');
 }

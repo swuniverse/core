@@ -11,6 +11,7 @@ import type {
   SpacecraftSalvagePodsResultDto,
   SpacecraftTargetScanDto,
   SpacecraftTakeoverDto,
+  ShuttleManagementDto,
 } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
@@ -21,8 +22,10 @@ import { EpsTransferDialog } from './EpsTransferDialog';
 import { TargetScanDialog } from './TargetScanDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
 import { CombatReportDialog } from './CombatReportDialog';
-import { DockResult } from './DockResult';
+import { dockResultText } from './DockResult';
 import { ShipName } from '../ShipName';
+import { HoverIcon } from '../HoverIcon';
+import { useToastSetter } from '../Toast';
 
 export function NearbySensorPanel({
   shipId,
@@ -38,7 +41,7 @@ export function NearbySensorPanel({
   onUpdate: () => void;
 }) {
   const [nearby, setNearby] = useState<SpacecraftNearbyDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [scanResult, setScanResult] = useState<SpacecraftTargetScanDto | null>(
     null,
   );
@@ -58,15 +61,17 @@ export function NearbySensorPanel({
   const [epsTarget, setEpsTarget] = useState<SpacecraftNearbyTargetDto | null>(
     null,
   );
-  const [salvageMessage, setSalvageMessage] = useState<string | null>(null);
-  const [dockResult, setDockResult] = useState<SpacecraftDockResultDto | null>(
-    null,
-  );
+  const setSalvageMessage = useToastSetter('info');
+  const showDockResult = useToastSetter('info');
   const [collapsedFleets, setCollapsedFleets] = useState<Set<number>>(
     () => new Set(),
   );
   const nbsActive = systems?.SHORT_RANGE_SENSORS?.active === true;
   const trackerAvailable = systems?.TRACKER?.active === false;
+
+  const hasShuttleRamp = systems?.SHUTTLE_RAMP != null;
+  // STU NBS "Shuttle aufsammeln": shuttles the ramp could take in right now.
+  const [collectableShuttleIds, setCollectableShuttleIds] = useState<Set<number>>(new Set());
 
   const refreshNearby = useCallback(async () => {
     if (!nbsActive) return;
@@ -74,10 +79,22 @@ export function NearbySensorPanel({
       setNearby(
         await api.get<SpacecraftNearbyDto>(`/spacecraft/${shipId}/nearby`),
       );
+      const shuttles = hasShuttleRamp
+        ? await api
+            .get<ShuttleManagementDto>(`/spacecraft/${shipId}/shuttles`)
+            .catch(() => null)
+        : null;
+      setCollectableShuttleIds(
+        new Set(
+          (shuttles?.nearby ?? [])
+            .filter((shuttle) => shuttle.blockReason == null)
+            .map((shuttle) => shuttle.id),
+        ),
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Nahbereichsdaten fehlen');
     }
-  }, [nbsActive, shipId]);
+  }, [nbsActive, shipId, hasShuttleRamp, setError]);
 
   const salvagePod = async (podId: number) => {
     setSalvageMessage(null);
@@ -99,7 +116,7 @@ export function NearbySensorPanel({
     setNearby(null);
     setError(null);
     void refreshNearby();
-  }, [locationKey, refreshKey, refreshNearby]);
+  }, [locationKey, refreshKey, refreshNearby, setError]);
 
   useEffect(() => {
     const expiresAt = nearby?.tachyonScanExpiresAt;
@@ -128,15 +145,27 @@ export function NearbySensorPanel({
     onUpdate();
   }
 
-  async function dock(path: string) {
-    setSalvageMessage(null);
-    setDockResult(null);
+  async function collectShuttle(targetId: number) {
     setError(null);
     try {
-      setDockResult(
-        await api.post<SpacecraftDockResultDto>(
-          `/spacecraft/${shipId}/${path}`,
-          {},
+      await api.post(`/spacecraft/${shipId}/shuttles/store`, { targetId });
+      onUpdate();
+      await refreshNearby();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Shuttle konnte nicht aufgesammelt werden');
+    }
+  }
+
+  async function dock(path: string) {
+    setSalvageMessage(null);
+    setError(null);
+    try {
+      showDockResult(
+        dockResultText(
+          await api.post<SpacecraftDockResultDto>(
+            `/spacecraft/${shipId}/${path}`,
+            {},
+          ),
         ),
       );
       await refreshNearby();
@@ -299,7 +328,7 @@ export function NearbySensorPanel({
   const groupRow = (label: string) => (
     <tr>
       <td className="border border-swu-border p-1" />
-      <td colSpan={4} className="border border-swu-border p-1 text-swu-muted">
+      <td colSpan={5} className="border border-swu-border p-1 text-swu-muted">
         {label}
       </td>
     </tr>
@@ -307,228 +336,209 @@ export function NearbySensorPanel({
   const renderTarget = (target: SpacecraftNearbyTargetDto) => (
     <tr key={target.id}>
       <td className="border border-swu-border p-1">
-        {target.actions.dock && (
-          <button
-            type="button"
-            onClick={() => void dock(`dock/${target.id}`)}
-            title={`An ${stripShipNameBbCode(target.name)} andocken`}
-            className="mr-1"
-          >
-            <img
-              src="/assets/buttons/dock1.png"
-              alt={`An ${stripShipNameBbCode(target.name)} andocken`}
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {(target.actions.attack || target.actions.attackReason) && (
-          <button
-            type="button"
-            onClick={() => void attack(target)}
-            title={
-              target.actions.attackReason ??
-              (target.cloaked
-                ? 'Getarntes Ziel angreifen'
-                : `${stripShipNameBbCode(target.name)} angreifen`)
-            }
-            className="mr-1 disabled:opacity-40"
-            disabled={!target.actions.attack}
-          >
-            <img
-              src="/assets/buttons/act_phaser1.png"
-              alt={target.cloaked ? 'Getarntes Ziel angreifen' : 'Angreifen'}
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {trackerAvailable &&
-          !target.isOwn &&
-          !target.inHyperspace &&
-          !target.cloaked && (
-            <button
-              type="button"
-              onClick={() => void track(target)}
-              title={`${stripShipNameBbCode(target.name)} mit Peilsender markieren`}
-              className="mr-1"
-            >
-              <img
-                src="/assets/buttons/mark.png"
-                alt="Peilsender"
-                className="inline size-4"
-              />
-            </button>
-          )}
-        {target.takeover && target.takeover.attackerId === shipId && (
-          <span
-            className="mr-1 inline-flex items-center gap-1"
-            aria-label={`Übernahmefortschritt ${target.takeover.totalTicks - target.takeover.ticksRemaining} von ${target.takeover.totalTicks}`}
-          >
-            Übernahme{' '}
-            {target.takeover.totalTicks - target.takeover.ticksRemaining}/
-            {target.takeover.totalTicks}
-            <button
-              type="button"
-              onClick={() => void cancelTakeover()}
-              title="Übernahme abbrechen"
-            >
-              ×
-            </button>
+        {/* STU nbslist_body: phaser in its own leading slot, then scan … dock. */}
+        <div className="flex items-start gap-1">
+          <span className="w-5 shrink-0">
+            {(target.actions.attack || target.actions.attackReason) && (
+              <button
+                type="button"
+                onClick={() => void attack(target)}
+                title={
+                  target.actions.attackReason ??
+                  (target.cloaked
+                    ? 'Getarntes Ziel angreifen'
+                    : `${stripShipNameBbCode(target.name)} angreifen`)
+                }
+                aria-label={target.cloaked ? 'Getarntes Ziel angreifen' : 'Angreifen'}
+                className="group disabled:opacity-40"
+                disabled={!target.actions.attack}
+              >
+                <HoverIcon
+                  src="/assets/buttons/phaser1.png"
+                  hoverSrc="/assets/buttons/phaser2.png"
+                />
+              </button>
+            )}
           </span>
-        )}
-        {target.actions.takeover && !target.takeover && (
-          <button
-            type="button"
-            onClick={() => void startTakeover(target)}
-            title={`${stripShipNameBbCode(target.name)} übernehmen`}
-            className="mr-1"
-          >
-            Übernehmen
-          </button>
-        )}
-        {target.actions.boarding && (
-          <button
-            type="button"
-            onClick={() => void board(target)}
-            title={`${stripShipNameBbCode(target.name)} entern`}
-            className="mr-1"
-          >
-            <img
-              src="/assets/buttons/crew.png"
-              alt="Entern"
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.intercept && (
-          <button
-            type="button"
-            onClick={() => void intercept(target)}
-            title={`${stripShipNameBbCode(target.name)} aus dem Hyperraum zwingen`}
-            className="mr-1"
-          >
-            <img
-              src="/assets/buttons/inc1.png"
-              alt="Hyperraumabfang"
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.contact && (
-          <button
-            type="button"
-            onClick={() => setMessageTarget(target)}
-            title={`Nachricht an ${target.username ?? target.name} verfassen`}
-            className="mr-1"
-          >
-            <img
-              src="/assets/buttons/msg1.png"
-              alt="Nachricht"
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.scan && (
-          <button
-            type="button"
-            onClick={() => void scan(target)}
-            title={`${stripShipNameBbCode(target.name)} scannen`}
-          >
-            <img
-              src="/assets/buttons/lupe1.png"
-              alt="Scannen"
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.tractor && (
-          <button
-            type="button"
-            onClick={() => void activateTractor(target)}
-            title={`${stripShipNameBbCode(target.name)} mit Traktorstrahl erfassen`}
-            className="ml-1"
-          >
-            <img
-              src="/assets/buttons/trak1.png"
-              alt="Traktorstrahl"
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.energyTransfer && (
-          <button
-            type="button"
-            onClick={() => setEpsTarget(target)}
-            title={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
-            className="ml-1"
-          >
-            <img
-              src="/assets/buttons/e_trans2.png"
-              alt={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
-              className="inline size-4"
-            />
-          </button>
-        )}
-        {target.actions.transfer && (
-          <>
-            <button
-              type="button"
-              onClick={() => setTransfer({ target, direction: 'TO_TARGET' })}
-              title={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
-              className="ml-1"
-            >
-              <img
-                src="/assets/buttons/b_down1.png"
-                alt={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
-                className="inline size-4"
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTransfer({ target, direction: 'FROM_TARGET' })}
-              title={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
-              className="ml-1"
-            >
-              <img
-                src="/assets/buttons/b_up1.png"
-                alt={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
-                className="inline size-4"
-              />
-            </button>
-          </>
-        )}
-        {target.inHyperspace && (
-          <span className="ml-1 text-swu-muted">Im Hyperraum</span>
-        )}
-        {nearby?.actionsAvailable === false && !target.inHyperspace && (
-          <span className="ml-1 text-swu-muted">Hyperantrieb aktiv</span>
-        )}
+          <span className="flex flex-wrap items-center gap-1">
+            {target.actions.scan && (
+              <button
+                type="button"
+                onClick={() => void scan(target)}
+                title={`${stripShipNameBbCode(target.name)} scannen`}
+                aria-label="Scannen"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/lupe1.png" hoverSrc="/assets/buttons/lupe2.png" />
+              </button>
+            )}
+            {target.actions.intercept && (
+              <button
+                type="button"
+                onClick={() => void intercept(target)}
+                title={`${stripShipNameBbCode(target.name)} aus dem Hyperraum zwingen`}
+                aria-label="Hyperraumabfang"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/inc1.png" hoverSrc="/assets/buttons/inc2.png" />
+              </button>
+            )}
+            {target.inHyperspace && (
+              <span className="text-swu-muted">Im Hyperraum</span>
+            )}
+            {target.actions.energyTransfer && (
+              <button
+                type="button"
+                onClick={() => setEpsTarget(target)}
+                title={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
+                aria-label={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/e_trans1.png" hoverSrc="/assets/buttons/e_trans2.png" />
+              </button>
+            )}
+            {target.actions.transfer && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTransfer({ target, direction: 'TO_TARGET' })}
+                  title={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
+                  aria-label={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
+                  className="group"
+                >
+                  <HoverIcon src="/assets/buttons/b_down1.png" hoverSrc="/assets/buttons/b_down2.png" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransfer({ target, direction: 'FROM_TARGET' })}
+                  title={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
+                  aria-label={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
+                  className="group"
+                >
+                  <HoverIcon src="/assets/buttons/b_up1.png" hoverSrc="/assets/buttons/b_up2.png" />
+                </button>
+              </>
+            )}
+            {target.actions.tractor && (
+              <button
+                type="button"
+                onClick={() => void activateTractor(target)}
+                title={`${stripShipNameBbCode(target.name)} mit Traktorstrahl erfassen`}
+                aria-label="Traktorstrahl"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/trak1.png" hoverSrc="/assets/buttons/trak2.png" />
+              </button>
+            )}
+            {target.actions.boarding && (
+              <button
+                type="button"
+                onClick={() => void board(target)}
+                title={`${stripShipNameBbCode(target.name)} entern`}
+                aria-label="Entern"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/boa1.png" hoverSrc="/assets/buttons/boa2.png" />
+              </button>
+            )}
+            {target.takeover && target.takeover.attackerId === shipId && (
+              <span
+                className="inline-flex items-center gap-1"
+                aria-label={`Übernahmefortschritt ${target.takeover.totalTicks - target.takeover.ticksRemaining} von ${target.takeover.totalTicks}`}
+              >
+                {target.takeover.totalTicks - target.takeover.ticksRemaining}/
+                {target.takeover.totalTicks}
+                <button
+                  type="button"
+                  onClick={() => void cancelTakeover()}
+                  title="Übernahme abbrechen"
+                  className="group"
+                >
+                  <HoverIcon src="/assets/buttons/untake2.png" hoverSrc="/assets/buttons/untake1.png" />
+                </button>
+              </span>
+            )}
+            {target.actions.takeover && !target.takeover && (
+              <button
+                type="button"
+                onClick={() => void startTakeover(target)}
+                title={`${stripShipNameBbCode(target.name)} übernehmen`}
+                aria-label="Übernehmen"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/take1.png" hoverSrc="/assets/buttons/take2.png" />
+              </button>
+            )}
+            {collectableShuttleIds.has(target.id) && (
+              <button
+                type="button"
+                onClick={() => void collectShuttle(target.id)}
+                title={`${stripShipNameBbCode(target.name)} aufsammeln`}
+                aria-label="Shuttle aufsammeln"
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/landshuttle1.png" hoverSrc="/assets/buttons/landshuttle2.png" />
+              </button>
+            )}
+            {trackerAvailable &&
+              !target.isOwn &&
+              !target.inHyperspace &&
+              !target.cloaked && (
+                <button
+                  type="button"
+                  onClick={() => void track(target)}
+                  title={`${stripShipNameBbCode(target.name)} mit Peilsender markieren`}
+                  aria-label="Peilsender"
+                  className="group"
+                >
+                  <HoverIcon src="/assets/buttons/mark.png" hoverSrc="/assets/buttons/mark_1.png" />
+                </button>
+              )}
+            {target.actions.dock && (
+              <button
+                type="button"
+                onClick={() => void dock(`dock/${target.id}`)}
+                title={`An ${stripShipNameBbCode(target.name)} andocken`}
+                aria-label={`An ${stripShipNameBbCode(target.name)} andocken`}
+                className="group"
+              >
+                <HoverIcon src="/assets/buttons/dock1.png" hoverSrc="/assets/buttons/dock2.png" />
+              </button>
+            )}
+            {nearby?.actionsAvailable === false && !target.inHyperspace && (
+              <span className="text-swu-muted">Hyperantrieb aktiv</span>
+            )}
+          </span>
+        </div>
       </td>
-      <td className="border border-swu-border p-1">
+      <td className="border border-swu-border bg-black p-1">
         {target.isOwn ? (
           <Link to={`/spacecraft/${target.id}`}>
             <img
               src={shipImage(target.shipClassId, target.shipClassKey)}
               alt=""
-              className="h-auto w-full max-w-[200px] object-contain"
+              className="max-h-16 max-w-full object-contain"
             />
           </Link>
         ) : (
           <img
             src={shipImage(target.shipClassId, target.shipClassKey)}
             alt=""
-            className="h-auto w-full max-w-[200px] object-contain"
+            className="max-h-16 max-w-full object-contain"
           />
         )}
       </td>
-      <td className="border border-swu-border p-1 text-swu-primary">
+      <td className="border border-swu-border p-1">
         {target.hasLogBook && (
           <img
             src="/assets/buttons/log.png"
             alt="Logbuch verfügbar"
             title="Logbuch verfügbar"
-            className="mr-1 inline size-4"
+            className="inline size-5"
           />
         )}
+      </td>
+      <td className="border border-swu-border p-1 text-swu-primary">
         {target.isOwn ? (
           <Link
             to={`/spacecraft/${target.id}`}
@@ -544,7 +554,7 @@ export function NearbySensorPanel({
             src="/assets/buttons/rpg1.png"
             alt="RPG-Modul aktiv"
             title="RPG-Modul aktiv"
-            className="ml-1 inline size-4"
+            className="ml-1 inline size-5"
           />
         )}
         {target.cloaked && (
@@ -561,6 +571,17 @@ export function NearbySensorPanel({
         )}
       </td>
       <td className="border border-swu-border p-1">
+        {target.actions.contact && (
+          <button
+            type="button"
+            onClick={() => setMessageTarget(target)}
+            title={`Nachricht an ${target.username ?? target.name} verfassen`}
+            aria-label="Nachricht"
+            className="group mr-1"
+          >
+            <HoverIcon src="/assets/buttons/msg1.png" hoverSrc="/assets/buttons/msg2.png" />
+          </button>
+        )}
         <PlayerName name={target.username ?? 'Niemand'} />
       </td>
     </tr>
@@ -586,7 +607,7 @@ export function NearbySensorPanel({
           <img
             src={`/assets/buttons/${nbsActive ? 'kss1.png' : 'kss2.png'}`}
             alt=""
-            className="mr-1 inline size-4"
+            className="mr-1 inline size-5"
           />
           Nahbereichssensoren {nbsActive ? 'deaktivieren' : 'aktivieren'}
         </button>
@@ -603,17 +624,20 @@ export function NearbySensorPanel({
             </p>
           )}
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] table-fixed border-collapse break-words">
+          <table className="w-full min-w-[48rem] table-fixed border-collapse break-words">
             <colgroup>
-              <col className="w-[12.5%]" />
-              <col className="w-1/4" />
-              <col className="w-1/4" />
-              <col className="w-[12.5%]" />
-              <col className="w-1/4" />
+              {/* STU nbslist: 30px+120px actions, 200px image, log, name, 160px hull, settler */}
+              <col className="w-[150px]" />
+              <col className="w-[200px]" />
+              <col className="w-8" />
+              <col />
+              <col className="w-[160px]" />
+              <col />
             </colgroup>
             <thead className="text-left text-swu-muted">
               <tr>
                 <th className="border border-swu-border p-1">Aktionen</th>
+                <th className="border border-swu-border p-1" />
                 <th className="border border-swu-border p-1" />
                 <th className="border border-swu-border p-1">Name</th>
                 <th className="border border-swu-border p-1">Zustand</th>
@@ -644,18 +668,18 @@ export function NearbySensorPanel({
                             <img
                               src="/assets/buttons/fleet.png"
                               alt="Flotte beitreten"
-                              className="inline size-4"
+                              className="inline size-5"
                             />
                           </button>
                         )}
                       </td>
-                      <td colSpan={3} className="border border-swu-border p-1">
+                      <td colSpan={4} className="border border-swu-border p-1">
                         {fleet.defending && (
                           <img
                             src="/assets/buttons/defend1.png"
                             alt="verteidigt die Kolonie"
                             title="verteidigt die Kolonie"
-                            className="mr-1 inline size-4"
+                            className="mr-1 inline size-5"
                           />
                         )}
                         {fleet.blocking && (
@@ -663,7 +687,7 @@ export function NearbySensorPanel({
                             src="/assets/buttons/block1.png"
                             alt="blockiert die Kolonie"
                             title="blockiert die Kolonie"
-                            className="mr-1 inline size-4"
+                            className="mr-1 inline size-5"
                           />
                         )}
                         {fleet.isOwn ? (
@@ -716,7 +740,7 @@ export function NearbySensorPanel({
                                 <img
                                   src="/assets/buttons/msg1.png"
                                   alt="Nachricht"
-                                  className="inline size-4"
+                                  className="inline size-5"
                                 />
                               </button>
                             )}
@@ -735,7 +759,7 @@ export function NearbySensorPanel({
                 !nearby?.cloakedShipsHint && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="border border-swu-border p-2 text-swu-muted"
                     >
                       Es befinden sich keine Schiffe in diesem Sektor.
@@ -754,7 +778,7 @@ export function NearbySensorPanel({
                         <img
                           src="/assets/buttons/b_up1.png"
                           alt="Rettungskapseln bergen"
-                          className="inline size-4"
+                          className="inline size-5"
                         />
                       </button>
                     )}
@@ -764,12 +788,13 @@ export function NearbySensorPanel({
                       <img
                         src={`${import.meta.env.VITE_ASSET_BASE_URL || '/assets'}/${pod.icon}`}
                         alt={pod.displayName}
-                        className="inline size-4"
+                        className="inline size-5"
                       />
                     ) : (
                       '◌'
                     )}
                   </td>
+                  <td className="border border-swu-border p-1" />
                   <td className="border border-swu-border p-1">
                     {pod.displayName} von <ShipName name={pod.originShipName} />
                   </td>
@@ -782,7 +807,7 @@ export function NearbySensorPanel({
               {(nearby?.wrecks.length ?? 0) > 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="border border-swu-border p-1 text-swu-muted"
                   >
                     Trümmerfelder
@@ -801,12 +826,13 @@ export function NearbySensorPanel({
                         <img
                           src="/assets/buttons/b_up1.png"
                           alt="Bergung"
-                          className="inline size-4"
+                          className="inline size-5"
                         />
                       </button>
                     )}
                   </td>
                   <td className="border border-swu-border p-1">✹</td>
+                  <td className="border border-swu-border p-1" />
                   <td className="border border-swu-border p-1">Trümmerfeld</td>
                   <td className="border border-swu-border p-1">{wreck.hull}</td>
                   <td className="border border-swu-border p-1" />
@@ -815,17 +841,6 @@ export function NearbySensorPanel({
             </tbody>
           </table>
           </div>
-          {dockResult && <DockResult result={dockResult} />}
-          {salvageMessage && (
-            <p role="status" className="p-2 text-swu-muted">
-              {salvageMessage}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="p-2 text-red-300">
-              {error}
-            </p>
-          )}
         </>
       )}
       {scanResult && (
@@ -897,7 +912,7 @@ function WreckSalvageDialog({
   onUpdate: () => void;
 }) {
   const [amounts, setAmounts] = useState<Record<number, number>>({});
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   async function salvage(commodityId: number, available: number) {
     const amount = Math.min(available, amounts[commodityId] ?? 1);
     try {
@@ -965,11 +980,6 @@ function WreckSalvageDialog({
               </button>
             </div>
           ))
-        )}
-        {error && (
-          <p role="alert" className="mt-2 text-red-300">
-            {error}
-          </p>
         )}
       </section>
     </div>

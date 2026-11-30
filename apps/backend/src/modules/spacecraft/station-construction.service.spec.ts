@@ -18,7 +18,7 @@ jest.mock('./entities/cargo-item.entity', () => ({ CargoItem: class CargoItem {}
 jest.mock('./entities/ship-class-def.entity', () => ({ ShipClassDef: class ShipClassDef {} }));
 jest.mock('../colony/entities/crew-assignment.entity', () => ({ CrewAssignment: class CrewAssignment {} }));
 
-import { StationConstructionService } from './station-construction.service';
+import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import {
   Spacecraft,
   SpacecraftKind,
@@ -284,5 +284,33 @@ describe('StationConstructionService', () => {
       ]),
     );
     expect(shipRepo.remove).toHaveBeenCalledWith(expect.objectContaining({ id: 100 }));
+  });
+});
+
+describe('canShipBuildConstruction', () => {
+  const ready = [
+    { commodityId: 20061, amount: 3 },
+    { commodityId: 20062, amount: 2 },
+    { commodityId: 2, amount: 100 },
+    { commodityId: 21, amount: 50 },
+  ];
+  const ship = { kind: SpacecraftKind.SHIP, runtimeSystems: { SHUTTLE_RAMP: { integrity: 100 } } } as never;
+
+  it('offers the construct with 5 workbees, 100 Doonium, 50 Durastahl and an intact shuttle ramp', () => {
+    expect(canShipBuildConstruction(ship, ready)).toBe(true);
+  });
+
+  it.each([
+    ['4 workbees', ready.map((item) => (item.commodityId === 20062 ? { ...item, amount: 1 } : item))],
+    ['too little Doonium', ready.map((item) => (item.commodityId === 2 ? { ...item, amount: 99 } : item))],
+    ['too little Durastahl', ready.map((item) => (item.commodityId === 21 ? { ...item, amount: 49 } : item))],
+  ])('hides it with %s', (_label, cargo) => {
+    expect(canShipBuildConstruction(ship, cargo)).toBe(false);
+  });
+
+  it('hides it without an intact shuttle ramp or on a station', () => {
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: { SHUTTLE_RAMP: { integrity: 0 } } } as never, ready)).toBe(false);
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: {} } as never, ready)).toBe(false);
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.STATION, runtimeSystems: { SHUTTLE_RAMP: { integrity: 100 } } } as never, ready)).toBe(false);
   });
 });

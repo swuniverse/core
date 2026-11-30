@@ -9,6 +9,7 @@ import type {
 import { api } from '../../services/api';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
+import { useToastSetter } from '../Toast';
 
 interface Props {
   shipId: number;
@@ -31,7 +32,7 @@ export function ShipOperationsPanel({
   const [showCrew, setShowCrew] = useState(false);
   const [crewNames, setCrewNames] = useState<Record<number, string>>({});
   const [crewName, setCrewName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
 
   useEffect(() => {
     setDetails(null);
@@ -52,7 +53,7 @@ export function ShipOperationsPanel({
             : 'Details konnten nicht geladen werden',
         ),
       );
-  }, [details, shipId, showDetails]);
+  }, [details, shipId, showDetails, setError]);
 
   useEffect(() => {
     if (!showEnergy || flow) return;
@@ -66,7 +67,7 @@ export function ShipOperationsPanel({
             : 'Energiefluss konnte nicht geladen werden',
         ),
       );
-  }, [flow, shipId, showEnergy]);
+  }, [flow, shipId, showEnergy, setError]);
 
   const loadCrew = async () => {
     try {
@@ -410,11 +411,6 @@ export function ShipOperationsPanel({
             )}
           </section>
         </div>
-      )}
-      {error && (showDetails || showEnergy) && (
-        <p role="alert" className="sr-only">
-          {error}
-        </p>
       )}
     </>
   );

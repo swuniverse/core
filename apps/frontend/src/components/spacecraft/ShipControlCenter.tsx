@@ -1,4 +1,5 @@
-import { ShuttleManagementPanel } from './ShuttleManagementPanel';
+import { ShuttleLaunchRow } from './ShuttleLaunchRow';
+import { Dialog } from './FieldContextPanel';
 import { ResourceConversionPanel } from './ResourceConversionPanel';
 import { ResourceCollectionPanel } from './ResourceCollectionPanel';
 import { StationUplinkPanel } from './StationUplinkPanel';
@@ -7,11 +8,12 @@ import type { SpacecraftTrackerDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { type RuntimeSystemState } from './ship-system-presentation';
+import { useToastSetter } from '../Toast';
 
 interface ShipControlCenterProps {
-  isShuttle?: boolean;
-  onLanded?: () => void;
   shipId: number;
+  /** STU `canBuildConstruction` from the field context. */
+  canBuildConstruction?: boolean;
   systems: Record<string, RuntimeSystemState> | undefined;
   onUpdate: () => void;
   /** STU `isUnalerted` hides weapon toggles on green alert or without a computer. */
@@ -63,8 +65,7 @@ export const SYSTEM_ASSETS: Record<string, string> = {
 
 export function ShipControlCenter({
   shipId,
-  isShuttle,
-  onLanded,
+  canBuildConstruction = false,
   systems,
   onUpdate,
   alertState,
@@ -72,7 +73,7 @@ export function ShipControlCenter({
   const unalerted =
     alertState != null && (alertState === 'GREEN' || !systems?.COMPUTER);
   const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const toggleRequest = useRef<number | null>(null);
   const toggleSequence = useRef(0);
   const currentShipId = useRef(shipId);
@@ -84,6 +85,7 @@ export function ShipControlCenter({
   const [torpedoes, setTorpedoes] = useState<TorpedoStorage | null>(null);
   const [tracker, setTracker] = useState<SpacecraftTrackerDto | null>(null);
   const [combatReport, setCombatReport] = useState<unknown>(null);
+  const [constructionConfirm, setConstructionConfirm] = useState(false);
   const loadTorpedoes = () =>
     api
       .get<TorpedoStorage>(`/spacecraft/${shipId}/torpedoes`)
@@ -97,7 +99,7 @@ export function ShipControlCenter({
   useEffect(() => {
     setPending(null);
     setError(null);
-  }, [shipId]);
+  }, [shipId, setError]);
   useEffect(() => {
     void loadTorpedoes();
     if (systems?.TRACKER) void loadTracker();
@@ -201,6 +203,16 @@ export function ShipControlCenter({
       setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');
     }
   }
+  async function buildConstruction() {
+    setConstructionConfirm(false);
+    setError(null);
+    try {
+      await api.post(`/spacecraft/${shipId}/construction`, {});
+      onUpdate();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Stationsaktion fehlgeschlagen');
+    }
+  }
   async function boostHyperdrive() {
     setPending('HYPERDRIVE_BOOSTER');
     setError(null);
@@ -219,54 +231,8 @@ export function ShipControlCenter({
         <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
           Schiffskontrolle
         </h3>
-        {(systems?.SHUTTLE_RAMP || isShuttle) && (
-          <ShuttleManagementPanel
-            shipId={shipId}
-            refreshKey={JSON.stringify(systems)}
-            onUpdate={onUpdate}
-            onLanded={onLanded}
-          />
-        )}
-        {systems?.RESOURCE_CONVERTER && <ResourceConversionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
-        {systems?.RESOURCE_COLLECTOR && <ResourceCollectionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
         {systemRow('SHIELDS')}
         {systemRow('WEAPONS')}
-        {scanners.map(({ key, label, activation, tick }) => {
-          const state = systems?.[key];
-          if (!state) return null;
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={pending !== null || toggleRequest.current !== null}
-              onClick={() => void toggle(key, !state.active)}
-              className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-            >
-              <img src={`/assets/system/${SYSTEM_ASSETS[key]}`} alt="" className="size-5" />
-              <span>{label} {state.active ? 'deaktivieren' : 'aktivieren'}</span>
-              <span className="ml-auto text-swu-muted">
-                {state.active ? `${tick} EPS/Tick` : `${activation} EPS beim Aktivieren · ${tick} EPS/Tick`}
-              </span>
-            </button>
-          );
-        })}
-        {systems?.UPLINK && <StationUplinkPanel shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />}
-        {systems?.BEAM_BLOCKER && (
-          <div className="flex items-center gap-2 border-b border-swu-border px-2 py-1.5 text-swu-primary">
-            <img src="/assets/system/22.png" alt="" className="size-5" />
-            Beamblocker · {systems.BEAM_BLOCKER.active ? 'aktiv' : 'inaktiv'} · {systems.BEAM_BLOCKER.integrity}% · 0 EPS
-          </div>
-        )}
-        {hyperdriveBooster && (
-          <button
-            type="button"
-            disabled={pending !== null || !hyperdriveBooster.active}
-            onClick={() => void boostHyperdrive()}
-            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-          >
-            Hyperantriebs-Notladung auslösen
-          </button>
-        )}
         {torpedoState && (
           <div className="grid grid-cols-2 border-b border-swu-border">
             {unalerted ? (
@@ -328,24 +294,25 @@ export function ShipControlCenter({
             </div>
           </div>
         )}
-        {laboratory && (
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void toggle('ASTROMETRY_LAB', !laboratory.active)}
-            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-          >
-            <img
-              src={`/assets/buttons/${laboratory.active ? 'map1.png' : 'map2.png'}`}
-              alt=""
-              className="size-5 shrink-0 self-center"
-            />
-            <span className="leading-5">
-              Astrometrisches Labor{' '}
-              {laboratory.active ? 'deaktivieren' : 'aktivieren'}
-            </span>
-          </button>
-        )}
+        {scanners.filter((scanner) => scanner.key === 'SUBSPACE_SCANNER').map(({ key, label, activation, tick }) => {
+          const state = systems?.[key];
+          if (!state) return null;
+          return (
+            <button
+              key={key}
+              type="button"
+              disabled={pending !== null || toggleRequest.current !== null}
+              onClick={() => void toggle(key, !state.active)}
+              className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+            >
+              <img src={`/assets/system/${SYSTEM_ASSETS[key]}`} alt="" className="size-5" />
+              <span>{label} {state.active ? 'deaktivieren' : 'aktivieren'}</span>
+              <span className="ml-auto text-swu-muted">
+                {state.active ? `${tick} EPS/Tick` : `${activation} EPS beim Aktivieren · ${tick} EPS/Tick`}
+              </span>
+            </button>
+          );
+        })}
         {cloak && (
           <button
             type="button"
@@ -361,6 +328,44 @@ export function ShipControlCenter({
             <span className="leading-5">
               Tarnung {cloak.active ? 'deaktivieren' : 'aktivieren'}
             </span>
+          </button>
+        )}
+        {scanners.filter((scanner) => scanner.key === 'TACHYON_SCANNER').map(({ key, label, activation, tick }) => {
+          const state = systems?.[key];
+          if (!state) return null;
+          return (
+            <button
+              key={key}
+              type="button"
+              disabled={pending !== null || toggleRequest.current !== null}
+              onClick={() => void toggle(key, !state.active)}
+              className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+            >
+              <img src={`/assets/system/${SYSTEM_ASSETS[key]}`} alt="" className="size-5" />
+              <span>{label} {state.active ? 'deaktivieren' : 'aktivieren'}</span>
+              <span className="ml-auto text-swu-muted">
+                {state.active ? `${tick} EPS/Tick` : `${activation} EPS beim Aktivieren · ${tick} EPS/Tick`}
+              </span>
+            </button>
+          );
+        })}
+        {systems?.UPLINK && <StationUplinkPanel shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />}
+        {systems?.RESOURCE_CONVERTER && <ResourceConversionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
+        {systems?.RESOURCE_COLLECTOR && <ResourceCollectionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
+        {systems?.BEAM_BLOCKER && (
+          <div className="flex items-center gap-2 border-b border-swu-border px-2 py-1.5 text-swu-primary">
+            <img src="/assets/system/22.png" alt="" className="size-5" />
+            Beamblocker · {systems.BEAM_BLOCKER.active ? 'aktiv' : 'inaktiv'} · {systems.BEAM_BLOCKER.integrity}% · 0 EPS
+          </div>
+        )}
+        {hyperdriveBooster && (
+          <button
+            type="button"
+            disabled={pending !== null || !hyperdriveBooster.active}
+            onClick={() => void boostHyperdrive()}
+            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+          >
+            Hyperantriebs-Notladung auslösen
           </button>
         )}
         {trackerSystem && (
@@ -399,15 +404,50 @@ export function ShipControlCenter({
             )}
           </div>
         )}
+        {systems?.SHUTTLE_RAMP && (
+          <ShuttleLaunchRow shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+        )}
+        {canBuildConstruction && (
+          <button
+            type="button"
+            onClick={() => setConstructionConfirm(true)}
+            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5"
+          >
+            <img src={`/assets/system/${SYSTEM_ASSETS.SHUTTLE_RAMP}`} alt="" className="size-5" />
+            Konstrukt errichten
+          </button>
+        )}
+        {laboratory && (
+          <button
+            type="button"
+            disabled={pending !== null}
+            onClick={() => void toggle('ASTROMETRY_LAB', !laboratory.active)}
+            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+          >
+            <img
+              src={`/assets/buttons/${laboratory.active ? 'map1.png' : 'map2.png'}`}
+              alt=""
+              className="size-5 shrink-0 self-center"
+            />
+            <span className="leading-5">
+              Astrometrisches Labor{' '}
+              {laboratory.active ? 'deaktivieren' : 'aktivieren'}
+            </span>
+          </button>
+        )}
         {combatReport ? (
           <p className="p-2 text-swu-accent">Angriff abgeschlossen.</p>
         ) : null}
-        {error && (
-          <p role="alert" className="p-2 text-red-300">
-            {error}
-          </p>
-        )}
       </div>
+      {constructionConfirm && (
+        <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(false)}>
+          <p>Konstrukt für 5 Workbees, 100 Doonium und 50 Durastahl-Legierung errichten?</p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={() => setConstructionConfirm(false)}>Abbrechen</button>
+            <button type="button" onClick={() => void buildConstruction()} className="text-swu-primary">Bestätigen</button>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

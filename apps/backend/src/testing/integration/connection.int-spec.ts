@@ -1,5 +1,6 @@
 import { Faction } from '@swuniverse/shared';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
+import { isPlayerFactionKey } from '../../modules/faction/faction.service';
 import { connectIntegrationDatabase } from './database';
 import { createIntegrationDataSource } from './data-source';
 
@@ -28,12 +29,18 @@ describe('integration database connection', () => {
       const factions = await first
         .getRepository(FactionEntity)
         .find({ order: { key: 'ASC' } });
-      expect(factions.map(({ key, name }) => ({ key, name }))).toEqual(
+      // Other suites sharing this database may already have seeded the non-player factions.
+      expect(
+        factions
+          .filter(({ key }) => isPlayerFactionKey(key))
+          .map(({ key, name }) => ({ key, name })),
+      ).toEqual(
         [
           { key: Faction.GALACTIC_EMPIRE, name: 'Galaktisches Imperium' },
           { key: Faction.REBEL_ALLIANCE, name: 'Rebellenallianz' },
         ].sort((a, b) => a.key.localeCompare(b.key)),
       );
+      expect(new Set(factions.map(({ key }) => key)).size).toBe(factions.length);
       second = await connectIntegrationDatabase();
       expect(
         await second

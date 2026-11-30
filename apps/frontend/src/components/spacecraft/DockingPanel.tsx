@@ -5,10 +5,13 @@ import type {
   SpacecraftDockResultDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
-import { DockResult } from './DockResult';
+import { dockResultText } from './DockResult';
 import { TransferDialog } from './TransferDialog';
+import { TradePostEntry } from '../trade/TradePostEntry';
 import { ShipName } from '../ShipName';
+import { HoverIcon } from '../HoverIcon';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { useToastSetter } from '../Toast';
 
 type DockingPanelProps = {
   ship: SpacecraftDetailDto;
@@ -17,8 +20,8 @@ type DockingPanelProps = {
 
 /** Undocking controls: a docked ship leaves its station, a station releases its ships. */
 export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
-  const [result, setResult] = useState<SpacecraftDockResultDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const showResult = useToastSetter('info');
+  const setError = useToastSetter('error');
   const [busy, setBusy] = useState(false);
   const [transfer, setTransfer] = useState<{
     target: { id: number; name: string };
@@ -28,9 +31,8 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
   async function run(path: string) {
     setBusy(true);
     setError(null);
-    setResult(null);
     try {
-      setResult(await api.post<SpacecraftDockResultDto>(path, {}));
+      showResult(dockResultText(await api.post<SpacecraftDockResultDto>(path, {})));
       await onChanged();
     } catch (reason: unknown) {
       setError(
@@ -67,12 +69,6 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           </button>
         )}
       </header>
-      {result && <DockResult result={result} />}
-      {error && (
-        <p role="alert" className="px-3 py-2 text-red-300">
-          {error}
-        </p>
-      )}
       {isStation ? (
         docked.length > 0 ? (
           <ul>
@@ -97,9 +93,14 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                         `/spacecraft/${ship.id}/docked/${entry.id}/undock`,
                       )
                     }
-                    className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
+                    title={`${stripShipNameBbCode(entry.name)} abdocken`}
+                    aria-label={`${stripShipNameBbCode(entry.name)} abdocken`}
+                    className="group disabled:opacity-40"
                   >
-                    {`${stripShipNameBbCode(entry.name)} abdocken`}
+                    <HoverIcon
+                      src="/assets/buttons/dock2.png"
+                      hoverSrc="/assets/buttons/dock1.png"
+                    />
                   </button>
                   <button
                     type="button"
@@ -135,24 +136,42 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           <p className="px-3 py-2 text-swu-muted">Keine Schiffe angedockt</p>
         )
       ) : (
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <span>
-            Angedockt an{' '}
-            <Link
-              to={`/spacecraft/${ship.dockedAtId}`}
-              className="text-swu-primary"
-            >
-              {ship.dockedAtName ? <ShipName name={ship.dockedAtName} /> : 'Station'}
-            </Link>
-          </span>
+        <div className="flex items-center gap-1 px-3 py-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => void run(`/spacecraft/${ship.id}/undock`)}
-            className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
+            title="Abdocken"
+            aria-label="Abdocken"
+            className="group disabled:opacity-40"
           >
-            Abdocken (1 Energie)
+            <HoverIcon
+              src="/assets/buttons/dock2.png"
+              hoverSrc="/assets/buttons/dock1.png"
+              className="size-5"
+            />
           </button>
+          {ship.dockedAtOwned && (
+            <Link
+              to={`/spacecraft/${ship.dockedAtId}`}
+              title="Zu Station wechseln"
+              aria-label="Zu Station wechseln"
+              className="group"
+            >
+              <HoverIcon
+                src="/assets/buttons/pmnavlet_7_0.png"
+                hoverSrc="/assets/buttons/pmnavlet_7_1.png"
+                className="h-5 w-auto"
+              />
+            </Link>
+          )}
+          {ship.dockedAtId != null && (
+            <TradePostEntry
+              key={ship.dockedAtId}
+              shipId={ship.id}
+              onTransfer={() => void onChanged()}
+            />
+          )}
         </div>
       )}
       {transfer && (

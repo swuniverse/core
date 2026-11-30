@@ -17,7 +17,6 @@ import { SpacecraftMessageBar } from '../components/spacecraft/SpacecraftMessage
 import { ShipStoragePanel } from '../components/spacecraft/ShipStoragePanel';
 import { NearbySensorPanel } from '../components/spacecraft/NearbySensorPanel';
 import { FieldContextPanel } from '../components/spacecraft/FieldContextPanel';
-import { TradePostEntry } from '../components/trade/TradePostEntry';
 import { ShipModulesPanel } from '../components/spacecraft/ShipModulesPanel';
 import { ShipOperationsPanel } from '../components/spacecraft/ShipOperationsPanel';
 import { SelfDestructPanel } from '../components/spacecraft/SelfDestructPanel';
@@ -36,6 +35,7 @@ import {
   starTileImage,
   systemTypeImage,
 } from '../lib/assets';
+import { useToastSetter } from '../components/Toast';
 
 type Spacecraft = SpacecraftDetailDto;
 
@@ -57,7 +57,7 @@ export function SpacecraftDetailPage() {
   const [sensorsOpen, setSensorsOpen] = useState(false);
   const [storageVersion, setStorageVersion] = useState(0);
   const [shipRefreshVersion, setShipRefreshVersion] = useState(0);
-  const [tractorMessage, setTractorMessage] = useState<string | null>(null);
+  const setTractorMessage = useToastSetter('info');
 
   const fetchShip = useCallback(async () => {
     const data = await api.get<Spacecraft>(`/spacecraft/${id}`);
@@ -231,9 +231,8 @@ export function SpacecraftDetailPage() {
         )}
         <div className="space-y-2">
           <ShipControlCenter
-            isShuttle={ship.isShuttle}
-            onLanded={() => navigate('/spacecraft')}
             shipId={ship.id}
+            canBuildConstruction={fieldContext?.construction?.canBuild === true}
             systems={ship.runtimeSystems}
             onUpdate={refreshShipAndStorage}
             alertState={ship.alertState}
@@ -246,6 +245,9 @@ export function SpacecraftDetailPage() {
             inSystem={ship.location.scope === 'SYSTEM'}
             onUpdate={refreshShipAndStorage}
           />
+          {ship.kind !== 'STATION' && (
+            <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
+          )}
           <FieldContextPanel
             shipId={ship.id}
             context={fieldContext}
@@ -257,17 +259,7 @@ export function SpacecraftDetailPage() {
             onLanded={(colonyId) => navigate(`/colonies?selected=${colonyId}`)}
             runtimeSystems={ship.runtimeSystems}
             canDropBuoy={ship.actions?.dropBuoy?.available ?? true}
-          />
-          <TradePostEntry
-            key={[
-              ship.id,
-              JSON.stringify(ship.location),
-              ship.status,
-              ship.runtimeSystems?.WARPDRIVE?.active,
-              ship.runtimeSystems?.CLOAK?.active,
-            ].join(':')}
-            shipId={ship.id}
-            onTransfer={refreshShipAndStorage}
+            isShuttle={ship.isShuttle === true}
           />
         </div>
         <div>
@@ -278,7 +270,7 @@ export function SpacecraftDetailPage() {
             showEnergy={energyFlowOpen}
             onCloseEnergy={() => setEnergyFlowOpen(false)}
           />
-          <div id="ship-reactor" className="mt-2">
+          <div id="ship-reactor">
             <ReactorPanel
               shipId={ship.id}
               warpdrive={ship.warpdrive}
@@ -287,6 +279,7 @@ export function SpacecraftDetailPage() {
               batteryMax={ship.batteryMax}
               reactorFuel={ship.reactorFuel ?? 0}
               reactorFuelMax={ship.reactorFuelMax ?? 0}
+              reactorOutput={ship.reactorOutput}
               reactorWarpSplit={ship.reactorWarpSplit}
               reactorAutoCarryOver={ship.reactorAutoCarryOver ?? false}
               hyperdriveActive={ship.runtimeSystems?.WARPDRIVE?.active === true}
@@ -335,11 +328,6 @@ export function SpacecraftDetailPage() {
                 )
               }
             />
-            {tractorMessage && (
-              <p role="status" className="mt-1 text-xs text-swu-primary">
-                {tractorMessage}
-              </p>
-            )}
           </div>
           <div className="mt-2">
             <FleetStatusPanel
@@ -400,7 +388,9 @@ export function SpacecraftDetailPage() {
         systems={ship.runtimeSystems}
         onUpdate={refreshShipAndStorage}
       />
-      <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
+      {ship.kind === 'STATION' && (
+        <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
+      )}
       <StationShipManagementPanel ship={ship} />
       {ship.kind === 'STATION' && ship.stationRole === 'SHIPYARD' && (
         <div className="mb-2">

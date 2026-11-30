@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BbCodeText } from '../BbCodeText';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 type Torpedo = {
   torpedoTypeId: number;
@@ -28,7 +29,8 @@ export function TorpedoPanel({
   const [colonyId, setColonyId] = useState<number | null>(null);
   const [torpedoTypeId, setTorpedoTypeId] = useState<number | null>(null);
   const [amount, setAmount] = useState(1);
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
+  const [loadError, setLoadError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     try {
       const [torpedoes, colonyList] = await Promise.all([
@@ -42,7 +44,7 @@ export function TorpedoPanel({
         (current) => current ?? torpedoes.compatible[0]?.id ?? null,
       );
     } catch (err: unknown) {
-      setError(
+      setLoadError(
         err instanceof Error
           ? err.message
           : 'Torpedos konnten nicht geladen werden',
@@ -70,10 +72,10 @@ export function TorpedoPanel({
       );
     }
   }
-  if (error && !storage) {
+  if (loadError && !storage) {
     return (
       <p role="alert" className="text-xs text-red-300">
-        {error}
+        {loadError}
       </p>
     );
   }
@@ -156,11 +158,6 @@ export function TorpedoPanel({
           {storage.transport
             .map((entry) => `${entry.name}: ${entry.amount}`)
             .join(', ')}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-red-300">
-          {error}
         </p>
       )}
     </section>

@@ -69,7 +69,7 @@ export class InteractionContextService {
       this.shipRepo.findOne({ where: { id: sourceId }, relations }),
       this.shipRepo.findOne({ where: { id: targetId }, relations }),
     ]);
-    if (!source || !target || isRpgHidden(source) || isRpgHidden(target)) throw new NotFoundException('Spacecraft not found');
+    if (!source || !target || isRpgHidden(source) || isRpgHidden(target)) throw new NotFoundException('Schiff nicht gefunden');
 
     const [sourceHasSufficientCrew, targetOwner, stance] = await Promise.all([
       requested.has('sourceHasSufficientCrew')

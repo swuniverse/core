@@ -1128,7 +1128,7 @@ export class ColonizationService {
       where: { id: userId },
       relations: ['factionRef'],
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Spieler nicht gefunden');
     return user;
   }
 

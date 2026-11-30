@@ -79,13 +79,14 @@ describe('colony navigation', () => {
     ]);
   });
 
+  // The fighter yard (5) opens through the shipyard; the hangar entry belongs to the airfield (4) only.
   it('recognizes every canonical function group boundary', () => {
     expect(
       getBuildingContextActions(
         [5, 6, 7, 8, 21, 9, 18, 29, 30, 24, 28],
         true,
       ).map((action) => action.view),
-    ).toEqual(['hangar', 'shipyard', 'fabrication', 'defense']);
+    ).toEqual(['shipyard', 'fabrication', 'defense']);
   });
 
   it('deduplicates functions belonging to the same context view', () => {
@@ -93,7 +94,7 @@ describe('colony navigation', () => {
       getBuildingContextActions([5, 6, 9, 10, 24, 25], true).map(
         (action) => action.view,
       ),
-    ).toEqual(['hangar', 'shipyard', 'fabrication', 'defense']);
+    ).toEqual(['shipyard', 'fabrication', 'defense']);
   });
 
   it('ignores empty and unsupported function IDs', () => {

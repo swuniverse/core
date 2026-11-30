@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ResourceCollectionDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useToastSetter } from '../Toast';
 
 export function ResourceCollectionPanel({
   shipId,
@@ -13,7 +14,7 @@ export function ResourceCollectionPanel({
 }) {
   const [data, setData] = useState<ResourceCollectionDto | null>(null);
   const [choice, setChoice] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +42,7 @@ export function ResourceCollectionPanel({
     return () => {
       cancelled = true;
     };
-  }, [shipId, refreshKey]);
+  }, [shipId, refreshKey, setError]);
   async function save(stop = false) {
     setPending(true);
     setError(null);
@@ -119,11 +120,6 @@ export function ResourceCollectionPanel({
             ist. Bewegung beendet das Sammeln.
           </p>
         </>
-      )}
-      {error && (
-        <p role="alert" className="text-red-300">
-          {error}
-        </p>
       )}
     </details>
   );

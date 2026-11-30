@@ -106,10 +106,10 @@ describe('StarmapAdminService createLayer', () => {
     expect(result).toEqual(
       expect.objectContaining({ awardKey: 'LAYER_EXPLORED' }),
     );
-    // Every new layer gets its own star system database award (tmw-D5a).
+    // Every new layer gets its own faction navigator awards for the star system database (tmw-D5a).
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO "database_category_awards"'),
-      [4, 'DATABASE_SYSTEMS_L4'],
+      [4, 'NAVIGATOR_REBEL_L4'],
     );
   });
 });
