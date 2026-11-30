@@ -10,6 +10,12 @@ import { TradeFactionShop } from './TradeFactionShop';
 export const BASIC_TRADE_LIMIT_KEY = 'swu.basicTradeChartLimit';
 const LIMITS = [5, 10, 25, 50, 100];
 const NETWORK_NAMES: Record<number, string> = { 1: 'Imperium', 2: 'Rebellenallianz' };
+const LICENSE_REQUIRED: Record<string, string> = {
+  REBEL_ALLIANCE: 'Handelslizenz bei der Rebellen-Versorgungsstelle erforderlich',
+  GALACTIC_EMPIRE: 'Handelslizenz bei der imperialen Versorgungsstelle erforderlich',
+};
+const LICENSE_REQUIRED_FALLBACK =
+  'Der Handel an der Versorgungsstelle ist nur mit einer gültigen Lizenz an einem NPC-Handelsposten deines Fraktionsnetzes möglich.';
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -80,6 +86,9 @@ export function BasicTradeTab() {
   if (!overview) {
     return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Versorgungsstelle wird geladen...</p>;
   }
+  if (overview.accounts.length === 0) {
+    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{LICENSE_REQUIRED[faction ?? ''] ?? LICENSE_REQUIRED_FALLBACK}</p>;
+  }
   return (
     <div className="max-w-5xl space-y-2">
       <header className="flex items-start gap-3 border border-swu-border bg-black/30 p-3">
@@ -90,59 +99,53 @@ export function BasicTradeTab() {
       </header>
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
-      {overview.accounts.length === 0 ? (
-        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">
-          Der Handel an der Versorgungsstelle ist nur mit einer gültigen Lizenz an einem NPC-Handelsposten deines Fraktionsnetzes möglich.
-        </p>
-      ) : (
-        overview.accounts.map((account) => (
-          <section key={account.tradePostId} aria-label={account.tradePostName} className="border border-swu-border bg-black/30">
-            <h2 className="flex justify-between border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-              <span>{account.tradePostName}</span>
-              <span className="font-mono text-swu-muted">Aurodium: {formatNumber(account.aurodium)}</span>
-            </h2>
-            <table className="w-full">
-              <tbody>
-                {account.items.map((item) => (
-                  <tr key={item.commodityId} className="border-t border-swu-border/60">
-                    <td className="px-2 py-1">
-                      <span className="flex items-center gap-2">
-                        <img src={commodityImage(item.commodityId)} alt="" className="size-6 object-contain" />
-                        {item.commodityName}
-                        <span className="text-swu-muted">({formatNumber(item.stored)})</span>
-                      </span>
-                    </td>
-                    <td className="px-2 py-1">1 Aurodium → {formatNumber(item.buyValue)}</td>
-                    <td className="px-2 py-1">
-                      <button
-                        type="button"
-                        aria-label={`${item.commodityName} kaufen`}
-                        disabled={pending || account.aurodium < 1}
-                        onClick={() => void trade('buy', account.tradePostId, item)}
-                        className={buttonClass}
-                      >
-                        Kaufen
-                      </button>
-                    </td>
-                    <td className="px-2 py-1">{formatNumber(item.sellValue)} → 1 Aurodium</td>
-                    <td className="px-2 py-1">
-                      <button
-                        type="button"
-                        aria-label={`${item.commodityName} verkaufen`}
-                        disabled={pending || item.stored < item.sellValue}
-                        onClick={() => void trade('sell', account.tradePostId, item)}
-                        className={buttonClass}
-                      >
-                        Verkaufen
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ))
-      )}
+      {overview.accounts.map((account) => (
+        <section key={account.tradePostId} aria-label={account.tradePostName} className="border border-swu-border bg-black/30">
+          <h2 className="flex justify-between border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
+            <span>{account.tradePostName}</span>
+            <span className="font-mono text-swu-muted">Aurodium: {formatNumber(account.aurodium)}</span>
+          </h2>
+          <table className="w-full">
+            <tbody>
+              {account.items.map((item) => (
+                <tr key={item.commodityId} className="border-t border-swu-border/60">
+                  <td className="px-2 py-1">
+                    <span className="flex items-center gap-2">
+                      <img src={commodityImage(item.commodityId)} alt="" className="size-6 object-contain" />
+                      {item.commodityName}
+                      <span className="text-swu-muted">({formatNumber(item.stored)})</span>
+                    </span>
+                  </td>
+                  <td className="px-2 py-1">1 Aurodium → {formatNumber(item.buyValue)}</td>
+                  <td className="px-2 py-1">
+                    <button
+                      type="button"
+                      aria-label={`${item.commodityName} kaufen`}
+                      disabled={pending || account.aurodium < 1}
+                      onClick={() => void trade('buy', account.tradePostId, item)}
+                      className={buttonClass}
+                    >
+                      Kaufen
+                    </button>
+                  </td>
+                  <td className="px-2 py-1">{formatNumber(item.sellValue)} → 1 Aurodium</td>
+                  <td className="px-2 py-1">
+                    <button
+                      type="button"
+                      aria-label={`${item.commodityName} verkaufen`}
+                      disabled={pending || item.stored < item.sellValue}
+                      onClick={() => void trade('sell', account.tradePostId, item)}
+                      className={buttonClass}
+                    >
+                      Verkaufen
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
       {overview.charts.length > 0 && (
         <section aria-label="Kursverlauf" className="space-y-2">
           <label className="flex items-center gap-2">

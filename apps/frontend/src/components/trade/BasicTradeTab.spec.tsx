@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
+import { useAuthStore } from '../../stores/auth.store';
 import { BASIC_TRADE_LIMIT_KEY, BasicTradeTab } from './BasicTradeTab';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
-vi.mock('../../lib/assets', () => ({ commodityImage: (id: number) => `/commodity-${id}.png` }));
+vi.mock('../../lib/assets', () => ({ commodityImage: (id: number) => `/commodity-${id}.png`, npcTradeNetworkImage: () => '/npc.png' }));
 
 const overview = {
   limit: 25,
@@ -104,10 +105,16 @@ describe('BasicTradeTab', () => {
     expect((await screen.findByRole('tooltip')).textContent).toContain('189.143');
   });
 
-  it('explains that basic trade needs an NPC post license', async () => {
-    apiMocks.get.mockResolvedValue({ limit: 25, accounts: [], charts: [] });
-    render(<BasicTradeTab />);
+  it.each([
+    ['REBEL_ALLIANCE', 'Handelslizenz bei der Rebellen-Versorgungsstelle erforderlich'],
+    ['GALACTIC_EMPIRE', 'Handelslizenz bei der imperialen Versorgungsstelle erforderlich'],
+  ] as const)('shows only the license notice for %s without a license', async (faction, text) => {
+    useAuthStore.setState({ user: { faction } } as never);
+    apiMocks.get.mockResolvedValue({ ...overview, accounts: [] });
+    const { container } = render(<BasicTradeTab />);
 
-    expect(await screen.findByText(/nur mit einer gültigen Lizenz an einem NPC-Handelsposten/)).toBeTruthy();
+    expect((await screen.findByText(text)).parentElement).toBe(container);
+    expect(screen.queryByText(/Willkommen in der Versorgungsstelle/)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Kursverlauf' })).toBeNull();
   });
 });

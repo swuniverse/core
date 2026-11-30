@@ -58,50 +58,36 @@ export function TradeMarketTab() {
 
   return (
     <div className="max-w-5xl space-y-2">
-      {result && (
-        <div className="space-y-2 border border-swu-border bg-black/30 p-2">
-          <div role="group" aria-label="Ware" className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              aria-pressed={commodityId == null}
-              onClick={() => filter(() => setCommodityId(null))}
-              className={`border px-2 py-0.5 ${commodityId == null ? 'border-swu-accent text-swu-primary' : 'border-swu-border text-swu-muted'}`}
+      {result && result.licensedPosts.length > 0 && (
+        <div className="flex flex-wrap gap-2 border border-swu-border bg-black/30 p-2">
+          <label className="flex items-center gap-1">
+            <span className="text-swu-muted">Handelsposten</span>
+            <select
+              value={postId ?? ''}
+              onChange={(event) => filter(() => setPostId(event.target.value ? Number(event.target.value) : null))}
+              className={inputClass}
             >
-              Alle Waren
-            </button>
-            {result.commodities.map((commodity) => (
-              <button
-                key={commodity.id}
-                type="button"
-                aria-label={commodity.name}
-                aria-pressed={commodityId === commodity.id}
-                title={commodity.name}
-                onClick={() => filter(() => setCommodityId(commodity.id))}
-                className={`border p-0.5 ${commodityId === commodity.id ? 'border-swu-accent bg-swu-accent/10' : 'border-swu-border'}`}
-              >
-                <img src={commodityImage(commodity.id)} alt="" className="size-6 object-contain" />
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <label className="flex items-center gap-1">
-              <span className="text-swu-muted">Modus</span>
-              <select value={mode} onChange={(event) => filter(() => setMode(event.target.value as TradeOfferSearchMode))} className={inputClass}>
-                {MODES.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
-              </select>
-            </label>
-            <label className="flex items-center gap-1">
-              <span className="text-swu-muted">Handelsposten</span>
-              <select
-                value={postId ?? ''}
-                onChange={(event) => filter(() => setPostId(event.target.value ? Number(event.target.value) : null))}
-                className={inputClass}
-              >
-                <option value="">Alle lizenzierten Posten</option>
-                {result.licensedPosts.map((post) => <option key={post.id} value={post.id}>{post.name}</option>)}
-              </select>
-            </label>
-          </div>
+              <option value="">Alle lizenzierten Posten</option>
+              {result.licensedPosts.map((post) => <option key={post.id} value={post.id}>{post.name}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-1">
+            <span className="text-swu-muted">Ware</span>
+            <select
+              value={commodityId ?? ''}
+              onChange={(event) => filter(() => setCommodityId(event.target.value ? Number(event.target.value) : null))}
+              className={inputClass}
+            >
+              <option value="">Alle Waren</option>
+              {result.commodities.map((commodity) => <option key={commodity.id} value={commodity.id}>{commodity.name}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-1">
+            <span className="text-swu-muted">Modus</span>
+            <select value={mode} onChange={(event) => filter(() => setMode(event.target.value as TradeOfferSearchMode))} className={inputClass}>
+              {MODES.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
+            </select>
+          </label>
         </div>
       )}
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
@@ -130,8 +116,8 @@ export function TradeMarketTab() {
                 <tr key={offer.id} className="border-t border-swu-border/60">
                   <td className="px-2 py-1">{offer.tradePostName}</td>
                   <td className="px-2 py-1"><PlayerName name={offer.ownerName} /></td>
-                  <td className="px-2 py-1"><Goods id={offer.offeredCommodityId} name={offer.offeredCommodityName} amount={offer.offeredAmount} /></td>
-                  <td className="px-2 py-1"><Goods id={offer.wantedCommodityId} name={offer.wantedCommodityName} amount={offer.wantedAmount} /></td>
+                  <td className="px-2 py-1"><Goods id={offer.offeredCommodityId} name={offer.offeredCommodityName} amount={offer.offeredAmount} onSelect={() => filter(() => setCommodityId(offer.offeredCommodityId))} /></td>
+                  <td className="px-2 py-1"><Goods id={offer.wantedCommodityId} name={offer.wantedCommodityName} amount={offer.wantedAmount} onSelect={() => filter(() => setCommodityId(offer.wantedCommodityId))} /></td>
                   <td className="px-2 py-1 font-mono">{offer.offerCount}×</td>
                   <td className="px-2 py-1 text-right">
                     {offer.isOwn ? (
@@ -170,12 +156,13 @@ export function TradeMarketTab() {
   );
 }
 
-function Goods({ id, name, amount }: { id: number; name: string; amount: number }) {
+/** STU `changeSearchCommodity`: clicking goods filters the search by them. */
+function Goods({ id, name, amount, onSelect }: { id: number; name: string; amount: number; onSelect: () => void }) {
   return (
-    <span className="flex items-center gap-1">
+    <button type="button" title={`Nach ${name} filtern`} onClick={onSelect} className="flex items-center gap-1 hover:text-swu-accent">
       <img src={commodityImage(id)} alt="" className="size-5 object-contain" />
       {formatNumber(amount)} {name}
-    </span>
+    </button>
   );
 }
 

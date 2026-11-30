@@ -28,14 +28,13 @@ describe('TradeMarketTab', () => {
     apiMocks.get.mockResolvedValue(search);
   });
 
-  it('filters by commodity icon, mode, post and page', async () => {
+  it('filters by commodity, mode, post and page', async () => {
     render(<TradeMarketTab />);
     await screen.findByText('Jabba');
     expect(apiMocks.get).toHaveBeenLastCalledWith('/trade/offers?mode=both&page=1');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Aurodium' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ware' }), { target: { value: '5' } });
     await waitFor(() => expect(apiMocks.get).toHaveBeenLastCalledWith('/trade/offers?mode=both&page=1&commodityId=5'));
-    expect(screen.getByRole('button', { name: 'Aurodium' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Modus' }), { target: { value: 'demand' } });
     await waitFor(() => expect(apiMocks.get).toHaveBeenLastCalledWith('/trade/offers?mode=demand&page=1&commodityId=5'));
@@ -85,10 +84,20 @@ describe('TradeMarketTab', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toBe('Das Angebot ist nicht mehr verfügbar');
   });
 
-  it('explains that searching needs a license', async () => {
+  it('filters by the goods clicked in an offer row', async () => {
+    render(<TradeMarketTab />);
+    const row = (await screen.findByText('Jabba')).closest('tr') as HTMLElement;
+
+    fireEvent.click(within(row).getByRole('button', { name: /Durastahl/ }));
+    await waitFor(() => expect(apiMocks.get).toHaveBeenLastCalledWith('/trade/offers?mode=both&page=1&commodityId=6'));
+    expect((screen.getByRole('combobox', { name: 'Ware' }) as HTMLSelectElement).value).toBe('6');
+  });
+
+  it('shows only the license notice without a license', async () => {
     apiMocks.get.mockResolvedValue({ ...search, items: [], total: 0, licensedPosts: [] });
     render(<TradeMarketTab />);
 
     expect(await screen.findByText('Du besitzt keine gültige Handelslizenz.')).toBeTruthy();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });

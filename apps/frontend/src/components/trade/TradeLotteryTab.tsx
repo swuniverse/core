@@ -49,6 +49,7 @@ export function TradeLotteryTab() {
   if (!lottery) {
     return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Sabacc wird geladen...</p>;
   }
+  if (!lottery.hasLicense) return null;
   const valid = Number.isInteger(amount) && amount >= 1;
   return (
     <div className="max-w-3xl space-y-2">
@@ -69,7 +70,6 @@ export function TradeLotteryTab() {
           {'\n'}Möchtest du mit einsteigen? Eine Karte kostet 1 Aurodium.
           {'\n\n'}Sei kein Ewok - spiel mit. Vielleicht gewinnst du sogar ein Schiff.
         </p>
-        {lottery.hasLicense ? (
           <form onSubmit={(event) => void buy(event)} className="flex flex-wrap items-center gap-2 p-2">
             <span className="text-swu-muted">
               Aurodium am {lottery.tradePostName}: <span className="font-mono">{formatNumber(lottery.aurodium)}</span>
@@ -87,9 +87,6 @@ export function TradeLotteryTab() {
             </label>
             <button type="submit" disabled={pending || !valid} className={buttonClass}>Karten kaufen</button>
           </form>
-        ) : (
-          <p className="p-2 text-amber-200">{lottery.notice}</p>
-        )}
       </section>
       {lottery.lastDraw && (
         <section aria-label={`Letzte Ziehung ${lottery.lastDraw.period}`} className="border border-swu-border bg-black/30 p-2">
