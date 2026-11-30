@@ -15,7 +15,10 @@ import { ShipName } from '../../../components/ShipName';
 
 export type HangarLink = {
   active: boolean;
-  onOpen: (view?: 'build' | 'start') => void;
+  onOpen: (
+    view?: 'build' | 'start',
+    yard?: 'airfield' | 'fighterYard',
+  ) => void;
   startableCount: number;
 };
 
@@ -108,7 +111,9 @@ const RESOURCE_ONLY_STU_RUMP_IDS = new Set([161, 163]);
 /** Fighter-yard freighters and colony ships always fly with exactly one crew member. */
 const isSingleCrewYardFreighter = (shipClass: ShipClassDef) =>
   (shipClass.category === 'FREIGHTER' || shipClass.role === 'COLONIZER') &&
-  (shipClass.allowedBuildingFunctionIds ?? []).includes(FIGHTER_YARD_FUNCTION_ID);
+  (shipClass.allowedBuildingFunctionIds ?? []).includes(
+    FIGHTER_YARD_FUNCTION_ID,
+  );
 
 function getAllowedBuildingFunctionIds(
   shipClass: ShipClassDef,
@@ -1226,21 +1231,35 @@ export function PanelShipyard({
           </div>
 
           <div className="grid gap-2 md:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDesignerMode('build');
-                startBuildFlow();
-              }}
-              disabled={!selectedYardActive}
-              title={selectedYardActive ? undefined : YARD_INACTIVE}
-              className="disabled:opacity-40 rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
-            >
-              Schiffbau
-              <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                Rümpfe und Baupläne dieser Werftklasse bauen.
-              </div>
-            </button>
+            {isFighterYard ? (
+              <button
+                type="button"
+                onClick={() => hangar?.onOpen('build', 'fighterYard')}
+                disabled={!hangar?.active}
+                className="disabled:opacity-40 rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
+              >
+                Rumpfbau
+                <div className="mt-1 text-[10px] font-normal text-swu-muted">
+                  Jäger-Rümpfe aus Rohstoffen bauen.
+                </div>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDesignerMode('build');
+                  startBuildFlow();
+                }}
+                disabled={!selectedYardActive}
+                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                className="disabled:opacity-40 rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
+              >
+                Schiffbau
+                <div className="mt-1 text-[10px] font-normal text-swu-muted">
+                  Rümpfe und Baupläne dieser Werftklasse bauen.
+                </div>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setView('demolitionSelection')}
@@ -1258,7 +1277,7 @@ export function PanelShipyard({
             {isFighterYard ? (
               <button
                 type="button"
-                onClick={() => hangar?.onOpen('start')}
+                onClick={() => hangar?.onOpen('start', 'fighterYard')}
                 disabled={!hangar?.active}
                 className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
               >
@@ -1284,20 +1303,24 @@ export function PanelShipyard({
                 </div>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setView('retrofitSelection')}
-              disabled={!selectedYardActive}
-              title={selectedYardActive ? undefined : YARD_INACTIVE}
-              className="disabled:opacity-40 rounded border border-swu-border bg-swu-surface px-4 py-3 text-left text-sm font-semibold text-swu-primary hover:border-swu-accent/40"
-            >
-              Schiffsumrüstung
-              <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                {retrofitShipsForSelectedShipyard.length} passende Schiff
-                {retrofitShipsForSelectedShipyard.length === 1 ? '' : 'e'}{' '}
-                umrüstbar.
-              </div>
-            </button>
+            {!isFighterYard && (
+              <button
+                type="button"
+                onClick={() => setView('retrofitSelection')}
+                disabled={!selectedYardActive}
+                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                className="disabled:opacity-40 rounded border border-swu-border bg-swu-surface px-4 py-3 text-left text-sm font-semibold text-swu-primary hover:border-swu-accent/40"
+              >
+                Schiffsumrüstung
+                <div className="mt-1 text-[10px] font-normal text-swu-muted">
+                  {retrofitShipsForSelectedShipyard.length} passende Schiff
+                  {retrofitShipsForSelectedShipyard.length === 1
+                    ? ''
+                    : 'e'}{' '}
+                  umrüstbar.
+                </div>
+              </button>
+            )}
           </div>
 
           {queueForSelectedShipyard.length > 0 && (
@@ -2009,7 +2032,9 @@ export function PanelShipyard({
               maxCrew={selectedClass.crewMax ?? 0}
               fixedCrew={
                 (selectedClass.category === 'FIGHTER' &&
-                  ['PULSE', 'STANDARD', 'TORPEDO'].includes(selectedClass.role)) ||
+                  ['PULSE', 'STANDARD', 'TORPEDO'].includes(
+                    selectedClass.role,
+                  )) ||
                 isSingleCrewYardFreighter(selectedClass)
                   ? Math.max(1, selectedClass.crewMin ?? 1)
                   : null

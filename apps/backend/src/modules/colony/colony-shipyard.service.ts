@@ -936,6 +936,17 @@ export class ColonyShipyardService {
       throw new BadRequestException('Unknown ship class');
     }
 
+    const hangarDef = this.gameData.getHangarShipDef?.(shipClass.key);
+    if (
+      hangarDef &&
+      !hangarDef.salvageOnly &&
+      !(shipClass.category === 'FIGHTER' && !shipClass.isColonizer)
+    ) {
+      throw new BadRequestException(
+        'Dieses Schiff wird als Rumpf auf dem Landefeld gebaut, nicht per Modulbau',
+      );
+    }
+
     const unlocked = await this.unlockResolver.isShipClassUnlocked(
       userId,
       shipClassId,
