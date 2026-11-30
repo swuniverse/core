@@ -51,6 +51,7 @@ import { resolveSpacecraftLocation } from './spacecraft-field';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ColonyScanProjectionService } from './colony-scan-projection.service';
 import { FlightSignatureService } from './flight-signature.service';
+import { discoverTradePostsAt } from '../trade/trade-post-discovery';
 
 const STATION_SENSOR_SCAN_EPS = 15;
 
@@ -265,6 +266,7 @@ export class SpacecraftScanService {
         source: 'sector_scan',
       });
     }
+    await this.discoverNearbyTradePosts(userId, location);
     const object = 'celestialObject' in field ? field.celestialObject : null;
     const buoys = await this.buoyRepo.find({ where: { locationId: ship.locationId }, relations: { user: true }, order: { createdAt: 'ASC' } });
     const celestialDiscovery = object
@@ -338,6 +340,34 @@ export class SpacecraftScanService {
       fadedSignatures: signatureResult.fadedSignatures,
       buoys: buoys.map(toBuoyDto),
     });
+  }
+
+  /** A sector scan reveals trade posts within radius 1 of the scanning ship. */
+  private async discoverNearbyTradePosts(
+    userId: number,
+    location: NonNullable<ReturnType<typeof resolveSpacecraftLocation>>,
+  ): Promise<void> {
+    const { x, y } = location;
+    const query = this.locationRepo.createQueryBuilder('location').select('location.id', 'id');
+    if (location.scope === 'SYSTEM') {
+      query
+        .innerJoin('location.systemField', 'field')
+        .where('field.starSystemId = :scopeId', { scopeId: location.systemId })
+        .andWhere('field.sx BETWEEN :minX AND :maxX AND field.sy BETWEEN :minY AND :maxY');
+    } else {
+      query
+        .innerJoin('location.galaxyField', 'field')
+        .where('field.layerId = :scopeId', { scopeId: location.layerId })
+        .andWhere('field.cx BETWEEN :minX AND :maxX AND field.cy BETWEEN :minY AND :maxY');
+    }
+    const rows: Array<{ id: number }> = await query
+      .setParameters({ minX: x - 1, maxX: x + 1, minY: y - 1, maxY: y + 1 })
+      .getRawMany();
+    await discoverTradePostsAt(
+      this.locationRepo.manager,
+      userId,
+      rows.map((row) => Number(row.id)),
+    );
   }
 
   async analyzeSubspace(shipId: number, userId: number, signatureId: number) {

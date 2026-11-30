@@ -119,18 +119,23 @@ describe('StarmapQueryService shields', () => {
 });
 
 describe('StarmapQueryService layer field details', () => {
-  it('attaches details only to fully explored fields and omits unexplored ones', async () => {
+  it('attaches details to fully explored fields, only a known trade post to TERRAIN fields', async () => {
     const fieldType = { id: 1, key: 'SPACE', name: 'Weltraum', passable: true, energyCost: 1, damage: 0, isSystem: false, colorKey: null };
     const galaxyFieldRepo = repo({
       find: jest.fn(async () => [
         { id: 1, cx: 1, cy: 1, fieldType },
         { id: 2, cx: 2, cy: 1, fieldType },
         { id: 3, cx: 3, cy: 1, fieldType },
+        { id: 4, cx: 4, cy: 1, fieldType },
       ]),
     });
+    const tradePost = { id: 20, name: 'Posten', licenseCondition: null };
     const fieldDetails = {
       load: jest.fn(async (_viewer: number, _layer: number, fields: Array<{ id: number }>) =>
-        new Map(fields.map((field) => [field.id, { territoryOwner: null }])),
+        new Map(fields.map((field) => [
+          field.id,
+          { territoryOwner: { playerId: 1 }, tradePost: field.id === 4 ? tradePost : null },
+        ])),
       ),
     };
     const service = new StarmapQueryService(
@@ -141,6 +146,7 @@ describe('StarmapQueryService layer field details', () => {
       getExploredFields: jest.fn(async () => [
         { cx: 1, cy: 1, explorationLevel: 'FULL' },
         { cx: 2, cy: 1, explorationLevel: 'TERRAIN' },
+        { cx: 4, cy: 1, explorationLevel: 'TERRAIN' },
       ]),
       getExploredSystems: jest.fn(async () => []),
     } as never;
@@ -148,10 +154,23 @@ describe('StarmapQueryService layer field details', () => {
     const fields = await service.getExploredLayerFields(12, 1, explorationService);
 
     expect(fields.map((field) => [field.id, field.details])).toEqual([
-      [1, { territoryOwner: null }],
+      [1, { territoryOwner: { playerId: 1 }, tradePost: null }],
       [2, undefined],
+      [4, {
+        territoryOwner: null,
+        tradePost,
+        region: null,
+        effectTexts: [],
+        isImpassable: false,
+        databaseSystemId: null,
+      }],
     ]);
-    expect(fieldDetails.load).toHaveBeenCalledWith(12, 1, [expect.objectContaining({ id: 1 })]);
+    expect(fieldDetails.load).toHaveBeenCalledWith(
+      12,
+      1,
+      [1, 2, 4].map((id) => expect.objectContaining({ id })),
+      { allTradePosts: false },
+    );
   });
 
   it('shows systems seen at TERRAIN level and treats database systems as fully known', async () => {

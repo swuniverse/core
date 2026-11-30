@@ -15,6 +15,7 @@ import { GameDataService } from '../game-data/game-data.service';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
 import { TradeLicenseCondition } from '../trade/entities/trade-license-condition.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
+import { knownTradePostIds } from '../trade/trade-post-discovery';
 import { GalaxyField } from './entities/galaxy-field.entity';
 import { InfluenceArea, InfluenceSourceType } from './entities/influence-area.entity';
 import { MapRegion } from './entities/map-region.entity';
@@ -56,18 +57,22 @@ export class GalaxyFieldDetailsQuery {
     private readonly gameData: GameDataService,
   ) {}
 
-  /** `fields` must all lie on `layerId`; region and system knowledge is the viewer's own. */
+  /**
+   * `fields` must all lie on `layerId`; region and system knowledge is the viewer's own.
+   * Trade posts are limited to those the viewer knows unless `allTradePosts` (fog bypass).
+   */
   async load(
     viewerId: number,
     layerId: number,
     fields: GalaxyField[],
+    { allTradePosts = false } = {},
   ): Promise<Map<number, StarmapGalaxyFieldDetailsDto>> {
     if (fields.length === 0) return new Map();
     const regionIds = unique(fields.map((field) => field.regionId));
     const systemIds = unique(fields.map((field) => field.starSystemId));
     const [owners, tradePosts, regions, knownSystemIds] = await Promise.all([
       this.loadTerritoryOwners(layerId),
-      this.loadTradePosts(fields),
+      this.loadTradePosts(fields, allTradePosts ? null : viewerId),
       this.loadKnownRegions(viewerId, regionIds),
       this.loadKnownSystemIds(viewerId, systemIds),
     ]);
@@ -143,12 +148,20 @@ export class GalaxyFieldDetailsQuery {
     return owners;
   }
 
-  /** Posts on a galaxy field, or inside a system on that system's galaxy field. Abandoned posts keep their name. */
+  /**
+   * Posts on a galaxy field, or inside a system on that system's galaxy field. Abandoned posts keep their name.
+   * With a `viewerId` only posts that viewer knows (own, discovered, alliance-discovered).
+   */
   private async loadTradePosts(
     fields: GalaxyField[],
+    viewerId: number | null,
   ): Promise<Map<number, StarmapFieldTradePostDto>> {
     // shortcut: loads every post (a few dozen), filter by layer in SQL once posts number in the thousands.
-    const posts = await this.tradePostRepo.find({ where: { isActive: true }, order: { id: 'ASC' } });
+    const [allPosts, known] = await Promise.all([
+      this.tradePostRepo.find({ where: { isActive: true }, order: { id: 'ASC' } }),
+      viewerId == null ? null : knownTradePostIds(this.tradePostRepo.manager, viewerId),
+    ]);
+    const posts = known ? allPosts.filter((post) => known.has(post.id)) : allPosts;
     if (posts.length === 0) return new Map();
     const [locations, conditions] = await Promise.all([
       this.locationRepo.find({

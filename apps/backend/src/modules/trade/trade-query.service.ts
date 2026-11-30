@@ -11,6 +11,7 @@ import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradePost } from './entities/trade-post.entity';
+import { knownTradePostIds } from './trade-post-discovery';
 
 @Injectable()
 export class TradeQueryService {
@@ -28,7 +29,7 @@ export class TradeQueryService {
   ) {}
 
   async listPosts(userId: number): Promise<TradePostListItemDto[]> {
-    const [posts, accounts, ownSpacecraft] = await Promise.all([
+    const [posts, accounts, ownSpacecraft, knownPostIds] = await Promise.all([
       this.postRepo.find({
         where: { isActive: true },
         order: { networkId: 'ASC', name: 'ASC', id: 'ASC' },
@@ -38,10 +39,12 @@ export class TradeQueryService {
         where: { userId, rpgHidden: false },
         select: ['locationId'],
       }),
+      knownTradePostIds(this.postRepo.manager, userId),
     ]);
-    const knownLocationIds = new Set(
-      ownSpacecraft.map((ship) => ship.locationId),
-    );
+    const knownLocationIds = new Set([
+      ...ownSpacecraft.map((ship) => ship.locationId),
+      ...posts.filter((post) => knownPostIds.has(post.id)).map((post) => post.locationId),
+    ]);
     const [owners, locations] = await Promise.all([
       this.userRepo.findBy({
         id: In([...new Set(posts.flatMap((post) => (post.ownerId == null ? [] : [post.ownerId])))]),
