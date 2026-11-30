@@ -11,6 +11,7 @@ export interface OrderBroadcastDto {
   id: number;
   message: string;
   createdAt: string;
+  senderNpcKey: string | null;
 }
 
 @Injectable()
@@ -30,12 +31,14 @@ export class OrderBroadcastService {
     message: string,
     targetUserId: number | null = null,
     targetFaction: Faction | null = null,
+    senderNpcKey: string | null = null,
   ): Promise<OrderBroadcastDto> {
     const saved = await this.broadcasts.save(
       this.broadcasts.create({
         message: message.trim(),
         targetUserId,
         targetFaction,
+        senderNpcKey,
       }),
     );
     const dto = this.toDto(saved);
@@ -89,6 +92,7 @@ export class OrderBroadcastService {
       id: row.id,
       message: row.message,
       createdAt: row.createdAt.toISOString(),
+      senderNpcKey: row.senderNpcKey ?? null,
     };
   }
 }

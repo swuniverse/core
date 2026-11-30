@@ -17,6 +17,10 @@ export class OrderBroadcast {
   @Column({ type: 'varchar', length: 32, nullable: true })
   targetFaction: Faction | null;
 
+  /** NPC whose avatar the overlay shows (`NpcKey`); null = the player's faction image. */
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  senderNpcKey: string | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

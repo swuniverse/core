@@ -30,7 +30,7 @@ const deals = {
     {
       id: 1, kind: 'COMMODITY', amount: 4,
       give: { commodityId: 2, commodityName: 'Doonium', amount: 1000 }, buildplan: null,
-      want: { commodityId: 50, commodityName: 'Aurodium', amount: 2 }, wantPrestige: null,
+      want: { commodityId: 50, commodityName: 'Credits', amount: 2 }, wantPrestige: null,
       factionName: null, endsAt: '2026-11-20T12:00:00.000Z',
     },
     {
@@ -47,7 +47,7 @@ const deals = {
     },
     {
       id: 6, kind: 'SHIP', give: null, buildplan: plan(10, 'Kartellkreuzer', 'Hutten-Kreuzer'),
-      currency: { commodityId: 50, commodityName: 'Aurodium' }, currentAmount: null, isHighestBidder: false, highestBidder: null, ownMaxAmount: null, factionName: null,
+      currency: { commodityId: 50, commodityName: 'Credits' }, currentAmount: null, isHighestBidder: false, highestBidder: null, ownMaxAmount: null, factionName: null,
       endsAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     },
   ],
@@ -60,7 +60,7 @@ const deals = {
   endedAuctions: [
     {
       id: 7, kind: 'COMMODITY', give: { commodityId: 2, commodityName: 'Doonium', amount: 800 }, buildplan: null,
-      currency: { commodityId: 50, commodityName: 'Aurodium' }, price: 12, highestBidder: { id: 4, name: 'Han' },
+      currency: { commodityId: 50, commodityName: 'Credits' }, price: 12, highestBidder: { id: 4, name: 'Han' },
       endedAt: '2026-11-18T09:30:00.000Z',
     },
   ],
@@ -77,10 +77,10 @@ describe('TradeDealsTab', () => {
     renderTab();
 
     const list = await screen.findByRole('region', { name: 'Deals des Hutten-Kartells' });
-    expect(list.textContent).toContain('Aurodium am Posten: 7');
+    expect(list.textContent).toContain('Credits am Posten: 7');
     expect(list.textContent).toContain('Ansehen: 120');
     const commodity = within(list).getByText('1.000 Doonium').closest('tr') as HTMLElement;
-    expect(commodity.textContent).toContain('2 Aurodium');
+    expect(commodity.textContent).toContain('2 Credits');
     expect(commodity.textContent).toContain('noch 4');
     const ship = within(list).getByRole('img', { name: 'Hutten-Frachter' }).closest('tr') as HTMLElement;
     expect(ship.textContent).toContain('Schiff: Kartellfrachter');
@@ -100,7 +100,7 @@ describe('TradeDealsTab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Doonium annehmen' }));
     const dialog = screen.getByRole('dialog', { name: 'Deal annehmen' });
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Anzahl' }), { target: { value: '3' } });
-    expect(dialog.textContent).toContain('Du gibst 6 Aurodium und erhältst 3.000 Doonium.');
+    expect(dialog.textContent).toContain('Du gibst 6 Credits und erhältst 3.000 Doonium.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Deal annehmen' }));
 
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/trade/deals/1/take', { amount: 3 }));
@@ -133,7 +133,7 @@ describe('TradeDealsTab', () => {
     const ship = within(section).getByRole('img', { name: 'Hutten-Kreuzer' }).closest('tr') as HTMLElement;
     expect(ship.textContent).toContain('Noch kein Gebot');
     expect(ship.textContent).toContain('—');
-    expect(ship.textContent).toContain('Aurodium');
+    expect(ship.textContent).toContain('Credits');
   });
 
   it('places a maximum bid and reloads', async () => {
@@ -169,7 +169,7 @@ describe('TradeDealsTab', () => {
 
     const ended = await screen.findByRole('region', { name: 'Beendete Auktionen' });
     const row = within(ended).getByText('800 Doonium').closest('tr') as HTMLElement;
-    expect(row.textContent).toContain('12 Aurodium');
+    expect(row.textContent).toContain('12 Credits');
     expect(within(row).getByRole('link', { name: 'Han' }).getAttribute('href')).toBe('/players/4');
     expect(row.textContent).toMatch(/18\.11\.2026/);
     expect(within(ended).getByRole('rowgroup', { name: 'Waren gegen Waren' }).contains(row)).toBe(true);

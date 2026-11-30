@@ -103,7 +103,7 @@ export function BasicTradeTab() {
         <section key={account.tradePostId} aria-label={account.tradePostName} className="border border-swu-border bg-black/30">
           <h2 className="flex justify-between border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
             <span>{account.tradePostName}</span>
-            <span className="font-mono text-swu-muted">Aurodium: {formatNumber(account.aurodium)}</span>
+            <span className="font-mono text-swu-muted">Credits: {formatNumber(account.aurodium)}</span>
           </h2>
           <table className="w-full">
             <tbody>
@@ -116,7 +116,7 @@ export function BasicTradeTab() {
                       <span className="text-swu-muted">({formatNumber(item.stored)})</span>
                     </span>
                   </td>
-                  <td className="px-2 py-1">1 Aurodium → {formatNumber(item.buyValue)}</td>
+                  <td className="px-2 py-1">1 Credit → {formatNumber(item.buyValue)}</td>
                   <td className="px-2 py-1">
                     <button
                       type="button"
@@ -128,7 +128,7 @@ export function BasicTradeTab() {
                       Kaufen
                     </button>
                   </td>
-                  <td className="px-2 py-1">{formatNumber(item.sellValue)} → 1 Aurodium</td>
+                  <td className="px-2 py-1">{formatNumber(item.sellValue)} → 1 Credit</td>
                   <td className="px-2 py-1">
                     <button
                       type="button"

@@ -3,13 +3,14 @@ import { WsEventType } from '@swuniverse/shared';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
 import { useAuthStore } from '../stores/auth.store';
-import { orderBroadcastImage } from '../lib/assets';
+import { npcTradeNetworkImage, orderBroadcastImage } from '../lib/assets';
 import { PlayerAvatar } from './PlayerAvatar';
 
 export type OrderBroadcast = {
   id: number;
   message: string;
   createdAt: string;
+  senderNpcKey?: string | null;
 };
 
 const ORDER_EFFECT_MARKER = '\n[[effect]]';
@@ -92,8 +93,12 @@ export function OrderBroadcastOverlay() {
         </header>
         <div className="flex gap-3 p-3">
           <PlayerAvatar
-            name={user.username}
-            avatar={orderBroadcastImage(user.faction)}
+            name={current.senderNpcKey === 'HUTT_CARTEL' ? 'Hutten-Kartell' : user.username}
+            avatar={
+              current.senderNpcKey === 'HUTT_CARTEL'
+                ? npcTradeNetworkImage(3)
+                : orderBroadcastImage(user.faction)
+            }
             faction={user.faction}
             decorative
             className="size-24"

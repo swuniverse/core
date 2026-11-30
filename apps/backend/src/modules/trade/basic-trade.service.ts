@@ -206,7 +206,7 @@ export class BasicTradeService implements OnApplicationBootstrap {
         throw new BadRequestException(`Dein Warenkonto auf diesem Handelsposten ist überfüllt - es konnte nicht ${verb} werden`);
       }
       if (direction === 'buy') {
-        await this.take(manager, post.id, userId, AURODIUM_COMMODITY_ID, 1, 'Dein Warenkonto verfügt über kein Aurodium - es konnte nicht gekauft werden');
+        await this.take(manager, post.id, userId, AURODIUM_COMMODITY_ID, 1, 'Dein Warenkonto verfügt über keine Credits - es konnte nicht gekauft werden');
         await this.give(manager, post.id, userId, rate.commodityId, basicTradeBuyValue(rate.value));
       } else {
         await this.take(manager, post.id, userId, rate.commodityId, basicTradeSellValue(rate.value), 'Dein Warenkonto verfügt nicht über ausreichend Waren - es konnte nicht verkauft werden');

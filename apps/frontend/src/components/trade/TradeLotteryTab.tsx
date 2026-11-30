@@ -62,17 +62,17 @@ export function TradeLotteryTab() {
         <div className="space-y-0.5 p-2">
           <p>Gezogene Karten: <span className="font-mono">{formatNumber(lottery.tickets)}</span></p>
           <p>Karten auf deiner Hand: <span className="font-mono">{formatNumber(lottery.ownTickets)}</span></p>
-          <p>Möglicher Jackpot: <span className="font-mono">{formatNumber(lottery.jackpot)}</span> Aurodium</p>
+          <p>Möglicher Jackpot: <span className="font-mono">{formatNumber(lottery.jackpot)}</span> Credits</p>
         </div>
         <p className="whitespace-pre-line px-2 text-swu-muted">
           {lottery.tickets === 0 && 'Wir warten noch auf Spieler. '}
           Am Monatsersten erfolgt das Turnier im Hinterzimmer und eine Karte gewinnt.
-          {'\n'}Möchtest du mit einsteigen? Eine Karte kostet 1 Aurodium.
+          {'\n'}Möchtest du mit einsteigen? Eine Karte kostet 1 Credit.
           {'\n\n'}Sei kein Ewok - spiel mit. Vielleicht gewinnst du sogar ein Schiff.
         </p>
           <form onSubmit={(event) => void buy(event)} className="flex flex-wrap items-center gap-2 p-2">
             <span className="text-swu-muted">
-              Aurodium am {lottery.tradePostName}: <span className="font-mono">{formatNumber(lottery.aurodium)}</span>
+              Credits am {lottery.tradePostName}: <span className="font-mono">{formatNumber(lottery.aurodium)}</span>
             </span>
             <label className="flex items-center gap-1">
               <span>Anzahl Karten</span>
@@ -93,7 +93,7 @@ export function TradeLotteryTab() {
           <h2 className="font-bold text-swu-primary">Letzte Ziehung · Zeitraum {lottery.lastDraw.period}</h2>
           <p>
             {lottery.lastDraw.winner
-              ? <>Gewinner: <PlayerName name={lottery.lastDraw.winner.username} /> – {formatNumber(lottery.lastDraw.jackpot)} Aurodium aus {formatNumber(lottery.lastDraw.tickets)} Karten</>
+              ? <>Gewinner: <PlayerName name={lottery.lastDraw.winner.username} /> – {formatNumber(lottery.lastDraw.jackpot)} Credits aus {formatNumber(lottery.lastDraw.tickets)} Karten</>
               : `Noch nicht gezogen – ${formatNumber(lottery.lastDraw.tickets)} Karten im Spiel`}
           </p>
           <p className="text-swu-muted">Deine Karten: {formatNumber(lottery.lastDraw.ownTickets)}</p>

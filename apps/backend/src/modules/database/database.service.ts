@@ -1141,7 +1141,7 @@ export class DatabaseService {
       case 'aurodium':
         return {
           title: 'Die 10 Günstlinge der Hutten',
-          metricLabel: 'Aurodium',
+          metricLabel: 'Credits',
           entries: await this.getAurodiumRanking(),
         };
       case 'colony-worth':

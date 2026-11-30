@@ -119,7 +119,7 @@ describe('trade offers (PostgreSQL)', () => {
     expect((await offers.getOptions(postId, userId)).isNpcPost).toBe(true);
 
     await expect(offers.create(postId, userId, offer({ offeredAmount: 7, offerCount: 1 })))
-      .rejects.toThrow('An NPC-Handelsposten muss Aurodium angeboten oder verlangt werden');
+      .rejects.toThrow('An NPC-Handelsposten müssen Credits angeboten oder verlangt werden');
     await expect(offers.create(postId, userId, offer({ offeredCommodityId: NPC_CURRENCY, offeredAmount: 3, offerCount: 1 }))).resolves.toBeTruthy();
     await expect(offers.create(postId, userId, offer({ wantedCommodityId: NPC_CURRENCY, offeredAmount: 4, offerCount: 1 }))).resolves.toBeTruthy();
   });

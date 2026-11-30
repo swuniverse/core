@@ -30,6 +30,8 @@ import { PlayerTradePostService } from './player-trade-post.service';
 import { TradePostManagementService } from './trade-post-management.service';
 import { AwardsModule } from '../awards/awards.module';
 import { LotteryTicket } from './entities/lottery-ticket.entity';
+import { LotteryFreePlay } from './entities/lottery-free-play.entity';
+import { OrderBroadcastModule } from '../order-broadcast/order-broadcast.module';
 import { LotteryWinnerBuildplan } from './entities/lottery-winner-buildplan.entity';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
@@ -63,6 +65,7 @@ import { TradeQueryService } from './trade-query.service';
     EventsModule,
     PrestigeModule,
     AwardsModule,
+    OrderBroadcastModule,
     TypeOrmModule.forFeature([
       TradePost,
       TradeLicenseCondition,
@@ -81,6 +84,7 @@ import { TradeQueryService } from './trade-query.service';
       TradeAuctionBid,
       TradeShoutboxEntry,
       LotteryTicket,
+      LotteryFreePlay,
       LotteryWinnerBuildplan,
     ]),
   ],

@@ -106,7 +106,7 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
 
       await expect(service.buy(unlicensed.id, 1)).rejects.toThrow('Um Sabacc-Karten zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt');
       await expect(service.buy(npc.id, 1)).rejects.toThrow('NPCs können keine Karten kaufen');
-      await expect(service.buy(player.id, 3)).rejects.toThrow('Nicht genügend Aurodium auf diesem Handelsposten vorhanden');
+      await expect(service.buy(player.id, 3)).rejects.toThrow('Nicht genügend Credits auf diesem Handelsposten vorhanden');
       await expect(service.buy(player.id, 0)).rejects.toThrow('Anzahl muss eine positive ganze Zahl sein');
       expect(await aurodium(player)).toBe(2);
       expect(await source.getRepository('LotteryTicket').count()).toBe(0);
@@ -167,10 +167,10 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
 
       const messages = await source.getRepository('Message').find({ order: { recipientId: 'ASC', id: 'ASC' } });
       expect(messages.map((message) => [message.recipientId, message.body])).toEqual(expect.arrayContaining([
-        [player.id, "Du hast 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nDer Gewinn wartet auf dich am Handelsposten 'Hutten-Handelsposten'"],
+        [player.id, "Du hast 4 Credits beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nDer Gewinn wartet auf dich am Handelsposten 'Hutten-Handelsposten'"],
         [player.id, "Als zusätzlicher Sabacc-Gewinn wurde dir ein Schiff der Glücksfrachter-Klasse am Handelsposten 'Hutten-Handelsposten' überstellt."],
-        [han.id, 'Lando hat 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
-        [tarkin.id, 'Lando hat 4 Aurodium beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
+        [han.id, 'Lando hat 4 Credits beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
+        [tarkin.id, 'Lando hat 4 Credits beim Sabacc gewonnen.\nEs waren 5 Karten im Spiel.\nViel Glück beim nächsten Mal!'],
       ]));
       expect(messages).toHaveLength(4);
       expect(drawn).toEqual([{ period: '2026.11', winnerUserId: player.id }]);

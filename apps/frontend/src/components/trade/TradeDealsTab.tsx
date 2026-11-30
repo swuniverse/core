@@ -152,7 +152,7 @@ export function TradeDealsTab() {
       <section aria-label="Deals des Hutten-Kartells" className="border border-swu-border bg-black/30">
         <h2 className="flex flex-wrap justify-between gap-2 border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
           <span>Deals des Hutten-Kartells · {data.tradePostName}</span>
-          <span className="font-mono text-swu-muted">Aurodium am Posten: {formatNumber(aurodium)} · Ansehen: {formatNumber(data.prestige)}</span>
+          <span className="font-mono text-swu-muted">Credits am Posten: {formatNumber(aurodium)} · Ansehen: {formatNumber(data.prestige)}</span>
         </h2>
         {data.deals.length === 0 ? (
           <p className="p-2 text-swu-muted">Das Hutten-Kartell bietet derzeit keine Deals an.</p>

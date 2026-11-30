@@ -29,11 +29,11 @@ describe('TradeLotteryTab', () => {
     const running = await screen.findByRole('region', { name: 'Sabacc 2026.11' });
     expect(running.textContent).toContain('Gezogene Karten: 1.234');
     expect(running.textContent).toContain('Karten auf deiner Hand: 12');
-    expect(running.textContent).toContain('Möglicher Jackpot: 988 Aurodium');
-    expect(running.textContent).toContain('Aurodium am Hutten-Handelsposten: 40');
+    expect(running.textContent).toContain('Möglicher Jackpot: 988 Credits');
+    expect(running.textContent).toContain('Credits am Hutten-Handelsposten: 40');
     const last = screen.getByRole('region', { name: 'Letzte Ziehung 2026.10' });
     expect(last.textContent).toContain('Gewinner: Han');
-    expect(last.textContent).toContain('40 Aurodium aus 50 Karten');
+    expect(last.textContent).toContain('40 Credits aus 50 Karten');
     expect(last.textContent).toContain('Deine Karten: 3');
   });
 

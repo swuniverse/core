@@ -41,7 +41,7 @@ export class TradeOfferService {
         input.offeredCommodityId !== AURODIUM_COMMODITY_ID &&
         input.wantedCommodityId !== AURODIUM_COMMODITY_ID
       ) {
-        throw new BadRequestException('An NPC-Handelsposten muss Aurodium angeboten oder verlangt werden');
+        throw new BadRequestException('An NPC-Handelsposten müssen Credits angeboten oder verlangt werden');
       }
       if (await this.hasEquivalentOffer(manager, tradePostId, userId, input)) {
         throw new BadRequestException('Du hast auf diesem Handelsposten bereits ein vergleichbares Angebot');

@@ -45,14 +45,14 @@ describe('BasicTradeTab', () => {
     apiMocks.get.mockResolvedValue(overview);
   });
 
-  it('shows buy and sell values per commodity and the Aurodium balance', async () => {
+  it('shows buy and sell values per commodity and the Credits balance', async () => {
     render(<BasicTradeTab />);
 
     const account = await screen.findByRole('region', { name: 'Versorgungsstützpunkt Aurek' });
-    expect(account.textContent).toContain('Aurodium: 3');
+    expect(account.textContent).toContain('Credits: 3');
     const doonium = within(account).getByText('Doonium').closest('tr') as HTMLElement;
-    expect(doonium.textContent).toContain('1 Aurodium → 1.896');
-    expect(doonium.textContent).toContain('2.086 → 1 Aurodium');
+    expect(doonium.textContent).toContain('1 Credit → 1.896');
+    expect(doonium.textContent).toContain('2.086 → 1 Credit');
     expect(within(account).getByRole('button', { name: 'Transparistahl verkaufen' })).toHaveProperty('disabled', true);
   });
 

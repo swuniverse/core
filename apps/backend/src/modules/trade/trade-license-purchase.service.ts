@@ -14,6 +14,9 @@ import { TradeLicenseCondition } from './entities/trade-license-condition.entity
 import { TradeLicense } from './entities/trade-license.entity';
 import { TradePost } from './entities/trade-post.entity';
 import { assertNotAbandoned } from './player-trade-post.service';
+import { OrderBroadcastService } from '../order-broadcast/order-broadcast.service';
+import { NpcKey } from '../auth/npc-account.service';
+import { grantHuttFreePlay, HUTT_FREE_PLAY_MESSAGE } from './lottery-free-play';
 import { TradePostPresencePolicy } from './trade-post-presence.policy';
 
 export type TradeLicensePurchaseInput =
@@ -38,6 +41,7 @@ export class TradeLicensePurchaseService {
     private readonly presence: TradePostPresencePolicy,
     private readonly messaging: MessagingService,
     @Optional() private readonly awards?: AwardService,
+    @Optional() private readonly orders?: OrderBroadcastService,
   ) {}
 
   private readonly logger = new Logger(TradeLicensePurchaseService.name);
@@ -53,6 +57,15 @@ export class TradeLicensePurchaseService {
     }
   }
 
+  /** Order 66 of the Hutt Cartel; never fails the purchase. */
+  private async announceFreePlay(userId: number): Promise<void> {
+    try {
+      await this.orders?.send(HUTT_FREE_PLAY_MESSAGE, userId, null, NpcKey.HUTT_CARTEL);
+    } catch (error) {
+      this.logger.warn(`Hutt free play order failed: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
   async purchase(
     tradePostId: number,
     userId: number,
@@ -60,6 +73,7 @@ export class TradeLicensePurchaseService {
   ): Promise<TradeLicensePurchaseResult> {
     this.validate(input);
     const afterCommit: Array<() => void> = [];
+    let freePlay = false;
     const license = await this.dataSource.transaction(async (manager) => {
       const post = await manager.findOne(TradePost, {
         where: { id: tradePostId },
@@ -110,10 +124,12 @@ export class TradeLicensePurchaseService {
         false,
         { manager, afterCommit },
       );
+      freePlay = await grantHuttFreePlay(manager, userId, tradePostId, now);
       return saved;
     });
     for (const notify of afterCommit) notify();
     await this.grantFirstLicenseAward(userId);
+    if (freePlay) await this.announceFreePlay(userId);
     return {
       license: {
         id: license.id,
