@@ -14,6 +14,12 @@ import {
 
 export type WormholeDirection = 'ENTRY' | 'EXIT';
 
+export interface WormholePassageParticipant {
+  shipId: number;
+  activateSublight: boolean;
+  activationEps: number;
+}
+
 export interface WormholePassagePlan {
   readonly wormholeId: number;
   readonly direction: WormholeDirection;
@@ -24,10 +30,12 @@ export interface WormholePassagePlan {
     cx: number;
     cy: number;
   }>;
-  readonly participants: readonly Readonly<{
+  readonly participants: readonly Readonly<WormholePassageParticipant>[];
+  /** STU `ShipMover::leaveFleet`: fleet members failing a precondition stay behind. */
+  readonly leftFleet: readonly Readonly<{
     shipId: number;
-    activateSublight: boolean;
-    activationEps: number;
+    name: string;
+    reason: string;
   }>[];
 }
 
@@ -58,6 +66,12 @@ export interface WormholePassageInput {
   /** Current impulse activation costs no EPS; future authoritative costs can be supplied per ship. */
   activationEps?: (ship: Spacecraft) => number;
   accessPolicy?: WormholeAccessPolicy;
+  /** Flying ship; defaults to the first ship. */
+  leaderId?: number;
+  /** The leader's fleet; its other untowed members may drop out like in STU. */
+  fleet?: Readonly<{ id: number; isFixed: boolean }> | null;
+  /** Assigned crew per ship; without it crew is not checked. */
+  crewAssigned?: ReadonlyMap<number, number>;
 }
 
 /** Plans from transaction-scoped, fully hydrated snapshots; never persists or executes a passage. */
@@ -67,43 +81,32 @@ export async function planWormholePassage(
   if (!input.ships.length) throw new BadRequestException('Keine Schiffe ausgewählt');
   if (new Set(input.ships.map((ship) => ship.id)).size !== input.ships.length)
     throw new BadRequestException('Schiff doppelt ausgewählt');
-  const systemsByShip = new Map<
-    number,
-    ReturnType<typeof initializeSpacecraftRuntimeSystems>
-  >();
-  const location = resolveSpacecraftLocation(input.ships[0]);
+  const leader =
+    input.ships.find((ship) => ship.id === (input.leaderId ?? input.ships[0].id));
+  if (!leader) throw new BadRequestException('Schiff nicht gefunden');
+  const location = resolveSpacecraftLocation(leader);
   if (location?.scope !== 'GALAXY')
     throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
-  for (const ship of input.ships) {
-    if (ship.userId !== input.userId)
-      throw new BadRequestException('Das Schiff gehört dir nicht');
-    if (ship.kind === 'STATION')
-      throw new BadRequestException('Stationen können nicht fliegen');
-    assertSpacecraftNotInStandby(ship, 'dem Flug');
-    if (ship.status === 'IN_COMBAT')
-      throw new BadRequestException('Während eines Kampfes ist kein Flug möglich');
-    if (ship.status === 'DESTROYED')
-      throw new BadRequestException('Das Schiff ist zerstört');
-    const current = resolveSpacecraftLocation(ship);
-    if (current?.scope !== 'GALAXY')
-      throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
-    if (!sameSpaceLocation(location, current))
-      throw new BadRequestException('Die Schiffe müssen sich auf demselben Feld befinden');
-    if (!ship.modules) throw new BadRequestException('Schiffsmodule nicht geladen');
-    const copy = {
-      ...ship,
-      runtimeSystems: Object.fromEntries(
-        Object.entries(ship.runtimeSystems ?? {}).map(([key, value]) => [
-          key,
-          value && typeof value === 'object' ? { ...value } : value,
-        ]),
-      ),
-    } as Spacecraft;
-    const systems = initializeSpacecraftRuntimeSystems(copy);
-    systemsByShip.set(ship.id, systems);
-    if (systems.WARPDRIVE?.active)
-      throw new BadRequestException('Der Warpantrieb ist aktiviert');
-  }
+  const fleet = input.fleet ?? null;
+  const towed = new Set(input.ships.map((ship) => ship.tractoredShipId));
+  const droppable = (ship: Spacecraft) =>
+    fleet != null &&
+    ship.fleetId === fleet.id &&
+    ship.id !== leader.id &&
+    !towed.has(ship.id);
+  // Like the normal fleet flight, members elsewhere neither fly nor leave.
+  const remote = new Set(
+    input.ships
+      .filter((ship) => {
+        const current = resolveSpacecraftLocation(ship);
+        return (
+          droppable(ship) &&
+          current?.scope === 'GALAXY' &&
+          !sameSpaceLocation(location, current)
+        );
+      })
+      .map((ship) => ship.id),
+  );
   const candidates = input.wormholes.filter(
     (hole) =>
       hole.isActive &&
@@ -129,7 +132,42 @@ export async function planWormholePassage(
       ? 'ENTRY'
       : 'EXIT';
   const policy = input.accessPolicy ?? allowAllWormholeAccess;
-  for (const ship of input.ships) {
+
+  const plannedShip = async (
+    ship: Spacecraft,
+  ): Promise<WormholePassageParticipant> => {
+    if (ship.userId !== input.userId)
+      throw new BadRequestException('Das Schiff gehört dir nicht');
+    if (ship.kind === 'STATION')
+      throw new BadRequestException('Stationen können nicht fliegen');
+    assertSpacecraftNotInStandby(ship, 'dem Flug');
+    if (ship.status === 'IN_COMBAT')
+      throw new BadRequestException('Während eines Kampfes ist kein Flug möglich');
+    if (ship.status === 'DESTROYED')
+      throw new BadRequestException('Das Schiff ist zerstört');
+    const current = resolveSpacecraftLocation(ship);
+    if (current?.scope !== 'GALAXY')
+      throw new BadRequestException('Das Schiff befindet sich nicht auf einem Galaxiefeld');
+    if (!sameSpaceLocation(location, current))
+      throw new BadRequestException('Die Schiffe müssen sich auf demselben Feld befinden');
+    if (
+      input.crewAssigned &&
+      (input.crewAssigned.get(ship.id) ?? 0) < Math.max(0, ship.crewRequired)
+    )
+      throw new BadRequestException('Nicht genügend Crew');
+    if (!ship.modules) throw new BadRequestException('Schiffsmodule nicht geladen');
+    const copy = {
+      ...ship,
+      runtimeSystems: Object.fromEntries(
+        Object.entries(ship.runtimeSystems ?? {}).map(([key, value]) => [
+          key,
+          value && typeof value === 'object' ? { ...value } : value,
+        ]),
+      ),
+    } as Spacecraft;
+    const systems = initializeSpacecraftRuntimeSystems(copy);
+    if (systems.WARPDRIVE?.active)
+      throw new BadRequestException('Der Warpantrieb ist aktiviert');
     let allowed = false;
     try {
       allowed = await policy.allows(ship, wormhole, direction);
@@ -142,11 +180,9 @@ export async function planWormholePassage(
           ? 'Du hast keine Berechtigung um in das Wurmloch einzufliegen'
           : 'Du hast keine Berechtigung um das Wurmloch zu verlassen',
       );
-  }
-  const participants = input.ships.map((ship) => {
     if (direction === 'EXIT')
       return { shipId: ship.id, activateSublight: false, activationEps: 0 };
-    const drive = systemsByShip.get(ship.id)?.SUBLIGHT_DRIVE;
+    const drive = systems.SUBLIGHT_DRIVE;
     if (!drive) throw new BadRequestException('Kein Impulsantrieb installiert');
     if (drive.integrity <= 0)
       throw new BadRequestException('Impulsantrieb zerstört');
@@ -158,7 +194,58 @@ export async function planWormholePassage(
     if (ship.energy < activationEps)
       throw new BadRequestException('Nicht genügend EPS');
     return { shipId: ship.id, activateSublight: !drive.active, activationEps };
-  });
+  };
+
+  const outcomes = new Map<
+    number,
+    WormholePassageParticipant | BadRequestException
+  >();
+  for (const ship of input.ships) {
+    if (remote.has(ship.id)) continue;
+    try {
+      outcomes.set(ship.id, await plannedShip(ship));
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error;
+      outcomes.set(ship.id, error);
+    }
+  }
+  const leftFleet = input.ships
+    .filter((ship) => droppable(ship) && outcomes.get(ship.id) instanceof BadRequestException)
+    .map((ship) => ({
+      shipId: ship.id,
+      name: ship.name,
+      reason: (outcomes.get(ship.id) as BadRequestException).message,
+    }));
+  if (fleet?.isFixed && leftFleet.length)
+    throw new BadRequestException(
+      `Fixierte Flotte kann nicht fliegen: ${leftFleet[0].name}: ${leftFleet[0].reason}`,
+    );
+  // Ships held by a ship that stays behind stay too, with their fleets.
+  const byId = new Map(input.ships.map((ship) => [ship.id, ship]));
+  const staying = new Set([...remote, ...leftFleet.map((left) => left.shipId)]);
+  for (const id of staying) {
+    const targetId = byId.get(id)!.tractoredShipId;
+    const target = targetId == null ? undefined : byId.get(targetId);
+    if (!target || staying.has(target.id)) continue;
+    if (target.id === leader.id || (fleet && target.fleetId === fleet.id))
+      throw new BadRequestException('Ein Schiff wird von einem Traktorstrahl gehalten');
+    staying.add(target.id);
+    for (const other of input.ships)
+      if (target.fleetId != null && other.fleetId === target.fleetId)
+        staying.add(other.id);
+  }
+  const participants: WormholePassageParticipant[] = [];
+  for (const ship of [leader, ...input.ships.filter((ship) => ship !== leader)]) {
+    if (staying.has(ship.id)) continue;
+    const outcome = outcomes.get(ship.id)!;
+    if (outcome instanceof BadRequestException) throw outcome;
+    participants.push(outcome);
+  }
+  participants.sort(
+    (a, b) =>
+      input.ships.findIndex((ship) => ship.id === a.shipId) -
+      input.ships.findIndex((ship) => ship.id === b.shipId),
+  );
   const target =
     direction === 'ENTRY'
       ? {
@@ -205,5 +292,6 @@ export async function planWormholePassage(
       cy: destination.cy,
     },
     participants,
+    leftFleet,
   };
 }

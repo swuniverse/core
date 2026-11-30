@@ -143,6 +143,7 @@ export function FieldContextPanel({
   } | null>(null);
   const [landing, setLanding] = useState(false);
   const setError = useToastSetter('error');
+  const setWarning = useToastSetter('warning');
   const [cartography, setCartography] = useState<CartographyPlanDto | null>(
     null,
   );
@@ -486,6 +487,8 @@ export function FieldContextPanel({
       setEnteringWormhole(false);
       return;
     }
+    for (const left of result.leftFleet ?? [])
+      setWarning(`${left.name} hat die Flotte verlassen: ${left.reason}`);
     try {
       await onUpdate();
       const ship = await api.get<SpacecraftDetailDto>(`/spacecraft/${shipId}`, {

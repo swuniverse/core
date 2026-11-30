@@ -75,6 +75,7 @@ describe('wormhole passage planner', () => {
       origin: { layerId: 1, cx: 2, cy: 3 },
       destination: { id: 20, layerId: 2, cx: 8, cy: 9 },
       participants: [{ shipId: 7, activateSublight: false, activationEps: 0 }],
+      leftFleet: [],
     });
     expect(participant).toEqual(before);
   });
@@ -368,5 +369,85 @@ describe('wormhole passage planner', () => {
       }),
     ).rejects.toThrow('Du hast keine Berechtigung um das Wurmloch zu verlassen');
     expect(directions).toEqual(['EXIT']);
+  });
+
+  describe('fleet passage like the STU fleet flight', () => {
+    const member = (id: number, changes: Partial<Spacecraft> = {}) =>
+      Object.assign(ship(), { id, name: `Ship ${id}`, fleetId: 3 }, changes);
+    const fleetInput = (ships: Spacecraft[], isFixed = false) => ({
+      userId: 1,
+      ships,
+      wormholes: [wormhole()],
+      fields: [field(20, 2, 8, 9)],
+      leaderId: 7,
+      fleet: { id: 3, isFixed },
+      activationEps: () => 5,
+      accessPolicy: { allows: (candidate: Spacecraft) => candidate.id !== 9 },
+    });
+
+    it('lets members without EPS or permission leave the fleet with their reason', async () => {
+      const noEps = member(8, {
+        energy: 1,
+        runtimeSystems: {
+          SUBLIGHT_DRIVE: { active: false, integrity: 100, cooldown: 0 },
+        },
+      });
+      const plan = await planWormholePassage(
+        fleetInput([member(7), noEps, member(9), member(10)]),
+      );
+      expect(plan.participants.map((p) => p.shipId)).toEqual([7, 10]);
+      expect(plan.leftFleet).toEqual([
+        { shipId: 8, name: 'Ship 8', reason: 'Nicht genügend EPS' },
+        {
+          shipId: 9,
+          name: 'Ship 9',
+          reason: 'Du hast keine Berechtigung um in das Wurmloch einzufliegen',
+        },
+      ]);
+    });
+
+    it('drops members without crew', async () => {
+      const plan = await planWormholePassage({
+        ...fleetInput([member(7), member(8, { crewRequired: 2 })]),
+        crewAssigned: new Map([[8, 1]]),
+      });
+      expect(plan.leftFleet).toEqual([
+        { shipId: 8, name: 'Ship 8', reason: 'Nicht genügend Crew' },
+      ]);
+    });
+
+    it('stops every ship when the leader fails', async () => {
+      await expect(
+        planWormholePassage({
+          ...fleetInput([member(7), member(8)]),
+          accessPolicy: { allows: (candidate: Spacecraft) => candidate.id !== 7 },
+        }),
+      ).rejects.toThrow('keine Berechtigung');
+    });
+
+    it('stops a fixed fleet instead of splitting it', async () => {
+      await expect(
+        planWormholePassage(fleetInput([member(7), member(9)], true)),
+      ).rejects.toThrow('Fixierte Flotte kann nicht fliegen: Ship 9:');
+    });
+
+    it('keeps the tractor target of a dropped member behind', async () => {
+      const towed = member(11, { fleetId: null, userId: 1 });
+      const plan = await planWormholePassage(
+        fleetInput([member(7), member(9, { tractoredShipId: 11 }), towed]),
+      );
+      expect(plan.participants.map((p) => p.shipId)).toEqual([7]);
+      expect(plan.leftFleet.map((left) => left.shipId)).toEqual([9]);
+    });
+
+    it('keeps a single ship passage atomic', async () => {
+      await expect(
+        planWormholePassage({
+          ...fleetInput([member(7, { fleetId: null })]),
+          fleet: null,
+          accessPolicy: { allows: () => false },
+        }),
+      ).rejects.toThrow('keine Berechtigung');
+    });
   });
 });

@@ -211,17 +211,16 @@ export class WormholePassageService {
           order: { crewId: 'ASC' },
           lock: { mode: 'pessimistic_read', onLocked: 'nowait' },
         });
-        for (const ship of ships) {
+        const crewAssigned = new Map<number, number>();
+        for (const assignment of assignments)
+          crewAssigned.set(
+            assignment.spacecraftId!,
+            (crewAssigned.get(assignment.spacecraftId!) ?? 0) + 1,
+          );
+        for (const ship of ships)
           ship.modules = modules.filter(
             (module) => module.spacecraftId === ship.id,
           );
-          if (
-            assignments.filter(
-              (assignment) => assignment.spacecraftId === ship.id,
-            ).length < Math.max(0, ship.crewRequired)
-          )
-            throw new BadRequestException('Nicht genügend Crew');
-        }
         const positions = await manager.find(Spacecraft, {
           where: { id: In(ships.map((ship) => ship.id)) },
           relations: [
@@ -284,7 +283,13 @@ export class WormholePassageService {
           wormholeId,
           accessPolicy: policy,
           random: this.random,
+          leaderId: locked.ship.id,
+          fleet: locked.fleet,
+          crewAssigned,
         });
+        const moving = ships.filter((ship) =>
+          plan.participants.some((participant) => participant.shipId === ship.id),
+        );
         const originField = await manager.findOneOrFail(GalaxyField, {
           where: { id: locked.ship.location.galaxyFieldId! },
           lock: { mode: 'pessimistic_read', onLocked: 'nowait' },
@@ -302,7 +307,7 @@ export class WormholePassageService {
         if (originLocation.galaxyFieldId !== originField.id)
           throw new BadRequestException('Origin state changed; please retry');
         if (plan.direction === 'ENTRY') {
-          for (const ship of ships) {
+          for (const ship of moving) {
             const impulse = ship.modules.filter((module) =>
               getRuntimeSystemsForModule(module).includes('SUBLIGHT_DRIVE'),
             );
@@ -396,13 +401,26 @@ export class WormholePassageService {
             transaction,
           );
         }
+        // STU `ShipMover::leaveFleet`
+        for (const left of plan.leftFleet) {
+          await manager.update(Spacecraft, left.shipId, { fleetId: null });
+          await this.messaging.sendSystem(
+            userId,
+            `${left.name} hat die Flotte verlassen: ${left.reason}`,
+            undefined,
+            MessageFolder.SHIP,
+            undefined,
+            false,
+            transaction,
+          );
+        }
         await this.takeover.cancelForShipsInTransaction(
-          ships.map((ship) => ship.id),
+          moving.map((ship) => ship.id),
           transaction,
         );
         const cancelled = await this.repairs.cancelTasks(
           manager,
-          ships.map((ship) => ship.id),
+          moving.map((ship) => ship.id),
           true,
         );
         await this.repairs.notifyCancelled(
@@ -413,8 +431,9 @@ export class WormholePassageService {
         return {
           wormholeId: plan.wormholeId,
           direction: plan.direction,
-          shipIds: ships.map((ship) => ship.id),
+          shipIds: moving.map((ship) => ship.id),
           locationId: destination.id,
+          leftFleet: plan.leftFleet,
         };
       })
       .catch((error: unknown) => {

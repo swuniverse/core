@@ -1540,6 +1540,40 @@ describe('FieldContextPanel', () => {
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/7', { cache: 'no-store' });
   });
 
+  it('names each fleet member that stayed behind with its reason', async () => {
+    apiMocks.post.mockResolvedValue({
+      wormholeId: 22,
+      direction: 'ENTRY',
+      shipIds: [7],
+      locationId: 901,
+      leftFleet: [{ shipId: 8, name: 'Falke', reason: 'Nicht genügend EPS' }],
+    });
+    apiMocks.get.mockResolvedValue({
+      location: { scope: 'GALAXY', layerId: 8, x: 20, y: 30 },
+    });
+    render(
+      <MemoryRouter>
+        <FieldContextPanel
+          shipId={7}
+          context={{
+            coordinates: { x: 1, y: 4 },
+            starSystem: null,
+            colony: null,
+            wormholePassages: [
+              { id: 22, name: 'Südtor', targetLayer: { id: 8, name: 'Outer Rim' } },
+            ],
+            information: { canSectorScan: false, cartographyKnown: true },
+          }}
+          onUpdate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Wurmloch betreten' }));
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Falke hat die Flotte verlassen: Nicht genügend EPS',
+    );
+  });
+
   it('does not refresh ship or map when the authoritative passage request fails', async () => {
     apiMocks.post.mockRejectedValue(new Error('Wurmloch ist nicht mehr aktiv'));
     const onUpdate = vi.fn();

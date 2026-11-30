@@ -962,6 +962,8 @@ export interface SpacecraftWormholePassageResultDto {
   direction: 'ENTRY' | 'EXIT';
   shipIds: number[];
   locationId: number;
+  /** STU `ShipMover::leaveFleet`: members that stayed behind and why. */
+  leftFleet: { shipId: number; name: string; reason: string }[];
 }
 
 /** STU `GameEnum::CREW_PER_FLEET`: summed buildplan crew of all members. */

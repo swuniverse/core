@@ -620,7 +620,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     'active warp',
     'nonleader',
   ] as const)(
-    'refuses %s in the complete fleet before any passage mutation',
+    'handles %s in the fleet like the STU fleet flight',
     async (invalid) => {
       const fleet = await dataSource
         .getRepository(Fleet)
@@ -700,6 +700,39 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       const before = await dataSource
         .getRepository(Spacecraft)
         .find({ order: { id: 'ASC' } });
+      if (invalid === 'remote member') {
+        // Normal fleet flight: members elsewhere neither fly nor leave.
+        expect(await service.enter(ship.id, ship.userId)).toMatchObject({
+          shipIds: [ship.id],
+          leftFleet: [],
+        });
+        expect(
+          await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: member.id }),
+        ).toMatchObject({ fleetId: fleet.id, locationId: destination.id });
+        return;
+      }
+      if (invalid !== 'foreign member' && invalid !== 'nonleader') {
+        const reason = {
+          'missing impulse': 'Kein Impulsantrieb installiert',
+          'runtime damage': 'Impulsantrieb zerstört',
+          'runtime cooldown': 'Impulsantrieb kühlt noch ab',
+          'active warp': 'Der Warpantrieb ist aktiviert',
+        }[invalid];
+        expect(await service.enter(ship.id, ship.userId)).toMatchObject({
+          shipIds: [ship.id],
+          leftFleet: [{ shipId: member.id, name: 'Eligibility member', reason }],
+        });
+        expect(
+          await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: member.id }),
+        ).toMatchObject({ fleetId: null, locationId: origin.id });
+        expect(
+          await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id }),
+        ).toMatchObject({ fleetId: fleet.id, locationId: destination.id });
+        expect(
+          (await dataSource.getRepository(Message).find()).map((m) => m.body),
+        ).toContain(`Eligibility member hat die Flotte verlassen: ${reason}`);
+        return;
+      }
       await expect(
         service.enter(
           invalid === 'nonleader' ? member.id : ship.id,
@@ -1246,7 +1279,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     ['standby', { operatingMode: SpacecraftOperatingMode.STANDBY }],
     ['station', { kind: SpacecraftKind.STATION }],
   ] as const)(
-    'refuses a %s fleet member without partial departure or movement',
+    'lets a %s fleet member leave the fleet while the rest passes',
     async (_label, invalid) => {
       const fleet = await dataSource
         .getRepository(Fleet)
@@ -1276,18 +1309,19 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
           category: 'SUBLIGHT_DRIVE',
           moduleType: 'Impulse',
         });
-      await expect(service.enter(ship.id, ship.userId)).rejects.toThrow();
+      expect(await service.enter(ship.id, ship.userId)).toMatchObject({
+        shipIds: [ship.id],
+        leftFleet: [{ shipId: member.id, name: 'Invalid member' }],
+      });
       expect(
         await dataSource
           .getRepository(Spacecraft)
           .find({ order: { id: 'ASC' } }),
       ).toMatchObject([
-        { id: ship.id, locationId: origin.id, fleetId: fleet.id, energy: 71 },
-        { id: member.id, locationId: origin.id, fleetId: fleet.id },
+        { id: ship.id, locationId: destination.id, fleetId: fleet.id },
+        { id: member.id, locationId: origin.id, fleetId: null },
       ]);
-      expect(await dataSource.getRepository(Message).count()).toBe(0);
-      expect(await dataSource.getRepository(FlightSignature).count()).toBe(0);
-      expect(gateway.emitToUser).not.toHaveBeenCalled();
+      expect(await dataSource.getRepository(FlightSignature).count()).toBe(2);
     },
   );
 
@@ -1779,15 +1813,16 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     expect(await dataSource.getRepository(Message).count()).toBe(0);
   });
 
-  it('rejects the entire nonfixed fleet when a member lacks its own required crew before any mutation', async () => {
+  it('stops a fixed fleet when a member lacks its own required crew before any mutation', async () => {
     const fleet = await dataSource
       .getRepository(Fleet)
       .save({
         userId: ship.userId,
         leaderId: ship.id,
         name: 'Atomic fleet',
-        isFixed: false,
       });
+    // The insert trigger applies the owner's fixation default.
+    await dataSource.getRepository(Fleet).update(fleet.id, { isFixed: true });
     await dataSource
       .getRepository(Spacecraft)
       .update(ship.id, { fleetId: fleet.id });
@@ -1813,7 +1848,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
         moduleType: 'Impulse',
       });
     await expect(service.enter(ship.id, ship.userId)).rejects.toThrow(
-      'Nicht genügend Crew',
+      'Fixierte Flotte kann nicht fliegen: Crewless member: Nicht genügend Crew',
     );
     expect(
       await dataSource.getRepository(Spacecraft).find({ order: { id: 'ASC' } }),
