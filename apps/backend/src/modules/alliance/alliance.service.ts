@@ -650,6 +650,13 @@ export class AllianceService {
     actor: PartyContext,
     target: PartyContext,
   ): Promise<OutgoingMessage[]> {
+    const existing = (await tx.listActiveRelationships(actor.ref)).find(
+      (entry) =>
+        isPair(entry.firstParty, entry.secondParty, actor.ref, target.ref),
+    );
+    if (existing?.type === AllianceRelationshipType.WAR) {
+      throw new BadRequestException('Es herrscht bereits Krieg');
+    }
     await tx.replaceRelationshipsWithWar(actor.ref, target.ref);
     const relationship = (await tx.listActiveRelationships(actor.ref)).find(
       (entry) =>
@@ -973,6 +980,19 @@ export class AllianceService {
         );
       }
       const actor = await tx.findPlayer(actorId);
+      const existingWar = (await tx.listActiveRelationships(allianceId)).find(
+        (entry) =>
+          entry.type === AllianceRelationshipType.WAR &&
+          isPair(
+            entry.firstParty,
+            entry.secondParty,
+            allianceParty(allianceId),
+            allianceParty(targetAllianceId),
+          ),
+      );
+      if (existingWar) {
+        throw new BadRequestException('Es herrscht bereits Krieg');
+      }
       await tx.replaceRelationshipsWithWar(allianceId, targetAllianceId);
       const relationship = (await tx.listActiveRelationships(allianceId)).find(
         (entry) =>

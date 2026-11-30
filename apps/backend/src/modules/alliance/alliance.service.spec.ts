@@ -1274,11 +1274,13 @@ describe('AllianceService', () => {
       expect(await store.listPendingDiplomacyNotifications()).toEqual([]);
     });
 
-    it('keeps exactly one active war for repeated declarations', async () => {
+    it('rejects a repeated declaration and keeps exactly one active war', async () => {
       const { store, service, alliance, target } = scenario();
 
       await service.declareWar(1, alliance.id, target.id);
-      await service.declareWar(2, alliance.id, target.id);
+      await expect(
+        service.declareWar(2, alliance.id, target.id),
+      ).rejects.toBeInstanceOf(BadRequestException);
 
       const active = await store.listActiveRelationships(alliance.id);
       expect(active).toHaveLength(1);
