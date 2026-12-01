@@ -13,8 +13,7 @@ jest.mock('./entities/trade-post.entity', () => ({
 import { TradeQueryService } from './trade-query.service';
 
 describe('TradeQueryService', () => {
-  const known = jest.fn(async (): Promise<Array<{ id: number }>> => []);
-  const posts = { find: jest.fn(), manager: { query: known } };
+  const posts = { find: jest.fn() };
   const accounts = { find: jest.fn() };
   const spacecraft = { find: jest.fn() };
   const users = { findBy: jest.fn() };
@@ -103,22 +102,6 @@ describe('TradeQueryService', () => {
         location: null,
       }),
     ]);
-  });
-
-  it('reveals the location of a discovered post without a ship there', async () => {
-    posts.find.mockResolvedValue([{ id: 2, name: 'Entdeckt', ownerId: null, locationId: 101 }]);
-    accounts.find.mockResolvedValue([]);
-    spacecraft.find.mockResolvedValue([]);
-    users.findBy.mockResolvedValue([]);
-    known.mockResolvedValueOnce([{ id: 2 }]);
-    locations.find.mockResolvedValue([
-      { id: 101, kind: 'GALAXY_FIELD', galaxyField: { layerId: 2, cx: 99, cy: 99 } },
-    ]);
-
-    const [post] = await service.listPosts(42);
-
-    expect(locations.find).toHaveBeenCalledWith(expect.objectContaining({ where: { id: expect.anything() } }));
-    expect(post.location).toEqual({ scope: 'GALAXY', locationId: 101, layerId: 2, x: 99, y: 99 });
   });
 
   it('returns only the requesting users accounts and ships at the post', async () => {

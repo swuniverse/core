@@ -136,7 +136,6 @@ import { WormholeRestrictionAdminController } from './wormhole-restriction-admin
 import { WormholeRestriction } from './entities/wormhole-restriction.entity';
 import { AnomalyModule } from '../anomaly/anomaly.module';
 import { AnomalyFlightConsequence } from '../anomaly/anomaly-flight-consequence';
-import { TradePostDiscoveryConsequence } from './trade-post-discovery-consequence';
 import { IonStormHandler } from '../anomaly/ion-storm.handler';
 import { createAnomalyRandom } from '../anomaly/stu-random';
 import { SpacecraftIonStormEffects } from './ion-storm-effects';
@@ -280,7 +279,6 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     { provide: STU_RANDOM_TOKEN, useValue: Math.random },
     { provide: STU_CLOCK_TOKEN, useValue: () => new Date() },
     FlightConsequencePipeline,
-    TradePostDiscoveryConsequence,
     {
       provide: SpacecraftIonStormEffects,
       useFactory: (
@@ -315,9 +313,8 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
         deflector: DeflectorConsequence,
         fieldEffects: FieldEffectConsequence,
         anomalies: AnomalyFlightConsequence,
-        tradePosts: TradePostDiscoveryConsequence,
-      ) => [collection, deflector, fieldEffects, anomalies, tradePosts],
-      inject: [ResourceCollectionService, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence, TradePostDiscoveryConsequence],
+      ) => [collection, deflector, fieldEffects, anomalies],
+      inject: [ResourceCollectionService, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence],
     },
   ],
   exports: [

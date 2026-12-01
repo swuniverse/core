@@ -4,7 +4,7 @@ import { TradePost } from './trade-post.entity';
 
 /**
  * STU database entry of a trade post (category 3): made by opening the post's trade menu
- * with a ship. Separate from `TradePostDiscovery`, which only governs starmap knowledge.
+ * with a ship.
  */
 @Entity('trade_post_database_entries')
 @Index(['userId', 'tradePostId'], { unique: true })

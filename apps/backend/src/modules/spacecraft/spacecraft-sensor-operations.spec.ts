@@ -108,12 +108,6 @@ describe('Spacecraft sensor operations', () => {
       }),
     };
     const exploration = { discoverArea: jest.fn(), discoverSystem: jest.fn() };
-    // No trade post locations nearby: the sector scan discovers nothing.
-    const nearbyLocations: Record<string, jest.Mock> = {};
-    for (const method of ['select', 'innerJoin', 'where', 'andWhere', 'setParameters']) {
-      nearbyLocations[method] = jest.fn(() => nearbyLocations);
-    }
-    nearbyLocations.getRawMany = jest.fn(async () => []);
     const service = new SpacecraftScanService(
       shipRepo as never,
       { find: jest.fn() } as never,
@@ -123,7 +117,7 @@ describe('Spacecraft sensor operations', () => {
       scanRepo as never,
       { find: jest.fn(), findOne: jest.fn() } as never,
       galaxyFieldRepo as never,
-      { findOne: jest.fn(), createQueryBuilder: () => nearbyLocations, manager: {} } as never,
+      { findOne: jest.fn() } as never,
       {} as never,
       { getAllModules: jest.fn() } as never,
       crew as never,

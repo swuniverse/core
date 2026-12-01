@@ -92,7 +92,6 @@ import { GameTickState } from '../../modules/tick/entities/game-tick-state.entit
 import { TradePost } from '../../modules/trade/entities/trade-post.entity';
 import { TradeLicenseCondition } from '../../modules/trade/entities/trade-license-condition.entity';
 import { TradeLicense } from '../../modules/trade/entities/trade-license.entity';
-import { TradePostDiscovery } from '../../modules/trade/entities/trade-post-discovery.entity';
 import { TradePostDatabaseEntry } from '../../modules/trade/entities/trade-post-database-entry.entity';
 import { TradeAccountStorage } from '../../modules/trade/entities/trade-account-storage.entity';
 import { TradeOffer } from '../../modules/trade/entities/trade-offer.entity';
@@ -206,7 +205,6 @@ export const INTEGRATION_ENTITIES = [
   TradePost,
   TradeLicenseCondition,
   TradeLicense,
-  TradePostDiscovery,
   TradePostDatabaseEntry,
   TradeAccountStorage,
   TradeOffer,

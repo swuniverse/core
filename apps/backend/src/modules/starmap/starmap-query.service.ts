@@ -166,7 +166,7 @@ export class StarmapQueryService {
     });
 
     const nebulaTextures = buildNebulaTextureContext(fields);
-    const details = await this.loadFieldDetails(viewerId, layerId, fields, true);
+    const details = await this.loadFieldDetails(viewerId, layerId, fields);
     return fields.map((field) => ({
       id: field.id,
       cx: field.cx,
@@ -189,9 +189,9 @@ export class StarmapQueryService {
     }));
   }
 
-  private loadFieldDetails(viewerId: number, layerId: number, fields: GalaxyField[], allTradePosts = false) {
+  private loadFieldDetails(viewerId: number, layerId: number, fields: GalaxyField[]) {
     if (!this.fieldDetails) throw new Error('GalaxyFieldDetailsQuery is not provided');
-    return this.fieldDetails.load(viewerId, layerId, fields, { allTradePosts });
+    return this.fieldDetails.load(viewerId, layerId, fields);
   }
 
   async getGalaxySectorFields(
@@ -384,22 +384,14 @@ export class StarmapQueryService {
 
     const knownFields = allFields.filter((field) => levelOf(field));
     const nebulaTextures = buildNebulaTextureContext(knownFields);
-    // TERRAIN fields only get their (known) trade post; the other details stay hidden.
-    const details = await this.loadFieldDetails(userId, layerId, knownFields);
+    const details = await this.loadFieldDetails(
+      userId,
+      layerId,
+      knownFields.filter((field) => levelOf(field) !== ExplorationLevel.TERRAIN),
+    );
     return knownFields.map((field) => {
       if (levelOf(field) === ExplorationLevel.TERRAIN) {
-        const tradePost = details.get(field.id)?.tradePost;
         return {
-          ...(tradePost && {
-            details: {
-              territoryOwner: null,
-              tradePost,
-              region: null,
-              effectTexts: [],
-              isImpassable: false,
-              databaseSystemId: null,
-            },
-          }),
           id: field.id,
           cx: field.cx,
           cy: field.cy,

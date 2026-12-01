@@ -21,7 +21,7 @@ function field(overrides: Partial<GalaxyField>): GalaxyField {
   } as GalaxyField;
 }
 
-function setup(knownPostIds: number[] = [20, 21, 22]) {
+function setup() {
   const repos = {
     influence: repo([
       { id: 1, cx: 1, cy: 1, sourceType: InfluenceSourceType.STATION, sourceId: 50, strength: 0.9 },
@@ -40,15 +40,11 @@ function setup(knownPostIds: number[] = [20, 21, 22]) {
       { id: 8, username: 'Lando' },
     ]),
     memberships: repo([{ userId: 7, alliance: { id: 3, name: 'Rebellenallianz' } }]),
-    posts: {
-      ...repo([
-        { id: 20, name: 'Posten Bespin', locationId: 200 },
-        { id: 21, name: 'Verlassener Posten', ownerId: null, locationId: 201 },
-        { id: 22, name: 'Posten Tatooine', locationId: 202 },
-      ]),
-      // knownTradePostIds: own, discovered and alliance-discovered posts of the viewer.
-      manager: { query: jest.fn(async () => knownPostIds.map((id) => ({ id }))) },
-    },
+    posts: repo([
+      { id: 20, name: 'Posten Bespin', locationId: 200 },
+      { id: 21, name: 'Verlassener Posten', ownerId: null, locationId: 201 },
+      { id: 22, name: 'Posten Tatooine', locationId: 202 },
+    ]),
     conditions: repo([{ tradePostId: 20, commodityId: 5, amount: 100, durationDays: 7 }]),
     locations: repo([
       { id: 200, galaxyFieldId: 1, systemField: null },
@@ -139,19 +135,6 @@ describe('GalaxyFieldDetailsQuery', () => {
     });
     expect(details.get(5)?.tradePost?.name).toBe('Posten Tatooine');
     expect(details.get(6)?.tradePost).toBeNull();
-  });
-
-  it('shows only trade posts the viewer knows, all of them with the fog bypass', async () => {
-    const { query, repos } = setup([22]);
-    const fields = [field({ id: 1, cx: 1 }), field({ id: 5, cx: 5, starSystemId: 90 })];
-
-    const known = await query.load(7, 1, fields);
-    expect(known.get(1)?.tradePost).toBeNull();
-    expect(known.get(5)?.tradePost?.name).toBe('Posten Tatooine');
-    expect(repos.posts.manager.query).toHaveBeenCalledWith(expect.any(String), [7]);
-
-    const all = await query.load(7, 1, fields, { allTradePosts: true });
-    expect(all.get(1)?.tradePost?.name).toBe('Posten Bespin');
   });
 
   it('reveals region and database link only after the viewer discovered them', async () => {
