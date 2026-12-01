@@ -1317,11 +1317,9 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     shipRepo as any,
     cargoRepo as any,
     crewAssignmentRepo as any,
-    storageRepo as any,
     shipClassRepo as any,
     ownershipService as any,
     gameData as any,
-    statsService,
     colonyStorageService,
     colonyDefenseService as any,
     colonyEventService as any,
@@ -10365,111 +10363,6 @@ describe('colony orbit assignments', () => {
     await expect(setup.service.clearOrbitAssignment(1, 1, 7)).resolves.toEqual({
       cleared: true,
     });
-  });
-  it('transfers shuttles from colony storage to orbit ship cargo within shuttle capacity', async () => {
-    const {
-      service,
-      colonyRepo,
-      shipRepo,
-      shipClassRepo,
-      storageRepo,
-      cargoRepo,
-      colonyEventService,
-    } = createColonyService();
-    colonyRepo.findOne.mockResolvedValue({
-      id: 1,
-      userId: 1,
-      ...orbitColonyLocation,
-      starSystemId: 10,
-      celestialObjectId: 20,
-      colonyClassId: 999,
-      fields: [],
-      stats: { isBlockaded: false, maxStorage: 100 },
-      storage: [{ id: 1, colonyId: 1, commodityId: 21601, amount: 3 }],
-    });
-    shipRepo.findOne.mockResolvedValue({
-      id: 7,
-      userId: 1,
-      shipClassId: 1,
-      ...orbitShipLocation,
-      starSystemId: 10,
-      celestialObjectId: 20,
-      cargoUsed: 0,
-      cargoMax: 20,
-    });
-    shipClassRepo.findOneBy.mockResolvedValue({ id: 1, shuttleSlots: 2 });
-    storageRepo.findOne.mockResolvedValue({
-      id: 1,
-      colonyId: 1,
-      commodityId: 21601,
-      amount: 3,
-    });
-    cargoRepo.find.mockResolvedValue([]);
-    cargoRepo.findOne.mockResolvedValue(null);
-    cargoRepo.create.mockImplementation((value: any) => value);
-    cargoRepo.save.mockImplementation(async (value: any) => ({
-      id: 9,
-      ...value,
-    }));
-
-    await service.transferShuttles(1, 1, 7, [
-      { commodityId: 21601, amount: 2 },
-    ]);
-
-    expect(cargoRepo.save).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 7,
-        commodityId: 21601,
-        amount: 2,
-      }),
-    );
-    expect(colonyEventService.createActionEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'SHUTTLES_TRANSFERRED' }),
-    );
-  });
-
-  it('rejects shuttle transfer beyond ship shuttle capacity', async () => {
-    const {
-      service,
-      colonyRepo,
-      shipRepo,
-      shipClassRepo,
-      storageRepo,
-      cargoRepo,
-    } = createColonyService();
-    colonyRepo.findOne.mockResolvedValue({
-      id: 1,
-      userId: 1,
-      ...orbitColonyLocation,
-      starSystemId: 10,
-      celestialObjectId: 20,
-      colonyClassId: 999,
-      fields: [],
-      stats: { isBlockaded: false, maxStorage: 100 },
-      storage: [{ id: 1, colonyId: 1, commodityId: 21601, amount: 3 }],
-    });
-    shipRepo.findOne.mockResolvedValue({
-      id: 7,
-      userId: 1,
-      shipClassId: 1,
-      ...orbitShipLocation,
-      starSystemId: 10,
-      celestialObjectId: 20,
-      cargoUsed: 0,
-      cargoMax: 20,
-    });
-    shipClassRepo.findOneBy.mockResolvedValue({ id: 1, shuttleSlots: 1 });
-    storageRepo.findOne.mockResolvedValue({
-      id: 1,
-      colonyId: 1,
-      commodityId: 21601,
-      amount: 3,
-    });
-    cargoRepo.find.mockResolvedValue([]);
-
-    await expect(
-      service.transferShuttles(1, 1, 7, [{ commodityId: 21601, amount: 2 }]),
-    ).rejects.toThrow('Shuttle capacity exceeded');
   });
 });
 

@@ -1628,7 +1628,7 @@ export class ColonyService {
     userId: number,
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
-  ): Promise<Colony & { message?: string }> {
+  ): Promise<Colony & { message: string }> {
     const result = await this.colonyOrbitService.transferShuttles(
       colonyId,
       userId,
@@ -1636,7 +1636,7 @@ export class ColonyService {
       items,
     );
     return Object.assign(await this.findOne(colonyId, userId), {
-      message: result?.message,
+      message: result.message,
     });
   }
 

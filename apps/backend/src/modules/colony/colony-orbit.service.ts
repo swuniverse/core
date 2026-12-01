@@ -31,10 +31,7 @@ import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { ColonyDefenseService } from './colony-defense.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
-import {
-  ColonyStatsService,
-  getColonyChangeable,
-} from './colony-stats.service';
+import { getColonyChangeable } from './colony-stats.service';
 import { ColonyStorageService } from './colony-storage.service';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
 import {
@@ -45,7 +42,6 @@ import {
   ColonyOrbitAssignment,
   ColonyOrbitAssignmentMode,
 } from './entities/colony-orbit-assignment.entity';
-import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { isOwnedColony } from './colony-owner.util';
 import {
@@ -107,13 +103,10 @@ export class ColonyOrbitService implements OnModuleInit {
     private readonly cargoRepo: Repository<CargoItem>,
     @InjectRepository(CrewAssignment)
     private readonly crewRepo: Repository<CrewAssignment>,
-    @InjectRepository(ColonyStorage)
-    private readonly storageRepo: Repository<ColonyStorage>,
     @InjectRepository(ShipClassDef)
     private readonly shipClassRepo: Repository<ShipClassDef>,
     private readonly ownership: ColonyOwnershipService,
     private readonly gameData: GameDataService,
-    private readonly colonyStatsService: ColonyStatsService,
     private readonly colonyStorageService: ColonyStorageService,
     private readonly colonyDefenseService: ColonyDefenseService,
     private readonly colonyEventService: ColonyEventService,
@@ -908,161 +901,15 @@ export class ColonyOrbitService implements OnModuleInit {
     return !vacation.allowed;
   }
 
+  /** STU `B_MANAGE_SHUTTLES` at the colony; rules live in `ShuttleService`. */
   async transferShuttles(
     colonyId: number,
     userId: number,
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
-  ): Promise<{ message: string } | void> {
-    if (this.shuttles)
-      return this.shuttles.transferStored(colonyId, userId, shipId, items);
-    const colony = await this.ownership.findOwnedColony(colonyId, userId);
-    const ship = await this.shipRepo.findOne({
-      where: { id: shipId, userId },
-      relations: ['location', 'location.systemField'],
-    });
-    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Spacecraft not found');
-    if (!this.canManageOrbitShip(colony, ship)) {
-      throw new BadRequestException('Ship is not in colony orbit');
-    }
-
-    const shipClass = await this.shipClassRepo.findOneBy({
-      id: ship.shipClassId,
-    });
-    if (!shipClass) throw new BadRequestException('Unknown ship class');
-    if (shipClass.shuttleSlots <= 0) {
-      throw new BadRequestException('Ship has no shuttle ramp capacity');
-    }
-
-    const normalized = new Map<number, number>();
-    for (const item of items ?? []) {
-      if (
-        !Number.isInteger(item?.commodityId) ||
-        !Number.isInteger(item?.amount)
-      ) {
-        continue;
-      }
-      if (item.amount === 0) continue;
-      const commodity = this.gameData.getCommodity(item.commodityId);
-      if (!commodity?.isShuttle) {
-        throw new BadRequestException(
-          `Commodity ${item.commodityId} is not a shuttle`,
-        );
-      }
-      normalized.set(
-        item.commodityId,
-        (normalized.get(item.commodityId) ?? 0) + item.amount,
-      );
-    }
-    if (normalized.size === 0) {
-      throw new BadRequestException('No shuttle transfers requested');
-    }
-
-    const shuttleCargoUsed = await this.getShuttleCargoUsed(ship.id);
-    const requestedDelta = Array.from(normalized.values()).reduce(
-      (sum, amount) => sum + amount,
-      0,
-    );
-    if (shuttleCargoUsed + requestedDelta > shipClass.shuttleSlots) {
-      throw new BadRequestException('Shuttle capacity exceeded');
-    }
-    if (shuttleCargoUsed + requestedDelta < 0) {
-      throw new BadRequestException(
-        'Cannot unload more shuttles than stored on ship',
-      );
-    }
-
-    const maxStorage =
-      this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
-    const freeStorage = await this.colonyStorageService.getFreeStorage(
-      colony,
-      maxStorage,
-    );
-    const unloadAmount = Array.from(normalized.values())
-      .filter((amount) => amount < 0)
-      .reduce((sum, amount) => sum + Math.abs(amount), 0);
-    if (unloadAmount > freeStorage) {
-      throw new BadRequestException('Not enough colony storage capacity');
-    }
-
-    for (const [commodityId, amount] of normalized.entries()) {
-      if (amount > 0) {
-        const colonyStorage = await this.getColonyStorageItem(
-          colony.id,
-          commodityId,
-        );
-        if ((colonyStorage?.amount ?? 0) < amount) {
-          throw new BadRequestException(
-            `Not enough shuttle stock on colony for commodity ${commodityId}`,
-          );
-        }
-      } else {
-        const cargoItem = await this.getShipCargoItem(ship.id, commodityId);
-        if ((cargoItem?.amount ?? 0) < Math.abs(amount)) {
-          throw new BadRequestException(
-            `Not enough shuttle stock on ship for commodity ${commodityId}`,
-          );
-        }
-      }
-    }
-
-    for (const [commodityId, amount] of normalized.entries()) {
-      if (amount > 0) {
-        await this.colonyStorageService.lowerStorage(
-          colony,
-          commodityId,
-          amount,
-        );
-
-        const cargoItem =
-          (await this.getShipCargoItem(ship.id, commodityId)) ??
-          this.cargoRepo.create({
-            spacecraftId: ship.id,
-            commodityId,
-            amount: 0,
-          });
-        cargoItem.amount += amount;
-        await this.cargoRepo.save(cargoItem);
-      } else {
-        const moveAmount = Math.abs(amount);
-        const cargoItem = await this.getShipCargoItem(ship.id, commodityId);
-        if (!cargoItem) {
-          throw new BadRequestException(
-            `Not enough shuttle stock on ship for commodity ${commodityId}`,
-          );
-        }
-        cargoItem.amount -= moveAmount;
-        await this.cargoRepo.save(cargoItem);
-
-        await this.colonyStorageService.upperStorage(
-          colony,
-          commodityId,
-          moveAmount,
-          maxStorage,
-        );
-      }
-    }
-
-    ship.cargoUsed = await this.getShipCargoUsed(ship.id);
-    await this.shipRepo.save(ship);
-
-    await this.colonyEventService.createActionEvent({
-      colonyId: colony.id,
-      userId,
-      type: ColonyEventType.SHUTTLES_TRANSFERRED,
-      severity: ColonyEventSeverity.INFO,
-      message: `${ship.name}: Shuttle-Transfer zwischen Kolonie und Schiff durchgeführt.`,
-      payload: {
-        shipId: ship.id,
-        shipClassId: ship.shipClassId,
-        transfers: Array.from(normalized.entries()).map(
-          ([commodityId, delta]) => ({
-            commodityId,
-            delta,
-          }),
-        ),
-      },
-    });
+  ): Promise<{ message: string }> {
+    if (!this.shuttles) throw new Error('ShuttleService is not available');
+    return this.shuttles.transferStored(colonyId, userId, shipId, items);
   }
 
   canManageOrbitShip(colony: Colony, ship: Spacecraft): boolean {
@@ -1109,41 +956,8 @@ export class ColonyOrbitService implements OnModuleInit {
       );
   }
 
-  private async getShipCargoUsed(shipId: number): Promise<number> {
-    const result = await this.cargoRepo
-      .createQueryBuilder('c')
-      .select('COALESCE(SUM(c.amount), 0)', 'total')
-      .where('c.spacecraftId = :shipId', { shipId })
-      .getRawOne();
-    return parseInt(result?.total || '0', 10);
-  }
 
-  private async getShipCargoItem(
-    spacecraftId: number,
-    commodityId: number,
-  ): Promise<CargoItem | null> {
-    return this.cargoRepo.findOne({
-      where: { spacecraftId, commodityId },
-    });
-  }
 
-  private async getShuttleCargoUsed(shipId: number): Promise<number> {
-    const cargo = await this.cargoRepo.find({
-      where: { spacecraftId: shipId },
-    });
-    return cargo
-      .filter((item) => this.gameData.getCommodity(item.commodityId)?.isShuttle)
-      .reduce((sum, item) => sum + item.amount, 0);
-  }
-
-  private async getColonyStorageItem(
-    colonyId: number,
-    commodityId: number,
-  ): Promise<ColonyStorage | null> {
-    return this.storageRepo.findOne({
-      where: { colonyId, commodityId },
-    });
-  }
 }
 
 function isShieldActive(ship: Spacecraft): boolean {
