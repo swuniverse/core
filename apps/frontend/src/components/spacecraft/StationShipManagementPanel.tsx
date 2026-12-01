@@ -47,6 +47,19 @@ export function StationShipManagementPanel({ ship }: { ship: SpacecraftDetailDto
         endpoint={`/spacecraft/${ship.id}/ship-management`}
         title="Schiffsmanagement"
         sourceLabel="Stations-EPS"
+        shuttleDepotLabel="Station"
+        onTransferShuttles={async (shipId, items) => {
+          setError(null);
+          try {
+            const result = await api.post<{ message: string }>(
+              `/spacecraft/${ship.id}/ship-management/${shipId}/shuttles`,
+              { items },
+            );
+            setMessage(result.message);
+          } catch (reason: unknown) {
+            setError(reason instanceof Error ? reason.message : 'Shuttle-Transfer fehlgeschlagen');
+          }
+        }}
       />
     </div>
   );

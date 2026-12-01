@@ -1778,6 +1778,16 @@ export class SpacecraftController {
     return this.stationShipManagementService.execute(id, req.user.sub, ships ?? []);
   }
 
+  @Post(':id/ship-management/:shipId/shuttles')
+  transferStationShipShuttles(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('shipId', ParseIntPipe) shipId: number,
+    @Body('items') items: Array<{ commodityId: number; amount: number }>,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.stationShipManagementService.transferShuttles(id, req.user.sub, shipId, items ?? []);
+  }
+
   @Get(':id/station-shipyard')
   getStationShipyard(@Param('id', ParseIntPipe) id: number, @Request() req: { user: { sub: number } }) {
     return this.stationShipyardService.overview(id, req.user.sub);

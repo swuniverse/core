@@ -40,7 +40,7 @@ type ManagementData = {
       commodityId: number;
       stock: number;
     }>;
-    /** Shuttle ramp of own ships; null without ramp. */
+    /** Shuttle ramp of the ship; `colony` holds the managing colony or station stock. Null without ramp. */
     shuttles?: {
       capacity: number;
       blockReason: string | null;
@@ -65,7 +65,9 @@ type OrbitalManagementPanelProps = {
   endpoint?: string;
   title?: string;
   sourceLabel?: string;
-  /** Enables the STU column "Shuttle-Transfer" (colony orbit only). */
+  /** Name of the managing depot in the shuttle dialog. */
+  shuttleDepotLabel?: string;
+  /** Enables the STU column "Shuttle-Transfer" (colony orbit and station). */
   onTransferShuttles?: (
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
@@ -78,6 +80,7 @@ export function OrbitalManagementPanel({
   endpoint = `/colonies/${colonyId}/orbital-management`,
   title = 'Orbitalmanagement',
   sourceLabel = 'Kolonie-EPS',
+  shuttleDepotLabel = 'Kolonie',
   onTransferShuttles,
 }: OrbitalManagementPanelProps) {
   const [shuttleShip, setShuttleShip] = useState<ManagedShip | null>(null);
@@ -549,6 +552,7 @@ export function OrbitalManagementPanel({
         <ShuttleTransferDialog
           ship={shuttleShip}
           shuttles={shuttleShip.shuttles}
+          depotLabel={shuttleDepotLabel}
           onClose={() => setShuttleShip(null)}
           onSubmit={async (items) => {
             await onTransferShuttles(shuttleShip.id, items);
@@ -565,11 +569,13 @@ export function OrbitalManagementPanel({
 function ShuttleTransferDialog({
   ship,
   shuttles,
+  depotLabel,
   onClose,
   onSubmit,
 }: {
   ship: ManagedShip;
   shuttles: NonNullable<ManagedShip['shuttles']>;
+  depotLabel: string;
   onClose: () => void;
   onSubmit: (items: Array<{ commodityId: number; amount: number }>) => Promise<void>;
 }) {
@@ -608,20 +614,22 @@ function ShuttleTransferDialog({
         </header>
         {shuttles.items.length === 0 ? (
           <p className="p-3 text-swu-muted">
-            Keine Shuttles auf Schiff oder Kolonie.
+            Keine Shuttles auf Schiff oder {depotLabel}.
           </p>
         ) : (
           <table className="w-full border-collapse">
             <thead className="text-left text-swu-muted">
               <tr>
                 <th className="border border-swu-border p-1">Shuttle-Typ</th>
-                <th className="border border-swu-border p-1">Kolonie</th>
+                <th className="border border-swu-border p-1">{depotLabel}</th>
                 <th className="border border-swu-border p-1">Auf dem Schiff</th>
               </tr>
             </thead>
             <tbody>
               {shuttles.items.map((item) => {
                 const target = targets[item.commodityId] ?? item.ship;
+                // STU: shuttles are never taken from foreign ships.
+                const min = ship.foreign ? item.ship : 0;
                 return (
                   <tr key={item.commodityId}>
                     <td className="border border-swu-border p-1">
@@ -639,7 +647,7 @@ function ShuttleTransferDialog({
                       <input
                         aria-label={`${item.name} auf dem Schiff`}
                         type="number"
-                        min={0}
+                        min={min}
                         max={item.ship + item.colony}
                         value={target}
                         onChange={(event) =>
@@ -647,7 +655,7 @@ function ShuttleTransferDialog({
                             ...current,
                             [item.commodityId]: Math.min(
                               item.ship + item.colony,
-                              Math.max(0, Number(event.target.value) || 0),
+                              Math.max(min, Number(event.target.value) || 0),
                             ),
                           }))
                         }

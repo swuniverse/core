@@ -29,6 +29,7 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CargoItem } from './entities/cargo-item.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { matchesColonyOrbit } from './spacecraft-field';
+import { assertStationCanManageShips } from './station-ship-management.policy';
 import {
   initializeSpacecraftRuntimeSystems,
   isCoolingDown,
@@ -159,75 +160,169 @@ export class ShuttleService {
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
   ): Promise<void> {
-    await this.transaction(async (transaction) => {
-      const manager = transaction.manager;
+    await this.transaction(async ({ manager }) => {
       const colony = await this.colony(manager, colonyId, userId, true);
       const ship = await this.load(manager, shipId, userId, true);
       if (!matchesColonyOrbit(ship, colony))
         throw new BadRequestException('Schiff ist nicht im Kolonieorbit');
-      const reason = this.rampReason(ship);
-      if (reason) throw new BadRequestException(reason);
-      const amounts = new Map<number, number>();
-      for (const item of items ?? []) {
-        if (
-          !Number.isInteger(item?.commodityId) ||
-          !Number.isInteger(item?.amount) ||
-          !this.gameData.isSmallCraftCommodity(item.commodityId)
-        )
-          throw new BadRequestException('Ungültige Shuttle-Ware oder Menge');
-        amounts.set(
-          item.commodityId,
-          (amounts.get(item.commodityId) ?? 0) + item.amount,
-        );
-      }
-      const delta = [...amounts.values()].reduce(
-        (sum, amount) => sum + amount,
-        0,
-      );
+      const amounts = this.transferAmounts(ship, items);
       const cargo = await this.cargo(manager, shipId, true);
       const storage = await manager.find(ColonyStorage, {
         where: { colonyId },
         order: { id: 'ASC' },
         lock: writeLock,
       });
-      if (this.storedCount(cargo) + delta > this.capacity(ship))
-        throw new BadRequestException('Shuttleplätze sind belegt');
-      if (this.cargoUsed(cargo) + delta > ship.cargoMax)
-        throw new BadRequestException('Nicht genug Schiffslager frei');
-      if (
-        this.cargoUsed(storage) - delta >
-        this.colonyStats.calculateSummary(colony).effectiveStorageMax
-      )
-        throw new BadRequestException('Nicht genug Kolonielager frei');
-      for (const [commodityId, amount] of amounts) {
-        const source =
-          amount > 0
-            ? storage.find((row) => row.commodityId === commodityId)
-            : cargo.find((row) => row.commodityId === commodityId);
-        if ((source?.amount ?? 0) < Math.abs(amount))
-          throw new BadRequestException('Nicht genug Shuttles im Quelllager');
-      }
-      for (const [commodityId, amount] of amounts) {
-        if (!amount) continue;
-        let colonyRow = storage.find((row) => row.commodityId === commodityId);
-        if (!colonyRow) {
-          colonyRow = manager.create(ColonyStorage, {
-            colonyId,
-            commodityId,
-            amount: 0,
-          });
-          storage.push(colonyRow);
-        }
-        colonyRow.amount -= amount;
-        await this.addCargo(manager, shipId, cargo, [{ commodityId, amount }]);
-      }
-      await manager.save(storage);
-      ship.cargoUsed = this.cargoUsed(cargo);
-      await manager.save(ship);
+      await this.moveStored(manager, ship, cargo, amounts, {
+        rows: storage,
+        max: this.colonyStats.calculateSummary(colony).effectiveStorageMax,
+        fullReason: 'Nicht genug Kolonielager frei',
+        create: (commodityId) =>
+          manager.create(ColonyStorage, { colonyId, commodityId, amount: 0 }),
+      });
       await manager.update(Colony, colonyId, {
         storageUsed: this.cargoUsed(storage),
       });
     });
+  }
+
+  /**
+   * STU `B_MANAGE_SHUTTLES` at a station: shuttles move between station cargo and
+   * a docked ship. Foreign ships may only receive shuttles; their owner gets a PM.
+   */
+  async transferStationStored(
+    stationId: number,
+    userId: number,
+    shipId: number,
+    items: Array<{ commodityId: number; amount: number }>,
+  ): Promise<{ message: string }> {
+    return this.transaction(async (transaction) => {
+      const { manager } = transaction;
+      const station = await manager.findOne(Spacecraft, {
+        where: { id: stationId, userId, kind: SpacecraftKind.STATION },
+        lock: writeLock,
+      });
+      if (!station) throw new NotFoundException('Station nicht gefunden');
+      assertStationCanManageShips(station);
+      const ship = await this.load(manager, shipId, null, true);
+      const systems = ship.runtimeSystems as SpacecraftRuntimeSystemsDto;
+      if (ship.dockedAtId !== station.id || systems.CLOAK?.active)
+        throw new BadRequestException(
+          'Schiff ist nicht an der Station angedockt',
+        );
+      const foreign = ship.userId !== station.userId;
+      const amounts = this.transferAmounts(ship, items);
+      if (foreign && [...amounts.values()].some((amount) => amount < 0))
+        throw new BadRequestException(
+          'Von fremden Schiffen können keine Shuttles entnommen werden',
+        );
+      const [stationCargo, cargo] = [
+        await this.cargo(manager, station.id, true),
+        await this.cargo(manager, shipId, true),
+      ];
+      await this.moveStored(manager, ship, cargo, amounts, {
+        rows: stationCargo,
+        max: station.cargoMax,
+        fullReason: 'Nicht genug Stationslager frei',
+        create: (commodityId) =>
+          manager.create(CargoItem, {
+            spacecraftId: station.id,
+            commodityId,
+            amount: 0,
+          }),
+      });
+      await manager.update(Spacecraft, station.id, {
+        cargoUsed: this.cargoUsed(stationCargo),
+      });
+      const lines = [...amounts]
+        .filter(([, amount]) => amount !== 0)
+        .map(
+          ([commodityId, amount]) =>
+            `${Math.abs(amount)} ${this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`} ${amount > 0 ? 'zur' : 'von der'} ${ship.name}`,
+        );
+      if (foreign && lines.length)
+        await this.messaging.sendSystem(
+          ship.userId,
+          `Die Station ${station.name} transferiert Shuttles: ${lines.join(', ')}`,
+          undefined,
+          MessageFolder.SHIP,
+          undefined,
+          false,
+          transaction,
+        );
+      return {
+        message: lines.length
+          ? `Transferiert: ${lines.join(', ')}`
+          : 'Keine Änderung',
+      };
+    });
+  }
+
+  private transferAmounts(
+    ship: Spacecraft,
+    items: Array<{ commodityId: number; amount: number }>,
+  ): Map<number, number> {
+    const reason = this.rampReason(ship);
+    if (reason) throw new BadRequestException(reason);
+    const amounts = new Map<number, number>();
+    for (const item of items ?? []) {
+      if (
+        !Number.isInteger(item?.commodityId) ||
+        !Number.isInteger(item?.amount) ||
+        !this.gameData.isSmallCraftCommodity(item.commodityId)
+      )
+        throw new BadRequestException('Ungültige Shuttle-Ware oder Menge');
+      amounts.set(
+        item.commodityId,
+        (amounts.get(item.commodityId) ?? 0) + item.amount,
+      );
+    }
+    return amounts;
+  }
+
+  /** Positive amounts move from the depot (colony/station) to the ship; all-or-nothing. */
+  private async moveStored<T extends { commodityId: number; amount: number }>(
+    manager: EntityManager,
+    ship: Spacecraft,
+    cargo: CargoItem[],
+    amounts: Map<number, number>,
+    depot: {
+      rows: T[];
+      max: number;
+      fullReason: string;
+      create: (commodityId: number) => T;
+    },
+  ): Promise<void> {
+    const delta = [...amounts.values()].reduce(
+      (sum, amount) => sum + amount,
+      0,
+    );
+    if (this.storedCount(cargo) + delta > this.capacity(ship))
+      throw new BadRequestException('Shuttleplätze sind belegt');
+    if (this.cargoUsed(cargo) + delta > ship.cargoMax)
+      throw new BadRequestException('Nicht genug Schiffslager frei');
+    if (this.cargoUsed(depot.rows) - delta > depot.max)
+      throw new BadRequestException(depot.fullReason);
+    for (const [commodityId, amount] of amounts) {
+      const source =
+        amount > 0
+          ? depot.rows.find((row) => row.commodityId === commodityId)
+          : cargo.find((row) => row.commodityId === commodityId);
+      if ((source?.amount ?? 0) < Math.abs(amount))
+        throw new BadRequestException('Nicht genug Shuttles im Quelllager');
+    }
+    for (const [commodityId, amount] of amounts) {
+      if (!amount) continue;
+      let depotRow = depot.rows.find((row) => row.commodityId === commodityId);
+      if (!depotRow) {
+        depotRow = depot.create(commodityId);
+        depot.rows.push(depotRow);
+      }
+      depotRow.amount -= amount;
+      await this.addCargo(manager, ship.id, cargo, [{ commodityId, amount }]);
+    }
+    await manager.save(depot.rows);
+    ship.cargoUsed = this.cargoUsed(cargo);
+    await manager.save(ship);
   }
 
   async launch(
@@ -598,14 +693,15 @@ export class ShuttleService {
     return null;
   }
 
+  /** `userId` null loads any owner's ship (station management of foreign ships). */
   private async load(
     manager: EntityManager,
     id: number,
-    userId: number,
+    userId: number | null,
     locked = false,
   ): Promise<Spacecraft> {
     const ship = await manager.findOne(Spacecraft, {
-      where: { id, userId },
+      where: userId == null ? { id } : { id, userId },
       ...(locked ? { lock: writeLock } : {}),
     });
     if (!ship) throw new NotFoundException('Raumschiff nicht gefunden');

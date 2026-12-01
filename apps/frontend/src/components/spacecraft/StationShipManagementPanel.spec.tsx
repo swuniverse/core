@@ -55,6 +55,34 @@ describe('StationShipManagementPanel', () => {
     );
   });
 
+  it('opens the shuttle management of a docked foreign ship and only adds shuttles', async () => {
+    const foreign = {
+      ...management.ships[0],
+      foreign: true,
+      shuttles: {
+        capacity: 3,
+        blockReason: null,
+        items: [{ commodityId: 21401, name: 'Shuttle', ship: 1, colony: 2 }],
+      },
+    };
+    apiMocks.get.mockResolvedValue({ ...management, ships: [foreign] });
+    apiMocks.post.mockResolvedValue({ message: 'Transferiert: 1 Shuttle zur Adler' });
+    render(<StationShipManagementPanel ship={station} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Shuttle-Management öffnen' }));
+    expect(screen.getByRole('columnheader', { name: 'Station' })).toBeTruthy();
+    const input = screen.getByLabelText('Shuttle auf dem Schiff');
+    fireEvent.change(input, { target: { value: '0' } });
+    expect((input as HTMLInputElement).value).toBe('1');
+    fireEvent.change(input, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Transfer starten' }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/ship-management/5/shuttles', {
+        items: [{ commodityId: 21401, amount: 1 }],
+      }),
+    );
+    expect(await screen.findByText('Transferiert: 1 Shuttle zur Adler')).toBeTruthy();
+  });
+
   it('toggles the battery reload switch', async () => {
     apiMocks.post.mockResolvedValue({ reloadBattery: true, message: 'Die automatische Ladung der Ersatzbatterie ist nun aktiv' });
     render(<StationShipManagementPanel ship={station} />);

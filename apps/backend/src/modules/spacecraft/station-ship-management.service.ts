@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { MessageFolder } from '../messaging/message-folder';
@@ -6,20 +6,17 @@ import { MessagingService } from '../messaging/messaging.service';
 import { CargoItem } from './entities/cargo-item.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
-import {
-  Spacecraft,
-  SpacecraftKind,
-  StationRole,
-} from './entities/spacecraft.entity';
+import { Spacecraft, SpacecraftKind } from './entities/spacecraft.entity';
+import { assertStationCanManageShips } from './station-ship-management.policy';
 import { reactorFuelProfile } from './reactor-fuel-profile';
+import { ShuttleService } from './shuttle.service';
+import { GameDataService } from '../game-data/game-data.service';
 import {
   ShipManagementRequest,
   ShipManagementResult,
   ShipManagementService,
   ShipManagementSource,
 } from './ship-management.service';
-
-const MANAGING_ROLES: Array<StationRole | null> = [StationRole.OUTPOST, StationRole.BASE];
 
 /** Supplies ships docked at a station from the station's EPS, cargo and crew (STU `ManagerProviderStation`). */
 @Injectable()
@@ -28,6 +25,8 @@ export class StationShipManagementService {
     private readonly dataSource: DataSource,
     private readonly management: ShipManagementService,
     private readonly messaging: MessagingService,
+    @Optional() private readonly shuttles?: ShuttleService,
+    @Optional() private readonly gameData?: GameDataService,
   ) {}
 
   async getManagement(stationId: number, userId: number) {
@@ -35,7 +34,7 @@ export class StationShipManagementService {
     const station = await this.ownedStation(manager, stationId, userId);
     const docked = await manager.find(Spacecraft, {
       where: { dockedAtId: station.id },
-      relations: { modules: true },
+      relations: { modules: true, shipClass: true },
       order: { id: 'ASC' },
     });
     const ships = docked.filter((ship) => !this.isCloaked(ship));
@@ -54,6 +53,25 @@ export class StationShipManagementService {
     const classKey = new Map(classes.map((shipClass) => [shipClass.id, shipClass.key]));
     const stationStock = (commodityId: number) =>
       stationCargo.find((item) => item.commodityId === commodityId)?.amount ?? 0;
+    // STU `ShowShuttleManagement`: per shuttle type the ship load and the station stock.
+    const shuttles = (ship: Spacecraft) => {
+      const ramp = this.shuttles?.rampStatus(ship);
+      if (!ramp || ramp.capacity <= 0) return null;
+      const shipCargo = cargo.filter((item) => item.spacecraftId === ship.id);
+      const ids = [...shipCargo, ...stationCargo]
+        .filter((item) => item.amount > 0 && this.gameData?.isSmallCraftCommodity(item.commodityId))
+        .map((item) => item.commodityId);
+      return {
+        ...ramp,
+        items: [...new Set(ids)].map((commodityId) => ({
+          commodityId,
+          name: this.gameData?.getCommodity(commodityId)?.name ?? `#${commodityId}`,
+          ship: shipCargo.find((item) => item.commodityId === commodityId)?.amount ?? 0,
+          // Key shared with the colony orbit contract: stock of the managing depot.
+          colony: stationStock(commodityId),
+        })),
+      };
+    };
     const possibleTorpedoTypes = await Promise.all(
       ships.map((ship) =>
         this.management.possibleTorpedoTypes(
@@ -98,6 +116,7 @@ export class StationShipManagementService {
           max: ship.cargoMax,
         },
         shieldsActive: this.shieldsActive(ship),
+        shuttles: shuttles(ship),
       })),
     };
   }
@@ -145,6 +164,16 @@ export class StationShipManagementService {
     return { results };
   }
 
+  transferShuttles(
+    stationId: number,
+    userId: number,
+    shipId: number,
+    items: Array<{ commodityId: number; amount: number }>,
+  ) {
+    if (!this.shuttles) throw new BadRequestException('Shuttle-Management nicht verfügbar');
+    return this.shuttles.transferStationStored(stationId, userId, shipId, items);
+  }
+
   async setBatteryReload(stationId: number, userId: number, enabled: boolean) {
     const station = await this.ownedStation(this.dataSource.manager, stationId, userId);
     station.reloadBattery = enabled;
@@ -169,18 +198,8 @@ export class StationShipManagementService {
     return station;
   }
 
-  /** Only outposts and bases with their full crew manage ships (STU `canManageShips`). */
-  private assertCanManage(station: Spacecraft) {
-    if (!MANAGING_ROLES.includes(station.stationRole)) {
-      throw new BadRequestException('Diese Station kann keine Schiffe verwalten');
-    }
-    if (station.crewRequired > 0 && station.crew < station.crewRequired) {
-      throw new BadRequestException('Die Station hat nicht genug Crew');
-    }
-  }
-
   private async source(manager: EntityManager, station: Spacecraft): Promise<ShipManagementSource> {
-    this.assertCanManage(station);
+    assertStationCanManageShips(station);
     const crewRepo = manager.getRepository(CrewAssignment);
     const cargoRepo = manager.getRepository(CargoItem);
     const stock = new Map(

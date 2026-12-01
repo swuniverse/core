@@ -6,7 +6,11 @@ import {
   resetDatabase,
 } from '../../testing/integration/database';
 import { ShuttleService } from './shuttle.service';
-import { Spacecraft, SpacecraftKind } from './entities/spacecraft.entity';
+import {
+  Spacecraft,
+  SpacecraftKind,
+  StationRole,
+} from './entities/spacecraft.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CargoItem } from './entities/cargo-item.entity';
@@ -593,6 +597,114 @@ describe('Shuttles (PostgreSQL)', () => {
           .findOneByOrFail({ colonyId: colony.id, commodityId: 21401 })
       ).amount,
     ).toBe(2);
+  });
+  describe('station shuttle management (STU B_MANAGE_SHUTTLES)', () => {
+    let station: Spacecraft;
+    beforeEach(async () => {
+      const hull = await db.getRepository(ShipClassDef).save({
+        key: 'OUTPOST_TEST',
+        name: 'Außenposten',
+        category: 'STATION',
+        role: 'OUTPOST',
+      });
+      station = await db.getRepository(Spacecraft).save({
+        name: 'Avanti',
+        kind: SpacecraftKind.STATION,
+        stationRole: StationRole.OUTPOST,
+        shipClassId: hull.id,
+        userId: carrier.userId,
+        locationId: carrier.locationId,
+        cargoMax: 10,
+        cargoUsed: 3,
+      });
+      await db
+        .getRepository(CargoItem)
+        .save({ spacecraftId: station.id, commodityId: 21401, amount: 3 });
+      await db
+        .getRepository(Spacecraft)
+        .update(carrier.id, { dockedAtId: station.id });
+    });
+    const amount = async (spacecraftId: number) =>
+      (
+        await db
+          .getRepository(CargoItem)
+          .findOneBy({ spacecraftId, commodityId: 21401 })
+      )?.amount ?? 0;
+
+    it('moves own shuttles both ways within ramp slots', async () => {
+      await service.transferStationStored(station.id, carrier.userId, carrier.id, [
+        { commodityId: 21401, amount: 1 },
+      ]);
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([2, 2]);
+      const before = await snapshot();
+      await expect(
+        service.transferStationStored(station.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: 1 },
+        ]),
+      ).rejects.toThrow('belegt');
+      expect(await snapshot()).toEqual(before);
+      await service.transferStationStored(station.id, carrier.userId, carrier.id, [
+        { commodityId: 21401, amount: -2 },
+      ]);
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([0, 4]);
+      expect(
+        (await db.getRepository(Spacecraft).findOneByOrFail({ id: station.id }))
+          .cargoUsed,
+      ).toBe(4);
+      expect(messaging.sendSystem).not.toHaveBeenCalled();
+    });
+
+    it('only adds shuttles to foreign ships and notifies their owner', async () => {
+      const stranger = await createUser(db);
+      await db
+        .getRepository(Spacecraft)
+        .update(carrier.id, { userId: stranger.id });
+      const before = await snapshot();
+      await expect(
+        service.transferStationStored(station.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: -1 },
+        ]),
+      ).rejects.toThrow('fremden');
+      expect(await snapshot()).toEqual(before);
+      await service.transferStationStored(station.id, carrier.userId, carrier.id, [
+        { commodityId: 21401, amount: 1 },
+      ]);
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([2, 2]);
+      expect(messaging.sendSystem).toHaveBeenCalledTimes(1);
+      expect(messaging.sendSystem.mock.calls[0][0]).toBe(stranger.id);
+      expect(delivered).toHaveBeenCalledWith(
+        expect.stringContaining('Die Station Avanti transferiert Shuttles: 1 Test-Shuttle zur Träger'),
+      );
+    });
+
+    it('respects station storage, docking and the managing role', async () => {
+      await db.getRepository(Spacecraft).update(station.id, { cargoMax: 3 });
+      await expect(
+        service.transferStationStored(station.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: -1 },
+        ]),
+      ).rejects.toThrow('Stationslager');
+      await db
+        .getRepository(Spacecraft)
+        .update(station.id, { stationRole: StationRole.SHIPYARD });
+      await expect(
+        service.transferStationStored(station.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: 1 },
+        ]),
+      ).rejects.toThrow('verwalten');
+      await db.getRepository(Spacecraft).update(station.id, {
+        stationRole: StationRole.OUTPOST,
+      });
+      await db
+        .getRepository(Spacecraft)
+        .update(carrier.id, { dockedAtId: null });
+      await expect(
+        service.transferStationStored(station.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: 1 },
+        ]),
+      ).rejects.toThrow('angedockt');
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([1, 3]);
+    });
   });
   it('launches configured docked Workbees for station construction with the same factory and crew transfer', async () => {
     await db.getRepository(CargoItem).delete({ spacecraftId: carrier.id });

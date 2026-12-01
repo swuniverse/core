@@ -80,10 +80,43 @@ function setup(stationOverrides: Row = {}, shipOverrides: Row = {}) {
   const messaging = { sendSystem: jest.fn() };
   const management = new ShipManagementService({} as never, {} as never);
   const service = new StationShipManagementService(dataSource as never, management, messaging as never);
-  return { service, station, ship, messaging, manager };
+  return { service, station, ship, messaging, manager, dataSource, management };
 }
 
 describe('StationShipManagementService', () => {
+  it('lists shuttle load and station stock per docked ship with a ramp (STU ShowShuttleManagement)', async () => {
+    const { ship, manager, dataSource, management, messaging } = setup();
+    manager.find = jest.fn(async (entity: { name: string }, options: { where: Row }) => {
+      if (entity.name === 'Spacecraft') return [ship];
+      if (entity.name !== 'CargoItem') return [];
+      return options.where.spacecraftId === 100
+        ? [
+            { spacecraftId: 100, commodityId: 21401, amount: 2 },
+            { spacecraftId: 100, commodityId: 5, amount: 9 },
+          ]
+        : [{ spacecraftId: 7, commodityId: 21401, amount: 1 }];
+    });
+    jest.spyOn(management, 'possibleTorpedoTypes').mockResolvedValue([]);
+    const shuttles = { rampStatus: jest.fn(() => ({ capacity: 2, blockReason: null })) };
+    const gameData = {
+      isSmallCraftCommodity: (id: number) => id === 21401,
+      getCommodity: () => ({ name: 'Shuttle' }),
+    };
+    const service = new StationShipManagementService(
+      dataSource as never,
+      management,
+      messaging as never,
+      shuttles as never,
+      gameData as never,
+    );
+    const { ships } = await service.getManagement(100, 1);
+    expect(ships[0].shuttles).toEqual({
+      capacity: 2,
+      blockReason: null,
+      items: [{ commodityId: 21401, name: 'Shuttle', ship: 1, colony: 2 }],
+    });
+  });
+
   it('charges the docked ship battery from the station EPS', async () => {
     const { service, station, ship } = setup();
     const { results } = await service.execute(100, 1, [{ shipId: 7, batteryCharge: 20 }]);
