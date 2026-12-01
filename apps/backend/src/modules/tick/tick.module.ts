@@ -55,6 +55,10 @@ import { EmptyPlotMaintenanceService } from '../rpg/empty-plot-maintenance.servi
 import { CrewExperienceMaintenanceService } from './crew-experience-maintenance.service';
 import { AwardsModule } from '../awards/awards.module';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
+import { ColonyCorrectorMaintenanceService } from './colony-corrector-maintenance.service';
+import { SpacecraftCorrectorMaintenanceService } from './spacecraft-corrector-maintenance.service';
+import { CorruptFleetMaintenanceService } from './corrupt-fleet-maintenance.service';
+import { NoobzoneInformationMaintenanceService } from './noobzone-information-maintenance.service';
 import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
@@ -109,6 +113,10 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
     IdleUserMaintenanceService,
     CrewExperienceMaintenanceService,
     MissingAwardsMaintenanceService,
+    ColonyCorrectorMaintenanceService,
+    SpacecraftCorrectorMaintenanceService,
+    CorruptFleetMaintenanceService,
+    NoobzoneInformationMaintenanceService,
     {
       provide: WRECK_DECAY_RANDOM_TOKEN,
       useValue: () => Math.floor(Math.random() * 11) + 5,
@@ -128,7 +136,11 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         emptyPlots: EmptyPlotMaintenanceService,
         missingAwards: MissingAwardsMaintenanceService,
         npcFleet: NpcFleetService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet],
+        colonyCorrector: ColonyCorrectorMaintenanceService,
+        spacecraftCorrector: SpacecraftCorrectorMaintenanceService,
+        corruptFleets: CorruptFleetMaintenanceService,
+        userInformation: NoobzoneInformationMaintenanceService,
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
@@ -142,6 +154,10 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         EmptyPlotMaintenanceService,
         MissingAwardsMaintenanceService,
         NpcFleetService,
+        ColonyCorrectorMaintenanceService,
+        SpacecraftCorrectorMaintenanceService,
+        CorruptFleetMaintenanceService,
+        NoobzoneInformationMaintenanceService,
       ],
     },
   ],

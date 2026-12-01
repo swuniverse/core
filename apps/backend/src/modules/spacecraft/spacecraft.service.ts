@@ -3682,6 +3682,34 @@ export class SpacecraftService {
     await notify();
   }
 
+  /**
+   * STU `CorruptFleetDeletion`: dissolves a fleet without members or above
+   * the crew limit. Returns the dissolved fleet, or null when it is intact.
+   */
+  async dissolveCorruptFleet(
+    fleetId: number,
+  ): Promise<{ userId: number; name: string; empty: boolean } | null> {
+    let dissolved: { userId: number; name: string; empty: boolean } | null = null;
+    const notify = await this.dataSource.transaction(async (manager) => {
+      const fleet = await manager.findOne(Fleet, {
+        where: { id: fleetId },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!fleet) return null;
+      const members = await manager.find(Spacecraft, {
+        where: { fleetId },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const empty = members.length === 0;
+      if (!empty && fleetCrewSum(members) <= CREW_PER_FLEET) return null;
+      dissolved = { userId: fleet.userId, name: fleet.name, empty };
+      return this.dissolveLockedFleet(manager, fleet, members);
+    });
+    await notify?.();
+    return dissolved;
+  }
+
   async renameFleet(
     userId: number,
     fleetId: number,

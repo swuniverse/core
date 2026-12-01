@@ -214,7 +214,7 @@ for (const faction of Object.keys(HQ_BUILDINGS_BY_FACTION) as HqFaction[]) {
   });
 }
 
-const STARTER_NOOBZONE_MAX_ACCOUNT_AGE_MS = 12_960_000 * 1000;
+export const STARTER_NOOBZONE_MAX_ACCOUNT_AGE_MS = 12_960_000 * 1000;
 const STARTER_NOOBZONE_MAX_COLONIES_PER_LAYER = 4;
 
 @Injectable()
