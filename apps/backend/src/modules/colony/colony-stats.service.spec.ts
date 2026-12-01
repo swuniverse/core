@@ -128,6 +128,46 @@ describe('bonus marker yield', () => {
   });
 });
 
+describe('storage and EPS capacity (STU ColonyCorrector)', () => {
+  const building = (lager: number, energy: number, production: unknown[] = []) => ({
+    epsProc: 0, bevUse: 0, bevPro: 0, lager, bonuses: { storage: 0, energy }, production, researchPoints: 0,
+  });
+  const definitions: Record<number, unknown> = {
+    1: building(500, 0),
+    2: building(0, 200),
+    3: building(300, 0, [{ commodityId: 1552, amount: -1 }]),
+    4: building(0, 0, [{ commodityId: 1552, amount: 19 }]),
+  };
+  const service = new ColonyStatsService({
+    getBuildingFunctions: () => [],
+    getBuilding: (id: number) => definitions[id],
+    getColonyClass: () => undefined,
+    getCommodity: () => ({ isDeposit: false, isSaveable: false }),
+  } as never);
+  const field = (id: number, buildingId: number, state: { isActive?: boolean; isBuilding?: boolean } = {}) => ({
+    id, buildingId, isActive: state.isActive ?? true, isBuilding: state.isBuilding ?? false,
+  });
+  const capacity = (fields: unknown[], excluded = new Set<number>()) => {
+    const summary = service.calculateSummary({ ...createColony(), fields } as unknown as Colony, excluded);
+    return { storage: summary.effectiveStorageMax, energy: summary.effectiveState.energy.max };
+  };
+
+  it('counts finished buildings whether active or not, but not buildings under construction', () => {
+    expect(capacity([field(1, 1, { isActive: false }), field(2, 2, { isActive: false })])).toEqual({ storage: 800, energy: 300 });
+    expect(capacity([field(1, 1, { isActive: false, isBuilding: true })])).toEqual({ storage: 300, energy: 100 });
+  });
+
+  it('counts underground logistics consumers only with an active logistics producer', () => {
+    expect(capacity([field(3, 3, { isActive: false })]).storage).toBe(300);
+    expect(capacity([field(3, 3, { isActive: false }), field(4, 4, { isActive: false })]).storage).toBe(300);
+    expect(capacity([field(3, 3, { isActive: false }), field(4, 4)]).storage).toBe(600);
+  });
+
+  it('leaves out excluded fields (demolition or replacement)', () => {
+    expect(capacity([field(1, 1), field(2, 2)], new Set([1]))).toEqual({ storage: 300, energy: 300 });
+  });
+});
+
 describe('special ores on the onboarding colony', () => {
   const profile = [
     { commodityId: 1511, planet: 12, moon: 6 },

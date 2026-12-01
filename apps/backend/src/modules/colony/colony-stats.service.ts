@@ -277,6 +277,9 @@ export interface ColonyInternalSummary {
   effectiveState: ColonyEffectiveState;
 }
 
+/** STU `COMMODITY_EFFECT_UNDERGROUND_LOGISTICS`. */
+const UNDERGROUND_LOGISTICS_COMMODITY_ID = 1552;
+
 /** Kyber-Kristall-Vorkommen (Dilithium-Vorkommen), siehe colonization/swu-zone-ores.ts. */
 const SWU_KYBER_COMMODITY_ID = 1508;
 
@@ -345,8 +348,6 @@ export class ColonyStatsService {
       researchPoints += definition.researchPoints || 0;
       workersUsed += definition.bevUse || 0;
       housingBonus += (definition.bevPro || 0) * housingYieldFactor(field, this.gameData);
-      storageBonus += definition.lager || definition.bonuses.storage || 0;
-      energyBonus += definition.bonuses.energy || 0;
       for (const output of definition.production) {
         const commodity = this.gameData.getCommodity(output.commodityId);
         const targetDelta = commodity?.isDeposit
@@ -367,6 +368,25 @@ export class ColonyStatsService {
           );
         }
       }
+    }
+
+    // STU `ColonyCorrector`: capacity counts every finished building, active or not;
+    // logistics consumers only while an active building produces underground logistics.
+    const hasUndergroundLogistics = activeFields.some((field) =>
+      this.gameData
+        .getBuilding(field.buildingId!)
+        ?.production.some((output) => output.commodityId === UNDERGROUND_LOGISTICS_COMMODITY_ID && output.amount > 0),
+    );
+    for (const field of colony.fields ?? []) {
+      if (!field.buildingId || field.isBuilding || excludedFieldIds.has(field.id)) continue;
+      const definition = this.gameData.getBuilding(field.buildingId);
+      if (!definition) continue;
+      const needsLogistics = definition.production.some(
+        (output) => output.commodityId === UNDERGROUND_LOGISTICS_COMMODITY_ID && output.amount < 0,
+      );
+      if (needsLogistics && !hasUndergroundLogistics) continue;
+      storageBonus += definition.lager || definition.bonuses.storage || 0;
+      energyBonus += definition.bonuses.energy || 0;
     }
 
     if (colony.swuZoneSlot != null && colony.celestialObject) {

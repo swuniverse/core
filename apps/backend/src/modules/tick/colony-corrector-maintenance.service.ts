@@ -15,7 +15,7 @@ const BATCH_SIZE = 200;
  * STU `ColonyCorrector`: recomputes the building-derived colony values from
  * the active buildings and corrects drift. SWU keeps only workers and housing
  * incrementally (`BuildingLifecycleService`); energy and storage maxima add
- * their building bonuses live in `calculateSummary` and cannot drift.
+ * the bonuses of all finished buildings live in `calculateSummary` and cannot drift.
  */
 @Injectable()
 export class ColonyCorrectorMaintenanceService implements MaintenanceHandler {
