@@ -701,6 +701,49 @@ describe('AllianceService', () => {
     });
   });
 
+  describe('getDiplomacyGraph', () => {
+    it('lists active alliance relationships with their alliances and no confidential data', async () => {
+      const { store, service } = setup();
+      const red = store.seedAlliance({ name: 'Red', color: '#ff0000' }, []);
+      const blue = store.seedAlliance({ name: 'Blue' }, []);
+      store.seedAlliance({ name: 'Loner' }, []);
+      const bond = store.seedActiveAllianceRelationship({
+        firstAllianceId: red.id,
+        secondAllianceId: blue.id,
+        type: AllianceRelationshipType.ALLIANCE,
+        contract: 'Geheim',
+        treatAsFriend: true,
+      });
+
+      expect(await service.getDiplomacyGraph()).toEqual({
+        alliances: [
+          {
+            id: red.id,
+            name: 'Red',
+            color: '#ff0000',
+            faction: REBELS.key,
+            factionColor: REBELS.color,
+          },
+          {
+            id: blue.id,
+            name: 'Blue',
+            color: null,
+            faction: REBELS.key,
+            factionColor: REBELS.color,
+          },
+        ],
+        relationships: [
+          {
+            id: bond.id,
+            type: AllianceRelationshipType.ALLIANCE,
+            firstAllianceId: red.id,
+            secondAllianceId: blue.id,
+          },
+        ],
+      });
+    });
+  });
+
   describe('getDetail', () => {
     it('throws NotFound for an unknown alliance', async () => {
       const { service } = setup();

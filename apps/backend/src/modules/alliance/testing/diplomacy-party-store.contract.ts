@@ -264,6 +264,28 @@ export function diplomacyPartyStoreContract(
     expect(await store.listRelationshipProposals(group)).toEqual([]);
   });
 
+  scenario('lists only active relationships between two alliances for the global graph', async () => {
+    const first = allianceParty(await world.alliance());
+    const second = allianceParty(await world.alliance());
+    const third = allianceParty(await world.alliance());
+    const player = playerParty(await world.player());
+    const otherPlayer = playerParty(await world.player());
+    const peace = await befriend(first, second, AllianceRelationshipType.PEACE);
+    const ended = await befriend(second, third);
+    await store.endNonWarRelationship(ended.id);
+    const settler = await befriend(player, third);
+    const settlers = await befriend(player, otherPlayer);
+
+    const ids = (await store.listActiveAllianceRelationships()).map(
+      (relationship) => relationship.id,
+    );
+
+    expect(ids).toContain(peace.id);
+    expect(ids).not.toContain(ended.id);
+    expect(ids).not.toContain(settler.id);
+    expect(ids).not.toContain(settlers.id);
+  });
+
   describe('diplomacy chronicle', () => {
     it('records a player on either side, the party types and the end reason, newest first', async () => {
       const playerId = await world.player();

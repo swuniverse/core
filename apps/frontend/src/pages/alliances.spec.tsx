@@ -436,6 +436,21 @@ describe('AllianceListPage', () => {
     expect(screen.queryByRole('columnheader', { name: 'Aufnahme' })).toBeNull();
   });
 
+  it('links to the global diplomacy graph', async () => {
+    routeGet({
+      '/alliances': [summary()],
+      '/alliances/mine': { alliance: null },
+    });
+
+    renderAt('/alliances/list');
+
+    expect(
+      (
+        await screen.findByRole('link', { name: 'Diplomatische Beziehungen' })
+      ).getAttribute('href'),
+    ).toBe('/alliances/diplomacy-graph');
+  });
+
   it('shows a banner beside a visible member gallery without reserving space for missing banners', async () => {
     routeGet({
       '/alliances': [

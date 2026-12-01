@@ -58,7 +58,9 @@ const primaryButtonClass =
 const dangerButtonClass =
   'border border-swu-danger/70 px-3 py-1 text-xs text-red-400 hover:bg-swu-danger/20 disabled:opacity-40';
 
-function relationshipTypeLabel(type: AllianceRelationshipSummaryDto['type']) {
+export function relationshipTypeLabel(
+  type: AllianceRelationshipSummaryDto['type'],
+) {
   switch (type) {
     case 'WAR':
       return 'Krieg';
@@ -77,7 +79,7 @@ function relationshipTypeLabel(type: AllianceRelationshipSummaryDto['type']) {
   }
 }
 
-function PageTitle({
+export function PageTitle({
   children,
   color,
 }: {
@@ -97,7 +99,7 @@ function PageTitle({
   );
 }
 
-function ErrorMessage({ message }: { message: string | null }) {
+export function ErrorMessage({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p
@@ -324,6 +326,9 @@ export function AllianceListPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageTitle>Allianzen</PageTitle>
         <div className="flex flex-wrap gap-2">
+          <Link to="/alliances/diplomacy-graph" className={buttonClass}>
+            Diplomatische Beziehungen
+          </Link>
           {alliances && canSettlerDiplomacy && (
             <Link to="/alliances/settlers/diplomacy" className={buttonClass}>
               Siedler-Diplomatie

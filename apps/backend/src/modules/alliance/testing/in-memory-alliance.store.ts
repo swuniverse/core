@@ -10,6 +10,7 @@ import {
   allianceParty,
   comparePartyRefs,
   involvesParty,
+  isAllianceParty,
   isPair,
   samePartyRef,
   toPartyRef,
@@ -66,11 +67,13 @@ export const REBELS: FactionRecord = {
   id: 1,
   key: Faction.REBEL_ALLIANCE,
   name: 'Rebellenallianz',
+  color: '#2563eb',
 };
 export const EMPIRE: FactionRecord = {
   id: 2,
   key: Faction.GALACTIC_EMPIRE,
   name: 'Galaktisches Imperium',
+  color: '#dc2626',
 };
 
 /**
@@ -490,6 +493,18 @@ export class InMemoryAllianceStore implements AllianceStore {
       .sort(
         (a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.id - a.id,
       )
+      .map((relationship) => ({ ...relationship }));
+  }
+
+  async listActiveAllianceRelationships() {
+    return this.state.relationships
+      .filter(
+        (relationship) =>
+          relationship.endedAt === null &&
+          isAllianceParty(relationship.firstParty) &&
+          isAllianceParty(relationship.secondParty),
+      )
+      .sort((a, b) => a.id - b.id)
       .map((relationship) => ({ ...relationship }));
   }
 

@@ -162,6 +162,24 @@ export enum AllianceRelationshipType {
   VASSALAGE = 'VASSALAGE',
 }
 
+/** STU „Diplomatische Beziehungen“: every active alliance-to-alliance relationship. */
+export interface AllianceDiplomacyGraphDto {
+  /** Only alliances that take part in at least one relationship. */
+  alliances: Array<{
+    id: number;
+    name: string;
+    color: string | null;
+    faction: Faction;
+    factionColor: string | null;
+  }>;
+  relationships: Array<{
+    id: number;
+    type: AllianceRelationshipType;
+    firstAllianceId: number;
+    secondAllianceId: number;
+  }>;
+}
+
 /**
  * What kind of party stands on one side of a diplomatic relationship: an
  * alliance, or an alliance-less player representing themselves. The `*PartyType`

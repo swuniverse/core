@@ -60,6 +60,7 @@ import {
   AllianceListPage,
   SettlerDiplomacyPage,
 } from '../pages/alliances';
+import { AllianceDiplomacyGraphPage } from '../pages/alliance-diplomacy-graph';
 import {
   AllianceForumBoardPage,
   AllianceForumPage,
@@ -253,6 +254,10 @@ export function App() {
             <Route path="/alliances" element={<AllianceIndexPage />} />
             <Route path="/alliances/list" element={<AllianceListPage />} />
             <Route path="/alliances/new" element={<AllianceFoundPage />} />
+            <Route
+              path="/alliances/diplomacy-graph"
+              element={<AllianceDiplomacyGraphPage />}
+            />
             <Route
               path="/alliances/settlers/diplomacy"
               element={<SettlerDiplomacyPage />}

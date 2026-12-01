@@ -358,6 +358,7 @@ class TypeOrmAllianceStoreSession implements AllianceStore {
       id: f.id,
       key: f.key as Faction,
       name: f.name,
+      color: f.colorPrimary,
     }));
   }
 
@@ -458,6 +459,21 @@ class TypeOrmAllianceStoreSession implements AllianceStore {
       .andWhere(`(${first.sql} OR ${second.sql})`, first.parameters)
       .orderBy('relationship.startedAt', 'DESC')
       .addOrderBy('relationship.id', 'DESC')
+      .getMany();
+    return relationships.map(toRelationship);
+  }
+
+  async listActiveAllianceRelationships() {
+    const relationships = await this.manager
+      .createQueryBuilder(AllianceRelationship, 'relationship')
+      .innerJoinAndSelect('relationship.firstParty', 'firstParty')
+      .innerJoinAndSelect('relationship.secondParty', 'secondParty')
+      .leftJoinAndSelect('relationship.lordParty', 'lordParty')
+      .leftJoinAndSelect('relationship.vassalParty', 'vassalParty')
+      .where('relationship.endedAt IS NULL')
+      .andWhere('firstParty.allianceId IS NOT NULL')
+      .andWhere('secondParty.allianceId IS NOT NULL')
+      .orderBy('relationship.id', 'ASC')
       .getMany();
     return relationships.map(toRelationship);
   }

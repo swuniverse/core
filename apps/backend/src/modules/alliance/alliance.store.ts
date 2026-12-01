@@ -74,6 +74,8 @@ export interface FactionRecord {
   id: number;
   key: Faction;
   name: string;
+  /** Primary faction colour (hex). */
+  color: string;
 }
 
 /**
@@ -289,6 +291,8 @@ export interface AllianceStore {
   listActiveRelationships(
     party: PartyInput,
   ): Promise<AllianceRelationshipRecord[]>;
+  /** Every active alliance-to-alliance relationship (no settler agreements). */
+  listActiveAllianceRelationships(): Promise<AllianceRelationshipRecord[]>;
   findActiveRelationship(
     id: number,
   ): Promise<AllianceRelationshipRecord | null>;

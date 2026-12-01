@@ -39,6 +39,7 @@ import {
   type SettlerDiplomacyManagementDto,
   type SettlerPublicDiplomacyDto,
   AllianceSummaryDto,
+  AllianceDiplomacyGraphDto,
   CreateAllianceRoleRequest,
   FoundAllianceRequest,
   LeaveAllianceResponse,
@@ -246,6 +247,38 @@ export class AllianceService {
   ) {}
 
   // --- Queries ---
+
+  async getDiplomacyGraph(): Promise<AllianceDiplomacyGraphDto> {
+    const [records, alliances, factions] = await Promise.all([
+      this.store.listActiveAllianceRelationships(),
+      this.store.listAlliances(),
+      this.store.listFactions(),
+    ]);
+    const relationships = records.map((relationship) => ({
+      id: relationship.id,
+      type: relationship.type,
+      firstAllianceId: relationship.firstAllianceId!,
+      secondAllianceId: relationship.secondAllianceId!,
+    }));
+    const involved = new Set(
+      relationships.flatMap((r) => [r.firstAllianceId, r.secondAllianceId]),
+    );
+    return {
+      alliances: alliances
+        .filter((alliance) => involved.has(alliance.id))
+        .map((alliance) => {
+          const faction = factions.find((f) => f.id === alliance.factionId);
+          return {
+            id: alliance.id,
+            name: alliance.name,
+            color: alliance.color,
+            faction: faction?.key as AllianceSummaryDto['faction'],
+            factionColor: faction?.color ?? null,
+          };
+        }),
+      relationships,
+    };
+  }
 
   async list(): Promise<AllianceSummaryDto[]> {
     const [alliances, factions] = await Promise.all([
