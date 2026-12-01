@@ -6,6 +6,9 @@ import { TickService } from '../../modules/tick/tick.service';
 import { GameTickState } from '../../modules/tick/entities/game-tick-state.entity';
 import { connectIntegrationDatabase, resetDatabase } from './database';
 
+// The winter event (1–24 Dec) suspends ion storms and subspace ellipses; keep these tests date-independent.
+const OUTSIDE_WINTER_EVENT = new Date('2026-06-15T12:00:00Z');
+
 describe('anomalies in the main tick', () => {
   let source: DataSource;
   beforeAll(async () => {
@@ -72,11 +75,11 @@ describe('anomalies in the main tick', () => {
         handleIncomingSpacecraft: async () => undefined,
       });
       const lifecycle = new AnomalyService(source, registry);
-      const first = lifecycle.processTick(201);
+      const first = lifecycle.processTick(201, OUTSIDE_WINTER_EVENT);
       let second: Promise<void> | undefined;
       try {
         const firstPid = await firstPaused;
-        second = lifecycle.processTick(202);
+        second = lifecycle.processTick(202, OUTSIDE_WINTER_EVENT);
         const deadline = Date.now() + 5000;
         while (!secondEntered) {
           const [{ waiting }] = await source.query(
@@ -139,11 +142,11 @@ describe('anomalies in the main tick', () => {
       },
     });
     const lifecycle = new AnomalyService(source, registry);
-    const first = lifecycle.processTick(301);
+    const first = lifecycle.processTick(301, OUTSIDE_WINTER_EVENT);
     let second: Promise<void> | undefined;
     try {
       const firstPid = await firstPaused;
-      second = lifecycle.processTick(302);
+      second = lifecycle.processTick(302, OUTSIDE_WINTER_EVENT);
       const deadline = Date.now() + 5000;
       while (!secondEntered) {
         const [{ waiting }] = await source.query(
@@ -204,14 +207,14 @@ describe('anomalies in the main tick', () => {
       checkForCreation: async () => undefined,
     });
     const lifecycle = new AnomalyService(source, registry);
-    const first = lifecycle.processTick(401).then(
+    const first = lifecycle.processTick(401, OUTSIDE_WINTER_EVENT).then(
       () => null,
       (error: Error) => error.message,
     );
     let second: Promise<void> | undefined;
     try {
       const firstPid = await firstPaused;
-      second = lifecycle.processTick(402);
+      second = lifecycle.processTick(402, OUTSIDE_WINTER_EVENT);
       const deadline = Date.now() + 5000;
       while (!secondEntered) {
         const [{ waiting }] = await source.query(
@@ -231,7 +234,7 @@ describe('anomalies in the main tick', () => {
     expect(
       (await anomalies.findOneByOrFail({ id: anomaly.id })).remainingTicks,
     ).toBe(1);
-    await lifecycle.processTick(401);
+    await lifecycle.processTick(401, OUTSIDE_WINTER_EVENT);
     expect(await anomalies.findOneBy({ id: anomaly.id })).toBeNull();
   });
 
@@ -253,7 +256,7 @@ describe('anomalies in the main tick', () => {
       onDisappear: async () => undefined,
       handleIncomingSpacecraft: async () => undefined,
     });
-    await new AnomalyService(source, registry).processTick(100);
+    await new AnomalyService(source, registry).processTick(100, OUTSIDE_WINTER_EVENT);
     expect(await anomalies.findOneByOrFail({ id: child.id })).toMatchObject({
       parentId: null,
       remainingTicks: 1,
@@ -280,12 +283,12 @@ describe('anomalies in the main tick', () => {
       handleIncomingSpacecraft: async () => undefined,
     });
     const lifecycle = new AnomalyService(source, registry);
-    await expect(lifecycle.processTick(99)).rejects.toThrow('handler failure');
+    await expect(lifecycle.processTick(99, OUTSIDE_WINTER_EVENT)).rejects.toThrow('handler failure');
     expect(
       (await anomalies.findOneByOrFail({ id: anomaly.id })).remainingTicks,
     ).toBe(2);
     fail = false;
-    await lifecycle.processTick(99);
+    await lifecycle.processTick(99, OUTSIDE_WINTER_EVENT);
     expect(
       (await anomalies.findOneByOrFail({ id: anomaly.id })).remainingTicks,
     ).toBe(1);
@@ -355,7 +358,8 @@ describe('anomalies in the main tick', () => {
       undefined,
       undefined,
       undefined,
-      lifecycle,
+      // TickService passes no date; pin it so the winter event does not drop the TEST anomaly.
+      { processTick: (tickNumber: number) => lifecycle.processTick(tickNumber, OUTSIDE_WINTER_EVENT) } as never,
     );
     await expect(tick.handleTick(1234)).rejects.toThrow('later tick failure');
     const created = await anomalies.findOneByOrFail({ typeId: type.id });

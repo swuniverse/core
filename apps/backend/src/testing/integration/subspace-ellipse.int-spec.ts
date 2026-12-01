@@ -7,6 +7,9 @@ import { FlightConsequencePipeline } from '../../modules/spacecraft/flight-conse
 import { AnomalyFlightConsequence } from '../../modules/anomaly/anomaly-flight-consequence';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
+// The winter event (1–24 Dec) suspends ion storms and subspace ellipses; keep these tests date-independent.
+const OUTSIDE_WINTER_EVENT = new Date('2026-06-15T12:00:00Z');
+
 describe('subspace ellipse in the main tick', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
@@ -60,11 +63,11 @@ describe('subspace ellipse in the main tick', () => {
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 1 }));
     const service = new AnomalyService(source, registry);
-    await service.processTick(1);
+    await service.processTick(1, OUTSIDE_WINTER_EVENT);
     const ship = await source.getRepository('Spacecraft').save({ name: 'Legacy ship', userId: owner.id, shipClassId: shipClass.id, locationId: location.id, status: 'UNDER_CONSTRUCTION' });
-    await service.processTick(2);
+    await service.processTick(2, OUTSIDE_WINTER_EVENT);
     await source.getRepository('Spacecraft').update(ship.id, { status: 'IDLE' });
-    await expect(service.processTick(3)).rejects.toThrow(/anomalyMass.*LEGACY_UNKNOWN/);
+    await expect(service.processTick(3, OUTSIDE_WINTER_EVENT)).rejects.toThrow(/anomalyMass.*LEGACY_UNKNOWN/);
   });
 
   it('does not damage a ship that leaves while the tick waits for its row lock', async () => {
@@ -88,7 +91,7 @@ describe('subspace ellipse in the main tick', () => {
     await runner.connect();
     await runner.startTransaction();
     await runner.manager.getRepository('Spacecraft').update(ship.id, { locationId: destination.id });
-    const tick = new AnomalyService(source, registry).processTick(1);
+    const tick = new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     try {
       const deadline = Date.now() + 5000;
       for (;;) {
@@ -121,7 +124,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 50 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: ship.id })).toMatchObject({ shields: 0, runtimeSystems: { SHIELDS: { active: false, integrity: 20, current: 0 } } });
     expect(await source.getRepository('Anomaly').count()).toBe(0);
     expect(await source.getRepository('Message').find()).toMatchObject([{ recipientId: owner.id }]);
@@ -140,10 +143,10 @@ describe('subspace ellipse in the main tick', () => {
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => { rolls.push(100); return 100; } }));
     const service = new AnomalyService(source, registry);
-    await service.processTick(1);
+    await service.processTick(1, OUTSIDE_WINTER_EVENT);
     expect(rolls).toEqual([]);
     await source.getRepository('ShipClassDef').update(shipClass.id, { anomalyMass: 200000000 });
-    await service.processTick(2);
+    await service.processTick(2, OUTSIDE_WINTER_EVENT);
     expect(rolls).toEqual([100]);
     expect(await source.getRepository('Anomaly').count()).toBe(1);
   });
@@ -168,10 +171,10 @@ describe('subspace ellipse in the main tick', () => {
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => { const roll = rolls.length ? 6 : 7; rolls.push(roll); return roll; } }));
     const service = new AnomalyService(source, registry);
-    await service.processTick(1);
+    await service.processTick(1, OUTSIDE_WINTER_EVENT);
     expect(rolls).toEqual([7]);
     expect(await source.getRepository('Anomaly').count()).toBe(0);
-    await service.processTick(2);
+    await service.processTick(2, OUTSIDE_WINTER_EVENT);
     expect(rolls).toEqual([7, 6]);
     expect(await source.getRepository('Anomaly').count()).toBe(1);
   });
@@ -191,7 +194,7 @@ describe('subspace ellipse in the main tick', () => {
     const rolls: number[] = [];
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => { rolls.push(6); return 6; } }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(rolls).toEqual([6]);
     expect(await source.getRepository('Anomaly').count()).toBe(1);
   });
@@ -212,7 +215,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 1 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     const messages = await source.getRepository('Message').find({ order: { recipientId: 'ASC' } });
     expect(messages.map((message) => message.recipientId)).toEqual([owner.id, visitor.id].sort((a, b) => a - b));
     expect(messages[0]).toMatchObject({ folder: 'SYSTEM', body: expect.stringContaining('Sektor 4|7') });
@@ -237,7 +240,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 10 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(await ships.findOneByOrFail({ id: vacation.id })).toMatchObject({ shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70 } } });
     expect(await ships.findOneByOrFail({ id: unshielded.id })).toMatchObject({ runtimeSystems: { COMPUTER: { active: true, integrity: 100 } } });
     expect(await ships.findOneByOrFail({ id: broken.id })).toMatchObject({ runtimeSystems: { SHIELDS: { integrity: 0 } } });
@@ -264,7 +267,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 5 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     const messages = await source.getRepository('Message').find({ order: { folder: 'ASC' } });
     expect(messages).toMatchObject([
       { folder: 'SHIP', body: 'Subraumellipse in Sektor 2|3\nOne\n- die Schilde wurden entladen\n- der Schildemitter wurde um 5% beschädigt\nTwo\n- die Schilde wurden entladen\n- der Schildemitter wurde um 5% beschädigt' },
@@ -291,7 +294,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: emit } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 1 }));
-    await expect(new AnomalyService(source, registry).processTick(1)).rejects.toThrow(/MISSING/);
+    await expect(new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT)).rejects.toThrow(/MISSING/);
     expect(emit).not.toHaveBeenCalled();
     expect(await source.getRepository('Message').count()).toBe(0);
     expect(await source.getRepository('Anomaly').count()).toBe(0);
@@ -310,7 +313,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 1 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(await source.getRepository('Anomaly').count()).toBe(1);
   });
 
@@ -325,7 +328,7 @@ describe('subspace ellipse in the main tick', () => {
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
     const registry = new AnomalyRegistry();
     registry.register(new SubspaceEllipseHandler(messaging, { integer: () => 1 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(await source.getRepository('Anomaly').count()).toBe(0);
   });
 
@@ -342,7 +345,7 @@ describe('subspace ellipse in the main tick', () => {
     const handler = new SubspaceEllipseHandler(messaging, { integer: () => 6 });
     const registry = new AnomalyRegistry();
     registry.register(handler);
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
     expect(await source.getRepository('Anomaly').find()).toMatchObject([{ locationId: location.id, remainingTicks: 1 }]);
     expect(await source.getRepository('Message').find()).toMatchObject([{ recipientId: owner.id }]);
   });

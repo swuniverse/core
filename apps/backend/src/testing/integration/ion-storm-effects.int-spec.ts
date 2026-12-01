@@ -10,6 +10,9 @@ import { FlightConsequencePipeline } from '../../modules/spacecraft/flight-conse
 import { SpacecraftIonStormEffects } from '../../modules/spacecraft/ion-storm-effects';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
+// The winter event (1–24 Dec) suspends ion storms and subspace ellipses; keep these tests date-independent.
+const OUTSIDE_WINTER_EVENT = new Date('2026-06-15T12:00:00Z');
+
 const NOW = 1_800_000_000_000;
 
 function scripted(values: number[]) {
@@ -106,7 +109,7 @@ describe('ion storm effects on spacecraft (PostgreSQL)', () => {
     const { random, draws, remaining } = scripted([1, 10, 7, 1, 0]);
     const { registry } = setup(random);
 
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
 
     expect(draws).toEqual(['1-3', 'normal 1-10~undefined', '0-20', '1-5', '0-0']);
     expect(remaining).toEqual([]);
@@ -140,7 +143,7 @@ describe('ion storm effects on spacecraft (PostgreSQL)', () => {
     const ship = await spacecraft({ name: 'Falke', locationId: map.at(3, 2), runtimeSystems: {} });
     const { random, remaining } = scripted([1]);
 
-    await new AnomalyService(source, setup(random).registry).processTick(1);
+    await new AnomalyService(source, setup(random).registry).processTick(1, OUTSIDE_WINTER_EVENT);
 
     expect(remaining).toEqual([]);
     expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: ship.id })).toMatchObject({ hull: 100 });

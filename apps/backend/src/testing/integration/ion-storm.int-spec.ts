@@ -7,6 +7,9 @@ import type { IonStormData } from '../../modules/anomaly/ion-storm-data';
 import type { AnomalyRandom } from '../../modules/anomaly/stu-random';
 import { connectIntegrationDatabase, resetDatabase } from './database';
 
+// The winter event (1–24 Dec) suspends ion storms and subspace ellipses; keep these tests date-independent.
+const OUTSIDE_WINTER_EVENT = new Date('2026-06-15T12:00:00Z');
+
 /** Hands out scripted values and records each draw's range. */
 function scripted(values: number[]) {
   const draws: string[] = [];
@@ -65,7 +68,7 @@ describe('ion storm (PostgreSQL)', () => {
     const registry = new AnomalyRegistry();
     // A large density keeps creation out of movement and propagation scenarios.
     registry.register(new IonStormHandler(random, { locationsPerStorm: 1_000_000 }));
-    await new AnomalyService(source, registry).processTick(tickNumber);
+    await new AnomalyService(source, registry).processTick(tickNumber, OUTSIDE_WINTER_EVENT);
   }
 
   const anomaly = (id: number) => source.getRepository('Anomaly').findOneBy({ id });
@@ -79,7 +82,7 @@ describe('ion storm (PostgreSQL)', () => {
     const { random, draws } = scripted([0, 10, 1, 150, 90, 3]);
     const registry = new AnomalyRegistry();
     registry.register(new IonStormHandler(random, { locationsPerStorm: 1 }));
-    await new AnomalyService(source, registry).processTick(1);
+    await new AnomalyService(source, registry).processTick(1, OUTSIDE_WINTER_EVENT);
 
     expect(draws).toEqual(['0-0', '1-10', '0-1', '50-200', '1-360', 'normal 1-5~2']);
     const roots = await source.getRepository('Anomaly').find({ where: { parentId: IsNull(), locationId: IsNull() } });

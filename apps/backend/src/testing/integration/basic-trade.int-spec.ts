@@ -117,7 +117,7 @@ describe('basic trade (PostgreSQL)', () => {
   it('rejects trades without Aurodium, space, an NPC post license of the network, or by NPCs', async () => {
     const rate = await newestRate(2, DOONIUM);
     const input = { postId: posts.rebelNpc, rateId: rate.rateId };
-    await expect(service.buy(userId, input)).rejects.toThrow('Dein Warenkonto verfügt über kein Aurodium - es konnte nicht gekauft werden');
+    await expect(service.buy(userId, input)).rejects.toThrow('Dein Warenkonto verfügt über keine Credits - es konnte nicht gekauft werden');
 
     await account(posts.rebelNpc, AURODIUM, 5);
     await source.getRepository('TradePost').update(posts.rebelNpc, { storageLimit: 5 });

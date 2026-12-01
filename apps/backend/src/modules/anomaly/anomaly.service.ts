@@ -19,7 +19,7 @@ export class AnomalyService {
     private readonly registry: AnomalyRegistry,
   ) {}
 
-  async processTick(tickNumber: number): Promise<void> {
+  async processTick(tickNumber: number, now: Date = new Date()): Promise<void> {
     const afterCommit: Array<() => void> = [];
     await this.dataSource.transaction(async (manager) => {
       // Serialize the complete anomaly phase, including creation on an empty map.
@@ -33,7 +33,7 @@ export class AnomalyService {
       if (inserted.length === 0) return;
 
       const repository = manager.getRepository(Anomaly);
-      const winter = winterEventActive();
+      const winter = winterEventActive(now);
       const seasonal = new Set<string>(Object.keys(SEASONAL_TYPES));
       const anomalies = await repository.find({
         select: { id: true },
