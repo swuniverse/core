@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WsEventType, type Faction } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
+import { MessageFolder } from '../messaging/message-folder';
+import { MessagingService } from '../messaging/messaging.service';
 import { GameGateway } from '../websocket/game.gateway';
 import { OrderBroadcast } from './entities/order-broadcast.entity';
 import { OrderBroadcastAck } from './entities/order-broadcast-ack.entity';
@@ -24,6 +26,7 @@ export class OrderBroadcastService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly gateway: GameGateway,
+    private readonly messaging: MessagingService,
   ) {}
 
   /** Without `targetUserId` the order goes to every player, otherwise to that player only. */
@@ -85,6 +88,33 @@ export class OrderBroadcastService {
       .values(ids.map((broadcastId) => ({ broadcastId, userId })))
       .orIgnore()
       .execute();
+    await this.archive(userId, ids);
+  }
+
+  /**
+   * Keeps every order the player has seen readable in the system messages. Only orders that were
+   * addressed to this player are archived; the delivery key makes repeated acknowledgements harmless.
+   */
+  private async archive(userId: number, ids: number[]): Promise<void> {
+    const rows = await this.broadcasts
+      .createQueryBuilder('b')
+      .innerJoin('users', 'u', 'u.id = :userId', { userId })
+      .where('b.id IN (:...ids)', { ids })
+      .andWhere('(b."targetUserId" IS NULL OR b."targetUserId" = :userId)', {
+        userId,
+      })
+      .andWhere('(b."targetFaction" IS NULL OR b."targetFaction" = u.faction)')
+      .orderBy('b.id', 'ASC')
+      .getMany();
+    for (const row of rows)
+      await this.messaging.sendSystem(
+        userId,
+        `Order 66:\n${row.message}`,
+        `order-broadcast:${row.id}:${userId}`,
+        MessageFolder.SYSTEM,
+        undefined,
+        true,
+      );
   }
 
   private toDto(row: OrderBroadcast): OrderBroadcastDto {

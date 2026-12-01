@@ -79,6 +79,7 @@ import {
   COLONY_FUNCTION_ID_SETS,
   COLONY_FUNCTION_IDS,
 } from './colony.constants';
+import { hangarBuildCosts } from './hangar-build-costs';
 
 @Injectable()
 export class ColonyProjectionService {
@@ -161,22 +162,9 @@ export class ColonyProjectionService {
     hangarDef: HangarShipDef,
     amount: number,
   ): Array<{ commodityId: number; amount: number }> {
-    const totals = new Map<number, number>();
-    for (const cost of hangarDef.buildCosts ?? []) {
-      totals.set(
-        cost.commodityId,
-        (totals.get(cost.commodityId) ?? 0) + cost.amount * amount,
-      );
-    }
-    if (totals.size === 0) {
-      for (const commodityId of hangarDef.defaultModuleCommodityIds ?? []) {
-        totals.set(commodityId, (totals.get(commodityId) ?? 0) + amount);
-      }
-    }
-    return Array.from(totals, ([commodityId, required]) => ({
-      commodityId,
-      amount: required,
-    }));
+    return hangarBuildCosts(hangarDef, amount, (id) =>
+      this.gameData.getFabricationItemByOutputCommodity?.(id),
+    );
   }
 
   private maxBuildableHangarAmount(
@@ -708,10 +696,6 @@ export class ColonyProjectionService {
       : null;
     const hasAirfield =
       featureAccess.functions.groups.airfield.activeFunctionIds.length > 0;
-    const hasSpaceport =
-      featureAccess.functions.active.some(
-        (fn) => fn.id === COLONY_FUNCTION_IDS.AIRFIELD_SPACEPORT,
-      );
     const hasFighterShipyard =
       featureAccess.functions.groups.fighterShipyards.activeFunctionIds.length >
       0;
@@ -1498,14 +1482,14 @@ export class ColonyProjectionService {
             .filter(
               ({ shipClass, hangarDef }) =>
                 !hangarDef.salvageOnly &&
-                !this.gameData.isDesignFighter(shipClass) &&
                 this.unlockResolver.isShipClassBuildableForFaction(
                   shipClass.key,
                   userFaction,
                 ) &&
-                (shipClass.category !== 'FIGHTER' ||
-                  shipClass.isColonizer ||
-                  hasSpaceport),
+                // Fighters and shuttles belong to the Jägerwerft, the rest to the Landefeld.
+                (shipClass.category === 'FIGHTER' && !shipClass.isColonizer
+                  ? hasFighterShipyard
+                  : hasAirfield || hasFighterShipyard),
             )
             .map(({ shipClass, hangarDef }) => ({
               shipClassId: shipClass.id,
@@ -1618,6 +1602,8 @@ export class ColonyProjectionService {
           shipClassLayouts: shipyardShipClasses
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
+              const isFighterYardHull =
+                shipClass.category === 'FIGHTER' && !shipClass.isColonizer;
               const isDesignFighter =
                 this.gameData.buildsLikeFighterInYard?.(shipClass) ??
                 this.gameData.isDesignFighter(shipClass);
@@ -1628,7 +1614,9 @@ export class ColonyProjectionService {
                 ? {
                     shipClassId: shipClass.id,
                     // Oldtimer wrecks are salvage-only: never a buildable hull.
+                    // Landefeld hulls (freighters, colony ships) are built as hulls, never module by module; fighters keep the designer.
                     unlocked:
+                      !(hangarDef && !hangarDef.salvageOnly && !isFighterYardHull) &&
                       this.unlockResolver.isShipClassBuildableForFaction(
                         shipClass.key,
                         userFaction,

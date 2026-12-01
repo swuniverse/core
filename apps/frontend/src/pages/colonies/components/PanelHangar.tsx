@@ -17,7 +17,10 @@ export function PanelHangar({
   onBack,
   shipClasses = [],
   initialView = 'actions',
+  yard = 'airfield',
 }: {
+  /** Landefeld: freighters and colony ships. Jägerwerft: those plus fighters and shuttles. */
+  yard?: 'airfield' | 'fighterYard';
   shipClasses?: ShipClassDef[];
   initialView?: 'actions' | 'build' | 'start';
   /** Back to the yard overview (Schiffsbau). */
@@ -34,6 +37,15 @@ export function PanelHangar({
     name?: string,
   ) => Promise<void> | void;
 }) {
+  const isFighterYardHull = (shipClassId: number) => {
+    const shipClass = shipClasses.find((entry) => entry.id === shipClassId);
+    return shipClass?.category === 'FIGHTER' && shipClass.role !== 'COLONIZER';
+  };
+  // The Jägerwerft builds everything; the Landefeld builds no fighters or shuttles.
+  const inYard = (shipClassId: number) =>
+    yard === 'fighterYard' || !isFighterYardHull(shipClassId);
+  const buildable = hangar.buildable.filter((item) => inYard(item.shipClassId));
+  const startable = hangar.startable.filter((item) => inYard(item.shipClassId));
   const [view, setView] = useState<'actions' | 'build' | 'start'>(initialView);
   const [amountByClass, setAmountByClass] = useState<Record<number, number>>(
     {},
@@ -60,7 +72,7 @@ export function PanelHangar({
     }
   };
 
-  const startableCount = hangar.startable.reduce(
+  const startableCount = startable.reduce(
     (sum, item) => sum + Math.max(0, item.amount),
     0,
   );
@@ -102,8 +114,7 @@ export function PanelHangar({
           >
             Rumpfbau
             <div className="mt-1 text-[10px] font-normal text-swu-muted">
-              Rümpfe dieses Hangars bauen ({hangar.buildable.length} Typen
-              verfügbar).
+              Rümpfe dieses Hangars bauen ({buildable.length} Typen verfügbar).
             </div>
           </button>
           <button
@@ -181,7 +192,7 @@ export function PanelHangar({
             )}
           </div>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {hangar.buildable.map((item) => {
+            {buildable.map((item) => {
               const amount = amountByClass[item.shipClassId] ?? 1;
               const shipClass = shipClasses.find(
                 (entry) => entry.id === item.shipClassId,
@@ -278,10 +289,10 @@ export function PanelHangar({
           <div className="text-[10px] font-bold text-swu-muted uppercase">
             Startbereit
           </div>
-          {hangar.startable.filter((item) => item.amount > 0).length === 0 ? (
+          {startable.filter((item) => item.amount > 0).length === 0 ? (
             <div className="text-swu-muted">Keine startbaren Rümpfe.</div>
           ) : (
-            hangar.startable
+            startable
               .filter((item) => item.amount > 0)
               .map((item) => (
                 <div

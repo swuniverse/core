@@ -41,6 +41,7 @@ import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-runtime-state.service';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
+import { hangarBuildCosts } from './hangar-build-costs';
 import { GameDataService, HangarShipDef } from '../game-data/game-data.service';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import {
@@ -901,8 +902,21 @@ export class ColonyService {
     return this.hasActiveBuildingFunction(colony, this.airfieldFunctionId);
   }
 
+  /** Jägerwerft: standalone, or part of Raumbahnhof and up. Builds fighters and shuttles; the Landefeld never does. */
+  private hasActiveFighterShipyard(colony: Colony): boolean {
+    return this.hasActiveBuildingFunction(
+      colony,
+      COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD,
+    );
+  }
+
+  /** Fighters and shuttles are hangar hulls of the Jägerwerft; everything else belongs to the Landefeld. */
+  private isFighterYardHull(shipClass: ShipClassDef): boolean {
+    return shipClass.category === 'FIGHTER' && !shipClass.isColonizer;
+  }
+
   private hasActiveHangarRumpFacility(colony: Colony): boolean {
-    return this.hasActiveAirfield(colony);
+    return this.hasActiveAirfield(colony) || this.hasActiveFighterShipyard(colony);
   }
 
   private getHangarDefForShipClass(
@@ -1099,22 +1113,9 @@ export class ColonyService {
     hangarDef: HangarShipDef,
     amount: number,
   ): Array<{ commodityId: number; amount: number }> {
-    const totals = new Map<number, number>();
-    for (const cost of hangarDef.buildCosts ?? []) {
-      totals.set(
-        cost.commodityId,
-        (totals.get(cost.commodityId) ?? 0) + cost.amount * amount,
-      );
-    }
-    if (totals.size === 0) {
-      for (const commodityId of hangarDef.defaultModuleCommodityIds ?? []) {
-        totals.set(commodityId, (totals.get(commodityId) ?? 0) + amount);
-      }
-    }
-    return Array.from(totals, ([commodityId, required]) => ({
-      commodityId,
-      amount: required,
-    }));
+    return hangarBuildCosts(hangarDef, amount, (id) =>
+      this.gameData.getFabricationItemByOutputCommodity?.(id),
+    );
   }
 
   async buildAirfieldRump(
@@ -1140,22 +1141,13 @@ export class ColonyService {
     if (hangarDef.salvageOnly) {
       throw new BadRequestException('Ship class can only be salvaged');
     }
-    if (this.gameData.isDesignFighter(shipClass)) {
-      throw new BadRequestException(
-        'Jäger werden in der Jäger-Werft per Modul-Designer gebaut',
-      );
-    }
-    if (
-      shipClass.category === 'FIGHTER' &&
-      !shipClass.isColonizer &&
-      !this.hasActiveBuildingFunction(
-        colony,
-        COLONY_FUNCTION_IDS.AIRFIELD_SPACEPORT,
-      )
-    ) {
-      throw new BadRequestException(
-        'Jäger, Shuttles und Arbeitsdroiden benötigen mindestens einen Raumbahnhof (Raumhafen-Upgrade)',
-      );
+    if (this.isFighterYardHull(shipClass)) {
+      if (!this.hasActiveFighterShipyard(colony))
+        throw new BadRequestException(
+          'Jäger, Shuttles und Arbeitsdroiden werden in der Jägerwerft gebaut, nicht am Landefeld',
+        );
+    } else if (!this.hasActiveHangarRumpFacility(colony)) {
+      throw new BadRequestException('Active airfield required');
     }
     const unlocked = await this.unlockResolver.isShipClassBuildable(
       userId,
@@ -1226,12 +1218,15 @@ export class ColonyService {
     name?: string,
   ): Promise<Colony> {
     const colony = await this.findOne(colonyId, userId);
-    if (!this.hasActiveAirfield(colony)) {
-      throw new BadRequestException('Active airfield required');
-    }
     const shipClass = await this.shipClassRepo.findOneBy({ id: shipClassId });
     if (!shipClass || shipClass.isNpc) {
       throw new BadRequestException('Unknown ship class');
+    }
+    if (
+      !this.hasActiveAirfield(colony) &&
+      !(this.isFighterYardHull(shipClass) && this.hasActiveFighterShipyard(colony))
+    ) {
+      throw new BadRequestException('Active airfield required');
     }
     const hangarDef = this.getHangarDefForShipClass(shipClass);
     if (!hangarDef)

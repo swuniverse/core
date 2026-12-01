@@ -375,6 +375,7 @@ export class MessagingService {
         senderId: recipientId,
         recipientId,
         body,
+        isRead: markRead,
         isSystem: true,
         folder,
         deliveryKey,

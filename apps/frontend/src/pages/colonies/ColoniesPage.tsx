@@ -168,7 +168,10 @@ const isContextViewAvailable = (
     case 'defense':
       return active('defense');
     case 'telescope':
-      return detail.featureAccess?.functions.present.some((fn) => fn.id === 31) ?? false;
+      return (
+        detail.featureAccess?.functions.present.some((fn) => fn.id === 31) ??
+        false
+      );
   }
 };
 
@@ -968,6 +971,9 @@ export function ColonyDetail({
   const [hangarInitialView, setHangarInitialView] = useState<
     'actions' | 'build' | 'start'
   >('actions');
+  const [hangarYard, setHangarYard] = useState<'airfield' | 'fighterYard'>(
+    'airfield',
+  );
   const [initialYardFunctionId, setInitialYardFunctionId] = useState<
     number | null
   >(null);
@@ -975,8 +981,9 @@ export function ColonyDetail({
     null,
   );
   const [deactivateAfterBuild, setDeactivateAfterBuild] = useState(false);
-  const [buildFieldFilter, setBuildFieldFilter] =
-    useState<ColonyField | null>(null);
+  const [buildFieldFilter, setBuildFieldFilter] = useState<ColonyField | null>(
+    null,
+  );
   const [buildCommodityFilterId, setBuildCommodityFilterId] = useState<
     number | null
   >(null);
@@ -1035,14 +1042,12 @@ export function ColonyDetail({
   const storageAmounts = useMemo(
     () =>
       Object.fromEntries([
-        ...(detail?.inventory ?? []).map((item) => [
-          item.commodityId,
-          item.amount,
-        ] as const),
-        ...(colony.storage ?? []).map((item) => [
-          item.commodityId,
-          item.amount,
-        ] as const),
+        ...(detail?.inventory ?? []).map(
+          (item) => [item.commodityId, item.amount] as const,
+        ),
+        ...(colony.storage ?? []).map(
+          (item) => [item.commodityId, item.amount] as const,
+        ),
       ]),
     [colony.storage, detail?.inventory],
   );
@@ -1316,8 +1321,9 @@ export function ColonyDetail({
         content = (
           <PanelHangar
             hangar={detail.hangar}
-            key={hangarInitialView}
+            key={`${hangarInitialView}-${hangarYard}`}
             initialView={hangarInitialView}
+            yard={hangarYard}
             shipClasses={shipClasses}
             onBack={() => handleOpenContext('shipyard', 5)}
             commodityMap={commodityMap}
@@ -1334,6 +1340,8 @@ export function ColonyDetail({
             initialYardFunctionId={initialYardFunctionId}
             hangar={
               (detail.featureAccess?.functions.groups.airfield
+                ?.presentFunctionIds.length ?? 0) > 0 ||
+              (detail.featureAccess?.functions.groups.fighterShipyards
                 ?.presentFunctionIds.length ?? 0) > 0
                 ? {
                     active: isContextViewAvailable('hangar', detail),
@@ -1341,8 +1349,9 @@ export function ColonyDetail({
                       (sum, item) => sum + Math.max(0, item.amount),
                       0,
                     ),
-                    onOpen: (view) => {
+                    onOpen: (view, yard) => {
                       setHangarInitialView(view ?? 'actions');
+                      setHangarYard(yard ?? 'airfield');
                       handleOpenContext('hangar');
                     },
                   }
@@ -1434,7 +1443,11 @@ export function ColonyDetail({
   };
 
   const modeSwitch = sandboxGranted && (
-    <div role="group" aria-label="Kolonieansicht" className="flex gap-2 text-xs">
+    <div
+      role="group"
+      aria-label="Kolonieansicht"
+      className="flex gap-2 text-xs"
+    >
       <button
         className="rounded border border-swu-border px-2 py-1"
         aria-pressed={!sandboxMode}
