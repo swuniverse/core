@@ -202,21 +202,17 @@ describe('FieldContextPanel', () => {
         </MemoryRouter>,
       );
 
-    it('colours the nearby anomaly hint red when close and the colonization hint green when close', () => {
-      renderInformation({ nearbyAnomalyDistance: 0, colonizable: { distance: 1, inSystem: true } });
+    it('colours the nearby anomaly hint red when close', () => {
+      renderInformation({ nearbyAnomalyDistance: 0 });
 
       const anomaly = screen.getByTitle('Es wurde eine Anomalie in der Nähe detektiert');
       expect(anomaly.textContent).toBe('Anomalie in der Nähe');
       expect(anomaly.style.border).toBe('2px solid #ff0000');
-      const colony = screen.getByTitle('Es wurde eine kolonisierbare Kolonie in der Nähe detektiert');
-      expect(colony.textContent).toBe('Kolonisierbare Kolonie in 1 Feldern');
-      expect(colony.style.border).toBe('2px solid #00ff00');
     });
 
-    it('names the nearest system with a free planet outside a system and hides absent hints', () => {
-      renderInformation({ nearbyAnomalyDistance: null, colonizable: { distance: 9, inSystem: false } });
+    it('hides the anomaly hint without a nearby anomaly', () => {
+      renderInformation({ nearbyAnomalyDistance: null });
 
-      expect(screen.getByText('System mit Kolonie in 9 Feldern')).toBeTruthy();
       expect(screen.queryByText('Anomalie in der Nähe')).toBeNull();
     });
 

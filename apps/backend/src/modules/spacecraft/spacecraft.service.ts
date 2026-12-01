@@ -74,7 +74,6 @@ import { adminRegionName } from '../starmap/admin-region';
 import { WormholeService } from '../starmap/wormhole.service';
 import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
 import { GalaxyFieldDetailsQuery } from '../starmap/galaxy-field-details.query';
-import { closestColonizableDistance } from './colonizable-distance.query';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import {
@@ -4230,7 +4229,7 @@ export class SpacecraftService {
         )
       : false;
     const anomalies = (await this.anomalyQuery?.findAtLocation(ship.locationId)) ?? [];
-    const proximity = await this.getFieldProximityHints(ship, userId, location, anomalies.length > 0);
+    const proximity = await this.getFieldProximityHints(ship, location, anomalies.length > 0);
     const territoryOwner =
       entryField && this.fieldDetails
         ? await this.fieldDetails.territoryOwnerAt(entryField.layerId, entryField.cx, entryField.cy)
@@ -4335,24 +4334,18 @@ export class SpacecraftService {
     };
   }
 
-  /** STU `control_mid.twig` proximity hints; both need running long range sensors. */
+  /** STU `control_mid.twig` "Anomalie in der Nähe"; needs running long range sensors. */
   private async getFieldProximityHints(
     ship: Spacecraft,
-    userId: number,
     location: ReturnType<typeof resolveSpacecraftLocation>,
     anomaliesHere: boolean,
   ) {
     const sensorRange = await this.getSensorRange(ship);
-    if (sensorRange <= 0) return { sensorRange, nearbyAnomalyDistance: null, colonizable: null };
     const nearbyAnomalyDistance =
-      !anomaliesHere && location?.scope === 'GALAXY' && this.anomalyQuery
+      sensorRange > 0 && !anomaliesHere && location?.scope === 'GALAXY' && this.anomalyQuery
         ? await this.anomalyQuery.closestDistance(location.layerId, location.x, location.y, sensorRange)
         : null;
-    return {
-      sensorRange,
-      nearbyAnomalyDistance,
-      colonizable: await closestColonizableDistance(this.dataSource.manager, userId, location),
-    };
+    return { sensorRange, nearbyAnomalyDistance };
   }
 
   private getSystemExitUnavailableReason(

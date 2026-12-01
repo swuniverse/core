@@ -707,26 +707,6 @@ export function FieldContextPanel({
                 Anomalie in der Nähe
               </span>
             )}
-            {context.information.colonizable && (
-              <span
-                className="inline-block px-1"
-                style={{
-                  border: `2px solid ${gradientColor(
-                    Math.min(
-                      context.information.colonizable.distance,
-                      (context.information.sensorRange ?? 0) * 2,
-                    ),
-                    1,
-                    (context.information.sensorRange ?? 0) * 2,
-                  )}`,
-                }}
-                title="Es wurde eine kolonisierbare Kolonie in der Nähe detektiert"
-              >
-                {context.information.colonizable.inSystem
-                  ? `Kolonisierbare Kolonie in ${context.information.colonizable.distance} Feldern`
-                  : `System mit Kolonie in ${context.information.colonizable.distance} Feldern`}
-              </span>
-            )}
           </div>
           <div className="min-w-0 border-l border-swu-border p-2">
             {context.starSystem ? (
