@@ -225,9 +225,9 @@ export class SeasonalAnomalyService {
       .innerJoin('field.fieldType', 'fieldType')
       .where('field.layerId = :layerId', { layerId: layer.id })
       .andWhere('field.isPassable = true AND fieldType.passable = true')
-      .andWhere(
-        'field.damage = 0 AND fieldType.damage = 0 AND fieldType.specialDamage = 0',
-      )
+      // Plain field damage only hits ships whose deflector is down, so it is no obstacle;
+      // special damage always hurts and keeps the field out of the pool.
+      .andWhere('fieldType.specialDamage = 0')
       .andWhere('field.starSystemId IS NULL AND fieldType.isSystem = false')
       .andWhere("COALESCE(field.effects, '') NOT LIKE :forbidden", {
         forbidden: `%"${FieldEffect.NO_ANOMALIES}"%`,
