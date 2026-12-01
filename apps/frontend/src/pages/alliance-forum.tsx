@@ -14,6 +14,7 @@ import type {
   UpdateForumPostResponse,
 } from '@swuniverse/shared';
 import { BbCodeText } from '../components/BbCodeText';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 import { formatGameDateTime } from '../lib/format';
@@ -676,7 +677,37 @@ export function AllianceForumTopicPage() {
               <li key={post.id} className="space-y-2 border border-swu-border p-3">
                 <div className="flex flex-wrap justify-between gap-2 text-xs">
                   <span className="flex items-center gap-2">
+                    {post.author.userId !== null && (
+                      <Link
+                        to={`/players/${post.author.userId}`}
+                        aria-label={`Profil von ${post.author.name}`}
+                      >
+                        <PlayerAvatar
+                          name={post.author.name}
+                          avatar={post.author.avatar}
+                          faction={post.author.faction}
+                          decorative
+                          className="size-10 text-sm"
+                        />
+                      </Link>
+                    )}
                     <AuthorLine author={post.author} />
+                    {post.author.userId !== null && (
+                      <span className="text-swu-muted">
+                        ({post.author.userId})
+                      </span>
+                    )}
+                    {post.author.online !== null && (
+                      <span
+                        className={
+                          post.author.online
+                            ? 'text-[10px] uppercase tracking-wider text-green-400'
+                            : 'text-[10px] uppercase tracking-wider text-red-400'
+                        }
+                      >
+                        {post.author.online ? 'Online' : 'Offline'}
+                      </span>
+                    )}
                     {post.author.userId !== null && (
                       <PmLink
                         playerId={post.author.userId}

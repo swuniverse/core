@@ -33,6 +33,7 @@ const noDeletion = {
 export class InMemoryForumStore implements ForumStore {
   private state: State = { boards: [], topics: [], posts: [], nextId: 1 };
   private readonly deletedAccounts = new Set<number>();
+  private readonly hiddenOnlineStatus = new Set<number>();
 
   constructor(private readonly alliances: InMemoryAllianceStore) {}
 
@@ -46,6 +47,11 @@ export class InMemoryForumStore implements ForumStore {
     for (const board of this.state.boards) {
       if (board.deletedByUserId === userId) board.deletedByUserId = null;
     }
+  }
+
+  /** Test helper: the player switched off `show_online_status`. */
+  hideOnlineStatus(userId: number) {
+    this.hiddenOnlineStatus.add(userId);
   }
 
   snapshot() {
@@ -93,6 +99,9 @@ export class InMemoryForumStore implements ForumStore {
             data.factions.find((f) => f.id === player.factionId)?.name ?? null,
           allianceId: membership?.allianceId ?? null,
           roleTitle: membership?.roles[0]?.title ?? null,
+          avatar: player.avatar,
+          faction: player.faction,
+          showOnlineStatus: !this.hiddenOnlineStatus.has(userId),
         },
       ];
     });

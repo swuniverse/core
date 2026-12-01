@@ -1426,6 +1426,8 @@ describe('AllianceService', () => {
         expect.arrayContaining([
           expect.objectContaining({
             proposal: expect.objectContaining({ id: sent.id }),
+            counterparty: { id: other.id, name: 'Gold Squadron', color: null },
+            counterpartyType: DiplomacyPartyType.ALLIANCE,
             direction: 'SENT',
             capabilities: expect.objectContaining({
               withdraw: true,
@@ -1435,6 +1437,12 @@ describe('AllianceService', () => {
           }),
           expect.objectContaining({
             proposal: expect.objectContaining({ id: received.id }),
+            counterparty: {
+              id: proposer.id,
+              name: 'Blue Squadron',
+              color: null,
+            },
+            counterpartyType: DiplomacyPartyType.ALLIANCE,
             direction: 'RECEIVED',
             capabilities: expect.objectContaining({
               withdraw: false,

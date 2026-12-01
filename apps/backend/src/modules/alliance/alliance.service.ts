@@ -30,6 +30,7 @@ import {
   AllianceRelationshipPermissionsDto,
   AllianceRelationshipProposalDto,
   AllianceRelationshipSummaryDto,
+  AllianceDiplomacyProposalDto,
   AllianceRefDto,
   AllianceRelationshipType,
   AllianceRole,
@@ -864,20 +865,7 @@ export class AllianceService {
           },
         };
       }),
-      proposals: proposals.map((proposal) => {
-        const direction = samePartyRef(proposal.senderParty, actor.ref)
-          ? 'SENT'
-          : 'RECEIVED';
-        return {
-          proposal: this.toProposalDto(proposal),
-          direction,
-          capabilities: this.diplomacyCapabilities(
-            proposal.type,
-            direction,
-            false,
-          ),
-        };
-      }),
+      proposals: await this.proposalViews(actor.ref, proposals),
       permissions: RELATIONSHIP_PERMISSIONS,
     };
   }
@@ -1117,20 +1105,7 @@ export class AllianceService {
           ),
         };
       }),
-      proposals: proposals.map((proposal) => {
-        const direction = this.isSentBy(proposal.senderParty, allianceId)
-          ? 'SENT'
-          : 'RECEIVED';
-        return {
-          proposal: this.toProposalDto(proposal),
-          direction,
-          capabilities: this.diplomacyCapabilities(
-            proposal.type,
-            direction,
-            false,
-          ),
-        };
-      }),
+      proposals: await this.proposalViews(allianceParty(allianceId), proposals),
       permissions: RELATIONSHIP_PERMISSIONS,
     };
   }
@@ -2549,21 +2524,8 @@ export class AllianceService {
     const counterparties = await Promise.all(
       relationships.map(async (relationship) => {
         const counterparty = otherParty(relationship, viewerParty);
-        if (isAllianceParty(counterparty)) {
-          const alliance = await this.store.findAlliance(counterparty.id);
-          return alliance
-            ? {
-                ref: counterparty,
-                id: alliance.id,
-                name: alliance.name,
-                color: alliance.color,
-              }
-            : null;
-        }
-        const player = await this.store.findPlayer(counterparty.id);
-        return player
-          ? { ref: counterparty, id: player.id, name: player.name, color: null }
-          : null;
+        const resolved = await this.partyDisplay(counterparty);
+        return resolved ? { ref: counterparty, ...resolved } : null;
       }),
     );
 
@@ -2597,6 +2559,50 @@ export class AllianceService {
                 }
               : null,
           hasContract: relationship.contract.length > 0,
+        },
+      ];
+    });
+  }
+
+  /** Display identity of a diplomacy party; null once it no longer exists. */
+  private async partyDisplay(party: PartyRef): Promise<AllianceRefDto | null> {
+    if (isAllianceParty(party)) {
+      const alliance = await this.store.findAlliance(party.id);
+      return alliance
+        ? { id: alliance.id, name: alliance.name, color: alliance.color }
+        : null;
+    }
+    const player = await this.store.findPlayer(party.id);
+    return player ? { id: player.id, name: player.name, color: null } : null;
+  }
+
+  /** Pending proposals from the viewer's side, with the resolved counterparty. */
+  private async proposalViews(
+    viewer: PartyRef,
+    proposals: AllianceRelationshipProposalRecord[],
+  ): Promise<AllianceDiplomacyProposalDto[]> {
+    const counterparties = await Promise.all(
+      proposals.map((proposal) =>
+        this.partyDisplay(otherParty(proposal, viewer)),
+      ),
+    );
+    return proposals.flatMap((proposal, index) => {
+      const counterparty = counterparties[index];
+      if (!counterparty) return [];
+      const direction = samePartyRef(proposal.senderParty, viewer)
+        ? 'SENT'
+        : 'RECEIVED';
+      return [
+        {
+          proposal: this.toProposalDto(proposal),
+          counterparty,
+          counterpartyType: otherParty(proposal, viewer).type,
+          direction,
+          capabilities: this.diplomacyCapabilities(
+            proposal.type,
+            direction,
+            false,
+          ),
         },
       ];
     });
