@@ -77,6 +77,48 @@ type SubspaceAnalysisResult = {
   energy: number;
 };
 
+/** STU `GradientColor`: green → yellow → red as `value` moves from `lowest` to `highest`. */
+export function gradientColor(value: number, lowest: number, highest: number): string {
+  const diff = highest - lowest;
+  const percent =
+    diff === 0 ? (value <= lowest ? 0 : 100) : Math.min(100, (100 / diff) * (value - lowest));
+  const [from, to, part] =
+    percent <= 50
+      ? [[0x00, 0xff, 0x00], [0xff, 0xd5, 0x00], percent * 2]
+      : [[0xff, 0xd5, 0x00], [0xff, 0x00, 0x00], (percent - 50) * 2];
+  return `#${from
+    .map((channel, index) =>
+      Math.round(channel + ((to[index] - channel) * part) / 100)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/** STU `influenceArea` macro in `control_mid.twig`. */
+function TerritoryLine({
+  territory,
+}: {
+  territory: NonNullable<SpacecraftFieldContextDto['information']['territory']>;
+}) {
+  const kind = territory.administrated ? 'Einflussbereich' : 'Territorium';
+  return territory.allianceId != null ? (
+    <Link
+      to={`/alliances/${territory.allianceId}`}
+      className="block text-swu-primary hover:text-swu-accent hover:underline"
+    >
+      {kind} der Allianz <BbCodeText as="span" inlineOnly text={territory.allianceName ?? ''} />
+    </Link>
+  ) : (
+    <Link
+      to={`/players/${territory.playerId}`}
+      className="block text-swu-primary hover:text-swu-accent hover:underline"
+    >
+      {kind} des Siedlers <BbCodeText as="span" inlineOnly text={territory.playerName} />
+    </Link>
+  );
+}
+
 export function FieldContextPanel({
   shipId,
   context,
@@ -638,6 +680,9 @@ export function FieldContextPanel({
                 Verwaltungsregion: {context.adminRegion.name}
               </span>
             )}
+            {context.information.territory && (
+              <TerritoryLine territory={context.information.territory} />
+            )}
             {context.anomalies?.map((anomaly, index) => (
               <span
                 key={`${anomaly.type}-${index}`}
@@ -647,6 +692,41 @@ export function FieldContextPanel({
                 <OpenSeasonalAnomalyButton shipId={shipId} anomaly={anomaly} onUpdate={onUpdate} />
               </span>
             ))}
+            {context.information.nearbyAnomalyDistance != null && (
+              <span
+                className="inline-block px-1"
+                style={{
+                  border: `2px solid ${gradientColor(
+                    context.information.nearbyAnomalyDistance,
+                    (context.information.sensorRange ?? 0) * 2,
+                    0,
+                  )}`,
+                }}
+                title="Es wurde eine Anomalie in der Nähe detektiert"
+              >
+                Anomalie in der Nähe
+              </span>
+            )}
+            {context.information.colonizable && (
+              <span
+                className="inline-block px-1"
+                style={{
+                  border: `2px solid ${gradientColor(
+                    Math.min(
+                      context.information.colonizable.distance,
+                      (context.information.sensorRange ?? 0) * 2,
+                    ),
+                    1,
+                    (context.information.sensorRange ?? 0) * 2,
+                  )}`,
+                }}
+                title="Es wurde eine kolonisierbare Kolonie in der Nähe detektiert"
+              >
+                {context.information.colonizable.inSystem
+                  ? `Kolonisierbare Kolonie in ${context.information.colonizable.distance} Feldern`
+                  : `System mit Kolonie in ${context.information.colonizable.distance} Feldern`}
+              </span>
+            )}
           </div>
           <div className="min-w-0 border-l border-swu-border p-2">
             {context.starSystem ? (

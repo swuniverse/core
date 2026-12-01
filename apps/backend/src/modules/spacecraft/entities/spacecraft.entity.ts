@@ -142,6 +142,10 @@ export class Spacecraft {
   @Column({ default: 0 })
   constructionTicksRemaining: number;
 
+  /** Special module commodities chosen at expansion, installed on completion (STU construction progress modules). */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  constructionModuleCommodityIds: number[];
+
   @Column({ type: 'varchar', default: SpacecraftStatus.IDLE })
   status: SpacecraftStatus;
 

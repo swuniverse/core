@@ -122,6 +122,16 @@ class CreateFleetDto {
   leaderId: number;
 }
 
+class ExpandStationDto {
+  @IsString()
+  classKey: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
+  specialModuleCommodityIds?: number[];
+}
+
 class JoinFleetDto {
   @Type(() => Number)
   @IsInt()
@@ -794,10 +804,23 @@ export class SpacecraftController {
   @Post(':id/construction/expand')
   expandStation(
     @Param('id', ParseIntPipe) id: number,
-    @Body('classKey') classKey: string,
+    @Body() body: ExpandStationDto,
     @Request() req: { user: { sub: number } },
   ) {
-    return this.stationConstructionService.expand(id, req.user.sub, classKey);
+    return this.stationConstructionService.expand(
+      id,
+      req.user.sub,
+      body.classKey,
+      body.specialModuleCommodityIds ?? [],
+    );
+  }
+
+  @Get(':id/construction/progress')
+  getStationConstructionProgress(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.stationConstructionService.getProgress(id, req.user.sub);
   }
 
   @Delete(':id/construction')

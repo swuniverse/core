@@ -73,6 +73,8 @@ import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { adminRegionName } from '../starmap/admin-region';
 import { WormholeService } from '../starmap/wormhole.service';
 import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
+import { GalaxyFieldDetailsQuery } from '../starmap/galaxy-field-details.query';
+import { closestColonizableDistance } from './colonizable-distance.query';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import {
@@ -375,6 +377,7 @@ export class SpacecraftService {
     @Optional() private readonly resourceConversion?: ResourceConversionService,
     @Optional() private readonly stationScrapping?: StationScrappingService,
     @Optional() private readonly lastReports?: LastCombatReportService,
+    @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
   ) {}
 
   /**
@@ -4226,6 +4229,12 @@ export class SpacecraftService {
           (field) => field.cx === entryField.cx && field.cy === entryField.cy,
         )
       : false;
+    const anomalies = (await this.anomalyQuery?.findAtLocation(ship.locationId)) ?? [];
+    const proximity = await this.getFieldProximityHints(ship, userId, location, anomalies.length > 0);
+    const territoryOwner =
+      entryField && this.fieldDetails
+        ? await this.fieldDetails.territoryOwnerAt(entryField.layerId, entryField.cx, entryField.cy)
+        : null;
     const wormholePassages =
       location?.scope === 'GALAXY' && this.wormholeService
         ? await this.wormholeService.findPassageOptionsAt(
@@ -4266,7 +4275,7 @@ export class SpacecraftService {
       buoys: (
         await this.buoyRepo.find({ where: { locationId: ship.locationId }, relations: { user: true }, order: { createdAt: 'ASC' } })
       ).map(toBuoyDto),
-      anomalies: (await this.anomalyQuery?.findAtLocation(ship.locationId)) ?? [],
+      anomalies,
       colony: colony
         ? {
             id: colony.id,
@@ -4296,6 +4305,10 @@ export class SpacecraftService {
         cartographyKnown:
           cartography?.status === 'DONE' &&
           cartography.completionOutcome !== 'INVALIDATED',
+        ...proximity,
+        territory: territoryOwner
+          ? { ...territoryOwner, administrated: entryField?.adminRegionKey != null }
+          : null,
         entrySystem: entryField?.starSystem
           ? {
               id: entryField.starSystem.id,
@@ -4319,6 +4332,26 @@ export class SpacecraftService {
             }
           : null,
       },
+    };
+  }
+
+  /** STU `control_mid.twig` proximity hints; both need running long range sensors. */
+  private async getFieldProximityHints(
+    ship: Spacecraft,
+    userId: number,
+    location: ReturnType<typeof resolveSpacecraftLocation>,
+    anomaliesHere: boolean,
+  ) {
+    const sensorRange = await this.getSensorRange(ship);
+    if (sensorRange <= 0) return { sensorRange, nearbyAnomalyDistance: null, colonizable: null };
+    const nearbyAnomalyDistance =
+      !anomaliesHere && location?.scope === 'GALAXY' && this.anomalyQuery
+        ? await this.anomalyQuery.closestDistance(location.layerId, location.x, location.y, sensorRange)
+        : null;
+    return {
+      sensorRange,
+      nearbyAnomalyDistance,
+      colonizable: await closestColonizableDistance(this.dataSource.manager, userId, location),
     };
   }
 

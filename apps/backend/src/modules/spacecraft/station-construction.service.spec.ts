@@ -17,6 +17,7 @@ jest.mock('./entities/spacecraft.entity', () => ({
 jest.mock('./entities/cargo-item.entity', () => ({ CargoItem: class CargoItem {} }));
 jest.mock('./entities/ship-class-def.entity', () => ({ ShipClassDef: class ShipClassDef {} }));
 jest.mock('../colony/entities/crew-assignment.entity', () => ({ CrewAssignment: class CrewAssignment {} }));
+jest.mock('./entities/spacecraft-module.entity', () => ({ SpacecraftModule: class SpacecraftModule {} }));
 
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import {
@@ -44,8 +45,10 @@ describe('StationConstructionService', () => {
   const cargoRepo = repository<any>();
   const classRepo = repository<any>();
   const crewRepo = repository<any>();
+  const moduleRepo = repository<any>();
   const manager = {
     getRepository: jest.fn((entity: { name: string }) => {
+      if (entity.name === 'SpacecraftModule') return moduleRepo;
       if (entity.name === 'Spacecraft') return shipRepo;
       if (entity.name === 'CargoItem') return cargoRepo;
       if (entity.name === 'ShipClassDef') return classRepo;
@@ -56,6 +59,13 @@ describe('StationConstructionService', () => {
   const gameData = {
     getShipClassDefByKey: jest.fn(),
     getCommodity: jest.fn().mockReturnValue({ name: 'Stationsmodul' }),
+    getFabricationItemByOutputCommodity: jest.fn((commodityId: number) => ({
+      outputCommodityId: commodityId,
+      displayName: `Modul ${commodityId}`,
+      moduleType: `Typ ${commodityId}`,
+      shipyardType: 'SPECIAL',
+      moduleLevel: 3,
+    })),
   };
   const service = new StationConstructionService(dataSource, gameData as any);
 
@@ -230,6 +240,97 @@ describe('StationConstructionService', () => {
 
       posts.locationTaken.mockResolvedValue(false);
       await expect(withPosts.expand(100, 3, 'REBEL_OUTPOST')).resolves.toMatchObject({ stationRole: 'OUTPOST' });
+    });
+
+    describe('special modules (STU stu_rumps_module_special per role)', () => {
+      const outpostClass = { ...stationClass, key: 'REBEL_OUTPOST', role: 'OUTPOST' };
+
+      beforeEach(() => {
+        gameData.getShipClassDefByKey.mockReturnValue({
+          buildCosts: [],
+          station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 20, dockCapacity: 30 },
+        });
+        classRepo.findOneBy.mockReset().mockResolvedValue(outpostClass);
+        cargoRepo.find.mockResolvedValue([
+          { id: 1, spacecraftId: 100, commodityId: 19003, amount: 1 },
+          { id: 2, spacecraftId: 100, commodityId: 19010, amount: 2 },
+        ]);
+      });
+
+      it('offers the role modules with stored amounts; the tachyon scanner only to rebels', async () => {
+        classRepo.find.mockResolvedValue([outpostClass, stationClass]);
+
+        const [outpost, depot] = await service.getExpansionOptions(100, 3);
+
+        expect(outpost.specialModules.map((module) => module.commodityId)).toEqual([19003, 19005, 19007, 19008, 19009, 19010]);
+        expect(outpost.specialModules).toContainEqual({ commodityId: 19010, name: 'Modul 19010', stored: 2 });
+        expect(depot.specialModules).toEqual([]);
+
+        shipRepo.findOne.mockResolvedValue({ ...construction, user: { faction: 'GALACTIC_EMPIRE' } });
+        classRepo.find.mockResolvedValue([{ ...outpostClass, key: 'EMPIRE_OUTPOST' }]);
+        const [empire] = await service.getExpansionOptions(100, 3);
+        expect(empire.specialModules.map((module) => module.commodityId)).not.toContain(19003);
+      });
+
+      it('consumes one of each chosen module and keeps the choice for completion', async () => {
+        const result = await service.expand(100, 3, 'REBEL_OUTPOST', [19003, 19010]);
+
+        expect(result.constructionModuleCommodityIds).toEqual([19003, 19010]);
+        expect(cargoRepo.save).toHaveBeenCalledWith(expect.arrayContaining([
+          expect.objectContaining({ commodityId: 19003, amount: 0 }),
+          expect.objectContaining({ commodityId: 19010, amount: 1 }),
+        ]));
+      });
+
+      it.each([
+        ['a module of another role', [19006], 'Spezialmodul ist für diese Station nicht verfügbar'],
+        ['a module twice', [19010, 19010], 'Spezialmodul ist für diese Station nicht verfügbar'],
+        ['a module not in storage', [19005], 'Nicht genügend Modul 19005 geladen'],
+      ])('rejects %s', async (_name, modules, message) => {
+        await expect(service.expand(100, 3, 'REBEL_OUTPOST', modules)).rejects.toThrow(message);
+        expect(shipRepo.save).not.toHaveBeenCalled();
+      });
+
+      it('installs the chosen modules when the station is finished', async () => {
+        shipRepo.findOne.mockResolvedValue({
+          ...construction,
+          status: SpacecraftStatus.UNDER_CONSTRUCTION,
+          stationRole: StationRole.OUTPOST,
+          constructionTicksRemaining: 1,
+          constructionModuleCommodityIds: [19010],
+          shipClass: outpostClass,
+        });
+
+        await service.processTick(100);
+
+        expect(moduleRepo.save).toHaveBeenCalledWith([
+          expect.objectContaining({ spacecraftId: 100, moduleType: 'Typ 19010', category: 'SPECIAL', level: 3, integrity: 100 }),
+        ]);
+        expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({ constructionModuleCommodityIds: [] }));
+      });
+    });
+
+    it('reports the construction progress with docked and required Workbees', async () => {
+      shipRepo.findOne.mockResolvedValue({
+        ...construction,
+        status: SpacecraftStatus.UNDER_CONSTRUCTION,
+        stationRole: StationRole.DEPOT_LARGE,
+        constructionTicksRemaining: 12,
+        shipClass: stationClass,
+      });
+      shipRepo.find.mockResolvedValue([{ id: 201, shipClass: { role: 'WORKBEE' } }, { id: 202, shipClass: { role: 'SHUTTLE' } }]);
+
+      await expect(service.getProgress(100, 3)).resolves.toEqual({
+        remainingTicks: 12,
+        workbees: { docked: 1, required: 20, sufficient: false },
+      });
+      expect(shipRepo.findOne).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 100, userId: 3 } }));
+    });
+
+    it('reports no progress for a station that is not under construction', async () => {
+      shipRepo.findOne.mockResolvedValue({ ...construction, shipClass: stationClass });
+
+      await expect(service.getProgress(100, 3)).rejects.toThrow('Station ist nicht im Bau');
     });
 
     it('pauses an expansion without enough docked Workbees', async () => {

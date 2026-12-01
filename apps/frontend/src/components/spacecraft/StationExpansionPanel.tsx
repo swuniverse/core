@@ -15,6 +15,19 @@ export function StationExpansionPanel({
   const [options, setOptions] = useState<StationExpansionOptionDto[]>([]);
   const setError = useToastSetter('error');
   const [building, setBuilding] = useState<string | null>(null);
+  const [specials, setSpecials] = useState<Record<string, number[]>>({});
+
+  function toggleSpecial(classKey: string, commodityId: number) {
+    setSpecials((current) => {
+      const chosen = current[classKey] ?? [];
+      return {
+        ...current,
+        [classKey]: chosen.includes(commodityId)
+          ? chosen.filter((id) => id !== commodityId)
+          : [...chosen, commodityId],
+      };
+    });
+  }
 
   useEffect(() => {
     let current = true;
@@ -44,6 +57,7 @@ export function StationExpansionPanel({
     try {
       await api.post(`/spacecraft/${stationId}/construction/expand`, {
         classKey,
+        specialModuleCommodityIds: specials[classKey] ?? [],
       });
       await onExpanded();
     } catch (reason: unknown) {
@@ -101,6 +115,25 @@ export function StationExpansionPanel({
                 </li>
               ))}
             </ul>
+            {option.specialModules.length > 0 && (
+              <fieldset className="mt-1">
+                <legend className="font-bold text-swu-primary">Auswahl der Spezialmodule</legend>
+                {option.specialModules.map((module) => (
+                  <label
+                    key={module.commodityId}
+                    className={`flex items-center gap-1 ${module.stored > 0 ? '' : 'text-swu-muted'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={module.stored < 1}
+                      checked={(specials[option.classKey] ?? []).includes(module.commodityId)}
+                      onChange={() => toggleSpecial(option.classKey, module.commodityId)}
+                    />
+                    {module.name} ({module.stored} geladen)
+                  </label>
+                ))}
+              </fieldset>
+            )}
           </article>
         ))}
       </div>

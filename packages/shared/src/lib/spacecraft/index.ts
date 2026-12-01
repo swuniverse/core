@@ -1,5 +1,9 @@
 import type { Stance } from '../alliance/index.js';
-import type { AnomalyViewDto, SpaceLocationDto } from '../starmap/index.js';
+import type {
+  AnomalyViewDto,
+  SpaceLocationDto,
+  StarmapTerritoryOwnerDto,
+} from '../starmap/index.js';
 import type { ShipModuleSelection } from '../colony/index.js';
 import type { CombatReportDto } from './movement-result.js';
 
@@ -512,7 +516,15 @@ export interface StationExpansionOptionDto {
     required: number;
     sufficient: boolean;
   }>;
+  /** STU "Auswahl der Spezialmodule": allowed for the role; one stored item is consumed per choice. */
+  specialModules: Array<{ commodityId: number; name: string; stored: number }>;
   canStart: boolean;
+}
+
+/** STU `control_right.twig` "Baufortschritt" of a station under construction. */
+export interface StationConstructionProgressDto {
+  remainingTicks: number;
+  workbees: { docked: number; required: number; sufficient: boolean };
 }
 
 export interface SpacecraftTractorPeerDto {
@@ -1067,6 +1079,14 @@ export interface SpacecraftFieldContextDto {
   information: {
     canSectorScan: boolean;
     cartographyKnown: boolean;
+    /** Active LSS range; the hint colours scale with twice this range like STU. */
+    sensorRange?: number;
+    /** STU "Anomalie in der Nähe": nearest active anomaly within twice the LSS range, only without anomalies on this field. */
+    nearbyAnomalyDistance?: number | null;
+    /** STU colonization-ship hint for players without a colony: nearest free starter planet (in system) or system with one (outside). */
+    colonizable?: { distance: number; inSystem: boolean } | null;
+    /** STU `influenceArea` macro: station territory of the galaxy field; `administrated` reads "Einflussbereich". */
+    territory?: (StarmapTerritoryOwnerDto & { administrated: boolean }) | null;
     entrySystem?: {
       id: number;
       name: string;

@@ -55,6 +55,33 @@ export class AnomalyQueryService {
     return null;
   }
 
+  /**
+   * STU `getClosestAnomalyDistance`: nearest active galaxy anomaly within twice the LSS range,
+   * Euclidean distance truncated to whole fields.
+   */
+  async closestDistance(
+    layerId: number,
+    x: number,
+    y: number,
+    sensorRange: number,
+  ): Promise<number | null> {
+    const reach = sensorRange * 2;
+    if (reach <= 0) return null;
+    const row = await this.dataSource
+      .getRepository(Anomaly)
+      .createQueryBuilder('a')
+      .innerJoin('a.location', 'l')
+      .innerJoin('l.galaxyField', 'f')
+      .select('MIN(TRUNC(SQRT(POWER(f.cx - :x, 2) + POWER(f.cy - :y, 2))))', 'distance')
+      .where('a.remainingTicks > 0 AND f.layerId = :layerId')
+      .andWhere('f.cx BETWEEN :minX AND :maxX AND f.cy BETWEEN :minY AND :maxY')
+      .setParameters({ x, y, layerId, minX: x - reach, maxX: x + reach, minY: y - reach, maxY: y + reach })
+      .getRawOne<{ distance: string | null }>();
+    if (row?.distance == null) return null;
+    const distance = Number(row.distance);
+    return distance <= reach ? distance : null;
+  }
+
   findAtGalaxyFields(fieldIds: number[]): Promise<Map<number, AnomalyViewDto[]>> {
     return this.findAtFields('galaxyFieldId', fieldIds);
   }

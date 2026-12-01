@@ -94,12 +94,22 @@ export class GalaxyFieldDetailsQuery {
     );
   }
 
+  /** Territory owner of one galaxy cell (ship control "Territorium"/"Einflussbereich"). */
+  async territoryOwnerAt(
+    layerId: number,
+    cx: number,
+    cy: number,
+  ): Promise<StarmapTerritoryOwnerDto | null> {
+    return (await this.loadTerritoryOwners(layerId, { cx, cy })).get(`${cx}:${cy}`) ?? null;
+  }
+
   /** STU `getTerritoryOwnerTitle`: the station owning the strongest station influence on the cell. */
   private async loadTerritoryOwners(
     layerId: number,
+    cell?: { cx: number; cy: number },
   ): Promise<Map<string, StarmapTerritoryOwnerDto>> {
     const areas = await this.influenceRepo.find({
-      where: { layerId, sourceType: InfluenceSourceType.STATION },
+      where: { layerId, sourceType: InfluenceSourceType.STATION, ...cell },
       order: { strength: 'DESC', id: 'ASC' },
     });
     const stationIds = unique(areas.map((area) => area.sourceId));

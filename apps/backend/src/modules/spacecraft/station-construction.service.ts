@@ -8,6 +8,7 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import {
   Faction,
   FieldEffect,
+  type StationConstructionProgressDto,
   type StationExpansionOptionDto,
 } from '@swuniverse/shared';
 import { DataSource, EntityManager } from 'typeorm';
@@ -15,6 +16,7 @@ import { GameDataService, type ShipClassYamlDef } from '../game-data/game-data.s
 import { FieldEffectQuery } from '../starmap/field-effect-query';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CargoItem } from './entities/cargo-item.entity';
+import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { PlayerTradePostService } from '../trade/player-trade-post.service';
 import {
@@ -31,6 +33,15 @@ const DURANIUM_ID = 21;
 const WORKBEE_COMMODITY_IDS = [20061, 20062, 20063, 20064, 20065];
 const WORKBEE_COUNT = 5;
 const CONSTRUCTION_LIMIT = 2;
+const TACHYON_SCANNER_ID = 19003;
+const SENSOR_SPECIAL_MODULE_IDS = [TACHYON_SCANNER_ID, 19007, 19008];
+const BASE_SPECIAL_MODULE_IDS = [TACHYON_SCANNER_ID, 19005, 19007, 19008, 19009, 19010];
+/** STU `stu_rumps_module_special` per station rump; depots and shipyards take none. */
+const STATION_SPECIAL_MODULE_IDS: Partial<Record<`${StationRole}`, number[]>> = {
+  SENSOR: SENSOR_SPECIAL_MODULE_IDS,
+  OUTPOST: BASE_SPECIAL_MODULE_IDS,
+  BASE: BASE_SPECIAL_MODULE_IDS,
+};
 
 /**
  * STU `StationUtility::canShipBuildConstruction`: whether the ship view offers
@@ -236,6 +247,7 @@ export class StationConstructionService {
     stationId: number,
     userId: number,
     classKey: string,
+    specialModuleCommodityIds: number[] = [],
   ): Promise<Spacecraft> {
     return this.dataSource.transaction(async (manager) => {
       const station = await this.findConstruction(manager, stationId, userId, true);
@@ -274,13 +286,16 @@ export class StationConstructionService {
       if (!option.workbees.sufficient) throw new BadRequestException('Nicht genügend Workbees angedockt');
       const missing = option.modules.find((module) => !module.sufficient);
       if (missing) throw new BadRequestException(`Nicht genügend ${missing.name} geladen`);
+      const specials = this.chosenSpecialModules(option, specialModuleCommodityIds);
 
       for (const cost of option.modules) {
         this.consumeCargo(cargo, cost.commodityId, cost.required);
       }
-      if (option.modules.length > 0) {
+      for (const special of specials) this.consumeCargo(cargo, special.commodityId, 1);
+      if (option.modules.length > 0 || specials.length > 0) {
         await manager.getRepository(CargoItem).save(cargo);
       }
+      station.constructionModuleCommodityIds = specials.map((special) => special.commodityId);
       station.name = `${shipClass.name} im Bau`;
       station.shipClassId = shipClass.id;
       station.stationRole = shipClass.role as StationRole;
@@ -327,12 +342,35 @@ export class StationConstructionService {
         return { paused: false, completed: false, station };
       }
       this.finishExpansion(station, station.shipClass, definition.dockCapacity);
+      await this.installSpecialModules(manager, station);
       await repository.save(station);
       if (station.stationRole === StationRole.OUTPOST) {
         // STU `StationUtility#createTradepostAndLicense`, in the completion transaction.
         await this.playerTradePosts?.createForStation(manager, station);
       }
       return { paused: false, completed: true, station };
+    });
+  }
+
+  /** STU `control_right.twig` "Baufortschritt": remaining ticks and docked/needed Workbees. */
+  async getProgress(stationId: number, userId: number): Promise<StationConstructionProgressDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const station = await manager.getRepository(Spacecraft).findOne({
+        where: { id: stationId, userId },
+        relations: ['shipClass'],
+      });
+      if (!station || station.kind !== SpacecraftKind.STATION) {
+        throw new NotFoundException('Station nicht gefunden');
+      }
+      if (station.status !== SpacecraftStatus.UNDER_CONSTRUCTION) {
+        throw new BadRequestException('Station ist nicht im Bau');
+      }
+      const required = this.getStationDefinition(station.shipClass).requiredWorkbees;
+      const docked = (await this.getDockedWorkbees(manager, station.id)).length;
+      return {
+        remainingTicks: station.constructionTicksRemaining,
+        workbees: { docked, required, sufficient: docked >= required },
+      };
     });
   }
 
@@ -411,6 +449,11 @@ export class StationConstructionService {
         sufficient: stored >= cost.amount,
       };
     });
+    const specialModules = this.specialModuleIds(station, shipClass).map((commodityId) => ({
+      commodityId,
+      name: this.moduleName(commodityId),
+      stored: cargo.find((item) => item.commodityId === commodityId)?.amount ?? 0,
+    }));
     const locationAllowed = this.isExpansionLocationAllowed(station, definition.location);
     const reached = definition.buildLimit != null && current >= definition.buildLimit;
     const enoughWorkbees = dockedWorkbees >= definition.requiredWorkbees;
@@ -423,8 +466,57 @@ export class StationConstructionService {
       location: { rule: definition.location, allowed: locationAllowed },
       limit: { maximum: definition.buildLimit, current, reached },
       modules,
+      specialModules,
       canStart: locationAllowed && !reached && enoughWorkbees && modules.every((module) => module.sufficient),
     };
+  }
+
+  /** Tachyon scanner for rebels only: imperial ships cloak, rebels track them (PO 2026-12-01). */
+  private specialModuleIds(station: Spacecraft, shipClass: ShipClassDef): number[] {
+    const ids = STATION_SPECIAL_MODULE_IDS[shipClass.role as StationRole] ?? [];
+    return this.factionPrefix(station) === 'REBEL' ? ids : ids.filter((id) => id !== TACHYON_SCANNER_ID);
+  }
+
+  /** STU `BuildStation`: allowed for the rump, each once, at least one in storage. */
+  private chosenSpecialModules(
+    option: StationExpansionOptionDto,
+    commodityIds: number[],
+  ): StationExpansionOptionDto['specialModules'] {
+    if (new Set(commodityIds).size !== commodityIds.length) {
+      throw new BadRequestException('Spezialmodul ist für diese Station nicht verfügbar');
+    }
+    return commodityIds.map((commodityId) => {
+      const special = option.specialModules.find((module) => module.commodityId === commodityId);
+      if (!special) throw new BadRequestException('Spezialmodul ist für diese Station nicht verfügbar');
+      if (special.stored < 1) throw new BadRequestException(`Nicht genügend ${special.name} geladen`);
+      return special;
+    });
+  }
+
+  private async installSpecialModules(manager: EntityManager, station: Spacecraft): Promise<void> {
+    const modules = (station.constructionModuleCommodityIds ?? []).flatMap((commodityId) => {
+      const item = this.gameData?.getFabricationItemByOutputCommodity(commodityId);
+      return item?.moduleType
+        ? [Object.assign(new SpacecraftModule(), {
+            spacecraftId: station.id,
+            slotId: null,
+            moduleType: item.moduleType,
+            category: item.shipyardType ?? 'SPECIAL',
+            level: item.moduleLevel ?? 1,
+            integrity: 100,
+            cooldown: 0,
+            isActive: true,
+          })]
+        : [];
+    });
+    if (modules.length > 0) await manager.getRepository(SpacecraftModule).save(modules);
+    station.constructionModuleCommodityIds = [];
+  }
+
+  private moduleName(commodityId: number): string {
+    return this.gameData?.getFabricationItemByOutputCommodity(commodityId)?.displayName ??
+      this.gameData?.getCommodity(commodityId)?.name ??
+      `Modul #${commodityId}`;
   }
 
   private getStationDefinition(shipClass: ShipClassDef): NonNullable<ShipClassYamlDef['station']> {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { FieldContextPanel } from './FieldContextPanel';
+import { FieldContextPanel, gradientColor } from './FieldContextPanel';
 
 const apiMocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -182,6 +182,63 @@ describe('FieldContextPanel', () => {
     expect(
       screen.getByText('Anomalie: Subraumellipse (noch 2 Ticks)'),
     ).toBeTruthy();
+  });
+
+  describe('STU control hints', () => {
+    const renderInformation = (information: object) =>
+      render(
+        <MemoryRouter>
+          <FieldContextPanel
+            shipId={7}
+            context={{
+              wormholePassages: [],
+              coordinates: { x: 1, y: 2 },
+              starSystem: null,
+              colony: null,
+              information: { canSectorScan: false, cartographyKnown: false, sensorRange: 3, ...information },
+            }}
+            onUpdate={vi.fn()}
+          />
+        </MemoryRouter>,
+      );
+
+    it('colours the nearby anomaly hint red when close and the colonization hint green when close', () => {
+      renderInformation({ nearbyAnomalyDistance: 0, colonizable: { distance: 1, inSystem: true } });
+
+      const anomaly = screen.getByTitle('Es wurde eine Anomalie in der Nähe detektiert');
+      expect(anomaly.textContent).toBe('Anomalie in der Nähe');
+      expect(anomaly.style.border).toBe('2px solid #ff0000');
+      const colony = screen.getByTitle('Es wurde eine kolonisierbare Kolonie in der Nähe detektiert');
+      expect(colony.textContent).toBe('Kolonisierbare Kolonie in 1 Feldern');
+      expect(colony.style.border).toBe('2px solid #00ff00');
+    });
+
+    it('names the nearest system with a free planet outside a system and hides absent hints', () => {
+      renderInformation({ nearbyAnomalyDistance: null, colonizable: { distance: 9, inSystem: false } });
+
+      expect(screen.getByText('System mit Kolonie in 9 Feldern')).toBeTruthy();
+      expect(screen.queryByText('Anomalie in der Nähe')).toBeNull();
+    });
+
+    it('shows the alliance territory and the settler influence area like STU', () => {
+      const { unmount } = renderInformation({
+        territory: { playerId: 4, playerName: 'Mon', allianceId: 8, allianceName: 'Rebellen', administrated: false },
+      });
+      expect(screen.getByRole('link', { name: 'Territorium der Allianz Rebellen' }).getAttribute('href')).toBe('/alliances/8');
+      unmount();
+
+      renderInformation({
+        territory: { playerId: 4, playerName: 'Mon', allianceId: null, allianceName: null, administrated: true },
+      });
+      expect(screen.getByRole('link', { name: 'Einflussbereich des Siedlers Mon' }).getAttribute('href')).toBe('/players/4');
+    });
+
+    it('computes the STU gradient from green over yellow to red', () => {
+      expect(gradientColor(0, 0, 10)).toBe('#00ff00');
+      expect(gradientColor(5, 0, 10)).toBe('#ffd500');
+      expect(gradientColor(12, 0, 10)).toBe('#ff0000');
+      expect(gradientColor(2, 6, 0)).toBe(gradientColor(4, 0, 6));
+    });
   });
 
   it('shows region information in a dialog', async () => {

@@ -30,6 +30,7 @@ describe('StationExpansionPanel', () => {
             sufficient: true,
           },
         ],
+        specialModules: [],
         canStart: true,
       },
     ]);
@@ -47,9 +48,45 @@ describe('StationExpansionPanel', () => {
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith(
         '/spacecraft/100/construction/expand',
-        { classKey: 'REBEL_DEPOT_SMALL' },
+        { classKey: 'REBEL_DEPOT_SMALL', specialModuleCommodityIds: [] },
       ),
     );
     expect(onExpanded).toHaveBeenCalled();
+    expect(screen.queryByText('Auswahl der Spezialmodule')).toBeNull();
+  });
+
+  it('builds the chosen special modules and offers only stored ones', async () => {
+    apiMocks.get.mockResolvedValue([
+      {
+        classKey: 'REBEL_OUTPOST',
+        name: 'Außenposten',
+        role: 'OUTPOST',
+        buildTimeTicks: 40,
+        workbees: { docked: 30, required: 30, sufficient: true },
+        location: { rule: 'OUTSIDE_SYSTEM', allowed: true },
+        limit: { maximum: null, current: 0, reached: false },
+        modules: [],
+        specialModules: [
+          { commodityId: 19003, name: 'Gravitationswellenscanner', stored: 0 },
+          { commodityId: 19010, name: 'Shuttlerampe', stored: 2 },
+        ],
+        canStart: true,
+      },
+    ]);
+    apiMocks.post.mockResolvedValue({});
+
+    render(<StationExpansionPanel stationId={100} onExpanded={vi.fn()} />);
+
+    expect(await screen.findByText('Auswahl der Spezialmodule')).toBeTruthy();
+    expect((screen.getByLabelText('Gravitationswellenscanner (0 geladen)') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Shuttlerampe (2 geladen)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Station ausbauen' }));
+
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/100/construction/expand', {
+        classKey: 'REBEL_OUTPOST',
+        specialModuleCommodityIds: [19010],
+      }),
+    );
   });
 });

@@ -30,6 +30,7 @@ import { StationTradePostPanel } from '../components/spacecraft/StationTradePost
 import { StationShipyardPanel } from '../components/spacecraft/StationShipyardPanel';
 import { DockingPrivilegesPanel } from '../components/spacecraft/DockingPrivilegesPanel';
 import { StationExpansionPanel } from '../components/spacecraft/StationExpansionPanel';
+import { StationConstructionProgressPanel } from '../components/spacecraft/StationConstructionProgressPanel';
 import {
   spaceBackgroundTile,
   starTileImage,
@@ -191,6 +192,11 @@ export function SpacecraftDetailPage() {
             stationId={ship.id}
             onExpanded={refreshShipAndStorage}
           />
+        </div>
+      )}
+      {ship.kind === 'STATION' && ship.status === 'UNDER_CONSTRUCTION' && (
+        <div className="mb-2">
+          <StationConstructionProgressPanel stationId={ship.id} refreshKey={ship} />
         </div>
       )}
       <ShipHeaderTable

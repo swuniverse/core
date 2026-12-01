@@ -118,6 +118,7 @@ import { LayerAccessGuard } from './layer-access.guard';
     LayerMapCycleService,
   ],
   exports: [
+    GalaxyFieldDetailsQuery,
     StarmapService,
     RegionDiscoveryService,
     StarmapAdminService,
