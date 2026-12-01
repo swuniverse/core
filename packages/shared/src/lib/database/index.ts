@@ -80,13 +80,14 @@ export interface CommodityOverviewEntryDto {
   total: number;
 }
 
-/** Database categories whose completion grants an award (regions follow later). */
+/** Database categories with discovery progress; a category grants an award once one is mapped (regions follow later). */
 export const DATABASE_AWARD_CATEGORIES = [
   'SHIP_HULLS',
   'SHIP_HULLS_OLDTIMER',
   'PLANET_TYPES',
   'SYSTEM_TYPES',
   'SYSTEMS',
+  'TRADE_POSTS',
 ] as const;
 export type DatabaseAwardCategory = (typeof DATABASE_AWARD_CATEGORIES)[number];
 
@@ -116,6 +117,23 @@ export interface DatabaseEntryDiscoveredEventDto {
   /** "Neuer Datenbankeintrag: <Name> (+x Ansehen)" */
   text: string;
 }
+
+/** A trade post of the database catalogue; undiscovered posts stay anonymous (STU `???`). */
+export interface DatabaseTradePostEntryDto {
+  id: number;
+  discovered: boolean;
+  name: string | null;
+  location: {
+    layerId: number;
+    layerName: string | null;
+    x: number;
+    y: number;
+    systemName: string | null;
+  } | null;
+  discoveredAt: string | null;
+}
+
+export type DatabaseTradePostsDto = DatabaseTypeCatalogDto<DatabaseTradePostEntryDto>;
 
 /** One entry of the ship or station hull catalogue; undiscovered hulls stay anonymous (STU `???`). */
 export interface DatabaseHullEntryDto {

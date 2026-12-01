@@ -17,7 +17,8 @@ import { DatabaseService } from './database.service';
 
 type Progress = { discovered: number; total: number };
 
-const FLAT_CATEGORIES = ['SHIP_HULLS', 'SHIP_HULLS_OLDTIMER', 'PLANET_TYPES', 'SYSTEM_TYPES'] as const;
+// TRADE_POSTS has progress but no award: STU category 3 grants points, no award is mapped (tmw-AUD-13).
+const FLAT_CATEGORIES = ['SHIP_HULLS', 'SHIP_HULLS_OLDTIMER', 'PLANET_TYPES', 'SYSTEM_TYPES', 'TRADE_POSTS'] as const;
 
 /** Internal faction key of the wreck hulls; they have their own database award. */
 const OLDTIMER_FACTION_KEY = 'OLDTIMER';
@@ -199,7 +200,9 @@ export class DatabaseCompletionService implements OnApplicationBootstrap {
         ? await this.hullView(userId, category === 'SHIP_HULLS_OLDTIMER')
         : category === 'PLANET_TYPES'
           ? await this.database.getPlanetTypes(userId, await this.knownLayerIds(userId))
-          : await this.database.getSystemTypes(userId, await this.knownLayerIds(userId));
+          : category === 'TRADE_POSTS'
+            ? await this.database.getTradePosts(userId, await this.knownLayerIds(userId))
+            : await this.database.getSystemTypes(userId, await this.knownLayerIds(userId));
     // Count listed entries only: discoveries outside the catalog never count.
     const entries = view.entries as Array<{ discovered: boolean }>;
     return { discovered: entries.filter((entry) => entry.discovered).length, total: entries.length };

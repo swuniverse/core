@@ -19,7 +19,7 @@ import { ArrayMaxSize, IsArray, IsInt, Max, Min } from 'class-validator';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { DatabaseService } from './database.service';
 import { parseSettlerListQuery } from './settler-list.query';
-import { STATISTIC_UNITS, type StatisticUnit, type DatabaseRegionsDto, type DatabaseSystemTypesDto, type DatabasePlanetTypesDto } from '@swuniverse/shared';
+import { STATISTIC_UNITS, type StatisticUnit, type DatabaseRegionsDto, type DatabaseSystemTypesDto, type DatabasePlanetTypesDto, type DatabaseTradePostsDto } from '@swuniverse/shared';
 import { StatisticsService } from '../statistics/statistics.service';
 import { CommodityOverviewService } from './commodity-overview.service';
 import { DatabaseTypeDetailService } from './database-type-detail.service';
@@ -77,8 +77,15 @@ export class DatabaseController {
   @Get('trade-posts')
   @RequiresGameAccess()
   @UseGuards(AuthGuard('jwt'))
-  getTradePosts(@Request() req: { user: { sub: number } }) {
-    return this.databaseService.getTradePosts(req.user.sub);
+  async getTradePosts(
+    @Request() req: { user: LayerReader },
+    @Query('layerId', new ParseIntPipe({ optional: true })) layerId?: number,
+  ): Promise<DatabaseTradePostsDto> {
+    const { layers, layerIds } = await this.catalogLayers(req.user, layerId);
+    return {
+      ...await this.databaseService.getTradePosts(req.user.sub, layerIds),
+      layers: layers.map(({ id, name }) => ({ id, name })),
+    };
   }
 
   @Get('settlers')

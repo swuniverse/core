@@ -4,6 +4,7 @@ import { Brackets, Repository, In, Not, IsNull, MoreThanOrEqual } from 'typeorm'
 import { AllianceMembership } from '../alliance/entities/alliance-membership.entity';
 import type { SettlerListQuery } from './settler-list.query';
 import { TradePost } from '../trade/entities/trade-post.entity';
+import { TradePostDatabaseEntry } from '../trade/entities/trade-post-database-entry.entity';
 import { TradePostActivityRanking } from './trade-post-activity.ranking';
 import { tradeNetworkName } from '../trade/trade-network';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
@@ -18,6 +19,8 @@ import {
   type DatabaseHullCatalogDto,
   type DatabaseHullDetailDto,
   type DatabaseHullEntryDto,
+  type DatabaseTradePostEntryDto,
+  type DatabaseTradePostsDto,
   type ProfileFriendDto,
 } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
@@ -77,7 +80,6 @@ const AURODIUM_COMMODITY_ID = 50;
 const PROFILE_FRIEND_LIMIT = 50;
 
 type TradePostProjection = TradePost & {
-  owner?: User;
   location?: SpaceLocation;
 };
 
@@ -180,8 +182,9 @@ export class DatabaseService {
     private readonly flightSignatureRepo: Repository<FlightSignature>,
     @InjectRepository(TradePost)
     private readonly tradePostRepo: Repository<TradePost>,
+    // Unused since trade posts list database entries instead of explored fields (tmw-AUD-13); kept for the DI position.
     @InjectRepository(ExplorationState)
-    private readonly explorationRepo: Repository<ExplorationState>,
+    _explorationRepo: Repository<ExplorationState>,
     @InjectRepository(StationClassDiscovery)
     private readonly stationClassDiscoveryRepo: Repository<StationClassDiscovery> =
       {} as Repository<StationClassDiscovery>,
@@ -198,13 +201,22 @@ export class DatabaseService {
     private readonly tradePostActivity: TradePostActivityRanking = {} as TradePostActivityRanking,
     private readonly colonyStats: ColonyStatsService = {} as ColonyStatsService,
     private readonly colonySocial: ColonySocialService = {} as ColonySocialService,
+    @InjectRepository(TradePostDatabaseEntry)
+    private readonly tradePostEntryRepo: Repository<TradePostDatabaseEntry> =
+      { find: async () => [] } as unknown as Repository<TradePostDatabaseEntry>,
   ) {}
 
-  async getTradePosts(userId: number) {
-    const [posts, explored] = await Promise.all([
+  /**
+   * STU database category 3: active posts on the given layers; only those the player has
+   * discovered via the trade menu show name, coordinates and date, the rest stay `???`.
+   */
+  async getTradePosts(
+    userId: number,
+    layerIds: number[],
+  ): Promise<Omit<DatabaseTradePostsDto, 'layers'>> {
+    const [posts, entries] = await Promise.all([
       this.tradePostRepo
         .createQueryBuilder('post')
-        .leftJoinAndMapOne('post.owner', User, 'owner', 'owner.id = post.ownerId')
         .leftJoinAndMapOne(
           'post.location',
           SpaceLocation,
@@ -218,57 +230,51 @@ export class DatabaseService {
         .leftJoinAndSelect('systemField.starSystem', 'system')
         .leftJoinAndSelect('system.layer', 'systemLayer')
         .where('post.isActive = true')
-        .orderBy('post.networkId', 'ASC')
-        .addOrderBy('post.name', 'ASC')
-        .addOrderBy('post.id', 'ASC')
         .getMany() as Promise<TradePostProjection[]>,
-      this.explorationRepo.find({ where: { userId } }),
+      this.tradePostEntryRepo.find({ where: { userId } }),
     ]);
-    const exploredFields = new Set(
-      explored.map((field) => `${field.layerId}:${field.cx}:${field.cy}`),
-    );
-
-    return posts
-      .sort(
-        (left, right) =>
-          left.networkId - right.networkId ||
-          left.name.localeCompare(right.name) ||
-          left.id - right.id,
-      )
+    const discoveredAt = new Map(entries.map((entry) => [entry.tradePostId, entry.discoveredAt]));
+    const layers = new Set(layerIds);
+    const rows = posts
       .map((post) => {
         const galaxyField = post.location?.galaxyField;
         const system = post.location?.systemField?.starSystem;
-        const layerId = galaxyField?.layerId ?? system?.layerId;
-        const x = galaxyField?.cx ?? system?.cx;
-        const y = galaxyField?.cy ?? system?.cy;
-        const isExplored =
-          layerId != null &&
-          x != null &&
-          y != null &&
-          exploredFields.has(`${layerId}:${x}:${y}`);
         return {
-          id: post.id,
-          name: post.name,
-          description: post.description,
-          networkId: post.networkId,
-          networkName:
-            tradeNetworkName(post.networkId, post.networkId === post.ownerId ? post.owner?.username : null),
-          ownerName:
-            post.owner?.username ??
-            (post.ownerId == null ? 'Verlassen' : `Spieler #${post.ownerId}`),
-          location: isExplored
-            ? {
-                layerId,
-                layerName:
-                  galaxyField?.layer?.name ?? system?.layer?.name ?? null,
-                x,
-                y,
-                systemName:
-                  system?.name ?? galaxyField?.starSystem?.name ?? null,
-              }
-            : null,
+          post,
+          layerId: galaxyField?.layerId ?? system?.layerId,
+          layerName: galaxyField?.layer?.name ?? system?.layer?.name ?? null,
+          x: galaxyField?.cx ?? system?.cx,
+          y: galaxyField?.cy ?? system?.cy,
+          systemName: system?.name ?? galaxyField?.starSystem?.name ?? null,
+          discoveredAt: discoveredAt.get(post.id) ?? null,
         };
-      });
+      })
+      .filter((row) => row.layerId != null && layers.has(row.layerId))
+      // Undiscovered posts sort by id only, so their place leaks no name.
+      .sort((left, right) =>
+        Number(!left.discoveredAt) - Number(!right.discoveredAt) ||
+        (left.discoveredAt ? left.post.name.localeCompare(right.post.name) : 0) ||
+        left.post.id - right.post.id,
+      );
+    const entryRows: DatabaseTradePostEntryDto[] = rows.map((row) =>
+      row.discoveredAt
+        ? {
+            id: row.post.id,
+            discovered: true,
+            name: row.post.name,
+            location:
+              row.x != null && row.y != null
+                ? { layerId: row.layerId as number, layerName: row.layerName, x: row.x, y: row.y, systemName: row.systemName }
+                : null,
+            discoveredAt: row.discoveredAt.toISOString(),
+          }
+        : { id: row.post.id, discovered: false, name: null, location: null, discoveredAt: null },
+    );
+    return {
+      discovered: entryRows.filter((entry) => entry.discovered).length,
+      total: entryRows.length,
+      entries: entryRows,
+    };
   }
 
   async getPlayerNames() {
@@ -1208,13 +1214,14 @@ export class DatabaseService {
       where: NON_NPC_USER_WHERE,
       order: { username: 'ASC' },
     });
-    const [systems, ships, planets] = await Promise.all([
+    const [systems, ships, planets, tradePosts] = await Promise.all([
       this.systemTypeDiscoveryRepo.find(),
       this.shipClassDiscoveryRepo.find(),
       this.celestialClassDiscoveryRepo.find(),
+      this.tradePostEntryRepo.find(),
     ]);
     const scores = new Map<number, number>();
-    for (const entry of [...systems, ...ships, ...planets]) {
+    for (const entry of [...systems, ...ships, ...planets, ...tradePosts]) {
       scores.set(entry.userId, (scores.get(entry.userId) ?? 0) + 1);
     }
     return users

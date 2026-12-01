@@ -34,24 +34,9 @@ import type {
   DatabaseRegionsDto,
   DatabaseSettlerListDto,
   DatabaseSettlerSortField,
+  DatabaseTradePostsDto,
   Faction,
 } from '@swuniverse/shared';
-
-type TradePostEntry = {
-  id: number;
-  name: string;
-  description: string;
-  networkId: number;
-  networkName: string;
-  ownerName: string;
-  location: {
-    layerId: number;
-    layerName: string | null;
-    x: number;
-    y: number;
-    systemName: string | null;
-  } | null;
-};
 
 type RankingKey =
   | 'discoveries'
@@ -288,7 +273,7 @@ export function DatabasePage() {
   const ranking = params.get('ranking') as RankingKey | null;
   const layerId = params.get('layerId');
   const settlerQuery = view === 'settlers' ? settlerQueryString(params) : '';
-  const isLayerCatalog = view === 'system-types' || view === 'planet-types' || view === 'regions';
+  const isLayerCatalog = view === 'system-types' || view === 'planet-types' || view === 'regions' || view === 'trade-posts';
   const [reloadKey, setReloadKey] = useState(0);
   const loadedViewRef = useRef<View | null>(null);
   const [data, setData] = useState<unknown>(null);
@@ -309,7 +294,7 @@ export function DatabasePage() {
         ? `/database/settlers${settlerQuery ? `?${settlerQuery}` : ''}`
       : `/database/${view}${view === 'rankings' && ranking ? `/${ranking}` : ''}${isLayerCatalog && layerId ? `?layerId=${encodeURIComponent(layerId)}` : ''}`;
     const response = isLayerCatalog
-      ? api.get<DatabaseSystemTypesDto | DatabasePlanetTypesDto | DatabaseRegionsDto>(path).then((catalog) => {
+      ? api.get<DatabaseSystemTypesDto | DatabasePlanetTypesDto | DatabaseRegionsDto | DatabaseTradePostsDto>(path).then((catalog) => {
           setLayerChoices(catalog.layers);
           return catalog;
         })
@@ -646,38 +631,57 @@ function Detail({ view, data, reload }: { view: View; data: unknown; reload: () 
   if (view === 'commodity-overview')
     return <CommodityOverview data={data as CommodityOverviewEntryDto[]} />;
   if (view === 'trade-posts')
-    return <TradePosts data={data as TradePostEntry[]} />;
+    return <TradePosts data={data as DatabaseTradePostsDto} />;
   if (view === 'station-classes')
     return <ShipClasses data={data as ShipClasses} station />;
   return <ShipClasses data={data as ShipClasses} />;
 }
 
-function TradePosts({ data }: { data: TradePostEntry[] }) {
+function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
   return (
-    <Table
-      headers={['Name', 'Beschreibung', 'Handelsnetz', 'Ort', 'Betreiber']}
-      rows={data.map((post) => [
-        post.name,
-        post.description || '—',
-        post.networkName,
-        post.location ? (
-          <Link
-            to={`/starmap?layer=${post.location.layerId}&x=${post.location.x}&y=${post.location.y}`}
-            className="text-swu-accent hover:underline"
-          >
-            {[
-              post.location.systemName,
-              `${post.location.layerName ? `${post.location.layerName} ` : `Ebene ${post.location.layerId} `}${post.location.x}:${post.location.y}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Link>
-        ) : (
-          <span className="text-swu-muted">Unbekannt</span>
-        ),
-        <PlayerName name={post.ownerName} />,
-      ])}
-    />
+    <div className="max-w-3xl border border-swu-border bg-black/30">
+      <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
+        Katalogfortschritt: {data.discovered} / {data.total}
+      </p>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-swu-muted">
+            <th className="px-2 py-1">Handelsposten</th>
+            <th>Koordinaten</th>
+            <th>Entdeckung</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.entries.map((post) => (
+            <tr key={post.id} className="border-t border-swu-border/60">
+              <td className="px-2 py-1">{post.discovered ? post.name : '???'}</td>
+              <td>
+                {post.location ? (
+                  <Link
+                    to={`/starmap?layer=${post.location.layerId}&x=${post.location.x}&y=${post.location.y}`}
+                    className="text-swu-accent hover:underline"
+                  >
+                    {[
+                      post.location.systemName,
+                      `${post.location.layerName ? `${post.location.layerName} ` : `Ebene ${post.location.layerId} `}${post.location.x}:${post.location.y}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Link>
+                ) : (
+                  '---'
+                )}
+              </td>
+              <td>
+                {post.discoveredAt
+                  ? new Date(post.discoveredAt).toLocaleString('de-DE')
+                  : '---'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

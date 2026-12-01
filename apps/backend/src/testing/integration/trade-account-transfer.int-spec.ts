@@ -1,5 +1,8 @@
 import { DataSource } from 'typeorm';
+import { PrestigeService } from '../../modules/prestige/prestige.service';
+import { PrestigeHistoryEntry } from '../../modules/prestige/entities/prestige-history-entry.entity';
 import { TradeAccountTransferService } from '../../modules/trade/trade-account-transfer.service';
+import { TradePostDatabaseService } from '../../modules/trade/trade-post-database.service';
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
@@ -28,12 +31,15 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
   let shipClassId: number;
   let dockStationId: number;
   let service: TradeAccountTransferService;
+  let notify: jest.Mock;
 
   beforeEach(async () => {
     userId = (await createUser(source)).id;
     const owner = await createUser(source);
     const gameData = { getCommodity: (id: number) => COMMODITIES[id] };
-    service = new TradeAccountTransferService(source, new TradePostPresencePolicy(), new TradeStorageService(source), gameData as never);
+    notify = jest.fn().mockResolvedValue(undefined);
+    const entries = new TradePostDatabaseService(source, new PrestigeService(source.getRepository(PrestigeHistoryEntry)), { notify });
+    service = new TradeAccountTransferService(source, new TradePostPresencePolicy(), new TradeStorageService(source), gameData as never, entries);
     const layer = await source.getRepository('Layer').save({ name: 'Handel', width: 2, height: 1 });
     const fieldType = await source.getRepository('GalaxyFieldType').findOneByOrFail({});
     locations = [];
@@ -207,6 +213,45 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
       account: [{ commodityId: AURODIUM, commodityName: 'Aurodium', amount: 7, transferable: true }],
       accountUsed: 7,
       accountCapacity: 100,
+    });
+  });
+
+  describe('database entry (tmw-AUD-13)', () => {
+    const entriesOf = (id: number) => source.getRepository('TradePostDatabaseEntry').findBy({ userId: id, tradePostId: postId });
+    const prestigeOf = async (id: number) => (await source.getRepository('User').findOneByOrFail({ id })).prestige;
+
+    it('discovers the post once on the first trade menu, with 5 prestige and a notice', async () => {
+      const barke = await ship({});
+      const before = await prestigeOf(userId);
+
+      await service.getMenu(barke.id, userId, postId);
+      await service.getMenu(barke.id, userId, postId);
+
+      expect(await entriesOf(userId)).toHaveLength(1);
+      expect(await prestigeOf(userId)).toBe(before + 5);
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith({ userId, category: 'TRADE_POSTS', name: 'Mos Eisley', prestige: 5 });
+    });
+
+    it('does not discover the post when the ship is not at it', async () => {
+      const barke = await ship({}, { locationId: locations[1], dockedAtId: null });
+
+      expect((await service.getMenu(barke.id, userId, postId)).reason).toBe('Das Schiff befindet sich nicht am Handelsposten');
+
+      expect(await entriesOf(userId)).toHaveLength(0);
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('records an NPC discovery without prestige', async () => {
+      await source.getRepository('User').update(userId, { isNpc: true });
+      const barke = await ship({});
+      const before = await prestigeOf(userId);
+
+      await service.getMenu(barke.id, userId, postId);
+
+      expect(await entriesOf(userId)).toHaveLength(1);
+      expect(await prestigeOf(userId)).toBe(before);
+      expect(notify).not.toHaveBeenCalled();
     });
   });
 });

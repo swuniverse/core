@@ -60,7 +60,7 @@ describe('DatabasePage', () => {
     });
   });
 
-  it.each(['system-types', 'planet-types', 'regions'])('uses only backend layer choices and sends the selected filter: %s', async (view) => {
+  it.each(['system-types', 'planet-types', 'regions', 'trade-posts'])('uses only backend layer choices and sends the selected filter: %s', async (view) => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === `/database/${view}` || url === `/database/${view}?layerId=8`) {
         return Promise.resolve({
@@ -280,35 +280,24 @@ describe('DatabasePage', () => {
     expect(apiMocks.get).toHaveBeenCalledWith('/database/station-classes');
   });
 
-  it('links the trade-post hub entry and renders fog-safe locations', async () => {
+  it('links the trade-post hub entry and shows only discovered posts (tmw-AUD-13)', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/database/trade-posts') {
-        return Promise.resolve([
-          {
-            id: 1,
-            name: 'Hutten-Handelsposten',
-            description: 'Geschäfte am Rand des Gesetzes.',
-            networkId: 3,
-            networkName: 'Hutten-Handelsnetz',
-            ownerName: 'Hutten-Kartell',
-            location: {
-              layerId: 2,
-              layerName: 'Äußerer Rand',
-              x: 7,
-              y: 8,
-              systemName: 'Nal Hutta',
+        return Promise.resolve({
+          layers: [{ id: 2, name: 'Äußerer Rand' }],
+          discovered: 1,
+          total: 2,
+          entries: [
+            {
+              id: 1,
+              discovered: true,
+              name: 'Hutten-Handelsposten',
+              location: { layerId: 2, layerName: 'Äußerer Rand', x: 7, y: 8, systemName: 'Nal Hutta' },
+              discoveredAt: '2026-11-20T10:00:00.000Z',
             },
-          },
-          {
-            id: 2,
-            name: 'Verborgener Posten',
-            description: '',
-            networkId: 3,
-            networkName: 'Hutten-Handelsnetz',
-            ownerName: 'Hutten-Kartell',
-            location: null,
-          },
-        ]);
+            { id: 2, discovered: false, name: null, location: null, discoveredAt: null },
+          ],
+        });
       }
       throw new Error(`Unexpected URL ${url}`);
     });
@@ -320,13 +309,14 @@ describe('DatabasePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Handelsstationen' }));
 
-    expect(await screen.findByText('Geschäfte am Rand des Gesetzes.')).toBeTruthy();
-    expect(screen.getAllByText('Hutten-Handelsnetz')).toHaveLength(2);
-    expect(screen.getAllByText('Hutten-Kartell')).toHaveLength(2);
-    expect(screen.getByText('Unbekannt')).toBeTruthy();
+    expect(await screen.findByText('Hutten-Handelsposten')).toBeTruthy();
+    expect(screen.getByText('Katalogfortschritt: 1 / 2')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Nal Hutta · Äußerer Rand 7:8' }).getAttribute('href'),
     ).toBe('/starmap?layer=2&x=7&y=8');
+    expect(screen.getByText(new Date('2026-11-20T10:00:00.000Z').toLocaleString('de-DE'))).toBeTruthy();
+    const hidden = screen.getByText('???').closest('tr');
+    expect(Array.from(hidden?.querySelectorAll('td') ?? []).map((cell) => cell.textContent)).toEqual(['???', '---', '---']);
   });
 
   it('opens the commodity overview and shows linked storage locations', async () => {

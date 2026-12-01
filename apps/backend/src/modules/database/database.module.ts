@@ -54,6 +54,7 @@ import { COMMODITY_LOCATION_SOURCES } from './commodity-location-source';
 import { UserAward } from '../awards/entities/user-award.entity';
 import { FlightSignature } from '../spacecraft/entities/flight-signature.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
+import { TradePostDatabaseEntry } from '../trade/entities/trade-post-database-entry.entity';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
 import { ProfileVisitorModule } from '../profile-visitor/profile-visitor.module';
 import { HolonetRating } from '../holonet/entities/holonet-rating.entity';
@@ -95,6 +96,7 @@ import { StarmapModule } from '../starmap/starmap.module';
       UserAward,
       FlightSignature,
       TradePost,
+      TradePostDatabaseEntry,
       TradeAccountStorage,
       TradeOffer,
       TradeTransaction,

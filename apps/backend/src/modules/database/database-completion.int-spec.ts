@@ -234,6 +234,30 @@ describe('database category completion (PostgreSQL)', () => {
     await expect(service.checkCompletion(player.id, 'SHIP_HULLS')).resolves.toEqual(['DATABASE_SHIP_HULLS']);
   });
 
+  it('counts trade post database entries in the progress without an award (tmw-AUD-13)', async () => {
+    const fieldTypeId = (await dataSource.getRepository(GalaxyFieldType).findOneByOrFail({})).id;
+    const postIds: number[] = [];
+    for (const cx of [6, 7]) {
+      const field = await dataSource.getRepository(GalaxyField).save({ layerId: core.id, cx, cy: 6, fieldTypeId });
+      const { id: locationId } = await dataSource.getRepository(SpaceLocation).findOneByOrFail({ galaxyFieldId: field.id });
+      postIds.push((await dataSource.getRepository('TradePost').save({ name: `Posten ${cx}`, networkId: 1, locationId })).id);
+    }
+    await dataSource.getRepository('TradePostDatabaseEntry').save({ userId: player.id, tradePostId: postIds[0] });
+
+    const progress = await service.progress(player.id);
+
+    expect(progress.find((row) => row.category === 'TRADE_POSTS')).toEqual({
+      category: 'TRADE_POSTS',
+      layerId: null,
+      layerName: null,
+      discovered: 1,
+      total: 2,
+      completed: false,
+      awardKey: null,
+      awarded: false,
+    });
+  });
+
   it('never grants awards or prestige to NPC accounts', async () => {
     await explore(npc, coreSystems);
 
@@ -276,6 +300,7 @@ describe('database category completion (PostgreSQL)', () => {
       'SHIP_HULLS_OLDTIMER',
       'PLANET_TYPES',
       'SYSTEM_TYPES',
+      'TRADE_POSTS',
       'SYSTEMS',
       'SYSTEMS',
     ]);

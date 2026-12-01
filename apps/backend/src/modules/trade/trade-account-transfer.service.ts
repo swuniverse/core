@@ -14,6 +14,7 @@ import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeLicense } from './entities/trade-license.entity';
 import { TradePost } from './entities/trade-post.entity';
+import { TradePostDatabaseService } from './trade-post-database.service';
 import { TradePostPresencePolicy } from './trade-post-presence.policy';
 import { TradeStorageService } from './trade-storage.service';
 
@@ -29,12 +30,15 @@ export class TradeAccountTransferService {
     private readonly presence: TradePostPresencePolicy,
     private readonly storage: TradeStorageService,
     private readonly gameData: GameDataService,
+    private readonly databaseEntries?: TradePostDatabaseService,
   ) {}
 
   async getMenu(shipId: number, userId: number, tradePostId: number, now = new Date()): Promise<TradeMenuDto> {
     const manager = this.dataSource.manager;
     const { ship, post } = await this.load(manager, shipId, userId, tradePostId);
     const reason = this.presence.reason(this.presenceShip(ship), post, userId);
+    // Only a ship actually at the post discovers it (STU checkPosition before checkDatabaseItem).
+    if (!reason) await this.databaseEntries?.discover(userId, post);
     const hasLicense = await this.hasLicense(manager, post.id, userId, now);
     const [cargo, account, capacity] = await Promise.all([
       manager.find(CargoItem, { where: { spacecraftId: ship.id, amount: MoreThan(0) }, order: { commodityId: 'ASC' } }),

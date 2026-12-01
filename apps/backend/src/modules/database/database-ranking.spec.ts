@@ -276,19 +276,30 @@ describe('DatabaseService individual discovery ranking', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { find: jest.fn().mockResolvedValue([{ userId: 2 }, { userId: 2 }, { userId: 2 }]) } as never,
     );
 
     const result = await service.getRanking(2, 'discoveries');
 
     expect(result.entries).toEqual([
-      { userId: 1, username: 'Leia', score: 3, rank: 1 },
-      { userId: 2, username: 'Han', score: 1, rank: 2 },
+      { userId: 2, username: 'Han', score: 4, rank: 1 },
+      { userId: 1, username: 'Leia', score: 3, rank: 2 },
     ]);
     expect(result.currentUser).toEqual({
       userId: 2,
       username: 'Han',
-      score: 1,
-      rank: 2,
+      score: 4,
+      rank: 1,
     });
   });
 });

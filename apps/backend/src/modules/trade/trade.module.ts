@@ -45,6 +45,8 @@ import { TradeLicensePurchaseService } from './trade-license-purchase.service';
 import { TradeLicenseMaintenanceService } from './trade-license-maintenance.service';
 import { TradeLicenseMenuService } from './trade-license-menu.service';
 import { TradeAccountTransferService } from './trade-account-transfer.service';
+import { TradePostDatabaseService } from './trade-post-database.service';
+import { TradePostDatabaseEntry } from './entities/trade-post-database-entry.entity';
 import { TradeShipController } from './trade-ship.controller';
 import { TradeOfferService } from './trade-offer.service';
 import { BasicTradeService } from './basic-trade.service';
@@ -68,6 +70,7 @@ import { TradeQueryService } from './trade-query.service';
     OrderBroadcastModule,
     TypeOrmModule.forFeature([
       TradePost,
+      TradePostDatabaseEntry,
       TradeLicenseCondition,
       TradeLicense,
       GalaxyField,
@@ -107,6 +110,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeLicenseMaintenanceService,
     TradeLicenseMenuService,
     TradeAccountTransferService,
+    TradePostDatabaseService,
     TradeOfferService,
     TradeOfferMarketService,
     TradeOfferMaintenanceService,

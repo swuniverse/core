@@ -151,6 +151,7 @@ import { TradePost } from './modules/trade/entities/trade-post.entity';
 import { TradeLicenseCondition } from './modules/trade/entities/trade-license-condition.entity';
 import { TradeLicense } from './modules/trade/entities/trade-license.entity';
 import { TradePostDiscovery } from './modules/trade/entities/trade-post-discovery.entity';
+import { TradePostDatabaseEntry } from './modules/trade/entities/trade-post-database-entry.entity';
 import { TradeAccountStorage } from './modules/trade/entities/trade-account-storage.entity';
 import { TradeOffer } from './modules/trade/entities/trade-offer.entity';
 import { TradeTransfer } from './modules/trade/entities/trade-transfer.entity';
@@ -311,6 +312,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           TradeLicenseCondition,
           TradeLicense,
           TradePostDiscovery,
+          TradePostDatabaseEntry,
           TradeAccountStorage,
           TradeOffer,
           TradeTransfer,

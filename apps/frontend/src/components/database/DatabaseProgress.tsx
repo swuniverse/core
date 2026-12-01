@@ -13,6 +13,7 @@ const LABELS: Record<DatabaseAwardCategory, string> = {
   PLANET_TYPES: 'Planetentypen',
   SYSTEM_TYPES: 'Sternensystemtypen',
   SYSTEMS: 'Sternensysteme',
+  TRADE_POSTS: 'Handelsposten',
 };
 
 /**
