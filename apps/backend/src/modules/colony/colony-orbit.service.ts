@@ -913,7 +913,7 @@ export class ColonyOrbitService implements OnModuleInit {
     userId: number,
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
-  ): Promise<void> {
+  ): Promise<{ message: string } | void> {
     if (this.shuttles)
       return this.shuttles.transferStored(colonyId, userId, shipId, items);
     const colony = await this.ownership.findOwnedColony(colonyId, userId);

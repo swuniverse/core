@@ -532,10 +532,11 @@ export function ColoniesPage() {
       }
       onTransferOrbitShipShuttles={(shipId, items) =>
         act(async () => {
-          await api.post(
+          const result = await api.post<{ message?: string }>(
             `/colonies/${selected.id}/orbit/ships/${shipId}/shuttles`,
             { items },
           );
+          if (result?.message) toast.info(result.message);
           loadColonyDetail(selected.id);
         })
       }

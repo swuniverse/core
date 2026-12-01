@@ -159,8 +159,8 @@ export class ShuttleService {
     userId: number,
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
-  ): Promise<void> {
-    await this.transaction(async ({ manager }) => {
+  ): Promise<{ message: string }> {
+    return this.transaction(async ({ manager }) => {
       const colony = await this.colony(manager, colonyId, userId, true);
       const ship = await this.load(manager, shipId, userId, true);
       if (!matchesColonyOrbit(ship, colony))
@@ -172,16 +172,17 @@ export class ShuttleService {
         order: { id: 'ASC' },
         lock: writeLock,
       });
-      await this.moveStored(manager, ship, cargo, amounts, {
+      const lines = await this.moveStored(manager, ship, cargo, amounts, {
         rows: storage,
         max: this.colonyStats.calculateSummary(colony).effectiveStorageMax,
-        fullReason: 'Nicht genug Kolonielager frei',
+        label: 'Kolonie',
         create: (commodityId) =>
           manager.create(ColonyStorage, { colonyId, commodityId, amount: 0 }),
       });
       await manager.update(Colony, colonyId, {
         storageUsed: this.cargoUsed(storage),
       });
+      return { message: lines.join('\n') || 'Keine Änderung' };
     });
   }
 
@@ -219,10 +220,10 @@ export class ShuttleService {
         await this.cargo(manager, station.id, true),
         await this.cargo(manager, shipId, true),
       ];
-      await this.moveStored(manager, ship, cargo, amounts, {
+      const lines = await this.moveStored(manager, ship, cargo, amounts, {
         rows: stationCargo,
         max: station.cargoMax,
-        fullReason: 'Nicht genug Stationslager frei',
+        label: 'Station',
         create: (commodityId) =>
           manager.create(CargoItem, {
             spacecraftId: station.id,
@@ -233,27 +234,17 @@ export class ShuttleService {
       await manager.update(Spacecraft, station.id, {
         cargoUsed: this.cargoUsed(stationCargo),
       });
-      const lines = [...amounts]
-        .filter(([, amount]) => amount !== 0)
-        .map(
-          ([commodityId, amount]) =>
-            `${Math.abs(amount)} ${this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`} ${amount > 0 ? 'zur' : 'von der'} ${ship.name}`,
-        );
       if (foreign && lines.length)
         await this.messaging.sendSystem(
           ship.userId,
-          `Die Station ${station.name} transferiert Shuttles: ${lines.join(', ')}`,
+          `Die Station ${station.name} transferiert Shuttles\n${lines.join('\n')}`,
           undefined,
           MessageFolder.SHIP,
           undefined,
           false,
           transaction,
         );
-      return {
-        message: lines.length
-          ? `Transferiert: ${lines.join(', ')}`
-          : 'Keine Änderung',
-      };
+      return { message: lines.join('\n') || 'Keine Änderung' };
     });
   }
 
@@ -279,7 +270,11 @@ export class ShuttleService {
     return amounts;
   }
 
-  /** Positive amounts move from the depot (colony/station) to the ship; all-or-nothing. */
+  /**
+   * Positive amounts move from the depot (colony/station) to the ship. Like STU
+   * `ManageShuttles`, slots and source stock reject the request, while missing
+   * storage space shortens each transfer in order; returns one line per type.
+   */
   private async moveStored<T extends { commodityId: number; amount: number }>(
     manager: EntityManager,
     ship: Spacecraft,
@@ -288,20 +283,16 @@ export class ShuttleService {
     depot: {
       rows: T[];
       max: number;
-      fullReason: string;
+      label: string;
       create: (commodityId: number) => T;
     },
-  ): Promise<void> {
+  ): Promise<string[]> {
     const delta = [...amounts.values()].reduce(
       (sum, amount) => sum + amount,
       0,
     );
     if (this.storedCount(cargo) + delta > this.capacity(ship))
       throw new BadRequestException('Shuttleplätze sind belegt');
-    if (this.cargoUsed(cargo) + delta > ship.cargoMax)
-      throw new BadRequestException('Nicht genug Schiffslager frei');
-    if (this.cargoUsed(depot.rows) - delta > depot.max)
-      throw new BadRequestException(depot.fullReason);
     for (const [commodityId, amount] of amounts) {
       const source =
         amount > 0
@@ -310,8 +301,29 @@ export class ShuttleService {
       if ((source?.amount ?? 0) < Math.abs(amount))
         throw new BadRequestException('Nicht genug Shuttles im Quelllager');
     }
-    for (const [commodityId, amount] of amounts) {
-      if (!amount) continue;
+    let shipFree = ship.cargoMax - this.cargoUsed(cargo);
+    let depotFree = depot.max - this.cargoUsed(depot.rows);
+    const lines: string[] = [];
+    for (const [commodityId, wanted] of amounts) {
+      if (!wanted) continue;
+      const name =
+        this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
+      const direction = wanted > 0 ? 'zur' : 'von der';
+      const free = wanted > 0 ? shipFree : depotFree;
+      if (free <= 0) {
+        lines.push(
+          `Transfer von ${Math.abs(wanted)} ${name} ${direction} ${ship.name} nicht möglich - kein freier Lagerplatz${wanted > 0 ? '' : ` auf ${depot.label}`} vorhanden`,
+        );
+        continue;
+      }
+      const amount = Math.sign(wanted) * Math.min(Math.abs(wanted), free);
+      shipFree -= amount;
+      depotFree += amount;
+      lines.push(
+        Math.abs(amount) < Math.abs(wanted)
+          ? `Es wurden nur ${Math.abs(amount)} ${name} ${direction} ${ship.name} transferiert (Lagerplatz begrenzt)`
+          : `Es wurden ${Math.abs(amount)} ${name} ${direction} ${ship.name} transferiert`,
+      );
       let depotRow = depot.rows.find((row) => row.commodityId === commodityId);
       if (!depotRow) {
         depotRow = depot.create(commodityId);
@@ -323,6 +335,7 @@ export class ShuttleService {
     await manager.save(depot.rows);
     ship.cargoUsed = this.cargoUsed(cargo);
     await manager.save(ship);
+    return lines;
   }
 
   async launch(

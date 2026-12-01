@@ -598,6 +598,29 @@ describe('Shuttles (PostgreSQL)', () => {
       ).amount,
     ).toBe(2);
   });
+  it('shortens colony transfers to free colony storage like STU', async () => {
+    await db
+      .getRepository(ColonyStorage)
+      .save({ colonyId: colony.id, commodityId: 21401, amount: 1 });
+    storageMax = 1;
+    const result = await service.transferStored(
+      colony.id,
+      carrier.userId,
+      carrier.id,
+      [{ commodityId: 21401, amount: -1 }],
+    );
+    expect(result.message).toBe(
+      'Transfer von 1 Test-Shuttle von der Träger nicht möglich - kein freier Lagerplatz auf Kolonie vorhanden',
+    );
+    storageMax = 2;
+    expect(
+      (
+        await service.transferStored(colony.id, carrier.userId, carrier.id, [
+          { commodityId: 21401, amount: -1 },
+        ])
+      ).message,
+    ).toBe('Es wurden 1 Test-Shuttle von der Träger transferiert');
+  });
   describe('station shuttle management (STU B_MANAGE_SHUTTLES)', () => {
     let station: Spacecraft;
     beforeEach(async () => {
@@ -673,17 +696,42 @@ describe('Shuttles (PostgreSQL)', () => {
       expect(messaging.sendSystem).toHaveBeenCalledTimes(1);
       expect(messaging.sendSystem.mock.calls[0][0]).toBe(stranger.id);
       expect(delivered).toHaveBeenCalledWith(
-        expect.stringContaining('Die Station Avanti transferiert Shuttles: 1 Test-Shuttle zur Träger'),
+        expect.stringContaining('Die Station Avanti transferiert Shuttles\nEs wurden 1 Test-Shuttle zur Träger transferiert'),
       );
     });
 
-    it('respects station storage, docking and the managing role', async () => {
-      await db.getRepository(Spacecraft).update(station.id, { cargoMax: 3 });
-      await expect(
-        service.transferStationStored(station.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: -1 },
-        ]),
-      ).rejects.toThrow('Stationslager');
+    it('shortens transfers to free storage like STU and refuses without space', async () => {
+      await db.getRepository(CargoItem).delete({ spacecraftId: carrier.id });
+      await db.getRepository(Spacecraft).update(carrier.id, { cargoMax: 1 });
+      const partial = await service.transferStationStored(
+        station.id,
+        carrier.userId,
+        carrier.id,
+        [{ commodityId: 21401, amount: 2 }],
+      );
+      expect(partial.message).toBe(
+        'Es wurden nur 1 Test-Shuttle zur Träger transferiert (Lagerplatz begrenzt)',
+      );
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([1, 2]);
+      const full = await service.transferStationStored(
+        station.id,
+        carrier.userId,
+        carrier.id,
+        [{ commodityId: 21401, amount: 1 }],
+      );
+      expect(full.message).toContain('nicht möglich - kein freier Lagerplatz vorhanden');
+      expect([await amount(carrier.id), await amount(station.id)]).toEqual([1, 2]);
+      await db.getRepository(Spacecraft).update(station.id, { cargoMax: 2 });
+      const back = await service.transferStationStored(
+        station.id,
+        carrier.userId,
+        carrier.id,
+        [{ commodityId: 21401, amount: -1 }],
+      );
+      expect(back.message).toContain('kein freier Lagerplatz auf Station vorhanden');
+    });
+
+    it('rejects without docking or the managing role', async () => {
       await db
         .getRepository(Spacecraft)
         .update(station.id, { stationRole: StationRole.SHIPYARD });

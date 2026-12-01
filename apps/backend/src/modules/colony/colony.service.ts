@@ -1628,14 +1628,16 @@ export class ColonyService {
     userId: number,
     shipId: number,
     items: Array<{ commodityId: number; amount: number }>,
-  ): Promise<Colony> {
-    await this.colonyOrbitService.transferShuttles(
+  ): Promise<Colony & { message?: string }> {
+    const result = await this.colonyOrbitService.transferShuttles(
       colonyId,
       userId,
       shipId,
       items,
     );
-    return this.findOne(colonyId, userId);
+    return Object.assign(await this.findOne(colonyId, userId), {
+      message: result?.message,
+    });
   }
 
   async queueShipRepair(
