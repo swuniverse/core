@@ -36,21 +36,6 @@ export class ProfileVisitorService implements MaintenanceHandler {
     );
   }
 
-  async getRecentVisitors(profileUserId: number) {
-    const visits = await this.visitorRepo.find({
-      where: { profileUserId },
-      relations: { visitor: true },
-      order: { visitedAt: 'DESC' },
-      take: 10,
-    });
-    return visits.map((visit) => ({
-      userId: visit.visitorId,
-      username: visit.visitor.username,
-      displayName: visit.visitor.displayName,
-      visitedAt: visit.visitedAt.toISOString(),
-    }));
-  }
-
   async run(now: Date): Promise<string> {
     const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const result = await this.visitorRepo.delete({ visitedAt: LessThan(cutoff) });

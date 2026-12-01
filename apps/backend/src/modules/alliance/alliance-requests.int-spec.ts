@@ -777,4 +777,8 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
       (await call('anonymous', 'GET', '/dashboard/forum-topics')).status,
     ).toBe(401);
   });
+
+  it('no longer serves profile visitors on the dashboard (sh-AUD-04)', async () => {
+    expect((await call('diplomat', 'GET', '/dashboard/profile-visitors')).status).toBe(404);
+  });
 });

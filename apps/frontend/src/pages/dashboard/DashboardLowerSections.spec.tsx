@@ -31,7 +31,6 @@ const emptyDashboard: DashboardData = {
   tickStatus: null,
   currentObjective: null,
   baustelleAlerts: [],
-  profileVisitors: [],
 };
 
 describe('STU-style Maindesk overview', () => {

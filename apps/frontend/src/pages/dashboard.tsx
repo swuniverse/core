@@ -19,7 +19,6 @@ import {
   RecentEvents,
   DashboardMessages,
   DashboardLimits,
-  DashboardProfileVisitors,
 } from './dashboard/DashboardLowerSections';
 
 export function DashboardPage() {
@@ -41,7 +40,6 @@ export function DashboardPage() {
       forumTopics,
       holonetNewCount,
       shipyardProcesses,
-      profileVisitors,
     ] = await Promise.all([
       api.get<
         Array<{
@@ -165,9 +163,6 @@ export function DashboardPage() {
             paused: boolean;
           }>
         >('/dashboard/shipyard-processes')
-        .catch(() => []),
-      api
-        .get<DashboardData['profileVisitors']>('/dashboard/profile-visitors')
         .catch(() => []),
     ]);
 
@@ -441,7 +436,6 @@ export function DashboardPage() {
         baustelleAlerts,
         distressSignals,
         forumTopics,
-        profileVisitors,
       };
     };
     // Paint as soon as the first wave is in; colony details (build jobs, crew, energy) arrive afterwards.
@@ -494,7 +488,6 @@ export function DashboardPage() {
           <div data-tutorial="maindesk-limits">
             <DashboardLimits data={data} />
           </div>
-          <DashboardProfileVisitors visitors={data.profileVisitors} />
           <div data-tutorial="maindesk-processes">
             <DashboardProcesses data={data} />
           </div>

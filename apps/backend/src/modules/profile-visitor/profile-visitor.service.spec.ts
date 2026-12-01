@@ -51,35 +51,6 @@ describe('ProfileVisitorService', () => {
     expect(visitorRepo.upsert).not.toHaveBeenCalled();
   });
 
-  it('returns the latest visitors newest first with public identity', async () => {
-    const visitedAt = new Date('2026-10-29T10:00:00.000Z');
-    const visitorRepo = {
-      find: jest.fn().mockResolvedValue([
-        {
-          visitorId: 4,
-          visitedAt,
-          visitor: { username: 'Leia', displayName: 'General Organa' },
-        },
-      ]),
-    };
-    const service = new ProfileVisitorService(visitorRepo as never, {} as never);
-
-    await expect(service.getRecentVisitors(9)).resolves.toEqual([
-      {
-        userId: 4,
-        username: 'Leia',
-        displayName: 'General Organa',
-        visitedAt: visitedAt.toISOString(),
-      },
-    ]);
-    expect(visitorRepo.find).toHaveBeenCalledWith({
-      where: { profileUserId: 9 },
-      relations: { visitor: true },
-      order: { visitedAt: 'DESC' },
-      take: 10,
-    });
-  });
-
   it('deletes profile visits older than seven days during maintenance', async () => {
     const visitorRepo = { delete: jest.fn().mockResolvedValue({ affected: 3 }) };
     const service = new ProfileVisitorService(visitorRepo as never, {} as never);
