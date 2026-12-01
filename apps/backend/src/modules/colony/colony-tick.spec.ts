@@ -9193,17 +9193,31 @@ describe('airfield hangar loop', () => {
     batteryBase: 0,
   };
 
-  it('builds hangar rump commodities only when default modules are available', async () => {
+  /**
+   * Raw value of `hulls` LAAT hulls: turbolaser (10× #2) and particle shield (8× #2) resolve to
+   * raw resources; modules without a recipe in the mock stay as module commodities.
+   */
+  const laatHullCosts = (hulls: number): Record<number, number> => ({
+    2: 18 * hulls,
+    10301: hulls,
+    10401: hulls,
+    10501: hulls,
+    10801: hulls,
+  });
+
+  it('builds hangar rump commodities from the raw value of their default modules', async () => {
     const { service, colonyRepo, shipClassRepo, storageRepo } =
       createColonyService();
     const colony = airfieldColony();
     colonyRepo.findOne.mockResolvedValue(colony);
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     const storage: Record<number, any> = Object.fromEntries(
-      [10201, 10301, 10401, 10501, 10701, 10801].map((commodityId) => [
-        commodityId,
-        { colonyId: 1, commodityId, amount: 1 },
-      ]),
+      Object.entries({ ...laatHullCosts(1), 10201: 1, 10701: 1 }).map(
+        ([commodityId, amount]) => [
+          commodityId,
+          { colonyId: 1, commodityId: Number(commodityId), amount },
+        ],
+      ),
     );
     storageRepo.findOne.mockImplementation(
       async ({ where }: any) => storage[where.commodityId] ?? null,
@@ -9216,12 +9230,14 @@ describe('airfield hangar loop', () => {
     await service.buildAirfieldRump(1, 1, 1, 1);
 
     expect(colony.energy).toBe(10);
-    expect(storage[10201].amount).toBe(0);
+    expect(storage[2].amount).toBe(0);
     expect(storage[10301].amount).toBe(0);
     expect(storage[10401].amount).toBe(0);
     expect(storage[10501].amount).toBe(0);
-    expect(storage[10701].amount).toBe(0);
     expect(storage[10801].amount).toBe(0);
+    // Modules with a raw-resource recipe are not consumed.
+    expect(storage[10201].amount).toBe(1);
+    expect(storage[10701].amount).toBe(1);
     expect(storage[21401].amount).toBe(1);
   });
 
@@ -9314,9 +9330,9 @@ describe('airfield hangar loop', () => {
     colonyRepo.findOne.mockResolvedValue(colony);
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     const storage: Record<number, any> = Object.fromEntries(
-      [10201, 10301, 10401, 10501, 10701, 10801].map((commodityId) => [
+      Object.entries(laatHullCosts(4)).map(([commodityId, amount]) => [
         commodityId,
-        { colonyId: 1, commodityId, amount: 4 },
+        { colonyId: 1, commodityId: Number(commodityId), amount },
       ]),
     );
     storageRepo.findOne.mockImplementation(
@@ -9359,17 +9375,15 @@ describe('airfield hangar loop', () => {
       });
       return { ...ctx, colony, storage };
     };
-    const goods = (amount: number) =>
-      Object.fromEntries(
-        [10201, 10301, 10401, 10501, 10701, 10801].map((id) => [id, amount]),
-      );
+    const goods = laatHullCosts;
 
     it('builds only what the energy allows and reports it', async () => {
       const { service, colony, storage } = rumpSetup(200, goods(4));
       const result = await service.buildAirfieldRump(1, 1, 1, 4);
       expect(result.message).toContain('Es wurden daher nur 2 Stück gebaut');
       expect(storage[21401].amount).toBe(2);
-      expect(storage[10201].amount).toBe(2);
+      expect(storage[2].amount).toBe(36);
+      expect(storage[10301].amount).toBe(2);
       expect(colony.energy).toBe(20);
     });
 
@@ -9382,7 +9396,8 @@ describe('airfield hangar loop', () => {
       expect(result.message).toContain('Es wurden daher nur 3 Stück gebaut');
       expect(storage[21401].amount).toBe(3);
       expect(storage[10301].amount).toBe(0);
-      expect(storage[10201].amount).toBe(1);
+      expect(storage[10401].amount).toBe(1);
+      expect(storage[2].amount).toBe(18);
       expect(colony.energy).toBe(230);
     });
 
@@ -9392,7 +9407,8 @@ describe('airfield hangar loop', () => {
         'Nicht genug Energie',
       );
       expect(colony.energy).toBe(50);
-      expect(storage[10201].amount).toBe(4);
+      expect(storage[2].amount).toBe(72);
+      expect(storage[10301].amount).toBe(4);
       const goodsShort = rumpSetup(500, { ...goods(4), 10301: 0 });
       await expect(
         goodsShort.service.buildAirfieldRump(1, 1, 1, 2),
@@ -9478,30 +9494,23 @@ describe('airfield hangar loop', () => {
     );
   });
 
-  it('does not build fighter rumps with only a fighter shipyard', async () => {
+  const singleBuildingColony = (buildingId: number) => ({
+    ...airfieldColony(),
+    fields: [{ id: 2, fieldIndex: 2, buildingId, isBuilding: false, isActive: true }],
+  });
+
+  it('builds fighter rumps with only a fighter shipyard', async () => {
     const { service, colonyRepo, shipClassRepo, storageRepo, gameData } =
       createColonyService();
-    const colony = {
-      ...airfieldColony(),
-      fields: [
-        {
-          id: 2,
-          fieldIndex: 2,
-          buildingId: 85020100,
-          isBuilding: false,
-          isActive: true,
-        },
-      ],
-    };
-    colonyRepo.findOne.mockResolvedValue(colony);
+    colonyRepo.findOne.mockResolvedValue(singleBuildingColony(85020100));
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     gameData.getBuildingFunctions.mockImplementation((buildingId: number) =>
       buildingId === 85020100 ? [5] : [],
     );
     const storage: Record<number, any> = Object.fromEntries(
-      [10201, 10301, 10401, 10501, 10701, 10801].map((commodityId) => [
+      Object.entries(laatHullCosts(1)).map(([commodityId, amount]) => [
         commodityId,
-        { colonyId: 1, commodityId, amount: 1 },
+        { colonyId: 1, commodityId: Number(commodityId), amount },
       ]),
     );
     storageRepo.findOne.mockImplementation(
@@ -9512,10 +9521,23 @@ describe('airfield hangar loop', () => {
       return storage[value.commodityId];
     });
 
+    await service.buildAirfieldRump(1, 1, 1, 1);
+
+    expect(storage[21401].amount).toBe(1);
+  });
+
+  it('does not build fighter rumps at a Landefeld without a fighter shipyard', async () => {
+    const { service, colonyRepo, shipClassRepo, storageRepo } =
+      createColonyService();
+    // 81110100 is a plain Landefeld (airfield function only).
+    colonyRepo.findOne.mockResolvedValue(singleBuildingColony(81110100));
+    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
+    storageRepo.findOne.mockResolvedValue(null);
+
     await expect(service.buildAirfieldRump(1, 1, 1, 1)).rejects.toThrow(
-      'Active airfield required',
+      'werden in der Jägerwerft gebaut, nicht am Landefeld',
     );
-    expect(storage[21401]).toBeUndefined();
+    expect(storageRepo.create).not.toHaveBeenCalled();
   });
 
   it('rejects hangar rump construction without an active production facility', async () => {
