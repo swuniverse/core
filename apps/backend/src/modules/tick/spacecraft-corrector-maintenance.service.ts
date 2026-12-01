@@ -73,7 +73,9 @@ export class SpacecraftCorrectorMaintenanceService implements MaintenanceHandler
         manager.findBy(SpacecraftModule, { spacecraftId }),
       ]);
       const before = Object.fromEntries(DERIVED_FIELDS.map((field) => [field, ship[field]]));
-      this.stats.applyStats(ship, shipClass, modules, warpdriveFactor);
+      // STU applies the buildplan modules; damage or disabling never lowers the maxima.
+      const asBuilt = modules.map((module) => ({ ...module, isActive: true, integrity: 100 }));
+      this.stats.applyStats(ship, shipClass, asBuilt, warpdriveFactor);
       const changed = DERIVED_FIELDS.filter((field) => ship[field] !== before[field]);
       if (changed.length === 0) return false;
       await manager.update(

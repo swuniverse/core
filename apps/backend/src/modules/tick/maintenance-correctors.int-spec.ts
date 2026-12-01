@@ -132,6 +132,27 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
         hullMax: 200, hull: 200, shields: 80,
       });
     });
+
+    it('uses the installed modules as built, so combat damage does not lower the maxima (STU applies buildplan modules)', async () => {
+      const user = await createUser(source);
+      const locationId = await shipLocation(user.id);
+      const shipClass = await source.getRepository('ShipClassDef').save({
+        key: 'PANZER', name: 'Panzer', category: 'SHIP', role: 'SHIP', hullBase: 200, crewMax: 10,
+      });
+      const plating = { name: 'Panzerung', category: 'HULL', public: { baseHullPoints: 100 }, secret: {} };
+      const stats = new SpacecraftStatsService({ getAllModules: () => [plating] } as never, source);
+      const intactModule = { moduleType: 'Panzerung', category: 'HULL', level: 1, integrity: 100, isActive: true };
+      const draft = source.getRepository('Spacecraft').create({
+        name: 'Schiff', userId: user.id, shipClassId: shipClass.id, locationId, buildPlanId: 1, runtimeSystems: {},
+        hull: 300, shields: 0, energy: 0, crew: 10, cargoUsed: 0, battery: 0, reactorFuel: 0,
+      });
+      stats.applyStats(draft as never, shipClass as never, [intactModule] as never);
+      const { id } = await source.getRepository('Spacecraft').save(draft);
+      await source.getRepository('SpacecraftModule').save({ ...intactModule, spacecraftId: id, integrity: 0, isActive: false });
+
+      await expect(new SpacecraftCorrectorMaintenanceService(source, stats).run()).resolves.toBe('0 Spacecraft korrigiert');
+      expect(await source.getRepository('Spacecraft').findOneByOrFail({ id })).toMatchObject({ hullMax: 300, hull: 300 });
+    });
   });
 
   describe('corrupt-fleets', () => {

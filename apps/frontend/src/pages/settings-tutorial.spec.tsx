@@ -155,7 +155,7 @@ describe('SettingsPage always active account and legal flows', () => {
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gefahrenzone' }));
     fireEvent.click(screen.getByRole('button', { name: 'Konto löschen...' }));
-    fireEvent.change(screen.getByPlaceholderText('Passwort bestaetigen'), { target: { value: 'secret' } });
+    fireEvent.change(screen.getByPlaceholderText('Passwort bestätigen'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }));
     expect(await screen.findByText('Löschung beantragt. Bitte bestätige den Link in der E-Mail.')).toBeTruthy();
     expect(apiMocks.post).toHaveBeenCalledWith('/user/delete', { password: 'secret' });
