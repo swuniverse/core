@@ -827,7 +827,6 @@ export class AllianceService {
               : null,
           capabilities: {
             ...this.diplomacyCapabilities(relationship.type, direction, true),
-            declareWar: !isWar,
             offerPeace: isWar && !hasPendingProposal(relationship),
           },
         };
@@ -2629,7 +2628,8 @@ export class AllianceService {
     const isPeace = type === AllianceRelationshipType.PEACE;
     return {
       create: false,
-      declareWar: true,
+      // An active war is never declared again (STU CreateRelation ignores the same type).
+      declareWar: !isWar,
       offerPeace: isWar,
       accept: direction === 'RECEIVED',
       decline: direction === 'RECEIVED',

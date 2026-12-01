@@ -1435,6 +1435,21 @@ describe('AllianceService', () => {
       );
     });
 
+    it('offers no second war declaration while already at war', async () => {
+      const { store, service, own, counterparty } = scenario();
+      store.seedActiveAllianceRelationship({
+        firstAllianceId: own.id,
+        secondAllianceId: counterparty.id,
+        type: AllianceRelationshipType.WAR,
+      });
+
+      const management = await service.getDiplomacyManagement(2, own.id);
+
+      expect(management.relationships[0].capabilities).toEqual(
+        expect.objectContaining({ declareWar: false, offerPeace: true }),
+      );
+    });
+
     it.each([
       [3, 'vice'],
       [4, 'member'],
@@ -1669,16 +1684,11 @@ describe('AllianceService', () => {
       );
     });
 
-    it('does not let an obsolete peace proposal replace a war that was re-declared', async () => {
+    it('does not let a proposal made before a war replace that war', async () => {
       const { store, service, sender, recipient } = scenario();
-      store.seedActiveAllianceRelationship({
-        firstAllianceId: sender.id,
-        secondAllianceId: recipient.id,
-        type: AllianceRelationshipType.WAR,
-      });
       const { id } = await service.proposeRelationship(1, sender.id, {
         recipientAllianceId: recipient.id,
-        type: AllianceRelationshipType.PEACE,
+        type: AllianceRelationshipType.TRADE_AGREEMENT,
       });
       await service.declareWar(1, sender.id, recipient.id);
 
