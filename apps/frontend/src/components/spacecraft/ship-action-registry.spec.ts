@@ -38,6 +38,10 @@ describe('SHIP_ACTIONS', () => {
     );
   });
 
+  it('documents the colony message as an existing communications action', () => {
+    expect(SHIP_ACTIONS.colonyMessage.availability).toBe('existing');
+  });
+
   it('marks missing backend capabilities as planned rather than existing', () => {
     for (const key of [
       'details',

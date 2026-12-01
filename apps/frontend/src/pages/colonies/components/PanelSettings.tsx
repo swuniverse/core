@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ColonyDetailV2 } from '../types';
+import { COLONY_MESSAGE_BB_TAGS } from '../../../components/BbCodeText';
 
 type PanelSettingsProps = {
   colonyName: string;
@@ -177,7 +178,10 @@ export function PanelSettings({
             />
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] text-swu-muted">
-                {message.length}/2000 Zeichen
+                {message.length}/2000 Zeichen · BBCode:{' '}
+                {COLONY_MESSAGE_BB_TAGS.map((tag) =>
+                  tag === 'color' ? '[color=#hex]' : `[${tag}]`,
+                ).join(' ')}
               </span>
               <div className="flex gap-2">
                 <button

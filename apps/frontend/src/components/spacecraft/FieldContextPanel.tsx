@@ -1,5 +1,5 @@
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
-import { BbCodeText } from '../BbCodeText';
+import { BbCodeText, COLONY_MESSAGE_BB_TAGS } from '../BbCodeText';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type {
@@ -1053,9 +1053,16 @@ export function FieldContextPanel({
           label="Koloniebotschaft"
           onClose={() => setMessage(null)}
         >
-          <p className="whitespace-pre-wrap">
-            {message.message ?? 'Keine Koloniebotschaft hinterlegt.'}
-          </p>
+          {message.message ? (
+            <BbCodeText
+              text={message.message}
+              className="whitespace-pre-wrap"
+              allowedTags={COLONY_MESSAGE_BB_TAGS}
+              allowExternalImages
+            />
+          ) : (
+            <p>Keine Koloniebotschaft hinterlegt.</p>
+          )}
         </Dialog>
       )}
       {transfer && context.colony && (

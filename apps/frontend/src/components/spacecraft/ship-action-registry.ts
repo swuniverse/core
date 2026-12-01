@@ -267,7 +267,7 @@ export const SHIP_ACTIONS = {
   ),
   colonyMessage: action(
     'Koloniebotschaft anzeigen',
-    'planned',
+    'existing',
     'GET /spacecraft/:id/communications/colony-message',
     'Lade Botschaft…',
     'Botschaft geladen',

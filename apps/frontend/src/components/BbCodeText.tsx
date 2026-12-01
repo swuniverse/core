@@ -11,7 +11,24 @@ export type BbCodeTextProps = {
   allowExternalImages?: boolean;
   /** Only inline formatting (b, i, u, s, color); other tags stay literal text. */
   inlineOnly?: boolean;
+  /** Only these tags are parsed; other tags stay literal text. */
+  allowedTags?: readonly string[];
 };
+
+/**
+ * STU `ColonyMessageBbCodeDefinitionSet`. STU's `[translate]` is left out on
+ * purpose: SWU has no translation service, so it stays literal text.
+ */
+export const COLONY_MESSAGE_BB_TAGS = [
+  'b',
+  'i',
+  'u',
+  'h2',
+  'h3',
+  'quote',
+  'color',
+  'img',
+] as const;
 
 type Tag =
   | 'b'
@@ -304,7 +321,7 @@ function parseBbCode(
   text: string,
   allowBannerImages: boolean,
   allowExternalImages: boolean,
-  inlineOnly = false,
+  allowedTags?: readonly string[],
 ): ReactNode[] {
   const root: Part[] = [];
   const stack: Frame[] = [];
@@ -319,11 +336,7 @@ function parseBbCode(
     const tokenIndex = match.index;
 
     if (rawTag.toLowerCase() !== 'color' && token.endsWith('=]')) continue;
-    if (
-      inlineOnly &&
-      !(SHIP_NAME_BB_TAGS as readonly string[]).includes(rawTag.toLowerCase())
-    )
-      continue;
+    if (allowedTags && !allowedTags.includes(rawTag.toLowerCase())) continue;
 
     if (tokenIndex > lastIndex) {
       appendPart(stack, root, textPart(text.slice(lastIndex, tokenIndex)));
@@ -396,12 +409,18 @@ export function BbCodeText({
   allowBannerImages = false,
   allowExternalImages = false,
   inlineOnly = false,
+  allowedTags,
 }: BbCodeTextProps) {
   const Component = as;
 
   return (
     <Component className={className}>
-      {parseBbCode(text ?? '', allowBannerImages, allowExternalImages, inlineOnly)}
+      {parseBbCode(
+        text ?? '',
+        allowBannerImages,
+        allowExternalImages,
+        inlineOnly ? SHIP_NAME_BB_TAGS : allowedTags,
+      )}
     </Component>
   );
 }

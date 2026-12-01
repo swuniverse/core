@@ -134,6 +134,21 @@ describe('FieldContextPanel', () => {
       );
     });
 
+    it('shows the colony message with STU colony BBCode and no markup injection', async () => {
+      apiMocks.get.mockResolvedValue({
+        colonyName: 'Kolonie',
+        message: '[b]Willkommen[/b] <script>alert(1)</script>',
+      });
+      renderColony({});
+
+      fireEvent.click(screen.getByTitle('Koloniebotschaft anzeigen'));
+
+      const greeting = await screen.findByText('Willkommen');
+      expect(greeting.tagName).toBe('STRONG');
+      expect(document.querySelector('script')).toBeNull();
+      expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeTruthy();
+    });
+
     it.each([
       ['an own colony', { isOwn: true, owner: { id: 1, name: 'Ich' } }],
       ['an ownerless colony', { owner: null }],

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { BbCodeText } from './BbCodeText';
+import { BbCodeText, COLONY_MESSAGE_BB_TAGS } from './BbCodeText';
 
 
 describe('BbCodeText', () => {
@@ -200,5 +200,39 @@ describe('BbCodeText inlineOnly', () => {
     expect(container.querySelector('h2')).toBeNull();
     expect(container.querySelector('a')).toBeNull();
     expect(container.textContent).toContain('[h2]con[/h2]');
+  });
+});
+
+describe('BbCodeText colony message tags', () => {
+  it('formats STU colony message tags and keeps other tags literal', () => {
+    const { container } = render(
+      <BbCodeText
+        text="[b]Willkommen[/b] [h3]Endor[/h3][quote]Ruhe[/quote][url=https://x.de]l[/url][s]x[/s][translate]a[translation]b[/translate]"
+        allowedTags={COLONY_MESSAGE_BB_TAGS}
+        allowExternalImages
+      />,
+    );
+    expect(container.querySelector('strong')?.textContent).toBe('Willkommen');
+    expect(container.querySelector('h3')?.textContent).toBe('Endor');
+    expect(container.querySelector('blockquote')?.textContent).toBe('Ruhe');
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.querySelector('button')).toBeNull();
+    expect(container.textContent).toContain('[url=https://x.de]l[/url]');
+    expect(container.textContent).toContain('[s]x[/s]');
+    expect(container.textContent).toContain('[translate]a[translation]b[/translate]');
+  });
+
+  it('never executes script or injects markup from a colony message', () => {
+    const { container } = render(
+      <BbCodeText
+        text={'<script>alert(1)</script>[img]javascript:alert(1)[/img][color=red;background:url(x)]x[/color]<img src=x onerror=alert(1)>'}
+        allowedTags={COLONY_MESSAGE_BB_TAGS}
+        allowExternalImages
+      />,
+    );
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[style]')).toBeNull();
+    expect(container.textContent).toContain('<script>alert(1)</script>');
   });
 });
