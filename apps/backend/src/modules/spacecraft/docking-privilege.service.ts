@@ -29,6 +29,7 @@ import {
   DockingPrivilegeType,
 } from './entities/docking-privilege.entity';
 import { Spacecraft, SpacecraftKind } from './entities/spacecraft.entity';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 type ShipRef = Pick<Spacecraft, 'id' | 'userId' | 'name'>;
 
@@ -190,7 +191,7 @@ export class DockingPrivilegeService implements OnModuleInit {
         `Die ${ship.name} von ${ownerName(ship.userId)} hat an der Station ${station.name} angedockt.`,
         undefined,
         MessageFolder.STATION,
-        undefined,
+        { kind: MessageTargetKind.SPACECRAFT, id: station.id },
         station.dockPmAutoRead,
       );
     }

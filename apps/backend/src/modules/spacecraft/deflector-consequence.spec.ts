@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { DataSource } from 'typeorm';
 import { GameGateway } from '../websocket/game.gateway';
 import { MessagingService } from '../messaging/messaging.service';
@@ -84,7 +85,7 @@ describe('DeflectorConsequence', () => {
     expect(target).toMatchObject({ energy: 0, shields: 0, hull: 920 });
     expect(messages[0]).toBe('Nicht genug Energie für den Deflektor.: Die Falcon wurde in Sektor 3|4 beschädigt');
     expect(messages).toContain('- Hüllenschaden: 80 - Status: 920');
-    expect(messaging.sendSystem).toHaveBeenCalledWith(3, expect.stringContaining('Sektor 3|4'), undefined, expect.anything());
+    expect(messaging.sendSystem).toHaveBeenCalledWith(3, expect.stringContaining('Sektor 3|4'), undefined, expect.anything(), { kind: MessageTargetKind.SPACECRAFT, id: 7 });
     expect(crew.enhanceSpacecraft).not.toHaveBeenCalled();
   });
 

@@ -58,6 +58,7 @@ import {
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { resolveColonyLocation } from './colony-location';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 
 @Injectable()
 export class ColonyShipyardService {
@@ -587,6 +588,7 @@ export class ColonyShipyardService {
       `Die Reparatur von ${ship.name} wurde auf ${colony.name} gestartet.`,
       `colony-ship-repair-started:${savedQueue.id}`,
       MessageFolder.SHIP,
+      spacecraftMessageTarget(ship),
     );
     return savedQueue;
   }
@@ -1462,6 +1464,7 @@ export class ColonyShipyardService {
         `Die Reparatur von ${repaired.name} wurde abgeschlossen.`,
         `colony-ship-repair-completed:${job.id}`,
         MessageFolder.SHIP,
+        spacecraftMessageTarget(repaired),
       );
     }
   }

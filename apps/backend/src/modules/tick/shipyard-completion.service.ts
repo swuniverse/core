@@ -14,6 +14,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { StationShipyardService } from '../spacecraft/station-shipyard.service';
 import { GameGateway } from '../websocket/game.gateway';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 
 /** The minute runner discovers jobs globally; each source rechecks under lock. */
 @Injectable()
@@ -72,7 +73,7 @@ export class ShipyardCompletionService {
           : `${ship.name} wurde fertiggestellt.`,
         `shipyard-completed:${job.id}`,
         MessageFolder.SHIP,
-        undefined,
+        spacecraftMessageTarget(ship),
         false,
         { manager, afterCommit },
       );

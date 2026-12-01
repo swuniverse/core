@@ -28,6 +28,8 @@ import {
   CartographyPlanStatus,
 } from './entities/cartography-plan.entity';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 const SPARE_PARTS_ID = 10001;
 const SYSTEM_COMPONENTS_ID = 10002;
@@ -228,6 +230,9 @@ export class SpacecraftRepairService {
         : outcome.repaired
           ? `Die Crew der ${ship.name} hat das Zielsystem auf ${outcome.targetIntegrity} % repariert.`
           : `Der Reparaturversuch auf der ${ship.name} brachte keine Verbesserung.`,
+      undefined,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
   }
 
@@ -247,8 +252,8 @@ export class SpacecraftRepairService {
     manager: EntityManager,
     spacecraftIds: number[],
     nowait = false,
-  ): Promise<Array<{ userId: number; name: string }>> {
-    const results: Array<{ userId: number; name: string }> = [];
+  ): Promise<Array<{ userId: number; name: string; spacecraftId: number }>> {
+    const results: Array<{ userId: number; name: string; spacecraftId: number }> = [];
     for (const spacecraftId of spacecraftIds) {
       // A station repair queue entry is dropped when the ship flies or docks elsewhere.
       const stationJob = await manager.findOne(StationShipRepair, {
@@ -258,7 +263,7 @@ export class SpacecraftRepairService {
       });
       if (stationJob) {
         await manager.remove(stationJob);
-        results.push({ userId: stationJob.ship.userId, name: stationJob.ship.name });
+        results.push({ userId: stationJob.ship.userId, name: stationJob.ship.name, spacecraftId: stationJob.ship.id });
       }
       const task = await manager.findOne(SpacecraftRepairTask, {
         where: { spacecraftId },
@@ -284,22 +289,25 @@ export class SpacecraftRepairService {
       results.push({
         userId: task.spacecraft.userId,
         name: task.spacecraft.name,
+        spacecraftId: task.spacecraft.id,
       });
     }
     return results;
   }
 
   async notifyCancelled(
-    cancelled: Array<{ userId: number; name: string }>,
+    cancelled: Array<{ userId: number; name: string; spacecraftId: number }>,
     cause = 'Der Flug',
     transaction?: TransactionalNotifications,
   ): Promise<void> {
     await Promise.all(
-      cancelled.map(({ userId, name }) => {
+      cancelled.map(({ userId, name, spacecraftId }) => {
+        // Cancelled by a flight or docking manoeuvre, so the spacecraft still exists.
+        const target = { kind: MessageTargetKind.SPACECRAFT, id: spacecraftId };
         const body = `${cause} der ${name} hat die laufende Reparatur abgebrochen. Die eingesetzten Teile wurden zurückerstattet.`;
         return transaction
-          ? this.messagingService.sendSystem(userId, body, undefined, undefined, undefined, false, transaction)
-          : this.messagingService.sendSystem(userId, body);
+          ? this.messagingService.sendSystem(userId, body, undefined, undefined, target, false, transaction)
+          : this.messagingService.sendSystem(userId, body, undefined, undefined, target);
       }),
     );
   }

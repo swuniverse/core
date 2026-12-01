@@ -25,13 +25,14 @@ import { ShipLogEntry } from './entities/ship-log-entry.entity';
 import { SpacecraftRepairService } from './spacecraft-repair.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
-import { isSpacecraftDestroyed } from './spacecraft-status.util';
+import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
 import { Fleet } from './entities/fleet.entity';
 import { CartographyPlanService } from './cartography-plan.service';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { GameDataService } from '../game-data/game-data.service';
 import { FieldTransitionExecutor } from './field-transition-executor';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 export const WORMHOLE_ACCESS_POLICY = Symbol('WORMHOLE_ACCESS_POLICY');
 export const WORMHOLE_RANDOM = Symbol('WORMHOLE_RANDOM');
@@ -396,7 +397,7 @@ export class WormholePassageService {
             `${ship.name}: Wurmloch durchflogen`,
             undefined,
             MessageFolder.SHIP,
-            undefined,
+            spacecraftMessageTarget(ship),
             false,
             transaction,
           );
@@ -409,7 +410,7 @@ export class WormholePassageService {
             `${left.name} hat die Flotte verlassen: ${left.reason}`,
             undefined,
             MessageFolder.SHIP,
-            undefined,
+            { kind: MessageTargetKind.SPACECRAFT, id: left.shipId },
             false,
             transaction,
           );

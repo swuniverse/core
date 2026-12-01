@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../faction/entities/faction.entity', () => ({
   FactionEntity: class FactionEntity {},
@@ -507,6 +508,8 @@ describe('spacecraft core detail controls', () => {
         1,
         expect.stringContaining('abgebrochen'),
         'cartography-finalization-aborted:2',
+        undefined,
+        { kind: MessageTargetKind.SPACECRAFT, id: 2 },
       );
     },
   );

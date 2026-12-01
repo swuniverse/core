@@ -23,6 +23,7 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 const REACTOR_TRANSFER_MODULE = 'Hypermaterie-Transferkoppler';
 
@@ -166,7 +167,7 @@ export class SpacecraftEngineeringService {
       if (!source) throw new NotFoundException('Schiff nicht gefunden');
       this.assertReactorTransferAvailable(source);
       let transferred = 0;
-      const notices: Array<{ userId: number; targetName: string }> = [];
+      const notices: Array<{ userId: number; targetName: string; targetId: number }> = [];
       for (const request of transfers) {
         const target = ships.find((ship) => ship.id === request.targetShipId);
         if (
@@ -187,7 +188,7 @@ export class SpacecraftEngineeringService {
         target.reactorFuel += amount;
         transferred += amount;
         if (target.userId !== source.userId) {
-          notices.push({ userId: target.userId, targetName: target.name });
+          notices.push({ userId: target.userId, targetName: target.name, targetId: target.id });
         }
       }
       if (transferred < 1) {
@@ -203,6 +204,7 @@ export class SpacecraftEngineeringService {
         `Die ${outcome.source.name} hat in Sektor ${outcome.location ? `${outcome.location.x}|${outcome.location.y}` : '?'} den Reaktor der ${notice.targetName} aufgeladen`,
         undefined,
         MessageFolder.TRADE,
+        { kind: MessageTargetKind.SPACECRAFT, id: notice.targetId },
       );
     }
     return {

@@ -28,6 +28,7 @@ interface MessageSummary extends FolderMessage {
   originSeverity?: OriginSeverity | null;
   targetKind?: MessageTargetKind | null;
   targetId?: number | null;
+  targetParentId?: number | null;
 }
 
 type MessageDetail = MessageSummary;
@@ -65,14 +66,18 @@ const MESSAGE_FOLDERS: Array<{
 export function getMessageTargetRoute(
   kind: MessageTargetKind | null | undefined,
   id: number | null | undefined,
+  parentId?: number | null,
 ): string | null {
   if (!kind || !Number.isInteger(id) || id == null || id < 1) return null;
-  const routes: Record<MessageTargetKind, (targetId: number) => string> = {
-    [MessageTargetKind.COLONY]: (targetId) => `/colonies/${targetId}`,
+  const routes: Record<MessageTargetKind, (targetId: number) => string | null> = {
+    // Colony details live on the colony page; `/colonies/<id>` is no route.
+    [MessageTargetKind.COLONY]: (targetId) => `/colonies?selected=${targetId}`,
     [MessageTargetKind.SPACECRAFT]: (targetId) => `/spacecraft/${targetId}`,
     [MessageTargetKind.HOLONET_POST]: (targetId) => `/holonet/${targetId}`,
     [MessageTargetKind.ALLIANCE_TOPIC]: (targetId) =>
-      `/alliances/${targetId}/forum/topics/${targetId}`,
+      parentId != null && parentId > 0
+        ? `/alliances/${parentId}/forum/topics/${targetId}`
+        : null,
   };
   return routes[kind]?.(id) ?? null;
 }
@@ -504,6 +509,10 @@ export function MessagesPage() {
     if (tab === 'folders') {
       if (folder === 'PERSONAL' && customId === null && messengerStyle) void loadConversations(page);
       else void loadMessages(folder, page);
+    }
+    // Compose offers the own contacts as recipients (STU writePm CONTACT_LIST).
+    if (tab === 'compose') {
+      void api.get<ContactDto[]>('/contacts').then(setContacts);
     }
     if (tab === 'contacts') {
       void Promise.all([
@@ -1074,7 +1083,7 @@ export function MessagesPage() {
                     message={msg}
                     outbox={folder === 'OUTBOX'}
                     selected={selectedIds.has(msg.id)}
-                    targetRoute={getMessageTargetRoute(msg.targetKind, msg.targetId)}
+                    targetRoute={getMessageTargetRoute(msg.targetKind, msg.targetId, msg.targetParentId)}
                     badge={<OriginSeverityBadge severity={msg.originSeverity} />}
                     moveFolders={folder === 'PERSONAL' && !msg.isSystem ? userFolders : null}
                     currentUserFolderId={customId}

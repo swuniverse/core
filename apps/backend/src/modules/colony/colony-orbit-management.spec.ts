@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
 }));
@@ -167,6 +168,7 @@ describe('ColonyOrbitService orbital management (STU ShowOrbitManagement)', () =
       expect.stringContaining('Batterie: +5'),
       undefined,
       'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 2 },
     );
   });
 

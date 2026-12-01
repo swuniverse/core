@@ -5,6 +5,7 @@ import { MessagingService } from '../messaging/messaging.service';
 import { Spacecraft, SpacecraftKind, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { reactToThreat, THREAT_REACTIONS, type ThreatReaction } from './threat-reaction.port';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 const TRACTOR_ACTIVATION_EPS = 2;
 const TRACTOR_ESCAPE_EPS = 20;
@@ -44,6 +45,9 @@ export class SpacecraftTractorService {
         await this.messaging.sendSystem(
           target.userId,
           `${target.name} wurde vom Traktorstrahl der ${source.name} erfasst.`,
+          undefined,
+          undefined,
+          spacecraftMessageTarget(target),
         );
         return { message: `Der Traktorstrahl wurde auf die ${target.name} gerichtet`, threatReport };
       });
@@ -189,6 +193,9 @@ export class SpacecraftTractorService {
         outcome === 'ESCAPED'
           ? `${target.name} ist dem Traktorstrahl der ${source.name} entkommen.`
           : `Der Fluchtversuch der ${target.name} ist gescheitert.`,
+        undefined,
+        undefined,
+        spacecraftMessageTarget(source),
       );
       return { outcome, message, energy: target.energy };
     });

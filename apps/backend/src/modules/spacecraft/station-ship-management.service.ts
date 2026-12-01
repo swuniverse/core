@@ -17,6 +17,7 @@ import {
   ShipManagementService,
   ShipManagementSource,
 } from './ship-management.service';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 /** Supplies ships docked at a station from the station's EPS, cargo and crew (STU `ManagerProviderStation`). */
 @Injectable()
@@ -123,7 +124,7 @@ export class StationShipManagementService {
 
   async execute(stationId: number, userId: number, requests: ShipManagementRequest[]) {
     const results: ShipManagementResult[] = [];
-    const notices: Array<{ ownerId: number; text: string }> = [];
+    const notices: Array<{ ownerId: number; text: string; shipId: number }> = [];
     await this.dataSource.transaction(async (manager) => {
       const station = await this.ownedStation(manager, stationId, userId, true);
       const source = await this.source(manager, station);
@@ -148,6 +149,7 @@ export class StationShipManagementService {
           notices.push({
             ownerId: ship.userId,
             text: `Die Station ${station.name} versorgt die ${ship.name}: ${result.applied.join(', ')}`,
+            shipId: ship.id,
           });
         }
       }
@@ -159,6 +161,7 @@ export class StationShipManagementService {
         notice.text,
         undefined,
         MessageFolder.STATION,
+        { kind: MessageTargetKind.SPACECRAFT, id: notice.shipId },
       );
     }
     return { results };

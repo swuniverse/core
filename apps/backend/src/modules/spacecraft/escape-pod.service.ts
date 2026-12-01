@@ -27,6 +27,7 @@ import { EscapePod, EscapePodLaunchReason } from './entities/escape-pod.entity';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { resolveSpaceLocation } from './spacecraft-field';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 type FlightDirection = 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
 
@@ -464,7 +465,7 @@ export class EscapePodService {
         `Crewmitglied ${crew?.name ?? crewId} hat die ${ship.name} in einer Rettungskapsel verlassen${withdrawn ? ' (vom Crew-Eigner abgezogen)' : ' (vom Schiffseigner abgelegt)'}.`,
         undefined,
         MessageFolder.SHIP,
-        undefined,
+        withdrawn ? spacecraftMessageTarget(ship) : undefined,
         false,
         { manager, afterCommit },
       );

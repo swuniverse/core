@@ -38,6 +38,7 @@ import {
   DEFAULT_FIELD_STOCK,
   stopCollection,
 } from './resource-collection-state';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 @Injectable()
 export class ResourceCollectionService implements FlightConsequence {
@@ -461,7 +462,7 @@ export class ResourceCollectionService implements FlightConsequence {
       `${ship.name}: ${text}`,
       undefined,
       MessageFolder.SHIP,
-      undefined,
+      spacecraftMessageTarget(ship),
       false,
       transaction,
     );

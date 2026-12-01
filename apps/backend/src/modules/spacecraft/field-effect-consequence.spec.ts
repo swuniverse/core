@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { Test } from '@nestjs/testing';
 import { FieldEffect } from '@swuniverse/shared';
 import { GameGateway } from '../websocket/game.gateway';
@@ -77,7 +78,7 @@ describe('FieldEffectConsequence', () => {
     expect(target.energy).toBe(45);
     expect((target.runtimeSystems.CLOAK as { active: boolean }).active).toBe(false);
     expect(target.shortRangeSensorsCooldownUntil).toEqual(new Date('2026-10-30T12:10:00Z'));
-    expect(messages.sendSystem).toHaveBeenCalledWith(3, expect.stringContaining('Falcon'), undefined, 'SHIP');
+    expect(messages.sendSystem).toHaveBeenCalledWith(3, expect.stringContaining('Falcon'), undefined, 'SHIP', { kind: MessageTargetKind.SPACECRAFT, id: 7 });
     expect(gateway.emitToUser).toHaveBeenCalled();
   });
 

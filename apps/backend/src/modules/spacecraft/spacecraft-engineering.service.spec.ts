@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../faction/entities/faction.entity', () => ({
   FactionEntity: class FactionEntity {},
@@ -166,6 +167,7 @@ describe('SpacecraftEngineeringService', () => {
       expect.stringContaining('Delta'),
       undefined,
       expect.anything(),
+      { kind: MessageTargetKind.SPACECRAFT, id: 4 },
     );
   });
 

@@ -16,6 +16,7 @@ import type {
 } from './flight-consequence-pipeline';
 import { SpacecraftDamage } from './spacecraft-damage';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 type SystemState = { active?: boolean; integrity?: number };
 
@@ -126,9 +127,9 @@ export class DeflectorConsequence implements FlightConsequence {
     if (!lines.length) return;
     const text = lines.join('\n');
     if (transaction) {
-      await this.messaging.sendSystem(ship.userId, text, undefined, MessageFolder.SHIP, undefined, false, transaction);
+      await this.messaging.sendSystem(ship.userId, text, undefined, MessageFolder.SHIP, spacecraftMessageTarget(ship), false, transaction);
     } else {
-      await this.messaging.sendSystem(ship.userId, text, undefined, MessageFolder.SHIP);
+      await this.messaging.sendSystem(ship.userId, text, undefined, MessageFolder.SHIP, spacecraftMessageTarget(ship));
     }
     const emit = () => this.gateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
-import { isVacationEffective, type SpacecraftTakeoverDto } from '@swuniverse/shared';
+import { isVacationEffective, type SpacecraftTakeoverDto, MessageTargetKind } from '@swuniverse/shared';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { GameEventService } from '../events/game-event.service';
 import { MessageFolder } from '../messaging/message-folder';
@@ -152,7 +152,7 @@ export class SpacecraftTakeoverService {
 
   private async notify(takeover: SpacecraftTakeover, body: string, transaction?: TransactionalNotifications) {
     await Promise.all([
-      this.messaging.sendSystem(takeover.attackerUserId, body, undefined, MessageFolder.SHIP, undefined, false, transaction),
+      this.messaging.sendSystem(takeover.attackerUserId, body, undefined, MessageFolder.SHIP, { kind: MessageTargetKind.SPACECRAFT, id: takeover.attackerId }, false, transaction),
       this.messaging.sendSystem(takeover.targetUserId, body, undefined, MessageFolder.SHIP, undefined, false, transaction),
     ]);
   }

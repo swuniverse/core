@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '../components/Toast';
-import { MessagesPage } from './messages';
+import { MessageTargetKind } from '@swuniverse/shared';
+import { getMessageTargetRoute, MessagesPage } from './messages';
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -40,6 +41,7 @@ describe('MessagesPage folders', () => {
     api.patch.mockReset();
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/personal?page=1') {
         return Promise.resolve({
           data: [
@@ -101,6 +103,7 @@ describe('MessagesPage folders', () => {
   it('shows a read receipt only for confirmed outbox messages', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/outbox?page=1') {
         return Promise.resolve({
           data: [
@@ -134,6 +137,7 @@ describe('MessagesPage folders', () => {
   it('shows a COLONY message severity and full text on its card', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/colony?page=1') {
         return Promise.resolve({
           data: [
@@ -162,14 +166,21 @@ describe('MessagesPage folders', () => {
     expect(screen.queryByRole('group', { name: /Kontaktmodus/ })).toBeNull();
   });
 
+  it('routes an alliance topic through its alliance and drops it without one', () => {
+    expect(getMessageTargetRoute(MessageTargetKind.ALLIANCE_TOPIC, 8, 3)).toBe(
+      '/alliances/3/forum/topics/8',
+    );
+    expect(getMessageTargetRoute(MessageTargetKind.ALLIANCE_TOPIC, 8)).toBeNull();
+  });
+
   it.each([
-    ['COLONY', 5, '/colonies/5'],
+    ['COLONY', 5, '/colonies?selected=5'],
     ['SPACECRAFT', 6, '/spacecraft/6'],
     ['HOLONET_POST', 7, '/holonet/7'],
-    ['ALLIANCE_TOPIC', 8, '/alliances/8/forum/topics/8'],
   ])('links a %s message target from its card', async (targetKind, targetId, href) => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/personal?page=1') {
         return Promise.resolve({
           data: [{ id: 31, body: 'Verlinkte Meldung', isRead: true, isSystem: true, createdAt: '2026-10-13T12:00:00.000Z', senderId: 1, targetKind, targetId }],
@@ -312,6 +323,7 @@ describe('MessagesPage folders', () => {
   it('does not offer received-message bulk actions in the outbox', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/outbox?page=1') {
         return Promise.resolve({
           data: [
@@ -349,6 +361,7 @@ describe('MessagesPage folders', () => {
     api.post.mockResolvedValue({ affected: 2 });
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/personal?page=1') {
         return Promise.resolve({
           data: [
@@ -431,6 +444,7 @@ describe('MessagesPage folders', () => {
   it('loads and shows correspondence when replying', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/personal?page=1') {
         return Promise.resolve({
           data: [{
@@ -473,6 +487,7 @@ describe('MessagesPage folders', () => {
   it('shows a full card with sender link, settler id, avatar and NPC badge', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/folders/trade?page=1') {
         return Promise.resolve({
           data: [{
@@ -551,6 +566,32 @@ describe('MessagesPage folders', () => {
     expect(within(pages).getAllByRole('button').map((b) => b.textContent)).toEqual(['1', '2', '3', '7']);
     fireEvent.click(within(pages).getByRole('button', { name: 'Seite 7' }));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/messages/folders/personal?page=7'));
+  });
+
+  it('fills the contact dropdown when compose is opened directly', async () => {
+    api.get.mockImplementation((url: string) => {
+      if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') {
+        return Promise.resolve([
+          {
+            id: 4,
+            userId: 1,
+            contactUserId: 7,
+            contactUsername: 'Leia',
+            mode: 'FRIEND',
+            comment: null,
+            createdAt: '2026-10-13T12:00:00.000Z',
+          },
+        ]);
+      }
+      return Promise.resolve({ data: [], total: 0, page: 1, limit: 20 });
+    });
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nachricht verfassen' }));
+
+    const select = await screen.findByLabelText('Kontakt wählen');
+    expect(await within(select).findByRole('option', { name: 'Leia' })).toBeTruthy();
   });
 
   it('renders contacts, changes their mode, and selects one in compose', async () => {
@@ -640,6 +681,7 @@ describe('MessagesPage folders', () => {
   it('shows the ignore list, who ignores the player, and deletes selected entries', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/ignore-list') return Promise.resolve([{
         id: 8,
         ignoredUserId: 7,
@@ -694,6 +736,7 @@ describe('MessagesPage folders', () => {
     api.post.mockResolvedValue(undefined);
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/database/settlers/9') return Promise.resolve({ id: 9, username: 'Wedge' });
       return Promise.resolve({ data: [], total: 0, page: 1, limit: 20 });
     });
@@ -753,6 +796,7 @@ describe('MessagesPage messenger inbox', () => {
         return Promise.resolve({ inbox_messenger_style: '1' });
       }
       if (url === '/messages/folders') return Promise.resolve(folders);
+      if (url === '/contacts') return Promise.resolve([]);
       if (url === '/messages/conversations?page=1') {
         return Promise.resolve({
           data: [{ partnerId: 7, partner: { username: 'Leia', avatar: null, faction: null }, body: 'Bitte antworten.', createdAt: '2026-10-13T12:00:00.000Z', unread: 1 }],

@@ -7,6 +7,7 @@ import { InteractionContextService } from './interaction-context.service';
 import { checkInteraction, InteractionRule } from './interaction-policy';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { resolveSpacecraftLocation } from './spacecraft-field';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 /** The source pays this much EPS for each battery unit delivered (STU parity). */
 export const EPS_TRANSFER_COST_FACTOR = 3;
@@ -92,6 +93,7 @@ export class EpsTransferService {
         transferred,
         foreign,
         recipientId: target.userId,
+        targetShipId: target.id,
         text:
           `Die ${source.name} transferiert in Sektor ` +
           `${location ? `${location.x}|${location.y}` : '?'} ${transferred} ` +
@@ -106,6 +108,7 @@ export class EpsTransferService {
         result.text,
         undefined,
         MessageFolder.TRADE,
+        { kind: MessageTargetKind.SPACECRAFT, id: result.targetShipId },
       );
     }
     return {

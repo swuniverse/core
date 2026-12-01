@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { BadRequestException } from '@nestjs/common';
 
 jest.mock('./entities/spacecraft.entity', () => ({
@@ -135,7 +136,7 @@ describe('SpacecraftRepairService', () => {
     await ctx.service.processTick(ctx.state.ship as any);
     expect(ctx.state.module.integrity).toBe(35);
     expect(ctx.state.task).toBeNull();
-    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.stringContaining('35'));
+    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.stringContaining('35'), undefined, undefined, { kind: MessageTargetKind.SPACECRAFT, id: 1 });
   });
 
   it('aborts a due repair without enough crew (STU RepairTaskJobs)', async () => {
@@ -153,7 +154,7 @@ describe('SpacecraftRepairService', () => {
     await ctx.service.processTick(ctx.state.ship as any);
     expect(ctx.state.module.integrity).toBe(before);
     expect(ctx.state.task).toBeNull();
-    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.stringContaining('Crew'));
+    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.stringContaining('Crew'), undefined, undefined, { kind: MessageTargetKind.SPACECRAFT, id: 1 });
   });
 
   it('cancels all moving fleet members, refunds them transactionally and notifies', async () => {
@@ -185,6 +186,6 @@ describe('SpacecraftRepairService', () => {
     );
     await ctx.service.cancelForFlight(1);
     expect(ctx.manager.remove).toHaveBeenCalledWith(job);
-    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.any(String));
+    expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(7, expect.any(String), undefined, undefined, { kind: MessageTargetKind.SPACECRAFT, id: 1 });
   });
 });

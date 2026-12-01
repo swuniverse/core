@@ -90,6 +90,10 @@ export class Message {
   @Column({ type: 'integer', nullable: true })
   targetId: number | null;
 
+  /** See `MessageTarget.parentId`. */
+  @Column({ type: 'integer', nullable: true })
+  targetParentId: number | null;
+
   @Column({ default: false })
   deletedBySender: boolean;
 

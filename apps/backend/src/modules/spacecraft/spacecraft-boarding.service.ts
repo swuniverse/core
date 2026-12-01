@@ -3,6 +3,7 @@ import { DataSource, EntityManager, In } from 'typeorm';
 import {
   isVacationEffective,
   type SpacecraftBoardingResultDto,
+  MessageTargetKind,
 } from '@swuniverse/shared';
 import { Crew } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
@@ -77,12 +78,14 @@ export class SpacecraftBoardingService {
         result.message,
         undefined,
         MessageFolder.SHIP,
+        { kind: MessageTargetKind.SPACECRAFT, id: result.attackerId },
       ),
       this.messaging.sendSystem(
         result.targetUserId,
         result.message,
         undefined,
         MessageFolder.SHIP,
+        { kind: MessageTargetKind.SPACECRAFT, id: result.targetId },
       ),
     ]);
     return { ...result, threatReport };

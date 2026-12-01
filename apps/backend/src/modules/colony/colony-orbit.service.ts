@@ -77,6 +77,7 @@ import {
   checkInteraction,
   InteractionRule,
 } from '../spacecraft/interaction-policy';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 
 function toOrbitOrderDto(
   assignment: ColonyOrbitAssignment,
@@ -472,6 +473,7 @@ export class ColonyOrbitService implements OnModuleInit {
           `Die Kolonie ${colony.name} versorgt die ${ship.name}: ${result.applied.join(', ')}`,
           undefined,
           MessageFolder.SHIP,
+          spacecraftMessageTarget(ship),
         );
       }
     }

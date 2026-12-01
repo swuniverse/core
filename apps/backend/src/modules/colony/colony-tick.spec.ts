@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
@@ -8574,6 +8575,7 @@ describe('ship repair queues', () => {
       expect.stringContaining('Damaged Corvette'),
       expect.stringMatching(/^colony-ship-repair-started:/),
       'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 7 },
     );
   });
 
@@ -8808,6 +8810,7 @@ describe('ship repair queues', () => {
       expect.stringContaining('Damaged Corvette'),
       'colony-ship-repair-completed:99',
       'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 7 },
     );
   });
 });

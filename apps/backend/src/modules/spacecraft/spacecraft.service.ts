@@ -49,7 +49,7 @@ import {
   SpacecraftLssMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { isSpacecraftDestroyed } from './spacecraft-status.util';
+import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
@@ -126,6 +126,7 @@ import {
   type FleetSystemToggleResultDto,
   validateShipName,
   Faction,
+  MessageTargetKind,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
 import {
@@ -2525,12 +2526,16 @@ export class SpacecraftService {
       ship.userId,
       'Ein Messpunkt der Systemkartographie wurde erreicht.',
       `cartography-measurement:${ship.userId}:${starSystemId}:${fieldId}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
     if (result.completed) {
       await this.messagingService.sendSystem(
         ship.userId,
         'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
         `cartography-measured:${ship.userId}:${starSystemId}`,
+        undefined,
+        spacecraftMessageTarget(ship),
       );
     }
   }
@@ -2562,12 +2567,16 @@ export class SpacecraftService {
       ship.userId,
       'Ein Messpunkt der Regionskartographie wurde erreicht.',
       `cartography-region-measurement:${ship.userId}:${mapRegionId}:${fieldId}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
     if (result.completed) {
       await this.messagingService.sendSystem(
         ship.userId,
         'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
         `cartography-region-measured:${ship.userId}:${mapRegionId}`,
+        undefined,
+        spacecraftMessageTarget(ship),
       );
     }
   }
@@ -5334,6 +5343,8 @@ export class SpacecraftService {
       ship.userId,
       message,
       `cartography-finalization-aborted:${ship.id}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
   }
 
@@ -5368,6 +5379,7 @@ export class SpacecraftService {
         `${construction.station?.name ?? ship.name} wurde fertiggestellt.`,
         `station-construction-completed:${ship.id}`,
         MessageFolder.STATION,
+        { kind: MessageTargetKind.SPACECRAFT, id: construction.station?.id ?? ship.id },
       );
       return;
     }
@@ -5377,6 +5389,7 @@ export class SpacecraftService {
         `Der Bau von ${ship.name} wurde wegen unzureichender angedockter Workbees pausiert.`,
         `station-construction-paused:${ship.id}:${ship.constructionTicksRemaining}`,
         MessageFolder.STATION,
+        spacecraftMessageTarget(ship),
       );
       return;
     }
@@ -5423,6 +5436,7 @@ export class SpacecraftService {
         `${ship.name}: ${detail}`,
         undefined,
         MessageFolder.SHIP,
+        spacecraftMessageTarget(ship),
       );
       this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
         shipId: ship.id,
@@ -5449,6 +5463,9 @@ export class SpacecraftService {
         await this.messagingService.sendSystem(
           ship.userId,
           `Die Lebenserhaltung der ${ship.name} ist ausgefallen. ${evacuated} Crewmitglieder haben das Schiff in Rettungskapseln verlassen.`,
+          undefined,
+          undefined,
+          spacecraftMessageTarget(ship),
         );
       }
     }

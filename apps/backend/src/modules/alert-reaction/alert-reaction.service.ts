@@ -29,6 +29,7 @@ import {
   type MovementReactionContext,
   type MovementReactionOutcome,
 } from '../spacecraft/movement-reaction.port';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 
 export const COMBAT_RELATIONS = [
   'user',
@@ -207,6 +208,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
       `Eigene Schiffe auf ${alert}\n${body}`,
       undefined,
       alerted.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+      spacecraftMessageTarget(alerted),
     );
     await this.messaging.sendSystem(
       incomingUserId,
