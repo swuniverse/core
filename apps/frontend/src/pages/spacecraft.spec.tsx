@@ -268,6 +268,42 @@ describe('SpacecraftPage', () => {
     expect(screen.getByText('11|12 (4|7)')).toBeTruthy();
   });
 
+  it('shows crew overflow and the defended or blockaded colony in the fleet head like STU', async () => {
+    apiMocks.get.mockResolvedValue([
+      {
+        ...ship,
+        id: 3,
+        name: 'Adler',
+        crewRequired: 101,
+        fleetId: 4,
+        fleetName: 'Rote Staffel',
+        fleetLeaderId: 3,
+        fleetOrbitOrder: { mode: 'DEFEND', colonyName: 'Tatooine' },
+      },
+      {
+        ...ship,
+        id: 5,
+        name: 'Speer',
+        fleetId: 8,
+        fleetName: 'Blaue Staffel',
+        fleetLeaderId: 5,
+        fleetOrbitOrder: { mode: 'BLOCKADE', colonyName: 'Naboo' },
+      },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <SpacecraftPage />
+      </MemoryRouter>,
+    );
+
+    expect((await screen.findByText('(101/100 Crew)')).className).toContain('text-red-400');
+    expect(screen.getByTitle('verteidigt die Kolonie')).toBeTruthy();
+    expect(screen.getByText('Tatooine')).toBeTruthy();
+    expect(screen.getByTitle('blockiert die Kolonie')).toBeTruthy();
+    expect(screen.getByText('Naboo')).toBeTruthy();
+  });
+
   it('groups fleets and singles and manages fleets from the last cell like STU', async () => {
     apiMocks.get.mockResolvedValue([
       {

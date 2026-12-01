@@ -12,6 +12,7 @@ import { SHIP_SYSTEMS } from './ship-system-presentation';
 import { validateShipName } from '@swuniverse/shared';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { formatGameDateTime } from '../../lib/format';
 
 interface ShipHeaderTableProps {
   ship: {
@@ -55,7 +56,7 @@ interface ShipHeaderTableProps {
   alertState: 'GREEN' | 'YELLOW' | 'RED';
   onNavigation: () => void;
   onSensors: () => void;
-  systems?: Record<string, { active: boolean; integrity: number }>;
+  systems?: Record<string, HeaderSystemState>;
   children?: React.ReactNode;
 }
 
@@ -458,10 +459,29 @@ export function ShipHeaderTable({
   );
 }
 
+type HeaderSystemState = { active: boolean; integrity: number; cooldown?: number };
+
+/** Backend cooldowns are remaining ticks or, like STU, an epoch-ms deadline. */
+const EPOCH_MS_COOLDOWN = 1_000_000_000_000;
+
+/** STU spacecraft.twig system bar tooltip: name, integrity, state and cooldown. */
+function systemTooltip(label: string, state: HeaderSystemState, now = Date.now()) {
+  const cooldown = state.cooldown ?? 0;
+  const cooldownText =
+    cooldown >= EPOCH_MS_COOLDOWN
+      ? cooldown > now
+        ? `, Cooldown bis ${formatGameDateTime(new Date(cooldown).toISOString())}`
+        : ''
+      : cooldown > 0
+        ? `, Cooldown noch ${cooldown} Ticks`
+        : '';
+  return `${label}: ${state.integrity}%, ${state.active ? 'aktiv' : 'inaktiv'}${cooldownText}`;
+}
+
 function HeaderSystemIcons({
   systems,
 }: {
-  systems?: Record<string, { active: boolean; integrity: number }>;
+  systems?: Record<string, HeaderSystemState>;
 }) {
   const visible = SHIP_SYSTEMS.flatMap((system) => {
     const state = systems?.[system.key];
@@ -477,13 +497,14 @@ function HeaderSystemIcons({
       {visible.map(({ system, state }) => (
         <span
           key={system.key}
-          title={`${system.label}: ${state.integrity}%`}
-          className={`inline-flex size-8 items-center justify-center border ${state.integrity >= 75 ? 'border-emerald-400' : state.integrity >= 40 ? 'border-amber-400' : 'border-red-400'}`}
+          title={systemTooltip(system.label, state)}
+          data-active={state.active}
+          className={`inline-flex size-8 items-center justify-center border ${state.integrity >= 75 ? 'border-emerald-400' : state.integrity >= 40 ? 'border-amber-400' : 'border-red-400'} ${state.active ? 'bg-emerald-400/20' : ''}`}
         >
           <img
             src={`/assets/system/${SYSTEM_ASSETS[system.key] ?? '1.png'}`}
             alt={system.label}
-            className="size-6 object-contain"
+            className={`size-6 object-contain ${state.active ? '' : 'opacity-40 grayscale'}`}
           />
         </span>
       ))}

@@ -511,7 +511,34 @@ export class SpacecraftService {
       ],
       order: { id: 'ASC' },
     });
-    return Promise.all(ships.filter(ship => !isRpgHidden(ship)).map((ship) => this.toShipListDto(ship)));
+    const visible = ships.filter((ship) => !isRpgHidden(ship));
+    const orbitOrders = await this.fleetOrbitOrders(visible);
+    return Promise.all(
+      visible.map(async (ship) => ({
+        ...(await this.toShipListDto(ship)),
+        fleetOrbitOrder:
+          ship.fleetId != null ? (orbitOrders.get(ship.fleetId) ?? null) : null,
+      })),
+    );
+  }
+
+  /** STU `Fleet::getDefendedColony`/`getBlockedColony` for the shiplist fleet head. */
+  private async fleetOrbitOrders(ships: Spacecraft[]) {
+    const fleetIds = [
+      ...new Set(ships.flatMap((ship) => (ship.fleetId != null ? [ship.fleetId] : []))),
+    ];
+    const orders = new Map<number, { mode: ColonyOrbitAssignmentMode; colonyName: string }>();
+    if (fleetIds.length === 0) return orders;
+    const assignments = await this.dataSource
+      .getRepository(ColonyOrbitAssignment)
+      .find({ where: { fleetId: In(fleetIds) }, relations: ['colony'] });
+    for (const assignment of assignments) {
+      orders.set(assignment.fleetId, {
+        mode: assignment.mode,
+        colonyName: assignment.colony.name,
+      });
+    }
+    return orders;
   }
 
   async findOne(shipId: number, userId: number): Promise<Spacecraft> {

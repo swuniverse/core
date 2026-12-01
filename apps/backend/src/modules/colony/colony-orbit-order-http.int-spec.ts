@@ -278,6 +278,11 @@ describe('Ship-based colony orbit orders through the production application (Pos
       const blocked = await start(leader.id, 'BLOCKADE');
       expect(blocked.status).toBe(201);
       expect(await blockaded(target.id)).toBe(true);
+      // sc-AUD-16a: the shiplist fleet head names the blockaded colony.
+      const list = await call('GET', 'spacecraft');
+      expect(list.body.find((ship: { id: number }) => ship.id === leader.id)).toMatchObject({
+        fleetOrbitOrder: { mode: 'BLOCKADE', colonyName: target.name },
+      });
       expect(await orders()).toEqual([
         expect.objectContaining({ colonyId: target.id, fleetId: fleet.id, spacecraftId: leader.id, mode: 'BLOCKADE' }),
       ]);

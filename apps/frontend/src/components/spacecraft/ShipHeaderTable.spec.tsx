@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ShipHeaderTable } from './ShipHeaderTable';
 import { ApiError } from '../../services/api';
 import type * as ApiModule from '../../services/api';
@@ -385,7 +385,35 @@ describe('ShipHeaderTable', () => {
     expect(screen.queryAllByText('Batterie')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Alarmstufe ändern' })).toBeNull();
     expect(screen.queryAllByRole('button', { name: 'Sensoren' })).toHaveLength(0);
-    expect(screen.getAllByTitle('Tarnung: 100%').length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('Tarnung: 100%, inaktiv').length).toBeGreaterThan(0);
+  });
+
+  it('marks active systems and shows cooldowns in the system bar tooltip', () => {
+    const deadline = Date.now() + 3_600_000;
+    render(
+      <ShipHeaderTable
+        ship={ship}
+        onSelfDestruct={vi.fn()}
+        onInfo={vi.fn()}
+        onEnergy={vi.fn()}
+        standby={false}
+        alertState="GREEN"
+        onNavigation={vi.fn()}
+        onSensors={vi.fn()}
+        systems={{
+          SHIELDS: { active: true, integrity: 80, cooldown: 0 },
+          CLOAK: { active: false, integrity: 100, cooldown: deadline },
+          WARPDRIVE: { active: false, integrity: 50, cooldown: 3 },
+        }}
+      />,
+    );
+    const bar = screen.getAllByLabelText('Systemstatus')[0];
+    const shields = within(bar).getByTitle('Schilde: 80%, aktiv');
+    expect(shields.getAttribute('data-active')).toBe('true');
+    const cloak = within(bar).getByTitle(/^Tarnung: 100%, inaktiv, Cooldown bis \d{2}\.\d{2}\./);
+    expect(cloak.getAttribute('data-active')).toBe('false');
+    expect(within(cloak).getByAltText('Tarnung').className).toContain('grayscale');
+    expect(within(bar).getByTitle(/, inaktiv, Cooldown noch 3 Ticks$/)).toBeTruthy();
   });
 
   const renderWith = (extra: object) =>

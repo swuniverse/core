@@ -458,6 +458,8 @@ export interface SpacecraftListDto {
   fleetLeaderId: number | null;
   fleetSort?: number;
   fleetIsHidden?: boolean;
+  /** STU shiplist fleet head: colony the fleet defends or blockades. */
+  fleetOrbitOrder?: { mode: SpacecraftOrbitOrderMode; colonyName: string } | null;
   systems: Record<
     'SHORT_RANGE_SENSORS' | 'LONG_RANGE_SENSORS' | 'WEAPONS' | 'TORPEDO_BANK',
     SpacecraftListSystemDto

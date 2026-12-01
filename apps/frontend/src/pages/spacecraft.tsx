@@ -98,6 +98,7 @@ export function SpacecraftPage() {
       leaderId: members[0].fleetLeaderId,
       sort: members[0].fleetSort ?? 0,
       isHidden: members[0].fleetIsHidden ?? false,
+      orbitOrder: members[0].fleetOrbitOrder ?? null,
       members: [...members].sort((a, b) =>
         a.id === members[0].fleetLeaderId ? -1 : b.id === members[0].fleetLeaderId ? 1 : a.id - b.id,
       ),
@@ -444,7 +445,12 @@ function FleetHeader({
   onRename,
   onAdd,
 }: {
-  fleet: { name: string; isHidden: boolean; members: SpacecraftListDto[] };
+  fleet: {
+    name: string;
+    isHidden: boolean;
+    orbitOrder: SpacecraftListDto['fleetOrbitOrder'];
+    members: SpacecraftListDto[];
+  };
   pending: boolean;
   onToggle: () => void;
   onRename: (name: string) => void;
@@ -461,7 +467,17 @@ function FleetHeader({
           <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
         </button>
         <h2 className="font-bold text-swu-primary"><ShipName name={fleet.name} /></h2>
-        <span className="text-swu-muted">({crewSum}/{CREW_PER_FLEET} Crew)</span>
+        <span className={crewSum > CREW_PER_FLEET ? 'text-red-400' : 'text-swu-muted'}>({crewSum}/{CREW_PER_FLEET} Crew)</span>
+        {fleet.orbitOrder && (
+          <span className="inline-flex items-center gap-1">
+            <img
+              src={`/assets/buttons/${fleet.orbitOrder.mode === 'DEFEND' ? 'defend1' : 'block1'}.png`}
+              alt={fleet.orbitOrder.mode === 'DEFEND' ? 'verteidigt die Kolonie' : 'blockiert die Kolonie'}
+              title={fleet.orbitOrder.mode === 'DEFEND' ? 'verteidigt die Kolonie' : 'blockiert die Kolonie'}
+            />
+            <ShipName name={fleet.orbitOrder.colonyName} />
+          </span>
+        )}
       </div>
       <form
         className="flex items-center gap-1"
