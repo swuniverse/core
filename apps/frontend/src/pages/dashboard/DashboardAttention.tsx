@@ -23,7 +23,7 @@ export function DashboardAttention({ data }: { data: DashboardData }) {
             to={item.linkTo}
             className="flex gap-2 px-3 py-2 text-xs hover:bg-white/5"
           >
-            <span aria-hidden>{item.icon}</span>
+            <img src={item.icon} alt="" aria-hidden className="h-4 w-4 shrink-0" />
             <span className="min-w-0">
               <strong
                 className={

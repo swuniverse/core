@@ -150,6 +150,12 @@ describe('Global status header', () => {
     expect(
       screen.getByTitle('Wiki').querySelector('img')?.getAttribute('src'),
     ).toBe('/assets/navigation/menu_doku0.png');
+    expect(screen.getByTitle('Forum').getAttribute('href')).toBe(
+      'https://discord.com/invite/vvUwR6UZbB',
+    );
+    expect(
+      screen.getByTitle('Forum').querySelector('img')?.getAttribute('src'),
+    ).toBe('/assets/navigation/menu_scripts0.png');
     expect(
       screen.getByTitle('Ausloggen').querySelector('img')?.getAttribute('src'),
     ).toBe('/assets/navigation/menu_logout0.png');

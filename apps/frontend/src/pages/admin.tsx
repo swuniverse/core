@@ -31,7 +31,7 @@ const adminCards = [
     title: 'Ship Spawn',
     path: '/admin/ships',
     description:
-      'Schiffe fuer Spieler erzeugen, um Navigation, Kampf und Flotten schneller zu testen.',
+      'Schiffe für Spieler erzeugen, um Navigation, Kampf und Flotten schneller zu testen.',
     badge: 'Tools',
   },
   {
@@ -203,7 +203,7 @@ function CompleteAllBuilds() {
     <div className="rounded-lg border border-swu-border bg-swu-surface p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-lg font-semibold text-swu-text">Alle Bauten abschliessen</div>
+          <div className="text-lg font-semibold text-swu-text">Alle Bauten abschließen</div>
           <p className="mt-1 text-sm text-swu-muted">
             Schliesst sofort alle laufenden Gebaeude-, Fabrication-, Schiffbau- und Crew-Queues ab.
           </p>
@@ -218,7 +218,7 @@ function CompleteAllBuilds() {
           disabled={loading}
           className="rounded border border-swu-accent bg-swu-accent/10 px-4 py-2 text-sm font-semibold text-swu-accent transition hover:bg-swu-accent/20 disabled:opacity-50"
         >
-          {loading ? 'Wird verarbeitet...' : 'Alle Bauten abschliessen'}
+          {loading ? 'Wird verarbeitet...' : 'Alle Bauten abschließen'}
         </button>
         {result && (
           <span className="text-sm text-swu-success">
@@ -262,7 +262,7 @@ function TickTrigger() {
         <div>
           <div className="text-lg font-semibold text-swu-text">Game Tick</div>
           <p className="mt-1 text-sm text-swu-muted">
-            Haupttick manuell ausloesen — verarbeitet Resourcen, Forschung,
+            Haupttick manuell auslösen — verarbeitet Resourcen, Forschung,
             Bevoelkerung und Schiffe.
           </p>
         </div>
@@ -276,7 +276,7 @@ function TickTrigger() {
           disabled={loading}
           className="rounded border border-swu-accent bg-swu-accent/10 px-4 py-2 text-sm font-semibold text-swu-accent transition hover:bg-swu-accent/20 disabled:opacity-50"
         >
-          {loading ? 'Wird verarbeitet...' : 'Tick ausloesen'}
+          {loading ? 'Wird verarbeitet...' : 'Tick auslösen'}
         </button>
         {result && (
           <span className="text-sm text-swu-success">
@@ -395,7 +395,7 @@ export function AdminPage() {
       <div>
         <h1 className="text-2xl font-bold text-swu-accent" style={{ fontFamily: 'var(--font-swu-display)' }}>Admin</h1>
         <p className="mt-1 text-sm text-swu-muted">
-          Interne Werkzeuge fuer Tests, Content-Pflege und Kartenbearbeitung.
+          Interne Werkzeuge für Tests, Content-Pflege und Kartenbearbeitung.
         </p>
       </div>
 

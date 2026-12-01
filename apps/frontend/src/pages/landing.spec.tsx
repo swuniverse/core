@@ -114,6 +114,9 @@ describe('LandingPage', () => {
     for (const [name, href] of [['Impressum', '/impressum'], ['Datenschutz', '/datenschutz'], ['Hilfe', '/hilfe']]) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
     }
+    expect(screen.getByRole('link', { name: 'Forum' }).getAttribute('href')).toBe(
+      'https://discord.com/invite/vvUwR6UZbB',
+    );
   });
 
   it('lists the latest older news under Aktuelles without repeating the newest one', async () => {

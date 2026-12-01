@@ -292,7 +292,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `hyperdrive-${s.id}`,
             severity: 'critical',
-            icon: '⚡',
+            icon: '/assets/buttons/warpk.png',
             label: s.name,
             detail: `Kritische Hyperantriebsenergie (${Math.round(((s.warpdrive ?? 0) / s.warpdriveMax) * 100)}%)`,
             linkTo: `/spacecraft/${s.id}`,
@@ -303,7 +303,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `crew-${s.id}`,
             severity: 'critical',
-            icon: '👤',
+            icon: '/assets/buttons/crew.png',
             label: s.name,
             detail: 'Ohne Crew',
             linkTo: `/spacecraft/${s.id}`,
@@ -317,7 +317,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `hull-${s.id}`,
             severity: 'warning',
-            icon: '🛡',
+            icon: '/assets/buttons/modul_1.png',
             label: s.name,
             detail: `Niedriger Rumpf (${Math.round(((s.hull ?? 0) / s.hullMax) * 100)}%)`,
             linkTo: `/spacecraft/${s.id}`,
@@ -333,7 +333,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `storage-${c.id}`,
             severity: 'warning',
-            icon: '📦',
+            icon: '/assets/buttons/lager.png',
             label: c.name,
             detail: `Lager ${Math.round((c.storageUsed / c.storageMax) * 100)}% voll`,
             linkTo: `/colonies?selected=${c.id}`,
@@ -345,7 +345,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `energy-${w.colonyId}`,
             severity: 'critical',
-            icon: '⚡',
+            icon: '/assets/buttons/eps.png',
             label: w.colonyName,
             detail: w.message,
             linkTo: `/colonies?selected=${w.colonyId}`,
@@ -355,7 +355,7 @@ export function DashboardPage() {
           baustelleAlerts.push({
             id: `storage-full-${w.colonyId}`,
             severity: 'critical',
-            icon: '📦',
+            icon: '/assets/buttons/lager.png',
             label: w.colonyName,
             detail: 'Lager voll',
             linkTo: `/colonies?selected=${w.colonyId}`,

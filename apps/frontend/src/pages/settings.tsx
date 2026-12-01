@@ -244,7 +244,7 @@ function SecurityTab() {
         oldPassword: oldPw,
         newPassword: newPw,
       });
-      setPwMsg('Passwort geaendert');
+      setPwMsg('Passwort geändert');
       setOldPw('');
       setNewPw('');
       setNewPw2('');
@@ -257,7 +257,7 @@ function SecurityTab() {
     setEmailMsg('');
     try {
       await api.patch('/user/email', { password: emailPw, newEmail });
-      setEmailMsg('E-Mail geaendert');
+      setEmailMsg('E-Mail geändert');
       setEmailPw('');
       setNewEmail('');
     } catch (error: unknown) {
@@ -764,8 +764,8 @@ function DangerTab() {
 
       <Section title="Konto löschen" danger>
         <p className="text-xs text-swu-muted mb-2">
-          Diese Aktion kann nicht rueckgaengig gemacht werden. Alle Daten werden
-          dauerhaft geloescht.
+          Diese Aktion kann nicht rückgängig gemacht werden. Alle Daten werden
+          dauerhaft gelöscht.
         </p>
         {profile?.deletionMark === AccountDeletionMark.Requested ? (
           <button
@@ -785,7 +785,7 @@ function DangerTab() {
           <div className="space-y-2">
             <Input
               type="password"
-              placeholder="Passwort bestaetigen"
+              placeholder="Passwort bestätigen"
               value={deletePw}
               onChange={setDeletePw}
             />

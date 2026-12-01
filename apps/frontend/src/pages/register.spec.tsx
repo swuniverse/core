@@ -97,9 +97,17 @@ describe('RegisterPage', () => {
     type('commander', 'Tarkin');
     type('email', 'tarkin@galaxy.net');
     type('password', 'correct-horse');
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Commander registrieren' }),
-    );
+    const submit = screen.getByRole('button', { name: 'Commander registrieren' });
+    expect(submit).toHaveProperty('disabled', true);
+    expect(
+      screen.getByRole('link', { name: 'Datenschutzhinweis' }).getAttribute('href'),
+    ).toBe('/datenschutz');
+    expect(
+      screen.getByRole('link', { name: 'Spielregeln' }).getAttribute('href'),
+    ).toBe('https://wiki.swuniverse.net');
+    fireEvent.click(container.querySelector('[name=acceptedTerms]')!);
+    expect(submit).toHaveProperty('disabled', false);
+    fireEvent.click(submit);
 
     await waitFor(() =>
       expect(screen.getByText('Prüfe dein Postfach.')).toBeTruthy(),
@@ -110,6 +118,7 @@ describe('RegisterPage', () => {
       email: 'tarkin@galaxy.net',
       password: 'correct-horse',
       factionId: 1,
+      acceptedTerms: true,
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Mail erneut senden' }));

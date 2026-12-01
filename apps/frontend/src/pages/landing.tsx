@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { StarField } from '../components/auth/StarField';
 import { formatDate } from '../lib/format';
 import { LegalLinks } from '../components/legal/LegalLinks';
+import { FORUM_URL } from '../lib/external-links';
 
 interface GameStatus {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -191,6 +192,9 @@ export function LandingPage() {
             rel="noopener noreferrer"
           >
             Wiki
+          </a>
+          <a href={FORUM_URL} target="_blank" rel="noopener noreferrer">
+            Forum
           </a>
           <a
             href="https://discord.com/invite/vvUwR6UZbB"

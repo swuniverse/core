@@ -2,6 +2,7 @@ import { useEffect, useState, type SyntheticEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { AuthShell } from '../components/auth/AuthShell';
+import { WIKI_URL } from '../lib/external-links';
 import { useAuthStore } from '../stores/auth.store';
 import type { AuthResponse, RegisterResponse } from '@swuniverse/shared';
 
@@ -35,6 +36,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [factionId, setFactionId] = useState<number | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [factions, setFactions] = useState<FactionOption[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -64,6 +66,7 @@ export function RegisterPage() {
         email,
         password,
         factionId,
+        acceptedTerms,
       });
       if ('accessToken' in res) {
         // Without mandatory email verification the account is active at once.
@@ -275,10 +278,29 @@ export function RegisterPage() {
                 <span className="swu-password-strength__seg" />
               </div>
             )}
+            <label className="swu-field">
+              <input
+                name="acceptedTerms"
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+              />
+              <span>
+                Ich habe die{' '}
+                <a href={WIKI_URL} target="_blank" rel="noopener noreferrer">
+                  Spielregeln
+                </a>{' '}
+                und den{' '}
+                <Link to="/datenschutz" target="_blank">
+                  Datenschutzhinweis
+                </Link>{' '}
+                gelesen und bin damit einverstanden.
+              </span>
+            </label>
             <button
               className="swu-btn swu-btn--primary swu-btn--wide"
               type="submit"
-              disabled={loading || !factionId}
+              disabled={loading || !factionId || !acceptedTerms}
             >
               {loading ? 'Wird registriert...' : 'Commander registrieren'}
             </button>

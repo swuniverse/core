@@ -4,6 +4,7 @@ import {
   MinLength,
   MaxLength,
   IsInt,
+  Equals,
 } from 'class-validator';
 
 export class RegisterRequestDto {
@@ -23,4 +24,10 @@ export class RegisterRequestDto {
 
   @IsInt()
   factionId: number;
+
+  // STU registration: rules and privacy notice must be accepted.
+  @Equals(true, {
+    message: 'Die Spielregeln/der Datenschutzhinweis wurde(n) nicht akzeptiert',
+  })
+  acceptedTerms: boolean;
 }

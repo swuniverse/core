@@ -64,6 +64,11 @@ describe('stations navigation flag (PostgreSQL)', () => {
     expect(await flag(user.id)).toBe(true);
   });
 
+  it('shows it for an admin (sh-AUD-14)', async () => {
+    const user = await createUser(source, { isAdmin: true });
+    expect(await flag(user.id)).toBe(true);
+  });
+
   it('shows it with the station research award', async () => {
     const user = await createUser(source);
     await source.getRepository(Award).save({

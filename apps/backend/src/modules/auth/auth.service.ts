@@ -386,11 +386,14 @@ export class AuthService {
   }
 
   /**
-   * STU GameTwigRenderer::hasStationsNavigation: NPC, station research award
-   * (Raumkonstrukt, sc-AUD-28) or crew on a foreign station.
+   * STU GameTwigRenderer::hasStationsNavigation: NPC (STU admins are NPC accounts,
+   * so SWU admins count too, sh-AUD-14), station research award (Raumkonstrukt,
+   * sc-AUD-28) or crew on a foreign station.
    */
-  private async hasStationsNavigation(user: Pick<User, 'id' | 'isNpc'>): Promise<boolean> {
-    if (user.isNpc) return true;
+  private async hasStationsNavigation(
+    user: Pick<User, 'id' | 'isNpc' | 'isAdmin'>,
+  ): Promise<boolean> {
+    if (user.isNpc || user.isAdmin) return true;
     const [row] = (await this.dataSource.query(
       `SELECT (
          EXISTS (SELECT 1 FROM user_awards WHERE "userId" = $1 AND "awardKey" = 'RESEARCH_STATIONS')

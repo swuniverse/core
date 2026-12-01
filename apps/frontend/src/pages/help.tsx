@@ -1,7 +1,5 @@
 import { InfoSection, PublicInfoLayout } from '../components/legal/PublicInfoLayout';
-
-const WIKI_URL = 'https://wiki.swuniverse.net';
-const DISCORD_URL = 'https://discord.com/invite/vvUwR6UZbB';
+import { DISCORD_URL, WIKI_URL } from '../lib/external-links';
 
 export function HelpPage() {
   return (
