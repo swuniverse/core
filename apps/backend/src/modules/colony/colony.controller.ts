@@ -31,6 +31,7 @@ import { ColonyService } from './colony.service';
 import { ColonyEnvironmentScanService } from './colony-environment-scan.service';
 import { ColonyCommodityLocationsService } from './colony-commodity-locations.service';
 import { ColonyTelescopeService } from './colony-telescope.service';
+import { ColonyBuildingPreviewService } from './colony-building-preview.service';
 import { ColonyOrbitAssignmentMode } from './entities/colony-orbit-assignment.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { ColonyFabricationQueueType } from './entities/colony-fabrication-queue.entity';
@@ -221,6 +222,7 @@ export class ColonyController {
     private readonly colonyEnvironmentScanService: ColonyEnvironmentScanService,
     private readonly colonyCommodityLocationsService: ColonyCommodityLocationsService,
     private readonly colonyTelescopeService: ColonyTelescopeService,
+    private readonly buildingPreviewService: ColonyBuildingPreviewService,
   ) {}
 
   @Get('buildings/available')
@@ -683,6 +685,22 @@ export class ColonyController {
       id,
       req.user.sub,
       queueId,
+    );
+  }
+
+  @Get(':id/buildings/:buildingId/preview')
+  getBuildingPreview(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('buildingId', ParseIntPipe) buildingId: number,
+    @Request() req: { user: { sub: number } },
+    @Query('fieldIndex', new ParseIntPipe({ optional: true }))
+    fieldIndex?: number,
+  ) {
+    return this.buildingPreviewService.preview(
+      req.user.sub,
+      id,
+      buildingId,
+      fieldIndex,
     );
   }
 

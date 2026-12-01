@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from '@testing-library/react';
 
 import type {
@@ -510,6 +511,37 @@ describe('ColonyFieldDialog', () => {
     fireEvent.click(hangarButton);
 
     expect(onOpenContext).toHaveBeenCalledWith('hangar', undefined);
+  });
+
+  it('shows duration, production and consequences of each upgrade target', () => {
+    render(<ColonyFieldDialog {...defaultProps} />);
+
+    const option = screen.getByText('Zielgebäude').parentElement as HTMLElement;
+    const value = (label: string) =>
+      within(option).getByText(label).closest('div')?.lastChild?.textContent;
+    expect(value('Dauer')).toBe('2min');
+    expect(value('⚡ Energie')).toBe('-4');
+    expect(value('Durastahl')).toBe('+3');
+    expect(value('👤 Arbeiter')).toBe('-5');
+    expect(value('🏠 Wohnraum')).toBe('+2');
+    expect(value('📦 Lager')).toBe('+20');
+  });
+
+  it('links a warehouse to the database commodity overview', () => {
+    const { rerender } = render(
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={{ ...builtField, buildingId: warehouse.id }}
+        building={warehouse}
+      />,
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Warenübersicht' }).getAttribute('href'),
+    ).toBe('/database?view=commodity-overview');
+
+    rerender(<ColonyFieldDialog {...defaultProps} />);
+    expect(screen.queryByRole('link', { name: 'Warenübersicht' })).toBeNull();
   });
 
   it('opens the academy from a colony central', () => {

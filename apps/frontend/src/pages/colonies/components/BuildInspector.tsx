@@ -1,3 +1,4 @@
+import type { ColonyBuildingPreviewDto } from '@swuniverse/shared';
 import { buildingImage, commodityImage } from '../../../lib/assets';
 import type {
   BuildingDef,
@@ -30,6 +31,7 @@ export function BuildInspector({
   deactivateAfterBuild,
   onDeactivateAfterBuildChange,
   onClearSelection,
+  preview = null,
 }: {
   selectedBuilding: BuildingDef | null;
   hoveredBuildField: ColonyField | null;
@@ -40,6 +42,7 @@ export function BuildInspector({
   deactivateAfterBuild: boolean;
   onDeactivateAfterBuildChange: (value: boolean) => void;
   onClearSelection: () => void;
+  preview?: ColonyBuildingPreviewDto | null;
 }) {
   if (!selectedBuilding) return null;
 
@@ -181,6 +184,48 @@ export function BuildInspector({
           </div>
         </section>
 
+        {preview && (preview.limits.colony || preview.limits.account) && (
+          <section className="border-t border-swu-border/40 pt-3">
+            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
+              Limits
+            </div>
+            <div className="space-y-1 text-sm">
+              {preview.limits.colony && (
+                <LimitRow label="Kolonie" limit={preview.limits.colony} />
+              )}
+              {preview.limits.account && (
+                <LimitRow label="Account" limit={preview.limits.account} />
+              )}
+            </div>
+          </section>
+        )}
+
+        {preview && (
+          <section className="border-t border-swu-border/40 pt-3">
+            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
+              Vorschau Koloniebilanz
+            </div>
+            <div className="space-y-1 text-sm">
+              <BalanceRow label="⚡ Energie" change={preview.energy} signed />
+              <BalanceRow label="🏠 Wohnraum" change={preview.housing} />
+              <BalanceRow
+                label="👤 Arbeiter"
+                change={preview.workers}
+                neutral
+              />
+              {preview.commodities.map((commodity) => (
+                <BalanceRow
+                  key={commodity.commodityId}
+                  label={commodity.name}
+                  icon={commodityImage(commodity.commodityId)}
+                  change={commodity}
+                  signed
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         {((detailBuilding.bevUse || 0) > 0 ||
           (detailBuilding.bevPro || 0) > 0 ||
           detailBuilding.bonuses.storage !== 0) && (
@@ -310,5 +355,66 @@ export function BuildInspector({
         </div>
       </div>
     </aside>
+  );
+}
+
+function LimitRow({
+  label,
+  limit,
+}: {
+  label: string;
+  limit: { current: number; max: number };
+}) {
+  return (
+    <div className="flex justify-between">
+      <span className="text-swu-muted">{label}</span>
+      <span
+        className={`font-mono ${limit.current >= limit.max ? 'text-red-400' : 'text-swu-primary'}`}
+      >
+        {limit.current}/{limit.max}
+      </span>
+    </div>
+  );
+}
+
+function BalanceRow({
+  label,
+  icon,
+  change,
+  signed = false,
+  neutral = false,
+}: {
+  label: string;
+  icon?: string;
+  change: { current: number; preview: number };
+  signed?: boolean;
+  neutral?: boolean;
+}) {
+  const format = (value: number) =>
+    signed ? formatSignedAmount(value) : String(value);
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-1.5 text-swu-muted">
+        {icon && (
+          <img src={icon} alt="" className="h-4 w-4 object-contain" loading="lazy" />
+        )}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="font-mono">
+        <span className="text-swu-muted">{format(change.current)}</span>
+        {' → '}
+        <span
+          className={
+            neutral
+              ? 'text-swu-primary'
+              : change.preview < change.current
+                ? 'text-red-400'
+                : 'text-green-400'
+          }
+        >
+          {format(change.preview)}
+        </span>
+      </span>
+    </div>
   );
 }

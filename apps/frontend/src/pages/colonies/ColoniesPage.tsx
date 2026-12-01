@@ -2,7 +2,10 @@ import { tutorialEvent } from '../../components/tutorial/useTutorial';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { ColonyEnvironmentScanDto } from '@swuniverse/shared';
+import type {
+  ColonyBuildingPreviewDto,
+  ColonyEnvironmentScanDto,
+} from '@swuniverse/shared';
 import { useToast } from '../../components/Toast';
 import { colonyApi } from './api';
 import { api } from '../../services/api';
@@ -1141,6 +1144,44 @@ export function ColonyDetail({
     );
   }, [fields, selectedBuilding, fieldCategories]);
 
+  const inspectorField =
+    hoveredBuildField && highlightedFields.has(hoveredBuildField.fieldIndex)
+      ? hoveredBuildField
+      : null;
+  const previewBuildingId = selectedBuilding
+    ? (inspectorField
+        ? getEffectiveBuildingForField(
+            selectedBuilding,
+            inspectorField,
+            buildingMap,
+          )
+        : selectedBuilding
+      ).id
+    : null;
+  const previewFieldIndex = inspectorField?.fieldIndex;
+  const buildingPreviewKey = `${colony.id}:${previewBuildingId}:${previewFieldIndex ?? ''}`;
+  const [buildingPreview, setBuildingPreview] = useState<{
+    key: string;
+    preview: ColonyBuildingPreviewDto;
+  } | null>(null);
+  useEffect(() => {
+    if (previewBuildingId == null) return;
+    let stale = false;
+    // Debounced: hovering across the map must not fire one request per field.
+    const timer = setTimeout(() => {
+      colonyApi
+        .fetchBuildingPreview(colony.id, previewBuildingId, previewFieldIndex)
+        .then((preview) => {
+          if (!stale) setBuildingPreview({ key: buildingPreviewKey, preview });
+        })
+        .catch(() => undefined);
+    }, 150);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [buildingPreviewKey, colony.id, previewBuildingId, previewFieldIndex, fields]);
+
   const replacementFields = useMemo(
     () =>
       new Set(
@@ -1475,10 +1516,10 @@ export function ColonyDetail({
           {!contextView && mainView === 'build' && selectedBuilding && (
             <BuildInspector
               selectedBuilding={selectedBuilding}
-              hoveredBuildField={
-                hoveredBuildField &&
-                highlightedFields.has(hoveredBuildField.fieldIndex)
-                  ? hoveredBuildField
+              hoveredBuildField={inspectorField}
+              preview={
+                buildingPreview?.key === buildingPreviewKey
+                  ? buildingPreview.preview
                   : null
               }
               buildingMap={buildingMap}

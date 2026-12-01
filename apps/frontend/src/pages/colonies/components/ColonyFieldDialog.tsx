@@ -367,6 +367,55 @@ export function ColonyFieldDialog({
     return rows;
   };
 
+  // STU fieldAction.twig UPGRADE_OPTIONS: consequences, production and duration of the target.
+  const renderUpgradeTarget = (target: BuildingDef) => {
+    const rows: Array<{ key: string; label: ReactNode; value: number }> = [
+      { key: 'workers', label: '👤 Arbeiter', value: -(target.bevUse || 0) },
+      { key: 'housing', label: '🏠 Wohnraum', value: target.bevPro || 0 },
+      { key: 'storage', label: '📦 Lager', value: target.bonuses.storage },
+      { key: 'energy', label: '⚡ Energie', value: target.epsProc || 0 },
+      ...target.production.map((output) => ({
+        key: `commodity-${output.commodityId}`,
+        label: (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <img
+              src={commodityImage(output.commodityId)}
+              alt=""
+              className="h-4 w-4 object-contain"
+              loading="lazy"
+            />
+            <span className="truncate">
+              {commodityMap[output.commodityId]?.name ||
+                `Ware #${output.commodityId}`}
+            </span>
+          </span>
+        ),
+        value: output.amount,
+      })),
+    ].filter((row) => row.value !== 0);
+    return (
+      <div className="space-y-1 border-t border-swu-border/30 pt-1 text-xs">
+        <div className="text-[10px] font-bold uppercase tracking-wide text-swu-muted">
+          Zielgebäude
+        </div>
+        {rows.map((row) => (
+          <div key={row.key} className="flex items-center justify-between gap-2">
+            <span className="text-swu-muted">{row.label}</span>
+            <span className={row.value < 0 ? 'text-red-400' : 'text-green-400'}>
+              {formatSignedAmount(row.value)}
+            </span>
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-swu-muted">Dauer</span>
+          <span className="text-swu-primary">
+            {formatDuration(target.costs.buildTime || 0)}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   const activeTerraforming = field.terraformingId
     ? terraformingDefs.find((option) => option.id === field.terraformingId)
     : undefined;
@@ -629,6 +678,7 @@ export function ColonyFieldDialog({
                           <div className="space-y-1">
                             {renderUpgradeCosts(upgrade)}
                           </div>
+                          {renderUpgradeTarget(targetBuilding)}
                         </div>
                       );
                     })}
@@ -666,6 +716,17 @@ export function ColonyFieldDialog({
                       </div>
                     ))}
                   </div>
+                </Section>
+              )}
+
+              {!sandboxMode && building.functions?.includes(23) && (
+                <Section title="Lager">
+                  <a
+                    href="/database?view=commodity-overview"
+                    className="inline-block rounded border border-swu-accent/40 bg-swu-accent/15 px-3 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
+                  >
+                    Warenübersicht
+                  </a>
                 </Section>
               )}
 

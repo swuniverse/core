@@ -1,4 +1,5 @@
 export * from './sandbox.js';
+export * from './building-preview.js';
 import type { AnomalyViewDto } from '../starmap/anomalies.js';
 export * from './asteroid.js';
 export * from './dome.js';

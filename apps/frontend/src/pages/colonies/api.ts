@@ -1,5 +1,6 @@
 import { api } from '../../services/api';
 import type {
+  ColonyBuildingPreviewDto,
   ColonyEnvironmentScanDto,
   ColonyTelescopeDto,
   ColonyTelescopeScanDto,
@@ -95,6 +96,14 @@ export const colonyApi = {
         mode,
         ...options,
       },
+    ),
+  fetchBuildingPreview: (
+    colonyId: number,
+    buildingId: number,
+    fieldIndex?: number,
+  ) =>
+    api.get<ColonyBuildingPreviewDto>(
+      `/colonies/${colonyId}/buildings/${buildingId}/preview${fieldIndex == null ? '' : `?fieldIndex=${fieldIndex}`}`,
     ),
   fetchBuildingRepairPreview: (colonyId: number, fieldIndexes?: number[]) => {
     const query = fieldIndexes?.length

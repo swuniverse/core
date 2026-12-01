@@ -1,4 +1,5 @@
 import { ColonySandboxPreviewService } from './colony-sandbox-preview.service';
+import { ColonyBuildingPreviewService } from './colony-building-preview.service';
 import { ColonySandboxPlanningService } from './colony-sandbox-planning.service';
 import { ColonySandboxService } from './colony-sandbox.service';
 import { ColonySandboxController } from './colony-sandbox.controller';
@@ -118,6 +119,7 @@ import { Layer } from '../starmap/entities/layer.entity';
     ColonySandboxService,
     ColonySandboxPlanningService,
     ColonySandboxPreviewService,
+    ColonyBuildingPreviewService,
     ColonyDeletionHandler,
     ColonyService,
     ColonySeedService,
