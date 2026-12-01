@@ -33,6 +33,9 @@ const MODULE_PROFILES: Record<string, keyof typeof REACTOR_FUEL_PROFILES> = {
   'Allianz-Hypermaterie-Reaktor': 'HYPERMATTER',
 };
 
+/** Whether a reactor module has a load profile; every buildable reactor name must have one. */
+export const hasReactorProfile = (moduleType: string): boolean => moduleType in MODULE_PROFILES;
+
 export function installedReactor(
   modules: SpacecraftModule[] = [],
 ): SpacecraftModule | undefined {

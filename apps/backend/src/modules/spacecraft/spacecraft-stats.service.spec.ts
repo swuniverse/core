@@ -84,6 +84,13 @@ describe('SpacecraftStatsService', () => {
     flightEnergyCost: 1,
   } as any;
 
+  it('keeps the hull of HULL classes fixed regardless of installed hull modules', () => {
+    const service = createService();
+    const hullModule = { moduleType: 'Durastahl-Panzerung', level: 3, integrity: 100, isActive: true };
+    expect(service.calculateStats({ ...shipClass, buildMode: 'HULL' }, [hullModule]).hullMax).toBe(100);
+    expect(service.calculateStats({ ...shipClass, buildMode: 'MODULE' }, [hullModule]).hullMax).toBeGreaterThan(100);
+  });
+
   it('calculates stats from class base values and active modules', () => {
     const service = createService();
     const stats = service.calculateStats(shipClass, [

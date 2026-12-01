@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { GameDataService, ModuleDef } from '../game-data/game-data.service';
+import { hasFixedHull } from '../game-data/ship-class-rules';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
@@ -65,6 +66,8 @@ export class SpacecraftStatsService {
       if (!definition) continue;
       this.applyModule(stats, definition, module.level);
     }
+    // Hull classes have fixed modules and a fixed hull: the hull is a class value and never grows with modules.
+    if (hasFixedHull(shipClass.buildMode)) stats.hullMax = shipClass.hullBase;
 
     return stats;
   }

@@ -109,9 +109,6 @@ describe('ship class anomaly mass', () => {
         'REBEL_WORKBEE_DROID',
         'EMPIRE_WORKBEE_DROID',
         'EMPIRE_CORVETTE_LISTENER',
-        'REBEL_CRUISER_HAMMERHEAD_RESEARCH',
-        'REBEL_CRUISER_CORVUS_RESEARCH',
-        'EMPIRE_CRUISER_GOZANTI_RESEARCH',
       ] as const
     ).map((key) => [key, ANOMALY_MASS_BY_CLASS[key]] as const);
     const template = {

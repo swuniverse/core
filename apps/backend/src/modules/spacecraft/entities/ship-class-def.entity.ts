@@ -18,6 +18,14 @@ export class ShipClassDef {
   @Column({ length: 64 })
   role: string;
 
+  /** HULL (fixed modules, fixed hull), MODULE (designed), DROID or WRECK; see ship-class-rules.ts. */
+  @Column({ type: 'varchar', length: 16, default: 'MODULE' })
+  buildMode: string;
+
+  /** Size 0..6: yard, special slots and base stats; see ship-class-rules.ts. */
+  @Column({ type: 'int', default: 1 })
+  sizeClass: number;
+
   @Column({ type: 'int', nullable: true })
   factionId: number | null;
 

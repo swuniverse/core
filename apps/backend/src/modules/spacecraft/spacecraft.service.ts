@@ -84,6 +84,7 @@ import {
   mayUseCloak,
 } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
+import { validateFit } from '../game-data/ship-class-rules';
 import { calculateShipCrewRequired } from './shipbuilding-core.service';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
@@ -1916,6 +1917,25 @@ export class SpacecraftService {
     });
   }
 
+  /** Standard plans follow the model: no module of the other faction, multi launcher on torpedo hulls. */
+  private async assertAdminBuildplanFit(
+    shipClassId: number,
+    moduleSelections: Array<{ slotId: string; commodityId: number }>,
+  ): Promise<void> {
+    const shipClass = await this.shipClassService.findById(shipClassId);
+    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
+    const definition = this.gameData.getShipClassDefByKey(shipClass.key);
+    const modules = moduleSelections.map((selection) => {
+      const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+      return { moduleType: item?.moduleType ?? '', faction: item?.faction ?? null };
+    });
+    const problems = validateFit(
+      { key: shipClass.key, role: shipClass.role, factionKey: definition?.factionKey ?? null },
+      modules,
+    );
+    if (problems.length) throw new BadRequestException(problems.join('; '));
+  }
+
   listAdminBuildplans() {
     return this.dataSource
       .getRepository(AdminShipBuildplan)
@@ -1931,6 +1951,7 @@ export class SpacecraftService {
     const repository = this.dataSource.getRepository(AdminShipBuildplan);
     const buildplan = await repository.findOneBy({ id });
     if (!buildplan) throw new NotFoundException('Bauplan nicht gefunden');
+    await this.assertAdminBuildplanFit(shipClassId, moduleSelections);
     buildplan.name = name.trim();
     buildplan.shipClassId = shipClassId;
     buildplan.moduleSelections = moduleSelections;
@@ -1952,6 +1973,7 @@ export class SpacecraftService {
   ) {
     const shipClass = await this.shipClassService.findById(shipClassId);
     if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
+    await this.assertAdminBuildplanFit(shipClassId, moduleSelections);
     const repository = this.dataSource.getRepository(AdminShipBuildplan);
     return repository.save(
       repository.create({

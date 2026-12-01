@@ -57,7 +57,31 @@ export class ShipClassService {
     }
   }
 
+  /**
+   * The deploy starts the new backend before the migrations run, so the seeder creates the columns it writes
+   * itself (the migration of the same name is idempotent) before it touches the class table.
+   */
+  private async ensureModelColumns(): Promise<void> {
+    const manager = this.shipClassRepo.manager;
+    await manager.query(`ALTER TABLE "ship_class_defs" ADD COLUMN IF NOT EXISTS "buildMode" character varying(16) NOT NULL DEFAULT 'MODULE'`);
+    await manager.query(`ALTER TABLE "ship_class_defs" ADD COLUMN IF NOT EXISTS "sizeClass" integer NOT NULL DEFAULT 1`);
+  }
+
+  /**
+   * Hull classes have a fixed hull: every ship of such a class, however it was built, gets the class hull value as its
+   * maximum, and its current hull never exceeds it. Runs after every seeding, so it also corrects ships built with modules.
+   */
+  private async pullHullClassShipsToClassHull(): Promise<void> {
+    await this.shipClassRepo.manager.query(
+      `UPDATE "spacecraft" s
+          SET "hullMax" = c."hullBase", "hull" = LEAST(s."hull", c."hullBase")
+         FROM "ship_class_defs" c
+        WHERE c."id" = s."shipClassId" AND c."buildMode" = 'HULL' AND s."kind" = 'SHIP' AND s."hullMax" <> c."hullBase"`,
+    );
+  }
+
   async seedDefaults(): Promise<void> {
+    await this.ensureModelColumns();
     await this.renameLegacyKeys();
     const factions = await this.factionRepo.find();
     const factionMap = new Map(factions.map((f) => [f.key, f.id]));
@@ -79,6 +103,8 @@ export class ShipClassService {
         name: def.name,
         category: def.category,
         role: def.role,
+        buildMode: def.buildMode ?? 'MODULE',
+        sizeClass: def.sizeClass ?? 1,
         factionId: def.factionKey ? (factionMap.get(def.factionKey) ?? null) : null,
         unlockTechId: def.unlockTechId,
         buildTimeTicks: def.buildTimeTicks,
@@ -125,6 +151,7 @@ export class ShipClassService {
         await this.shipClassRepo.save(this.shipClassRepo.create(definition));
       }
     }
+    await this.pullHullClassShipsToClassHull();
   }
 
 

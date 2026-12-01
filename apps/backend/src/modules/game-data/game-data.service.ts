@@ -1,4 +1,5 @@
 import { applyShipClassCrewRules } from './ship-class-crew-rules';
+import { weaponAllowedForRole } from './ship-class-rules';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Faction } from '@swuniverse/shared';
 import * as yaml from 'js-yaml';
@@ -478,6 +479,10 @@ export interface ShipClassYamlDef {
   name: string;
   category: string;
   role: string;
+  /** HULL | MODULE | DROID | WRECK, see ship-class-rules.ts. Stations carry none. */
+  buildMode?: string;
+  /** Size 0..6, see ship-class-rules.ts. Stations carry none. */
+  sizeClass?: number;
   factionKey?: string | null;
   allowedBuildingFunctionIds?: number[];
   /**
@@ -1489,6 +1494,8 @@ export class GameDataService implements OnModuleInit {
     const definition = shipClass.key
       ? this.getShipClassDefByKey(shipClass.key)
       : undefined;
+    // The role fixes the weapon profile: only its blasters and launchers can be fitted.
+    if (definition && !weaponAllowedForRole(definition.role, item.moduleType)) return false;
     const stuRumpId = definition?.stuRumpId;
     const moduleRules = this.getShipyardRumpModuleRules(stuRumpId)?.moduleRules;
     const rule = moduleRules?.[item.shipyardType];
