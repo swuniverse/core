@@ -107,7 +107,7 @@ export function DashboardPage() {
             faction: string;
             avatar?: string | null;
           }>
-        >('/database/online')
+        >('/dashboard/online-players')
         .catch(() => []),
       api
         .get<

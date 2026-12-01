@@ -37,7 +37,91 @@ jest.mock('../alliance/forum.service', () => ({
   ForumService: class ForumService {},
 }));
 
+jest.mock('../contacts/entities/contact.entity', () => ({
+  Contact: class Contact {},
+}));
+
+jest.mock('../settings/user-settings-reader', () => ({
+  UserSettingsReader: class UserSettingsReader {},
+}));
+
+import { MoreThan, Not } from 'typeorm';
+import { ContactMode } from '@swuniverse/shared';
 import { DashboardService } from './dashboard.service';
+
+describe('DashboardService online players', () => {
+  const build = (
+    users: Array<{ id: number }>,
+    hidden: number[],
+    friendOwners: number[],
+  ) => {
+    const userRepo = {
+      find: jest.fn(async () =>
+        users.map((user) => ({
+          ...user,
+          username: `p${user.id}`,
+          faction: 'REBEL_ALLIANCE',
+          avatar: null,
+          email: 'secret',
+        })),
+      ),
+    };
+    const contactRepo = {
+      find: jest.fn(async () => friendOwners.map((userId) => ({ userId }))),
+    };
+    const settingsReader = {
+      getManyBoolean: jest.fn(
+        async (ids: number[]) => new Map(ids.map((id) => [id, !hidden.includes(id)])),
+      ),
+    };
+    const unused = {} as never;
+    const service = new DashboardService(
+      userRepo as never,
+      unused, unused, unused, unused, unused, unused,
+      unused, unused, unused, unused, unused, unused,
+      contactRepo as never,
+      settingsReader as never,
+    );
+    return { service, userRepo, contactRepo, settingsReader };
+  };
+
+  it('queries non-NPC players active in the last 5 minutes except the viewer, newest first', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-01T12:00:00Z'));
+    const { service, userRepo } = build([], [], []);
+
+    await expect(service.getOnlinePlayers(4)).resolves.toEqual([]);
+
+    expect(userRepo.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          isNpc: false,
+          id: Not(4),
+          lastActiveAt: MoreThan(new Date('2026-12-01T11:55:00Z')),
+        },
+        order: { lastActiveAt: 'DESC', id: 'ASC' },
+      }),
+    );
+    jest.useRealTimers();
+  });
+
+  it('shows players sharing their status or listing the viewer as friend, at most 35', async () => {
+    const users = Array.from({ length: 40 }, (_, index) => ({ id: index + 10 }));
+    // 10 and 11 hide their status; only 11 lists the viewer as friend.
+    const { service, contactRepo } = build(users, [10, 11], [11]);
+
+    const result = await service.getOnlinePlayers(4);
+
+    expect(result).toHaveLength(35);
+    expect(result[0]).toEqual({ id: 11, username: 'p11', faction: 'REBEL_ALLIANCE', avatar: null });
+    expect(result.map((player) => player.id)).not.toContain(10);
+    expect(result.at(-1)?.id).toBe(45);
+    expect(contactRepo.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ contactUserId: 4, mode: ContactMode.FRIEND }),
+      }),
+    );
+  });
+});
 
 describe('DashboardService header', () => {
   it('separates personal and system messages in one compact response', async () => {

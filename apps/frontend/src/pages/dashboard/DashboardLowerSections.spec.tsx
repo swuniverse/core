@@ -95,6 +95,37 @@ describe('STU-style Maindesk overview', () => {
     );
   });
 
+  it('shows every online player as an avatar linking to the profile', () => {
+    render(
+      <MemoryRouter>
+        <DashboardLimits
+          data={{
+            ...emptyDashboard,
+            onlinePlayers: [
+              { id: 7, username: 'Leia', faction: 'REBEL', avatar: null },
+              { id: 8, username: 'Han', faction: 'REBEL', avatar: null },
+              { id: 9, username: 'Lando', faction: 'REBEL', avatar: null },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    for (const [name, id] of [['Leia', 7], ['Han', 8], ['Lando', 9]] as const)
+      expect(screen.getByTitle(name).getAttribute('href')).toBe(`/players/${id}`);
+    expect(screen.queryByText('Kein Spieler online')).toBeNull();
+  });
+
+  it('says no player is online without matches', () => {
+    render(
+      <MemoryRouter>
+        <DashboardLimits data={{ ...emptyDashboard, onlinePlayers: [] }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Kein Spieler online')).toBeTruthy();
+  });
+
   it('hides asteroid limits until asteroid colonization is unlocked', () => {
     const data: DashboardData = {
       ...emptyDashboard,

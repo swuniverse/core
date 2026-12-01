@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
@@ -21,6 +21,14 @@ import {
   ColonyShipBuildQueue,
   ColonyShipBuildQueueStatus,
 } from '../colony/entities/colony-ship-build-queue.entity';
+import { Contact } from '../contacts/entities/contact.entity';
+import { ContactMode } from '@swuniverse/shared';
+import { UserSettingsReader } from '../settings/user-settings-reader';
+import { NON_NPC_USER_WHERE } from '../auth/non-npc-users';
+
+/** STU `GameEnum::USER_ONLINE_PERIOD` and the Maindesk avatar limit. */
+const ONLINE_PERIOD_MS = 5 * 60_000;
+const ONLINE_PLAYERS_LIMIT = 35;
 
 @Injectable()
 export class DashboardService {
@@ -44,7 +52,40 @@ export class DashboardService {
     private readonly colonyStatsService: ColonyStatsService,
     @InjectRepository(ColonyShipBuildQueue)
     private readonly shipyardQueueRepo: Repository<ColonyShipBuildQueue>,
+    @InjectRepository(Contact)
+    private readonly contactRepo: Repository<Contact> = {} as Repository<Contact>,
+    private readonly settingsReader: UserSettingsReader = {} as UserSettingsReader,
   ) {}
+
+  /**
+   * STU Maindesk `randomOnline`: up to 35 players active in the last 5 minutes,
+   * visible when they share their online status or list the viewer as a friend.
+   */
+  async getOnlinePlayers(viewerId: number) {
+    const active = await this.userRepo.find({
+      where: {
+        ...NON_NPC_USER_WHERE,
+        id: Not(viewerId),
+        lastActiveAt: MoreThan(new Date(Date.now() - ONLINE_PERIOD_MS)),
+      },
+      select: ['id', 'username', 'faction', 'avatar'],
+      order: { lastActiveAt: 'DESC', id: 'ASC' },
+    });
+    if (active.length === 0) return [];
+    const ids = active.map((user) => user.id);
+    const [shared, friendOf] = await Promise.all([
+      this.settingsReader.getManyBoolean(ids, 'show_online_status'),
+      this.contactRepo.find({
+        where: { userId: In(ids), contactUserId: viewerId, mode: ContactMode.FRIEND },
+        select: ['userId'],
+      }),
+    ]);
+    const friends = new Set(friendOf.map((contact) => contact.userId));
+    return active
+      .filter((user) => shared.get(user.id) || friends.has(user.id))
+      .slice(0, ONLINE_PLAYERS_LIMIT)
+      .map(({ id, username, faction, avatar }) => ({ id, username, faction, avatar }));
+  }
 
   /** Latest forum topics of the player's alliance; empty without membership. */
   getForumTopics(userId: number): Promise<DashboardForumTopicDto[]> {

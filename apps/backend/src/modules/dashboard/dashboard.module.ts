@@ -13,6 +13,8 @@ import { Research } from '../research/entities/research.entity';
 import { AllianceModule } from '../alliance/alliance.module';
 import { ColonyModule } from '../colony/colony.module';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
+import { Contact } from '../contacts/entities/contact.entity';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
@@ -25,10 +27,12 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
       Message,
       Research,
       ColonyShipBuildQueue,
+      Contact,
     ]),
     WebsocketModule,
     AllianceModule,
     ColonyModule,
+    SettingsModule,
   ],
   controllers: [DashboardController],
   providers: [DashboardService],

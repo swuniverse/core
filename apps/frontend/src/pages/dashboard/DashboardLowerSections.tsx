@@ -1,5 +1,4 @@
 import { PlayerName } from '../../components/PlayerName';
-import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { formatGameDateTime } from '../../lib/format';
@@ -148,23 +147,8 @@ export function DashboardMessages({ data }: { data: DashboardData }) {
     </section>
   );
 }
-/** Picks a random player once and keeps them until they go offline. */
-function useStableRandomPlayer(players: DashboardData['onlinePlayers']) {
-  const pickedId = useRef<number | null>(null);
-  const current = players.find((p) => p.id === pickedId.current);
-  if (current) return current;
-  if (players.length === 0) {
-    pickedId.current = null;
-    return null;
-  }
-  const picked = players[Math.floor(Math.random() * players.length)];
-  pickedId.current = picked.id;
-  return picked;
-}
-
 export function DashboardLimits({ data }: { data: DashboardData }) {
   const limits = data.colonizationLimits?.limits;
-  const randomPlayer = useStableRandomPlayer(data.onlinePlayers);
   return (
     <div className="space-y-2">
       <section className="border border-swu-border bg-swu-surface/70">
@@ -237,23 +221,28 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
         <header className="border-b border-swu-border px-3 py-1.5 text-center text-xs font-bold text-swu-primary">
           Zufällige Spieler (online)
         </header>
-        {randomPlayer ? (
-          <Link
-            to={`/players/${randomPlayer.id}`}
-            className="flex flex-col items-center gap-1 px-3 py-3 hover:bg-white/[0.04]"
-          >
-            <PlayerAvatar
-              name={randomPlayer.username}
-              avatar={randomPlayer.avatar}
-              faction={randomPlayer.faction as never}
-              alt={randomPlayer.username}
-              className="size-10"
-            />
-            <span className="text-xs text-swu-text"><PlayerName name={randomPlayer.username} /></span>
-          </Link>
+        {data.onlinePlayers.length ? (
+          <div className="flex flex-wrap justify-center gap-1 px-2 py-2">
+            {data.onlinePlayers.map((player) => (
+              <Link
+                key={player.id}
+                to={`/players/${player.id}`}
+                title={player.username}
+                className="hover:opacity-80"
+              >
+                <PlayerAvatar
+                  name={player.username}
+                  avatar={player.avatar}
+                  faction={player.faction as never}
+                  alt={player.username}
+                  className="size-10"
+                />
+              </Link>
+            ))}
+          </div>
         ) : (
           <p className="px-3 py-3 text-center text-xs text-swu-muted">
-            Keine Spieler online
+            Kein Spieler online
           </p>
         )}
       </section>
