@@ -1,4 +1,5 @@
 import { GameDataService } from '../game-data/game-data.service';
+import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 jest.mock('./entities/colony-field.entity', () => ({
   ColonyField: class ColonyField {},
@@ -9582,7 +9583,7 @@ describe('airfield hangar loop', () => {
         name: 'Launched Ship',
         shipClassId: 1,
         locationId: 401,
-        location: { id: 401, systemFieldId: 301 },
+        location: expect.objectContaining({ id: 401, systemFieldId: 301, systemField: expect.objectContaining({ id: 301 }) }),
         status: 'IDLE',
       }),
     );
@@ -9633,7 +9634,25 @@ describe('airfield hangar loop', () => {
     expect(spacecraftStatsService.applyStats).toHaveBeenCalled();
   });
 
-  it('fully loads STU airfield ships with the fully-loaded-start ability', async () => {
+  it('places a started hangar ship so that it is in the orbit of its colony', async () => {
+    const { service, colonyRepo, shipClassRepo, storageRepo, shipRepo, systemFieldRepo, locationRepo } = createColonyService();
+    locationRepo.findOneByOrFail.mockResolvedValue({ id: 401, kind: 'SYSTEM_FIELD', systemFieldId: 301 } as any);
+    const systemField = { id: 301, starSystemId: 5, sx: 3, sy: 4 };
+    systemFieldRepo.findOneByOrFail.mockResolvedValue(systemField as any);
+    const colony = { ...airfieldColony(), systemFieldId: 301, systemField, starSystemId: 5, posX: 3, posY: 4 };
+    colonyRepo.findOne.mockResolvedValue(colony);
+    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
+    storageRepo.findOne.mockResolvedValue({ colonyId: 1, commodityId: 21401, amount: 1 });
+    shipRepo.save.mockImplementation(async (value: any) => ({ id: 77, ...value }));
+
+    await service.startHangarShip(1, 1, 1, 'Hawk');
+
+    const created = shipRepo.create.mock.calls[0][0] as any;
+    // The crew transfer right after the start asserts exactly this; a location without its system field is "not in orbit".
+    expect(matchesColonyOrbit(created, colony as any)).toBe(true);
+  });
+
+  it('fully loads and repairs every airfield ship at start', async () => {
     const {
       service,
       colonyRepo,
@@ -9650,7 +9669,7 @@ describe('airfield hangar loop', () => {
       key: hangarShipClass.key,
       buildCosts: [],
     });
-    gameData.hasFullyLoadedStart.mockReturnValue(true);
+    gameData.hasFullyLoadedStart.mockReturnValue(false);
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
       commodityId: 21401,

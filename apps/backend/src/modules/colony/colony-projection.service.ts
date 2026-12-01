@@ -80,6 +80,7 @@ import {
   COLONY_FUNCTION_IDS,
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
+import { hangarStartLockReason } from './hangar-start-lock';
 
 @Injectable()
 export class ColonyProjectionService {
@@ -1513,9 +1514,12 @@ export class ColonyProjectionService {
               hangarCommodityId: hangarDef.hangarCommodityId,
               displayName: hangarDef.displayName,
               amount,
-              startLockReason: shipClass.isColonizer
-                ? colonizerLockReason
-                : null,
+              // The ship stays on the ground while the colony cannot crew it, like the server refuses the start.
+              startLockReason: hangarStartLockReason({
+                colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
+                crewAvailable: assignedToColony,
+                crewRequired: hangarDef.crewRequired,
+              }),
               startEnergyCost: hangarDef.startEnergyCost,
               startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),

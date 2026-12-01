@@ -1252,7 +1252,7 @@ export class ColonyService {
     );
     if (availableCrew.length < crewRequired) {
       throw new BadRequestException(
-        `Not enough trained crew: need ${crewRequired}, have ${availableCrew.length}`,
+        `Nicht genug ausgebildete Crew: benötigt ${crewRequired}, vorhanden ${availableCrew.length}`,
       );
     }
 
@@ -1343,13 +1343,10 @@ export class ColonyService {
     );
     savedShip.crewRequired = hangarDef.crewRequired;
     savedShip.crewMax = Math.max(savedShip.crewMax, savedShip.crewRequired);
-    if (
-      this.gameData.hasFullyLoadedStart(
-        this.gameData.getShipClassDefByKey(shipClass.key)?.stuRumpId,
-      )
-    ) {
-      this.spacecraftStatsService.fillResources(savedShip);
-    }
+    // Every ship leaves the planet fully loaded and undamaged, module hull and shield points included.
+    this.spacecraftStatsService.fillResources(savedShip);
+    savedShip.hull = savedShip.hullMax;
+    savedShip.shields = savedShip.shieldsMax;
     savedShip.modules = installedModules;
     savedShip.shipClass = shipClass;
     if (['SHUTTLE', 'WORKBEE'].includes(shipClass.role)) {
@@ -1815,6 +1812,8 @@ export class ColonyService {
     const location = await this.locationRepo.findOneByOrFail({
       systemFieldId: systemField.id,
     });
+    // The orbit check resolves the ship position through the system field; without it a fresh ship is "not in orbit".
+    location.systemField = systemField;
     return this.shipRepo.create({
       name: name?.trim() || shipClass.name,
       shipClassId: shipClass.id,
