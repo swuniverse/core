@@ -8,6 +8,11 @@ export class ArchiveOrderBroadcasts20261201100000 implements MigrationInterface 
   name = 'ArchiveOrderBroadcasts20261201100000';
 
   async up(runner: QueryRunner): Promise<void> {
+    // TypeORM orders by the class name's last 13 digits, so WinterEvent1795780800000 (which adds this
+    // column) runs after this migration on a fresh database.
+    await runner.query(
+      `ALTER TABLE "order_broadcasts" ADD COLUMN IF NOT EXISTS "targetFaction" varchar(32)`,
+    );
     await runner.query(`
       INSERT INTO "messages" ("senderId", "recipientId", "body", "isRead", "isSystem", "folder", "deliveryKey", "createdAt")
       SELECT a."userId", a."userId", 'Order 66:' || E'\\n' || b."message", true, true, 'SYSTEM',
