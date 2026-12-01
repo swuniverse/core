@@ -177,7 +177,17 @@ describe('field context hints (PostgreSQL, HTTP)', () => {
     const context = await get<SpacecraftFieldContextDto>(`spacecraft/${ship.id}/field-context`);
     expect(context.information.sensorRange).toBeGreaterThanOrEqual(3);
     expect(context.information.nearbyAnomalyDistance).toBe(5);
-    expect(context.information.colonizable).toEqual({ distance: 4, inSystem: false });
+    // STU state COLONIZATION_SHIP: no colony and a colony ship; without the ship there is no hint.
+    expect(context.information.colonizable).toBeNull();
+
+    const colonizerClass = await source.getRepository(ShipClassDef).save({
+      key: 'HINT_COLONIZER', name: 'Kolonieschiff', category: 'SHIP', role: 'COLONIZER', isColonizer: true,
+    });
+    await source.getRepository(Spacecraft).save({
+      userId: ownerId, name: 'Kolonieschiff', shipClassId: colonizerClass.id, locationId: here.location.id, runtimeSystems: {},
+    });
+    const withColonyShip = await get<SpacecraftFieldContextDto>(`spacecraft/${ship.id}/field-context`);
+    expect(withColonyShip.information.colonizable).toEqual({ distance: 4, inSystem: false });
 
     // STU shows the colonization hint only in the colonization-ship state.
     await source.getRepository(Colony).save({ name: 'Home', userId: ownerId, starSystemId: system.id, posX: 1, posY: 1, colonyClassId: 1 });

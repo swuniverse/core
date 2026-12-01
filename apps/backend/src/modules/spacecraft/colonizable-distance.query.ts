@@ -10,8 +10,8 @@ const FREE_STARTER_PLANET = `
   )`;
 
 /**
- * STU `getClosestColonizableColonyDistance` for players without a colony (STU user state
- * COLONIZATION_SHIP): Manhattan distance to the nearest free starter planet in the system,
+ * STU `getClosestColonizableColonyDistance` in the user state COLONIZATION_SHIP, which SWU has no
+ * column for: no colony and an own colony ship. Manhattan distance to the nearest free starter planet in the system,
  * none while over one; outside a system to the nearest system with one, none while over it.
  */
 export async function closestColonizableDistance(
@@ -20,11 +20,17 @@ export async function closestColonizableDistance(
   location: SpaceLocationDto | null,
 ): Promise<{ distance: number; inSystem: boolean } | null> {
   if (!location) return null;
-  const [hasColony] = await manager.query(
-    `SELECT 1 FROM colonies WHERE "userId" = $1 AND "isAbandoned" = false LIMIT 1`,
+  const [colonizationShipState] = await manager.query(
+    `SELECT 1
+      WHERE NOT EXISTS (SELECT 1 FROM colonies WHERE "userId" = $1 AND "isAbandoned" = false)
+        AND EXISTS (
+          SELECT 1 FROM spacecraft s
+          JOIN ship_class_defs sc ON sc.id = s."shipClassId"
+          WHERE s."userId" = $1 AND sc."isColonizer" = true
+        )`,
     [userId],
   );
-  if (hasColony) return null;
+  if (!colonizationShipState) return null;
   const classIds = [...new Set([...STU_STARTER_PLANET_CLASS_IDS, ...getSwuStarterCandidateClassIds()])];
   const inSystem = location.scope === 'SYSTEM';
   const [row] = (await manager.query(

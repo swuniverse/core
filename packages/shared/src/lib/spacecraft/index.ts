@@ -1083,7 +1083,7 @@ export interface SpacecraftFieldContextDto {
     sensorRange?: number;
     /** STU "Anomalie in der Nähe": nearest active anomaly within twice the LSS range, only without anomalies on this field. */
     nearbyAnomalyDistance?: number | null;
-    /** STU colonization-ship hint for players without a colony: nearest free starter planet (in system) or system with one (outside). */
+    /** STU colonization-ship hint (no colony, own colony ship): nearest free starter planet (in system) or system with one (outside). */
     colonizable?: { distance: number; inSystem: boolean } | null;
     /** STU `influenceArea` macro: station territory of the galaxy field; `administrated` reads "Einflussbereich". */
     territory?: (StarmapTerritoryOwnerDto & { administrated: boolean }) | null;
