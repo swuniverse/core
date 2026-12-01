@@ -757,8 +757,8 @@ describe('ResearchPage routing', () => {
     expect(
       screen.getAllByText('Alternative Reaktortheorie').length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText('Benötigte Ware / Effekt')).toBeTruthy();
-    expect(screen.getByText('Folgende Forschungen werden ermöglicht')).toBeTruthy();
+    expect(await screen.findByText('Benötigte Ware / Effekt')).toBeTruthy();
+    expect(await screen.findByText('Folgende Forschungen werden ermöglicht')).toBeTruthy();
     expect(
       await screen.findByRole('button', {
         name: /Alternative Reaktortheorie.*eine von/,
