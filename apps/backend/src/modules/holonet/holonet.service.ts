@@ -458,13 +458,6 @@ export class HolonetService {
     );
   }
 
-  async togglePin(id: number): Promise<HolonetPost> {
-    const post = await this.postRepo.findOneBy({ id, deletedAt: IsNull() });
-    if (!post) throw new NotFoundException('Post not found');
-    post.isPinned = !post.isPinned;
-    return this.postRepo.save(post);
-  }
-
   // --- Comments ---
 
   async getComments(postId: number, page = 1, limit = 20) {

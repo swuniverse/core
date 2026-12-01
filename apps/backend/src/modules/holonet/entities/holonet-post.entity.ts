@@ -59,9 +59,6 @@ export class HolonetPost {
   })
   characters: UserCharacter[];
 
-  @Column({ default: false })
-  isPinned: boolean;
-
   @Column({ type: 'int', default: 0 })
   commentCount: number;
 

@@ -159,12 +159,6 @@ export class HolonetController {
     return this.holonetService.adminDelete(id, req.user.sub, reason);
   }
 
-  @Patch(':id/pin')
-  @UseGuards(AdminGuard)
-  togglePin(@Param('id', ParseIntPipe) id: number) {
-    return this.holonetService.togglePin(id);
-  }
-
   // --- Comments ---
 
   @Get(':id/comments')
