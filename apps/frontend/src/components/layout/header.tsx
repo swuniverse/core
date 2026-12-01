@@ -9,7 +9,6 @@ import { PlayerAvatar } from '../PlayerAvatar';
 import { Tooltip } from '../Tooltip';
 import { useSocket } from '../../hooks/use-socket';
 import { formatNumber } from '../../lib/format';
-import { FORUM_URL } from '../../lib/external-links';
 
 type MessageFolderSummary = {
   folder: MessageFolder;
@@ -400,24 +399,6 @@ export function Header() {
             />
             <img
               src="/assets/navigation/menu_doku1.png"
-              alt=""
-              className="hidden size-6 object-contain group-hover:block md:size-8"
-            />
-          </a>
-          <a
-            href={FORUM_URL}
-            target="_blank"
-            rel="noreferrer"
-            title="Forum"
-            className="group hidden w-12 flex-col items-center justify-center border-r border-swu-border hover:bg-white/[0.03] lg:flex md:w-14"
-          >
-            <img
-              src="/assets/navigation/menu_scripts0.png"
-              alt=""
-              className="size-6 object-contain group-hover:hidden md:size-8"
-            />
-            <img
-              src="/assets/navigation/menu_scripts1.png"
               alt=""
               className="hidden size-6 object-contain group-hover:block md:size-8"
             />
