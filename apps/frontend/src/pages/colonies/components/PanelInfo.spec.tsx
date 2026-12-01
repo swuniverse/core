@@ -535,11 +535,49 @@ describe('PanelInfo', () => {
     expect(within(station).getByText('Außenposten Kessel')).toBeTruthy();
     expect(within(station).getByText('Außenposten')).toBeTruthy();
     expect(within(station).getByText('Besitzer: Rivale')).toBeTruthy();
-    expect(screen.getByText('11:06 Uhr (Tag)')).toBeTruthy();
+    expect(screen.getByText('11:06 Uhr')).toBeTruthy();
+    expect(screen.getByAltText('Tag').getAttribute('src')).toBe('/assets/buttons/t_2.png');
     expect(screen.getByText('20h 52m 48s')).toBeTruthy();
+    expect(screen.getByAltText('Eigenrotationsdauer').getAttribute('src')).toBe(
+      '/assets/buttons/classm.png',
+    );
     expect(screen.getByRole('link', { name: 'Testsystem' }).getAttribute('href')).toBe(
       '/database/systems/7',
     );
+  });
+
+  it('takes local time and rotation from the SWU ecosystem when present', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(11 * 60_000));
+    try {
+      render(
+        <MemoryRouter>
+          <PanelInfo
+            colony={colony}
+            detail={{
+              ...detail,
+              surface: { width: 10, rotationFactor: 87, layers: ['SURFACE'], hasUnderground: false },
+            }}
+            ecosystem={{
+              archetype: 'Wüste', rotation: 'rotating', primaryBiome: 'Wüste', secondaryBiome: null,
+              temperatureRangeK: null, solarOutputTJ: null, settlement: null,
+              tidalLocked: false, zoneSlot: 2, dayNightSwitchMinutes: 10, dayNightPhaseHours: 0,
+            }}
+            environmentScan={environmentScan}
+            environmentScanError={null}
+            onOpenOrbitManagement={vi.fn()}
+            orbitProps={orbitProps}
+          />
+        </MemoryRouter>,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(screen.getByText('06:00 Uhr')).toBeTruthy();
+    expect(screen.getByAltText('Morgen').getAttribute('src')).toBe('/assets/buttons/t_1.png');
+    expect(screen.getByText('20h')).toBeTruthy();
+    expect(screen.queryByText('Tagesdauer')).toBeNull();
   });
 
   it('has no station box without a visible station', () => {

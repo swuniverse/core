@@ -58,3 +58,37 @@ export function surfaceTimeState(
   const phase = mod(hours, half * 2);
   return phase >= columnDelay && phase < half + columnDelay ? 'night' : 'day';
 }
+
+export type SwuDayTime = 'Morgen' | 'Tag' | 'Abend' | 'Nacht';
+
+/**
+ * Ortszeit der Kolonie passend zu `surfaceTimeState` (Spalte 0): 00:00 ist
+ * Mitternacht, Morgen/Abend dauern so lange, wie die Grenze ueber die Karte wandert.
+ * Gebunden: keine Uhrzeit, Tagesphase je Zone (Terminator an der Kartenmitte).
+ */
+export function swuColonyClock(
+  info: SwuDaylightInfo,
+  nowMs: number,
+): { time: string | null; dayTime: SwuDayTime; rotationHours: number | null } {
+  if (info.tidalLocked) {
+    const day = surfaceTimeState(info, 0, 1, nowMs) === 'day';
+    return { time: null, dayTime: day ? 'Tag' : 'Nacht', rotationHours: null };
+  }
+  const half = info.dayNightSwitchMinutes;
+  if (!half) return { time: null, dayTime: 'Tag', rotationHours: null };
+  const period = half * 2;
+  const sweep = half * SWEEP_FRACTION;
+  const phase = mod(nowMs / MS_PER_DISPLAY_HOUR + (info.dayNightPhaseHours ?? 0), period);
+  const dayTime: SwuDayTime =
+    phase < half
+      ? phase < sweep ? 'Abend' : 'Nacht'
+      : phase - half < sweep ? 'Morgen' : 'Tag';
+  const local = mod(phase - half / 2, period);
+  const hour = Math.floor(local);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return {
+    time: `${pad(hour)}:${pad(Math.floor((local - hour) * 60))}`,
+    dayTime,
+    rotationHours: period,
+  };
+}

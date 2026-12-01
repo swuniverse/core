@@ -5,6 +5,7 @@ import type {
   FieldCategoriesSummary,
   TerraformingDef,
 } from './types';
+import type { SwuDayTime } from '../../lib/daylight';
 
 export function canAfford(
   building: BuildingDef,
@@ -58,7 +59,7 @@ export function colonyClock(rotationFactor: number, unixSeconds: number) {
   const hours = (rotationSeconds / 3600) * (seconds / rotationSeconds);
   const hour = Math.floor(hours);
   const dayPercent = Math.trunc((seconds / rotationSeconds) * 100);
-  const dayTime =
+  const dayTime: SwuDayTime =
     dayPercent > 25 && dayPercent <= 37.5
       ? 'Morgen'
       : dayPercent > 37.5 && dayPercent <= 75

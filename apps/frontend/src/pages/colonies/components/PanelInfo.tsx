@@ -8,7 +8,9 @@ import {
   formatAnomaly,
 } from '../../../components/starmap/AnomalyMarker';
 import { SettlementBadge } from '../../../lib/settlement-rating';
+import { swuColonyClock } from '../../../lib/daylight';
 import {
+  buttonImage,
   commodityImage,
   planetThumbnail,
   shipImage,
@@ -37,6 +39,9 @@ type PanelInfoProps = {
     | 'showManagementButton'
   >;
 };
+
+/** STU `t_1..4` button icons: Morgen, Tag, Abend, Nacht. */
+const DAY_TIME_ICON = { Morgen: 1, Tag: 2, Abend: 3, Nacht: 4 } as const;
 
 const sectionClass = 'border border-swu-border bg-swu-surface px-3 py-2';
 const headingClass =
@@ -67,9 +72,17 @@ export function PanelInfo({
 
   const station = detail?.orbitStation;
   const rotationFactor = detail?.surface?.rotationFactor;
-  const clock = rotationFactor
-    ? colonyClock(rotationFactor, Math.floor(Date.now() / 1000))
-    : null;
+  // SWU colonies follow their ecosystem (same clock as the surface map); STU-generated ones use rotationFactor.
+  const swuClock = ecosystem ? swuColonyClock(ecosystem, Date.now()) : null;
+  const clock = swuClock
+    ? {
+        ...swuClock,
+        rotationSeconds:
+          swuClock.rotationHours == null ? null : swuClock.rotationHours * 3600,
+      }
+    : rotationFactor
+      ? colonyClock(rotationFactor, Math.floor(Date.now() / 1000))
+      : null;
 
   return (
     <div className="space-y-2">
@@ -140,15 +153,27 @@ export function PanelInfo({
                 </div>
               </div>
               {clock && (
-                <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
-                  <span className="text-swu-muted">Ortszeit</span>
-                  <span className="text-swu-primary">
-                    {clock.time} Uhr ({clock.dayTime})
-                  </span>
-                  <span className="text-swu-muted">Eigenrotationsdauer</span>
-                  <span className="text-swu-primary">
-                    {formatSeconds(clock.rotationSeconds)}
-                  </span>
+                <div className="mt-2 space-y-0.5 text-sm text-swu-primary">
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={buttonImage(`t_${DAY_TIME_ICON[clock.dayTime]}`)}
+                      alt={clock.dayTime}
+                      title={clock.dayTime}
+                    />
+                    <span>{clock.time ? `${clock.time} Uhr` : clock.dayTime}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={buttonImage('classm')}
+                      alt="Eigenrotationsdauer"
+                      title="Eigenrotationsdauer"
+                    />
+                    <span>
+                      {clock.rotationSeconds == null
+                        ? 'Gebundene Rotation'
+                        : formatSeconds(clock.rotationSeconds)}
+                    </span>
+                  </div>
                 </div>
               )}
               {ecosystem && (
@@ -167,12 +192,6 @@ export function PanelInfo({
                     </span>
                   </>
                 )}
-                <span className="text-swu-muted">Tagesdauer</span>
-                <span className="text-swu-primary">
-                  {ecosystem.tidalLocked
-                    ? 'Gebundene Rotation (ewiger Tag / ewige Nacht)'
-                    : `${ecosystem.dayNightSwitchMinutes ?? '?'} Stunden`}
-                </span>
                 {ecosystem.tidalLocked && ecosystem.terminatorShiftHours != null && (
                   <>
                     <span className="text-swu-muted">Terminator</span>
