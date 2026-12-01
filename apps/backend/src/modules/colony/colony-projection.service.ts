@@ -16,6 +16,7 @@ import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import {
   Spacecraft,
+  SpacecraftKind,
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftTorpedoService } from '../spacecraft/spacecraft-torpedo.service';
@@ -513,7 +514,7 @@ export class ColonyProjectionService {
                 systemField: { starSystemId: colonyLocation.systemId },
               },
             },
-            relations: ['fleet', 'location', 'location.systemField'],
+            relations: ['fleet', 'user', 'location', 'location.systemField'],
             order: { id: 'ASC' },
           })
         ).filter((ship) => matchesColonyOrbit(ship, colony))
@@ -1016,6 +1017,25 @@ export class ColonyProjectionService {
             };
           }),
         effects: this.buildEffectSummary(summary),
+        // STU "Station im Orbit"; foreignOrbitShips already drops cloaked foreign stations.
+        orbitStation: (() => {
+          const station = [...orbitShips, ...foreignOrbitShips].find(
+            (ship) => ship.kind === SpacecraftKind.STATION,
+          );
+          if (!station) return null;
+          const shipClass = orbitShipClassMap.get(station.shipClassId);
+          return {
+            id: station.id,
+            name: station.name,
+            shipClassId: station.shipClassId,
+            shipClassKey: shipClass?.key ?? null,
+            shipClassName:
+              shipClass?.name ?? `Schiffsklasse #${station.shipClassId}`,
+            ownerId: station.userId,
+            ownerName: station.user?.username ?? null,
+            isOwn: station.userId === userId,
+          };
+        })(),
         foreignOrbitShips: foreignOrbitShips.map((ship) => {
           const shipClass = orbitShipClassMap.get(ship.shipClassId);
           return {

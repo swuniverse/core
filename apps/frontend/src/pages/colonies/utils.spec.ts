@@ -2,6 +2,8 @@ import type { BuildingDef, ColonyStorageItem } from './types';
 import {
   buildingAllowedOnField,
   canAfford,
+  colonyClock,
+  formatSeconds,
   getTerraformingOptionsForField,
   maxAffordable,
 } from './utils';
@@ -64,5 +66,23 @@ describe('buildingAllowedOnField with dome', () => {
       hasDome: true,
     } as never;
     expect(buildingAllowedOnField(house, field, categories)).toBe(true);
+  });
+});
+
+describe('colony clock (STU ColonyRotationTrait)', () => {
+  it('derives local time, day phase and rotation from rotationFactor', () => {
+    expect(colonyClock(87, 75168 * 1000 + 40000)).toEqual({
+      time: '11:06',
+      dayTime: 'Tag',
+      rotationSeconds: 75168,
+    });
+    expect(colonyClock(100, 86400 * 3)).toMatchObject({ time: '00:00', dayTime: 'Nacht' });
+    expect(colonyClock(100, 86400 * 0.3 + 30)).toMatchObject({ time: '07:12', dayTime: 'Morgen' });
+    expect(colonyClock(100, 86400 * 0.8)).toMatchObject({ dayTime: 'Abend' });
+  });
+
+  it('formats seconds like STU', () => {
+    expect(formatSeconds(75168)).toBe('20h 52m 48s');
+    expect(formatSeconds(86400)).toBe('24h');
   });
 });

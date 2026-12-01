@@ -7050,6 +7050,49 @@ describe('foreign orbit ships (STU OrbitShipWrappersRetriever)', () => {
   });
 });
 
+describe('orbit station (STU ManagementProvider "Station im Orbit")', () => {
+  const loadStation = async (own: object[], foreign: object[]) => {
+    const { service, colonyRepo, shipRepo, shipClassRepo, spacecraftModuleRepo } =
+      createColonyService();
+    colonyRepo.findOne.mockResolvedValue({
+      id: 1, userId: 1, name: 'Orbit Test', ...orbitColonyLocation, starSystemId: 10,
+      celestialObjectId: 20, colonyClassId: 999, fields: [], storage: [],
+      stats: { workers: 0, workless: 0, maxStorage: 500, maxEnergy: 120, isBlockaded: false },
+    });
+    shipRepo.find.mockImplementation((async (options: any) =>
+      typeof options?.where?.userId === 'number' ? own : foreign) as never);
+    spacecraftModuleRepo.find.mockResolvedValue([]);
+    Object.assign(shipClassRepo, {
+      findBy: jest.fn(async () => [{ id: 5, key: 'OUTPOST_KEY', name: 'Außenposten' }]),
+    });
+    const colony = (await service.findOne(1, 1)) as { detailV2?: Record<string, unknown> };
+    return (colony.detailV2 as { orbitStation?: unknown }).orbitStation;
+  };
+  const station = (userId: number, username: string, overrides = {}) => ({
+    id: 40 + userId, userId, name: `Station ${username}`, kind: 'STATION', shipClassId: 5,
+    ...orbitShipLocation, status: 'IDLE', hull: 100, hullMax: 100, crew: 0, fleetId: null,
+    user: { id: userId, username }, runtimeSystems: {}, ...overrides,
+  });
+
+  it('shows the own station with name, hull and owner', async () => {
+    expect(await loadStation([station(1, 'Ich')], [])).toEqual({
+      id: 41, name: 'Station Ich', shipClassId: 5, shipClassKey: 'OUTPOST_KEY',
+      shipClassName: 'Außenposten', ownerId: 1, ownerName: 'Ich', isOwn: true,
+    });
+  });
+
+  it('shows a foreign uncloaked station', async () => {
+    expect(await loadStation([], [station(2, 'Rivale')])).toMatchObject({
+      id: 42, ownerName: 'Rivale', shipClassName: 'Außenposten', isOwn: false,
+    });
+  });
+
+  it('hides a cloaked foreign station', async () => {
+    const cloaked = station(2, 'Rivale', { runtimeSystems: { CLOAK: { active: true } } });
+    expect(await loadStation([], [cloaked])).toBeNull();
+  });
+});
+
 describe('colony projection upgrades', () => {
   it('projects FZ II upgrades only when the required research is completed', async () => {
     const { service, colonyRepo, unlockResolver } = createColonyService();

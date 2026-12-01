@@ -503,4 +503,58 @@ describe('PanelInfo', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Vorkommen' })).toBeNull();
   });
+
+  it('shows the orbit station, local time, rotation and the system map link (STU)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date((75168 * 1000 + 40000) * 1000));
+    try {
+      render(
+        <MemoryRouter>
+          <PanelInfo
+            colony={colony}
+            detail={{
+              ...detail,
+              surface: { width: 10, rotationFactor: 87, layers: ['SURFACE'], hasUnderground: false },
+              orbitStation: {
+                id: 41, name: 'Außenposten Kessel', shipClassId: 5, shipClassKey: null,
+                shipClassName: 'Außenposten', ownerId: 2, ownerName: 'Rivale', isOwn: false,
+              },
+            }}
+            environmentScan={environmentScan}
+            environmentScanError={null}
+            onOpenOrbitManagement={vi.fn()}
+            orbitProps={orbitProps}
+          />
+        </MemoryRouter>,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const station = screen.getByRole('heading', { name: 'Station im Orbit' }).parentElement as HTMLElement;
+    expect(within(station).getByText('Außenposten Kessel')).toBeTruthy();
+    expect(within(station).getByText('Außenposten')).toBeTruthy();
+    expect(within(station).getByText('Besitzer: Rivale')).toBeTruthy();
+    expect(screen.getByText('11:06 Uhr (Tag)')).toBeTruthy();
+    expect(screen.getByText('20h 52m 48s')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Testsystem' }).getAttribute('href')).toBe(
+      '/database/systems/7',
+    );
+  });
+
+  it('has no station box without a visible station', () => {
+    render(
+      <MemoryRouter>
+        <PanelInfo
+          colony={colony}
+          detail={{ ...detail, orbitStation: null }}
+          environmentScan={environmentScan}
+          environmentScanError={null}
+          onOpenOrbitManagement={vi.fn()}
+          orbitProps={orbitProps}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('heading', { name: 'Station im Orbit' })).toBeNull();
+  });
 });

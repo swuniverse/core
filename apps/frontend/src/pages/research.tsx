@@ -328,7 +328,7 @@ export function ResearchPage() {
         <div data-tutorial="research-list">
           <div className="px-1 py-1.5">
             <span className="text-xs font-bold text-swu-muted uppercase tracking-wider">
-              Verfuegbare Forschungen
+              Verfügbare Forschungen
             </span>
           </div>
           <div className="space-y-1.5">
@@ -634,7 +634,7 @@ export function TechDetailModal({
               <div className="px-3 py-1.5 border-r border-swu-border/50">
                 Punkte
               </div>
-              <div className="px-3 py-1.5">Benoetigte Ware / Effekt</div>
+              <div className="px-3 py-1.5">Benötigte Ware / Effekt</div>
             </div>
             <div className="grid grid-cols-2 text-xs">
               <div className="px-3 py-2 border-r border-swu-border/50 font-mono text-swu-text">
@@ -841,7 +841,7 @@ export function TechDetailModal({
           {downstreamTechs.length > 0 && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-swu-muted font-bold uppercase tracking-wider mb-2 text-center">
-                Folgende Forschungen werden ermoeglicht
+                Folgende Forschungen werden ermöglicht
               </div>
               <div className="flex flex-wrap gap-1.5 justify-center">
                 {downstreamTechs.map(({ tech: downstream, dependency }) => (

@@ -757,6 +757,8 @@ describe('ResearchPage routing', () => {
     expect(
       screen.getAllByText('Alternative Reaktortheorie').length,
     ).toBeGreaterThan(0);
+    expect(screen.getByText('Benötigte Ware / Effekt')).toBeTruthy();
+    expect(screen.getByText('Folgende Forschungen werden ermöglicht')).toBeTruthy();
     expect(
       await screen.findByRole('button', {
         name: /Alternative Reaktortheorie.*eine von/,
@@ -907,7 +909,7 @@ describe('ResearchPage routing', () => {
     expect(screen.getByTestId('location').textContent).toBe(
       '/research?focus=211301',
     );
-    expect(screen.getByText('Verfuegbare Forschungen')).toBeTruthy();
+    expect(screen.getByText('Verfügbare Forschungen')).toBeTruthy();
     expect(screen.getByText('Deflektorschild Gitter')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: '✕' }));
@@ -919,7 +921,7 @@ describe('ResearchPage routing', () => {
       screen.getByTestId('location').textContent?.includes('?focus=211301'),
     ).toBe(false);
     expect(screen.queryByText('Forschung: Hyperantrieb Theorie')).toBeNull();
-    expect(screen.getByText('Verfuegbare Forschungen')).toBeTruthy();
+    expect(screen.getByText('Verfügbare Forschungen')).toBeTruthy();
     expect(screen.getByText('Hyperantrieb Theorie')).toBeTruthy();
     expect(screen.getByText('Deflektorschild Gitter')).toBeTruthy();
   });
@@ -1201,7 +1203,7 @@ describe('ResearchPage routing', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Verfuegbare Forschungen');
+    await screen.findByText('Verfügbare Forschungen');
     expect(screen.getAllByText('Waffenmodule Stufe I').length).toBeGreaterThan(
       0,
     );
@@ -1264,7 +1266,7 @@ describe('ResearchPage routing', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Verfuegbare Forschungen');
+    await screen.findByText('Verfügbare Forschungen');
     const callsBeforeUpdate = apiMocks.get.mock.calls.length;
     emitSocket('RESEARCH_COMPLETED', {
       techId: 211301,
@@ -1287,7 +1289,7 @@ describe('ResearchPage routing', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Verfuegbare Forschungen');
+    await screen.findByText('Verfügbare Forschungen');
     const callsBeforeUpdate = apiMocks.get.mock.calls.length;
     emitSocket('COLONY_UPDATED', { colonyId: 8 });
 

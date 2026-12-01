@@ -11,12 +11,13 @@ import { SettlementBadge } from '../../../lib/settlement-rating';
 import {
   commodityImage,
   planetThumbnail,
+  shipImage,
   starTileImage,
   systemTypeImage,
 } from '../../../lib/assets';
 import { isColonyShielded, type Colony, type ColonyDetailV2 } from '../types';
 import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
-import { formatSignedAmount } from '../utils';
+import { colonyClock, formatSeconds, formatSignedAmount } from '../utils';
 import { PanelOrbit } from './PanelOrbit';
 
 type PanelInfoProps = {
@@ -64,8 +65,33 @@ export function PanelInfo({
         !depositIds.has(delta.commodityId),
     ) ?? [];
 
+  const station = detail?.orbitStation;
+  const rotationFactor = detail?.surface?.rotationFactor;
+  const clock = rotationFactor
+    ? colonyClock(rotationFactor, Math.floor(Date.now() / 1000))
+    : null;
+
   return (
     <div className="space-y-2">
+      {station && (
+        <section className={sectionClass}>
+          <h3 className={headingClass}>Station im Orbit</h3>
+          <div className="flex items-center gap-2">
+            <img
+              src={shipImage(station.shipClassId, station.shipClassKey)}
+              alt=""
+              className="h-10 w-10 object-contain"
+            />
+            <div className="text-sm">
+              <BbCodeText text={station.name} className="text-swu-primary" />
+              <div className="text-xs text-swu-muted">{station.shipClassName}</div>
+              <div className="text-xs text-swu-muted">
+                Besitzer: {station.ownerName ?? 'Unbekannt'}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
       <section className={sectionClass}>
         <h3 className={headingClass}>Schiffe im Orbit</h3>
         <PanelOrbit
@@ -113,6 +139,18 @@ export function PanelInfo({
                   )}
                 </div>
               </div>
+              {clock && (
+                <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+                  <span className="text-swu-muted">Ortszeit</span>
+                  <span className="text-swu-primary">
+                    {clock.time} Uhr ({clock.dayTime})
+                  </span>
+                  <span className="text-swu-muted">Eigenrotationsdauer</span>
+                  <span className="text-swu-primary">
+                    {formatSeconds(clock.rotationSeconds)}
+                  </span>
+                </div>
+              )}
               {ecosystem && (
               <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                 <span className="text-swu-muted">Ökosystem</span>

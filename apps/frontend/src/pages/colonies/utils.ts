@@ -51,6 +51,39 @@ export function formatBuildTime(seconds: number): string {
   return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
 }
 
+/** STU `ColonyRotationTrait`: local time from `rotationFactor` (percent of a 24h day). */
+export function colonyClock(rotationFactor: number, unixSeconds: number) {
+  const rotationSeconds = Math.trunc((86400 * rotationFactor) / 100);
+  const seconds = unixSeconds % rotationSeconds;
+  const hours = (rotationSeconds / 3600) * (seconds / rotationSeconds);
+  const hour = Math.floor(hours);
+  const dayPercent = Math.trunc((seconds / rotationSeconds) * 100);
+  const dayTime =
+    dayPercent > 25 && dayPercent <= 37.5
+      ? 'Morgen'
+      : dayPercent > 37.5 && dayPercent <= 75
+        ? 'Tag'
+        : dayPercent > 75 && dayPercent <= 87.5
+          ? 'Abend'
+          : 'Nacht';
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return {
+    time: `${pad(hour)}:${pad(Math.floor(60 * (hours - hour)))}`,
+    dayTime,
+    rotationSeconds,
+  };
+}
+
+/** STU `TemplateHelper::formatSeconds`. */
+export function formatSeconds(total: number): string {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return [h > 0 && `${h}h`, m > 0 && `${m}m`, s > 0 && `${s}s`]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function formatSignedAmount(value: number): string {
   return value > 0 ? `+${value}` : `${value}`;
 }

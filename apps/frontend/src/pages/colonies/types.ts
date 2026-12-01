@@ -374,6 +374,17 @@ export interface ColonyDetailV2 {
     progress: number;
   }>;
   effects: Array<{ label: string; value: number; source: string }>;
+  /** STU "Station im Orbit": own station, or an uncloaked foreign one. */
+  orbitStation?: {
+    id: number;
+    name: string;
+    shipClassId: number;
+    shipClassKey: string | null;
+    shipClassName: string;
+    ownerId: number;
+    ownerName: string | null;
+    isOwn: boolean;
+  } | null;
   /** Uncloaked foreign ships in orbit, public data only (STU). */
   foreignOrbitShips?: Array<{
     id: number;
