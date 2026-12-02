@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, IsNull, type Repository } from 'typeorm';
 import { ADMIN_BUILDPLAN_STANDARD_STATEMENTS } from '../../database/migrations/20261202100000-admin-buildplan-standard-flag';
-import { GameDataService } from '../game-data/game-data.service';
+import { type FabricationItemDef, GameDataService } from '../game-data/game-data.service';
 import { generateStandardFit, needsGeneratedStandardPlan } from '../game-data/standard-fit';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
@@ -44,10 +44,10 @@ export class StandardPlanService {
       const selections = generateStandardFit({
         slots: layout.slots,
         items,
-        levelOf: (category) => rules[category]?.level,
+        levelOf: (category) => rules[category as keyof typeof rules]?.level,
         role: def.role,
         factionKey: def.factionKey,
-        allowed: (item) => this.gameData.isShipyardModuleAllowedForShipClass(item, shipClass),
+        allowed: (item) => this.gameData.isShipyardModuleAllowedForShipClass(item as FabricationItemDef, shipClass),
       });
       if (selections.length === 0) {
         this.logger.warn(`Kein Standardplan für ${shipClass.key} erzeugt: keine passenden Module`);

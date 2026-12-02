@@ -488,6 +488,8 @@ export interface ColonyDetailV2 {
     displayName: string;
     crewRequired: number;
     effects: string[];
+    /** What the module adds to the ship's figures (see the backend moduleStatDeltas). */
+    statDeltas?: Partial<Record<'hull' | 'shield' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
     shipyardModuleStats: {
       level: number;
       upgradeFactor: number;
