@@ -15,9 +15,9 @@ import type { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CrewSkill } from './entities/crew-skill.entity';
 import {
   CrewRank,
-  crewRankDefinition,
   nextPromotableRank,
 } from './crew-expertise';
+import { loadCrewRankNames } from './crew-rank-names';
 
 @Injectable()
 export class SpacecraftCrewService {
@@ -75,9 +75,12 @@ export class SpacecraftCrewService {
     ]);
     const foreignCrew = assignments.filter((assignment) => assignment.userId !== userId).map((assignment) => ({ id: assignment.crewId, name: assignment.crew.name, ownerId: assignment.userId }));
     const ownAssignments = assignments.filter((assignment) => assignment.userId === userId);
-    const skills = await this.crewSkillRepo.find({
-      where: { crewId: In(assignments.map((assignment) => assignment.crewId)) },
-    });
+    const [skills, rankName] = await Promise.all([
+      this.crewSkillRepo.find({
+        where: { crewId: In(assignments.map((assignment) => assignment.crewId)) },
+      }),
+      loadCrewRankNames(this.shipRepo.manager, [userId]),
+    ]);
     for (const assignment of assignments) {
       assignment.crew.skills = skills.filter((skill) => skill.crewId === assignment.crewId);
     }
@@ -99,10 +102,10 @@ export class SpacecraftCrewService {
         originColony: null,
         position: assignment.slot,
         rank,
-        rankLabel: crewRankDefinition(rank).label,
+        rankLabel: rankName(userId, rank),
         expertise,
         promotion: promotion
-          ? { rank: promotion.rank, label: promotion.label }
+          ? { rank: promotion.rank, label: rankName(userId, promotion.rank) }
           : null,
       };
     };
@@ -131,9 +134,12 @@ export class SpacecraftCrewService {
       }),
       this.getPositionTargets(ship),
     ]);
-    const owners = await this.shipRepo.manager.findBy(User, {
-      id: In([...new Set(assignments.map((assignment) => assignment.userId))]),
-    });
+    const ownerIds = [...new Set(assignments.map((assignment) => assignment.userId))];
+    const [owners, rankName] = await Promise.all([
+      this.shipRepo.manager.findBy(User, { id: In(ownerIds) }),
+      // STU ShowScan: rank names as named by each crew member's owner.
+      loadCrewRankNames(this.shipRepo.manager, ownerIds),
+    ]);
     const ownerName = new Map(owners.map((owner) => [owner.id, owner.username]));
     return SpacecraftCrewService.positionOrder.map((slot) => ({
       slot,
@@ -143,7 +149,7 @@ export class SpacecraftCrewService {
         .map((assignment) => ({
           id: assignment.crewId,
           name: assignment.crew.name,
-          rankLabel: crewRankDefinition(assignment.crew.rank ?? CrewRank.CADET).label,
+          rankLabel: rankName(assignment.userId, assignment.crew.rank ?? CrewRank.CADET),
           ownerName: ownerName.get(assignment.userId) ?? null,
         })),
     }));

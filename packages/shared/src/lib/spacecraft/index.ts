@@ -285,6 +285,13 @@ export interface SpacecraftCrewManagementMemberDto {
   promotion: { rank: string; label: string } | null;
 }
 
+/** Settings „Crew-Ränge“: default label and the player's own name (null = default). */
+export interface CrewRankNameDto {
+  rank: string;
+  defaultName: string;
+  customName: string | null;
+}
+
 export interface SpacecraftCrewManagementDto {
   foreignCrew?: Array<{ id: number; name: string; ownerId: number }>;
   positions: Array<{

@@ -21,6 +21,12 @@ import {
   type EmailBlocklistPort,
 } from './email-blocklist.port';
 import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
+import type { CrewRankNameDto } from '@swuniverse/shared';
+import { CREW_RANKS } from '../spacecraft/crew-expertise';
+import { UserCrewRank } from '../spacecraft/entities/user-crew-rank.entity';
+
+// STU ChangeCrewRankNames: letters, single spaces, apostrophes/accents; starts and ends with a letter.
+const CREW_RANK_NAME = /^(?!.*['`]{2})(?!.* (?!\p{L}))\p{L}(?:[\p{L}'` ]*\p{L})?$/u;
 
 const SETTING_DEFAULTS: Record<string, string> = {
   show_online_status: '1',
@@ -319,6 +325,32 @@ export class SettingsService {
     }
     user.deletionMark = AccountDeletionMark.None;
     await this.userRepo.save(user);
+  }
+
+  async getCrewRankNames(userId: number): Promise<CrewRankNameDto[]> {
+    const rows = await this.settingRepo.manager.find(UserCrewRank, { where: { userId } });
+    return CREW_RANKS.map(({ rank, label }) => ({
+      rank,
+      defaultName: label,
+      customName: rows.find((row) => row.rank === rank)?.name ?? null,
+    }));
+  }
+
+  /** STU ChangeCrewRankNames: validate all first; empty clears the own name. */
+  async updateCrewRankNames(userId: number, names: Record<string, unknown>): Promise<CrewRankNameDto[]> {
+    const entries = CREW_RANKS.map(({ rank }) => ({ rank, name: String(names?.[rank] ?? '') }));
+    if (entries.some(({ name }) => name !== '' && ([...name].length > 64 || !CREW_RANK_NAME.test(name)))) {
+      throw new BadRequestException(
+        'Rangnamen dürfen nur Buchstaben, einzelne Leerzeichen, Apostrophe und Akzentzeichen enthalten',
+      );
+    }
+    await this.settingRepo.manager.transaction(async (manager) => {
+      for (const { rank, name } of entries) {
+        if (name === '') await manager.delete(UserCrewRank, { userId, rank });
+        else await manager.upsert(UserCrewRank, { userId, rank, name }, ['userId', 'rank']);
+      }
+    });
+    return this.getCrewRankNames(userId);
   }
 
   async searchUsers(

@@ -6,10 +6,12 @@ import type { UserProfile } from '@swuniverse/shared';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('../services/api', () => ({ api: apiMocks }));
+const mockSettings = (settings: Record<string, unknown>) =>
+  apiMocks.get.mockReset().mockImplementation(async (path: string) => (path === '/user/crew-ranks' ? [] : settings));
 
 describe('SettingsPage territorial color', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockResolvedValue({ default_view: 'maindesk', rgb_code: '#123456' });
+    mockSettings({ default_view: 'maindesk', rgb_code: '#123456' });
     apiMocks.post.mockReset().mockResolvedValue({});
     apiMocks.patch.mockReset().mockResolvedValue({});
   });
@@ -45,7 +47,7 @@ describe('SettingsPage territorial color', () => {
 
 describe('SettingsPage RPG behavior', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockResolvedValue({ rpg_behavior: '0' });
+    mockSettings({ rpg_behavior: '0' });
     apiMocks.post.mockReset().mockResolvedValue({});
     apiMocks.patch.mockReset().mockResolvedValue({});
   });
@@ -68,7 +70,7 @@ describe('SettingsPage RPG behavior', () => {
 
 describe('SettingsPage tutorial controls', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockResolvedValue({ default_view: 'maindesk' });
+    mockSettings({ default_view: 'maindesk' });
     apiMocks.post.mockReset().mockResolvedValue({});
     apiMocks.patch.mockReset().mockResolvedValue({});
   });
@@ -95,7 +97,7 @@ describe('SettingsPage tutorial controls', () => {
 
 describe('Public online-status privacy', () => {
   it('shows the default and saves opting out', async () => {
-    apiMocks.get.mockReset().mockResolvedValue({ show_online_status: '1' });
+    mockSettings({ show_online_status: '1' });
     apiMocks.patch.mockReset().mockResolvedValue({});
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));
@@ -110,7 +112,7 @@ describe('Public online-status privacy', () => {
 
 describe('Interface palette', () => {
   it('applies a palette immediately and saves it', async () => {
-    apiMocks.get.mockReset().mockResolvedValue({ css_color_sheet: 'default' });
+    mockSettings({ css_color_sheet: 'default' });
     apiMocks.patch.mockReset().mockResolvedValue({});
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));
@@ -124,7 +126,7 @@ describe('Interface palette', () => {
 
 describe('Fleet and reactor creation defaults', () => {
   it('persists both switches independently', async () => {
-    apiMocks.get.mockReset().mockResolvedValue({ fleet_fixed_default: '0', reactor_auto_carryover_default: '1' });
+    mockSettings({ fleet_fixed_default: '0', reactor_auto_carryover_default: '1' });
     apiMocks.patch.mockReset().mockResolvedValue({});
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));
@@ -142,7 +144,7 @@ describe('Fleet and reactor creation defaults', () => {
 
 describe('SettingsPage always active account and legal flows', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockResolvedValue({ deletionMark: 0 });
+    mockSettings({ deletionMark: 0 });
     apiMocks.post.mockReset().mockResolvedValue({});
   });
 
@@ -168,7 +170,7 @@ describe('SettingsPage always active account and legal flows', () => {
 
 describe('SettingsPage start page', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockResolvedValue({ default_view: 'trade' });
+    mockSettings({ default_view: 'trade' });
     apiMocks.patch.mockReset().mockResolvedValue({});
   });
   afterEach(() => useAuthStore.setState({ user: null }));

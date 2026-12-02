@@ -11,6 +11,7 @@ import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewRank, CREW_RANKS, crewRankDefinition } from '../spacecraft/crew-expertise';
+import { loadCrewRankNames } from '../spacecraft/crew-rank-names';
 import { CrewSkill } from '../spacecraft/entities/crew-skill.entity';
 import { EscapePod } from '../spacecraft/entities/escape-pod.entity';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
@@ -70,6 +71,7 @@ export class DatabaseCrewService {
         relations: ['location', ...SECTOR_RELATIONS],
       }),
     ]);
+    const rankName = await loadCrewRankNames(manager, [userId]);
     const [stations, postLocations] = await Promise.all([
       manager.find(Spacecraft, {
         where: { id: In(posts.flatMap((post) => (post.stationId == null ? [] : [post.stationId]))) },
@@ -156,7 +158,7 @@ export class DatabaseCrewService {
         id: crew.id,
         name: crew.name,
         rank,
-        rankLabel: crewRankDefinition(rank).label,
+        rankLabel: rankName(userId, rank),
         rankExpertise: crewRankDefinition(rank).expertise,
         highestExpertise: Math.max(0, ...crewSkills.map((skill) => skill.expertise)),
         skills: crewSkills
@@ -176,7 +178,7 @@ export class DatabaseCrewService {
     });
     return {
       members,
-      ranks: CREW_RANKS.map(({ rank, label, expertise }) => ({ rank, label, expertise })),
+      ranks: CREW_RANKS.map(({ rank, expertise }) => ({ rank, label: rankName(userId, rank), expertise })),
       positions: POSITION_ORDER.map((position) => ({ position, label: POSITION_LABELS[position] })),
     };
   }

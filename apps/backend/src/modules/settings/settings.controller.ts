@@ -3,6 +3,7 @@ import {
   Get,
   Patch,
   Post,
+  Put,
   Body,
   Query,
   UseGuards,
@@ -30,6 +31,19 @@ export class SettingsController {
     @Body() body: Record<string, string>,
   ) {
     return this.settingsService.updateSettings(req.user.sub, body);
+  }
+
+  @Get('crew-ranks')
+  getCrewRankNames(@Request() req: { user: { sub: number } }) {
+    return this.settingsService.getCrewRankNames(req.user.sub);
+  }
+
+  @Put('crew-ranks')
+  updateCrewRankNames(
+    @Request() req: { user: { sub: number } },
+    @Body() body: { names: Record<string, unknown> },
+  ) {
+    return this.settingsService.updateCrewRankNames(req.user.sub, body?.names ?? {});
   }
 
   @Patch('password')

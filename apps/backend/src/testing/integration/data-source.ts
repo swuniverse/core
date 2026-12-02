@@ -35,6 +35,7 @@ import { SystemTypeDiscovery } from '../../modules/starmap/entities/system-type-
 import { ShipClassDiscovery } from '../../modules/spacecraft/entities/ship-class-discovery.entity';
 import { CelestialClassDiscovery } from '../../modules/starmap/entities/celestial-class-discovery.entity';
 import { UserSetting } from '../../modules/settings/entities/user-setting.entity';
+import { UserCrewRank } from '../../modules/spacecraft/entities/user-crew-rank.entity';
 import { LayerKnowledge } from '../../modules/starmap/entities/layer-knowledge.entity';
 import { LayerExploredEvent } from '../../modules/starmap/entities/layer-explored-event.entity';
 import { ExplorationState } from '../../modules/starmap/entities/exploration-state.entity';
@@ -143,6 +144,7 @@ export const INTEGRATION_ENTITIES = [
   Layer,
   LayerKnowledge,
   UserSetting,
+  UserCrewRank,
   Contact,
   DatabaseCategoryAward,
   SystemTypeDiscovery,

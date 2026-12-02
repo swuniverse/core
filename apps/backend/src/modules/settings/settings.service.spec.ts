@@ -15,9 +15,18 @@ const createService = (
     findOneBy: jest.fn(async () => user ?? null),
     save: jest.fn(async (value) => value),
   };
+  const crewRankTx = {
+    delete: jest.fn(async () => undefined),
+    upsert: jest.fn(async () => undefined),
+  };
   const settingRepo = {
     find: jest.fn(async () => []),
     upsert: jest.fn(async () => undefined),
+    manager: {
+      find: jest.fn<Promise<any[]>, any[]>(async () => []),
+      transaction: jest.fn(async (run: (tx: typeof crewRankTx) => Promise<void>) => run(crewRankTx)),
+      crewRankTx,
+    },
   };
   const tokenService = {
     create: jest.fn(async () => ({
@@ -50,6 +59,42 @@ const createService = (
     userRepo,
   };
 };
+
+describe('SettingsService crew rank names', () => {
+  it('lists all ten ranks with defaults and own names', async () => {
+    const { service, settingRepo } = createService();
+    settingRepo.manager.find.mockResolvedValueOnce([{ rank: 'CADET', name: 'Rekrut' }]);
+    const ranks = await service.getCrewRankNames(7);
+    expect(ranks).toHaveLength(10);
+    expect(ranks[0]).toEqual({ rank: 'CADET', defaultName: 'Kadett', customName: 'Rekrut' });
+    expect(ranks[9]).toEqual({ rank: 'ADMIRAL', defaultName: 'Admiral', customName: null });
+  });
+
+  it('saves valid names and deletes ranks left empty', async () => {
+    const { service, settingRepo } = createService();
+    await service.updateCrewRankNames(7, { CADET: "D'Artagnan Élève", ENSIGN: '' });
+    const { crewRankTx } = settingRepo.manager;
+    expect(crewRankTx.upsert).toHaveBeenCalledWith(
+      expect.anything(),
+      { userId: 7, rank: 'CADET', name: "D'Artagnan Élève" },
+      ['userId', 'rank'],
+    );
+    expect(crewRankTx.upsert).toHaveBeenCalledTimes(1);
+    expect(crewRankTx.delete).toHaveBeenCalledWith(expect.anything(), { userId: 7, rank: 'ENSIGN' });
+    expect(crewRankTx.delete).toHaveBeenCalledTimes(9);
+  });
+
+  it.each(['Rang1', 'Zwei  Leer', ' Vorne', 'Hinten ', "Dop''pelt", 'x'.repeat(65)])(
+    'rejects %p and saves nothing',
+    async (name) => {
+      const { service, settingRepo } = createService();
+      await expect(service.updateCrewRankNames(7, { CADET: 'Gültig', ADMIRAL: name })).rejects.toThrow(
+        'Rangnamen dürfen nur Buchstaben, einzelne Leerzeichen, Apostrophe und Akzentzeichen enthalten',
+      );
+      expect(settingRepo.manager.transaction).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe('SettingsService settings validation', () => {
   it('defaults PM mail to off and preserves an explicit opt-in', async () => {

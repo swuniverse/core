@@ -112,6 +112,7 @@ import { PlotPostRequest } from './modules/holonet/entities/plot-post-request.en
 import { GameTickState } from './modules/tick/entities/game-tick-state.entity';
 import { Note } from './modules/settings/entities/note.entity';
 import { UserSetting } from './modules/settings/entities/user-setting.entity';
+import { UserCrewRank } from './modules/spacecraft/entities/user-crew-rank.entity';
 import { ProfileVisit } from './modules/profile-visitor/entities/profile-visit.entity';
 import { GameEvent } from './modules/events/entities/game-event.entity';
 import { GameStatus } from './modules/game-status/entities/game-status.entity';
@@ -277,6 +278,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           PlotPostRequest,
           GameTickState,
           UserSetting,
+          UserCrewRank,
           Note,
           ProfileVisit,
           GameEvent,
