@@ -204,6 +204,7 @@ import {
   type LssSignatureFaction,
   type LssSignatureGroup,
 } from './lss-sensor-effects';
+import { loadCrewSpeciesRoller } from './crew-species';
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -2103,12 +2104,14 @@ export class SpacecraftService {
         createdModules,
       );
       const crewCount = Math.min(savedShip.crewMax, crewRequired);
+      const rollSpecies = await loadCrewSpeciesRoller(manager, user.id);
       for (let index = 0; index < crewCount; index++) {
         const crew = await manager.getRepository(Crew).save(
           manager.getRepository(Crew).create({
             userId: user.id,
             name: `Admin Crew ${savedShip.id}-${index + 1}`,
             type: CrewType.CREWMAN,
+            ...rollSpecies(),
           }),
         );
         await manager.getRepository(CrewAssignment).save(

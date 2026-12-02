@@ -52,7 +52,7 @@ export class DatabaseCrewService {
     const manager = this.dataSource.manager;
     const assignments = await manager.find(CrewAssignment, {
       where: { userId },
-      relations: { crew: true },
+      relations: { crew: { species: true } },
       order: { crewId: 'ASC' },
     });
     const ids = (pick: (assignment: CrewAssignment) => number | null) => [
@@ -159,6 +159,7 @@ export class DatabaseCrewService {
         name: crew.name,
         rank,
         rankLabel: rankName(userId, rank),
+        speciesLabel: crew.species?.name ?? '',
         rankExpertise: crewRankDefinition(rank).expertise,
         highestExpertise: Math.max(0, ...crewSkills.map((skill) => skill.expertise)),
         skills: crewSkills

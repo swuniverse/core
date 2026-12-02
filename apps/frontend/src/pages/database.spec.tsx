@@ -1053,6 +1053,7 @@ describe('DatabasePage crew overview', () => {
     name: 'Anna',
     rank: 'CADET',
     rankLabel: 'Kadett',
+    speciesLabel: 'Duros',
     rankExpertise: 0,
     highestExpertise: 0,
     skills: [],
@@ -1117,6 +1118,7 @@ describe('DatabasePage crew overview', () => {
     expect(screen.getByText('4 von 4 Crewmitgliedern')).toBeTruthy();
     const row = screen.getByText('Anna').closest('tr') as HTMLElement;
     expect(within(row).getByText('Fähnrich')).toBeTruthy();
+    expect(within(row).getByText('Duros')).toBeTruthy();
     expect(within(row).getByRole('link', { name: 'Falke' }).getAttribute('href')).toBe('/spacecraft/5');
     expect(within(row).getByText('2|3')).toBeTruthy();
     expect(within(row).getByText('400 XP')).toBeTruthy();

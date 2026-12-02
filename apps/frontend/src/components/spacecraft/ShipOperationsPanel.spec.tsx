@@ -104,6 +104,7 @@ describe('ShipOperationsPanel', () => {
               position: 'CAPTAIN',
               rank: 'LIEUTENANT_COMMANDER',
               rankLabel: 'Oberleutnant',
+              speciesLabel: 'Mensch',
               expertise: [{ position: 'CAPTAIN', amount: 10000 }],
               promotion: { rank: 'COMMANDER', label: 'Commander' },
             },
@@ -130,6 +131,7 @@ describe('ShipOperationsPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Crew verwalten' }));
     expect(await screen.findByText(/Alderaan/)).toBeTruthy();
     expect(screen.getByText(/Oberleutnant/)).toBeTruthy();
+    expect(screen.getByText(/Mensch · FEMALE/)).toBeTruthy();
     expect(screen.getByText(/10.000 Expertise/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leia zum Commander befördern' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Position für Leia'), {

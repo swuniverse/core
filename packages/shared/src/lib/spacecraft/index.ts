@@ -281,6 +281,7 @@ export interface SpacecraftCrewManagementMemberDto {
   position: SpacecraftCrewPosition | null;
   rank: string;
   rankLabel: string;
+  speciesLabel: string;
   expertise: Array<{ position: SpacecraftCrewPosition; amount: number }>;
   promotion: { rank: string; label: string } | null;
 }
@@ -290,6 +291,20 @@ export interface CrewRankNameDto {
   rank: string;
   defaultName: string;
   customName: string | null;
+}
+
+/** Settings „Crew-Spezies“ (STU crew race management): selectable species and the player's chance. */
+export interface CrewSpeciesSelectionDto {
+  id: number;
+  name: string;
+  /** Fixed catalog species; otherwise submitted by `creatorName`. */
+  standard: boolean;
+  creatorName: string | null;
+  maleRatio: number;
+  /** Own weight 1–100; null = not selected. */
+  chance: number | null;
+  /** Resulting share of new crew in percent. */
+  share: number | null;
 }
 
 export interface SpacecraftCrewManagementDto {
@@ -849,7 +864,7 @@ export interface SpacecraftTargetScanDto {
   crewPositions: Array<{
     slot: SpacecraftCrewPosition;
     target: number | null;
-    crew: Array<{ id: number; name: string; rankLabel: string; ownerName: string | null }>;
+    crew: Array<{ id: number; name: string; rankLabel: string; speciesLabel: string; ownerName: string | null }>;
   }>;
 }
 

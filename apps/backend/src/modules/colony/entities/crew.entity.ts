@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, JoinColumn } from 'typeorm';
 import { CrewRank } from '../../spacecraft/crew-rank';
+import { CrewSpecies } from '../../spacecraft/entities/crew-species.entity';
 
 export enum CrewType {
   COMMAND = 'COMMAND',
@@ -37,6 +38,14 @@ export class Crew {
 
   @Column({ type: 'varchar', default: CrewRank.CADET })
   rank!: CrewRank;
+
+  /** Defaults to the catalog Human (id 1) in the database. */
+  @Column({ default: 1 })
+  speciesId!: number;
+
+  @ManyToOne(() => CrewSpecies)
+  @JoinColumn({ name: 'speciesId' })
+  species?: CrewSpecies;
 
   skills?: Array<{ position: CrewType; expertise: number }>;
 }

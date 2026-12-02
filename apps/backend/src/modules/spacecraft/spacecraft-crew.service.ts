@@ -68,7 +68,7 @@ export class SpacecraftCrewService {
     const [assignments, targets] = await Promise.all([
       this.crewAssignmentRepo.find({
         where: { spacecraftId },
-        relations: ['crew'],
+        relations: ['crew', 'crew.species'],
         order: { crewId: 'ASC' },
       }),
       this.getPositionTargets(ship),
@@ -103,6 +103,7 @@ export class SpacecraftCrewService {
         position: assignment.slot,
         rank,
         rankLabel: rankName(userId, rank),
+        speciesLabel: assignment.crew.species?.name ?? '',
         expertise,
         promotion: promotion
           ? { rank: promotion.rank, label: rankName(userId, promotion.rank) }
@@ -129,7 +130,7 @@ export class SpacecraftCrewService {
     const [assignments, targets] = await Promise.all([
       this.crewAssignmentRepo.find({
         where: { spacecraftId: ship.id },
-        relations: ['crew'],
+        relations: ['crew', 'crew.species'],
         order: { crewId: 'ASC' },
       }),
       this.getPositionTargets(ship),
@@ -150,6 +151,7 @@ export class SpacecraftCrewService {
           id: assignment.crewId,
           name: assignment.crew.name,
           rankLabel: rankName(assignment.userId, assignment.crew.rank ?? CrewRank.CADET),
+          speciesLabel: assignment.crew.species?.name ?? '',
           ownerName: ownerName.get(assignment.userId) ?? null,
         })),
     }));

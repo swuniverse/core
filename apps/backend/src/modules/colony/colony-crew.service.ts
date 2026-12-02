@@ -12,11 +12,12 @@ import {
   ColonyCrewTrainingQueueStatus,
 } from './entities/colony-crew-training-queue.entity';
 import { Colony } from './entities/colony.entity';
-import { Crew, CrewGender, CrewType } from './entities/crew.entity';
+import { Crew, CrewType } from './entities/crew.entity';
 import { CrewAssignment } from './entities/crew-assignment.entity';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
 import { assertOwnedColony } from './colony-owner.util';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
+import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 
 @Injectable()
 export class ColonyCrewService {
@@ -131,12 +132,13 @@ export class ColonyCrewService {
   ): Promise<CrewAssignment[]> {
     assertOwnedColony(colony);
     const created: CrewAssignment[] = [];
+    const rollSpecies = await loadCrewSpeciesRoller(this.crewRepo.manager, colony.userId);
     for (let index = 0; index < amount; index += 1) {
       const crew = await this.crewRepo.save(
         this.crewRepo.create({
           userId: colony.userId,
           type: CrewType.CREWMAN,
-          gender: CrewGender.DIVERSE,
+          ...rollSpecies(),
           name: `Crew ${Date.now()}-${index + 1}`,
         }),
       );

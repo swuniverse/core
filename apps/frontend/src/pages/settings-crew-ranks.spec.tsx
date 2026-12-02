@@ -12,7 +12,7 @@ const RANKS = [
 
 describe('SettingsPage crew ranks', () => {
   beforeEach(() => {
-    apiMocks.get.mockReset().mockImplementation(async (path: string) => (path === '/user/crew-ranks' ? RANKS : {}));
+    apiMocks.get.mockReset().mockImplementation(async (path: string) => (path === '/user/crew-ranks' ? RANKS : path === '/user/crew-species' ? [] : {}));
     apiMocks.put.mockReset();
   });
 

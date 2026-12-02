@@ -31,6 +31,7 @@ import {
   shipNumber,
   type NpcOutpostDef,
 } from './npc-fleet.definitions';
+import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 
 /**
  * Reactor fuel (Hypermaterie, Antimaterie, Kyber-Kristalle) kept in each
@@ -381,12 +382,14 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
 
   private async crew(manager: EntityManager, ship: Spacecraft, userId: number) {
     const missing = Math.min(ship.crewRequired, ship.crewMax) - ship.crew;
+    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
     for (let index = 0; index < missing; index++) {
       const member = await manager.getRepository(Crew).save(
         manager.getRepository(Crew).create({
           userId,
           name: `Besatzung ${ship.id}-${ship.crew + index + 1}`,
           type: CrewType.CREWMAN,
+          ...rollSpecies(),
         }),
       );
       await manager.getRepository(CrewAssignment).save(

@@ -437,7 +437,7 @@ function CrewMemberRow({
     <div className="mt-2 grid gap-1 border-t border-swu-border pt-2">
       <strong>{member.name}</strong>
       <span>
-        {member.gender} · {member.type} · {member.originColony?.name ?? 'Unbekannt'}
+        {member.speciesLabel} · {member.gender} · {member.type} · {member.originColony?.name ?? 'Unbekannt'}
       </span>
       <span>
         {member.rankLabel} ·{' '}

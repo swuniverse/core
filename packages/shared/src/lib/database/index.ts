@@ -286,6 +286,7 @@ export interface DatabaseCrewMemberDto {
   name: string;
   rank: string;
   rankLabel: string;
+  speciesLabel: string;
   /** Expertise the rank needs, for sorting by rank. */
   rankExpertise: number;
   highestExpertise: number;

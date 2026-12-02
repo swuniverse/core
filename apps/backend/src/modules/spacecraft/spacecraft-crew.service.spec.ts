@@ -257,7 +257,7 @@ describe('SpacecraftCrewService', () => {
     shipClassRepo.findOneBy.mockResolvedValue({ id: 3, key: 'REBEL_CRUISER' });
     crewSkillRepo.find.mockResolvedValue([{ crewId: 4, position: 'COMMAND', expertise: 10_000 }] as never);
     crewAssignmentRepo.find.mockResolvedValue([
-      { crewId: 4, userId: 7, slot: 'COMMAND', crew: { name: 'Leia', rank: 'LIEUTENANT_COMMANDER' } },
+      { crewId: 4, userId: 7, slot: 'COMMAND', crew: { name: 'Leia', rank: 'LIEUTENANT_COMMANDER', species: { name: "Twi'lek" } } },
     ] as never);
     shipRepo.manager.find.mockResolvedValue([
       { userId: 7, rank: 'LIEUTENANT_COMMANDER', name: 'Staffelführerin' },
@@ -269,6 +269,7 @@ describe('SpacecraftCrewService', () => {
     expect(result.positions[1].crew[0]).toEqual(
       expect.objectContaining({
         rankLabel: 'Staffelführerin',
+        speciesLabel: "Twi'lek",
         promotion: { rank: 'COMMANDER', label: 'Geschwaderführerin' },
       }),
     );
@@ -278,8 +279,8 @@ describe('SpacecraftCrewService', () => {
     const { service, crewAssignmentRepo, shipRepo, gameData } = createService();
     gameData.getShipClassDefByKey = jest.fn(() => undefined);
     crewAssignmentRepo.find.mockResolvedValue([
-      { crewId: 4, userId: 7, slot: 'CREWMAN', crew: { name: 'Leia', rank: 'CADET' } },
-      { crewId: 5, userId: 8, slot: 'CREWMAN', crew: { name: 'Han', rank: 'CADET' } },
+      { crewId: 4, userId: 7, slot: 'CREWMAN', crew: { name: 'Leia', rank: 'CADET', species: { name: 'Mensch' } } },
+      { crewId: 5, userId: 8, slot: 'CREWMAN', crew: { name: 'Han', rank: 'CADET', species: { name: 'Duros' } } },
     ] as never);
     shipRepo.manager.findBy.mockResolvedValue([
       { id: 7, username: 'Rebellin' },
@@ -292,8 +293,8 @@ describe('SpacecraftCrewService', () => {
     );
 
     expect(crewmen?.crew).toEqual([
-      { id: 4, name: 'Leia', rankLabel: 'Rekrutin', ownerName: 'Rebellin' },
-      { id: 5, name: 'Han', rankLabel: 'Kadett', ownerName: 'Schmuggler' },
+      { id: 4, name: 'Leia', rankLabel: 'Rekrutin', speciesLabel: 'Mensch', ownerName: 'Rebellin' },
+      { id: 5, name: 'Han', rankLabel: 'Kadett', speciesLabel: 'Duros', ownerName: 'Schmuggler' },
     ]);
   });
 

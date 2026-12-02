@@ -24,6 +24,12 @@ import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } 
 import type { CrewRankNameDto } from '@swuniverse/shared';
 import { CREW_RANKS } from '../spacecraft/crew-expertise';
 import { UserCrewRank } from '../spacecraft/entities/user-crew-rank.entity';
+import {
+  listCrewSpeciesSelection,
+  removeCrewSpecies,
+  selectCrewSpecies,
+  setCrewSpeciesChance,
+} from '../spacecraft/crew-species';
 
 // STU ChangeCrewRankNames: letters, single spaces, apostrophes/accents; starts and ends with a letter.
 const CREW_RANK_NAME = /^(?!.*['`]{2})(?!.* (?!\p{L}))\p{L}(?:[\p{L}'` ]*\p{L})?$/u;
@@ -351,6 +357,26 @@ export class SettingsService {
       }
     });
     return this.getCrewRankNames(userId);
+  }
+
+  /** STU crew race management: selectable species with own chances; every change returns the new list. */
+  getCrewSpecies(userId: number) {
+    return listCrewSpeciesSelection(this.settingRepo.manager, userId);
+  }
+
+  async selectCrewSpecies(userId: number, speciesId: number) {
+    await selectCrewSpecies(this.settingRepo.manager, userId, speciesId);
+    return this.getCrewSpecies(userId);
+  }
+
+  async setCrewSpeciesChance(userId: number, speciesId: number, chance: unknown) {
+    await setCrewSpeciesChance(this.settingRepo.manager, userId, speciesId, chance);
+    return this.getCrewSpecies(userId);
+  }
+
+  async removeCrewSpecies(userId: number, speciesId: number) {
+    await removeCrewSpecies(this.settingRepo.manager, userId, speciesId);
+    return this.getCrewSpecies(userId);
   }
 
   async searchUsers(
