@@ -91,6 +91,23 @@ describe('SpacecraftStatsService', () => {
     expect(service.calculateStats({ ...shipClass, buildMode: 'MODULE' }, [hullModule]).hullMax).toBeGreaterThan(100);
   });
 
+  it('changes the hull evade value by 10 % per level in whole numbers, a faction drive gets 10 more', () => {
+    const service = createService();
+    const hull = { ...shipClass, evadeBase: 20, sizeClass: 2 };
+    const evade = (moduleType: string, level: number, base = 20) =>
+      service.calculateStats({ ...hull, evadeBase: base }, [{ moduleType, level, integrity: 100, isActive: true } as never]).evadeChance;
+    expect(evade('Ion-Triebwerk', 2)).toBe(20);
+    expect(evade('Ion-Triebwerk', 3)).toBe(22);
+    expect(evade('Ion-Triebwerk', 1)).toBe(18);
+    expect(evade('Imperialer Ionenantrieb', 1)).toBe(20);
+    expect(evade('Imperialer Ionenantrieb', 2)).toBe(22);
+    expect(evade('Imperialer Ionenantrieb', 3)).toBe(24);
+    // Rounded away from zero: 10 % of 1 is still 1, and it never drops below 0.
+    expect(evade('Ion-Triebwerk', 3, 1)).toBe(2);
+    expect(evade('Ion-Triebwerk', 1, 1)).toBe(0);
+    expect(service.calculateStats(hull, []).evadeChance).toBe(20);
+  });
+
   it('calculates stats from class base values and active modules', () => {
     const service = createService();
     const stats = service.calculateStats(shipClass, [
@@ -145,7 +162,7 @@ describe('SpacecraftStatsService', () => {
       epsMax: 90,
       reactorOutput: 20,
       warpdriveMax: 32,
-      evadeChance: 10,
+      evadeChance: 0, // the drive works relative to the hull value, and this hull has 0
       warpSpeed: 2,
       crewMax: 10,
       cargoMax: 90,
@@ -213,7 +230,7 @@ describe('SpacecraftStatsService', () => {
       epsMax: 92,
       reactorOutput: 24,
       warpdriveMax: 38,
-      evadeChance: 12,
+      evadeChance: 0,
     });
   });
 

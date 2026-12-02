@@ -84,7 +84,7 @@ import {
   mayUseCloak,
 } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
-import { validateFit } from '../game-data/ship-class-rules';
+import { fleetPoints, validateFit } from '../game-data/ship-class-rules';
 import { calculateShipCrewRequired } from './shipbuilding-core.service';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
@@ -207,9 +207,15 @@ import {
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
 
-/** STU `Fleet::getCrewSum`: buildplan crew, not the crew currently aboard. */
+/**
+ * STU `Fleet::getCrewSum`: buildplan crew, not the crew currently aboard. Droid ships count the crew they would
+ * need as a crewed ship of their size (fleet points); the ships must carry their class (see withShipClasses).
+ */
 const fleetCrewSum = (ships: Spacecraft[]) =>
-  ships.reduce((sum, ship) => sum + Math.max(0, ship.crewRequired ?? 0), 0);
+  ships.reduce(
+    (sum, ship) => sum + fleetPoints({ buildMode: ship.shipClass?.buildMode, crewRequired: ship.crewRequired ?? 0 }, ship.shipClass?.sizeClass ?? 1),
+    0,
+  );
 
 /** Ship after a field-by-field flight and how the flight ended. */
 export interface SpacecraftMovement {
@@ -3584,7 +3590,7 @@ export class SpacecraftService {
         throw new BadRequestException('Das Schiff ist bereits in einer Flotte');
       }
       this.assertFleetName(name);
-      this.assertFleetCrewLimit([], leader);
+      await this.assertFleetCrewLimit(manager, [], leader);
       const saved = await manager.save(
         Fleet,
         manager.create(Fleet, {
@@ -3628,7 +3634,7 @@ export class SpacecraftService {
           'Schiff und Flottenführer müssen sich auf demselben Feld befinden',
         );
       }
-      this.assertFleetCrewLimit(members, ship);
+      await this.assertFleetCrewLimit(manager, members, ship);
       await manager.update(Spacecraft, ship.id, { fleetId });
     });
     return this.findOne(shipId, userId);
@@ -3724,6 +3730,7 @@ export class SpacecraftService {
         lock: { mode: 'pessimistic_write' },
       });
       const empty = members.length === 0;
+      await this.withShipClasses(manager, members);
       if (!empty && fleetCrewSum(members) <= CREW_PER_FLEET) return null;
       dissolved = { userId: fleet.userId, name: fleet.name, empty };
       return this.dissolveLockedFleet(manager, fleet, members);
@@ -3870,7 +3877,16 @@ export class SpacecraftService {
     return result;
   }
 
-  private assertFleetCrewLimit(members: Spacecraft[], joining: Spacecraft) {
+  /** Hangs the class on ships loaded without it (row locks do not mix with a join); needed for fleet points. */
+  private async withShipClasses(manager: EntityManager, ships: Spacecraft[]): Promise<void> {
+    const missing = [...new Set(ships.filter((ship) => !ship.shipClass).map((ship) => ship.shipClassId))];
+    if (missing.length === 0) return;
+    const classes = new Map((await manager.find(ShipClassDef, { where: { id: In(missing) } })).map((shipClass) => [shipClass.id, shipClass]));
+    for (const ship of ships) ship.shipClass ??= classes.get(ship.shipClassId) as ShipClassDef;
+  }
+
+  private async assertFleetCrewLimit(manager: EntityManager, members: Spacecraft[], joining: Spacecraft) {
+    await this.withShipClasses(manager, [...members, joining]);
     if (fleetCrewSum([...members, joining]) > CREW_PER_FLEET) {
       throw new BadRequestException(
         `${joining.name}: Es sind maximal ${CREW_PER_FLEET} Crew pro Flotte möglich`,
@@ -3942,7 +3958,7 @@ export class SpacecraftService {
   ): Promise<Array<Fleet & { crewSum: number; crewLimit: number }>> {
     const fleets = await this.fleetRepo.find({
       where: { userId },
-      relations: ['members'],
+      relations: ['members', 'members.shipClass'],
       order: { sort: 'DESC', id: 'ASC' },
     });
     return fleets.map((fleet) =>
@@ -4008,7 +4024,10 @@ export class SpacecraftService {
       (await this.moduleRepo.find({
         where: { spacecraftId: ship.id },
       }));
-    let maxRange = 3;
+    // The ship reaches as far as its best sensor module; a worse module means a worse ship. Without any (old
+    // ships) it keeps 3 fields.
+    let maxRange = 0;
+    let hasSensor = false;
     for (const mod of modules) {
       const def = this.gameData
         .getAllModules()
@@ -4017,9 +4036,11 @@ export class SpacecraftService {
         const base =
           (def.public as Record<string, number>)?.baseSensorRange ?? 2;
         const range = base + (mod.level - 1);
+        hasSensor = true;
         if (range > maxRange) maxRange = range;
       }
     }
+    if (!hasSensor) maxRange = 3;
     return Math.ceil((maxRange * lss.integrity) / 100);
   }
 

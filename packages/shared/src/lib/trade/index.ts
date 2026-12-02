@@ -348,6 +348,18 @@ export interface TradeDealBuildplanDto {
   warpdrive: number;
   /** EPS capacity. */
   eps: number;
+  /** Hull strength of the ship with the buildplan's modules. */
+  hull: number;
+  /** Shield strength. */
+  shield: number;
+  /** Damage of one volley of the energy weapons (torpedoes depend on the loaded torpedo). */
+  weaponDamage: number;
+  /** How far the long range sensors reach, in fields. */
+  sensorRange: number;
+  /** Highest torpedo level the ship can load and its damage; null without a torpedo launcher. */
+  torpedo: { level: number; damage: number } | null;
+  /** Evasion chance in percent. */
+  evadeChance: number;
   modules: Array<{ commodityId: number; name: string; type: string | null }>;
 }
 
@@ -528,6 +540,8 @@ export interface TradeFactionShipDto {
   /** Fighter, freighter, corvette, frigate, destroyer or cruiser. */
   category: string;
   price: number;
+  /** False while the category is listed but not for sale yet: the buy button is greyed out and the server refuses. */
+  available: boolean;
   buildplanName: string | null;
   /** The standard configuration: modules and required crew. */
   buildplan: TradeDealBuildplanDto | null;

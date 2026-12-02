@@ -26,6 +26,7 @@ import type { ShipModuleSelection } from '@swuniverse/shared';
 import type { User } from '../auth/user.entity';
 import { ColonyFabricationQueueType } from '../colony/entities/colony-fabrication-queue.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { calculateShipCrewRequired } from './ship-crew-required';
@@ -619,6 +620,18 @@ export class ShipbuildingCoreService {
       });
     }
 
+    // Without sensors a ship is blind and without a target computer its weapons are useless: both are mandatory.
+    if (!fixed) {
+      for (const [category, message] of [
+        ['SENSORS', 'Ohne Sensoren ist das Schiff blind: ein Sensormodul ist Pflicht'],
+        ['COMPUTER', 'Ohne Zielcomputer keine Waffen: der Zielcomputer ist Pflicht'],
+      ] as const) {
+        if (layout.slots.some((slot) => slot.moduleCategory === category) && !modules.some((module) => module.category === category)) {
+          throw new BadRequestException(message);
+        }
+      }
+    }
+
     const special = modules.filter(
       (module) => slots.get(module.slotId)?.moduleCategory === 'SPECIAL',
     ).length;
@@ -644,8 +657,13 @@ export class ShipbuildingCoreService {
         slotId,
         commodityId,
       })),
-      moduleCommodityIds: modules.map((module) => module.commodityId),
-      moduleTypes: modules.map((module) => module.moduleType),
+      // What the build consumes: base modules come several times (see moduleCount); the ship carries each once.
+      moduleCommodityIds: modules.flatMap((module) =>
+        Array<number>(moduleCount(shipClass.sizeClass, module.category)).fill(module.commodityId),
+      ),
+      moduleTypes: modules.flatMap((module) =>
+        Array<string>(moduleCount(shipClass.sizeClass, module.category)).fill(module.moduleType),
+      ),
       modules,
       materialCosts: (
         this.gameData.getShipClassDefByKey(shipClass.key)?.buildCosts ?? []

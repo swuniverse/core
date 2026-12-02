@@ -39,7 +39,8 @@ export function PanelHangar({
 }) {
   const isFighterYardHull = (shipClassId: number) => {
     const shipClass = shipClasses.find((entry) => entry.id === shipClassId);
-    return shipClass?.category === 'FIGHTER' && shipClass.role !== 'COLONIZER';
+    // Work bees (size 0) are built at the Landefeld, like colony ships and freighters.
+    return shipClass?.category === 'FIGHTER' && shipClass.role !== 'COLONIZER' && shipClass.role !== 'WORKBEE';
   };
   // The Jägerwerft builds everything; the Landefeld builds no fighters or shuttles.
   const inYard = (shipClassId: number) =>

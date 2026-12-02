@@ -2,6 +2,7 @@ import {
   fleetPoints,
   hasFixedHull,
   isPlayerBuildable,
+  moduleCount,
   specialSlotCount,
   statsSize,
   validateFit,
@@ -27,6 +28,16 @@ describe('ship class rules', () => {
     expect(specialSlotCount(2, 'PULSE')).toBe(2);
     expect(specialSlotCount(2, 'SCOUT')).toBe(3);
     expect(specialSlotCount(5, 'STANDARD')).toBe(5);
+  });
+
+  it('takes base modules several times on destroyers and cruisers, special modules once', () => {
+    expect(moduleCount(2, 'HULL')).toBe(1);
+    expect(moduleCount(3, 'ENERGY_WEAPON')).toBe(1);
+    expect(moduleCount(4, 'HULL')).toBe(2);
+    expect(moduleCount(5, 'HULL')).toBe(4);
+    expect(['SHIELDS', 'SUBLIGHT_DRIVE', 'REACTOR', 'COMPUTER', 'SENSORS', 'HYPERDRIVE', 'ENERGY_WEAPON', 'TORPEDO_BANK'].map((slot) => moduleCount(5, slot))).toEqual([4, 4, 4, 4, 4, 4, 4, 4]);
+    expect(moduleCount(5, 'SPECIAL')).toBe(1);
+    expect(moduleCount(undefined, 'HULL')).toBe(1);
   });
 
   it('uses the stats of size 1 for size 0', () => {

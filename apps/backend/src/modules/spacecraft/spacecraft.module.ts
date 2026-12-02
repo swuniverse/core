@@ -57,6 +57,7 @@ import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Crew } from '../colony/entities/crew.entity';
 import { ShipClassService } from './ship-class.service';
+import { StandardPlanService } from './standard-plan.service';
 import { SpacecraftScanService } from './spacecraft-scan.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
@@ -229,6 +230,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     { provide: WORMHOLE_ACCESS_POLICY, useExisting: WormholeRestrictionAccessPolicy },
     { provide: WORMHOLE_RANDOM, useValue: Math.random },
     ShipClassService,
+    StandardPlanService,
     ShipClassDiscoveryService,
     StationClassDiscoveryService,
     HyperdriveDisruptionService,
@@ -356,6 +358,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
 export class SpacecraftModule implements OnModuleInit {
   constructor(
     private readonly shipClassService: ShipClassService,
+    private readonly standardPlans: StandardPlanService,
     private readonly researchService: ResearchService,
     private readonly researchRewardShipService: ResearchRewardShipService,
     private readonly ionStorm: IonStormHandler,
@@ -369,5 +372,6 @@ export class SpacecraftModule implements OnModuleInit {
       this.researchRewardShipService.grantShipReward(userId, techId),
     );
     await this.shipClassService.seedDefaults();
+    await this.standardPlans.ensure();
   }
 }

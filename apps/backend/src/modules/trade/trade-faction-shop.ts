@@ -11,16 +11,28 @@ export const FACTION_SHOP_CATEGORY_LABEL: Record<string, string> = {
   CRUISER: 'Kreuzer',
 };
 
-/** Prestige price of a ship class; posts only sell to their own faction. */
+/**
+ * Prestige price of a ship class; posts only sell to their own faction. Fighters, civil ships, freighters and
+ * corvettes are fixed; from the corvette up the price follows the build effort (modules plus base hull costs),
+ * which follows the fleet points of the size: frigate 2x, destroyer 25/6x, cruiser 10x the corvette price.
+ * ship-class-costs.spec.ts keeps these ratios in line with the game-data costs.
+ */
 export const FACTION_SHOP_OWN_PRICE: Record<string, number> = {
   CIVIL: 280,
   FIGHTER: 280,
   FREIGHTER: 400,
   CORVETTE: 800,
-  FRIGATE: 1400,
-  DESTROYER: 2000,
-  CRUISER: 2800,
+  FRIGATE: 1600,
+  DESTROYER: 3350,
+  CRUISER: 8000,
 };
+
+/**
+ * Categories the shops list but do not sell (yet; currently none, everything is on sale): the offers show up like any other, with a greyed buy button, and the
+ * server refuses the purchase. Taking a category out of this set opens it for sale; the prices are already set.
+ */
+export const SHOP_LOCKED_CATEGORIES: ReadonlySet<string> = new Set<string>();
+export const isShopEntryAvailable = (entry: { category: string }): boolean => !SHOP_LOCKED_CATEGORIES.has(entry.category);
 
 /** The cartographer variant: standard fit plus an Astrometrie-Labor, for a surcharge. */
 export const CARTOGRAPHER_VARIANT = 'KARTOGRAF';
@@ -44,6 +56,11 @@ export const FACTION_SHOP_CATALOG: Record<FactionShopFaction, FactionShopEntry[]
     { key: 'REBEL_CORVETTE_DEFENDER', category: 'CORVETTE' },
     { key: 'REBEL_CORVETTE_BRAHATOK', category: 'CORVETTE' },
     { key: 'REBEL_CORVETTE_BRAHATOK', category: 'CORVETTE', variant: CARTOGRAPHER_VARIANT },
+    { key: 'REBEL_FRIGATE_CR90', category: 'FRIGATE' },
+    { key: 'REBEL_FRIGATE_NEBULON_B', category: 'FRIGATE' },
+    { key: 'REBEL_DESTROYER_MC40A', category: 'DESTROYER' },
+    { key: 'REBEL_DESTROYER_MC75', category: 'DESTROYER' },
+    { key: 'REBEL_CRUISER_MC80', category: 'CRUISER' },
   ],
   GALACTIC_EMPIRE: [
     { key: 'EMPIRE_SHUTTLE_LAMBDA', category: 'CIVIL' },
@@ -57,6 +74,11 @@ export const FACTION_SHOP_CATALOG: Record<FactionShopFaction, FactionShopEntry[]
     { key: 'EMPIRE_CORVETTE_LISTENER', category: 'CORVETTE', variant: CARTOGRAPHER_VARIANT },
     { key: 'EMPIRE_CORVETTE_RENDILI', category: 'CORVETTE' },
     { key: 'EMPIRE_CORVETTE_RAIDER', category: 'CORVETTE' },
+    { key: 'EMPIRE_FRIGATE_LANCER', category: 'FRIGATE' },
+    { key: 'EMPIRE_FRIGATE_ARDENT', category: 'FRIGATE' },
+    { key: 'EMPIRE_DESTROYER_ARQUITENS', category: 'DESTROYER' },
+    { key: 'EMPIRE_DESTROYER_ARRESTOR', category: 'DESTROYER' },
+    { key: 'EMPIRE_CRUISER_IMPERIAL', category: 'CRUISER' },
   ],
 };
 

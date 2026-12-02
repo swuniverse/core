@@ -12,6 +12,7 @@ import {
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { isFighterYardClass, moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
@@ -472,9 +473,11 @@ export class ColonyShipyardService {
     });
   }
 
+  /** Commodity ids a retrofit consumes: every changed slot takes its module as often as the slot needs (moduleCount). */
   private diffSelectedCommodities(
     desired: ShipModuleSelection[],
     existing: ShipModuleSelection[],
+    countBySlot: ReadonlyMap<string, number> = new Map(),
   ): number[] {
     const existingBySlot = new Map(
       existing.map((selection) => [selection.slotId, selection.commodityId]),
@@ -484,7 +487,9 @@ export class ColonyShipyardService {
         (selection) =>
           existingBySlot.get(selection.slotId) !== selection.commodityId,
       )
-      .map((selection) => selection.commodityId);
+      .flatMap((selection) =>
+        Array<number>(countBySlot.get(selection.slotId) ?? 1).fill(selection.commodityId),
+      );
   }
 
   private createBuildplanSignature(
@@ -661,6 +666,7 @@ export class ColonyShipyardService {
     const consumedModuleCommodityIds = this.diffSelectedCommodities(
       selectedModuleSelections,
       oldModuleSelections,
+      new Map(prepared.modules.map((module) => [module.slotId, moduleCount(shipClass.sizeClass, module.category)])),
     );
     await this.assertModuleCommoditiesAvailable(
       colony,
@@ -940,7 +946,7 @@ export class ColonyShipyardService {
     if (
       hangarDef &&
       !hangarDef.salvageOnly &&
-      !(shipClass.category === 'FIGHTER' && !shipClass.isColonizer)
+      !isFighterYardClass(shipClass)
     ) {
       throw new BadRequestException(
         'Dieses Schiff wird als Rumpf auf dem Landefeld gebaut, nicht per Modulbau',
@@ -1645,11 +1651,11 @@ export class ColonyShipyardService {
         const stored = await this.colonyStorageService.upperStorage(
           colony,
           commodityId,
-          1,
+          moduleCount(shipClass.sizeClass, module.category),
           maxStorage,
           manager,
         );
-        if (stored > 0) returnedModuleCommodityIds.push(commodityId);
+        for (let returned = 0; returned < stored; returned++) returnedModuleCommodityIds.push(commodityId);
       }
     }
     if (modulesToRemove.length > 0) {

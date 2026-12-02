@@ -22,6 +22,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
   const service = Object.assign(Object.create(ColonyProjectionService.prototype), {
     gameData: {
       getShipClassDefByKey: (key: string) => (key === 'REBEL_FIGHTER_X_WING' ? { stuRumpId: 1201 } : undefined),
+      getCombatFormulas: () => ({ damage: { base_multiplier: 1 }, ship_class_modifiers: { FIGHTER: { damage: 2 } } }),
       getShipyardRumpStats: (id?: number | null) => (id === 1201 ? rump : undefined),
     },
   }) as { shipyardBaseStats: (shipClass: unknown) => unknown };
@@ -30,6 +31,8 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
     expect(
       service.shipyardBaseStats({
         key: 'REBEL_FIGHTER_X_WING',
+        category: 'FIGHTER',
+        sizeClass: 1,
         hullBase: 150,
         shieldBase: 60,
         epsBase: 70,
@@ -47,6 +50,8 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       baseSensorRange: 3,
       baseWarpdrive: 90,
       baseEvadeChance: 40,
+      damageFactor: 2,
+      standardLevel: 1,
     });
   });
 

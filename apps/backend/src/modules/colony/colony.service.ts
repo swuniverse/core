@@ -43,6 +43,7 @@ import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-run
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { hangarBuildCosts } from './hangar-build-costs';
 import { GameDataService, HangarShipDef } from '../game-data/game-data.service';
+import { isFighterYardClass, moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import {
   ColonyInternalSummary,
@@ -912,7 +913,7 @@ export class ColonyService {
 
   /** Fighters and shuttles are hangar hulls of the Jägerwerft; everything else belongs to the Landefeld. */
   private isFighterYardHull(shipClass: ShipClassDef): boolean {
-    return shipClass.category === 'FIGHTER' && !shipClass.isColonizer;
+    return isFighterYardClass(shipClass);
   }
 
   private hasActiveHangarRumpFacility(colony: Colony): boolean {
@@ -1492,13 +1493,16 @@ export class ColonyService {
       const chance = Math.ceil(
         (50 * Math.max(0, Math.min(100, module.integrity))) / 100,
       );
-      if (item && Math.floor(Math.random() * 100) + 1 <= chance) {
-        await this.colonyStorageService.upperStorage(
-          colony,
-          item.outputCommodityId,
-          1,
-          maxStorage,
-        );
+      // A base module slot held several identical modules (moduleCount); each one rolls for its return.
+      for (let held = 0; held < moduleCount(shipClass.sizeClass, module.category); held++) {
+        if (item && Math.floor(Math.random() * 100) + 1 <= chance) {
+          await this.colonyStorageService.upperStorage(
+            colony,
+            item.outputCommodityId,
+            1,
+            maxStorage,
+          );
+        }
       }
     }
     for (const item of [

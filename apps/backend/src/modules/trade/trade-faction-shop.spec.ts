@@ -1,13 +1,13 @@
-import { FACTION_SHOP_CATALOG, factionShopPrice } from './trade-faction-shop';
+import { FACTION_SHOP_CATALOG, factionShopPrice, isShopEntryAvailable, NEUTRAL_SHOP_CATALOG } from './trade-faction-shop';
 
 describe('faction shop prices', () => {
   it.each([
     ['FIGHTER', 280],
     ['FREIGHTER', 400],
     ['CORVETTE', 800],
-    ['FRIGATE', 1400],
-    ['DESTROYER', 2000],
-    ['CRUISER', 2800],
+    ['FRIGATE', 1600],
+    ['DESTROYER', 3350],
+    ['CRUISER', 8000],
   ])('%s costs %i', (category, price) => {
     expect(factionShopPrice(category)).toBe(price);
   });
@@ -27,5 +27,16 @@ describe('faction shop prices', () => {
     for (const entries of Object.values(FACTION_SHOP_CATALOG)) {
       expect(entries.filter((entry) => entry.variant === 'KARTOGRAF')).toHaveLength(1);
     }
+  });
+  it('lists two frigates, two destroyers and one cruiser per faction and sells all of them', () => {
+    for (const entries of Object.values(FACTION_SHOP_CATALOG)) {
+      expect(entries.filter((entry) => entry.category === 'FRIGATE')).toHaveLength(2);
+      expect(entries.filter((entry) => entry.category === 'DESTROYER')).toHaveLength(2);
+      expect(entries.filter((entry) => entry.category === 'CRUISER')).toHaveLength(1);
+      for (const entry of entries) {
+        expect(isShopEntryAvailable(entry)).toBe(true);
+      }
+    }
+    expect([...Object.values(FACTION_SHOP_CATALOG).flat(), ...NEUTRAL_SHOP_CATALOG].every(isShopEntryAvailable)).toBe(true);
   });
 });

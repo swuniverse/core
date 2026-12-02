@@ -357,6 +357,10 @@ export interface ShipyardRumpStatsDef {
   specialSlots: number;
   /** EPS the colony pays to build or retrofit this hull (STU `eps_cost`). */
   epsCost?: number;
+  /** Damage factor of the ship class (category times base multiplier); set for the designer. */
+  damageFactor?: number;
+  /** Module level of the standard fit (the size of the class); set for the designer. */
+  standardLevel?: number;
 }
 
 export interface ShipyardRumpCrewDef {

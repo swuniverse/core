@@ -7,13 +7,18 @@ import { api } from '../../services/api';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
+/** A listed ship that is not for sale yet: the button looks like the others, but grey. */
+const lockedButtonClass = 'cursor-not-allowed border border-swu-border px-2 py-0.5 text-swu-muted opacity-60';
 
-/** Prestige shop of the faction trade posts: standard-fit fighters and corvettes. */
+/** Prestige shop of the faction trade posts: standard-fit ships; the bigger classes are listed but not buyable yet. */
 const SECTIONS: Array<{ category: string; title: string }> = [
   { category: 'Zivil', title: 'Zivile Schiffe (Personenfähren, Kolonieschiffe)' },
   { category: 'Frachter', title: 'Frachter' },
   { category: 'Jäger', title: 'Jäger' },
   { category: 'Korvette', title: 'Korvetten' },
+  { category: 'Fregatte', title: 'Fregatten' },
+  { category: 'Zerstörer', title: 'Zerstörer' },
+  { category: 'Kreuzer', title: 'Kreuzer' },
 ];
 const sectionIndex = (category: string) => {
   const index = SECTIONS.findIndex((section) => section.category === category);
@@ -106,8 +111,9 @@ export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}
                     <td>
                       <button
                         type="button"
-                        className={buttonClass}
-                        disabled={busy || !post.hasLicense || !ship.buildplanName || shop.prestige < ship.price}
+                        className={ship.available ? buttonClass : lockedButtonClass}
+                        title={ship.available ? undefined : 'Noch nicht erhältlich'}
+                        disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || shop.prestige < ship.price}
                         onClick={() => void buy(post.tradePostId, ship.shipClassKey)}
                       >
                         Kaufen

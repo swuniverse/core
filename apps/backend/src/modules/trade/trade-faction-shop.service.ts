@@ -16,7 +16,7 @@ import {
   FACTION_SHOP_CATEGORY_LABEL,
   factionShopOfferId,
   factionShopPrice,
-  CARTOGRAPHER_VARIANT,
+  isShopEntryAvailable,
   type FactionShopEntry,
   type FactionShopFaction,
 } from './trade-faction-shop';
@@ -64,7 +64,7 @@ export class TradeFactionShopService {
     const classByKey = new Map(classes.map((shipClass) => [shipClass.key, shipClass]));
     const plans = await this.plans(manager, classes);
     const details = await this.deals.buildplansByIds(manager, [...plans.values()].map((plan) => plan.id));
-    const planOf = (shipClass: ShipClassDef, entry: FactionShopEntry) => plans.get(planName(shipClass, entry));
+    const planOf = (shipClass: ShipClassDef, entry: FactionShopEntry) => plans.get(planKey(shipClass.id, entry.variant));
     const result: TradeFactionShopDto['posts'] = [];
     for (const { post, factionName, foreign, offers } of posts) {
       result.push({
@@ -82,6 +82,7 @@ export class TradeFactionShopService {
             shipClassName: entry.variant ? `${shipClass.name} „Kartograf“` : shipClass.name,
             category: FACTION_SHOP_CATEGORY_LABEL[entry.category],
             price,
+            available: isShopEntryAvailable(entry),
             buildplanName: plan?.name ?? null,
             buildplan: details.get(plan?.id ?? -1) ?? null,
           }];
@@ -107,12 +108,13 @@ export class TradeFactionShopService {
       }
       const offer = entry.offers.find((candidate) => factionShopOfferId(candidate.entry) === shipClassKey);
       if (!offer) throw new BadRequestException('Dieses Schiff wird hier nicht angeboten');
+      if (!isShopEntryAvailable(offer.entry)) throw new BadRequestException('Dieses Schiff ist noch nicht erhältlich');
       if (!(await hasLicense(manager, post.id, userId, now))) throw new ForbiddenException('Handelslizenz für diesen Handelsposten erforderlich');
       const item = offer.entry;
       const price = offer.price;
       if (user.prestige < price) throw new BadRequestException('Du hast nicht genügend Ansehen');
       const shipClass = await manager.findOneBy(ShipClassDef, { key: item.key });
-      const plan = shipClass && (await this.plans(manager, [shipClass])).get(planName(shipClass, item));
+      const plan = shipClass && (await this.plans(manager, [shipClass])).get(planKey(shipClass.id, item.variant));
       if (!shipClass || !plan) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
       await fulfillment.createShip(manager, { userId, buildplanId: plan.id, locationId: post.locationId, ignoreFactionLock: entry.foreign });
       await this.prestige.change(userId, -price, `-${price} Ansehen: ${shipClass.name} am Handelsposten ${post.name} gekauft`, manager);
@@ -153,12 +155,11 @@ export class TradeFactionShopService {
     });
   }
 
-  /** The admin buildplans of the offered fits (`Standard <class>` / `Kartograf <class>`), by name. */
+  /** The standard plans of the offered fits, by class and variant: found by their flag, never by their name. */
   private async plans(manager: EntityManager, classes: ShipClassDef[]): Promise<Map<string, AdminShipBuildplan>> {
-    const plans = await manager.find(AdminShipBuildplan, { where: { shipClassId: In(classes.map((c) => c.id)) }, order: { id: 'ASC' } });
-    return new Map(plans.map((plan) => [plan.name, plan]));
+    const plans = await manager.find(AdminShipBuildplan, { where: { shipClassId: In(classes.map((c) => c.id)), isStandard: true }, order: { id: 'ASC' } });
+    return new Map(plans.map((plan) => [planKey(plan.shipClassId, plan.variant), plan]));
   }
 }
 
-const planName = (shipClass: ShipClassDef, entry: FactionShopEntry): string =>
-  `${entry.variant === CARTOGRAPHER_VARIANT ? 'Kartograf' : 'Standard'} ${shipClass.name}`;
+const planKey = (shipClassId: number, variant: string | null | undefined): string => `${shipClassId}:${variant ?? ''}`;
