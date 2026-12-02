@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { SettingsService } from './settings.service';
-import { AccountDeletionMark, RpgBehavior } from '@swuniverse/shared';
+import { AccountDeletionMark, DEFAULT_VIEWS, RpgBehavior } from '@swuniverse/shared';
 import { AccountTokenPurpose } from '../auth/account-token.entity';
 
 const createService = (
@@ -157,21 +157,40 @@ describe('SettingsService settings validation', () => {
 
   it('accepts every supported default view', async () => {
     const { service, settingRepo } = createService();
-    const views = [
-      'maindesk',
-      'colonies',
-      'spacecraft',
-      'starmap',
-      'messages',
-      'research',
-      'holonet',
-    ];
+    const views = DEFAULT_VIEWS.filter((view) => !('adminOnly' in view)).map(
+      (view) => view.key,
+    );
+    expect(views).toEqual(
+      expect.arrayContaining(['trade', 'alliance', 'database', 'history', 'settings', 'profile', 'stations']),
+    );
 
     for (const defaultView of views) {
       await service.updateSettings(7, { default_view: defaultView });
     }
 
     expect(settingRepo.upsert).toHaveBeenCalledTimes(views.length);
+  });
+
+  it('accepts the admin start page only for admins', async () => {
+    const { service: playerService, settingRepo: playerRepo } = createService({ id: 7, isAdmin: false });
+    await expect(
+      playerService.updateSettings(7, { default_view: 'admin' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(playerRepo.upsert).not.toHaveBeenCalled();
+
+    const { service: adminService, settingRepo: adminRepo } = createService({ id: 7, isAdmin: true });
+    await adminService.updateSettings(7, { default_view: 'admin' });
+    expect(adminRepo.upsert).toHaveBeenCalledWith(
+      { userId: 7, key: 'default_view', value: 'admin' },
+      ['userId', 'key'],
+    );
+  });
+
+  it('rejects unknown start pages', async () => {
+    const { service } = createService();
+    await expect(
+      service.updateSettings(7, { default_view: 'notes' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 

@@ -18,6 +18,7 @@ import { Layer } from '../starmap/entities/layer.entity';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftService } from './spacecraft.service';
 import { isHiddenFromViewer } from './spacecraft-cloak';
+import { isRpgHidden } from './rpg-visibility';
 import {
   projectSpacecraftLocationToGalaxy,
   resolveSpacecraftLocation,
@@ -92,8 +93,14 @@ export class StarmapVisibilityService {
     const contacts = (
       await Promise.all(
         ships.map(async (ship) => {
-          if (isHiddenFromViewer(ship, viewerId)) return null;
           const owner = visibility.get(ship.userId);
+          // STU shows shared live positions regardless of cloak; RPG hiding still applies.
+          if (
+            owner?.reason === 'SHARED_LIVE_POSITION'
+              ? isRpgHidden(ship)
+              : isHiddenFromViewer(ship, viewerId)
+          )
+            return null;
           const contact = owner ? this.toContact(ship, owner, layerId) : null;
           if (
             contact &&
@@ -229,7 +236,7 @@ export class StarmapVisibilityService {
       ships.map((ship) => ship.userId),
     );
     return ships.flatMap((ship) => {
-      if (isHiddenFromViewer(ship, viewerId)) return [];
+      if (isRpgHidden(ship)) return [];
       if (!stances.get(ship.userId)?.mayShareLivePosition) return [];
       const position = toBaseContact(ship);
       return position ? [position] : [];

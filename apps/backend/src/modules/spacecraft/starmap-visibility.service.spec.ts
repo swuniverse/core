@@ -464,6 +464,53 @@ describe('StarmapVisibilityService.listContacts', () => {
     expect(result.contacts[1]).not.toHaveProperty('sensorRange');
   });
 
+  describe('cloaked ships of a player who shares the live position', () => {
+    const cloak = { runtimeSystems: { CLOAK: { active: true } } };
+    const sharedShip = (overrides: Record<string, unknown> = {}) =>
+      ownShip({
+        id: 20,
+        name: 'Shared Ship',
+        userId: 2,
+        user: { id: 2, username: 'Sharer' },
+        ...overrides,
+      });
+    const strangerShip = (overrides: Record<string, unknown> = {}) =>
+      ownShip({
+        id: 30,
+        name: 'Stranger Ship',
+        userId: 3,
+        user: { id: 3, username: 'Stranger' },
+        ...overrides,
+      });
+
+    it('shows them on the live map like STU, but keeps cloaked strangers hidden', async () => {
+      const service = contactsService([
+        sharedShip(cloak),
+        strangerShip(cloak),
+      ]);
+
+      const result = await service.listContacts(1, STARMAP_LAYER_ID);
+      expect(
+        result.contacts.map((contact) => [contact.spacecraftId, contact.reason]),
+      ).toEqual([[20, 'SHARED_LIVE_POSITION']]);
+      await expect(service.listSharedLivePositions(1)).resolves.toEqual([
+        expect.objectContaining({ spacecraftId: 20 }),
+      ]);
+    });
+
+    it('keeps RPG-hidden shared ships hidden', async () => {
+      const service = contactsService([
+        sharedShip({ ...cloak, rpgHidden: true }),
+        ownShip({ id: 21, userId: 2, user: { id: 2, username: 'Sharer' }, rpgHidden: true }),
+      ]);
+
+      await expect(
+        service.listContacts(1, STARMAP_LAYER_ID),
+      ).resolves.toMatchObject({ contacts: [] });
+      await expect(service.listSharedLivePositions(1)).resolves.toEqual([]);
+    });
+  });
+
   describe('alliance ships', () => {
     /** Viewer 1 presides "Viewers" (#ff8800) with member 2; 3 is unaffiliated. */
     function allianceWorld({ color = '#ff8800' as string | null } = {}) {

@@ -20,7 +20,7 @@ import {
   EMAIL_BLOCKLIST,
   type EmailBlocklistPort,
 } from './email-blocklist.port';
-import { parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
+import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
 
 const SETTING_DEFAULTS: Record<string, string> = {
   show_online_status: '1',
@@ -53,15 +53,6 @@ const BOOLEAN_SETTINGS = new Set([
   'profile_visit_optout',
   'inbox_messenger_style',
 ]);
-const DEFAULT_VIEWS = new Set([
-  'maindesk',
-  'colonies',
-  'spacecraft',
-  'starmap',
-  'messages',
-  'research',
-  'holonet',
-]);
 const VALID_SETTINGS = Object.keys(SETTING_DEFAULTS);
 
 const VACATION_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -90,6 +81,13 @@ export class SettingsService {
     return result;
   }
 
+  private async mayUseDefaultView(userId: number, value: string): Promise<boolean> {
+    const view = DEFAULT_VIEWS.find((candidate) => candidate.key === value);
+    if (!view) return false;
+    if (!('adminOnly' in view)) return true;
+    return (await this.userRepo.findOneBy({ id: userId }))?.isAdmin === true;
+  }
+
   async updateSettings(
     userId: number,
     updates: Record<string, string>,
@@ -104,7 +102,7 @@ export class SettingsService {
       if (key === 'css_color_sheet' && !INTERFACE_COLOR_SCHEMES.some(scheme => scheme === value)) {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
-      if (key === 'default_view' && !DEFAULT_VIEWS.has(value)) {
+      if (key === 'default_view' && !(await this.mayUseDefaultView(userId, value))) {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
       if (key === 'rpg_behavior' && !RPG_BEHAVIORS.has(value)) {

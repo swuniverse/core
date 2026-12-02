@@ -2,7 +2,7 @@ import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AccountDeletionMark, VACATION_DELAY_MS } from '@swuniverse/shared';
+import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -383,6 +383,7 @@ function NotificationsTab() {
 }
 
 function GameplayTab() {
+  const isAdmin = useAuthStore((s) => s.user?.isAdmin === true);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
@@ -545,17 +546,14 @@ function GameplayTab() {
       </Section>
       <Section title="Startseite">
         <select
+          aria-label="Startseite"
           value={settings.default_view || 'maindesk'}
           onChange={(e) => setDefault(e.target.value)}
           className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full"
         >
-          <option value="maindesk">Maindesk (Dashboard)</option>
-          <option value="colonies">Kolonien</option>
-          <option value="spacecraft">Schiffe</option>
-          <option value="starmap">Sternenkarte</option>
-          <option value="messages">Nachrichten</option>
-          <option value="research">Forschung</option>
-          <option value="holonet">HoloNet</option>
+          {DEFAULT_VIEWS.filter((view) => !('adminOnly' in view) || isAdmin).map((view) => (
+            <option key={view.key} value={view.key}>{view.label}</option>
+          ))}
         </select>
       </Section>
       <Section title="Neue Flotten und Schiffe">

@@ -145,6 +145,30 @@ describe('LoginPage', () => {
     expect(sessionStorage.getItem('swu-auth')).toBeNull();
   });
 
+  it('resolves the own profile start view and marks it applied for this session', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      user: { id: 7, username: 'leia', email: 'leia@example.test', prestige: 0, onboardingCompleted: true },
+      defaultView: 'profile',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/players/7" element={<p>Own profile</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'leia' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.submit(screen.getByLabelText('Login Formular'));
+
+    expect(await screen.findByText('Own profile')).toBeTruthy();
+    expect(sessionStorage.getItem('swu.defaultViewApplied')).toBe('1');
+  });
+
   it('stores authentication for the current browser session when remember-me is disabled', async () => {
     vi.mocked(api.post).mockResolvedValue({
       accessToken: 'session-access',

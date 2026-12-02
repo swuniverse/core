@@ -1,5 +1,6 @@
 import { refreshPlayerNames, resetPlayerNames } from '../../stores/player-names.store';
 import { useInterfaceTheme } from '../../hooks/use-interface-theme';
+import { useDefaultViewRedirect } from '../../hooks/use-default-view-redirect';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { ColonyTickReportPayload, TutorialView } from '@swuniverse/shared';
@@ -71,6 +72,7 @@ export function AppShell() {
   const [gameStatus, setGameStatus] = useState<GameStatus | null>(null);
   const user = useAuthStore((state) => state.user);
   useInterfaceTheme(user?.id, user?.faction);
+  useDefaultViewRedirect(user);
   const setUser = useAuthStore((state) => state.setUser);
   const location = useLocation();
   const navigate = useNavigate();

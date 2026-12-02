@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SettingsPage } from './settings';
+import { useAuthStore } from '../stores/auth.store';
+import type { UserProfile } from '@swuniverse/shared';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('../services/api', () => ({ api: apiMocks }));
@@ -161,5 +163,33 @@ describe('SettingsPage always active account and legal flows', () => {
     expect(apiMocks.post).toHaveBeenCalledWith('/user/delete', { password: 'secret' });
     fireEvent.click(screen.getByRole('button', { name: 'Löschantrag zurückziehen' }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/user/delete/revoke', {}));
+  });
+});
+
+describe('SettingsPage start page', () => {
+  beforeEach(() => {
+    apiMocks.get.mockReset().mockResolvedValue({ default_view: 'trade' });
+    apiMocks.patch.mockReset().mockResolvedValue({});
+  });
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  async function startPageOptions(isAdmin: boolean) {
+    useAuthStore.setState({ user: { id: 7, username: 'leia', isAdmin } as UserProfile });
+    const view = render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));
+    const selector = await screen.findByLabelText('Startseite') as HTMLSelectElement;
+    await waitFor(() => expect(selector.value).toBe('trade'));
+    const options = Array.from(selector.options).map((option) => option.textContent);
+    view.unmount();
+    return options;
+  }
+
+  it('offers every STU module as start page and Admin only to admins', async () => {
+    expect(await startPageOptions(false)).toEqual([
+      'Maindesk (Dashboard)', 'Kolonien', 'Schiffe', 'Stationen', 'Nachrichten', 'HoloNet',
+      'Forschung', 'Handel', 'Allianz', 'Datenbank', 'Ereignisse', 'Sternenkarte',
+      'Einstellungen', 'Eigenes Profil',
+    ]);
+    expect(await startPageOptions(true)).toContain('Admin');
   });
 });

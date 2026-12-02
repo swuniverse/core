@@ -111,4 +111,30 @@ export enum Faction {
 export const INTERFACE_COLOR_SCHEMES = ['default', 'contrast', 'faction'] as const;
 export type InterfaceColorScheme = typeof INTERFACE_COLOR_SCHEMES[number];
 
+/** Selectable start pages (STU `getFilteredViews`: every module except game, index and notes). */
+export const DEFAULT_VIEWS = [
+  { key: 'maindesk', label: 'Maindesk (Dashboard)', path: '/' },
+  { key: 'colonies', label: 'Kolonien', path: '/colonies' },
+  { key: 'spacecraft', label: 'Schiffe', path: '/spacecraft' },
+  { key: 'stations', label: 'Stationen', path: '/stations' },
+  { key: 'messages', label: 'Nachrichten', path: '/messages' },
+  { key: 'holonet', label: 'HoloNet', path: '/holonet' },
+  { key: 'research', label: 'Forschung', path: '/research' },
+  { key: 'trade', label: 'Handel', path: '/trade' },
+  { key: 'alliance', label: 'Allianz', path: '/alliances' },
+  { key: 'database', label: 'Datenbank', path: '/database' },
+  { key: 'history', label: 'Ereignisse', path: '/events' },
+  { key: 'starmap', label: 'Sternenkarte', path: '/starmap' },
+  { key: 'settings', label: 'Einstellungen', path: '/settings' },
+  { key: 'profile', label: 'Eigenes Profil', path: '/players/:me' },
+  { key: 'admin', label: 'Admin', path: '/admin', adminOnly: true },
+] as const;
+export type DefaultView = typeof DEFAULT_VIEWS[number]['key'];
+
+/** Route of a stored start page; unknown keys fall back to the maindesk. */
+export function defaultViewPath(key: string | null | undefined, userId: number): string {
+  const view = DEFAULT_VIEWS.find((candidate) => candidate.key === key);
+  return view ? view.path.replace(':me', String(userId)) : '/';
+}
+
 export * from './player-name.js';
