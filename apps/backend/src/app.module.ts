@@ -14,6 +14,7 @@ import { AlertReactionModule } from './modules/alert-reaction/alert-reaction.mod
 import { DatabaseDiscoveryPortModule } from './modules/database/database-discovery.port';
 import { ResearchModule } from './modules/research/research.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { CrewSpeciesModule } from './modules/crew-species/crew-species.module';
 import { HolonetModule } from './modules/holonet/holonet.module';
 import { TickModule } from './modules/tick/tick.module';
 import { WebsocketModule } from './modules/websocket/websocket.module';
@@ -115,6 +116,7 @@ import { UserSetting } from './modules/settings/entities/user-setting.entity';
 import { UserCrewRank } from './modules/spacecraft/entities/user-crew-rank.entity';
 import { CrewSpecies } from './modules/spacecraft/entities/crew-species.entity';
 import { UserCrewSpecies } from './modules/spacecraft/entities/user-crew-species.entity';
+import { CrewSpeciesGraphic } from './modules/spacecraft/entities/crew-species-graphic.entity';
 import { ProfileVisit } from './modules/profile-visitor/entities/profile-visit.entity';
 import { GameEvent } from './modules/events/entities/game-event.entity';
 import { GameStatus } from './modules/game-status/entities/game-status.entity';
@@ -283,6 +285,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           UserCrewRank,
           CrewSpecies,
           UserCrewSpecies,
+          CrewSpeciesGraphic,
           Note,
           ProfileVisit,
           GameEvent,
@@ -358,6 +361,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     DatabaseDiscoveryPortModule,
     ResearchModule,
     MessagingModule,
+    CrewSpeciesModule,
     HolonetModule,
     SettingsModule,
     DatabaseModule,

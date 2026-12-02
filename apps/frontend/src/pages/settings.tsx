@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
 import type { CrewRankNameDto, CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -716,6 +717,13 @@ function CrewSpeciesSection() {
               <td className="py-1 pr-2 text-swu-primary">
                 {entry.name}
                 {entry.creatorName && <span className="block text-xs text-swu-muted">von {entry.creatorName}</span>}
+                {entry.portraits.length > 0 && (
+                  <span className="mt-1 flex flex-wrap gap-0.5">
+                    {entry.portraits.map((src) => (
+                      <img key={src} src={src} width={26} height={26} alt="" />
+                    ))}
+                  </span>
+                )}
               </td>
               <td className="py-1 pr-2">
                 {entry.chance !== null && (
@@ -774,6 +782,7 @@ function CrewSpeciesSection() {
       </table>
       {message && <p role="status" className="mt-2 text-xs text-green-300">{message}</p>}
       {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
+      <CrewSpeciesSubmissionsSection />
     </Section>
   );
 }

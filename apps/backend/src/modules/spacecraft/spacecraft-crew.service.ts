@@ -18,6 +18,7 @@ import {
   nextPromotableRank,
 } from './crew-expertise';
 import { loadCrewRankNames } from './crew-rank-names';
+import { crewPortraitUrl } from './crew-species';
 
 @Injectable()
 export class SpacecraftCrewService {
@@ -104,6 +105,7 @@ export class SpacecraftCrewService {
         rank,
         rankLabel: rankName(userId, rank),
         speciesLabel: assignment.crew.species?.name ?? '',
+        portraitUrl: crewPortraitUrl(assignment.crew, assignment.slot),
         expertise,
         promotion: promotion
           ? { rank: promotion.rank, label: rankName(userId, promotion.rank) }

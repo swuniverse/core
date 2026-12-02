@@ -19,6 +19,8 @@ import { PageHeader } from '../components/PageHeader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PmLink } from '../components/PmLink';
 import { CrewOverview } from './database-crew';
+import { CrewSpeciesModeration } from './database-crew-species-moderation';
+import { useAuthStore } from '../stores/auth.store';
 import { PageNumbers } from '../components/messaging/MessageCard';
 import { commodityImage, shipImage, systemTypeImage } from '../lib/assets';
 import { formatNumber } from '../lib/format';
@@ -28,6 +30,7 @@ import type {
   CommodityOverviewEntryDto,
   DatabaseHullCatalogDto,
   DatabaseCrewDto,
+  CrewSpeciesModerationDto,
   DatabaseLayerChoiceDto,
   DatabaseSystemTypesDto,
   DatabasePlanetTypesDto,
@@ -64,6 +67,7 @@ type View =
   | 'trade-posts'
   | 'npcs'
   | 'crew'
+  | 'crew-species-moderation'
   | 'statistics';
 
 type NpcAdminEntry = {
@@ -160,6 +164,8 @@ const groups: Array<{
     view?: View;
     ranking?: RankingKey;
     note?: string;
+    /** Shown only to admins and holders of this permission. */
+    permission?: string;
   }>;
 }> = [
   {
@@ -203,6 +209,7 @@ const groups: Array<{
         ranking: 'rpg',
       },
       { label: 'Crew', view: 'crew' },
+      { label: 'Crew-Moderation', view: 'crew-species-moderation', permission: 'CREW_SPECIES_MODERATION' },
     ],
   },
   {
@@ -574,6 +581,9 @@ function Hub({
 }: {
   onSelect: (view: View, ranking?: RankingKey) => void;
 }) {
+  const user = useAuthStore((state) => state.user);
+  const allowed = (entry: { permission?: string }) =>
+    !entry.permission || Boolean(user?.isAdmin) || Boolean(user?.permissions?.includes(entry.permission));
   return (
     <section className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: 'Datenbank' }]} />
@@ -588,7 +598,7 @@ function Hub({
               {group.title}
             </h2>
             <div className="p-1 text-sm">
-              {group.entries.map((entry) =>
+              {group.entries.filter(allowed).map((entry) =>
                 entry.view ? (
                   <button
                     key={entry.label}
@@ -617,6 +627,7 @@ function Hub({
 
 function Detail({ view, data, reload }: { view: View; data: unknown; reload: () => void }) {
   if (view === 'crew') return <CrewOverview data={data as DatabaseCrewDto} onChanged={reload} />;
+  if (view === 'crew-species-moderation') return <CrewSpeciesModeration data={data as CrewSpeciesModerationDto} />;
   if (view === 'system-types')
     return <SystemTypes data={data as SystemTypes} />;
   if (view === 'regions') return <Regions data={data as DatabaseRegionsDto} />;
@@ -1468,6 +1479,7 @@ function titleFor(view: View) {
       'trade-posts': 'Handelsstationen',
       npcs: 'NPCs & Administratoren',
       crew: 'Crew',
+      'crew-species-moderation': 'Crew-Moderation',
       statistics: 'Statistiken',
     } as Record<View, string>
   )[view];

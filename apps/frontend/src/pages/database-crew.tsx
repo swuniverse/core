@@ -294,7 +294,10 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                       />
                     </td>
                   )}
-                  <td className="px-2 py-1 font-semibold">{member.name}</td>
+                  <td className="px-2 py-1 font-semibold">
+                    {member.portraitUrl && <img src={member.portraitUrl} width={26} height={26} alt="" className="mr-1 inline-block" />}
+                    {member.name}
+                  </td>
                   <td className="px-2 py-1">{member.rankLabel}</td>
                   <td className="px-2 py-1">{member.speciesLabel}</td>
                   <td className="px-2 py-1">

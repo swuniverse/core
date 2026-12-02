@@ -170,3 +170,17 @@ describe('normalizeBannerPng', () => {
     expect(normalizeBannerPng(png).width).toBe(8);
   });
 });
+
+describe('normalizeBannerPng with exact limits (crew species graphics)', () => {
+  const crew = { maxBytes: 10 * 1024, width: 51, height: 52, exact: true };
+
+  it('accepts exactly 51 x 52 and rejects other sizes', () => {
+    expect(normalizeBannerPng(makePng(51, 52), crew).width).toBe(51);
+    expect(() => normalizeBannerPng(makePng(50, 52), crew)).toThrow(BannerImageError);
+    expect(() => normalizeBannerPng(makePng(51, 53), crew)).toThrow(BannerImageError);
+  });
+
+  it('rejects files above the byte limit', () => {
+    expect(() => normalizeBannerPng(padPngTo(makePng(51, 52), 10 * 1024 + 1), crew)).toThrow(BannerImageError);
+  });
+});

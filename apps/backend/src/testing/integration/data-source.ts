@@ -38,6 +38,7 @@ import { UserSetting } from '../../modules/settings/entities/user-setting.entity
 import { UserCrewRank } from '../../modules/spacecraft/entities/user-crew-rank.entity';
 import { CrewSpecies } from '../../modules/spacecraft/entities/crew-species.entity';
 import { UserCrewSpecies } from '../../modules/spacecraft/entities/user-crew-species.entity';
+import { CrewSpeciesGraphic } from '../../modules/spacecraft/entities/crew-species-graphic.entity';
 import { LayerKnowledge } from '../../modules/starmap/entities/layer-knowledge.entity';
 import { LayerExploredEvent } from '../../modules/starmap/entities/layer-explored-event.entity';
 import { ExplorationState } from '../../modules/starmap/entities/exploration-state.entity';
@@ -149,6 +150,7 @@ export const INTEGRATION_ENTITIES = [
   UserCrewRank,
   CrewSpecies,
   UserCrewSpecies,
+  CrewSpeciesGraphic,
   Contact,
   DatabaseCategoryAward,
   SystemTypeDiscovery,

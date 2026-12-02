@@ -114,6 +114,19 @@ describe('DatabasePage', () => {
     expect(screen.queryByText('Kartierung wird aufgebaut')).toBeNull();
   });
 
+  it('offers crew moderation only to admins and moderators', async () => {
+    apiMocks.get.mockResolvedValue({ settlers: 0, colonies: 0, ships: 0, totalTechs: 0, sections: [] });
+    useAuthStore.setState({ user: { isAdmin: false, permissions: [] } as never });
+    const { unmount } = render(<MemoryRouter initialEntries={['/database']}><DatabasePage /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Regionen' });
+    expect(screen.queryByRole('button', { name: 'Crew-Moderation' })).toBeNull();
+    unmount();
+
+    useAuthStore.setState({ user: { isAdmin: false, permissions: ['CREW_SPECIES_MODERATION'] } as never });
+    render(<MemoryRouter initialEntries={['/database']}><DatabasePage /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Crew-Moderation' })).toBeTruthy();
+  });
+
   it('opens the employer ranking from the colony group and shows the own score and position', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/database/rankings/satisfied-workers') {
@@ -1063,6 +1076,7 @@ describe('DatabasePage crew overview', () => {
     inEscapePod: false,
     onForeignStation: false,
     onForeignStationInactive: false,
+    portraitUrl: null,
     ...overrides,
   });
   const place = (type: string, name: string, extra: Record<string, unknown> = {}) => ({

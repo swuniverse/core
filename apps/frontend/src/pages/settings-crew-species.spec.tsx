@@ -6,14 +6,14 @@ const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn()
 vi.mock('../services/api', () => ({ api: apiMocks }));
 
 const species = (id: number, name: string, chance: number | null, share: number | null, creatorName: string | null = null) => ({
-  id, name, standard: creatorName === null, creatorName, maleRatio: 50, chance, share,
+  id, name, standard: creatorName === null, creatorName, maleRatio: 50, chance, share, portraits: [] as string[],
 });
 const LIST = [species(1, 'Mensch', 50, 83.3), species(2, 'Duros', 10, 16.7), species(9, 'Ithorianer', null, null, 'Momaw')];
 
 describe('SettingsPage crew species', () => {
   beforeEach(() => {
     apiMocks.get.mockReset().mockImplementation(async (path: string) =>
-      path === '/user/crew-species' ? LIST : path === '/user/crew-ranks' ? [] : {},
+      path === '/user/crew-species' ? LIST : path.startsWith('/user/crew-') ? [] : {},
     );
     apiMocks.post.mockReset();
     apiMocks.patch.mockReset();

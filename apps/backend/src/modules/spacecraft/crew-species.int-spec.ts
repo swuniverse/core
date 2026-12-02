@@ -4,12 +4,13 @@ import { Faction } from '@swuniverse/shared';
 import { connectIntegrationDatabase, createUser, resetDatabase } from '../../testing/integration/database';
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
-import { Crew, CrewGender } from '../colony/entities/crew.entity';
+import { Crew, CrewGender, CrewType } from '../colony/entities/crew.entity';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CrewSpecies } from './entities/crew-species.entity';
 import { UserCrewSpecies } from './entities/user-crew-species.entity';
 import {
+  crewPortraitUrl,
   listCrewSpeciesSelection,
   loadCrewSpeciesRoller,
   removeCrewSpecies,
@@ -108,5 +109,16 @@ describe('crew species (PostgreSQL, soc-AUD-12e)', () => {
     await expect(selectCrewSpecies(dataSource.manager, rebel.id, foreignPrivate.id)).rejects.toThrow('kann nicht ausgewählt werden');
     await expect(selectCrewSpecies(dataSource.manager, rebel.id, pending.id)).rejects.toThrow('kann nicht ausgewählt werden');
     await selectCrewSpecies(dataSource.manager, rebel.id, shared.id);
+  });
+
+  it('links portraits only for accepted species with graphics, by gender and position', async () => {
+    const species = await custom({ graphicsVersion: 2 });
+    const member = { gender: CrewGender.FEMALE, type: CrewType.CREWMAN, species };
+    expect(crewPortraitUrl(member, CrewType.SCIENCE)).toBe(`/api/crew-species/${species.id}/graphics/w3?v=2`);
+    expect(crewPortraitUrl(member)).toBe(`/api/crew-species/${species.id}/graphics/w6?v=2`);
+    expect(crewPortraitUrl({ ...member, species: { ...species, accepted: false } })).toBeNull();
+    expect(crewPortraitUrl({ ...member, gender: CrewGender.DIVERSE })).toBeNull();
+    const human = await dataSource.getRepository(CrewSpecies).findOneByOrFail({ id: 1 });
+    expect(crewPortraitUrl({ ...member, species: human })).toBeNull();
   });
 });

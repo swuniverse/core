@@ -282,6 +282,7 @@ export interface SpacecraftCrewManagementMemberDto {
   rank: string;
   rankLabel: string;
   speciesLabel: string;
+  portraitUrl: string | null;
   expertise: Array<{ position: SpacecraftCrewPosition; amount: number }>;
   promotion: { rank: string; label: string } | null;
 }
@@ -305,6 +306,42 @@ export interface CrewSpeciesSelectionDto {
   chance: number | null;
   /** Resulting share of new crew in percent. */
   share: number | null;
+  /** Portraits of accepted species; empty for the catalog without graphics. */
+  portraits: string[];
+}
+
+export type CrewSpeciesStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+/** A player-submitted crew species (STU custom crew race), for its creator and the moderators. */
+export interface CrewSpeciesSubmissionDto {
+  id: number;
+  name: string;
+  creatorId: number | null;
+  creatorName: string | null;
+  maleRatio: number;
+  chance: number;
+  shared: boolean;
+  factions: string[];
+  status: CrewSpeciesStatus;
+  rejectionReason: string | null;
+  /** `data:` URLs by key `m1`…`m6`, `w1`…`w6`; unmoderated images never get a public URL. */
+  graphics: Record<string, string>;
+}
+
+export interface CrewSpeciesModerationDto {
+  pending: CrewSpeciesSubmissionDto[];
+  accepted: CrewSpeciesSubmissionDto[];
+  rejected: CrewSpeciesSubmissionDto[];
+}
+
+/** STU crew image types 1–6 by position. */
+export const CREW_PORTRAIT_SLOTS: Record<string, number> = {
+  CAPTAIN: 1, COMMAND: 1, SECURITY: 2, SCIENCE: 3, TECHNICAL: 4, NAVIGATION: 5, CREWMAN: 6,
+};
+
+/** Public portrait of an accepted species: `/api/crew-species/<id>/graphics/<m|w><slot>?v=<version>`. */
+export function crewSpeciesPortraitUrl(speciesId: number, key: string, version: number): string {
+  return `/api/crew-species/${speciesId}/graphics/${key}?v=${version}`;
 }
 
 export interface SpacecraftCrewManagementDto {

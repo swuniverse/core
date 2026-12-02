@@ -7,7 +7,7 @@ import type { UserProfile } from '@swuniverse/shared';
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('../services/api', () => ({ api: apiMocks }));
 const mockSettings = (settings: Record<string, unknown>) =>
-  apiMocks.get.mockReset().mockImplementation(async (path: string) => (path === '/user/crew-ranks' || path === '/user/crew-species' ? [] : settings));
+  apiMocks.get.mockReset().mockImplementation(async (path: string) => (path.startsWith('/user/crew-') ? [] : settings));
 
 describe('SettingsPage territorial color', () => {
   beforeEach(() => {

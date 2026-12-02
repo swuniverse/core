@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { In, type EntityManager } from 'typeorm';
-import type { CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { CREW_PORTRAIT_SLOTS, crewSpeciesPortraitUrl, type CrewSpeciesSelectionDto } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
-import { CrewGender } from '../colony/entities/crew.entity';
+import { CrewGender, type Crew } from '../colony/entities/crew.entity';
 import { CrewSpecies } from './entities/crew-species.entity';
 import { UserCrewSpecies } from './entities/user-crew-species.entity';
 
@@ -77,6 +77,21 @@ export async function loadCrewSpeciesRoller(
   };
 }
 
+/** Portrait genders a species needs by its male ratio (STU `CrewRaceGraphics`). */
+export const portraitGenders = (maleRatio: number): Array<'m' | 'w'> =>
+  [...(maleRatio > 0 ? ['m' as const] : []), ...(maleRatio < 100 ? ['w' as const] : [])];
+
+/** Only accepted species have public portraits; the catalog has none. */
+const hasPublicPortraits = (species: CrewSpecies) => species.accepted && !species.standard && species.graphicsVersion > 0;
+
+/** STU `CrewRace::getImagePath(gender, imageType)` for one crew member at its position. */
+export function crewPortraitUrl(crew: Pick<Crew, 'gender' | 'type' | 'species'>, position?: string | null): string | null {
+  const gender = crew.gender === CrewGender.MALE ? 'm' : crew.gender === CrewGender.FEMALE ? 'w' : null;
+  if (!crew.species || !gender || !hasPublicPortraits(crew.species)) return null;
+  const slot = CREW_PORTRAIT_SLOTS[position ?? crew.type] ?? CREW_PORTRAIT_SLOTS.CREWMAN;
+  return crewSpeciesPortraitUrl(crew.species.id, `${gender}${slot}`, crew.species.graphicsVersion);
+}
+
 /** STU `ShowCrewRaceManagement`: selectable species with the player's chance, selected ones first. */
 export async function listCrewSpeciesSelection(manager: EntityManager, userId: number): Promise<CrewSpeciesSelectionDto[]> {
   const user = await loadUser(manager, userId);
@@ -97,6 +112,11 @@ export async function listCrewSpeciesSelection(manager: EntityManager, userId: n
         maleRatio: s.maleRatio,
         chance,
         share: chance === null || !total ? null : Math.round((chance / total) * 1000) / 10,
+        portraits: hasPublicPortraits(s)
+          ? portraitGenders(s.maleRatio).flatMap((gender) =>
+              [1, 2, 3, 4, 5, 6].map((slot) => crewSpeciesPortraitUrl(s.id, `${gender}${slot}`, s.graphicsVersion)),
+            )
+          : [],
       };
     })
     .sort((a, b) => Number(b.chance !== null) - Number(a.chance !== null));

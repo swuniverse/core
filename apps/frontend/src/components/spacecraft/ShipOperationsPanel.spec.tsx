@@ -105,6 +105,7 @@ describe('ShipOperationsPanel', () => {
               rank: 'LIEUTENANT_COMMANDER',
               rankLabel: 'Oberleutnant',
               speciesLabel: 'Mensch',
+              portraitUrl: '/api/crew-species/11/graphics/w1?v=2',
               expertise: [{ position: 'CAPTAIN', amount: 10000 }],
               promotion: { rank: 'COMMANDER', label: 'Commander' },
             },
@@ -132,6 +133,7 @@ describe('ShipOperationsPanel', () => {
     expect(await screen.findByText(/Alderaan/)).toBeTruthy();
     expect(screen.getByText(/Oberleutnant/)).toBeTruthy();
     expect(screen.getByText(/Mensch · FEMALE/)).toBeTruthy();
+    expect(screen.getByAltText('Mensch Leia').getAttribute('src')).toBe('/api/crew-species/11/graphics/w1?v=2');
     expect(screen.getByText(/10.000 Expertise/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leia zum Commander befördern' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Position für Leia'), {
