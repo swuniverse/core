@@ -5,6 +5,7 @@ import { getErrorMessage } from '../lib/errors';
 
 /** STU crew image types 1–6. */
 const POSITIONS = ['Kommandoposten', 'Taktik', 'Wissenschaft', 'Technik', 'Navigation', 'Crewman'];
+const SHORT = ['KOM', 'TAK', 'WIS', 'TEC', 'NAV', 'CRW'];
 const GENDERS = [
   ['m', 'Männlich'],
   ['w', 'Weiblich'],
@@ -153,17 +154,28 @@ function SubmissionForm({
 }) {
   const [maleRatio, setMaleRatio] = useState(String(initial?.maleRatio ?? 50));
   const [shared, setShared] = useState(initial?.shared ?? false);
+  const [files, setFiles] = useState<Record<string, File>>({});
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const ratio = Number(maleRatio);
+  const shownGenders = genders(Number.isFinite(ratio) ? ratio : 50);
+  const shown = { ...(initial?.graphics ?? {}), ...previews };
+  const keys = shownGenders.flatMap(([gender]) => POSITIONS.map((_, index) => `${gender}${index + 1}`));
+
+  const choose = (key: string, file: File | undefined) => {
+    if (!file) return;
+    setFiles((current) => ({ ...current, [key]: file }));
+    const reader = new FileReader();
+    reader.onload = () => setPreviews((current) => ({ ...current, [key]: String(reader.result) }));
+    reader.readAsDataURL(file);
+  };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     form.set('shared', shared ? '1' : '0');
-    // Only chosen files are sent; empty inputs keep stored portraits on resubmission.
-    Array.from(event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="file"]')).forEach((input) => {
-      form.delete(input.name);
-      if (input.files?.[0]) form.set(input.name, input.files[0]);
-    });
+    // Only chosen files are sent; untouched tiles keep stored portraits on resubmission.
+    for (const key of keys) form.delete(key);
+    for (const key of keys) if (files[key]) form.set(key, files[key]);
     onSubmit(form);
   };
 
@@ -204,19 +216,43 @@ function SubmissionForm({
           ))}
       </div>
       <p className="text-xs text-swu-muted">
-        Je Geschlecht sechs PNG-Grafiken mit 51×52 Pixeln und höchstens 10 KB.
-        {initial && ' Leere Felder behalten die bisherige Grafik.'}
+        Kachel anklicken, um ein Bild zu wählen: PNG, 51×52 Pixel, höchstens 10 KB.
+        {initial && ' Nicht neu gewählte Bilder bleiben erhalten.'}
       </p>
-      {genders(Number.isFinite(ratio) ? ratio : 50).map(([gender, label]) => (
-        <div key={gender} className="flex flex-wrap gap-2">
-          {POSITIONS.map((position, index) => (
-            <label key={position} className="text-xs text-swu-muted">
-              {position} {label}
-              <input name={`${gender}${index + 1}`} type="file" accept="image/png" className="block w-44 text-xs" />
-            </label>
-          ))}
+      {shownGenders.map(([gender, label]) => (
+        <div key={gender} className="flex items-center gap-1 text-xs text-swu-muted">
+          <span className="w-16">{label}</span>
+          {POSITIONS.map((position, index) => {
+            const key = `${gender}${index + 1}`;
+            return (
+              <label
+                key={key}
+                title={`${position} ${label}`}
+                className="flex h-[52px] w-[51px] cursor-pointer items-center justify-center border border-dashed border-swu-border text-center text-[10px] leading-tight hover:border-swu-accent focus-within:border-swu-accent"
+              >
+                {shown[key] ? (
+                  <img src={shown[key]} width={51} height={52} alt={`Vorschau ${position} ${label}`} />
+                ) : (
+                  <span>
+                    +<br />
+                    {SHORT[index]}
+                  </span>
+                )}
+                <input
+                  type="file"
+                  accept="image/png"
+                  aria-label={`${position} ${label}`}
+                  className="sr-only"
+                  onChange={(event) => choose(key, event.target.files?.[0])}
+                />
+              </label>
+            );
+          })}
         </div>
       ))}
+      <p className="text-xs text-swu-muted">
+        {keys.filter((key) => shown[key]).length}/{keys.length} Bilder gewählt
+      </p>
       <div className="flex gap-2">
         <button type="submit" className={button} disabled={busy}>
           {initial ? 'Erneut einreichen' : 'Einreichen'}

@@ -37,7 +37,10 @@ describe('CrewSpeciesSubmissionsSection', () => {
     fireEvent.change(screen.getByLabelText('Männeranteil (%)'), { target: { value: '100' } });
     expect(screen.queryByLabelText('Kommandoposten Weiblich')).toBeNull();
     const file = new File([new Uint8Array([1])], 'k.png', { type: 'image/png' });
+    expect(screen.getByText('0/6 Bilder gewählt')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Kommandoposten Männlich'), { target: { files: [file] } });
+    expect((await screen.findByAltText('Vorschau Kommandoposten Männlich')).getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    expect(screen.getByText('1/6 Bilder gewählt')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Einreichen' }));
 
     await waitFor(() => expect(apiMocks.postForm).toHaveBeenCalled());

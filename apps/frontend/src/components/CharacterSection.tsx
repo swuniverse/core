@@ -41,7 +41,17 @@ function CharacterForm({ character, onCancel, onSave }: { character: UserCharact
   return <form onSubmit={submit} className="mt-4 space-y-3 border-t border-swu-border pt-4">
     <label className="block text-xs text-swu-muted">Charaktername<input aria-label="Charaktername" required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full border border-swu-border bg-swu-bg p-2 text-swu-text" /></label>
     <label className="block text-xs text-swu-muted">Beschreibung<textarea aria-label="Charakterbeschreibung" maxLength={5000} rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full border border-swu-border bg-swu-bg p-2 text-swu-text" /></label>
-    <label className="block text-xs text-swu-muted">Avatar<input aria-label="Charakteravatar" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (file.size > 250 * 1024) { setError('Der Avatar darf höchstens 250 KB groß sein'); return; } const reader = new FileReader(); reader.onload = () => setAvatar(String(reader.result)); reader.readAsDataURL(file); }} className="mt-1 block" /></label>
+    <div className="text-xs text-swu-muted">
+      Avatar
+      <div className="mt-1 flex items-center gap-3">
+        {avatar && <img src={avatar} alt="Charakteravatar-Vorschau" className="size-12 border border-swu-border object-cover" />}
+        <label className="cursor-pointer rounded border border-swu-accent bg-swu-accent/20 px-3 py-1.5 text-xs font-semibold text-swu-accent transition-colors hover:bg-swu-accent/30 focus-within:ring-1 focus-within:ring-swu-accent">
+          {avatar ? 'Bild ändern' : 'Bild hochladen'}
+          <input aria-label="Charakteravatar" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (file.size > 250 * 1024) { setError('Der Avatar darf höchstens 250 KB groß sein'); return; } const reader = new FileReader(); reader.onload = () => setAvatar(String(reader.result)); reader.readAsDataURL(file); }} className="sr-only" />
+        </label>
+        <span className="text-[10px]">PNG/JPG/WebP, max 250 KB</span>
+      </div>
+    </div>
     {error && <p className="text-xs text-swu-danger">{error}</p>}
     <div className="flex gap-2"><button type="submit" className="border border-swu-accent px-3 py-1 text-sm text-swu-accent">Speichern</button><button type="button" onClick={onCancel} className="px-3 py-1 text-sm text-swu-muted">Abbrechen</button></div>
   </form>;
