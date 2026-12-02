@@ -112,9 +112,11 @@ export interface TradeLicenseMenuDto {
     commodityName: string;
     amount: number;
     durationDays: number;
+    /** STU „Lizenzgebühr zuletzt geändert“. */
+    changedAt: string;
   } | null;
-  /** The player's license while it is valid. */
-  license: { id: number; startsAt: string; expiresAt: string } | null;
+  /** The player's license while it is valid; STU `getRemainingFullDays` rounds down. */
+  license: { id: number; startsAt: string; expiresAt: string; remainingFullDays: number } | null;
   /** Resulting expiry of a renewal now; `null` when there is nothing to renew. */
   renewalExpiresAt: string | null;
   purchase: {
@@ -303,6 +305,10 @@ export interface BasicTradeAccountDto {
   networkId: number;
   aurodium: number;
   items: BasicTradeItemDto[];
+  /** STU `basictrades.twig` „Lagerraum“. */
+  storage: { occupied: number; limit: number; isOverStorage: boolean };
+  /** Same visibility rule as `TradePostListItemDto.location`. */
+  location: SpaceLocationDto | null;
 }
 
 export interface BasicTradeChartDto {
@@ -504,6 +510,10 @@ export interface TradeLotteryDto {
   jackpot: number;
   /** Own Aurodium at the Hutt post. */
   aurodium: number;
+  /** STU `ceil(own / all × 100)`; `null` („-“) without own tickets. */
+  winChancePercent: number | null;
+  /** Drawn periods, newest first, at most 24 (STU `getLotteryHistory`). */
+  history: Array<{ period: string; tickets: number }>;
   lastDraw: {
     period: string;
     tickets: number;

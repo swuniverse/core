@@ -33,4 +33,8 @@ export class TradeLicenseCondition {
 
   @Column({ type: 'int' })
   durationDays: number;
+
+  /** STU `TradeLicenseInfo.date`: last change of the price. */
+  @Column({ type: 'timestamp', default: () => 'now()' })
+  changedAt: Date;
 }

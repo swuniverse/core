@@ -98,13 +98,22 @@ export class TradeLotteryService implements MaintenanceHandler {
     const licensed = post ? await hasLicense(manager, post.id, userId, now) : false;
     const period = this.period(now);
     const lastPeriod = this.period(new Date(now.getTime() - this.dayOfMonth(now) * DAY_MS));
-    const [tickets, ownTickets, account, lastTickets, ownLastTickets, winnerTicket] = await Promise.all([
+    const [tickets, ownTickets, account, lastTickets, ownLastTickets, winnerTicket, history] = await Promise.all([
       manager.countBy(LotteryTicket, { period }),
       manager.countBy(LotteryTicket, { period, userId }),
       post ? manager.findOneBy(TradeAccountStorage, { tradePostId: post.id, userId, commodityId: AURODIUM_COMMODITY_ID }) : null,
       manager.countBy(LotteryTicket, { period: lastPeriod }),
       manager.countBy(LotteryTicket, { period: lastPeriod, userId }),
       manager.findOneBy(LotteryTicket, { period: lastPeriod, isWinner: true }),
+      manager
+        .createQueryBuilder(LotteryTicket, 'ticket')
+        .select('ticket.period', 'period')
+        .addSelect('COUNT(ticket.id)::int', 'tickets')
+        .where('ticket.isWinner IS NOT NULL')
+        .groupBy('ticket.period')
+        .orderBy('ticket.period', 'DESC')
+        .limit(24)
+        .getRawMany<{ period: string; tickets: number }>(),
     ]);
     const winner = winnerTicket ? await manager.findOneBy(User, { id: winnerTicket.userId }) : null;
     return {
@@ -116,6 +125,8 @@ export class TradeLotteryService implements MaintenanceHandler {
       ownTickets,
       jackpot: lotteryJackpot(tickets),
       aurodium: account?.amount ?? 0,
+      winChancePercent: ownTickets ? Math.ceil((ownTickets / tickets) * 100) : null,
+      history,
       lastDraw: lastTickets
         ? {
             period: lastPeriod,

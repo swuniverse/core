@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { BasicTradeService } from '../../modules/trade/basic-trade.service';
+import { TradeQueryService } from '../../modules/trade/trade-query.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
@@ -26,6 +27,7 @@ describe('basic trade (PostgreSQL)', () => {
   let now: number;
   let service: BasicTradeService;
   let configured: Array<{ commodityId: number; startValue: number }>;
+  let locations: number[];
 
   beforeEach(async () => {
     userId = (await createUser(source)).id;
@@ -41,10 +43,14 @@ describe('basic trade (PostgreSQL)', () => {
       getBasicTradeConfig: () => ({ networks: [1, 2], commodities: configured }),
       getCommodity: (id: number) => (COMMODITIES[id] ? { name: COMMODITIES[id] } : undefined),
     };
-    service = new BasicTradeService(source, new TradeStorageService(source), gameData as never, () => now++);
+    const query = new TradeQueryService(
+      source.getRepository('TradePost') as never, source.getRepository('TradeAccountStorage') as never,
+      source.getRepository('Spacecraft') as never, source.getRepository('User') as never, source.getRepository('SpaceLocation') as never,
+    );
+    service = new BasicTradeService(source, new TradeStorageService(source), query, gameData as never, () => now++);
     const layer = await source.getRepository('Layer').save({ name: 'Handel', width: 3, height: 1 });
     const fieldType = await source.getRepository('GalaxyFieldType').findOneByOrFail({});
-    const locations: number[] = [];
+    locations = [];
     for (const cx of [1, 2, 3]) {
       const field = await source.getRepository('GalaxyField').save({ layerId: layer.id, cx, cy: 1, fieldTypeId: fieldType.id });
       locations.push((await source.getRepository('SpaceLocation').findOneByOrFail({ galaxyFieldId: field.id })).id);
@@ -183,6 +189,24 @@ describe('basic trade (PostgreSQL)', () => {
     expect(chart?.points[0].dateMs).toBeLessThan(chart?.points.at(-1)?.dateMs ?? 0);
     expect((await service.getOverview(userId, 1000)).limit).toBe(100);
     expect((await service.getOverview(userId)).limit).toBe(25);
+  });
+
+  it('shows the storage per account and the post location only where an own ship is (STU basictrades.twig)', async () => {
+    await source.getRepository('TradePost').update(posts.rebelNpc, { storageLimit: 10 });
+    await account(posts.rebelNpc, AURODIUM, 4);
+    await account(posts.rebelNpc, TRANSPARISTAHL, 8);
+    await account(posts.empireNpc, AURODIUM, 2);
+    const shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
+    await source.getRepository('Spacecraft').save({ name: 'Falke', userId, shipClassId, locationId: locations[0], runtimeSystems: {} });
+
+    const { accounts } = await service.getOverview(userId);
+    const rebel = accounts.find((entry) => entry.tradePostId === posts.rebelNpc);
+    const empire = accounts.find((entry) => entry.tradePostId === posts.empireNpc);
+
+    expect(rebel?.storage).toEqual({ occupied: 12, limit: 10, isOverStorage: true });
+    expect(rebel?.location).toMatchObject({ scope: 'GALAXY', x: 1, y: 1 });
+    expect(empire?.storage).toMatchObject({ occupied: 2, isOverStorage: false });
+    expect(empire?.location).toBeNull();
   });
 
   it('seeds added commodities, hides dropped ones and keeps every history', async () => {

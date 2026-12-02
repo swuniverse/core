@@ -22,6 +22,7 @@ import { BasicTradeRate } from './entities/basic-trade-rate.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeLicense } from './entities/trade-license.entity';
 import { TradePost } from './entities/trade-post.entity';
+import { TradeQueryService } from './trade-query.service';
 import { TradeStorageService } from './trade-storage.service';
 
 import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
@@ -70,6 +71,7 @@ export class BasicTradeService implements OnApplicationBootstrap {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly storage: TradeStorageService,
+    private readonly query: TradeQueryService,
     private readonly gameData: GameDataService,
     @Optional() @Inject(BASIC_TRADE_CLOCK) private readonly clock: () => number = Date.now,
   ) {}
@@ -144,32 +146,35 @@ export class BasicTradeService implements OnApplicationBootstrap {
         });
       }
     }
-    const stocks = posts.length
-      ? await manager.find(TradeAccountStorage, { where: { userId, tradePostId: In(posts.map((post) => post.id)) } })
-      : [];
+    const shown = posts.filter((post) => networks.includes(post.networkId));
+    const [stocks, capacities, listed] = await Promise.all([
+      shown.length ? manager.find(TradeAccountStorage, { where: { userId, tradePostId: In(shown.map((post) => post.id)) } }) : [],
+      Promise.all(shown.map((post) => this.storage.getCapacity(post.id, userId))),
+      shown.length ? this.query.listPosts(userId) : [],
+    ]);
     const stockOf = (tradePostId: number, commodityId: number) =>
       stocks.find((row) => row.tradePostId === tradePostId && row.commodityId === commodityId)?.amount ?? 0;
-    const accounts: BasicTradeAccountDto[] = posts
-      .filter((post) => networks.includes(post.networkId))
-      .map((post) => ({
-        tradePostId: post.id,
-        tradePostName: post.name,
-        networkId: post.networkId,
-        aurodium: stockOf(post.id, AURODIUM_COMMODITY_ID),
-        items: commodities.flatMap((commodityId) => {
-          const rate = newest.get(`${post.networkId}:${commodityId}`);
-          return rate
-            ? [{
-                commodityId,
-                commodityName: this.commodityName(commodityId),
-                rateId: rate.rateId,
-                buyValue: basicTradeBuyValue(rate.value),
-                sellValue: basicTradeSellValue(rate.value),
-                stored: stockOf(post.id, commodityId),
-              }]
-            : [];
-        }),
-      }));
+    const accounts: BasicTradeAccountDto[] = shown.map((post, index) => ({
+      tradePostId: post.id,
+      tradePostName: post.name,
+      networkId: post.networkId,
+      aurodium: stockOf(post.id, AURODIUM_COMMODITY_ID),
+      items: commodities.flatMap((commodityId) => {
+        const rate = newest.get(`${post.networkId}:${commodityId}`);
+        return rate
+          ? [{
+              commodityId,
+              commodityName: this.commodityName(commodityId),
+              rateId: rate.rateId,
+              buyValue: basicTradeBuyValue(rate.value),
+              sellValue: basicTradeSellValue(rate.value),
+              stored: stockOf(post.id, commodityId),
+            }]
+          : [];
+      }),
+      storage: { occupied: capacities[index].occupied, limit: capacities[index].capacity, isOverStorage: capacities[index].isOverStorage },
+      location: listed.find((entry) => entry.id === post.id)?.location ?? null,
+    }));
     return { accounts, charts, limit };
   }
 

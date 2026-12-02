@@ -64,7 +64,7 @@ const baseMenu = {
   tradePostName: 'Nar Shaddaa Markt',
   networkId: 2,
   isOwner: false,
-  condition: { commodityId: 10101, commodityName: 'Durastahl', amount: 10, durationDays: 30 },
+  condition: { commodityId: 10101, commodityName: 'Durastahl', amount: 10, durationDays: 30, changedAt: '2026-11-02T09:30:00.000Z' },
   license: null,
   renewalExpiresAt: null,
   purchase: { shipId: null, rejection: 'Lizenzen werden über das Handelsmenü eines eigenen Schiffs am Posten gekauft', payShips: [] },
@@ -338,7 +338,7 @@ describe('TradePage', () => {
   it('renews an existing license showing the current condition and resulting expiry', async () => {
     const renewalExpiresAt = '2027-01-11T10:00:00.000Z';
     serveMenu({
-      license: { id: 4, startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' },
+      license: { id: 4, startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z', remainingFullDays: 9 },
       renewalExpiresAt,
       purchase: { shipId: null, rejection: 'Du besitzt bereits eine gültige Lizenz für diesen Handelsposten', payShips: [] },
       accounts: [{ tradePostId: 3, tradePostName: 'Kessel', amount: 25 }],
@@ -348,6 +348,8 @@ describe('TradePage', () => {
 
     expect(await screen.findByText(`Neuer Ablauf: ${formatDateTime(renewalExpiresAt)}`)).toBeTruthy();
     expect(screen.getByText('10 Durastahl für 30 Tage')).toBeTruthy();
+    expect(screen.getByText(`Deine Lizenz ist gültig bis ${formatDateTime('2026-12-12T10:00:00.000Z')} (9 übrig).`)).toBeTruthy();
+    expect(screen.getByText(`Lizenzgebühr zuletzt geändert: ${formatDateTime('2026-11-02T09:30:00.000Z')}`)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Lizenz kaufen' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lizenz verlängern' }));
 
@@ -373,7 +375,7 @@ describe('TradePage', () => {
 
   it('offers a quick PM to license holders except for the own account', async () => {
     useAuthStore.setState({ user: { id: 5 } as never });
-    serveMenu({ isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z' } }, {
+    serveMenu({ isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z', remainingFullDays: 2900000 } }, {
       '/trade/posts/1/licenses': [
         { id: 9, userId: 4, username: 'Lando', startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' },
         { id: 10, userId: 5, username: 'Selbst', startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' },
@@ -390,7 +392,7 @@ describe('TradePage', () => {
 
   it('lets only the post owner manage the condition and see issued licenses', async () => {
     serveMenu(
-      { isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z' }, tradeableCommodities: [{ id: 10101, name: 'Durastahl' }, { id: 7, name: 'Tibanna' }] },
+      { isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z', remainingFullDays: 2900000 }, tradeableCommodities: [{ id: 10101, name: 'Durastahl' }, { id: 7, name: 'Tibanna' }] },
       { '/trade/posts/1/licenses': [{ id: 9, userId: 4, username: 'Lando', startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' }] },
     );
     apiMocks.put.mockResolvedValue({});
@@ -410,7 +412,7 @@ describe('TradePage', () => {
 
   it('shows issued licenses with purchase and expiry dates to non-owner license holders', async () => {
     serveMenu(
-      { license: { id: 2, startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' } },
+      { license: { id: 2, startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z', remainingFullDays: 9 } },
       { '/trade/posts/1/licenses': [
         { id: 1, userId: 3, username: 'Eigner', startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z' },
         { id: 2, userId: 4, username: 'Lando', startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' },

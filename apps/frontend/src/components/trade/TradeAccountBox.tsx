@@ -22,7 +22,7 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-function Location({ location }: { location: SpaceLocationDto | null }) {
+export function Location({ location }: { location: SpaceLocationDto | null }) {
   if (!location) return <span className="text-swu-muted">Unbekannt</span>;
   if (location.scope === 'GALAXY') {
     return (
