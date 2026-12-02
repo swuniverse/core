@@ -1,7 +1,7 @@
 import { calculateShipCrewRequired, computerAutomationCrew } from './ship-crew-required';
 
 describe('crew with the computer as automation', () => {
-  const items: Record<number, { shipyardType: string; moduleLevel: number; shipyardModuleStats: { crew: number } }> = {
+  const items: Record<number, { moduleType: string; shipyardType: string; moduleLevel: number; shipyardModuleStats: { crew: number } }> = {
     // The crew in the data grows with the level; it must not leak into the result.
     1: { moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel: 1, shipyardModuleStats: { crew: 0 } },
     2: { moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel: 2, shipyardModuleStats: { crew: 1 } },

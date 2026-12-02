@@ -65,7 +65,7 @@ describe('standard plans', () => {
     const plans = source.getRepository(AdminShipBuildplan);
     const rendili = await classes.findOneByOrFail({ key: 'EMPIRE_CORVETTE_RENDILI' });
     const ghostClassId = rendili.id + 1000;
-    const saved = await plans.save({ name: `Standard ${rendili.name}`, shipClassId: ghostClassId, moduleSelections: [{ slotId: 'corvette-hull-1', commodityId: 10102 }] } as never);
+    const saved = await plans.save({ name: `Standard ${rendili.name}`, shipClassId: ghostClassId, moduleSelections: [{ slotId: 'corvette-hull-1', commodityId: 10102 }] } as never) as unknown as { id: number };
 
     await new StandardPlanService(source, gameData).ensure();
 
