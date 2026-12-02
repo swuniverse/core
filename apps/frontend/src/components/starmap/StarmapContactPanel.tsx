@@ -1,4 +1,5 @@
 import { PlayerName } from '../PlayerName';
+import { shipImage } from '../../lib/assets';
 import { Link } from 'react-router-dom';
 import type {
   SpacecraftAlertState,
@@ -93,6 +94,19 @@ export function StarmapContactPanel({
             </p>
             {contact.management && (
               <>
+                <div className="flex items-center gap-2">
+                  <img
+                    src={shipImage(
+                      contact.shipClassId,
+                      contact.management.shipClassKey,
+                    )}
+                    alt={contact.management.shipClassName}
+                    className="h-8 w-12 object-contain"
+                  />
+                  <span className="text-xs text-swu-muted">
+                    {contact.management.shipClassName}
+                  </span>
+                </div>
                 <p className="text-xs text-swu-muted">
                   {STATUS_LABELS[contact.management.status] ??
                     contact.management.status}
@@ -102,6 +116,17 @@ export function StarmapContactPanel({
                 </p>
                 <p className="text-xs text-swu-muted">
                   Hülle {contact.management.hull}/{contact.management.hullMax}
+                </p>
+                <p className="text-xs text-swu-muted">
+                  Schilde {contact.management.shields}/
+                  {contact.management.shieldsMax}
+                </p>
+                <p className="text-xs text-swu-muted">
+                  EPS {contact.management.energy}/{contact.management.energyMax}
+                </p>
+                <p className="text-xs text-swu-muted">
+                  Hyperantrieb {contact.management.warpdrive}/
+                  {contact.management.warpdriveMax}
                 </p>
                 <p className="text-xs text-swu-muted">
                   Crew {contact.management.crew}/{contact.management.crewMax}

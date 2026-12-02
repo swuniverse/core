@@ -36,6 +36,7 @@ interface OwnerVisibility {
 
 const SHIP_LOCATION_RELATIONS = [
   'user',
+  'shipClass',
   'location',
   'location.galaxyField',
   'location.systemField',
@@ -208,8 +209,16 @@ export class StarmapVisibilityService {
       contact.management = {
         status: ship.status,
         alertState: ship.alertState,
+        shipClassKey: ship.shipClass?.key ?? null,
+        shipClassName: ship.shipClass?.name ?? `Klasse #${ship.shipClassId}`,
         hull: ship.hull,
         hullMax: ship.hullMax,
+        shields: ship.shields,
+        shieldsMax: ship.shieldsMax,
+        energy: ship.energy,
+        energyMax: ship.energyMax,
+        warpdrive: ship.warpdrive,
+        warpdriveMax: ship.warpdriveMax,
         crew: ship.crew,
         crewMax: ship.crewMax,
       };

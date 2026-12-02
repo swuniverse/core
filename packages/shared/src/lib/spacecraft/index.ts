@@ -715,8 +715,17 @@ export interface StarmapContactAllianceDto {
 export interface StarmapContactManagementDto {
   status: string;
   alertState: SpacecraftAlertState;
+  shipClassKey: string | null;
+  shipClassName: string;
   hull: number;
   hullMax: number;
+  shields: number;
+  shieldsMax: number;
+  /** EPS. */
+  energy: number;
+  energyMax: number;
+  warpdrive: number;
+  warpdriveMax: number;
   crew: number;
   crewMax: number;
 }
