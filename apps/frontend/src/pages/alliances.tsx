@@ -2761,8 +2761,8 @@ export function AllianceEditPage() {
                   className="h-auto max-w-full border border-swu-border"
                 />
               )}
-              <div className="flex flex-wrap gap-2">
-                <label className={`${buttonClass} cursor-pointer`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="cursor-pointer rounded border border-swu-accent bg-swu-accent/20 px-3 py-1.5 text-xs font-semibold text-swu-accent transition-colors hover:bg-swu-accent/30 focus-within:ring-1 focus-within:ring-swu-accent">
                   {alliance.banner ? 'Banner ersetzen' : 'Banner hochladen'}
                   <input
                     type="file"
@@ -2800,6 +2800,7 @@ export function AllianceEditPage() {
                     Banner entfernen
                   </button>
                 )}
+                <span className="text-[10px] text-swu-muted">PNG, max 600×150 Pixel, 200 KB</span>
               </div>
             </section>
           )}
