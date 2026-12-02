@@ -1,3 +1,5 @@
+import type { Faction } from '../auth/index.js';
+
 export interface SaveRpgPlotDto {
   title: string;
   description: string;
@@ -6,6 +8,8 @@ export interface SaveRpgPlotDto {
 export interface RpgPlotMemberDto {
   userId: number;
   username: string;
+  avatar: string | null;
+  faction: Faction | null;
   joinedAt: string;
 }
 
@@ -17,6 +21,8 @@ export interface RpgPlotDto {
   creatorName: string;
   startedAt: string;
   endedAt: string | null;
+  /** Non-deleted HoloNet posts assigned to the plot. */
+  postCount: number;
   members: RpgPlotMemberDto[];
 }
 

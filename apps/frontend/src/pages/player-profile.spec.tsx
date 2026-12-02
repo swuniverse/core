@@ -386,8 +386,14 @@ describe('PlayerProfilePage', () => {
         {
           key: 'LOTTERY_WINNER',
           description: 'Gewinner der Hutten-Lotterie',
-          image: '/favicon.ico',
+          image: '/assets/awards/LOTTERY_WINNER.png',
           count: 2,
+        },
+        {
+          key: 'COMMUNITY_HELPER',
+          description: 'Verdienste um die Gemeinschaft',
+          image: '/assets/awards/COMMUNITY_HELPER.png',
+          count: 1,
         },
       ],
     });
@@ -399,6 +405,10 @@ describe('PlayerProfilePage', () => {
       name: 'Gewinner der Hutten-Lotterie',
     });
     expect(award.getAttribute('title')).toBe('Gewinner der Hutten-Lotterie');
+    expect(award.getAttribute('src')).toBe('/assets/awards/LOTTERY_WINNER.png');
+    expect(
+      screen.getByRole('img', { name: 'Verdienste um die Gemeinschaft' }).getAttribute('src'),
+    ).toBe('/assets/awards/COMMUNITY_HELPER.png');
     expect(screen.getByText('2')).toBeTruthy();
   });
 

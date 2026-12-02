@@ -1,5 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { AWARD_CATALOG, AWARD_IMAGE } from '../../modules/awards/award.catalog';
+import { AWARD_CATALOG } from '../../modules/awards/award.catalog';
+
+// Placeholder these migrations always wrote; 20261202120000-set-award-images replaces it.
+const AWARD_IMAGE = '/favicon.ico';
 import { ensureLayerSystemsAward } from '../../modules/awards/database-category-award';
 
 const CATEGORY_AWARDS = [

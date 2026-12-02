@@ -15,7 +15,7 @@ import { MessageFolder } from '../messaging/message-folder';
 import { GameGateway } from '../websocket/game.gateway';
 import { FactionService } from '../faction/faction.service';
 import { AwardService } from '../awards/award.service';
-import { AWARD_CATALOG, AWARD_IMAGE } from '../awards/award.catalog';
+import { AWARD_CATALOG } from '../awards/award.catalog';
 
 export type ResearchShipRewardGranter = (
   userId: number,
@@ -200,7 +200,7 @@ export class ResearchService {
                 ? {
                     key: definition.key,
                     name: definition.description,
-                    image: AWARD_IMAGE,
+                    image: definition.image,
                   }
                 : null;
             })()

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { RpgPlotDto, UserProfile } from '@swuniverse/shared';
 import { useAuthStore } from '../stores/auth.store';
@@ -51,11 +51,32 @@ const plot: RpgPlotDto = {
   creatorName: user.username,
   startedAt: '2026-10-28T10:00:00.000Z',
   endedAt: null,
+  postCount: 1,
   members: [
-    { userId: user.id, username: user.username, joinedAt: '2026-10-28T10:00:00.000Z' },
-    { userId: 8, username: 'Han', joinedAt: '2026-10-28T11:00:00.000Z' },
+    { userId: user.id, username: user.username, avatar: '/uploads/leia.png', faction: null, joinedAt: '2026-10-28T10:00:00.000Z' },
+    { userId: 8, username: 'Han', avatar: null, faction: null, joinedAt: '2026-10-28T11:00:00.000Z' },
   ],
 };
+
+function plotDetailApi(url: string) {
+  if (url === '/rpg/plots/11') return Promise.resolve(plot);
+  if (url === '/holonet?plotId=11&page=1') {
+    return Promise.resolve({ data: [plotPost], total: 1, page: 1, limit: 20 });
+  }
+  if (url === '/holonet/42/comments') return Promise.resolve({ data: [], total: 0, page: 1, limit: 20 });
+  if (url === '/holonet/42/my-rating') return Promise.resolve(0);
+  return Promise.reject(new Error(`Unexpected URL ${url}`));
+}
+
+function renderDetail() {
+  render(
+    <MemoryRouter initialEntries={['/holonet/plots/11']}>
+      <Routes>
+        <Route path="/holonet/plots/:id" element={<RpgPlotDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,8 +101,27 @@ it('lists all plots and switches to plots the player writes on', async () => {
   );
 
   expect(await screen.findByRole('link', { name: 'Echo Base Rescue' })).toBeTruthy();
+  expect(screen.getByText(/1 Beiträg\(e\) von 2 Spieler\(n\)/)).toBeTruthy();
+  expect(screen.getByText('Aktiv')).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Leia Avatar' }).getAttribute('src')).toBe('/uploads/leia.png');
   fireEvent.click(screen.getByRole('button', { name: 'Meine Plots' }));
   await waitFor(() => expect(apiMocks.get).toHaveBeenCalledWith('/rpg/plots/mine?page=1'));
+});
+
+it('shows the end date of ended plots', async () => {
+  apiMocks.get.mockResolvedValue({
+    data: [{ ...plot, endedAt: '2026-11-30T12:00:00.000Z', postCount: 0 }],
+    page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
+  });
+
+  render(
+    <MemoryRouter>
+      <RpgPlotListPage />
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText('Beendet am 30.11.2026')).toBeTruthy();
+  expect(screen.getByText(/0 Beiträg\(e\) von 2 Spieler\(n\)/)).toBeTruthy();
 });
 
 it('creates a plot from the dedicated form', async () => {
@@ -111,31 +151,49 @@ it('creates a plot from the dedicated form', async () => {
   expect(await screen.findByText('Plot angelegt')).toBeTruthy();
 });
 
+it('shows plot posts with the HoloNet card including rating and comments', async () => {
+  apiMocks.get.mockImplementation(plotDetailApi);
+
+  renderDetail();
+
+  const card = await screen.findByRole('article', { name: 'Beitrag #42' });
+  expect(within(card).getByText('Rebel briefing')).toBeTruthy();
+  expect(within(card).getByRole('link', { name: 'Profil von Han öffnen' })).toBeTruthy();
+  expect(screen.queryByText('/ HoloNet / Archiv')).toBeNull();
+  expect(screen.queryByText('Suche')).toBeNull();
+
+  fireEvent.click(within(card).getByRole('button', { name: 'Kommentare (0)' }));
+  expect(await within(card).findByText('Noch keine Kommentare.')).toBeTruthy();
+  expect(within(card).getByRole('button', { name: '+' })).toBeTruthy();
+  expect(apiMocks.get).toHaveBeenCalledWith('/holonet/42/comments');
+});
+
+it('lets the plot creator add a post by its ID', async () => {
+  apiMocks.get.mockImplementation(plotDetailApi);
+  apiMocks.post.mockResolvedValueOnce({ assigned: true }).mockResolvedValueOnce({ id: 3, status: 'PENDING' });
+
+  renderDetail();
+
+  fireEvent.change(await screen.findByLabelText('Beitrag-ID'), { target: { value: '7' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Beitrag hinzufügen' }));
+  await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/holonet/7/plots', { plotId: 11 }));
+  expect(await screen.findByText('Beitrag #7 wurde hinzugefügt')).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Beitrag-ID'), { target: { value: '9' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Beitrag hinzufügen' }));
+  expect(await screen.findByText('Antrag für Beitrag #9 wurde an den Autor gesendet')).toBeTruthy();
+});
+
 it('shows plot details and lets the creator manage writers', async () => {
-  apiMocks.get.mockImplementation((url: string) => {
-    if (url === '/rpg/plots/11') return Promise.resolve(plot);
-    if (url === '/holonet?plotId=11&page=1') {
-      return Promise.resolve({ data: [plotPost], total: 1, page: 1, limit: 20 });
-    }
-    throw new Error(`Unexpected URL ${url}`);
-  });
+  apiMocks.get.mockImplementation(plotDetailApi);
   apiMocks.post.mockResolvedValue({});
   apiMocks.delete.mockResolvedValue({});
 
-  render(
-    <MemoryRouter initialEntries={['/holonet/plots/11']}>
-      <Routes>
-        <Route path="/holonet/plots/:id" element={<RpgPlotDetailPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderDetail();
 
   expect(await screen.findByText('Briefing')).toBeTruthy();
   expect(screen.getByText('Ersteller: Leia')).toBeTruthy();
   expect(await screen.findByText('Rebel briefing')).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Beitrag #42 öffnen' }).getAttribute('href')).toBe(
-    '/holonet/42',
-  );
   fireEvent.change(screen.getByLabelText('Spieler-ID'), { target: { value: '9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Schreiber hinzufügen' }));
   await waitFor(() =>

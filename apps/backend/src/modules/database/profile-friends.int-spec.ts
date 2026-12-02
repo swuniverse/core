@@ -18,6 +18,7 @@ import { UserSettingsReader } from '../settings/user-settings-reader';
 import { RpgPlotMember } from '../rpg/rpg-plot-member.entity';
 import { RpgPlotService } from '../rpg/rpg-plot.service';
 import { RpgPlot } from '../rpg/rpg-plot.entity';
+import { HolonetPost } from '../holonet/entities/holonet-post.entity';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { ContactService } from '../contacts/contact.service';
@@ -56,7 +57,7 @@ describe('profile friends (Postgres)', () => {
       {} as never, {} as never, {} as never, {} as never,
       { registerVisit: async () => undefined } as never,
       {} as never, [], contacts, new UserSettingsReader(database.getRepository(UserSetting)),
-      new RpgPlotService(database.getRepository(RpgPlot), database.getRepository(RpgPlotMember), users, {} as never),
+      new RpgPlotService(database.getRepository(RpgPlot), database.getRepository(RpgPlotMember), users, {} as never, database.getRepository(HolonetPost)),
     );
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule],
