@@ -3,6 +3,7 @@ import { afterEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { useAuthStore } from '../stores/auth.store';
+import { formatDateTime } from '../lib/format';
 import { DatabasePage, DatabaseSystemDetailPage } from './database';
 vi.mock('../components/database/DatabaseProgress', () => ({ DatabaseProgress: () => null }));
 
@@ -190,6 +191,45 @@ describe('DatabasePage', () => {
     expect(screen.getByText(/Empfänger:/).textContent).toContain('(1)');
     expect(screen.queryByRole('button', { name: 'Nachricht an Han schreiben' })).toBeNull();
     useAuthStore.setState({ user: null });
+  });
+
+  it('shows avatars, the explanation and the discovery date tooltip on player rankings', async () => {
+    apiMocks.get.mockImplementation((url: string) =>
+      url === '/database/rankings/discoveries'
+        ? Promise.resolve({
+            title: 'Die 10 besten Entdecker',
+            metricLabel: 'Entdeckungen',
+            description: ['In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.'],
+            entries: [
+              {
+                userId: 1,
+                username: 'Leia',
+                avatar: '/avatars/leia.png',
+                faction: 'REBELLION',
+                score: 7,
+                scoredAt: '2026-11-05T10:00:00.000Z',
+                rank: 1,
+              },
+            ],
+            currentUser: null,
+          })
+        : Promise.resolve({ sections: [] }),
+    );
+    const { container } = render(
+      <MemoryRouter initialEntries={['/database?view=rankings&ranking=discoveries']}>
+        <DatabasePage />
+      </MemoryRouter>,
+    );
+
+    const table = await screen.findByRole('table');
+    expect(container.querySelector('img[src="/avatars/leia.png"]')).toBeTruthy();
+    expect(
+      screen.getByText('In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.'),
+    ).toBeTruthy();
+    expect(within(table).getByText('7').getAttribute('title')).toBe(
+      formatDateTime('2026-11-05T10:00:00.000Z'),
+    );
+    expect(screen.getByText('Dein Punktestand: 0')).toBeTruthy();
   });
 
   it('groups all available highscores and opens the RPG and Aurodium rankings', async () => {
@@ -426,7 +466,7 @@ describe('DatabasePage', () => {
           entries: [
             { rank: 1, faction: 'REBELLION', score: 42, shipCount: 3 },
           ],
-          currentUser: null,
+          currentUser: { rank: 12, score: 5, shipCount: 1 },
         });
       }
       throw new Error(`Unexpected URL ${url}`);
@@ -447,6 +487,7 @@ describe('DatabasePage', () => {
     expect(screen.queryByText('Commander')).toBeNull();
     expect(screen.queryByText('Leia')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Nachricht an/ })).toBeNull();
+    expect(screen.getByText('Dein Punktestand: 5 (Platz 12)')).toBeTruthy();
   });
 
   it('links settlers to their profile and alliance pages and shows id and faction', async () => {

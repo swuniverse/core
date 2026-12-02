@@ -23,7 +23,7 @@ import { CrewSpeciesModeration } from './database-crew-species-moderation';
 import { useAuthStore } from '../stores/auth.store';
 import { PageNumbers } from '../components/messaging/MessageCard';
 import { commodityImage, shipImage, systemTypeImage } from '../lib/assets';
-import { formatNumber } from '../lib/format';
+import { formatDateTime, formatNumber } from '../lib/format';
 import { api } from '../services/api';
 import type {
   CommodityLocationsOverviewDto,
@@ -85,7 +85,10 @@ type NpcsAndAdmins = {
 type Ranking = {
   userId?: number;
   username?: string;
-  faction?: string | null;
+  avatar?: string | null;
+  faction?: Faction | null;
+  /** Discoverer ranking: time of the latest discovery. */
+  scoredAt?: string;
   score: string | number;
   shipCount?: number;
   postName?: string;
@@ -94,6 +97,7 @@ type Ranking = {
 type RankingDetail = {
   title: string;
   metricLabel: string;
+  description?: string[];
   anonymous?: boolean;
   /** Ranks trade posts instead of players. */
   kind?: 'trade-posts';
@@ -1321,13 +1325,25 @@ function Settlers({ data }: { data: DatabaseSettlerListDto }) {
     </div>
   );
 }
+function RankingHeader({ data }: { data: RankingDetail }) {
+  return (
+    <>
+      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
+        {data.title}
+      </h1>
+      {data.description?.map((paragraph) => (
+        <p key={paragraph} className="text-sm text-swu-muted">
+          {paragraph}
+        </p>
+      ))}
+    </>
+  );
+}
 function RankingView({ data }: { data: RankingDetail }) {
   if (data.kind === 'trade-posts') {
     return (
       <div className="max-w-3xl space-y-2">
-        <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
-          {data.title}
-        </h1>
+        <RankingHeader data={data} />
         <Table
           headers={['#', 'Handelsposten', 'Handelsnetz', data.metricLabel]}
           rows={data.entries.map((entry) => [entry.rank, entry.postName, entry.networkName, entry.score])}
@@ -1337,9 +1353,7 @@ function RankingView({ data }: { data: RankingDetail }) {
   }
   return (
     <div className="max-w-3xl space-y-2">
-      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
-        {data.title}
-      </h1>
+      <RankingHeader data={data} />
       <Table
         headers={
           data.anonymous
@@ -1351,28 +1365,37 @@ function RankingView({ data }: { data: RankingDetail }) {
             ? [entry.rank, entry.faction ?? 'Unbekannt', entry.score, entry.shipCount ?? 0]
             : [
                 entry.rank,
-                <span>
+                <span className="inline-flex items-center gap-2">
+                  <PlayerAvatar
+                    name={entry.username ?? ''}
+                    avatar={entry.avatar}
+                    faction={entry.faction}
+                    decorative
+                    className="size-8"
+                  />
                   <PlayerName name={entry.username} />
                   {entry.userId != null && (
                     <PmLink
                       playerId={entry.userId}
                       playerName={entry.username ?? ''}
-                      className="ml-1 align-middle"
+                      className="align-middle"
                     />
                   )}
                 </span>,
-                entry.score,
+                entry.scoredAt ? (
+                  <span title={formatDateTime(entry.scoredAt)}>{entry.score}</span>
+                ) : (
+                  entry.score
+                ),
               ],
         )}
       />
-      {!data.anonymous && (
-        <p className="text-sm text-swu-muted">
-          Dein Punktestand:{' '}
-          {data.currentUser
-            ? `${data.currentUser.score} (Platz ${data.currentUser.rank})`
-            : '0'}
-        </p>
-      )}
+      <p className="text-sm text-swu-muted">
+        Dein Punktestand:{' '}
+        {data.currentUser
+          ? `${data.currentUser.score} (Platz ${data.currentUser.rank})`
+          : '0'}
+      </p>
     </div>
   );
 }
