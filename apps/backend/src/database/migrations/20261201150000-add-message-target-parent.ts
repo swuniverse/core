@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
 
 /** Owning object of a message target, e.g. the alliance of a forum topic. */
-export class AddMessageTargetParent20261201140000 implements MigrationInterface {
-  name = 'AddMessageTargetParent20261201140000';
+export class AddMessageTargetParent20261201150000 implements MigrationInterface {
+  name = 'AddMessageTargetParent20261201150000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     if (!(await queryRunner.hasColumn('messages', 'targetParentId'))) {

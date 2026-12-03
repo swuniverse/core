@@ -1,7 +1,7 @@
 import { QueryRunner } from 'typeorm';
-import { AddMessageTargetParent20261201140000 } from './20261201140000-add-message-target-parent';
+import { AddMessageTargetParent20261201150000 } from './20261201150000-add-message-target-parent';
 
-describe('AddMessageTargetParent20261201140000', () => {
+describe('AddMessageTargetParent20261201150000', () => {
   it('adds the target parent column once and removes it again', async () => {
     const existing = new Set<string>();
     const queryRunner = {
@@ -13,7 +13,7 @@ describe('AddMessageTargetParent20261201140000', () => {
         existing.delete(column);
       }),
     } as unknown as QueryRunner;
-    const migration = new AddMessageTargetParent20261201140000();
+    const migration = new AddMessageTargetParent20261201150000();
 
     await migration.up(queryRunner);
     await migration.up(queryRunner);
