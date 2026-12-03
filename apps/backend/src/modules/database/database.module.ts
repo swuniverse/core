@@ -18,6 +18,8 @@ import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { Research } from '../research/entities/research.entity';
 import { SystemTypeDiscovery } from '../starmap/entities/system-type-discovery.entity';
 import { ShipClassDiscovery } from '../spacecraft/entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from '../spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from '../spacecraft/entities/rpg-ship-database-discovery.entity';
 import { StationClassDiscovery } from '../spacecraft/entities/station-class-discovery.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { FactionModule } from '../faction/faction.module';
@@ -78,6 +80,8 @@ import { StarmapModule } from '../starmap/starmap.module';
       Research,
       SystemTypeDiscovery,
       ShipClassDiscovery,
+      RpgShipDatabaseEntry,
+      RpgShipDatabaseDiscovery,
       StationClassDiscovery,
       ShipClassDef,
       PrestigeHistoryEntry,

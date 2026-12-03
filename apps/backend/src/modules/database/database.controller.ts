@@ -19,7 +19,7 @@ import { ArrayMaxSize, IsArray, IsInt, Max, Min } from 'class-validator';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { DatabaseService } from './database.service';
 import { parseSettlerListQuery } from './settler-list.query';
-import { STATISTIC_UNITS, type StatisticUnit, type DatabaseRegionsDto, type DatabaseSystemTypesDto, type DatabasePlanetTypesDto, type DatabaseTradePostsDto } from '@swuniverse/shared';
+import { STATISTIC_UNITS, type StatisticUnit, type DatabaseRegionsDto, type DatabaseSystemTypesDto, type DatabasePlanetTypesDto, type DatabaseTradePostsDto, type DatabaseRpgShipsDto } from '@swuniverse/shared';
 import { StatisticsService } from '../statistics/statistics.service';
 import { CommodityOverviewService } from './commodity-overview.service';
 import { DatabaseTypeDetailService } from './database-type-detail.service';
@@ -86,6 +86,13 @@ export class DatabaseController {
       ...await this.databaseService.getTradePosts(req.user.sub, layerIds),
       layers: layers.map(({ id, name }) => ({ id, name })),
     };
+  }
+
+  @Get('rpg-ships')
+  @RequiresGameAccess()
+  @UseGuards(AuthGuard('jwt'))
+  getRpgShips(@Request() req: { user: { sub: number } }): Promise<DatabaseRpgShipsDto> {
+    return this.databaseService.getRpgShips(req.user.sub);
   }
 
   @Get('settlers')

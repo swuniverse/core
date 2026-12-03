@@ -40,7 +40,15 @@ export function AdminRpgShipsPage() {
     };
   }, []);
   const ship = ships.find((item) => String(item.id) === shipId);
-  async function change(action: 'assign' | 'remove' | 'toggle') {
+  const [entryName, setEntryName] = useState('');
+  const [entryDescription, setEntryDescription] = useState('');
+  useEffect(() => {
+    setEntryName(ship?.databaseEntry?.name ?? '');
+    setEntryDescription(ship?.databaseEntry?.description ?? '');
+  }, [ship?.id, ship?.databaseEntry]);
+  async function change(
+    action: 'assign' | 'remove' | 'toggle' | 'save-entry' | 'remove-entry',
+  ) {
     if (!ship) return;
     setBusy(true);
     setError('');
@@ -53,9 +61,19 @@ export function AdminRpgShipsPage() {
             })
           : action === 'remove'
             ? await api.delete<RpgSceneSpacecraftDto>(`${path}/transponder`)
-            : await api.patch<RpgSceneSpacecraftDto>(`${path}/visibility`, {
-                hidden: !ship.hidden,
-              });
+            : action === 'save-entry'
+              ? await api.put<RpgSceneSpacecraftDto>(`${path}/database-entry`, {
+                  name: entryName,
+                  description: entryDescription,
+                })
+              : action === 'remove-entry'
+                ? await api.delete<RpgSceneSpacecraftDto>(
+                    `${path}/database-entry`,
+                  )
+                : await api.patch<RpgSceneSpacecraftDto>(
+                    `${path}/visibility`,
+                    { hidden: !ship.hidden },
+                  );
       setShips((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
@@ -146,6 +164,55 @@ export function AdminRpgShipsPage() {
               Transponder entfernen
             </button>
           </div>
+          <fieldset className="space-y-2 border-t border-swu-border pt-4">
+            <legend className="font-bold text-swu-primary">
+              Datenbankeintrag (RPG-Schiffe)
+            </legend>
+            <p className="text-sm text-swu-muted">
+              Spieler, die dieses Schiff scannen, entdecken den Eintrag einmalig
+              und erhalten 100 Ansehen. Entdeckte Einträge bleiben nach dem
+              Entfernen in der Datenbank.
+            </p>
+            <label className="block">
+              Name
+              <input
+                aria-label="Name des Datenbankeintrags"
+                value={entryName}
+                maxLength={100}
+                disabled={busy}
+                onChange={(event) => setEntryName(event.target.value)}
+                className="block w-full rounded border border-swu-border bg-swu-bg p-2"
+              />
+            </label>
+            <label className="block">
+              Beschreibung
+              <textarea
+                aria-label="Beschreibung des Datenbankeintrags"
+                value={entryDescription}
+                maxLength={2000}
+                rows={4}
+                disabled={busy}
+                onChange={(event) => setEntryDescription(event.target.value)}
+                className="block w-full rounded border border-swu-border bg-swu-bg p-2"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="rounded border border-swu-border p-2 disabled:opacity-40"
+                disabled={busy || !entryName.trim()}
+                onClick={() => void change('save-entry')}
+              >
+                Eintrag speichern
+              </button>
+              <button
+                className="rounded border border-swu-border p-2 disabled:opacity-40"
+                disabled={busy || !ship.databaseEntry}
+                onClick={() => void change('remove-entry')}
+              >
+                Eintrag entfernen
+              </button>
+            </div>
+          </fieldset>
         </>
       )}
     </div>

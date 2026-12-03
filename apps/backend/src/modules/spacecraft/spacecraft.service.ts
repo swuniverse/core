@@ -144,6 +144,8 @@ import { findShieldedColonyObjectIds } from './shielded-colonies.util';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { ShipClassDiscoveryService } from './ship-class-discovery.service';
+import { RpgShipDatabaseService } from './rpg-ship-database.service';
+import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
 import { StationClassDiscoveryService } from './station-class-discovery.service';
 import {
   buildNearbyInteractionContext,
@@ -380,6 +382,7 @@ export class SpacecraftService {
     @Optional() private readonly stationScrapping?: StationScrappingService,
     @Optional() private readonly lastReports?: LastCombatReportService,
     @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
+    @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
   ) {}
 
   /**
@@ -4098,6 +4101,11 @@ export class SpacecraftService {
             sourceSpacecraftId: ship.id,
             targetSpacecraftId: target.id,
           });
+    const rpgEntry =
+      target.userId === userId
+        ? null
+        : await this.dataSource.manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: target.id });
+    if (rpgEntry) await this.rpgShipDatabase?.discover(userId, rpgEntry);
     const [logbook, crewPositions] = await Promise.all([
       scanLogbook(this.dataSource.manager, userId, target.id, new Date()),
       this.spacecraftCrewService.getScanCrew(target),

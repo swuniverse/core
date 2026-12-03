@@ -90,6 +90,8 @@ export const DATABASE_AWARD_CATEGORIES = [
   'TRADE_POSTS',
 ] as const;
 export type DatabaseAwardCategory = (typeof DATABASE_AWARD_CATEGORIES)[number];
+/** Every category that makes database entries; RPG ships have no award (admins add entries at will). */
+export type DatabaseDiscoveryCategory = DatabaseAwardCategory | 'RPG_SHIPS';
 
 /** Progress of one category (per layer for star systems) towards its award. */
 export interface DatabaseCategoryProgressDto {
@@ -111,7 +113,7 @@ export interface AwardGrantedEventDto {
 
 /** Payload of `WsEventType.DATABASE_ENTRY_DISCOVERED` (STU achievement notice). */
 export interface DatabaseEntryDiscoveredEventDto {
-  category: DatabaseAwardCategory;
+  category: DatabaseDiscoveryCategory;
   name: string;
   prestige: number;
   /** "Neuer Datenbankeintrag: <Name> (+x Ansehen)" */
@@ -134,6 +136,17 @@ export interface DatabaseTradePostEntryDto {
 }
 
 export type DatabaseTradePostsDto = DatabaseTypeCatalogDto<DatabaseTradePostEntryDto>;
+
+/** An RPG ship entry of the database (STU category 2); undiscovered entries stay anonymous (`???`). */
+export interface DatabaseRpgShipEntryDto {
+  id: number;
+  discovered: boolean;
+  name: string | null;
+  description: string | null;
+  discoveredAt: string | null;
+}
+
+export type DatabaseRpgShipsDto = Omit<DatabaseTypeCatalogDto<DatabaseRpgShipEntryDto>, 'layers'>;
 
 /** One entry of the ship or station hull catalogue; undiscovered hulls stay anonymous (STU `???`). */
 export interface DatabaseHullEntryDto {

@@ -38,6 +38,7 @@ import type {
   DatabaseSettlerListDto,
   DatabaseSettlerSortField,
   DatabaseTradePostsDto,
+  DatabaseRpgShipsDto,
   Faction,
 } from '@swuniverse/shared';
 
@@ -65,6 +66,7 @@ type View =
   | 'prestige-history'
   | 'commodity-overview'
   | 'trade-posts'
+  | 'rpg-ships'
   | 'npcs'
   | 'crew'
   | 'crew-species-moderation'
@@ -177,6 +179,7 @@ const groups: Array<{
     entries: [
       { label: 'Schiffsrümpfe', view: 'ship-classes' },
       { label: 'Stationsrümpfe', view: 'station-classes' },
+      { label: 'RPG-Schiffe', view: 'rpg-ships' },
     ],
   },
   {
@@ -647,9 +650,43 @@ function Detail({ view, data, reload }: { view: View; data: unknown; reload: () 
     return <CommodityOverview data={data as CommodityOverviewEntryDto[]} />;
   if (view === 'trade-posts')
     return <TradePosts data={data as DatabaseTradePostsDto} />;
+  if (view === 'rpg-ships')
+    return <RpgShips data={data as DatabaseRpgShipsDto} />;
   if (view === 'station-classes')
     return <ShipClasses data={data as ShipClasses} station />;
   return <ShipClasses data={data as ShipClasses} />;
+}
+
+function RpgShips({ data }: { data: DatabaseRpgShipsDto }) {
+  return (
+    <div className="max-w-3xl border border-swu-border bg-black/30">
+      <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
+        Katalogfortschritt: {data.discovered} / {data.total}
+      </p>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-swu-muted">
+            <th className="px-2 py-1">RPG-Schiff</th>
+            <th>Beschreibung</th>
+            <th>Entdeckung</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.entries.map((entry) => (
+            <tr key={entry.id} className="border-t border-swu-border/60 align-top">
+              <td className="px-2 py-1">{entry.discovered ? entry.name : '???'}</td>
+              <td className="whitespace-pre-line">{entry.description || '---'}</td>
+              <td>
+                {entry.discoveredAt
+                  ? new Date(entry.discoveredAt).toLocaleString('de-DE')
+                  : '---'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
@@ -1500,6 +1537,7 @@ function titleFor(view: View) {
       'prestige-history': 'Ansehenshistorie',
       'commodity-overview': 'Warenübersicht',
       'trade-posts': 'Handelsstationen',
+      'rpg-ships': 'RPG-Schiffe',
       npcs: 'NPCs & Administratoren',
       crew: 'Crew',
       'crew-species-moderation': 'Crew-Moderation',

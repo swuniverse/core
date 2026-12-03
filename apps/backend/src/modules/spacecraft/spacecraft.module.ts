@@ -32,6 +32,9 @@ import { ShipDistressSignal } from './entities/ship-distress-signal.entity';
 import { Fleet } from './entities/fleet.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { ShipClassDiscovery } from './entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from './entities/rpg-ship-database-discovery.entity';
+import { RpgShipDatabaseService } from './rpg-ship-database.service';
 import { StationClassDiscovery } from './entities/station-class-discovery.entity';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { CargoItem } from './entities/cargo-item.entity';
@@ -160,6 +163,8 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
       Fleet,
       ShipClassDef,
       ShipClassDiscovery,
+      RpgShipDatabaseEntry,
+      RpgShipDatabaseDiscovery,
       StationClassDiscovery,
       AdminShipBuildplan,
       CargoItem,
@@ -210,6 +215,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
   providers: [
     SignatureMaskService,
     RpgTransponderService,
+    RpgShipDatabaseService,
     RpgActionLockService,
     { provide: APP_INTERCEPTOR, useClass: RpgSpacecraftAccessInterceptor },
     SpacecraftDeletionHandler,

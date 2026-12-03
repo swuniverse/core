@@ -15,6 +15,7 @@ const ship = {
   hidden: false,
   shipClassId: 4,
   location: null,
+  databaseEntry: null,
 };
 beforeEach(() => {
   vi.clearAllMocks();
@@ -90,4 +91,38 @@ it('disables assignment when there is no own active plot', async () => {
     name: 'Transponder zuordnen',
   });
   expect((button as HTMLButtonElement).disabled).toBe(true);
+});
+it('saves and removes the ship database entry over the admin endpoints (tmw-AUD-06c)', async () => {
+  const entry = { name: 'Executor', description: 'Flaggschiff' };
+  mocks.put.mockResolvedValue({ ...ship, databaseEntry: entry });
+  mocks.delete.mockResolvedValue(ship);
+  render(<AdminRpgShipsPage />);
+  const save = await screen.findByRole('button', { name: 'Eintrag speichern' });
+  expect((save as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('Name des Datenbankeintrags'), {
+    target: { value: 'Executor' },
+  });
+  fireEvent.change(screen.getByLabelText('Beschreibung des Datenbankeintrags'), {
+    target: { value: 'Flaggschiff' },
+  });
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(mocks.put).toHaveBeenCalledWith(
+      '/spacecraft/admin/rpg/12/database-entry',
+      entry,
+    ),
+  );
+  const remove = screen.getByRole('button', { name: 'Eintrag entfernen' });
+  await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(remove);
+  await waitFor(() =>
+    expect(mocks.delete).toHaveBeenCalledWith(
+      '/spacecraft/admin/rpg/12/database-entry',
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      (screen.getByLabelText('Name des Datenbankeintrags') as HTMLInputElement).value,
+    ).toBe(''),
+  );
 });

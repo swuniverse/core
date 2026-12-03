@@ -372,6 +372,36 @@ describe('DatabasePage', () => {
     expect(Array.from(hidden?.querySelectorAll('td') ?? []).map((cell) => cell.textContent)).toEqual(['???', '---', '---']);
   });
 
+  it('opens RPG ships from the Ships & Stations group and masks undiscovered entries (tmw-AUD-06c)', async () => {
+    apiMocks.get.mockImplementation((url: string) => {
+      if (url === '/database/rpg-ships') {
+        return Promise.resolve({
+          discovered: 1,
+          total: 2,
+          entries: [
+            { id: 3, discovered: true, name: 'Executor', description: 'Flaggschiff', discoveredAt: '2026-12-01T10:00:00.000Z' },
+            { id: 1, discovered: false, name: null, description: null, discoveredAt: null },
+          ],
+        });
+      }
+      throw new Error(`Unexpected URL ${url}`);
+    });
+    render(
+      <MemoryRouter>
+        <DatabasePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'RPG-Schiffe' }));
+
+    expect(await screen.findByText('Executor')).toBeTruthy();
+    expect(screen.getByText('Flaggschiff')).toBeTruthy();
+    expect(screen.getByText('Katalogfortschritt: 1 / 2')).toBeTruthy();
+    expect(screen.getByText(new Date('2026-12-01T10:00:00.000Z').toLocaleString('de-DE'))).toBeTruthy();
+    const hidden = screen.getByText('???').closest('tr');
+    expect(Array.from(hidden?.querySelectorAll('td') ?? []).map((cell) => cell.textContent)).toEqual(['???', '---', '---']);
+  });
+
   it('opens the commodity overview and shows linked storage locations', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/database/commodities/overview') {

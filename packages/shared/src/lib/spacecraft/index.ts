@@ -1513,6 +1513,8 @@ export interface RpgSceneSpacecraftDto {
   plotTitle: string | null;
   hidden: boolean;
   location: SpaceLocationDto | null;
+  /** STU database entry of category "RPG-Schiffe" attached to this ship. */
+  databaseEntry: { name: string; description: string } | null;
 }
 export interface RpgScenePlotDto { id: number; title: string; }
 export type SpacecraftVisibilityPayload =

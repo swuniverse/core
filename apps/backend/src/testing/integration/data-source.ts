@@ -33,6 +33,8 @@ import { Contact } from '../../modules/contacts/entities/contact.entity';
 import { DatabaseCategoryAward } from '../../modules/awards/entities/database-category-award.entity';
 import { SystemTypeDiscovery } from '../../modules/starmap/entities/system-type-discovery.entity';
 import { ShipClassDiscovery } from '../../modules/spacecraft/entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from '../../modules/spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from '../../modules/spacecraft/entities/rpg-ship-database-discovery.entity';
 import { CelestialClassDiscovery } from '../../modules/starmap/entities/celestial-class-discovery.entity';
 import { UserSetting } from '../../modules/settings/entities/user-setting.entity';
 import { UserCrewRank } from '../../modules/spacecraft/entities/user-crew-rank.entity';
@@ -155,6 +157,8 @@ export const INTEGRATION_ENTITIES = [
   DatabaseCategoryAward,
   SystemTypeDiscovery,
   ShipClassDiscovery,
+  RpgShipDatabaseEntry,
+  RpgShipDatabaseDiscovery,
   CelestialClassDiscovery,
   LayerExploredEvent,
   ExplorationState,

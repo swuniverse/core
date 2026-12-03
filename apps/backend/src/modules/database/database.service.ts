@@ -5,6 +5,8 @@ import { AllianceMembership } from '../alliance/entities/alliance-membership.ent
 import type { SettlerListQuery } from './settler-list.query';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { TradePostDatabaseEntry } from '../trade/entities/trade-post-database-entry.entity';
+import { RpgShipDatabaseEntry } from '../spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from '../spacecraft/entities/rpg-ship-database-discovery.entity';
 import { TradePostActivityRanking } from './trade-post-activity.ranking';
 import { tradeNetworkName } from '../trade/trade-network';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
@@ -21,6 +23,8 @@ import {
   type DatabaseHullEntryDto,
   type DatabaseTradePostEntryDto,
   type DatabaseTradePostsDto,
+  type DatabaseRpgShipsDto,
+  type DatabaseRpgShipEntryDto,
   type ProfileFriendDto,
 } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
@@ -255,7 +259,35 @@ export class DatabaseService {
     @InjectRepository(TradePostDatabaseEntry)
     private readonly tradePostEntryRepo: Repository<TradePostDatabaseEntry> =
       { find: async () => [] } as unknown as Repository<TradePostDatabaseEntry>,
+    @InjectRepository(RpgShipDatabaseEntry)
+    private readonly rpgShipEntryRepo: Repository<RpgShipDatabaseEntry> =
+      { find: async () => [] } as unknown as Repository<RpgShipDatabaseEntry>,
+    @InjectRepository(RpgShipDatabaseDiscovery)
+    private readonly rpgShipDiscoveryRepo: Repository<RpgShipDatabaseDiscovery> =
+      { find: async () => [] } as unknown as Repository<RpgShipDatabaseDiscovery>,
   ) {}
+
+  /** STU database category 2: every RPG ship entry ever made; only discovered ones show their text. */
+  async getRpgShips(userId: number): Promise<DatabaseRpgShipsDto> {
+    const [entries, discoveries] = await Promise.all([
+      this.rpgShipEntryRepo.find({ order: { id: 'ASC' } }),
+      this.rpgShipDiscoveryRepo.find({ where: { userId } }),
+    ]);
+    const discoveredAt = new Map(discoveries.map((row) => [row.entryId, row.discoveredAt]));
+    const rows: DatabaseRpgShipEntryDto[] = entries
+      // Undiscovered entries keep id order, so their place leaks no name.
+      .sort((left, right) => {
+        const a = discoveredAt.has(left.id), b = discoveredAt.has(right.id);
+        return Number(b) - Number(a) || (a && b ? left.name.localeCompare(right.name) : 0) || left.id - right.id;
+      })
+      .map((entry) => {
+        const at = discoveredAt.get(entry.id);
+        return at
+          ? { id: entry.id, discovered: true, name: entry.name, description: entry.description, discoveredAt: at.toISOString() }
+          : { id: entry.id, discovered: false, name: null, description: null, discoveredAt: null };
+      });
+    return { discovered: discoveredAt.size, total: rows.length, entries: rows };
+  }
 
   /**
    * STU database category 3: active posts on the given layers; only those the player has

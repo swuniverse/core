@@ -96,6 +96,8 @@ import { ShipDistressSignal } from './modules/spacecraft/entities/ship-distress-
 import { Fleet } from './modules/spacecraft/entities/fleet.entity';
 import { ShipClassDef } from './modules/spacecraft/entities/ship-class-def.entity';
 import { ShipClassDiscovery } from './modules/spacecraft/entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from './modules/spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from './modules/spacecraft/entities/rpg-ship-database-discovery.entity';
 import { StationClassDiscovery } from './modules/spacecraft/entities/station-class-discovery.entity';
 import { AdminShipBuildplan } from './modules/spacecraft/entities/admin-ship-buildplan.entity';
 import { Research } from './modules/research/entities/research.entity';
@@ -267,6 +269,8 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           Fleet,
           ShipClassDef,
           ShipClassDiscovery,
+          RpgShipDatabaseEntry,
+          RpgShipDatabaseDiscovery,
           StationClassDiscovery,
           AdminShipBuildplan,
           Research,
