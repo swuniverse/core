@@ -20,6 +20,7 @@ import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
 import { CREW_LOCATION_RELATIONS } from '../spacecraft/crew-trade-post';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
+import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
 
 const MAX_DISMISS_IDS = 500;
 
@@ -230,6 +231,7 @@ export class DatabaseCrewService {
         await manager.delete(Crew, { id: In(dismissedIds) });
       }
       await this.refreshShipCrew(manager, shipIds);
+      await shutdownSystemsBelowMinimumCrew(manager, shipIds);
       await this.refreshColonyCrew(manager, colonyIds);
       const removedEscapePods = await this.removeEmptyPods(manager, podIds);
       const owns = new Set(dismissedIds);

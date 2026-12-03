@@ -7,6 +7,7 @@ import {
 } from '@swuniverse/shared';
 import { Crew } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { PrestigeService } from '../prestige/prestige.service';
@@ -198,6 +199,7 @@ export class SpacecraftBoardingService {
     attacker.crew = attackerCrew.length - combat.attackerLossIds.length;
     target.crew = defenderCrew.length - combat.defenderLossIds.length;
     await manager.save([attacker, target]);
+    await shutdownSystemsBelowMinimumCrew(manager, [attacker.id, target.id]);
     await this.prestige.change(
       userId,
       -prestigeCost,

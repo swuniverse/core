@@ -28,6 +28,7 @@ import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { resolveSpaceLocation } from './spacecraft-field';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 
 type FlightDirection = 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
 
@@ -459,6 +460,7 @@ export class EscapePodService {
         where: { spacecraftId: ship.id },
       });
       await manager.save(ship);
+      await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
       const withdrawn = userId === assignment.userId;
       await this.messagingService.sendSystem(
         withdrawn ? ship.userId : assignment.userId,

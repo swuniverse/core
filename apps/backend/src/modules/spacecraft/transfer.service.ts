@@ -21,6 +21,7 @@ import { ColonyCrewService } from '../colony/colony-crew.service';
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
 import { CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import {
   RelationshipResolverService,
   type ResolvedStance,
@@ -563,6 +564,7 @@ export class TransferService {
         await manager.update(Spacecraft, from.id, { crew: from.crew });
         await manager.update(Spacecraft, to.id, { crew: to.crew });
       } else await manager.save([from, to]);
+      await shutdownSystemsBelowMinimumCrew(manager, [from.id]);
     });
   }
 

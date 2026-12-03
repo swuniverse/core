@@ -1,3 +1,4 @@
+jest.mock('./spacecraft-crew-shutdown', () => ({ shutdownSystemsBelowMinimumCrew: jest.fn() }));
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../faction/entities/faction.entity', () => ({
   FactionEntity: class FactionEntity {},

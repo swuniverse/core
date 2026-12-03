@@ -18,6 +18,7 @@ import { ColonyChangeable } from './entities/colony-changeable.entity';
 import { assertOwnedColony } from './colony-owner.util';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
+import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
 
 @Injectable()
 export class ColonyCrewService {
@@ -261,6 +262,7 @@ export class ColonyCrewService {
       await manager.save(assignments.slice(0, amount));
       ship.crew = assignments.length - amount;
       await manager.save(ship);
+      await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
       const changeable = getColonyChangeable(colony);
       changeable.trainedCrew = colonyAssigned + amount;
       await manager.save(changeable);
