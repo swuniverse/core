@@ -15,7 +15,10 @@ import {
   CelestialObjectType,
 } from '../starmap/entities/celestial-object.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
-import { GameDataService } from '../game-data/game-data.service';
+import {
+  ColonyClassDepositDef,
+  GameDataService,
+} from '../game-data/game-data.service';
 import {
   STU_DEFAULT_COLONY_CLASS_ID,
   stuColonySurfaceGenerator,
@@ -67,6 +70,11 @@ export const SWU_AURODIUM_DEPOSIT_MAX = 900;
 /** Inklusive Zufallszahl zwischen min und max. */
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+/** STU Colonize: amountLeft = random_int(minAmount, maxAmount). */
+export function rollDepositAmount(deposit: ColonyClassDepositDef): number {
+  return randomInt(deposit.minAmount, deposit.maxAmount);
 }
 
 type SwuColonyFieldSeed = {
@@ -828,13 +836,17 @@ export class ColonySeedService {
     const asteroidDepositRepo = this.objectRepo.manager.getRepository(
       AsteroidResourceDeposit,
     );
-    const existing = await asteroidDepositRepo.count({
-      where: { userId, celestialObjectId: celestialObject.id },
-    });
-    if (existing > 0) return;
-    const deposits = this.gameData.getColonyClassDeposits(
-      celestialObject.classId ?? 0,
+    const existing = new Set(
+      (
+        await asteroidDepositRepo.find({
+          where: { userId, celestialObjectId: celestialObject.id },
+        })
+      ).map((row) => row.commodityId),
     );
+    // STU Colonize: only commodities the player has not mined here yet.
+    const deposits = this.gameData
+      .getColonyClassDeposits(celestialObject.classId ?? 0)
+      .filter((deposit) => !existing.has(deposit.commodityId));
     if (deposits.length === 0) return;
     await asteroidDepositRepo.save(
       deposits.map((deposit) =>
@@ -842,7 +854,7 @@ export class ColonySeedService {
           userId,
           celestialObjectId: celestialObject.id,
           commodityId: deposit.commodityId,
-          amountLeft: deposit.maxAmount,
+          amountLeft: rollDepositAmount(deposit),
         }),
       ),
     );
@@ -856,15 +868,23 @@ export class ColonySeedService {
       await this.ensureAsteroidDepositMining(colony.userId, celestialObject);
       return;
     }
-    const deposits = this.gameData.getColonyClassDeposits(colony.colonyClassId);
-    const rows = deposits.map((deposit) =>
-      this.depositMiningRepo.create({
-        userId: colony.userId,
-        colonyId: colony.id,
-        commodityId: deposit.commodityId,
-        amountLeft: deposit.maxAmount,
-      }),
+    const existing = new Set(
+      (
+        await this.depositMiningRepo.find({
+          where: { userId: colony.userId, colonyId: colony.id },
+        })
+      ).map((row) => row.commodityId),
     );
+    const rows = this.gameData
+      .getColonyClassDeposits(colony.colonyClassId)
+      .map((deposit) =>
+        this.depositMiningRepo.create({
+          userId: colony.userId,
+          colonyId: colony.id,
+          commodityId: deposit.commodityId,
+          amountLeft: rollDepositAmount(deposit),
+        }),
+      );
     // Aurodium-Vorkommen: jeder Planet/Mond bekommt eines, unabhaengig von
     // Klasse/Archetyp/Biom (Auftraggeber-Vorgabe: "kein Biom/Planet bevorzugt"),
     // mit zufaelliger Streuung 300-900 - ein reines Verbrauchsgut ohne
@@ -880,7 +900,10 @@ export class ColonySeedService {
         ),
       }),
     );
-    await this.depositMiningRepo.save(rows);
+    // STU Colonize: an earlier mining entry of this player is kept, not reset.
+    await this.depositMiningRepo.save(
+      rows.filter((row) => !existing.has(row.commodityId)),
+    );
   }
 
   private async grantStartingResources(

@@ -8,6 +8,7 @@ import {
 import { Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { BuildingDef, GameDataService } from '../game-data/game-data.service';
+import { rollDepositAmount } from './colony-seed.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import {
   ColonyEventSeverity,
@@ -639,7 +640,7 @@ export class ColonyTickProcessorService {
       userId: colony.userId,
       colonyId: colony.id,
       commodityId,
-      amountLeft: def.maxAmount,
+      amountLeft: rollDepositAmount(def),
     });
     await this.depositMiningRepo.save(mining);
     return mining;
