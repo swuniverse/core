@@ -311,13 +311,16 @@ describe('DatabaseService individual discovery ranking', () => {
           { userId: 2 },
         ]),
       } as never,
+      {} as never,
+      // RPG ship entries count like every other database entry (STU getTopList).
+      { find: jest.fn().mockResolvedValue([{ userId: 1, discoveredAt: new Date('2026-11-06T10:00:00Z') }]) } as never,
     );
 
     const result = await service.getRanking(2, 'discoveries');
 
     expect(result.entries).toEqual([
       { userId: 2, username: 'Han', score: 4, scoredAt: '2026-11-05T10:00:00.000Z', rank: 1, ...noProfile },
-      { userId: 1, username: 'Leia', score: 3, scoredAt: '2026-11-03T10:00:00.000Z', rank: 2, ...noProfile },
+      { userId: 1, username: 'Leia', score: 4, scoredAt: '2026-11-06T10:00:00.000Z', rank: 2, ...noProfile },
     ]);
     expect(result.currentUser).toEqual(result.entries[0]);
   });

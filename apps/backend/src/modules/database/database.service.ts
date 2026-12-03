@@ -113,7 +113,7 @@ const ALWAYS_CURRENT = 'Diese Liste ist immer aktuell.';
 const RANKING_DESCRIPTIONS: Record<RankingKey, string[]> = {
   discoveries: [
     'In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.',
-    'Zu Entdeckungen zählen Sternensysteme, Schiffsklassen, Planetentypen und Handelsposten, die unter anderem durch das Scannen bestimmter Objekte erlangt und danach in der Datenbank eingesehen werden können.',
+    'Zu Entdeckungen zählen Sternensysteme, Schiffsklassen, Planetentypen, Handelsposten und RPG-Schiffe, die unter anderem durch das Scannen bestimmter Objekte erlangt und danach in der Datenbank eingesehen werden können.',
     ALWAYS_CURRENT,
   ],
   research: [
@@ -1314,15 +1314,16 @@ export class DatabaseService {
       where: NON_NPC_USER_WHERE,
       order: { username: 'ASC' },
     });
-    const [systems, ships, planets, tradePosts] = await Promise.all([
+    const [systems, ships, planets, tradePosts, rpgShips] = await Promise.all([
       this.systemTypeDiscoveryRepo.find(),
       this.shipClassDiscoveryRepo.find(),
       this.celestialClassDiscoveryRepo.find(),
       this.tradePostEntryRepo.find(),
+      this.rpgShipDiscoveryRepo.find(),
     ]);
     const scores = new Map<number, number>();
     const latest = new Map<number, Date>();
-    for (const entry of [...systems, ...ships, ...planets, ...tradePosts]) {
+    for (const entry of [...systems, ...ships, ...planets, ...tradePosts, ...rpgShips]) {
       scores.set(entry.userId, (scores.get(entry.userId) ?? 0) + 1);
       const previous = latest.get(entry.userId);
       if (entry.discoveredAt && (!previous || entry.discoveredAt > previous)) {
