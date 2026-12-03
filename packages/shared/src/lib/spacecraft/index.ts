@@ -1557,4 +1557,41 @@ export interface StationSensorScanDto {
   }>;
   fadedSignatures: { uncloaked: number; cloaked: number };
 }
+
+/** STU `ShowSystemSensorScan`: the whole star system behind a galaxy field a sensor array scanned. */
+export interface StationSystemSensorScanDto {
+  systemId: number;
+  systemName: string;
+  systemTypeId: number;
+  maxX: number;
+  maxY: number;
+  stars: Array<{ centerX: number; centerY: number; role: 'primary' | 'secondary' }>;
+  fields: Array<{
+    id: number;
+    sx: number;
+    sy: number;
+    fieldType: { id: number; key: string; name: string; effects: string[] };
+    effects: string[];
+    celestialObject: {
+      id: number;
+      name: string | null;
+      objectType: number;
+      classId: number | null;
+      posX: number;
+      posY: number;
+      shielded: boolean;
+    } | null;
+  }>;
+  /** Ships visible to the viewer; cloaked ships only while the station's tachyon scan is fresh. */
+  ships: Array<{
+    id: number;
+    name: string;
+    shipClassId: number;
+    kind: 'SHIP' | 'STATION';
+    ownerName: string | null;
+    isOwn: boolean;
+    x: number;
+    y: number;
+  }>;
+}
 export * from './ship-name.js';
