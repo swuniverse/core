@@ -74,6 +74,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     findOne: jest.fn(),
     manager: {
       save: jest.fn(async (value) => value),
+      // Active "Kammerjäger" boosts of the owner: none.
+      query: jest.fn(async () => [{ n: 0 }]),
       // Orbit orders run in one transaction over colony, fleet and assignments.
       transaction: jest.fn(
         async (work: (manager: unknown) => unknown): Promise<unknown> =>

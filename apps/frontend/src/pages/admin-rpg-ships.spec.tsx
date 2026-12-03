@@ -105,6 +105,7 @@ it('saves and removes the ship database entry over the admin endpoints (tmw-AUD-
   fireEvent.change(screen.getByLabelText('Beschreibung des Datenbankeintrags'), {
     target: { value: 'Flaggschiff' },
   });
+  await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(save);
   await waitFor(() =>
     expect(mocks.put).toHaveBeenCalledWith(

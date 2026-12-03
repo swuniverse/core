@@ -31,8 +31,9 @@ export class AddChamberHunterAward20261202100000 implements MigrationInterface {
       );
     }
 
-    const users: Array<{ id: number; username: string; displayName: string | null; faction: string | null }> =
-      await queryRunner.query(`SELECT "id", "username", "displayName", "faction" FROM "users" WHERE "id" = $1`, [PLAYER_ID]);
+    // `*`: on a fresh database "displayName" comes later (AddUserDisplayNameAvatar1752667200000 sorts after this one).
+    const users: Array<{ id: number; username: string; displayName?: string | null; faction: string | null }> =
+      await queryRunner.query(`SELECT * FROM "users" WHERE "id" = $1`, [PLAYER_ID]);
     const user = users[0];
     if (!user) return; // fresh/dev database without that player
     const key = user.faction === 'GALACTIC_EMPIRE' ? 'CHAMBER_HUNTER_EMPIRE' : 'CHAMBER_HUNTER_REBEL';

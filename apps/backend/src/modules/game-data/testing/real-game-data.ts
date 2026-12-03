@@ -2,8 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 
-/** The real game-data files for specs that check them (GAME_DATA_PATH or the checkout's game-data). */
-export const dataDir = process.env.GAME_DATA_PATH || path.resolve(__dirname, '../../../../../../game-data/data');
+/** The real game-data files of the checkout for specs that check them. */
+// Always the real files: GAME_DATA_PATH from .env is relative to the repo root, and other specs point it at fixtures.
+export const dataDir = path.resolve(__dirname, '../../../../../../game-data/data');
 export const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
 
 export interface ClassRow {
