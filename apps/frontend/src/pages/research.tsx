@@ -6,6 +6,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useSocket } from '../hooks/use-socket';
+import { PageHeader } from '../components/PageHeader';
 import { commodityImage, researchImage, shipImage } from '../lib/assets';
 
 interface TechDependency {
@@ -185,15 +186,7 @@ export function ResearchPage() {
       {/* Header + Admin */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span
-            className="text-sm font-bold text-swu-primary"
-            style={{ fontFamily: 'var(--font-swu-display)' }}
-          >
-            Forschung
-          </span>
-          <span className="text-[10px] text-swu-muted font-mono">
-            / Übersicht
-          </span>
+          <PageHeader segments={[{ label: 'Forschung' }, { label: 'Übersicht' }]} />
           <button
             onClick={() => navigate('/research/tree')}
             className="px-2 py-0.5 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors ml-2"

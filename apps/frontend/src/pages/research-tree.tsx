@@ -21,6 +21,7 @@ import '@xyflow/react/dist/style.css';
 import { api } from '../services/api';
 import { TechDetailModal, type TechState } from './research';
 import { useSocket } from '../hooks/use-socket';
+import { PageHeader } from '../components/PageHeader';
 
 type ResearchTreeNodeData = {
   tech: TechState;
@@ -509,12 +510,7 @@ export function ResearchTreePage() {
     <div className="h-[calc(100vh-64px)] w-full">
       <div className="flex items-center justify-between px-4 py-2 border-b border-swu-border">
         <div className="flex items-center gap-2">
-          <span
-            className="text-sm font-bold text-swu-primary"
-            style={{ fontFamily: 'var(--font-swu-display)' }}
-          >
-            Forschungsbaum
-          </span>
+          <PageHeader segments={[{ label: 'Forschung', to: '/research' }, { label: 'Forschungsbaum' }]} />
           <span className="text-[10px] text-swu-muted font-mono">
             {techs.length} Technologien
           </span>

@@ -16,6 +16,7 @@ import {
 import { StatisticsView } from '../components/database/StatisticsView';
 import { DatabaseProgress } from '../components/database/DatabaseProgress';
 import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PmLink } from '../components/PmLink';
 import { CrewOverview } from './database-crew';
@@ -386,6 +387,7 @@ export function DatabaseSystemDetailPage() {
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [openScan, setOpenScan] = useState<ColonyScanProjection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const actionResult = useActionResult();
 
   useEffect(() => {
     if (!id) return;
@@ -432,17 +434,19 @@ export function DatabaseSystemDetailPage() {
     setDetail(next);
   };
   const deleteScan = async (scanId: number) => {
+    actionResult.clear();
     try {
       await api.delete(`/spacecraft/colony-scans/${scanId}`);
       setOpenScan(null);
       await reload();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Scan konnte nicht gelöscht werden');
+      actionResult.show([err instanceof Error ? err.message : 'Scan konnte nicht gelöscht werden']);
     }
   };
   return (
     <section className="space-y-3 p-4 sm:p-6">
       <SystemCatalogLink />
+      <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       <header className="border border-swu-border bg-black/30 px-3 py-2">
         <h1 className="font-bold text-swu-primary">{detail.name}</h1>
         <p className="text-sm text-swu-muted">

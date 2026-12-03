@@ -7,6 +7,8 @@ import type {
   ColonyEnvironmentScanDto,
 } from '@swuniverse/shared';
 import { useToast } from '../../components/Toast';
+import { ActionResult, useActionResult } from '../../components/ActionResult';
+import { PageHeader } from '../../components/PageHeader';
 import { colonyApi } from './api';
 import { api } from '../../services/api';
 import type {
@@ -179,6 +181,13 @@ const isContextViewAvailable = (
 
 export function ColoniesPage() {
   const toast = useToast();
+  const actionResult = useActionResult();
+  // Single-line confirmations stay toasts; multi-line results go to the Meldungsbox.
+  const showActionMessage = (message: string) => {
+    const lines = message.split('\n');
+    if (lines.length > 1) actionResult.show(lines);
+    else toast.info(message);
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const [colonies, setColonies] = useState<Colony[]>([]);
   const [selected, setSelected] = useState<Colony | null>(null);
@@ -363,6 +372,7 @@ export function ColoniesPage() {
 
   return (
     <ColonyDetail
+      actionResult={actionResult}
       colony={selected}
       commodities={commodities}
       buildingDefs={buildingDefs}
@@ -451,7 +461,7 @@ export function ColoniesPage() {
             `/colonies/${selected.id}/fabrication-queue`,
             { itemKey, queueType, amount, buildingFunctionId },
           );
-          if (result?.message) toast.info(result.message);
+          if (result?.message) showActionMessage(result.message);
           loadColonyDetail(selected.id);
         })
       }
@@ -539,7 +549,8 @@ export function ColoniesPage() {
             `/colonies/${selected.id}/orbit/ships/${shipId}/shuttles`,
             { items },
           );
-          if (result?.message) toast.info(result.message);
+          // Transfers are multi-step actions: always shown in the Meldungsbox.
+          if (result?.message) actionResult.show(result.message.split('\n'));
           loadColonyDetail(selected.id);
         })
       }
@@ -768,6 +779,7 @@ export function ColonyDetail({
   environmentScan,
   environmentScanError,
   onBack,
+  actionResult,
   onBuild,
   onUpgradeBuilding,
   onDemolish,
@@ -813,6 +825,7 @@ export function ColonyDetail({
   onSetActivateAfterBuild,
   onRepairDamagedBuildings,
 }: {
+  actionResult: ReturnType<typeof useActionResult>;
   colony: Colony;
   commodities: CommodityDef[];
   buildingDefs: BuildingDef[];
@@ -1482,7 +1495,9 @@ export function ColonyDetail({
 
   return (
     <div className="space-y-2">
+      <PageHeader segments={[{ label: 'Kolonien', to: '/colonies' }, { label: colony.name }]} />
       <ColonyCommandBar colony={colony} onBack={onBack} />
+      <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       {modeSwitch}
 
       <ColonyPrimaryNav

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from '../../../components/Tooltip';
+import { ActionResult, useActionResult } from '../../../components/ActionResult';
 import {
   BuildingMassActionMode,
   type BuildingMassActionResult,
@@ -44,7 +45,7 @@ export function PanelBuildingManagement({
   const [selection, setSelection] = useState<number[]>([]);
   const [busy, setBusy] = useState<'activate' | 'deactivate' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<BuildingMassActionResult | null>(null);
+  const actionResult = useActionResult();
   const [commodityId, setCommodityId] = useState(
     management.usableCommodities[0]?.id ?? 0,
   );
@@ -160,9 +161,13 @@ export function PanelBuildingManagement({
 
     setBusy(action);
     setError(null);
-    setResult(null);
+    actionResult.clear();
     try {
-      setResult(await fn(mode, options));
+      const outcome = await fn(mode, options);
+      actionResult.show([
+        `${outcome.changed.length} Gebäude geschaltet${outcome.skipped.length > 0 ? `, ${outcome.skipped.length} fehlgeschlagen` : ''}`,
+        ...outcome.skipped.map((item) => `Feld ${item.fieldIndex}: ${item.reason}`),
+      ]);
       if (mode === BuildingMassActionMode.SELECTION) setSelection([]);
     } catch (e: unknown) {
       setError(
@@ -469,15 +474,9 @@ export function PanelBuildingManagement({
         >
           Deaktivieren
         </button>
-        {result && (
-          <span role="status" className="text-swu-muted">
-            {result.changed.length} Gebäude geschaltet
-            {result.skipped.length > 0 &&
-              `, ${result.skipped.length} fehlgeschlagen`}
-          </span>
-        )}
         {error && <span className="text-red-400">{error}</span>}
       </div>
+      <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
 
       <div className="border border-swu-border bg-swu-surface text-xs">
         {fields.map((field) => (

@@ -1,10 +1,12 @@
 import {
   fireEvent,
-  render,
+  render as renderWithoutRouter,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 import type {
   BuildingRepairPreview,
@@ -108,6 +110,10 @@ const getBuildingRow = (buildingName: string) => {
   if (!row) throw new Error(`Missing row for ${buildingName}`);
   return within(row);
 };
+
+// The panel's result box reads the router location.
+const render = (ui: ReactElement) =>
+  renderWithoutRouter(ui, { wrapper: MemoryRouter });
 
 describe('PanelBuildingManagement', () => {
   it('loads the bulk preview first, shows backend totals and skips, then submits after confirmation', async () => {
@@ -307,6 +313,34 @@ describe('PanelBuildingManagement', () => {
     await waitFor(() => {
       expect(onActivate).toHaveBeenCalledWith(2, { fieldIndexes: [13] });
     });
+  });
+
+  it('shows the mass action summary and every skipped building in the result box', async () => {
+    const onActivate = vi.fn().mockResolvedValue({
+      changed: [{ fieldIndex: 1, buildingId: 10, buildingName: 'Aktivwerk' }],
+      skipped: [
+        { fieldIndex: 4, buildingId: 11, reason: 'Zu wenig Energie' },
+        { fieldIndex: 7, buildingId: 12, reason: 'Lager leer' },
+      ],
+    });
+
+    render(
+      <PanelBuildingManagement
+        {...panelProps}
+        management={management}
+        onActivate={onActivate}
+        onDeactivate={vi.fn().mockResolvedValue({ changed: [], skipped: [] })}
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: 'Energieverbraucher' });
+    fireEvent.click(within(group).getByRole('button', { name: 'Aktivieren' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('1 Gebäude geschaltet, 2 fehlgeschlagen')).toBeTruthy(),
+    );
+    expect(screen.getByText('Feld 4: Zu wenig Energie')).toBeTruthy();
+    expect(screen.getByText('Feld 7: Lager leer')).toBeTruthy();
   });
 
   it.each([
