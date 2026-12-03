@@ -1,5 +1,6 @@
 import { SpacecraftService } from './spacecraft.service';
 import 'reflect-metadata';
+import type { FieldMiningResourceDto } from '@swuniverse/shared';
 import { DataSource } from 'typeorm';
 import {
   connectIntegrationDatabase,
@@ -92,8 +93,8 @@ describe('Resource collection (PostgreSQL)', () => {
       key: `TEST_MINING_${++typeCounter}`,
       name: 'Mining nebula',
       miningResources: [
-        { commodityId: 3, rate: 100 },
-        { commodityId: 9, rate: 40 },
+        { commodityId: 3, rate: 100, maxStock: 10_000 },
+        { commodityId: 9, rate: 40, maxStock: 10_000 },
       ],
     });
     field = await db
@@ -437,19 +438,25 @@ describe('Resource collection (PostgreSQL)', () => {
   it('revalidates admin changes at the next tick and rejects invalid rates, duplicates and restricted commodities', async () => {
     await service.select(ship.id, ship.userId, 3);
     expect(
-      await service.configureFieldType(type.id, [{ commodityId: 9, rate: 75 }]),
-    ).toEqual([{ commodityId: 9, rate: 75 }]);
+      await service.configureFieldType(type.id, [
+        { commodityId: 9, rate: 75, maxStock: 10_000 },
+      ]),
+    ).toEqual([{ commodityId: 9, rate: 75, maxStock: 10_000 }]);
     await service.processTick(ship.id);
     expect((await snapshot()).cargo).toHaveLength(0);
     expect(
       (await service.get(ship.id, ship.userId)).selectedCommodityId,
     ).toBeNull();
     for (const resources of [
-      [{ commodityId: 3, rate: 0 }],
-      [{ commodityId: 999, rate: 10 }],
+      [{ commodityId: 3, rate: 0, maxStock: 10_000 }],
+      [{ commodityId: 3, rate: 10, maxStock: 0 }],
+      [{ commodityId: 3, rate: 10, maxStock: 1_000_001 }],
+      // Admin input from outside the type system: the stock is missing.
+      [{ commodityId: 3, rate: 10 }] as unknown as FieldMiningResourceDto[],
+      [{ commodityId: 999, rate: 10, maxStock: 10_000 }],
       [
-        { commodityId: 3, rate: 10 },
-        { commodityId: 3, rate: 15 },
+        { commodityId: 3, rate: 10, maxStock: 10_000 },
+        { commodityId: 3, rate: 15, maxStock: 10_000 },
       ],
     ])
       await expect(
@@ -458,7 +465,7 @@ describe('Resource collection (PostgreSQL)', () => {
     expect(
       await validate(
         plainToInstance(FieldMiningRequest, {
-          resources: [{ commodityId: 3, rate: 1.5 }],
+          resources: [{ commodityId: 3, rate: 1.5, maxStock: 10_000 }],
         }),
       ),
     ).not.toHaveLength(0);
@@ -485,6 +492,43 @@ describe('Resource collection (PostgreSQL)', () => {
         (option) => option.commodityId === 3,
       ),
     ).toMatchObject({ stock: 9_900, maxStock: 10_000 });
+  });
+  it('creates the first stock with the field type stock and caps running stocks when the admin lowers it', async () => {
+    await service.configureFieldType(type.id, [
+      { commodityId: 3, rate: 100, maxStock: 5_000 },
+      { commodityId: 9, rate: 40, maxStock: 10_000 },
+    ]);
+    await service.select(ship.id, ship.userId, 3);
+    await service.processTick(ship.id);
+    expect(await stock()).toMatchObject({
+      actualAmount: 4_900,
+      maxAmount: 5_000,
+    });
+
+    await service.configureFieldType(type.id, [
+      { commodityId: 3, rate: 100, maxStock: 1_000 },
+      { commodityId: 9, rate: 40, maxStock: 10_000 },
+    ]);
+    expect(await stock()).toMatchObject({
+      actualAmount: 1_000,
+      maxAmount: 1_000,
+      depletedAt: null,
+    });
+
+    // A higher max never raises the running stock (PO 2026-12-03).
+    await service.configureFieldType(type.id, [
+      { commodityId: 3, rate: 100, maxStock: 8_000 },
+      { commodityId: 9, rate: 40, maxStock: 10_000 },
+    ]);
+    expect(await stock()).toMatchObject({
+      actualAmount: 1_000,
+      maxAmount: 8_000,
+    });
+    expect(
+      (await service.get(ship.id, ship.userId)).options.find(
+        (option) => option.commodityId === 9,
+      ),
+    ).toMatchObject({ stock: 10_000, maxStock: 10_000 });
   });
   it('gathers 190–220 with a faction collector module', async () => {
     moduleDefinitions = [

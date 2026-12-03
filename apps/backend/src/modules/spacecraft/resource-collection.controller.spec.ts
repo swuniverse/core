@@ -29,18 +29,31 @@ describe('Mining field-type API protection', () => {
     ).toBe(true);
   });
   it.each([
-    { resources: [{ commodityId: 3, rate: 0 }] },
-    { resources: [{ commodityId: 3, rate: 1001 }] },
-    { resources: [{ commodityId: 0, rate: 1 }] },
+    { resources: [{ commodityId: 3, rate: 0, maxStock: 10_000 }] },
+    { resources: [{ commodityId: 3, rate: 1001, maxStock: 10_000 }] },
+    { resources: [{ commodityId: 0, rate: 1, maxStock: 10_000 }] },
+    { resources: [{ commodityId: 3, rate: 1 }] },
+    { resources: [{ commodityId: 3, rate: 1, maxStock: 0 }] },
+    { resources: [{ commodityId: 3, rate: 1, maxStock: 1_000_001 }] },
     {
       resources: Array.from({ length: 17 }, () => ({
         commodityId: 3,
         rate: 1,
+        maxStock: 10_000,
       })),
     },
   ])('rejects malformed resource definitions %j', async (value) => {
     expect(
       await validate(plainToInstance(FieldMiningRequest, value)),
     ).not.toHaveLength(0);
+  });
+  it('accepts a resource with rate and stock in range', async () => {
+    expect(
+      await validate(
+        plainToInstance(FieldMiningRequest, {
+          resources: [{ commodityId: 3, rate: 1000, maxStock: 1_000_000 }],
+        }),
+      ),
+    ).toHaveLength(0);
   });
 });

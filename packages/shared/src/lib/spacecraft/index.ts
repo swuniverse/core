@@ -1432,6 +1432,8 @@ export interface NavicomputerJumpResultDto {
 export interface FieldMiningResourceDto {
   commodityId: number;
   rate: number;
+  /** Highest stock per field of this type (sc-AUD-12b, SWU balance). */
+  maxStock: number;
 }
 
 export interface ResourceCollectionDto {

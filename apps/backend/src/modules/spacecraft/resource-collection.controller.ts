@@ -24,6 +24,7 @@ import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { PermissionGuard, RequirePermission } from '../auth/permission.guard';
 import { Permission } from '../auth/permissions';
 import { ResourceCollectionService } from './resource-collection.service';
+import { MAX_FIELD_STOCK } from './resource-collection-state';
 
 export class ResourceCollectionSelection {
   @IsInt() @Min(1) @Max(2147483647) commodityId: number;
@@ -31,6 +32,7 @@ export class ResourceCollectionSelection {
 export class MiningResourceRequest {
   @IsInt() @Min(1) @Max(2147483647) commodityId: number;
   @IsInt() @Min(1) @Max(1000) rate: number;
+  @IsInt() @Min(1) @Max(MAX_FIELD_STOCK) maxStock: number;
 }
 export class FieldMiningRequest {
   @IsArray()

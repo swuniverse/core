@@ -35,7 +35,7 @@ import {
   collectionBlockReason,
   COLLECTOR_ACTIVATION_EPS,
   COLLECTOR_EPS_PER_TICK,
-  DEFAULT_FIELD_STOCK,
+  MAX_FIELD_STOCK,
   stopCollection,
 } from './resource-collection-state';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
@@ -148,7 +148,7 @@ export class ResourceCollectionService implements FlightConsequence {
         await this.resources(transaction.manager, ship, true)
       ).find((option) => option.commodityId === selection);
       if (!resource) reason ??= 'Ressource ist am Feld nicht mehr verfügbar';
-      if (reason) {
+      if (reason || !resource) {
         stopCollection(ship);
         await transaction.manager.save(ship);
         await this.notify(ship, `Sammeln beendet: ${reason}.`, transaction);
@@ -158,7 +158,7 @@ export class ResourceCollectionService implements FlightConsequence {
       const stock = await this.lockStock(
         transaction.manager,
         ship.locationId,
-        selection,
+        resource,
       );
       const before = stock.actualAmount;
       const amount = collectAmount(
@@ -246,19 +246,55 @@ export class ResourceCollectionService implements FlightConsequence {
       const commodity = this.gameData.getCommodity(resource.commodityId);
       if (
         !commodity?.isBeamable ||
-        !Number.isInteger(resource.rate) ||
-        resource.rate < 1 ||
-        resource.rate > 1000
+        !validMiningResource(resource)
       )
         throw new BadRequestException(
-          'Unbekannte Ware oder ungültige Förderrate',
+          'Unbekannte Ware, ungültige Förderrate oder ungültiger Vorrat',
         );
     }
-    const result = await this.dataSource.manager.update(GalaxyFieldType, id, {
-      miningResources: resources,
+    const stored = resources.map(({ commodityId, rate, maxStock }) => ({
+      commodityId,
+      rate,
+      maxStock,
+    }));
+    await this.dataSource.transaction(async (manager) => {
+      const result = await manager.update(GalaxyFieldType, id, {
+        miningResources: stored,
+      });
+      if (!result.affected)
+        throw new NotFoundException('Feldtyp nicht gefunden');
+      await this.capFieldTypeStocks(manager, id);
     });
-    if (!result.affected) throw new NotFoundException('Feldtyp nicht gefunden');
-    return resources;
+    return stored;
+  }
+
+  /** Existing stocks of the type's fields take the new max: capped to it, never raised (sc-AUD-12b). */
+  private async capFieldTypeStocks(
+    manager: EntityManager,
+    fieldTypeId: number,
+  ): Promise<void> {
+    await manager.query(
+      `UPDATE "location_mining" m
+          SET "maxAmount" = limits."maxStock",
+              "actualAmount" = LEAST(m."actualAmount", limits."maxStock"),
+              "depletedAt" = CASE WHEN m."actualAmount" >= limits."maxStock"
+                                  THEN NULL ELSE m."depletedAt" END
+         FROM (
+           SELECT l.id AS "locationId",
+                  (r->>'commodityId')::int AS "commodityId",
+                  (r->>'maxStock')::int AS "maxStock"
+             FROM "space_locations" l
+             LEFT JOIN "galaxy_fields" gf ON gf.id = l."galaxyFieldId"
+             LEFT JOIN "system_fields" sf ON sf.id = l."systemFieldId"
+             JOIN "galaxy_field_types" t
+               ON t.id = COALESCE(gf."fieldTypeId", sf."fieldTypeId")
+            CROSS JOIN jsonb_array_elements(t."miningResources") r
+            WHERE t.id = $1
+         ) limits
+        WHERE limits."locationId" = m."locationId"
+          AND limits."commodityId" = m."commodityId"`,
+      [fieldTypeId],
+    );
   }
 
   private async load(
@@ -320,9 +356,7 @@ export class ResourceCollectionService implements FlightConsequence {
     });
     return (type?.miningResources ?? []).filter(
       (resource) =>
-        Number.isInteger(resource.rate) &&
-        resource.rate > 0 &&
-        resource.rate <= 1000 &&
+        validMiningResource(resource) &&
         this.gameData.getCommodity(resource.commodityId)?.isBeamable,
     );
   }
@@ -367,8 +401,8 @@ export class ResourceCollectionService implements FlightConsequence {
       return {
         ...resource,
         name: this.gameData.getCommodity(resource.commodityId)!.name,
-        stock: stock?.actualAmount ?? DEFAULT_FIELD_STOCK,
-        maxStock: stock?.maxAmount ?? DEFAULT_FIELD_STOCK,
+        stock: stock?.actualAmount ?? resource.maxStock,
+        maxStock: stock?.maxAmount ?? resource.maxStock,
       };
     });
     const freeCargo = Math.max(
@@ -413,7 +447,7 @@ export class ResourceCollectionService implements FlightConsequence {
   private async lockStock(
     manager: EntityManager,
     locationId: number,
-    commodityId: number,
+    { commodityId, maxStock }: FieldMiningResourceDto,
   ): Promise<LocationMining> {
     await manager
       .createQueryBuilder()
@@ -422,8 +456,8 @@ export class ResourceCollectionService implements FlightConsequence {
       .values({
         locationId,
         commodityId,
-        actualAmount: DEFAULT_FIELD_STOCK,
-        maxAmount: DEFAULT_FIELD_STOCK,
+        actualAmount: maxStock,
+        maxAmount: maxStock,
         depletedAt: null,
       })
       .orIgnore()
@@ -489,4 +523,10 @@ export class ResourceCollectionService implements FlightConsequence {
     for (const notify of afterCommit) notify();
     return result;
   }
+}
+
+function validMiningResource(resource: FieldMiningResourceDto): boolean {
+  const inRange = (value: unknown, max: number) =>
+    Number.isInteger(value) && (value as number) >= 1 && (value as number) <= max;
+  return inRange(resource.rate, 1000) && inRange(resource.maxStock, MAX_FIELD_STOCK);
 }

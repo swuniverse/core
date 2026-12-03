@@ -70,8 +70,9 @@ export function stopCollection(ship: Spacecraft): boolean {
   return true;
 }
 
-/** shortcut: one provisional stock for every field type and commodity; calibrated per field in sc-AUD-12b. */
+/** Stock of a new field type resource: SWU balance (sc-AUD-12b); STU has no data. Set per field type in the map editor. */
 export const DEFAULT_FIELD_STOCK = 10_000;
+export const MAX_FIELD_STOCK = 1_000_000;
 
 /** STU `BussardCollectorHandler`: 95–105 per tick, 190–220 with a faction module, capped by stock and free cargo. */
 export function collectAmount(

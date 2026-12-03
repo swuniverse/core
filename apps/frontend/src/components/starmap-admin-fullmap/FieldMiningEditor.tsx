@@ -5,6 +5,11 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 
+const DEFAULT_STOCK = 10_000;
+const MAX_STOCK = 1_000_000;
+const inRange = (value: number, max: number) =>
+  Number.isInteger(value) && value >= 1 && value <= max;
+
 export function FieldMiningEditor({
   fieldType,
   onSaved,
@@ -68,7 +73,8 @@ export function FieldMiningEditor({
         Abbaubare Ressourcen: {fieldType.name}
       </summary>
       <p className="my-1">
-        Gilt für alle Felder dieses Typs. Rate: Einheiten je Tick.
+        Gilt für alle Felder dieses Typs. Rate: Einheiten je Tick. Vorrat:
+        Höchstmenge je Feld; Senken kappt laufende Vorräte.
       </p>
       {resources.map((resource, index) => (
         <div key={index} className="mb-1 flex gap-1">
@@ -111,6 +117,24 @@ export function FieldMiningEditor({
               )
             }
           />
+          <input
+            aria-label={`Vorrat ${index + 1}`}
+            className="w-20 bg-swu-surface"
+            type="number"
+            min={1}
+            max={MAX_STOCK}
+            value={resource.maxStock}
+            disabled={pending}
+            onChange={(event) =>
+              setResources((current) =>
+                current.map((row, i) =>
+                  i === index
+                    ? { ...row, maxStock: Number(event.target.value) }
+                    : row,
+                ),
+              )
+            }
+          />
           <button
             type="button"
             aria-label={`Ressource ${index + 1} entfernen`}
@@ -137,6 +161,7 @@ export function FieldMiningEditor({
                       !current.some((row) => row.commodityId === commodity.id),
                   )?.id ?? commodities[0].id,
                 rate: 100,
+                maxStock: DEFAULT_STOCK,
               },
             ])
           }
@@ -149,9 +174,8 @@ export function FieldMiningEditor({
             pending ||
             resources.some(
               (resource) =>
-                !Number.isInteger(resource.rate) ||
-                resource.rate < 1 ||
-                resource.rate > 1000,
+                !inRange(resource.rate, 1000) ||
+                !inRange(resource.maxStock, MAX_STOCK),
             ) ||
             new Set(resources.map((row) => row.commodityId)).size !==
               resources.length

@@ -81,8 +81,8 @@ describe('Resource conversion (PostgreSQL)', () => {
       key: `TEST_CONVERSION_${++typeCounter}`,
       name: 'Mining nebula',
       miningResources: [
-        { commodityId: 3, rate: 100 },
-        { commodityId: 9, rate: 40 },
+        { commodityId: 3, rate: 100, maxStock: 10_000 },
+        { commodityId: 9, rate: 40, maxStock: 10_000 },
       ],
     });
     field = await db
@@ -202,7 +202,9 @@ describe('Resource conversion (PostgreSQL)', () => {
   it('collects refinery feedstock and converts freshly collected cargo in the same tick', async () => {
     await db
       .getRepository(GalaxyFieldType)
-      .update(type.id, { miningResources: [{ commodityId: 63, rate: 100 }] });
+      .update(type.id, {
+        miningResources: [{ commodityId: 63, rate: 100, maxStock: 10_000 }],
+      });
     await db.getRepository(SpacecraftModule).save([
       {
         spacecraftId: ship.id,
