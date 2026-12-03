@@ -12,7 +12,7 @@ import { validateFit, validateShipClassRules } from './ship-class-rules';
 const dataDir = process.env.GAME_DATA_PATH || path.resolve(__dirname, '../../../../../game-data/data');
 const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
 
-interface ClassRow { key: string; category: string; role: string; unlockTechId?: number | null; factionKey?: string | null; buildMode?: string; sizeClass?: number; starterAllowed?: boolean }
+interface ClassRow { key: string; category: string; role: string; isNpc?: boolean; unlockTechId?: number | null; factionKey?: string | null; buildMode?: string; sizeClass?: number; starterAllowed?: boolean }
 interface HangarRow { shipClassKey: string; defaultModuleCommodityIds: number[] }
 interface FabricationRow { outputCommodityId: number; moduleType?: string; displayName?: string; faction?: string | null }
 
@@ -27,14 +27,18 @@ describe('ship class data', () => {
     expect(classes.flatMap((def) => validateShipClassRules(def))).toEqual([]);
   });
 
-  it('links every Rebel and Imperial fighter and corvette to a research that exists, and no research to two classes', () => {
+  it('links every buildable Rebel and Imperial class to a research that exists, and no research to two classes', () => {
     const techIds = new Set(
       ['research/rebels.yaml', 'research/imperials.yaml'].flatMap((file) =>
         load<{ technologies: Array<{ id: number }> }>(file).technologies.map((tech) => tech.id),
       ),
     );
     const playerClasses = classes.filter(
-      (def) => ['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'].includes(def.factionKey ?? '') && ['FIGHTER', 'CORVETTE'].includes(def.category),
+      (def) =>
+        ['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'].includes(def.factionKey ?? '') &&
+        def.category !== 'STATION' &&
+        ['HULL', 'MODULE'].includes(def.buildMode ?? '') &&
+        !def.isNpc,
     );
     const problems = playerClasses
       .filter((def) => !def.unlockTechId || !techIds.has(def.unlockTechId))
@@ -43,6 +47,17 @@ describe('ship class data', () => {
     for (const def of classes) if (def.unlockTechId) byTech.set(def.unlockTechId, [...(byTech.get(def.unlockTechId) ?? []), def.key]);
     for (const [tech, keys] of byTech) if (keys.length > 1) problems.push(`Forschung ${tech} gehört zu mehreren Klassen: ${keys.join(', ')}`);
     expect(problems).toEqual([]);
+  });
+
+  it('has no research that requires or excludes a research that does not exist', () => {
+    const technologies = ['research/rebels.yaml', 'research/imperials.yaml'].flatMap(
+      (file) => load<{ technologies: Array<{ id: number; dependencies?: Array<{ techIds?: number[] }> }> }>(file).technologies,
+    );
+    const ids = new Set(technologies.map((tech) => tech.id));
+    const dangling = technologies.flatMap((tech) =>
+      (tech.dependencies ?? []).flatMap((dependency) => (dependency.techIds ?? []).filter((id) => !ids.has(id)).map((id) => `${tech.id} -> ${id}`)),
+    );
+    expect(dangling).toEqual([]);
   });
 
   it('has unique class keys', () => {

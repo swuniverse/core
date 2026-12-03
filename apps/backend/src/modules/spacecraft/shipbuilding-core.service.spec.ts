@@ -50,6 +50,22 @@ describe('ShipbuildingCoreService', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('consumes base modules once per count of the hull size and special modules once, while the ship carries each once', async () => {
+    const cruiser = { ...(hull as object), id: 4, key: 'CRUISER', category: 'CRUISER', sizeClass: 5, crewMax: 100 } as never;
+    const destroyer = { ...(hull as object), id: 5, key: 'DESTROYER', category: 'DESTROYER', sizeClass: 4, crewMax: 100 } as never;
+    const selections = [
+      { slotId: 'weapon', commodityId: 1 },
+      { slotId: 'special', commodityId: 2 },
+    ];
+    const big = await service.prepare(7, cruiser, selections, null);
+    expect(big.moduleCommodityIds).toEqual([1, 1, 1, 1, 2]);
+    expect(big.moduleTypes).toEqual(['M1', 'M1', 'M1', 'M1', 'M2']);
+    expect(big.moduleSelections).toEqual(selections);
+    expect(big.modules).toHaveLength(2);
+    const medium = await service.prepare(7, destroyer, selections, null);
+    expect(medium.moduleCommodityIds).toEqual([1, 1, 2]);
+  });
+
   it('validates modules and calculates authoritative costs through a source-neutral seam', async () => {
     await expect(
       service.prepare(7, hull, [{ slotId: 'weapon', commodityId: 1 }], null),

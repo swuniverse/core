@@ -3,11 +3,12 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { Between, DataSource, In, IsNull, LessThanOrEqual, MoreThan, Not, type EntityManager } from 'typeorm';
 import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
-import type { TradeDealBuildplanDto, TradeDealDto, TradeDealsDto } from '@swuniverse/shared';
+import { AURODIUM_COMMODITY_ID, type TradeDealBuildplanDto, type TradeDealDto, type TradeDealsDto } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
 import { NpcKey } from '../auth/npc-account.service';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { plannedSensorRange, plannedTorpedo, plannedWeaponDamage, type PlanFactsModule } from '../game-data/plan-facts';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
 import { calculateShipCrewRequired } from '../spacecraft/ship-crew-required';
@@ -80,9 +81,9 @@ export class TradeDealService {
     const endedAuctions = ended.filter((deal) => ownFaction(deal) && !(deal.auctionUserId === userId && deal.takenAt === null));
     const all = [...deals, ...auctions, ...won, ...endedAuctions];
     const bidderIds = [...new Set([...auctions, ...endedAuctions].flatMap((deal) => (deal.auctionUserId === null ? [] : [deal.auctionUserId])))];
-    const wanted = [...new Set(all.flatMap((deal) => (deal.wantCommodityId === null ? [] : [deal.wantCommodityId])))];
+    const wanted = [...new Set([AURODIUM_COMMODITY_ID, ...all.flatMap((deal) => (deal.wantCommodityId === null ? [] : [deal.wantCommodityId]))])];
     const [account, plans, factions, ownBids, bidders] = await Promise.all([
-      wanted.length ? manager.find(TradeAccountStorage, { where: { tradePostId: post.id, userId, commodityId: In(wanted) } }) : [],
+      manager.find(TradeAccountStorage, { where: { tradePostId: post.id, userId, commodityId: In(wanted) } }),
       this.buildplans(manager, all),
       manager.find(FactionEntity, { where: { id: In(all.flatMap((deal) => (deal.factionId === null ? [] : [deal.factionId]))) } }),
       highestBids(manager, [...auctions, ...won].filter((deal) => deal.auctionUserId === userId)),
@@ -249,6 +250,19 @@ export class TradeDealService {
             }),
           )
         : null;
+      const formulas = this.gameData.getCombatFormulas();
+      const factsModules: PlanFactsModule[] = (plan.moduleSelections ?? []).flatMap((selection) => {
+        const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+        if (!item?.moduleType) return [];
+        const definition = this.gameData.getAllModules().find((candidate) => candidate.name === item.moduleType);
+        return [{
+          shipyardType: item.shipyardType,
+          level: item.moduleLevel ?? 1,
+          baseDamage: (definition?.secret as Record<string, number> | undefined)?.baseDamage,
+          baseSensorRange: (definition?.public as Record<string, number> | undefined)?.baseSensorRange,
+          torpedoFactor: (definition?.secret as Record<string, number> | undefined)?.projectileDamageMultiplier,
+        }];
+      });
       return [plan.id, {
         id: plan.id,
         name: plan.name,
@@ -261,6 +275,16 @@ export class TradeDealService {
         flightCost: shipClass?.flightEnergyCost ?? 1,
         warpdrive: stats?.warpdriveMax ?? 0,
         eps: stats?.epsMax ?? 0,
+        hull: stats?.hullMax ?? 0,
+        shield: stats?.shieldsMax ?? 0,
+        weaponDamage: plannedWeaponDamage(factsModules, {
+          levelScaling: formulas.damage.level_scaling,
+          categoryDamage: formulas.ship_class_modifiers[shipClass?.category ?? '']?.damage ?? 1,
+          baseMultiplier: formulas.damage.base_multiplier,
+        }),
+        sensorRange: plannedSensorRange(factsModules),
+        torpedo: plannedTorpedo(factsModules, shipClass?.category ?? '', this.gameData.getAllTorpedoTypes()),
+        evadeChance: stats?.evadeChance ?? 0,
         modules: modules.map(({ crew: _crew, ...module }) => module),
       }];
     }));

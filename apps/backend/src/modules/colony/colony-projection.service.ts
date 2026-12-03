@@ -28,6 +28,7 @@ import {
   ModuleDef,
   ShipyardRumpStatsDef,
 } from '../game-data/game-data.service';
+import { isFighterYardClass, moduleCount } from '../game-data/ship-class-rules';
 import { User } from '../auth/user.entity';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ColonyCrewService } from './colony-crew.service';
@@ -81,6 +82,7 @@ import {
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
 import { hangarStartLockReason } from './hangar-start-lock';
+import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 
 @Injectable()
 export class ColonyProjectionService {
@@ -814,6 +816,7 @@ export class ColonyProjectionService {
           displayName: item.displayName,
           crewRequired: stats?.crew ?? 0,
           effects: this.describeShipyardModuleEffects(item, undefined),
+          statDeltas: this.moduleDeltas(item.moduleType, item.moduleLevel ?? stats?.level ?? 1),
           shipyardModuleStats: stats ?? null,
           compatibleShipClassIds,
         };
@@ -1488,7 +1491,7 @@ export class ColonyProjectionService {
                   userFaction,
                 ) &&
                 // Fighters and shuttles belong to the Jägerwerft, the rest to the Landefeld.
-                (shipClass.category === 'FIGHTER' && !shipClass.isColonizer
+                (isFighterYardClass(shipClass)
                   ? hasFighterShipyard
                   : hasAirfield || hasFighterShipyard),
             )
@@ -1606,8 +1609,7 @@ export class ColonyProjectionService {
           shipClassLayouts: shipyardShipClasses
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
-              const isFighterYardHull =
-                shipClass.category === 'FIGHTER' && !shipClass.isColonizer;
+              const isFighterYardHull = isFighterYardClass(shipClass);
               const isDesignFighter =
                 this.gameData.buildsLikeFighterInYard?.(shipClass) ??
                 this.gameData.isDesignFighter(shipClass);
@@ -1638,6 +1640,8 @@ export class ColonyProjectionService {
                       hangarDef && !isDesignFighter
                         ? (hangarDef.defaultModuleCommodityIds ?? null)
                         : null,
+                    // Base modules this hull takes several times (the same module each time); special slots stay single.
+                    baseModuleCount: moduleCount(shipClass.sizeClass, 'HULL'),
                     fixedBuildCosts:
                       hangarDef && !isDesignFighter
                         ? this.getHangarBuildCosts(hangarDef, 1)
@@ -1782,9 +1786,11 @@ export class ColonyProjectionService {
       baseShield: shipClass.shieldBase,
       baseEps: shipClass.epsBase,
       baseReactor: shipClass.reactorBase,
-      baseSensorRange: shipClass.sensorRangeBase,
+      baseSensorRange: this.standardSensorRange(shipClass),
       baseWarpdrive: shipClass.warpdriveBase,
       baseEvadeChance: shipClass.evadeBase,
+      damageFactor: this.damageFactor(shipClass.category),
+      standardLevel: shipClass.sizeClass,
     };
   }
 
@@ -1927,7 +1933,8 @@ export class ColonyProjectionService {
       }
     }
 
-    if ((stats.crew ?? 0) > 0) effects.push(`Crew: +${stats.crew}`);
+    // The computer's crew effect is its automation, which depends on the hull: the designer shows it.
+    if ((stats.crew ?? 0) > 0 && item.shipyardType !== 'COMPUTER') effects.push(`Crew: +${stats.crew}`);
     if (stats.energyCost > 0)
       effects.push(`Energiekosten: ${stats.energyCost}`);
     return effects;
@@ -2123,6 +2130,33 @@ export class ColonyProjectionService {
     if (typeof value !== 'number') return null;
     const levelScale = 1 + (Math.max(1, level) - 1) * 0.2;
     return Math.round(value * levelScale);
+  }
+
+  /** What the standard sensor module of the class reaches (module level = size); the class value if there is none. */
+  private standardSensorRange(shipClass: ShipClassDef): number {
+    const ranges = (this.gameData.getAllFabricationItems?.() ?? [])
+      .filter(
+        (item) =>
+          item.shipyardType === 'SENSORS' &&
+          (item.moduleLevel ?? 1) === shipClass.sizeClass &&
+          this.gameData.isShipyardModuleAllowedForShipClass(item, shipClass),
+      )
+      .map((item) => {
+        const base = (this.findModuleDefinition(item.moduleType)?.public as Record<string, number> | undefined)?.baseSensorRange;
+        return (base ?? 2) + (item.moduleLevel ?? 1) - 1;
+      });
+    return ranges.length ? Math.min(...ranges) : shipClass.sensorRangeBase;
+  }
+
+  /** Damage factor of the ship category times the base multiplier, as the combat applies it to an energy weapon. */
+  private damageFactor(category: string): number {
+    const formulas = this.gameData.getCombatFormulas();
+    return (formulas.ship_class_modifiers[category]?.damage ?? 1) * formulas.damage.base_multiplier;
+  }
+
+  private moduleDeltas(moduleType: string | undefined, level: number) {
+    const definition = this.findModuleDefinition(moduleType);
+    return definition ? moduleStatDeltas(definition, level) : {};
   }
 
   private formatSignedPercent(value: number): string {

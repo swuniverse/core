@@ -488,6 +488,8 @@ export interface ColonyDetailV2 {
     displayName: string;
     crewRequired: number;
     effects: string[];
+    /** What the module adds to the ship's figures (see the backend moduleStatDeltas). */
+    statDeltas?: Partial<Record<'hull' | 'shield' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
     shipyardModuleStats: {
       level: number;
       upgradeFactor: number;
@@ -732,6 +734,8 @@ export interface ColonyDetailV2 {
       imageKey: string;
       layoutKey: string;
       fixedModuleCommodityIds?: number[] | null;
+      /** Base modules are taken this many times, the same module each time (special slots stay single). */
+      baseModuleCount?: number;
       fixedBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
       stuRumpId?: number | null;
       baseStats: {
@@ -745,6 +749,10 @@ export interface ColonyDetailV2 {
         baseWarpdrive: number;
         baseEps: number;
         baseReactor: number;
+        /** Damage factor of the ship class applied to energy weapons. */
+        damageFactor?: number;
+        /** Module level of the standard fit (the size of the class). */
+        standardLevel?: number;
         /** EPS paid by the colony to build or retrofit this hull. */
         epsCost?: number;
       } | null;

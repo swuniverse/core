@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
 import { ShipClassDef } from './entities/ship-class-def.entity';
@@ -8,6 +8,8 @@ import { ANOMALY_MASS_BY_CLASS } from './anomaly-mass';
 
 @Injectable()
 export class ShipClassService {
+  private readonly logger = new Logger(ShipClassService.name);
+
   constructor(
     @InjectRepository(ShipClassDef)
     private readonly shipClassRepo: Repository<ShipClassDef>,
@@ -33,15 +35,23 @@ export class ShipClassService {
     ['REBEL_SCOUT_HWK_290', 'REBEL_CORVETTE_BRAHATOK'],
     ['REBEL_CORVETTE_CR90', 'REBEL_FRIGATE_CR90'],
     ['REBEL_CRUISER_NEBULON_B', 'REBEL_FRIGATE_NEBULON_B'],
-    ['EMPIRE_FRIGATE_LANCER', 'EMPIRE_CORVETTE_RENDILI'],
     ['EMPIRE_SCOUT_RAIDER', 'EMPIRE_CORVETTE_LISTENER'],
     // Fighter line-up: A-Wing becomes the Y-Wing, the LAAT slot becomes the B-Wing.
     ['REBEL_FIGHTER_A_WING', 'REBEL_FIGHTER_Y_WING'],
     ['REBEL_SHUTTLE_LAAT', 'REBEL_FIGHTER_B_WING'],
+    // Destroyer line-up: the light cruisers carry their real names.
+    ['REBEL_DESTROYER_DREADNOUGHT', 'REBEL_DESTROYER_MC40A'],
+    ['EMPIRE_DESTROYER_PRAETOR', 'EMPIRE_DESTROYER_ARQUITENS'],
+    ['EMPIRE_DESTROYER_INTERDICTOR', 'EMPIRE_DESTROYER_ARRESTOR'],
   ];
 
-  private async renameLegacyKeys(): Promise<void> {
+  /**
+   * `currentKeys`: the classes of the game data. An old key that is a class again (for example Lancer after the
+   * corvette line-up) is never renamed or deleted: the rename would swap two classes at every start.
+   */
+  private async renameLegacyKeys(currentKeys: ReadonlySet<string> = new Set()): Promise<void> {
     for (const [oldKey, newKey] of ShipClassService.LEGACY_KEYS) {
+      if (currentKeys.has(oldKey)) continue;
       const legacy = await this.shipClassRepo.findOne({ where: { key: oldKey } });
       if (!legacy) continue;
       const fresh = await this.shipClassRepo.findOne({ where: { key: newKey } });
@@ -80,16 +90,56 @@ export class ShipClassService {
     );
   }
 
+  /**
+   * Droid hulls fly with the small crew of their class (a fifth of a crewed ship of their size): their crew requirement
+   * follows the class on every start, however the ship was built or gifted. Crew aboard is never taken away.
+   */
+  private async pullDroidShipsToClassCrew(): Promise<void> {
+    await this.shipClassRepo.manager.query(
+      `UPDATE "spacecraft" s
+          SET "crewRequired" = c."crewMin", "crewMax" = GREATEST(s."crewMax", c."crewMax", s."crew")
+         FROM "ship_class_defs" c
+        WHERE c."id" = s."shipClassId" AND c."buildMode" = 'DROID' AND s."kind" = 'SHIP'
+          AND (s."crewRequired" <> c."crewMin" OR s."crewMax" < GREATEST(c."crewMax", s."crew"))`,
+    );
+  }
+
+  /**
+   * Rows that point at a ship class that does not exist (there is no foreign key): such a ship has no name and no
+   * graphic. Every table with a `shipClassId` is checked; the result lists table, class id and number of rows.
+   */
+  async findOrphanClassReferences(): Promise<Array<{ table: string; shipClassId: number; count: number }>> {
+    const manager = this.shipClassRepo.manager;
+    const tables: Array<{ table_name: string }> = await manager.query(
+      `SELECT DISTINCT table_name FROM information_schema.columns WHERE column_name = 'shipClassId' AND table_schema = current_schema()`,
+    );
+    const orphans: Array<{ table: string; shipClassId: number; count: number }> = [];
+    for (const { table_name: table } of tables) {
+      const rows: Array<{ shipClassId: number; count: string }> = await manager.query(
+        `SELECT "shipClassId", COUNT(*) AS count FROM "${table}" WHERE "shipClassId" IS NOT NULL AND "shipClassId" NOT IN (SELECT "id" FROM "ship_class_defs") GROUP BY "shipClassId"`,
+      );
+      for (const row of rows) orphans.push({ table, shipClassId: row.shipClassId, count: Number(row.count) });
+    }
+    return orphans;
+  }
+
+  private async reportOrphanClassReferences(): Promise<void> {
+    const orphans = await this.findOrphanClassReferences();
+    for (const { table, shipClassId, count } of orphans) {
+      this.logger.error(`${count} Eintrag/Einträge in ${table} verweisen auf die fehlende Schiffsklasse ${shipClassId}`);
+    }
+  }
+
   async seedDefaults(): Promise<void> {
     await this.ensureModelColumns();
-    await this.renameLegacyKeys();
+    const yamlDefs = this.gameData.getShipClassDefs();
+    await this.renameLegacyKeys(new Set(yamlDefs.map((def) => def.key)));
     const factions = await this.factionRepo.find();
     const factionMap = new Map(factions.map((f) => [f.key, f.id]));
 
     for (const [key, anomalyMass] of Object.entries(ANOMALY_MASS_BY_CLASS)) {
       await this.shipClassRepo.update({ key }, { anomalyMass });
     }
-    const yamlDefs = this.gameData.getShipClassDefs();
     const activeKeys = yamlDefs.map((def) => def.key);
     if (activeKeys.length > 0) {
       await this.shipClassRepo.update(
@@ -152,6 +202,8 @@ export class ShipClassService {
       }
     }
     await this.pullHullClassShipsToClassHull();
+    await this.pullDroidShipsToClassCrew();
+    await this.reportOrphanClassReferences();
   }
 
 

@@ -465,14 +465,35 @@ function sortModuleOptions(options: ShipModuleOption[]) {
   });
 }
 
-function getSelectedModuleCrew(
+/** The computer is the automation: 2 crew more per level below the standard level (the size), 2 less per level above. */
+export function computerAutomation(moduleLevel: number, standardLevel?: number) {
+  return standardLevel == null ? 0 : 2 * (standardLevel - moduleLevel);
+}
+
+/** What the module shows as its crew: the automation for a computer (its own crew does not change with the level). */
+export function moduleCrewLabel(module: Pick<ShipModuleOption, 'shipyardType' | 'moduleLevel' | 'crewRequired'>, standardLevel?: number) {
+  if (module.shipyardType !== 'COMPUTER') return `Crew ${module.crewRequired ?? 0}`;
+  const change = computerAutomation(module.moduleLevel, standardLevel);
+  if (change === 0) return 'Automatisierung: regulär';
+  return `Automatisierung: ${change > 0 ? '+' : '−'}${Math.abs(change)} Crew`;
+}
+
+export function getSelectedModuleCrew(
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
+  standardLevel?: number,
 ) {
   return moduleSelections.reduce((sum, selection) => {
     const module = availableModules.find(
       (entry) => entry.commodityId === selection.commodityId,
     );
+    if (module?.shipyardType === 'COMPUTER') {
+      // The crew of the computer itself is that of its standard level; the level only changes the automation.
+      const standard = availableModules.find(
+        (entry) => entry.moduleType === module.moduleType && entry.moduleLevel === standardLevel,
+      );
+      return sum + (standard?.crewRequired ?? module.crewRequired ?? 0) + computerAutomation(module.moduleLevel, standardLevel);
+    }
     return sum + (module?.crewRequired ?? 0);
   }, 0);
 }
@@ -487,6 +508,48 @@ function getSelectedModuleEffects(
     );
     return module?.effects ?? [];
   });
+}
+
+type StatKey = 'hull' | 'shield' | 'sensorRange' | 'evadeChance' | 'warpdrive' | 'eps' | 'reactor';
+
+export function getSelectedModuleDeltas(
+  availableModules: ShipModuleOption[],
+  moduleSelections: ShipModuleSelection[],
+  base?: { baseSensorRange?: number; damageFactor?: number; baseEvadeChance?: number; standardLevel?: number } | null,
+) {
+  const total: Partial<Record<StatKey, number>> & { weaponDamage?: number } = {};
+  let bestSensor: number | null = null;
+  let weaponDamage = 0;
+  for (const selection of moduleSelections) {
+    const module = availableModules.find((entry) => entry.commodityId === selection.commodityId);
+    const deltas = module?.statDeltas ?? {};
+    if (module?.shipyardType === 'SUBLIGHT_DRIVE') {
+      // Relative to the hull: the standard drive (level = size) changes nothing, each level 10 %, plus the faction
+      // bonus; whole numbers, rounded away from zero.
+      const percent = 10 * (module.moduleLevel - (base?.standardLevel ?? module.moduleLevel)) + (deltas.evadeBonus ?? 0);
+      const change = Math.ceil(((base?.baseEvadeChance ?? 0) * Math.abs(percent)) / 100);
+      total.evadeChance = percent < 0 ? -change : change;
+    }
+    for (const [key, value] of Object.entries(deltas)) {
+      if (key === 'sensorRange') bestSensor = Math.max(bestSensor ?? 0, value ?? 0);
+      else if (key === 'weaponDamage') weaponDamage += Math.round((value ?? 0) * (base?.damageFactor ?? 1));
+      else if (key !== 'torpedoFactor' && key !== 'evadeBonus') total[key as StatKey] = (total[key as StatKey] ?? 0) + (value ?? 0);
+    }
+  }
+  // The long range sensors reach as far as the best sensor module; a worse one than the standard is a worse ship.
+  if (bestSensor !== null) total.sensorRange = bestSensor - (base?.baseSensorRange ?? 3);
+  if (weaponDamage) total.weaponDamage = weaponDamage;
+  return total;
+}
+
+/** The change a module choice makes, behind the base value: green with +, red with −. */
+export function StatDelta({ value, suffix = '' }: { value?: number; suffix?: string }) {
+  if (!value) return null;
+  return (
+    <span className={value > 0 ? 'ml-1 text-green-400' : 'ml-1 text-red-400'}>
+      {value > 0 ? '+' : '−'}{Number(Math.abs(value).toFixed(1))}{suffix}
+    </span>
+  );
 }
 
 export function ShipHullDesigner({
@@ -551,7 +614,7 @@ export function ShipHullDesigner({
     (module) => module.commodityId === activeSelection?.commodityId,
   );
   const baseCrew = layout.baseStats?.baseCrew ?? 0;
-  const selectedCrew = getSelectedModuleCrew(classModules, moduleSelections);
+  const selectedCrew = getSelectedModuleCrew(classModules, moduleSelections, layout.baseStats?.standardLevel);
   const requiredCrew = fixedCrew ?? baseCrew + selectedCrew;
   const selectedEffects = getSelectedModuleEffects(
     classModules,
@@ -575,6 +638,10 @@ export function ShipHullDesigner({
   ).length;
 
   const baseStats = layout.baseStats;
+  const deltas = getSelectedModuleDeltas(classModules, moduleSelections, baseStats);
+  const hasMultiLauncher = moduleSelections.some(
+    (selection) => (classModules.find((entry) => entry.commodityId === selection.commodityId)?.statDeltas?.torpedoFactor ?? 1) > 1,
+  );
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
@@ -697,14 +764,14 @@ export function ShipHullDesigner({
                               {module.displayName}
                             </div>
                             <div className="text-[10px] text-swu-muted mt-0.5">
-                              Crew {module.crewRequired ?? 0} · Lager{' '}
+                              {moduleCrewLabel(module, layout.baseStats?.standardLevel)} · Lager{' '}
                               {remaining <= 0 ? (
                                 <span className="text-amber-400">0</span>
                               ) : (
                                 remaining
                               )}
-                              {(module.effects ?? []).length > 0 &&
-                                ` · ${(module.effects ?? []).join(', ')}`}
+                              {(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).length > 0 &&
+                                ` · ${(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).join(', ')}`}
                             </div>
                           </button>
                         );
@@ -746,7 +813,7 @@ export function ShipHullDesigner({
               {baseStats.baseHull > 0 && (
                 <div className="flex justify-between">
                   <span className="text-swu-muted">Hüllenstärke</span>
-                  <span className="text-swu-primary">{baseStats.baseHull}</span>
+                  <span className="text-swu-primary">{baseStats.baseHull}<StatDelta value={deltas.hull} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseShield > 0 && (
@@ -754,15 +821,19 @@ export function ShipHullDesigner({
                   <span className="text-swu-muted">Schildkapazität</span>
                   <span className="text-swu-primary">
                     {baseStats.baseShield}
-                  </span>
+                  <StatDelta value={deltas.shield} suffix="" /></span>
                 </div>
               )}
-              {baseStats.baseDamage > 0 && (
+              {(deltas.weaponDamage ?? 0) > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Waffenschaden</span>
-                  <span className="text-swu-primary">
-                    {baseStats.baseDamage}
-                  </span>
+                  <span className="text-swu-muted">Energiewaffenschaden</span>
+                  <span className="text-swu-primary">0<StatDelta value={deltas.weaponDamage} /></span>
+                </div>
+              )}
+              {hasMultiLauncher && (
+                <div className="flex justify-between">
+                  <span className="text-swu-muted">Torpedoleistung</span>
+                  <span className="text-green-400" title="Mehrfachwerfer: es gibt einen Effekt, er wird nicht verraten">M</span>
                 </div>
               )}
               {baseStats.baseSensorRange > 0 && (
@@ -770,7 +841,7 @@ export function ShipHullDesigner({
                   <span className="text-swu-muted">Sensorreichweite</span>
                   <span className="text-swu-primary">
                     {baseStats.baseSensorRange}
-                  </span>
+                  <StatDelta value={deltas.sensorRange} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseWarpdrive > 0 && (
@@ -778,7 +849,7 @@ export function ShipHullDesigner({
                   <span className="text-swu-muted">Hyperantrieb</span>
                   <span className="text-swu-primary">
                     {baseStats.baseWarpdrive}
-                  </span>
+                  <StatDelta value={deltas.warpdrive} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseReactor > 0 && (
@@ -786,13 +857,13 @@ export function ShipHullDesigner({
                   <span className="text-swu-muted">Reaktor</span>
                   <span className="text-swu-primary">
                     {baseStats.baseReactor}
-                  </span>
+                  <StatDelta value={deltas.reactor} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseEps > 0 && (
                 <div className="flex justify-between">
                   <span className="text-swu-muted">EPS-Leistung</span>
-                  <span className="text-swu-primary">{baseStats.baseEps}</span>
+                  <span className="text-swu-primary">{baseStats.baseEps}<StatDelta value={deltas.eps} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseEvadeChance > 0 && (
@@ -800,7 +871,7 @@ export function ShipHullDesigner({
                   <span className="text-swu-muted">Ausweichchance</span>
                   <span className="text-swu-primary">
                     {baseStats.baseEvadeChance}%
-                  </span>
+                  <StatDelta value={deltas.evadeChance} suffix="%" /></span>
                 </div>
               )}
             </div>
@@ -1903,6 +1974,11 @@ export function PanelShipyard({
                   ? ` (vorhanden ${availableEnergy})`
                   : ''}
               </div>
+              {(selectedLayout?.baseModuleCount ?? 1) > 1 && (
+                <div className="text-[10px] text-swu-muted">
+                  Basismodule werden {selectedLayout?.baseModuleCount}× benötigt (jeweils dasselbe Modul), Spezialmodule 1×
+                </div>
+              )}
               {occupyingJob && (
                 <div className="text-[10px] text-yellow-300 whitespace-nowrap">
                   Werft belegt

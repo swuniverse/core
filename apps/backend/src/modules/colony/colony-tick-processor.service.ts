@@ -45,6 +45,8 @@ import type { ColonyTickResult } from './colony.service';
 
 const COLONY_EXPLORATION_TICKS = 35;
 
+import { applyBugHunterBoost, BUG_HUNTER_COMMODITY_IDS } from '../awards/bug-hunter-award';
+
 @Injectable()
 export class ColonyTickProcessorService {
   private randomInt = (min: number, max: number) =>
@@ -357,6 +359,25 @@ export class ColonyTickProcessorService {
     return fieldType >= 10000 ? Math.floor(fieldType / 100) : fieldType;
   }
 
+  /** Award "Kammerjäger": +5 % per active boost on Doonium, Kunststoff and Durastahl booked this tick. */
+  private async applyBugHunterBoost(colony: Colony, production: Map<number, number>): Promise<Map<number, number>> {
+    if (colony.userId == null || !BUG_HUNTER_COMMODITY_IDS.some((id) => (production.get(id) ?? 0) > 0)) {
+      return production;
+    }
+    const rows: Array<{ n: number }> = await this.colonyRepo.manager.query(
+      `SELECT COUNT(*)::int AS n FROM "bug_hunter_boosts" WHERE "userId" = $1 AND "expiresAt" > now()`,
+      [colony.userId],
+    );
+    const boosts = rows[0]?.n ?? 0;
+    if (boosts === 0) return production;
+    const boosted = new Map(production);
+    for (const id of BUG_HUNTER_COMMODITY_IDS) {
+      const amount = boosted.get(id);
+      if (amount !== undefined) boosted.set(id, applyBugHunterBoost(amount, boosts));
+    }
+    return boosted;
+  }
+
   async balanceAndProduce(
     colony: Colony,
     events: ColonyTickEvent[] = [],
@@ -462,7 +483,7 @@ export class ColonyTickProcessorService {
       colony,
       deactivatedFieldIds,
     );
-    const finalProduction = summary.productionDelta;
+    const finalProduction = await this.applyBugHunterBoost(colony, summary.productionDelta);
     await this.applyDepositConsumption(
       colony,
       summary.depositConsumption,

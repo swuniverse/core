@@ -13,7 +13,11 @@ export type ShipBuildMode = (typeof BUILD_MODES)[number];
 export const MIN_SIZE_CLASS = 0;
 export const MAX_SIZE_CLASS = 6;
 
-/** Building function that builds a size, or null when players cannot build it (size 6 is NPC only). */
+/**
+ * Building function that builds a size, or null when players cannot build it (size 6 is NPC only):
+ * 0 hangar of the Landeplattform (airfield), 1 Jägerwerft (spaceport / Raumhafen), 2 Korvettenwerft,
+ * 3 Fregattenwerft, 4 Zerstörerwerft, 5 Kreuzerwerft.
+ */
 export const YARD_FUNCTION_BY_SIZE: Readonly<Record<number, number | null>> = {
   0: 4, // airfield / spaceport hangar
   1: 5, // fighter yard
@@ -47,6 +51,28 @@ export interface ShipClassRuleInput {
 /** Stations are placed by workbees and do not take part in the size model. */
 export const isStationClass = (def: Pick<ShipClassRuleInput, 'category'>): boolean => def.category === 'STATION';
 
+/**
+ * Fighters and shuttles are hangar hulls of the Jägerwerft; colony ships, freighters and the work bees (size 0)
+ * belong to the Landefeld (Landeplattform).
+ */
+export const isFighterYardClass = (def: { category: string; isColonizer?: boolean; role?: string }): boolean =>
+  def.category === 'FIGHTER' && !def.isColonizer && def.role !== 'WORKBEE';
+
+/**
+ * Base modules a hull needs several of, always the same module each time: destroyers 2, cruisers 4. The special
+ * slots (energy distributor and the like) stay single. A slot of such a category is filled with one pick; the
+ * build consumes that many identical modules from the storage (and a dismantling or retrofit hands that many back),
+ * while the ship carries it once, so its values stay the balanced class values.
+ */
+export const BASE_MODULE_SLOT_CATEGORIES: ReadonlySet<string> = new Set([
+  'HULL', 'SHIELDS', 'SUBLIGHT_DRIVE', 'REACTOR', 'COMPUTER', 'SENSORS', 'HYPERDRIVE', 'ENERGY_WEAPON', 'TORPEDO_BANK',
+]);
+const BASE_MODULE_COUNT_BY_SIZE: Readonly<Record<number, number>> = { 4: 2, 5: 4 };
+
+/** How many identical modules a slot of this category takes on a hull of this size. */
+export const moduleCount = (sizeClass: number | null | undefined, slotCategory: string): number =>
+  BASE_MODULE_SLOT_CATEGORIES.has(slotCategory) ? (BASE_MODULE_COUNT_BY_SIZE[sizeClass ?? 1] ?? 1) : 1;
+
 /** Fixed modules and a fixed hull value: the hull never grows with installed modules. */
 export const hasFixedHull = (buildMode: string | null | undefined): boolean => buildMode === 'HULL';
 
@@ -60,14 +86,24 @@ export const statsSize = (sizeClass: number): number => Math.max(1, sizeClass);
 /** One special slot per size step, one more on scouts. */
 export const specialSlotCount = (sizeClass: number, role: string): number => sizeClass + (role === 'SCOUT' ? 1 : 0);
 
+export const isDroidClass = (buildMode: string | null | undefined): boolean => buildMode === 'DROID';
+
+/** Droid hulls need a fifth of the crew of a crewed ship of their size, rounded down (fighters and shuttles none). */
+export const droidCrewMin = (sizeClass: number): number => Math.floor((REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1) / 5);
+
 /**
  * Fleet points: crew requirement of crewed ships; droid ships count the crew they would need
  * as a crewed ship of their size (at least 1) so a fleet of droids is limited like any other.
  */
 export function fleetPoints(ship: { buildMode?: string | null; crewRequired: number }, sizeClass: number): number {
-  if (ship.buildMode !== 'DROID') return Math.max(0, ship.crewRequired);
+  if (!isDroidClass(ship.buildMode)) return Math.max(0, ship.crewRequired);
   return Math.max(1, REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1);
 }
+
+/** The same fleet points as SQL, for queries over many ships (columns of `ship_class_defs` as `c`, `spacecraft` as `s`). */
+export const FLEET_POINTS_SQL = `CASE WHEN c."buildMode" = 'DROID'
+    THEN GREATEST(1, CASE c."sizeClass" ${Object.entries(REFERENCE_CREW_BY_SIZE).map(([size, crew]) => `WHEN ${size} THEN ${crew}`).join(' ')} ELSE 1 END)
+    ELSE GREATEST(s."crewRequired", 0) END`;
 
 /** Torpedo hulls carry the multi launcher (heavy torpedo launcher) in their standard fit. */
 export const MULTI_TORPEDO_MODULE = 'Mehrfach-Torpedorampe';
@@ -80,18 +116,22 @@ const BLASTER_TYPES: ReadonlySet<string> = new Set(['Leichter Turbolaser', 'Schw
 const LAUNCHER_TYPES: ReadonlySet<string> = new Set(['Protonentorpedo-Werfer', 'Imperiale Torpedorampe', MULTI_TORPEDO_MODULE]);
 
 /** Weapon profile of a role: PULSE heavy blasters, TORPEDO heavy launchers, STANDARD light everything. */
-const ROLE_WEAPONS: Readonly<Record<string, { blaster: WeaponWeight; launcher: WeaponWeight }>> = {
+export const ROLE_WEAPON_PROFILES: Readonly<Record<string, { blaster: WeaponWeight; launcher: WeaponWeight }>> = {
   PULSE: { blaster: 'HEAVY', launcher: 'LIGHT' },
   TORPEDO: { blaster: 'LIGHT', launcher: 'HEAVY' },
   STANDARD: { blaster: 'LIGHT', launcher: 'LIGHT' },
 };
+
+/** Whether a blaster or launcher is a heavy one (heavy blasters, the multi launcher); other modules are not. */
+export const isHeavyWeapon = (moduleType: string | null | undefined): boolean =>
+  !!moduleType && (BLASTER_TYPES.has(moduleType) ? moduleType.startsWith('Schwer') : moduleType === MULTI_TORPEDO_MODULE);
 
 /**
  * Whether a module may be fitted to a hull of this role. Roles with a weapon profile take exactly its
  * blasters and launchers and nothing else; all other modules and all other roles are not restricted.
  */
 export function weaponAllowedForRole(role: string, moduleType: string | null | undefined): boolean {
-  const profile = ROLE_WEAPONS[role];
+  const profile = ROLE_WEAPON_PROFILES[role];
   if (!profile || !moduleType) return true;
   if (BLASTER_TYPES.has(moduleType)) return (moduleType.startsWith('Schwer') ? 'HEAVY' : 'LIGHT') === profile.blaster;
   if (LAUNCHER_TYPES.has(moduleType)) return (moduleType === MULTI_TORPEDO_MODULE ? 'HEAVY' : 'LIGHT') === profile.launcher;

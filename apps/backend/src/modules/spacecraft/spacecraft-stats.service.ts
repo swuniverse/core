@@ -60,12 +60,17 @@ export class SpacecraftStatsService {
       evadeChance: shipClass.evadeBase,
     };
 
+    let enginePercent: number | null = null;
     for (const module of modules) {
       if (!module.isActive || module.integrity <= 0) continue;
       const definition = this.findModuleDefinition(module.moduleType);
       if (!definition) continue;
       this.applyModule(stats, definition, module.level);
+      if (definition.category === 'SUBLIGHT_ENGINE') {
+        enginePercent = (enginePercent ?? 0) + engineEvadePercent(definition.public.baseEvadeChance, module.level, shipClass.sizeClass);
+      }
     }
+    if (enginePercent !== null) stats.evadeChance = evadeWithEngine(shipClass.evadeBase, enginePercent);
     // Hull classes have fixed modules and a fixed hull: the hull is a class value and never grows with modules.
     if (hasFixedHull(shipClass.buildMode)) stats.hullMax = shipClass.hullBase;
 
@@ -168,7 +173,7 @@ export class SpacecraftStatsService {
         break;
       }
       case 'SUBLIGHT_ENGINE':
-        stats.evadeChance += scaled(publicStats.baseEvadeChance);
+        // The drive changes the hull's evade value relatively, see engineEvadePercent (applied in calculateStats).
         break;
       case 'HYPERDRIVE':
         stats.warpdriveMax += scaled(publicStats.baseWarpdriveCapacity);
@@ -180,4 +185,20 @@ export class SpacecraftStatsService {
         break;
     }
   }
+}
+
+/**
+ * How much a sublight drive changes the evade chance of the hull, in percent of the hull value: the standard drive
+ * (module level = size of the hull) leaves it as it is, each level above adds 10 %, each below takes 10 %. A faction
+ * drive carries its bonus in `baseEvadeChance` (percent) on top: 10 at the standard level, so 0 below and 20 above.
+ */
+export function engineEvadePercent(factionBonus: unknown, level: number, sizeClass: number | undefined): number {
+  const standard = sizeClass ?? level;
+  return 10 * (level - standard) + (typeof factionBonus === 'number' ? factionBonus : 0);
+}
+
+/** The evade chance stays a whole number: the change is rounded away from zero (10 % of 1 is still 1). */
+export function evadeWithEngine(hullEvade: number, percent: number): number {
+  const change = Math.ceil((hullEvade * Math.abs(percent)) / 100);
+  return Math.max(0, hullEvade + (percent < 0 ? -change : change));
 }

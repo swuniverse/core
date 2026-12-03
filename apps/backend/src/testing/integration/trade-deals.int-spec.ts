@@ -18,6 +18,9 @@ const HOUR_MS = 60 * 60 * 1000;
 const gameData = {
   // Stats of a delivered ship look up module definitions; the deal flow does not need any.
   getAllModules: () => [],
+  // The ship facts of a deal's buildplan use the damage formulas of the combat.
+  getCombatFormulas: () => ({ damage: { level_scaling: 0.2, base_multiplier: 1 }, ship_class_modifiers: {} }),
+  getAllTorpedoTypes: () => [],
   isDesignFighter: () => false,
   getCommodity: (id: number) => ({ id, name: id === AURODIUM ? 'Aurodium' : id === DOONIUM ? 'Doonium' : `Ware ${id}` }),
   getFabricationItemByOutputCommodity: () => ({
@@ -120,6 +123,12 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
       expect(result.deals[0]).toMatchObject({
         kind: 'COMMODITY', give: { commodityName: 'Doonium', amount: 10 }, want: { commodityName: 'Aurodium', amount: 1 },
       });
+    });
+
+    it('always shows the credits on the Hutt account, also when no deal asks for them', async () => {
+      await account(player, AURODIUM, 2);
+      const result = await deals.list(player.id, now);
+      expect(result.account).toContainEqual({ commodityId: AURODIUM, amount: 2 });
     });
 
     it('requires a valid license at the Hutt post', async () => {

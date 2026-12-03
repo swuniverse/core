@@ -84,6 +84,15 @@ export const FACTION_AWARDS = {
     order:
       'Du bist einer dieser wagemutigen Helden die das Fundament unseres Erfolgs legen! Furchtlos ins Cockpit springen, obwohl noch nicht einmal die Lebenserhaltung in Funktion war. Unser Dank ist dir sicher — solltest du den Weg zurück finden.',
   },
+  CHAMBER_HUNTER: {
+    name: 'Kammerjäger',
+    prestige: 0,
+    imageRebel: `${AWARD_IMAGE_DIR}/AABUG.png`,
+    imageEmpire: `${AWARD_IMAGE_DIR}/AIBUG.png`,
+    // Sent to everyone with the player's name by BugHunterAwardService, never to the winner alone.
+    order: '',
+    effects: ['30 Tage +5 % Produktion von Doonium, Kunststoff und Durastahl (stapelbar)'],
+  },
   RPG_SILVER: {
     name: 'Protokoll Droide',
     prestige: 200,
@@ -143,6 +152,7 @@ export function awardOrderMessage(key: string): string | null {
   const name = match?.[1] as FactionAwardName | undefined;
   if (!name || !(name in FACTION_AWARDS)) return null;
   const def: FactionAwardDef = FACTION_AWARDS[name];
+  if (!def.order) return null;
   const faction = key.includes('_EMPIRE') ? 'ans Imperium' : 'an die Allianz';
   return [def.order.replace('{faction}', faction), ...(def.effects ?? []).map((effect) => `${ORDER_EFFECT_MARKER}Effekt: ${effect}`)].join('');
 }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CREW_PER_FLEET } from '@swuniverse/shared';
+import { FLEET_POINTS_SQL } from '../game-data/ship-class-rules';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { SpacecraftService } from '../spacecraft/spacecraft.service';
@@ -26,9 +27,10 @@ export class CorruptFleetMaintenanceService implements MaintenanceHandler {
       `SELECT f."id" FROM "fleets" f
          JOIN "users" u ON u."id" = f."userId"
          LEFT JOIN "spacecraft" s ON s."fleetId" = f."id"
+         LEFT JOIN "ship_class_defs" c ON c."id" = s."shipClassId"
         WHERE NOT u."isNpc"
         GROUP BY f."id"
-       HAVING COUNT(s."id") = 0 OR COALESCE(SUM(GREATEST(s."crewRequired", 0)), 0) > $1
+       HAVING COUNT(s."id") = 0 OR COALESCE(SUM(${FLEET_POINTS_SQL}), 0) > $1
         ORDER BY f."id"`,
       [CREW_PER_FLEET],
     )) as Array<{ id: number }>;

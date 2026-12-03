@@ -14,6 +14,8 @@ import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { User } from '../auth/user.entity';
 import { AdminAwardsGrantDto } from './admin-awards-grant.dto';
 import { AwardService } from './award.service';
+import { BugHunterAwardService } from './bug-hunter-award.service';
+import { BUG_HUNTER_AWARD } from './bug-hunter-award';
 import { factionAwardKey } from './faction-awards';
 import { Award } from './entities/award.entity';
 
@@ -22,6 +24,7 @@ import { Award } from './entities/award.entity';
 export class AdminAwardsController {
   constructor(
     private readonly awardService: AwardService,
+    private readonly bugHunter: BugHunterAwardService,
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     @InjectRepository(Award)
     private readonly awardRepository: Repository<Award>,
@@ -48,6 +51,8 @@ export class AdminAwardsController {
     if (!(await this.awardRepository.existsBy({ key: awardKey }))) {
       throw new NotFoundException(`Award ${input.awardKey} not found`);
     }
+    // Kammerjäger always stacks, starts a 30-day boost and announces the winner to everyone.
+    if (awardKey.startsWith(`${BUG_HUNTER_AWARD}_`)) return this.bugHunter.award(input.playerId);
     return this.awardService.grant(input.playerId, awardKey, {
       incrementExisting: input.incrementExisting,
     });

@@ -688,6 +688,23 @@ describe('SpacecraftService fleet management', () => {
       );
   });
 
+  it.each([
+    [5, 12, false], // a droid cruiser counts like a crewed cruiser: 60 + 60 > 100
+    [2, 1, true], // a droid corvette counts 6: 60 + 6 <= 100, although it only needs 1 crew
+    [1, 0, true], // a droid fighter counts 1 although it needs no crew
+  ])('counts droid ships by the crew of their size on join (size %i)', async (sizeClass, crewRequired, ok) => {
+    const { service, shipRepo, fleetRepo } = createService();
+    fleetRepo.findOne.mockResolvedValue({ id: 7, userId: 5, leaderId: 3 });
+    const joiner = ship({ crewRequired, shipClass: { buildMode: 'DROID', sizeClass } });
+    const leader = ship({ id: 3, fleetId: 7, crewRequired: 60, shipClass: { buildMode: 'MODULE', sizeClass: 5 } });
+    shipRepo.findOne.mockImplementation(({ where }) => Promise.resolve(where.id === 3 ? leader : joiner));
+    shipRepo.find.mockResolvedValue([leader, joiner]);
+
+    const join = service.joinFleet(5, 7, 2);
+    if (ok) await expect(join).resolves.toBeDefined();
+    else await expect(join).rejects.toThrow('maximal 100 Crew pro Flotte');
+  });
+
   it('does not create a fleet for a ship above the crew limit', async () => {
     const { service, shipRepo, fleetRepo } = createService();
     shipRepo.findOne.mockResolvedValue(ship({ crewRequired: 101 }));
@@ -797,7 +814,7 @@ describe('SpacecraftService fleet list preferences', () => {
     ]);
     expect(fleetRepo.find).toHaveBeenCalledWith({
       where: { userId: 5 },
-      relations: ['members'],
+      relations: ['members', 'members.shipClass'],
       order: { sort: 'DESC', id: 'ASC' },
     });
   });
