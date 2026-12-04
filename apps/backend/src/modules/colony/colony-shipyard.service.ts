@@ -399,6 +399,17 @@ export class ColonyShipyardService {
     return user?.faction ?? null;
   }
 
+  /** Crew of a built spacecraft from its hull and installed modules, as on build and retrofit. */
+  installedCrewRequired(
+    shipClass: ShipClassDef,
+    modules: SpacecraftModule[],
+  ): number {
+    return this.calculateCrewRequired(
+      shipClass,
+      this.normalizeInstalledModuleSelections(shipClass, modules),
+    );
+  }
+
   private calculateCrewRequired(
     shipClass: ShipClassDef,
     moduleSelections: ShipModuleSelection[],

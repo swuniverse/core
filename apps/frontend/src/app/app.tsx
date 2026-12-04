@@ -37,6 +37,7 @@ import { StarmapAdminFullmapPage } from '../pages/starmap-admin-fullmap';
 import { AdminPage } from '../pages/admin';
 import { AdminTicksPage } from '../pages/admin-ticks';
 import { AdminMassMessagePage } from '../pages/admin-mass-message';
+import { AdminScriptsPage } from '../pages/admin-scripts';
 import { AdminRpgShipsPage } from '../pages/admin-rpg-ships';
 import { AdminShipsPage } from '../pages/admin-ships';
 import { AdminUsersPage } from '../pages/admin-users';
@@ -169,6 +170,7 @@ export function App() {
                 </AdminRoute>
               }
             />
+            <Route path="/admin/scripts" element={<AdminRoute><AdminScriptsPage /></AdminRoute>} />
             <Route
               path="/admin/ticks"
               element={

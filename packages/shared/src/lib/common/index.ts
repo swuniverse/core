@@ -1,3 +1,5 @@
+export * from './admin-scripts.js';
+
 export interface SendMessageDto {
   recipientId: number;
   body: string;

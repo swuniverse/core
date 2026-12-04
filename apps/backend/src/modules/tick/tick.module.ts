@@ -3,6 +3,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TickService } from './tick.service';
 import { TickController } from './tick.controller';
+import { AdminScriptsController } from './admin-scripts.controller';
+import { AdminScriptsService } from './admin-scripts.service';
 import { TickStatusController } from './tick-status.controller';
 import { ColonyModule } from '../colony/colony.module';
 import { SpacecraftModule } from '../spacecraft/spacecraft.module';
@@ -99,8 +101,9 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
     MailModule,
     RpgModule,
   ],
-  controllers: [TickController, TickStatusController],
+  controllers: [TickController, TickStatusController, AdminScriptsController],
   providers: [
+    AdminScriptsService,
     TickService,
     { provide: 'TickService', useExisting: TickService },
     TickAdminService,

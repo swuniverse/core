@@ -23,6 +23,12 @@ const adminCards = [
     badge: 'Runtime',
   },
   {
+    title: 'Skripte',
+    path: '/admin/scripts',
+    description: 'Waren und Crew gutschreiben, Korrekturen und Bereinigungen manuell ausführen.',
+    badge: 'Tools',
+  },
+  {
     title: 'Massennachricht',
     path: '/admin/messages',
     description: 'Systemnachricht an alle Spieler oder eine Fraktion schicken, optional per E-Mail.',
