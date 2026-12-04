@@ -190,7 +190,7 @@ export function SpacecraftDetailPage() {
         />
       </div>
       {/* Sticky below the fixed header (58/86px) so results stay visible further down (PO 2026-12-04). */}
-      <div className="sticky top-[58px] z-20 md:top-[86px] mb-2 bg-swu-bg empty:hidden">
+      <div className="sticky top-[58px] z-20 max-h-[50vh] overflow-y-auto md:top-[86px] mb-2 bg-swu-bg empty:hidden">
         <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       </div>
 

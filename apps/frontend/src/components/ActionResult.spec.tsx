@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { ActionResult, useActionResult } from './ActionResult';
 
 describe('ActionResult', () => {
-  it('collapses results after five lines and renders BBCode and a continuation link', () => {
+  it('shows every line without folding and renders BBCode and a continuation link', () => {
     render(
       <MemoryRouter>
         <ActionResult
@@ -24,9 +24,8 @@ describe('ActionResult', () => {
 
     expect(screen.getByRole('heading', { name: 'Meldung' })).toBeTruthy();
     expect(screen.getByText('Erste').tagName).toBe('STRONG');
-    expect(screen.queryByText('Sechste')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Alle 6 Meldungen anzeigen' }));
     expect(screen.getByText('Sechste')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /anzeigen/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Weiter zur Datenbank' }).getAttribute('href')).toBe(
       '/database',
     );

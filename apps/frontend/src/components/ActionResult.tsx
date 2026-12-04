@@ -15,12 +15,8 @@ export function ActionResult({
   continueTo,
   continueLabel = 'Weiter',
 }: ActionResultProps) {
-  const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => setExpanded(false), [messages]);
+  // PO 2026-12-04: never hide lines (STU folds after 6); combat damage sits at the end.
   if (messages.length === 0) return null;
-
-  const visibleMessages = expanded ? messages : messages.slice(0, 5);
 
   return (
     <section className="border border-swu-border bg-black/30 text-xs">
@@ -36,18 +32,9 @@ export function ActionResult({
         </button>
       </header>
       <div className="space-y-1 px-3 py-2">
-        {visibleMessages.map((message, index) => (
+        {messages.map((message, index) => (
           <BbCodeText key={`${message}-${index}`} text={message} />
         ))}
-        {messages.length >= 6 && (
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="mt-2 text-swu-primary hover:text-swu-accent"
-          >
-            {expanded ? 'Weniger Meldungen anzeigen' : `Alle ${messages.length} Meldungen anzeigen`}
-          </button>
-        )}
         {continueTo && (
           <div>
             <Link className="text-swu-primary hover:text-swu-accent" to={continueTo}>
