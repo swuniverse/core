@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type {
   AdminBbCodeFindingDto,
-  AdminCommodityTarget,
+  AdminScriptTarget,
   AdminCrewUsageFindingDto,
   AdminScriptPreviewDto,
   AdminScriptResultDto,
@@ -39,8 +39,12 @@ export function AdminScriptsPage() {
   const [commodities, setCommodities] = useState<Option[]>([]);
   const [bbFindings, setBbFindings] = useState<AdminBbCodeFindingDto[] | null>(null);
   const [crewFindings, setCrewFindings] = useState<AdminCrewUsageFindingDto[] | null>(null);
-  const [crew, setCrew] = useState({ colonyId: '', amount: '10' });
-  const [credit, setCredit] = useState<{ target: AdminCommodityTarget; targetId: string; commodityId: string; amount: string }>({
+  const [crew, setCrew] = useState<{ target: AdminScriptTarget; targetId: string; amount: string }>({
+    target: 'COLONY',
+    targetId: '',
+    amount: '10',
+  });
+  const [credit, setCredit] = useState<{ target: AdminScriptTarget; targetId: string; commodityId: string; amount: string }>({
     target: 'COLONY',
     targetId: '',
     commodityId: '',
@@ -90,7 +94,7 @@ export function AdminScriptsPage() {
             <select
               className={inputClass}
               value={credit.target}
-              onChange={(event) => setCredit({ ...credit, target: event.target.value as AdminCommodityTarget })}
+              onChange={(event) => setCredit({ ...credit, target: event.target.value as AdminScriptTarget })}
             >
               <option value="COLONY">Kolonie</option>
               <option value="SPACECRAFT">Spacecraft</option>
@@ -149,15 +153,26 @@ export function AdminScriptsPage() {
           </button>
         </Panel>
 
-        <Panel title="Crew erstellen" description="Crewmitglieder einer Spielerkolonie gutschreiben (Spezies nach Fraktion).">
+        <Panel title="Crew erstellen" description="Crewmitglieder einer Spielerkolonie oder direkt an Bord eines Spacecraft erstellen (Spezies nach Fraktion, an Bord begrenzt durch freie Quartiere).">
           <label className="block">
-            Kolonie-ID
+            Ziel
+            <select
+              className={inputClass}
+              value={crew.target}
+              onChange={(event) => setCrew({ ...crew, target: event.target.value as AdminScriptTarget })}
+            >
+              <option value="COLONY">Kolonie</option>
+              <option value="SPACECRAFT">Spacecraft</option>
+            </select>
+          </label>
+          <label className="block">
+            {crew.target === 'COLONY' ? 'Kolonie-ID' : 'Spacecraft-ID'}
             <input
               type="number"
               min={1}
               className={inputClass}
-              value={crew.colonyId}
-              onChange={(event) => setCrew({ ...crew, colonyId: event.target.value })}
+              value={crew.targetId}
+              onChange={(event) => setCrew({ ...crew, targetId: event.target.value })}
             />
           </label>
           <label className="block">
@@ -174,8 +189,10 @@ export function AdminScriptsPage() {
           <button
             type="button"
             className={buttonClass}
-            disabled={busy !== null || !positive(crew.colonyId) || !positive(crew.amount) || Number(crew.amount) > 1000}
-            onClick={() => void post('crew', { colonyId: Number(crew.colonyId), amount: Number(crew.amount) })}
+            disabled={busy !== null || !positive(crew.targetId) || !positive(crew.amount) || Number(crew.amount) > 1000}
+            onClick={() =>
+              void post('crew', { target: crew.target, targetId: Number(crew.targetId), amount: Number(crew.amount) })
+            }
           >
             Crew erstellen
           </button>

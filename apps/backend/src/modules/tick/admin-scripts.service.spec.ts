@@ -12,6 +12,10 @@ import { AdminScriptsController } from './admin-scripts.controller';
 import { AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
 import { AdminScriptsService, cleanShipNameBbCode } from './admin-scripts.service';
 
+jest.mock('../spacecraft/crew-species', () => ({
+  loadCrewSpeciesRoller: jest.fn(async () => () => ({ speciesId: 1 })),
+}));
+
 type Manager = Record<string, jest.Mock>;
 
 function setup(manager: Manager = {}) {
@@ -56,9 +60,12 @@ describe('AdminScriptsController', () => {
   it('validates crew and commodity requests', () => {
     const errors = (cls: new () => object, body: object) =>
       validateSync(plainToInstance(cls, body)).map((error) => error.property);
-    expect(errors(AdminCreateCrewRequest, { colonyId: 1, amount: 10 })).toEqual([]);
-    expect(errors(AdminCreateCrewRequest, { colonyId: 1, amount: 0 })).toEqual(['amount']);
-    expect(errors(AdminCreateCrewRequest, { colonyId: 1, amount: 1001 })).toEqual(['amount']);
+    expect(errors(AdminCreateCrewRequest, { target: 'COLONY', targetId: 1, amount: 10 })).toEqual([]);
+    expect(errors(AdminCreateCrewRequest, { target: 'SPACECRAFT', targetId: 1, amount: 0 })).toEqual(['amount']);
+    expect(errors(AdminCreateCrewRequest, { target: 'FLEET', targetId: 1, amount: 1001 })).toEqual([
+      'target',
+      'amount',
+    ]);
     expect(
       errors(AdminCreditCommodityRequest, { target: 'COLONY', targetId: 2, commodityId: 21, amount: 50 }),
     ).toEqual([]);
@@ -161,7 +168,7 @@ describe('AdminScriptsService', () => {
     it('creates crew on an owned colony through the colony crew service', async () => {
       const colony = { id: 8, userId: 2, isAbandoned: false, name: 'Hoth' };
       const { service, colonyCrew } = setup({ findOneBy: jest.fn(async () => colony) });
-      await expect(service.createCrew({ colonyId: 8, amount: 4 })).resolves.toEqual({
+      await expect(service.createCrew({ target: 'COLONY', targetId: 8, amount: 4 })).resolves.toEqual({
         message: '4 Crewmitglieder auf Hoth erstellt',
         count: 4,
       });
@@ -170,13 +177,47 @@ describe('AdminScriptsService', () => {
 
     it('rejects unknown and abandoned colonies', async () => {
       await expect(
-        setup({ findOneBy: jest.fn(async () => null) }).service.createCrew({ colonyId: 8, amount: 1 }),
+        setup({ findOneBy: jest.fn(async () => null) }).service.createCrew({ target: 'COLONY', targetId: 8, amount: 1 }),
       ).rejects.toBeInstanceOf(NotFoundException);
       const abandoned = setup({ findOneBy: jest.fn(async () => ({ id: 8, userId: null, isAbandoned: true })) });
-      await expect(abandoned.service.createCrew({ colonyId: 8, amount: 1 })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        abandoned.service.createCrew({ target: 'COLONY', targetId: 8, amount: 1 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(abandoned.colonyCrew.createCrewOnColony).not.toHaveBeenCalled();
+    });
+
+    function shipManager(assigned: number) {
+      let nextId = 100;
+      return {
+        findOne: jest.fn(async () => ({ id: 33, userId: 2, name: 'Falke', crewMax: 6 })),
+        count: jest.fn(async () => assigned),
+        save: jest.fn(async (row: Record<string, unknown>) => ({ id: nextId++, ...row })),
+      };
+    }
+
+    it('creates crew aboard a spacecraft up to its free quarters', async () => {
+      const { service, manager, colonyCrew } = setup(shipManager(4));
+      await expect(service.createCrew({ target: 'SPACECRAFT', targetId: 33, amount: 5 })).resolves.toEqual({
+        message: '2 Crewmitglieder auf Falke erstellt (von 5, Quartiere voll)',
+        count: 2,
+      });
+      expect(manager.findOne).toHaveBeenCalledWith(Spacecraft, { where: { id: 33 }, lock: { mode: 'pessimistic_write' } });
+      const assignments = manager.save.mock.calls
+        .map(([row]) => row)
+        .filter((row) => row.slot !== undefined);
+      expect(assignments).toEqual([
+        expect.objectContaining({ crewId: 100, userId: 2, colonyId: null, spacecraftId: 33 }),
+        expect.objectContaining({ crewId: 102, userId: 2, colonyId: null, spacecraftId: 33 }),
+      ]);
+      expect(manager.update).toHaveBeenCalledWith(Spacecraft, 33, { crew: 6 });
+      expect(colonyCrew.createCrewOnColony).not.toHaveBeenCalled();
+    });
+
+    it('rejects unknown spacecraft', async () => {
+      const { service } = setup({ findOne: jest.fn(async () => null) });
+      await expect(
+        service.createCrew({ target: 'SPACECRAFT', targetId: 33, amount: 1 }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

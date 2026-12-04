@@ -18,6 +18,9 @@ import { ColonyCrewService } from '../colony/colony-crew.service';
 import { ColonyShipyardService } from '../colony/colony-shipyard.service';
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonyStorageService } from '../colony/colony-storage.service';
+import { Crew, CrewType } from '../colony/entities/crew.entity';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
@@ -109,9 +112,10 @@ export class AdminScriptsService {
     return { message: `Crewbedarf von ${findings.length} Spacecraft neu berechnet`, count: findings.length };
   }
 
-  /** STU `CreateCrew`: credits crewmen to a player's colony through the regular crew creation. */
+  /** STU `CreateCrew`: credits crewmen to a player's colony or directly aboard a spacecraft. */
   async createCrew(input: AdminCreateCrewRequestDto): Promise<AdminScriptResultDto> {
-    const colony = await this.dataSource.manager.findOneBy(Colony, { id: input.colonyId });
+    if (input.target === 'SPACECRAFT') return this.createSpacecraftCrew(input.targetId, input.amount);
+    const colony = await this.dataSource.manager.findOneBy(Colony, { id: input.targetId });
     if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
     if (colony.userId == null || colony.isAbandoned)
       throw new BadRequestException('Die Kolonie gehört keinem Spieler');
@@ -137,6 +141,40 @@ export class AdminScriptsService {
       message: `${credited} ${commodity.name} gutgeschrieben: ${target} ${input.targetId}${capped}`,
       count: credited,
     };
+  }
+
+  /** Unlike STU, never beyond the ship's crew quarters. */
+  private async createSpacecraftCrew(id: number, amount: number): Promise<AdminScriptResultDto> {
+    const { ship, created } = await this.dataSource.transaction(async (manager) => {
+      const ship = await manager.findOne(Spacecraft, { where: { id }, lock: writeLock });
+      if (!ship) throw new NotFoundException('Spacecraft nicht gefunden');
+      const assigned = await manager.count(CrewAssignment, { where: { spacecraftId: id } });
+      const created = Math.max(0, Math.min(amount, ship.crewMax - assigned));
+      const rollSpecies = await loadCrewSpeciesRoller(manager, ship.userId);
+      for (let index = 0; index < created; index += 1) {
+        const crew = await manager.save(
+          manager.create(Crew, {
+            userId: ship.userId,
+            type: CrewType.CREWMAN,
+            ...rollSpecies(),
+            name: `Crew ${ship.id}-${assigned + index + 1}`,
+          }),
+        );
+        await manager.save(
+          manager.create(CrewAssignment, {
+            crewId: crew.id,
+            userId: ship.userId,
+            colonyId: null,
+            spacecraftId: id,
+            slot: CrewType.CREWMAN,
+          }),
+        );
+      }
+      await manager.update(Spacecraft, id, { crew: assigned + created });
+      return { ship, created };
+    });
+    const capped = created < amount ? ` (von ${amount}, Quartiere voll)` : '';
+    return { message: `${created} Crewmitglieder auf ${ship.name} erstellt${capped}`, count: created };
   }
 
   private handlerResult(message: string | void): AdminScriptResultDto {

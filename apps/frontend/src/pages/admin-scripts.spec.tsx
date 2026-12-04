@@ -58,7 +58,20 @@ describe('AdminScriptsPage', () => {
     fireEvent.change(within(panel).getByRole('spinbutton', { name: 'Kolonie-ID' }), { target: { value: '12' } });
     fireEvent.change(within(panel).getByRole('spinbutton', { name: 'Anzahl' }), { target: { value: '5' } });
     fireEvent.click(button);
-    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/admin/scripts/crew', { colonyId: 12, amount: 5 }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/admin/scripts/crew', { target: 'COLONY', targetId: 12, amount: 5 }),
+    );
+  });
+
+  it('creates crew aboard a spacecraft', async () => {
+    renderPage();
+    const panel = region('Crew erstellen');
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Ziel' }), { target: { value: 'SPACECRAFT' } });
+    fireEvent.change(within(panel).getByRole('spinbutton', { name: 'Spacecraft-ID' }), { target: { value: '33' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Crew erstellen' }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/admin/scripts/crew', { target: 'SPACECRAFT', targetId: 33, amount: 10 }),
+    );
   });
 
   it('runs the colony correction and missing awards handlers', async () => {

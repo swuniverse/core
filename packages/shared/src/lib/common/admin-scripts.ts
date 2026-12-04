@@ -27,15 +27,16 @@ export interface AdminScriptPreviewDto<T> {
   findings: T[];
 }
 
+export type AdminScriptTarget = 'COLONY' | 'SPACECRAFT';
+
 export interface AdminCreateCrewRequestDto {
-  colonyId: number;
+  target: AdminScriptTarget;
+  targetId: number;
   amount: number;
 }
 
-export type AdminCommodityTarget = 'COLONY' | 'SPACECRAFT';
-
 export interface AdminCreditCommodityRequestDto {
-  target: AdminCommodityTarget;
+  target: AdminScriptTarget;
   targetId: number;
   commodityId: number;
   amount: number;
