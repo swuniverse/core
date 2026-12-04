@@ -16,6 +16,15 @@ import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft, SpacecraftKind } from './entities/spacecraft.entity';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
+import { SpacecraftModule } from './entities/spacecraft-module.entity';
+import { SpacecraftBoardingService, TROOP_QUARTERS_MODULE_TYPE } from './spacecraft-boarding.service';
+import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
+import { ColonyCrewService } from '../colony/colony-crew.service';
+import { TransferService } from './transfer.service';
+import { Colony } from '../colony/entities/colony.entity';
+import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
+import { StarSystem } from '../starmap/entities/star-system.entity';
+import { SystemField } from '../starmap/entities/system-field.entity';
 
 const ALL_ON = {
   LIFE_SUPPORT: { active: true, integrity: 100 },
@@ -117,5 +126,69 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     await new DatabaseCrewService(dataSource).dismiss(me.id, [dismissed.id]);
 
     expect((await reload(own.id)).runtimeSystems).toMatchObject({ SHIELDS: { active: false }, LIFE_SUPPORT: { active: true } });
+  });
+
+  it('runs on the boarding path: a defender that loses its crew switches down', async () => {
+    await dataSource.getRepository(User).update(me.id, { prestige: 1000 });
+    const attacker = await ship(me, { name: 'Enterer', crewRequired: 1, runtimeSystems: { LIFE_SUPPORT: ALL_ON.LIFE_SUPPORT } });
+    const target = await ship(other, { name: 'Opfer', crewRequired: 1, runtimeSystems: { LIFE_SUPPORT: ALL_ON.LIFE_SUPPORT, TRACTOR_BEAM: ALL_ON.TRACTOR_BEAM, CLOAK: { active: false, integrity: 100 } } });
+    await dataSource.getRepository(SpacecraftModule).save({ spacecraftId: attacker.id, moduleType: TROOP_QUARTERS_MODULE_TYPE, category: 'SPECIAL' });
+    await crew(me, { spacecraftId: attacker.id });
+    await crew(other, { spacecraftId: target.id });
+    await dataSource.getRepository(Spacecraft).update(attacker.id, { crew: 1 });
+    await dataSource.getRepository(Spacecraft).update(target.id, { crew: 1 });
+    const stub = { sendSystem: jest.fn(async () => undefined), change: jest.fn(async () => undefined), enhanceSpacecraft: jest.fn(async () => undefined) };
+    // Roll 0 always hits the defenders.
+    const service = new SpacecraftBoardingService(dataSource, new SpacecraftRuntimeStateService(), stub as never, stub as never, stub as never, { integer: () => 0 }, []);
+
+    const result = await service.board(attacker.id, target.id, me.id);
+
+    expect(result).toMatchObject({ outcome: 'ATTACKER_VICTORY', defenderCrewAfter: 0 });
+    expect((await reload(target.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: false } });
+    expect((await reload(attacker.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true } });
+  });
+
+  it('runs on the ship-to-ship crew transfer path: the giving ship switches down', async () => {
+    const running = { LIFE_SUPPORT: ALL_ON.LIFE_SUPPORT, TRACTOR_BEAM: ALL_ON.TRACTOR_BEAM };
+    const from = await ship(me, { name: 'Geber', crew: 2, runtimeSystems: running });
+    const to = await ship(me, { name: 'Nehmer', crew: 0, crewMax: 5, runtimeSystems: running });
+    await crew(me, { spacecraftId: from.id });
+    await crew(me, { spacecraftId: from.id });
+    const interaction = { load: async () => ({ sourceCloaked: false, targetCloaked: false, targetOnVacation: false }) };
+    const service = new TransferService(
+      {} as never, {} as never, dataSource, {} as never, {} as never, {} as never, {} as never, interaction as never,
+    );
+
+    await service.transferShipCrew(from.id, me.id, to.id, 1, 'TO_TARGET');
+
+    expect((await reload(from.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: false } });
+    expect((await reload(to.id)).runtimeSystems).toMatchObject({ TRACTOR_BEAM: { active: true } });
+  });
+
+  it('runs on the colony transfer path: beaming crew down below minimum switches the ship down', async () => {
+    const layerId = (await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Kern' })).id;
+    const system = await dataSource.getRepository(StarSystem).save({ name: 'Bespin', cx: 1, cy: 1, layerId, systemTypeId: 1 });
+    const fieldTypeId = (await dataSource.getRepository(GalaxyFieldType).findOneByOrFail({})).id;
+    const systemField = await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 2, sy: 3, fieldTypeId });
+    const orbit = await dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: systemField.id });
+    const colony = await dataSource.getRepository(Colony).save({
+      name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 1,
+    } as Partial<Colony> as Colony);
+    await dataSource.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false });
+    const own = await ship(me, { locationId: orbit.id, crew: 2 });
+    await crew(me, { spacecraftId: own.id });
+    await crew(me, { spacecraftId: own.id });
+    const service = new ColonyCrewService(
+      {} as never, {} as never, {} as never, {} as never, {} as never, {} as never,
+      { calculateSummary: () => ({}) } as never,
+      { calculateLocalCrewLimit: () => 10 } as never,
+      dataSource,
+    );
+    const loaded = await dataSource.getRepository(Spacecraft).findOneOrFail({ where: { id: own.id }, relations: { location: { galaxyField: true, systemField: true } } });
+    const colonyLoaded = await dataSource.getRepository(Colony).findOneOrFail({ where: { id: colony.id }, relations: { changeable: true, systemField: true } });
+
+    await service.transferCrewFromShipToColony(colonyLoaded, loaded, 1);
+
+    expect((await reload(own.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, SHIELDS: { active: false } });
   });
 });

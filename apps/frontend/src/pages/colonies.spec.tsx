@@ -311,6 +311,18 @@ describe('ColoniesPage socket refresh', () => {
     expect(screen.queryByRole('button', { name: 'Sandbox' })).toBeNull();
   });
 
+  it('renders the page header with breadcrumb and title for the selected colony', async () => {
+    useAuthStore.setState({ user: { isAdmin: false, permissions: [] } as never });
+    colonyApiMocks.fetchColonies.mockResolvedValue([createColony(1, 'Alpha', 5, 10)]);
+    colonyApiMocks.fetchColonyDetail.mockResolvedValue(createColony(1, 'Alpha', 5, 10));
+    render(<MemoryRouter initialEntries={['/colonies?selected=1']}><Routes><Route path="/colonies" element={<ColoniesPage />} /></Routes></MemoryRouter>);
+
+    expect(await screen.findByLabelText('Koloniefelder')).toBeTruthy();
+    const header = screen.getByRole('link', { name: 'Kolonien' }).closest('header') as HTMLElement;
+    expect(header.textContent).toContain('Kolonien / Alpha');
+    expect(document.title).toBe('Alpha · Star Wars Universe');
+  });
+
   it('switches from the live colony to the sandbox and back', async () => {
     useAuthStore.setState({ user: { isAdmin: false, permissions: ['COLONY_SANDBOX'] } as never });
     colonyApiMocks.fetchColonies.mockResolvedValue([createColony(1, 'Alpha', 5, 10)]);

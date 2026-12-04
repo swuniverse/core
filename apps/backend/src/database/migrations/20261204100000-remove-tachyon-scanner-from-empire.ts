@@ -145,6 +145,7 @@ export class RemoveTachyonScannerFromEmpire1796378400000 implements MigrationInt
     );
   }
 
-  // Irreversible: removed modules and buildplan entries are not restored.
-  async down(): Promise<void> {}
+  async down(): Promise<void> {
+    // Irreversible: removed modules and buildplan entries are not restored.
+  }
 }

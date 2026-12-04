@@ -268,6 +268,14 @@ describe('foreign crew recovery (PostgreSQL)', () => {
         spacecraftId: h.ship.id,
         slot: 'COMMAND',
       });
+      // sc-AUD-29: losing the only crew member drops the host below its minimum crew.
+      await source.getRepository('Spacecraft').update(h.ship.id, {
+        crewRequired: 1,
+        runtimeSystems: {
+          LIFE_SUPPORT: { active: true, integrity: 100 },
+          SHIELDS: { active: true, integrity: 100 },
+        },
+      });
       const outsider = await createUser(source);
       await expect(
         h.service.releaseForeignCrew(h.ship.id, member.id, outsider.id),
@@ -290,13 +298,14 @@ describe('foreign crew recovery (PostgreSQL)', () => {
         slot: null,
       });
       expect(await source.getRepository('Message').count()).toBe(1);
-      expect(
-        (
-          await source
-            .getRepository('Spacecraft')
-            .findOneByOrFail({ id: h.ship.id })
-        ).crew,
-      ).toBe(0);
+      const host = await source
+        .getRepository('Spacecraft')
+        .findOneByOrFail({ id: h.ship.id });
+      expect(host.crew).toBe(0);
+      expect(host.runtimeSystems).toMatchObject({
+        LIFE_SUPPORT: { active: true },
+        SHIELDS: { active: false },
+      });
       expect(await h.service.listCrewOnForeignShips(h.owner.id)).toEqual([]);
     },
   );
