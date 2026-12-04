@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { AdminTradeDealDto, AdminTradeDealInput, LotteryWinnerBuildplanDto } from '@swuniverse/shared';
 import { getErrorMessage } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 type Option = { id: number; name: string };
 type GiveKind = 'COMMODITY' | 'SHIP' | 'BUILDPLAN';
@@ -153,15 +153,11 @@ export function AdminTradeDealsPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <div>
-        <Link to="/admin" className="text-sm text-swu-muted hover:text-swu-accent">Admin</Link>
-        <h1 className="mt-1 text-2xl font-bold text-swu-accent" style={{ fontFamily: 'var(--font-swu-display)' }}>
-          Hutten-Deals und Sabacc
-        </h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Hutten-Deals und Sabacc' }]}>
+        <p className="text-sm text-swu-muted">
           Sofortangebote des Hutten-Kartells anlegen, bearbeiten und beenden. Lizenzierte Spieler werden beim Start benachrichtigt.
         </p>
-      </div>
+      </PageHeader>
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
 

@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuthStore } from '../stores/auth.store';
 import { useFullmapEditorStore } from '../stores/fullmap-editor.store';
 import { FullMapToolbar } from '../components/starmap-admin-fullmap/FullMapToolbar';
 import { FullMapCanvas } from '../components/starmap-admin-fullmap/FullMapCanvas';
 import { FullMapPanel } from '../components/starmap-admin-fullmap/FullMapPanel';
 import { SystemViewDialog } from '../components/starmap-admin-fullmap/SystemViewDialog';
+import { PageHeader } from '../components/PageHeader';
 
 export function StarmapAdminFullmapPage() {
   const user = useAuthStore((s) => s.user);
@@ -33,11 +33,7 @@ export function StarmapAdminFullmapPage() {
 
   return (
     <div className="flex flex-col h-[calc(100svh-60px)]">
-      <div className="flex items-center gap-2 px-3 py-1 text-xs text-swu-muted border-b border-swu-border bg-swu-surface/50">
-        <Link to="/admin" className="hover:text-swu-accent">Admin</Link>
-        <span>/</span>
-        <span className="text-swu-text">Karteneditor Vollkarte</span>
-      </div>
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Karteneditor Vollkarte' }]} />
 
       <FullMapToolbar />
 

@@ -51,6 +51,8 @@ describe('AdminFactionsPage', () => {
       });
     });
     expect(await screen.findByText('Nicht wählbar')).toBeTruthy();
+    expect(await screen.findByText('/ Admin / Fraktionen')).toBeTruthy();
+    expect(document.title).toBe('Fraktionen · Star Wars Universe');
   });
 
   it('saves a player limit and rejects negative values', async () => {

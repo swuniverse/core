@@ -7,6 +7,7 @@ import type { CrewRankNameDto, CrewSpeciesSelectionDto } from '@swuniverse/share
 import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { getErrorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
@@ -31,7 +32,7 @@ export function SettingsPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <h1 className="text-2xl font-bold text-swu-accent" style={{ fontFamily: 'var(--font-swu-display)' }}>Einstellungen</h1>
+      <PageHeader segments={[{ label: 'Einstellungen' }]} />
 
       <div className="flex gap-1 border-b border-swu-border">
         {TABS.map((tab) => (

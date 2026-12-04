@@ -8,6 +8,7 @@ import {
 } from '@swuniverse/shared';
 import { BbCodeText } from '../components/BbCodeText';
 import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
 import { getErrorMessage } from '../lib/errors';
 import { api } from '../services/api';
 
@@ -28,7 +29,7 @@ export function AdminMassMessagePage() {
   const [audience, setAudience] = useState<AdminBroadcastAudienceDto | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<(AdminBroadcastResultDto & { medium: AdminBroadcastMedium }) | null>(null);
+  const result = useActionResult();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +55,11 @@ export function AdminMassMessagePage() {
         target,
         medium,
       });
-      setResult({ ...sent, medium });
+      result.show([
+        medium === 'EMAIL'
+          ? `${sent.emailsSent} von ${sent.recipients} E-Mails versendet.`
+          : `Persönliche Nachricht an ${sent.recipients} Spieler verschickt.`,
+      ]);
       setSubject('');
       setBody('');
       setBroadcastId(crypto.randomUUID());
@@ -69,11 +74,7 @@ export function AdminMassMessagePage() {
   return (
     <main className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Massennachricht' }]} />
-      {result && (
-        <p role="status" className="border border-swu-positive px-3 py-2 text-sm text-swu-positive">
-          {result.medium === 'EMAIL' ? `${result.emailsSent} von ${result.recipients} E-Mails versendet.` : `Persönliche Nachricht an ${result.recipients} Spieler verschickt.`}
-        </p>
-      )}
+      <ActionResult messages={result.messages} onClose={result.clear} />
       {error && <p role="alert" className="border border-swu-negative px-3 py-2 text-sm text-swu-negative">{error}</p>}
       <section className="grid gap-4 border border-swu-border bg-swu-surface/70 p-4 lg:grid-cols-2">
         <div className="space-y-3">

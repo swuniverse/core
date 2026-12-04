@@ -68,5 +68,7 @@ describe('AdminAwardsPage', () => {
     expect(toastMocks.info).toHaveBeenCalledWith(
       'Award vergeben (neue Anzahl: 2).',
     );
+    expect(await screen.findByText('/ Admin / Awards vergeben')).toBeTruthy();
+    expect(document.title).toBe('Awards vergeben · Star Wars Universe');
   });
 });

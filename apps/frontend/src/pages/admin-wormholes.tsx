@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   WORMHOLE_RESTRICTION_MODES,
   WORMHOLE_RESTRICTION_TARGET_TYPES,
@@ -11,6 +10,7 @@ import {
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 import { formatNumber } from '../lib/format';
+import { PageHeader } from '../components/PageHeader';
 
 type Hole = AdminWormholeRestrictionsDto['wormholes'][number];
 
@@ -58,19 +58,12 @@ export function AdminWormholesPage() {
 
   return (
     <section className="space-y-4 p-6">
-      <div className="text-xs text-swu-muted">
-        <Link to="/admin" className="hover:text-swu-accent">
-          Admin
-        </Link>{' '}
-        / Wurmlochkontrolle
-      </div>
-      <div>
-        <h1 className="text-2xl font-bold text-swu-accent">Wurmlochkontrolle</h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Wurmlochkontrolle' }]}>
+        <p className="text-sm text-swu-muted">
           Ein Verbot gewinnt immer, sonst braucht ein Schiff eine passende
           Erlaubnis. Wurmlöcher ohne Regeln sind gesperrt.
         </p>
-      </div>
+      </PageHeader>
       {error && (
         <p role="alert" className="text-sm text-red-300">
           {error}

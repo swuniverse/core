@@ -128,7 +128,7 @@ describe('PlayerProfilePage colony scans', () => {
     });
     renderProfile();
 
-    await screen.findByText('Lando');
+    await screen.findByRole('heading', { name: 'Lando' });
     expect(screen.queryByText('Neueste zugängliche Kolonie-Scans')).toBeNull();
   });
 });

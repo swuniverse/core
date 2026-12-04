@@ -54,6 +54,8 @@ it('creates a note with title and text and shows it in the collection', async ()
     }),
   );
   expect(await screen.findByRole('button', { name: 'Plan' })).toBeTruthy();
+  expect(await screen.findByText('/ Notizsammlung')).toBeTruthy();
+  expect(document.title).toBe('Notizsammlung · Star Wars Universe');
 });
 
 it('autosaves changes to title and text after a debounce without saving on load', async () => {

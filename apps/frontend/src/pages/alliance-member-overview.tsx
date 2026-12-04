@@ -12,6 +12,7 @@ import {
 } from '@swuniverse/shared';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ApiError, api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { ShipName } from '../components/ShipName';
 
 const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -263,18 +264,9 @@ export function AllianceMemberOverviewPage() {
 
   return (
     <div className="space-y-4">
-      <Link
-        to={id ? `/alliances/${id}` : '/alliances'}
-        className="text-xs text-swu-muted hover:text-swu-accent"
-      >
-        ← Allianz
-      </Link>
-      <h1
-        className="text-2xl font-bold text-swu-accent"
-        style={{ fontFamily: 'var(--font-swu-display)' }}
-      >
-        Mitgliederübersicht
-      </h1>
+      <PageHeader
+        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Mitgliederübersicht' }]}
+      />
       {error && (
         <p
           role="alert"

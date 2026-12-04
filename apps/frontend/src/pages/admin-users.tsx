@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { formatDateTime } from '../lib/format';
 import { AccountDeletionMark, type Faction } from '@swuniverse/shared';
+import { PageHeader } from '../components/PageHeader';
 
 const AVAILABLE_PERMISSIONS = ['MAP_EDITOR', 'COLONY_SANDBOX', 'CREW_SPECIES_MODERATION'] as const;
 
@@ -119,7 +120,9 @@ export function AdminUsersPage() {
 
   return (
     <div className="p-6">
-      <h1 className="mb-4 text-xl font-bold text-swu-primary">Spielerliste</h1>
+      <div className="mb-4">
+        <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Spielerliste' }]} />
+      </div>
       <label className="mb-3 block text-xs text-swu-muted">
         Spieler suchen
         <input className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-text" value={query} onChange={(event) => setQuery(event.target.value)} />

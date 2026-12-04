@@ -177,6 +177,8 @@ describe('AllianceForumPage', () => {
     expect(screen.getByText(/2 Themen, 5 Beiträge/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Angriffsplan' })).toBeTruthy();
     expect(apiMocks.get).toHaveBeenCalledWith('/alliances/1/forum/boards');
+    expect(await screen.findByText('/ Allianzen / Allianz / Forum')).toBeTruthy();
+    expect(document.title).toBe('Forum · Star Wars Universe');
   });
 
   it('shows the create form only with the server capability', async () => {
@@ -245,6 +247,8 @@ describe('AllianceForumBoardPage', () => {
         '/alliances/1/forum/boards/7/topics?page=2',
       ),
     );
+    expect(await screen.findByText('/ Allianzen / Allianz / Forum / Strategie')).toBeTruthy();
+    expect(document.title).toBe('Strategie · Star Wars Universe');
   });
 
   it('creates a topic and opens it', async () => {
@@ -301,6 +305,8 @@ describe('AllianceForumTopicPage', () => {
     expect(
       screen.getByRole('button', { name: 'Nachricht an Leia schreiben' }),
     ).toBeTruthy();
+    expect(await screen.findByText('/ Allianzen / Allianz / Forum / Strategie / Angriffsplan')).toBeTruthy();
+    expect(document.title).toBe('Angriffsplan · Star Wars Universe');
   });
 
   it('shows avatar with profile link, settler ID and online state of the author', async () => {

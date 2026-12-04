@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Faction } from '@swuniverse/shared';
-import { Link } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 interface FactionAdminEntry {
   id: number;
@@ -71,20 +71,13 @@ export function AdminFactionsPage() {
 
   return (
     <section className="space-y-4 p-6">
-      <div className="text-xs text-swu-muted">
-        <Link to="/admin" className="hover:text-swu-accent">
-          Admin
-        </Link>{' '}
-        / Fraktionen
-      </div>
-      <div>
-        <h1 className="text-2xl font-bold text-swu-accent">Fraktionen</h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Fraktionen' }]}>
+        <p className="text-sm text-swu-muted">
           Legt fest, welche Fraktionen neue Spieler wählen können und wie viele
           Spieler eine Fraktion höchstens hat (0 = unbegrenzt). Bereits
           zugeordnete Spieler bleiben unverändert.
         </p>
-      </div>
+      </PageHeader>
       {error && (
         <p role="alert" className="text-sm text-red-300">
           {error}

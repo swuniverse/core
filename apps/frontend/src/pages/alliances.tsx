@@ -40,6 +40,7 @@ import {
   type UpdateAllianceRequest,
 } from '@swuniverse/shared';
 import { BbCodeText } from '../components/BbCodeText';
+import { PageHeader } from '../components/PageHeader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { factionAvatarImage } from '../lib/assets';
 import { ApiError, api } from '../services/api';
@@ -167,7 +168,7 @@ export function AllianceIndexPage() {
   if (error) {
     return (
       <div className="space-y-4 p-3 md:p-6">
-        <PageTitle>Allianzen</PageTitle>
+        <PageHeader segments={[{ label: 'Allianzen' }]} />
         <ErrorMessage message={error} />
       </div>
     );
@@ -326,7 +327,7 @@ export function AllianceListPage() {
   return (
     <div className="space-y-4 p-3 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageTitle>Allianzen</PageTitle>
+        <PageHeader segments={[{ label: 'Allianzen' }]} />
         <div className="flex flex-wrap gap-2">
           <Link to="/alliances/diplomacy-graph" className={buttonClass}>
             Diplomatische Beziehungen
@@ -406,8 +407,7 @@ export function AllianceFoundPage() {
 
   return (
     <div className="max-w-2xl space-y-4 p-3 md:p-6">
-      <BackLink to="/alliances/list" label="Allianzen" />
-      <PageTitle>Allianz gründen</PageTitle>
+      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz gründen' }]} />
       <p className="text-sm text-swu-muted">
         Die Allianz gehört zu Deiner Fraktion. Du wirst ihr Präsident.
         Bewerbungen sind zunächst geschlossen.
@@ -829,8 +829,9 @@ export function AllianceChroniclePage() {
 
   return (
     <div className="space-y-4 p-3 md:p-6">
-      <BackLink to={`/alliances/${id}`} label="Allianz" />
-      <h1 className="text-lg font-bold text-swu-primary">Allianzchronik</h1>
+      <PageHeader
+        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Allianzchronik' }]}
+      />
       <ErrorMessage message={error} />
       {chronicle && (
         <section className="space-y-2 border border-swu-border bg-swu-surface p-4">
@@ -1611,8 +1612,9 @@ export function AllianceDiplomacyPage() {
 
   return (
     <div className="max-w-5xl space-y-6 p-3 md:p-6">
-      <BackLink to={id ? `/alliances/${id}` : '/alliances'} label="Allianz" />
-      <PageTitle>Diplomatieverwaltung</PageTitle>
+      <PageHeader
+        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Diplomatieverwaltung' }]}
+      />
       <ErrorMessage message={error} />
       {!management ? null : (
         <>
@@ -1804,8 +1806,7 @@ export function SettlerDiplomacyPage() {
 
   return (
     <div className="max-w-5xl space-y-6 p-3 md:p-6">
-      <BackLink to="/alliances/list" label="Allianzen" />
-      <PageTitle>Siedler-Diplomatie</PageTitle>
+      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Siedler-Diplomatie' }]} />
       <ErrorMessage message={error} />
       {!management ? null : (
         <>
@@ -2022,7 +2023,7 @@ export function AllianceDetailPage() {
 
   return (
     <div className="space-y-4 p-3 md:p-6">
-      <BackLink to="/alliances/list" label="Allianzen" />
+      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name }]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <main className="min-w-0 space-y-4">
           {alliance.banner && (
@@ -2374,8 +2375,9 @@ export function AllianceApplicationsPage() {
 
   return (
     <div className="max-w-3xl space-y-4 p-3 md:p-6">
-      <BackLink to={`/alliances/${alliance.id}`} label={alliance.name} />
-      <PageTitle>Bewerbungen</PageTitle>
+      <PageHeader
+        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: 'Bewerbungen' }]}
+      />
       <ErrorMessage message={error} />
       {applications === null && !error ? (
         <p className="text-swu-muted">Bewerbungen werden geladen...</p>
@@ -2644,8 +2646,9 @@ export function AllianceEditPage() {
     <div
       className={`${alliance.viewer.actions.manageRoles ? 'max-w-6xl' : 'max-w-2xl'} space-y-4 p-3 md:p-6`}
     >
-      <BackLink to={`/alliances/${alliance.id}`} label={alliance.name} />
-      <PageTitle>Allianz bearbeiten</PageTitle>
+      <PageHeader
+        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: 'Allianz bearbeiten' }]}
+      />
       <ErrorMessage message={error} />
       <div
         className={

@@ -47,7 +47,7 @@ describe('AdminMassMessagePage', () => {
         medium: 'EMAIL',
       }),
     );
-    expect(await screen.findByText('2 von 3 E-Mails versendet.')).toBeTruthy();
+    expect((await screen.findByText('2 von 3 E-Mails versendet.')).closest('section')?.textContent).toContain('Meldung');
   });
 
   it('sends through PM by default and only disables email sends for an empty email audience', async () => {
@@ -63,6 +63,6 @@ describe('AdminMassMessagePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nachricht senden' }));
     fireEvent.click(screen.getByRole('button', { name: 'Jetzt senden' }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/messages/admin/broadcast', expect.objectContaining({ medium: 'PM' })));
-    expect(await screen.findByText('Persönliche Nachricht an 12 Spieler verschickt.')).toBeTruthy();
+    expect((await screen.findByText('Persönliche Nachricht an 12 Spieler verschickt.')).closest('section')?.textContent).toContain('Meldung');
   });
 });

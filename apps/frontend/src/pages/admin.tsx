@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
+import { PageHeader } from '../components/PageHeader';
 
 type GameStatus = {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -392,12 +393,11 @@ function SendOrder66() {
 export function AdminPage() {
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-swu-accent" style={{ fontFamily: 'var(--font-swu-display)' }}>Admin</h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Admin' }]}>
+        <p className="text-sm text-swu-muted">
           Interne Werkzeuge für Tests, Content-Pflege und Kartenbearbeitung.
         </p>
-      </div>
+      </PageHeader>
 
       <section>
         <h2 className="text-sm font-bold text-swu-muted uppercase tracking-wider mb-3">

@@ -31,6 +31,8 @@ describe('SettingsPage territorial color', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Territorialfarbe zurücksetzen' }));
     await waitFor(() => expect(apiMocks.patch).toHaveBeenLastCalledWith('/user/settings', { rgb_code: '' }));
     expect(screen.getByText('Keine Territorialfarbe')).toBeTruthy();
+    expect(await screen.findByText('/ Einstellungen')).toBeTruthy();
+    expect(document.title).toBe('Einstellungen · Star Wars Universe');
   });
 
   it('shows the error and retains the previous color when saving fails', async () => {

@@ -55,6 +55,8 @@ describe('AdminWormholesPage', () => {
     const other = screen.getByRole('article', { name: 'Wurmloch 4' });
     expect(within(other).getByText('Verboten')).toBeTruthy();
     expect(within(other).getByText(/Allianz 1.234/)).toBeTruthy();
+    expect(await screen.findByText('/ Admin / Wurmlochkontrolle')).toBeTruthy();
+    expect(document.title).toBe('Wurmlochkontrolle · Star Wars Universe');
   });
 
   it('creates and deletes rules through the admin endpoints', async () => {
