@@ -224,7 +224,6 @@ describe('NearbySensorPanel', () => {
     await waitFor(() =>
       expect(onActionResult).toHaveBeenCalledWith([
         'Das Schiff wurde bei dem Angriff zerstört',
-        'Kampf: Angreifer gegen Verteidiger – Verteidiger gewinnt',
         'Ziel feuert auf Falcon',
       ]),
     );
@@ -449,8 +448,7 @@ describe('NearbySensorPanel', () => {
     // PO 2026-12-04: the report goes to the Meldungsbox instead of a dialog.
     await waitFor(() =>
       expect(onActionResult).toHaveBeenCalledWith([
-        'Kampf: Falcon (+1) gegen Ziel – Falcon (+1) gewinnt',
-        'Zerstört: Wing',
+        // STU shows only the fight lines, no invented summary or winner line.
         'Falcon feuert mit Turbolaser auf Ziel (12 Schaden).',
       ]),
     );

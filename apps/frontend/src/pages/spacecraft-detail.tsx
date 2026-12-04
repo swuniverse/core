@@ -189,8 +189,8 @@ export function SpacecraftDetailPage() {
           ]}
         />
       </div>
-      {/* Sticky so results stay visible when acting further down the page (PO 2026-12-04). */}
-      <div className="sticky top-[env(safe-area-inset-top,0px)] z-20 mb-2 bg-swu-bg empty:hidden">
+      {/* Sticky below the fixed header (58/86px) so results stay visible further down (PO 2026-12-04). */}
+      <div className="sticky top-[58px] z-20 md:top-[86px] mb-2 bg-swu-bg empty:hidden">
         <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       </div>
 

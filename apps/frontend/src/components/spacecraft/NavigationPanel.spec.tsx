@@ -150,9 +150,7 @@ describe('NavigationPanel', () => {
     await waitFor(() =>
       expect(onActionResult).toHaveBeenCalledWith([
         'Alarmreaktion: 2 Kämpfe · Position aktualisiert',
-        'Kampf: Wache gegen X-Wing – Wache gewinnt',
         '[color=#fcd34d]Wache feuert auf X-Wing[/color]',
-        'Kampf: Patrouille gegen X-Wing – Patrouille gewinnt',
         '[color=#fcd34d]Patrouille feuert auf X-Wing[/color]',
       ]),
     );

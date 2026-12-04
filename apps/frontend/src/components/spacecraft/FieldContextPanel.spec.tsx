@@ -1917,7 +1917,7 @@ describe('FieldContextPanel', () => {
     );
     await waitFor(() =>
       expect(onActionResult).toHaveBeenCalledWith([
-        'Kampf: Angreifer gegen Verteidiger – Angreifer gewinnt',
+        'Angriff durchgeführt',
       ]),
     );
     expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
