@@ -421,8 +421,6 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     if (systems.WARPDRIVE) systems.WARPDRIVE = { ...systems.WARPDRIVE, active: false };
     ship.runtimeSystems = systems;
     ship.shields = ship.shieldsMax;
-    if (systems.SHIELDS)
-      systems.SHIELDS = { ...systems.SHIELDS, current: ship.shieldsMax };
     ship.reactorFuel = ship.reactorFuelMax;
     ship.alertState = AlertState.YELLOW;
     await manager.getRepository(Spacecraft).save(ship);

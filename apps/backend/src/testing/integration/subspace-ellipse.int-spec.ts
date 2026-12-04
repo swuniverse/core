@@ -23,7 +23,7 @@ describe('subspace ellipse in the main tick', () => {
     const field = await source.getRepository('GalaxyField').save({ layerId: layer.id, cx: 1, cy: 1, fieldTypeId: fieldType.id });
     const location = await source.getRepository('SpaceLocation').findOneByOrFail({ galaxyFieldId: field.id });
     const shipClass = await source.getRepository('ShipClassDef').save({ key: 'TEST_SHIP', name: 'Test', category: 'SHIP', role: 'SHIP', anomalyMass: 1 });
-    const ship = await source.getRepository('Spacecraft').save({ name: 'Ship', userId: owner.id, shipClassId: shipClass.id, locationId: location.id, shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70, current: 50 } } });
+    const ship = await source.getRepository('Spacecraft').save({ name: 'Ship', userId: owner.id, shipClassId: shipClass.id, locationId: location.id, shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70 } } });
     const type = await source.getRepository('AnomalyType').save({ key: 'SUBSPACE_ELLIPSE' });
     await source.getRepository('Anomaly').save({ typeId: type.id, locationId: location.id, remainingTicks: 1 });
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);
@@ -34,7 +34,7 @@ describe('subspace ellipse in the main tick', () => {
     const pipeline = new FlightConsequencePipeline([new AnomalyFlightConsequence(source, registry)]);
     await pipeline.onEnterField(ship as never, field as never);
     expect(incoming).toHaveBeenCalledTimes(1);
-    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: ship.id })).toMatchObject({ shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70, current: 50 } } });
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: ship.id })).toMatchObject({ shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70 } } });
     expect(await source.getRepository('Message').count()).toBe(0);
   });
 
@@ -118,7 +118,7 @@ describe('subspace ellipse in the main tick', () => {
     const field = await source.getRepository('GalaxyField').save({ layerId: layer.id, cx: 1, cy: 1, fieldTypeId: fieldType.id });
     const location = await source.getRepository('SpaceLocation').findOneByOrFail({ galaxyFieldId: field.id });
     const shipClass = await source.getRepository('ShipClassDef').save({ key: 'TEST_SHIP', name: 'Test', category: 'SHIP', role: 'SHIP', anomalyMass: 1 });
-    const ship = await source.getRepository('Spacecraft').save({ name: 'Ship', userId: owner.id, shipClassId: shipClass.id, locationId: location.id, shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70, current: 50 } } });
+    const ship = await source.getRepository('Spacecraft').save({ name: 'Ship', userId: owner.id, shipClassId: shipClass.id, locationId: location.id, shields: 50, runtimeSystems: { SHIELDS: { active: true, integrity: 70 } } });
     const type = await source.getRepository('AnomalyType').save({ key: 'SUBSPACE_ELLIPSE' });
     await source.getRepository('Anomaly').save({ typeId: type.id, locationId: location.id, remainingTicks: 1 });
     const messaging = new MessagingService(source.getRepository('Message') as never, source.getRepository('User') as never, {} as never, { emitToUser: () => undefined } as never, {} as never);

@@ -285,8 +285,6 @@ export class ShipGiftService implements OnApplicationBootstrap {
     }
     ship.runtimeSystems = systems;
     ship.shields = ship.shieldsMax;
-    if (systems.SHIELDS)
-      systems.SHIELDS = { ...systems.SHIELDS, current: ship.shieldsMax };
     await manager.getRepository(Spacecraft).save(ship);
   }
 

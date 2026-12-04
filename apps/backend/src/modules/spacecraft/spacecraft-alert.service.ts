@@ -139,7 +139,6 @@ export class SpacecraftAlertService {
     ship.alertState = alertState;
     ship.operatingMode = SpacecraftOperatingMode.NORMAL;
     ship.runtimeSystems = systems;
-    if (systems.EPS) systems.EPS.current = ship.energy;
     const label =
       alertState === AlertState.RED
         ? 'Rot'

@@ -8,10 +8,19 @@ import {
 } from './spacecraft-runtime-state.service';
 
 describe('SpacecraftRuntimeStateService', () => {
-  it('preserves the persistent shield regeneration timer when refreshing current/max values', () => {
-    const ship = { shields: 20, shieldsMax: 100, modules: [{ category: 'SHIELDS', moduleType: 'Schilde', isActive: true }],
-      runtimeSystems: { SHIELDS: { active: false, integrity: 90, cooldown: 0, regenerationStartedAt: 1800000000000 } } } as never;
-    expect(new SpacecraftRuntimeStateService().initialize(ship).SHIELDS).toMatchObject({ active: false, current: 20, max: 100, regenerationStartedAt: 1800000000000 });
+  it('preserves the shield regeneration timer and drops the stale shield/EPS mirror', () => {
+    // spacecraft.shields/energy are the only source; old rows carried a copy that went stale after combat.
+    const ship = { shields: 20, shieldsMax: 100, energy: 5, modules: [
+      { category: 'SHIELDS', moduleType: 'Schilde', isActive: true },
+      { category: 'SPECIAL', moduleType: 'Energieverteiler', isActive: true },
+    ], runtimeSystems: {
+      SHIELDS: { active: false, integrity: 90, cooldown: 0, regenerationStartedAt: 1800000000000, current: 155, max: 175 },
+      EPS: { active: true, integrity: 100, cooldown: 0, current: 99, max: 99 },
+    } } as never;
+    const systems = new SpacecraftRuntimeStateService().initialize(ship);
+    expect(systems.SHIELDS).toEqual({ active: false, integrity: 90, cooldown: 0, regenerationStartedAt: 1800000000000 });
+    expect(systems.EPS).not.toHaveProperty('current');
+    expect(systems.EPS).not.toHaveProperty('max');
   });
   it('uses explicit STU startup modes while leaving installation health intact', () => {
     const modules = [
