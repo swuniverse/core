@@ -2,14 +2,13 @@ import { NavicomputerJumpPanel } from './NavicomputerJumpPanel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type CartographyPlanDto,
-  type CombatReportDto,
   type MovementResultDto,
   type MovementStopReason,
   type SpaceLocationDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { shipCursorImage } from '../../lib/assets';
-import { CombatReportDialog } from './CombatReportDialog';
+import { combatReportLines } from './CombatReportDialog';
 import { tutorialEvent } from '../tutorial/useTutorial';
 import { DirectionalControls, HUNTER_SIGNAL_STYLE } from './DirectionalControls';
 import { LssMap } from './LssMap';
@@ -45,6 +44,8 @@ interface NavigationPanelProps {
   onLocalMapChange?: (localMap: LocalMapResponse | null) => void;
   /** Bumped by the page after ship-affecting actions; reloads the LSS without clearing it. */
   refreshVersion?: number;
+  /** Alert-reaction combat during flight goes to the page's Meldungsbox. */
+  onActionResult: (lines: string[]) => void;
 }
 
 const STOP_MESSAGES: Record<MovementStopReason, string> = {
@@ -60,6 +61,7 @@ export function NavigationPanel({
   cartography,
   onLocalMapChange,
   refreshVersion = 0,
+  onActionResult,
 }: NavigationPanelProps) {
   const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
   const hunterSignal =
@@ -75,7 +77,6 @@ export function NavigationPanel({
     },
     [toast],
   );
-  const [combatReports, setCombatReports] = useState<CombatReportDto[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [stepSize, setStepSize] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -181,12 +182,12 @@ export function NavigationPanel({
       await tutorialEvent('spacecraft.flight.started');
       const reports = movement?.combatReports ?? [];
       const stop = STOP_MESSAGES[movement?.stopReason ?? 'ARRIVED'];
-      setNavMessage(
-        reports.length
-          ? `Alarmreaktion: ${reports.length === 1 ? '1 Kampf' : `${reports.length} Kämpfe`} · ${stop}`
-          : stop,
-      );
-      setCombatReports(reports);
+      if (reports.length) {
+        onActionResult([
+          `Alarmreaktion: ${reports.length === 1 ? '1 Kampf' : `${reports.length} Kämpfe`} · ${stop}`,
+          ...reports.flatMap(combatReportLines),
+        ]);
+      } else setNavMessage(stop);
       await onShipUpdate();
       await fetchLocalMap();
     } catch (err: unknown) {
@@ -427,12 +428,6 @@ export function NavigationPanel({
             )}
           </div>
         </div>
-      )}
-      {combatReports[0] && (
-        <CombatReportDialog
-          report={combatReports[0]}
-          onClose={() => setCombatReports((previous) => previous.slice(1))}
-        />
       )}
     </section>
   );

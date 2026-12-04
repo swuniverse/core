@@ -250,6 +250,18 @@ describe('StarmapPage known layer choices', () => {
   });
 });
 
+describe('StarmapPage header', () => {
+  it('renders the breadcrumb and sets the page title', async () => {
+    apiMocks.get.mockReset();
+    contactsByLayer = { 3: [] };
+    viewerAlliance = null;
+    mockApi();
+    renderPage();
+    expect(await screen.findByText('/ Karte')).toBeTruthy();
+    expect(document.title).toBe('Karte · Star Wars Universe');
+  });
+});
+
 describe('StarmapPage legend', () => {
   it('explains the trade post marker', async () => {
     apiMocks.get.mockReset();

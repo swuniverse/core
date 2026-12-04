@@ -12,6 +12,9 @@ vi.mock('../../services/api', () => ({
   api: apiMocks,
 }));
 
+const onActionResult = vi.fn();
+beforeEach(() => onActionResult.mockReset());
+
 describe('FieldContextPanel', () => {
   beforeEach(() => {
     apiMocks.get.mockReset();
@@ -33,7 +36,7 @@ describe('FieldContextPanel', () => {
     const renderPanel = (orbitOrder: object, onUpdate = vi.fn()) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel shipId={7} context={{ ...base, orbitOrder } as never} onUpdate={onUpdate} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={7} context={{ ...base, orbitOrder } as never} onUpdate={onUpdate} />
         </MemoryRouter>,
       );
 
@@ -113,7 +116,7 @@ describe('FieldContextPanel', () => {
     const renderColony = (colony: object) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel shipId={7} context={colonyContext(colony)} onUpdate={vi.fn()} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={7} context={colonyContext(colony)} onUpdate={vi.fn()} />
         </MemoryRouter>,
       );
 
@@ -162,7 +165,7 @@ describe('FieldContextPanel', () => {
   it('shows active anomalies with name and remaining duration', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -188,7 +191,7 @@ describe('FieldContextPanel', () => {
     const renderInformation = (information: object) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel
+          <FieldContextPanel onActionResult={onActionResult}
             shipId={7}
             context={{
               wormholePassages: [],
@@ -240,7 +243,7 @@ describe('FieldContextPanel', () => {
   it('shows region information in a dialog', async () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -286,7 +289,7 @@ describe('FieldContextPanel', () => {
 
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -329,7 +332,7 @@ describe('FieldContextPanel', () => {
 
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -373,7 +376,7 @@ describe('FieldContextPanel', () => {
 
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={2}
           context={{
             wormholePassages: [],
@@ -418,7 +421,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -475,7 +478,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -534,7 +537,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -605,7 +608,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -664,7 +667,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -725,7 +728,7 @@ describe('FieldContextPanel', () => {
       });
       render(
         <MemoryRouter>
-          <FieldContextPanel
+          <FieldContextPanel onActionResult={onActionResult}
             shipId={1}
             context={{
             wormholePassages: [],
@@ -771,7 +774,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -841,7 +844,7 @@ describe('FieldContextPanel', () => {
     };
     const { rerender } = render(
       <MemoryRouter>
-        <FieldContextPanel shipId={1} context={context} onUpdate={vi.fn()} />
+        <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} onUpdate={vi.fn()} />
       </MemoryRouter>,
     );
 
@@ -849,7 +852,7 @@ describe('FieldContextPanel', () => {
 
     rerender(
       <MemoryRouter>
-        <FieldContextPanel shipId={2} context={context} onUpdate={vi.fn()} />
+        <FieldContextPanel onActionResult={onActionResult} shipId={2} context={context} onUpdate={vi.fn()} />
       </MemoryRouter>,
     );
 
@@ -873,7 +876,7 @@ describe('FieldContextPanel', () => {
 
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -900,7 +903,7 @@ describe('FieldContextPanel', () => {
   it('does not render astrometry controls in Informationen', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -944,7 +947,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1000,7 +1003,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1075,7 +1078,7 @@ describe('FieldContextPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1145,7 +1148,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1220,7 +1223,7 @@ describe('FieldContextPanel', () => {
     };
     const { rerender } = render(
       <MemoryRouter>
-        <FieldContextPanel shipId={1} context={context} runtimeSystems={systems} onUpdate={onUpdate} />
+        <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} runtimeSystems={systems} onUpdate={onUpdate} />
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole('button', { name: /Sektor .* scannen/ }));
@@ -1233,7 +1236,7 @@ describe('FieldContextPanel', () => {
 
     rerender(
       <MemoryRouter>
-        <FieldContextPanel shipId={2} context={context} runtimeSystems={systems} onUpdate={onUpdate} />
+        <FieldContextPanel onActionResult={onActionResult} shipId={2} context={context} runtimeSystems={systems} onUpdate={onUpdate} />
       </MemoryRouter>,
     );
     await act(async () => resolveAnalysis({
@@ -1269,7 +1272,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1306,7 +1309,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1356,7 +1359,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1388,7 +1391,7 @@ describe('FieldContextPanel', () => {
   it('hides system exit without a hyperdrive like STU (hasWarpdrive)', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1419,7 +1422,7 @@ describe('FieldContextPanel', () => {
     const onLanded = vi.fn();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -1471,7 +1474,7 @@ describe('FieldContextPanel', () => {
   it('hides landing when the current ship cannot land', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -1503,7 +1506,7 @@ describe('FieldContextPanel', () => {
     const onLanded = vi.fn();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           isShuttle
           onLanded={onLanded}
@@ -1529,7 +1532,7 @@ describe('FieldContextPanel', () => {
     apiMocks.post.mockRejectedValue(new Error('Nicht genug Lagerraum'));
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -1573,7 +1576,7 @@ describe('FieldContextPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             coordinates: { x: 1, y: 4 },
@@ -1621,7 +1624,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             coordinates: { x: 1, y: 4 },
@@ -1647,7 +1650,7 @@ describe('FieldContextPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             coordinates: { x: 1, y: 4 },
@@ -1675,7 +1678,7 @@ describe('FieldContextPanel', () => {
   it('hides wormhole entry when the current field has no available passages', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={{
             wormholePassages: [],
@@ -1695,7 +1698,7 @@ describe('FieldContextPanel', () => {
   it('shows the STU-style colonization action for an uncolonized target', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           canColonize
           context={{
@@ -1749,7 +1752,7 @@ describe('FieldContextPanel', () => {
     });
     const { unmount } = render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           context={ctx(target)}
           onUpdate={vi.fn()}
@@ -1763,7 +1766,7 @@ describe('FieldContextPanel', () => {
     unmount();
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           canColonize
           context={ctx({ ...target, isColonizable: false })}
@@ -1780,7 +1783,7 @@ describe('FieldContextPanel', () => {
   it('does not show a colonization action for an occupied colony', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           canColonize
           context={{
@@ -1815,7 +1818,7 @@ describe('FieldContextPanel', () => {
   it('labels abandoned colonies as a takeover target', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={7}
           canColonize
           context={{
@@ -1878,7 +1881,7 @@ describe('FieldContextPanel', () => {
 
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1912,14 +1915,19 @@ describe('FieldContextPanel', () => {
         fieldIndex: 3,
       }),
     );
-    expect(await screen.findByRole('dialog', { name: 'Kampfbericht' })).toBeTruthy();
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        'Kampf: Angreifer gegen Verteidiger – Angreifer gewinnt',
+      ]),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
     expect(onUpdate).toHaveBeenCalled();
   });
 
   it('disables colony attacks outside an enemy stance with the server reason', () => {
     render(
       <MemoryRouter>
-        <FieldContextPanel
+        <FieldContextPanel onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -1980,7 +1988,7 @@ describe('FieldContextPanel', () => {
     const renderRegion = (context = regionContext(), runtimeSystems: object = labOn) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel shipId={1} context={context} runtimeSystems={runtimeSystems as never} onUpdate={vi.fn()} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} runtimeSystems={runtimeSystems as never} onUpdate={vi.fn()} />
         </MemoryRouter>,
       );
 
@@ -2046,7 +2054,7 @@ describe('FieldContextPanel', () => {
       apiMocks.get.mockResolvedValue(regionPlan({ status: 'DONE', completionOutcome: 'SUCCESS' }));
       view.rerender(
         <MemoryRouter>
-          <FieldContextPanel shipId={1} context={regionContext(5)} onUpdate={vi.fn()} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={1} context={regionContext(5)} onUpdate={vi.fn()} />
         </MemoryRouter>,
       );
       expect(await screen.findByText('Region ist kartographiert')).toBeTruthy();
@@ -2060,7 +2068,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
     apiMocks.get.mockReset().mockResolvedValue(null);
     apiMocks.post.mockReset().mockResolvedValue({ message: '1 Lebenstag-Marke erhalten.' });
     const update = vi.fn();
-    render(<MemoryRouter><FieldContextPanel shipId={7} onUpdate={update} context={{
+    render(<MemoryRouter><FieldContextPanel onActionResult={onActionResult} shipId={7} onUpdate={update} context={{
       wormholePassages: [], coordinates: { x: 1, y: 2 }, starSystem: null, colony: null,
       construction: { canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
       anomalies: [{ id: 15, type: 'LIFE_DAY_GIFT', name: 'Lebenstag-Geschenk', remainingTicks: 10, canOpen: true }],
@@ -2072,7 +2080,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
   });
   it('does not offer opening for a non-actionable anomaly or an empty field', () => {
     apiMocks.get.mockReset().mockResolvedValue(null);
-    render(<MemoryRouter><FieldContextPanel shipId={7} onUpdate={vi.fn()} context={{
+    render(<MemoryRouter><FieldContextPanel onActionResult={onActionResult} shipId={7} onUpdate={vi.fn()} context={{
       wormholePassages: [], coordinates: { x: 1, y: 2 }, starSystem: null, colony: null,
       construction: { canBuild: false }, information: { canSectorScan: false, cartographyKnown: false },
       anomalies: [{ type: 'ION_STORM', name: 'Ionensturm', remainingTicks: 3 }],
@@ -2097,14 +2105,14 @@ describe('Seasonal anomaly opening in the ship field context', () => {
     const renderPanel = (buoys: (typeof buoy)[], onUpdate = vi.fn()) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel shipId={7} context={{ ...base, buoys } as any} onUpdate={onUpdate} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={7} context={{ ...base, buoys } as any} onUpdate={onUpdate} />
         </MemoryRouter>,
       );
 
     it('offers no buoy drop without a stored buoy like STU', () => {
       render(
         <MemoryRouter>
-          <FieldContextPanel shipId={7} context={{ ...base, buoys: [] } as any} onUpdate={vi.fn()} canDropBuoy={false} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={7} context={{ ...base, buoys: [] } as any} onUpdate={vi.fn()} canDropBuoy={false} />
         </MemoryRouter>,
       );
       expect(screen.queryByRole('button', { name: 'Boje setzen' })).toBeNull();

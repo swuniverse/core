@@ -20,6 +20,40 @@ type Report = {
   };
 };
 
+const EMPHASIS_COLORS: Record<string, string> = { critical: '#fca5a5', warning: '#fcd34d' };
+
+/** Combat report as Meldungsbox lines: summary first, then every round line (sh-AUD-09b). */
+export function combatReportLines(report: Report): string[] {
+  const sideName = (side: 'attacker' | 'defender', fallback: string) => {
+    const members = report.parties?.[side] ?? [];
+    const lead = report[side]?.name ?? members[0]?.name;
+    if (!lead) return fallback;
+    return members.length > 1 ? `${lead} (+${members.length - 1})` : lead;
+  };
+  const attacker = sideName('attacker', 'Angreifer');
+  const defender = sideName('defender', 'Verteidiger');
+  const winner =
+    report.outcome.winner === 'draw'
+      ? 'Unentschieden'
+      : `${report.outcome.winner === 'attacker' ? attacker : defender} gewinnt`;
+  const destroyed = [
+    ...(report.parties?.attacker ?? []),
+    ...(report.parties?.defender ?? []),
+  ].filter((ship) => ship.destroyed);
+  return [
+    `Kampf: ${attacker} gegen ${defender} – ${winner}`,
+    ...(destroyed.length > 0
+      ? [`Zerstört: ${destroyed.map((ship) => ship.name).join(', ')}`]
+      : []),
+    ...report.rounds.flatMap((round) =>
+      round.lines.map((line) => {
+        const color = EMPHASIS_COLORS[line.emphasis];
+        return color ? `[color=${color}]${line.text}[/color]` : line.text;
+      }),
+    ),
+  ];
+}
+
 export function CombatReportDialog({
   report,
   onClose,
