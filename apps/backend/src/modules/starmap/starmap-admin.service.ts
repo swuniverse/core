@@ -1,5 +1,6 @@
 import { nebulaVisualForField } from './nebula-generation';
 import { isStuClassColonizable } from './generator/stu-class-colonizable';
+import { asteroidClassIdForFieldTypeKey } from './asteroid-field-type';
 import {
   TACTICAL_CANON_NAMES,
   pickTacticalSystemNames,
@@ -2230,22 +2231,33 @@ export class StarmapAdminService {
     const field = await this.systemFieldRepo.findOneBy({ id: fieldId });
     if (!field) throw new NotFoundException('System field not found');
 
+    const previousFieldType = await this.fieldTypeRepo.findOneBy({
+      id: field.fieldTypeId,
+    });
+    let fieldType = previousFieldType;
     if (patch.fieldTypeId !== undefined) {
-      const fieldType = await this.fieldTypeRepo.findOneBy({
+      const requested = await this.fieldTypeRepo.findOneBy({
         id: patch.fieldTypeId,
       });
-      if (!fieldType) throw new NotFoundException('Field type not found');
-      if (fieldType.category === 'nebula' || fieldType.category === 'system_nebula' || fieldType.key === 'NEBULA') throw new BadRequestException('Nebelfelder sind nur auf der Galaxiekarte erlaubt');
-      field.fieldTypeId = fieldType.id;
-      field.isPassable = fieldType.passable;
-      field.energyCost = fieldType.energyCost;
-      field.damage = fieldType.damage;
-      field.effects = fieldType.effects;
+      if (!requested) throw new NotFoundException('Field type not found');
+      if (requested.category === 'nebula' || requested.category === 'system_nebula' || requested.key === 'NEBULA') throw new BadRequestException('Nebelfelder sind nur auf der Galaxiekarte erlaubt');
+      fieldType = requested;
+      field.fieldTypeId = requested.id;
+      field.isPassable = requested.passable;
+      field.energyCost = requested.energyCost;
+      field.damage = requested.damage;
+      field.effects = requested.effects;
     }
 
     if (patch.celestialObjectId !== undefined) {
       field.celestialObjectId = patch.celestialObjectId;
     }
+
+    await this.reconcileAsteroidField(
+      field,
+      asteroidClassIdForFieldTypeKey(fieldType?.key),
+      asteroidClassIdForFieldTypeKey(previousFieldType?.key) != null,
+    );
     if (patch.regionKey !== undefined) {
       field.regionKey = patch.regionKey;
     }
@@ -2267,6 +2279,59 @@ export class StarmapAdminService {
     if (!hydratedField) throw new NotFoundException('System field not found');
 
     return this.toSystemFieldDto(hydratedField);
+  }
+
+  /**
+   * Haelt Asteroiden-Feldtyp und Himmelsobjekt konsistent: Ein Asteroidenfeld
+   * bekommt automatisch ein kolonisierbares Asteroiden-Objekt, ein Planet oder
+   * Mond kann nicht auf einem Asteroidenfeld liegen (und umgekehrt).
+   */
+  private async reconcileAsteroidField(
+    field: SystemField,
+    asteroidClassId: number | null,
+    wasAsteroidField: boolean,
+  ): Promise<void> {
+    const current = field.celestialObjectId
+      ? await this.objectRepo.findOneBy({ id: field.celestialObjectId })
+      : null;
+    const isAsteroid = current?.objectType === CelestialObjectType.ASTEROID;
+
+    if (asteroidClassId == null) {
+      // Feld verliert den Asteroiden-Typ: das automatisch angelegte Objekt geht mit.
+      if (wasAsteroidField && current && isAsteroid) {
+        const [{ count }] = await this.entityManager.query(
+          `SELECT COUNT(*)::int AS count FROM "colonies" WHERE "celestialObjectId" = $1`,
+          [current.id],
+        );
+        if (count > 0) {
+          throw new BadRequestException(
+            'Asteroid ist besiedelt, der Feldtyp kann nicht geaendert werden',
+          );
+        }
+        field.celestialObjectId = null;
+        await this.objectRepo.delete({ id: current.id });
+      }
+      return;
+    }
+
+    if (current && !isAsteroid) {
+      throw new BadRequestException(
+        'Planeten und Monde koennen kein Asteroidenfeld sein: ein Feld traegt entweder ein Asteroidenfeld oder einen Planeten/Mond',
+      );
+    }
+    if (current) return;
+    const created = await this.objectRepo.save(
+      this.objectRepo.create({
+        systemId: field.starSystemId,
+        objectType: CelestialObjectType.ASTEROID,
+        name: null,
+        posX: field.sx,
+        posY: field.sy,
+        classId: asteroidClassId,
+        isColonizable: true,
+      }),
+    );
+    field.celestialObjectId = created.id;
   }
 
   async updateCelestialObject(
