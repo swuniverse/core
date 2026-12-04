@@ -149,7 +149,8 @@ const categoryLabel: Record<string, string> = {
   RECRUITMENT: 'Rekrutierung',
 };
 
-export function HolonetPage() {
+/** `plotId` embeds the archive in a plot's detail page: only that plot's posts, no archive sidebars. */
+export function HolonetPage({ plotId }: { plotId?: number } = {}) {
   const user = useAuthStore((s) => s.user);
   const refreshHolonetUnread = useHolonetUnreadStore((state) => state.refresh);
   const clearHolonetUnread = useHolonetUnreadStore((state) => state.clear);
@@ -189,7 +190,8 @@ export function HolonetPage() {
   const [plotRequestError, setPlotRequestError] = useState('');
   const limit = 20;
 
-  const selectedPostId = routePostId ? Number(routePostId) : null;
+  // In the plot view the route `:id` is the plot, not a post.
+  const selectedPostId = !plotId && routePostId ? Number(routePostId) : null;
 
   const loadComments = useCallback(async (postId: number) => {
     setCommentsLoading((prev) => ({ ...prev, [postId]: true }));
@@ -216,6 +218,7 @@ export function HolonetPage() {
     async (p = page, postId = selectedPostId) => {
       setLoading(true);
       const params = new URLSearchParams();
+      if (plotId) params.set('plotId', String(plotId));
       if (filter) params.set('category', filter);
       const trimmedTextSearch = textSearch.trim();
       const trimmedAuthorSearch = authorSearch.trim();
@@ -259,7 +262,7 @@ export function HolonetPage() {
         });
       }
     },
-    [authorSearch, filter, openPost, page, postSearch, selectedPostId, sort, textSearch],
+    [authorSearch, filter, openPost, page, plotId, postSearch, selectedPostId, sort, textSearch],
   );
 
   const loadPlotWorkflow = useCallback(async () => {
@@ -297,7 +300,7 @@ export function HolonetPage() {
       return;
     }
 
-    navigate(`/holonet/${post.id}`);
+    if (!plotId) navigate(`/holonet/${post.id}`);
     openPost(post);
   };
 
@@ -464,7 +467,7 @@ export function HolonetPage() {
   const totalPages = Math.ceil(total / limit);
 
   return (
-    <div className="p-2 text-swu-muted md:p-4">
+    <div className={plotId ? 'text-swu-muted' : 'p-2 text-swu-muted md:p-4'}>
       {viewCharacter && (
         <div role="dialog" aria-modal="true" aria-label={viewCharacter.name} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(event) => { if (event.key === 'Escape') setViewCharacter(null); }}>
           <div className="w-full max-w-lg space-y-3 border border-swu-border bg-swu-bg p-4">
@@ -504,9 +507,11 @@ export function HolonetPage() {
         </div>
       )}
       <div className="border border-swu-border bg-black/40">
-        <div className="border-b border-swu-border bg-swu-surface/70 px-3 py-1 text-xs font-bold text-swu-primary">
-          / HoloNet / Archiv
-        </div>
+        {!plotId && (
+          <div className="border-b border-swu-border bg-swu-surface/70 px-3 py-1 text-xs font-bold text-swu-primary">
+            / HoloNet / Archiv
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-1 border-b border-swu-border/70 bg-swu-bg/70 px-3 py-2 text-[11px]">
           <button
@@ -529,7 +534,7 @@ export function HolonetPage() {
         </div>
 
         <div className="flex flex-col gap-3 p-2 md:flex-row md:items-start">
-          {user && plotRequests.length > 0 && (
+          {!plotId && user && plotRequests.length > 0 && (
             <aside className="w-full space-y-2 md:w-64 md:shrink-0">
               <section className="border border-swu-border bg-black/40">
                 <h2 className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">Offene Plot-Anträge</h2>
@@ -904,7 +909,7 @@ posts.map((post) => {
             )}
           </main>
 
-          <aside className="w-full shrink-0 space-y-3 md:w-72">
+          {!plotId && <aside className="w-full shrink-0 space-y-3 md:w-72">
             <section className="border border-swu-border bg-black/40">
               <h3 className="border-b border-swu-border bg-swu-surface/80 px-3 py-1 text-center text-xs font-bold text-swu-primary">
                 Holo-Netzwerk
@@ -1004,7 +1009,7 @@ posts.map((post) => {
                 />
               </div>
             </section>
-          </aside>
+          </aside>}
         </div>
       </div>
     </div>

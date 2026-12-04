@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { BattleResult, CombatAction, CombatResult } from './combat.engine';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 
+type LogEntry = CombatResult['rounds'][number]['log'][number];
+
+// STU shows no weapon/shield family modifier; it only affects damage.
+const visible = (log: LogEntry[]) =>
+  log.filter((entry) => entry.action !== CombatAction.WEAPON_SHIELD_MOD);
+
 @Injectable()
 export class CombatReportFormatter {
   format(result: CombatResult, attacker: Spacecraft, defender: Spacecraft) {
@@ -11,7 +17,7 @@ export class CombatReportFormatter {
       defender: { id: defender.id, name: defender.name },
       rounds: result.rounds.map((round) => ({
         number: round.round,
-        lines: round.log.map((entry) => ({
+        lines: visible(round.log).map((entry) => ({
           kind: entry.action,
           text: this.line(entry, names),
           emphasis: [
@@ -54,14 +60,34 @@ export class CombatReportFormatter {
       parties: { attacker: members(attackers), defender: members(defenders) },
       rounds: result.rounds.map((round) => ({
         number: round.round,
-        lines: round.log.map((entry) => {
+        lines: visible(round.log).flatMap((entry, index, log) => {
           const source = entry.sourceId
             ? ships.get(entry.sourceId)?.name
             : undefined;
           const target = entry.targetId
             ? ships.get(entry.targetId)?.name
             : undefined;
-          return {
+          const previous = log[index - 1];
+          // STU FightLib::ready: one "Aktionen der X" header above a ship's preparation lines.
+          const header =
+            entry.action === CombatAction.PREPARATION &&
+            !(
+              previous?.action === CombatAction.PREPARATION &&
+              previous.sourceId === entry.sourceId
+            )
+              ? [
+                  {
+                    kind: entry.action,
+                    text: `Aktionen der ${source ?? 'Schiff'}`,
+                    emphasis: 'neutral',
+                    sourceId: entry.sourceId,
+                    targetId: undefined,
+                    weapon: undefined,
+                    damage: undefined,
+                  },
+                ]
+              : [];
+          return [...header, {
             kind: entry.action,
             text: this.battleLine(entry, source, target),
             emphasis: [
@@ -79,7 +105,7 @@ export class CombatReportFormatter {
             targetId: entry.targetId,
             weapon: entry.weapon,
             damage: entry.value,
-          };
+          }];
         }),
       })),
       outcome: {
@@ -99,7 +125,7 @@ export class CombatReportFormatter {
         entry.action,
       )
     ) {
-      return `${source ?? 'Schiff'} feuert mit ${entry.weapon ?? 'Waffe'} auf ${target ?? 'Ziel'} (${entry.value ?? 0} Schaden).`;
+      return `${source ?? 'Schiff'} feuert mit ${entry.weapon ?? 'Waffe'} auf ${target ?? 'Ziel'}`;
     }
     return this.line(
       entry,
@@ -120,7 +146,7 @@ export class CombatReportFormatter {
     const target = entry.target ? names[entry.target] : names[entry.source];
     switch (entry.action) {
       case CombatAction.PREPARATION:
-        return `${source}: ${entry.detail ?? 'Kampfvorbereitung'}`;
+        return `- ${entry.detail ?? 'Kampfvorbereitung'}`;
       case CombatAction.ENERGY_HIT:
         return `${source} feuert mit ${entry.weapon} auf ${target}.`;
       case CombatAction.PROJECTILE_HIT:
@@ -130,13 +156,13 @@ export class CombatReportFormatter {
       case CombatAction.PROJECTILE_MISS:
         return `${source} feuert einen ${entry.weapon} auf ${target}, verfehlt jedoch.`;
       case CombatAction.SHIELD_ABSORB:
-        return `Schildschaden: ${entry.value ?? 0} · Status: ${entry.remaining ?? 0}`;
+        return `- Schildschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
       case CombatAction.HULL_DAMAGE:
-        return `Hüllenschaden: ${entry.value ?? 0} · Status: ${entry.remaining ?? 0}`;
+        return `- Hüllenschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
       case CombatAction.SYSTEM_DAMAGED:
-        return `Folgendes System wurde beschädigt: ${entry.detail ?? 'Unbekannt'}`;
+        return `- Folgendes System wurde beschädigt: ${entry.detail ?? 'Unbekannt'}`;
       case CombatAction.SYSTEM_DISABLED:
-        return `Folgendes System wurde deaktiviert: ${entry.detail ?? 'Unbekannt'}`;
+        return `- Folgendes System wurde deaktiviert: ${entry.detail ?? 'Unbekannt'}`;
       case CombatAction.CRITICAL_HIT:
         return `Kritischer Treffer!`;
       case CombatAction.ARMOR_ABSORB:

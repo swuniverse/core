@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../faction/entities/faction.entity', () => ({
   FactionEntity: class FactionEntity {},
@@ -109,6 +110,7 @@ describe('EpsTransferService', () => {
       expect.stringContaining('4 Energie in die Batterie der Beta'),
       undefined,
       'TRADE',
+      { kind: MessageTargetKind.SPACECRAFT, id: 2 },
     );
   });
 

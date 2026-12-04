@@ -435,9 +435,10 @@ function CrewMemberRow({
 }) {
   return (
     <div className="mt-2 grid gap-1 border-t border-swu-border pt-2">
+      {member.portraitUrl && <img src={member.portraitUrl} width={51} height={52} alt={`${member.speciesLabel} ${member.name}`} />}
       <strong>{member.name}</strong>
       <span>
-        {member.gender} · {member.type} · {member.originColony?.name ?? 'Unbekannt'}
+        {member.speciesLabel} · {member.gender} · {member.type} · {member.originColony?.name ?? 'Unbekannt'}
       </span>
       <span>
         {member.rankLabel} ·{' '}

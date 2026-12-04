@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { WsEventType, type DatabaseEntryDiscoveredEventDto } from '@swuniverse/shared';
+import {
+  DATABASE_AWARD_CATEGORIES,
+  WsEventType,
+  type DatabaseAwardCategory,
+  type DatabaseEntryDiscoveredEventDto,
+} from '@swuniverse/shared';
 import { GameGateway } from '../websocket/game.gateway';
 import { DatabaseCompletionService } from './database-completion.service';
 import {
@@ -7,6 +12,9 @@ import {
   type DatabaseDiscovery,
   type DatabaseDiscoveryPort,
 } from './database-discovery.port';
+
+const isAwardCategory = (category: string): category is DatabaseAwardCategory =>
+  (DATABASE_AWARD_CATEGORIES as readonly string[]).includes(category);
 
 /** STU `AchievementManager` notice plus `checkForCategoryCompletion` per new entry. */
 @Injectable()
@@ -31,6 +39,7 @@ export class DatabaseDiscoveryListener implements OnModuleInit {
       text: `Neuer Datenbankeintrag: ${name} (+${prestige} Ansehen)`,
     };
     this.gateway.emitToUser(userId, WsEventType.DATABASE_ENTRY_DISCOVERED, event);
+    if (!isAwardCategory(category)) return;
     try {
       await this.completion.checkCompletion(userId, category, layerId);
     } catch (error) {

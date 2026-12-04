@@ -140,6 +140,36 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
 
     const firstOfDecember = new Date('2026-12-01T03:00:00+01:00');
 
+    it('shows the own win chance and the drawn periods like STU ShowLottery', async () => {
+      // STU ceil(own / all × 100); "-" (null) without own tickets.
+      expect(await service.overview(player.id)).toMatchObject({ winChancePercent: 60, history: [] });
+      expect(await service.overview(han.id)).toMatchObject({ winChancePercent: 20 });
+      expect(await service.overview((await rebel('Leia')).id)).toMatchObject({ winChancePercent: null });
+
+      await tickets(han, '2026.09', 4);
+      await source.getRepository('LotteryTicket').update({ period: '2026.09' }, { isWinner: false });
+      clock = firstOfDecember;
+      rolls = [0];
+      await service.draw(clock);
+
+      // Only drawn periods, newest first; the undrawn 2026.10 stays out.
+      expect((await service.overview(player.id, clock)).history).toEqual([
+        { period: '2026.11', tickets: 5 },
+        { period: '2026.09', tickets: 4 },
+      ]);
+    });
+
+    it('lists at most 24 drawn periods', async () => {
+      for (let month = 1; month <= 26; month++) {
+        const period = `${2023 + Math.floor((month - 1) / 12)}.${String(((month - 1) % 12) + 1).padStart(2, '0')}`;
+        await source.getRepository('LotteryTicket').save({ userId: han.id, period, isWinner: false });
+      }
+
+      const { history } = await service.overview(player.id);
+      expect(history).toHaveLength(24);
+      expect(history[0]).toEqual({ period: '2025.02', tickets: 1 });
+    });
+
     it('draws only on the first of the month', async () => {
       clock = new Date('2026-11-30T03:00:00+01:00');
       expect(await service.draw(clock)).toBeNull();

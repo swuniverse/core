@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../colony/entities/crew.entity', () => ({
   Crew: class Crew {},
@@ -514,6 +515,8 @@ describe('cartography lifecycle integration (in-process)', () => {
       11,
       expect.stringContaining('abgebrochen'),
       'cartography-finalization-aborted:1',
+      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 1 },
     );
   });
 
@@ -563,6 +566,8 @@ describe('cartography lifecycle integration (in-process)', () => {
       11,
       expect.stringContaining('abgebrochen'),
       'cartography-finalization-aborted:1',
+      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 1 },
     );
   });
 

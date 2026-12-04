@@ -1,10 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { ColonyScansPage } from './colony-scans';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
 vi.mock('../services/api', () => ({ api: apiMocks }));
 
 describe('ColonyScansPage', () => {
+  it('renders the Kolonien breadcrumb and the page title', async () => {
+    apiMocks.get.mockResolvedValueOnce([]);
+
+    render(<MemoryRouter><ColonyScansPage /></MemoryRouter>);
+
+    expect(await screen.findByText('Keine gespeicherten ColonyScans.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Kolonien' }).getAttribute('href')).toBe('/colonies');
+    expect(document.title).toBe('ColonyScans · Star Wars Universe');
+  });
+
   it('keeps full scan history while labeling alliance provenance and exposing deletion only for own scans', async () => {
     const own = {
       id: 2,
@@ -36,7 +47,7 @@ describe('ColonyScansPage', () => {
       .mockResolvedValueOnce([{ ...own, history: [own, alliance] }])
       .mockResolvedValueOnce({ ...own, surface: [] });
 
-    render(<ColonyScansPage />);
+    render(<MemoryRouter><ColonyScansPage /></MemoryRouter>);
 
     expect((await screen.findAllByText('Alderaan')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Eigener Scan/).length).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { StationRepairDto, StationRepairJobDto } from '@swuniverse/shared';
+import type { MessageTarget, StationRepairDto, StationRepairJobDto } from '@swuniverse/shared';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { ColonyTimingService } from '../colony/colony-timing.service';
 import { MessageFolder } from '../messaging/message-folder';
@@ -23,12 +23,20 @@ import {
   requiredSelfRepairWorkbees,
   type RepairCost,
 } from './station-repair-plan';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 /**
  * Passive repair at stations (STU `RepairShip`, `CancelShipRepair`, `ReactivateShipRepair`,
  * `StationRepair`, `FinishPassiveShipRepairJobs`, `StationPassiveRepairHandler`):
  * a repair queue for docked ships plus passive self-repair of the station.
  */
+type StationRepairNotice = {
+  userId: number;
+  body: string;
+  folder: MessageFolder;
+  target?: MessageTarget;
+};
+
 @Injectable()
 export class StationRepairService {
   constructor(
@@ -151,6 +159,7 @@ export class StationRepairService {
           : `Die ${ship.name} wird bei ${station.name} repariert. Voraussichtliche Fertigstellung: ${estimate}`,
         undefined,
         MessageFolder.SHIP,
+        spacecraftMessageTarget(ship),
       );
     }
     return {
@@ -177,6 +186,7 @@ export class StationRepairService {
       `Die Reparatur der ${ship.name} wurde abgebrochen.`,
       undefined,
       MessageFolder.SHIP,
+      spacecraftMessageTarget(ship),
     );
     return { message: `Die Reparatur der ${ship.name} wurde abgebrochen` };
   }
@@ -240,7 +250,7 @@ export class StationRepairService {
   }
 
   private async runStep(stationId: number, part: 'self' | 'queue'): Promise<void> {
-    const notices: Array<{ userId: number; body: string; folder: MessageFolder }> = [];
+    const notices: Array<StationRepairNotice> = [];
     const experience: number[] = [];
     await this.dataSource.transaction(async (manager) => {
       const station = await manager.findOne(Spacecraft, {
@@ -255,7 +265,7 @@ export class StationRepairService {
       }
     });
     for (const notice of notices) {
-      await this.messaging.sendSystem(notice.userId, notice.body, undefined, notice.folder);
+      await this.messaging.sendSystem(notice.userId, notice.body, undefined, notice.folder, notice.target);
     }
     for (const shipId of experience) {
       await this.crewEnhancement.enhanceSpacecraft(shipId, CrewEnhancementEvent.REPAIR_COMPLETED);
@@ -265,7 +275,7 @@ export class StationRepairService {
   private async selfRepairStep(
     manager: EntityManager,
     station: Spacecraft,
-    notices: Array<{ userId: number; body: string; folder: MessageFolder }>,
+    notices: Array<StationRepairNotice>,
     experience: number[],
   ): Promise<void> {
     const modules = await manager.find(SpacecraftModule, { where: { spacecraftId: station.id } });
@@ -288,6 +298,7 @@ export class StationRepairService {
         userId: station.userId,
         body: `Die Reparatur der ${station.name} wurde fertiggestellt.`,
         folder: MessageFolder.STATION,
+        target: spacecraftMessageTarget(station),
       });
     }
     await manager.save(station);
@@ -296,7 +307,7 @@ export class StationRepairService {
   private async queueStep(
     manager: EntityManager,
     station: Spacecraft,
-    notices: Array<{ userId: number; body: string; folder: MessageFolder }>,
+    notices: Array<StationRepairNotice>,
     experience: number[],
   ): Promise<void> {
     const jobs = await manager.find(StationShipRepair, {
@@ -353,6 +364,7 @@ export class StationRepairService {
         userId: station.userId,
         body: `Auf ${station.name} fehlen Ersatzteile oder Systemkomponenten für die Reparatur der ${ship.name}. Die Warteschlange wurde angehalten.`,
         folder: MessageFolder.STATION,
+        target: spacecraftMessageTarget(station),
       });
       return;
     }
@@ -377,6 +389,7 @@ export class StationRepairService {
       userId: ship.userId,
       body: `Die Reparatur der ${ship.name} wurde bei ${station.name} fertiggestellt.`,
       folder: MessageFolder.SHIP,
+      target: spacecraftMessageTarget(ship),
     });
     const next = live[1];
     if (next) {

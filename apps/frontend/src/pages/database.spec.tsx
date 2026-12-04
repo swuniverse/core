@@ -3,6 +3,7 @@ import { afterEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { useAuthStore } from '../stores/auth.store';
+import { formatDateTime } from '../lib/format';
 import { DatabasePage, DatabaseSystemDetailPage } from './database';
 vi.mock('../components/database/DatabaseProgress', () => ({ DatabaseProgress: () => null }));
 
@@ -114,6 +115,19 @@ describe('DatabasePage', () => {
     expect(screen.queryByText('Kartierung wird aufgebaut')).toBeNull();
   });
 
+  it('offers crew moderation only to admins and moderators', async () => {
+    apiMocks.get.mockResolvedValue({ settlers: 0, colonies: 0, ships: 0, totalTechs: 0, sections: [] });
+    useAuthStore.setState({ user: { isAdmin: false, permissions: [] } as never });
+    const { unmount } = render(<MemoryRouter initialEntries={['/database']}><DatabasePage /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Regionen' });
+    expect(screen.queryByRole('button', { name: 'Crew-Moderation' })).toBeNull();
+    unmount();
+
+    useAuthStore.setState({ user: { isAdmin: false, permissions: ['CREW_SPECIES_MODERATION'] } as never });
+    render(<MemoryRouter initialEntries={['/database']}><DatabasePage /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Crew-Moderation' })).toBeTruthy();
+  });
+
   it('opens the employer ranking from the colony group and shows the own score and position', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/database/rankings/satisfied-workers') {
@@ -177,6 +191,45 @@ describe('DatabasePage', () => {
     expect(screen.getByText(/Empfänger:/).textContent).toContain('(1)');
     expect(screen.queryByRole('button', { name: 'Nachricht an Han schreiben' })).toBeNull();
     useAuthStore.setState({ user: null });
+  });
+
+  it('shows avatars, the explanation and the discovery date tooltip on player rankings', async () => {
+    apiMocks.get.mockImplementation((url: string) =>
+      url === '/database/rankings/discoveries'
+        ? Promise.resolve({
+            title: 'Die 10 besten Entdecker',
+            metricLabel: 'Entdeckungen',
+            description: ['In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.'],
+            entries: [
+              {
+                userId: 1,
+                username: 'Leia',
+                avatar: '/avatars/leia.png',
+                faction: 'REBELLION',
+                score: 7,
+                scoredAt: '2026-11-05T10:00:00.000Z',
+                rank: 1,
+              },
+            ],
+            currentUser: null,
+          })
+        : Promise.resolve({ sections: [] }),
+    );
+    const { container } = render(
+      <MemoryRouter initialEntries={['/database?view=rankings&ranking=discoveries']}>
+        <DatabasePage />
+      </MemoryRouter>,
+    );
+
+    const table = await screen.findByRole('table');
+    expect(container.querySelector('img[src="/avatars/leia.png"]')).toBeTruthy();
+    expect(
+      screen.getByText('In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.'),
+    ).toBeTruthy();
+    expect(within(table).getByText('7').getAttribute('title')).toBe(
+      formatDateTime('2026-11-05T10:00:00.000Z'),
+    );
+    expect(screen.getByText('Dein Punktestand: 0')).toBeTruthy();
   });
 
   it('groups all available highscores and opens the RPG and Aurodium rankings', async () => {
@@ -319,6 +372,36 @@ describe('DatabasePage', () => {
     expect(Array.from(hidden?.querySelectorAll('td') ?? []).map((cell) => cell.textContent)).toEqual(['???', '---', '---']);
   });
 
+  it('opens RPG ships from the Ships & Stations group and masks undiscovered entries (tmw-AUD-06c)', async () => {
+    apiMocks.get.mockImplementation((url: string) => {
+      if (url === '/database/rpg-ships') {
+        return Promise.resolve({
+          discovered: 1,
+          total: 2,
+          entries: [
+            { id: 3, discovered: true, name: 'Executor', description: 'Flaggschiff', discoveredAt: '2026-12-01T10:00:00.000Z' },
+            { id: 1, discovered: false, name: null, description: null, discoveredAt: null },
+          ],
+        });
+      }
+      throw new Error(`Unexpected URL ${url}`);
+    });
+    render(
+      <MemoryRouter>
+        <DatabasePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'RPG-Schiffe' }));
+
+    expect(await screen.findByText('Executor')).toBeTruthy();
+    expect(screen.getByText('Flaggschiff')).toBeTruthy();
+    expect(screen.getByText('Katalogfortschritt: 1 / 2')).toBeTruthy();
+    expect(screen.getByText(new Date('2026-12-01T10:00:00.000Z').toLocaleString('de-DE'))).toBeTruthy();
+    const hidden = screen.getByText('???').closest('tr');
+    expect(Array.from(hidden?.querySelectorAll('td') ?? []).map((cell) => cell.textContent)).toEqual(['???', '---', '---']);
+  });
+
   it('opens the commodity overview and shows linked storage locations', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/database/commodities/overview') {
@@ -413,7 +496,7 @@ describe('DatabasePage', () => {
           entries: [
             { rank: 1, faction: 'REBELLION', score: 42, shipCount: 3 },
           ],
-          currentUser: null,
+          currentUser: { rank: 12, score: 5, shipCount: 1 },
         });
       }
       throw new Error(`Unexpected URL ${url}`);
@@ -434,6 +517,7 @@ describe('DatabasePage', () => {
     expect(screen.queryByText('Commander')).toBeNull();
     expect(screen.queryByText('Leia')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Nachricht an/ })).toBeNull();
+    expect(screen.getByText('Dein Punktestand: 5 (Platz 12)')).toBeTruthy();
   });
 
   it('links settlers to their profile and alliance pages and shows id and faction', async () => {
@@ -1053,6 +1137,7 @@ describe('DatabasePage crew overview', () => {
     name: 'Anna',
     rank: 'CADET',
     rankLabel: 'Kadett',
+    speciesLabel: 'Duros',
     rankExpertise: 0,
     highestExpertise: 0,
     skills: [],
@@ -1062,6 +1147,7 @@ describe('DatabasePage crew overview', () => {
     inEscapePod: false,
     onForeignStation: false,
     onForeignStationInactive: false,
+    portraitUrl: null,
     ...overrides,
   });
   const place = (type: string, name: string, extra: Record<string, unknown> = {}) => ({
@@ -1117,6 +1203,7 @@ describe('DatabasePage crew overview', () => {
     expect(screen.getByText('4 von 4 Crewmitgliedern')).toBeTruthy();
     const row = screen.getByText('Anna').closest('tr') as HTMLElement;
     expect(within(row).getByText('Fähnrich')).toBeTruthy();
+    expect(within(row).getByText('Duros')).toBeTruthy();
     expect(within(row).getByRole('link', { name: 'Falke' }).getAttribute('href')).toBe('/spacecraft/5');
     expect(within(row).getByText('2|3')).toBeTruthy();
     expect(within(row).getByText('400 XP')).toBeTruthy();

@@ -228,9 +228,30 @@ describe('BattlePreparationService FightLib ready', () => {
     expect(f.members[0].ship.energy).toBe(19);
     expect(f.members[0].ship.runtimeSystems.SHIELDS.active).toBe(false);
     expect(log).toContainEqual(
-      expect.objectContaining({ detail: 'Alarmstufe auf Gelb geändert' }),
+      expect.objectContaining({
+        detail: 'Erhöhung der Alarmstufe wurde durchgeführt, Grün -> Gelb',
+      }),
     );
   });
+
+  it.each(['crew', 'computer'])(
+    'stays silent like STU FightLib when the %s is not ready',
+    async (reason) => {
+      const f = fixture([member(1, 'YELLOW')]);
+      if (reason === 'crew') f.crew.hasEnoughCrew.mockResolvedValue(false);
+      else
+        f.rows().Spacecraft[0].runtimeSystems.COMPUTER = {
+          active: false,
+          integrity: 100,
+          cooldown: 0,
+        };
+      const log = await f.service.prepare(f.members, [], CombatCause.SHIP_FIGHT);
+      expect(log.map((entry) => entry.detail)).not.toContainEqual(
+        expect.stringMatching(/Alarmreaktion|bereits aktiviert|Alarmstufe auf/),
+      );
+      expect(f.members[0].ship.runtimeSystems.SHIELDS.active).toBe(false);
+    },
+  );
 
   it.each([CombatCause.ACTIVATE_TRACTOR, CombatCause.BOARD_SHIP])(
     'leaves defenders completely unprepared for %s',
@@ -321,7 +342,7 @@ describe('BattlePreparationService FightLib ready', () => {
     expect(f.members[0].ship).toEqual(original);
   });
 
-  it.each(['crew', 'eps', 'computer', 'anomaly', 'held'])(
+  it.each(['eps', 'anomaly', 'held'])(
     'reports %s readiness failures with the relevant ship ID',
     async (reason) => {
       const f = fixture([member(1, reason === 'eps' ? 'GREEN' : 'YELLOW')]);

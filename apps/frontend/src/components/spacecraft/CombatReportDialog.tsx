@@ -20,6 +20,19 @@ type Report = {
   };
 };
 
+const EMPHASIS_COLORS: Record<string, string> = { critical: '#fca5a5', warning: '#fcd34d' };
+
+/** Combat log as Meldungsbox lines, like STU's fight infos: no summary, just the rounds (sh-AUD-09b). */
+export function combatReportLines(report: Report): string[] {
+  const lines = report.rounds.flatMap((round) =>
+    round.lines.map((line) => {
+      const color = EMPHASIS_COLORS[line.emphasis];
+      return color ? `[color=${color}]${line.text}[/color]` : line.text;
+    }),
+  );
+  return lines.length > 0 ? lines : ['Angriff durchgeführt'];
+}
+
 export function CombatReportDialog({
   report,
   onClose,

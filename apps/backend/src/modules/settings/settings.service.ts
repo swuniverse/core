@@ -20,7 +20,19 @@ import {
   EMAIL_BLOCKLIST,
   type EmailBlocklistPort,
 } from './email-blocklist.port';
-import { parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
+import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
+import type { CrewRankNameDto } from '@swuniverse/shared';
+import { CREW_RANKS } from '../spacecraft/crew-expertise';
+import { UserCrewRank } from '../spacecraft/entities/user-crew-rank.entity';
+import {
+  listCrewSpeciesSelection,
+  removeCrewSpecies,
+  selectCrewSpecies,
+  setCrewSpeciesChance,
+} from '../spacecraft/crew-species';
+
+// STU ChangeCrewRankNames: letters, single spaces, apostrophes/accents; starts and ends with a letter.
+const CREW_RANK_NAME = /^(?!.*['`]{2})(?!.* (?!\p{L}))\p{L}(?:[\p{L}'` ]*\p{L})?$/u;
 
 const SETTING_DEFAULTS: Record<string, string> = {
   show_online_status: '1',
@@ -53,15 +65,6 @@ const BOOLEAN_SETTINGS = new Set([
   'profile_visit_optout',
   'inbox_messenger_style',
 ]);
-const DEFAULT_VIEWS = new Set([
-  'maindesk',
-  'colonies',
-  'spacecraft',
-  'starmap',
-  'messages',
-  'research',
-  'holonet',
-]);
 const VALID_SETTINGS = Object.keys(SETTING_DEFAULTS);
 
 const VACATION_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -90,6 +93,13 @@ export class SettingsService {
     return result;
   }
 
+  private async mayUseDefaultView(userId: number, value: string): Promise<boolean> {
+    const view = DEFAULT_VIEWS.find((candidate) => candidate.key === value);
+    if (!view) return false;
+    if (!('adminOnly' in view)) return true;
+    return (await this.userRepo.findOneBy({ id: userId }))?.isAdmin === true;
+  }
+
   async updateSettings(
     userId: number,
     updates: Record<string, string>,
@@ -104,7 +114,7 @@ export class SettingsService {
       if (key === 'css_color_sheet' && !INTERFACE_COLOR_SCHEMES.some(scheme => scheme === value)) {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
-      if (key === 'default_view' && !DEFAULT_VIEWS.has(value)) {
+      if (key === 'default_view' && !(await this.mayUseDefaultView(userId, value))) {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
       if (key === 'rpg_behavior' && !RPG_BEHAVIORS.has(value)) {
@@ -321,6 +331,52 @@ export class SettingsService {
     }
     user.deletionMark = AccountDeletionMark.None;
     await this.userRepo.save(user);
+  }
+
+  async getCrewRankNames(userId: number): Promise<CrewRankNameDto[]> {
+    const rows = await this.settingRepo.manager.find(UserCrewRank, { where: { userId } });
+    return CREW_RANKS.map(({ rank, label }) => ({
+      rank,
+      defaultName: label,
+      customName: rows.find((row) => row.rank === rank)?.name ?? null,
+    }));
+  }
+
+  /** STU ChangeCrewRankNames: validate all first; empty clears the own name. */
+  async updateCrewRankNames(userId: number, names: Record<string, unknown>): Promise<CrewRankNameDto[]> {
+    const entries = CREW_RANKS.map(({ rank }) => ({ rank, name: String(names?.[rank] ?? '') }));
+    if (entries.some(({ name }) => name !== '' && ([...name].length > 64 || !CREW_RANK_NAME.test(name)))) {
+      throw new BadRequestException(
+        'Rangnamen dürfen nur Buchstaben, einzelne Leerzeichen, Apostrophe und Akzentzeichen enthalten',
+      );
+    }
+    await this.settingRepo.manager.transaction(async (manager) => {
+      for (const { rank, name } of entries) {
+        if (name === '') await manager.delete(UserCrewRank, { userId, rank });
+        else await manager.upsert(UserCrewRank, { userId, rank, name }, ['userId', 'rank']);
+      }
+    });
+    return this.getCrewRankNames(userId);
+  }
+
+  /** STU crew race management: selectable species with own chances; every change returns the new list. */
+  getCrewSpecies(userId: number) {
+    return listCrewSpeciesSelection(this.settingRepo.manager, userId);
+  }
+
+  async selectCrewSpecies(userId: number, speciesId: number) {
+    await selectCrewSpecies(this.settingRepo.manager, userId, speciesId);
+    return this.getCrewSpecies(userId);
+  }
+
+  async setCrewSpeciesChance(userId: number, speciesId: number, chance: unknown) {
+    await setCrewSpeciesChance(this.settingRepo.manager, userId, speciesId, chance);
+    return this.getCrewSpecies(userId);
+  }
+
+  async removeCrewSpecies(userId: number, speciesId: number) {
+    await removeCrewSpecies(this.settingRepo.manager, userId, speciesId);
+    return this.getCrewSpecies(userId);
   }
 
   async searchUsers(

@@ -123,11 +123,12 @@ export class BattlePreparationService {
           }
         }
         const hasEnoughCrew = await this.crew.hasEnoughCrew(ship);
-        if (!hasEnoughCrew)
-          record('Alarmreaktion nicht möglich: Nicht ausreichend Crew');
-        else if (!systems.COMPUTER?.active || systems.COMPUTER.integrity <= 0)
-          record('Alarmreaktion nicht möglich: Computer nicht betriebsbereit');
-        else {
+        // STU FightLib::readyInternal: no crew or computer means no reaction and no message.
+        if (
+          hasEnoughCrew &&
+          systems.COMPUTER?.active &&
+          systems.COMPUTER.integrity > 0
+        ) {
           const anomalies =
             ship.locationId == null
               ? []
@@ -165,7 +166,16 @@ export class BattlePreparationService {
                     : undefined,
               },
             );
-            result.messages.forEach(record);
+            // STU AlertLevelBasedReaction reports only changes, never "already active".
+            if (wasGreen)
+              record('Erhöhung der Alarmstufe wurde durchgeführt, Grün -> Gelb');
+            result.messages
+              .filter(
+                (message) =>
+                  !message.endsWith(' bereits aktiviert') &&
+                  !message.startsWith('Alarmstufe auf '),
+              )
+              .forEach(record);
           } catch (error) {
             if (!(error instanceof Error)) throw error;
             // EPS shortage on the level change is an expected readiness failure.

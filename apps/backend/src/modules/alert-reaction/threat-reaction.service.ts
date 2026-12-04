@@ -19,6 +19,7 @@ import {
   type ThreatReaction,
 } from '../spacecraft/threat-reaction.port';
 import { COMBAT_RELATIONS, operational } from './alert-reaction.service';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 
 const INTERACTION_TEXT: Record<ThreatInteraction, (ship: string, target: string, sector: string) => string> = {
   ACTIVATE_TRACTOR: (ship, target, sector) =>
@@ -91,6 +92,7 @@ export class ThreatReactionService implements ThreatReaction, OnModuleInit {
       `${cause}\nFolgende Aktionen wurden ausgeführt:\n${log.join('\n')}`,
       undefined,
       target.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+      spacecraftMessageTarget(target),
     );
     return report;
   }

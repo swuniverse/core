@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
 }));
@@ -154,7 +155,7 @@ describe('ShipyardCompletionService', () => {
       'Kolonieschiff wurde fertiggestellt.',
       'shipyard-completed:1',
       MessageFolder.SHIP,
-      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 501 },
       false,
       expect.objectContaining({
         manager: f.manager,
@@ -167,7 +168,7 @@ describe('ShipyardCompletionService', () => {
       'Die Umrüstung von Umgerüstetes Schiff wurde abgeschlossen.',
       'shipyard-completed:2',
       MessageFolder.SHIP,
-      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 502 },
       false,
       expect.objectContaining({
         manager: f.manager,
@@ -180,7 +181,7 @@ describe('ShipyardCompletionService', () => {
       'Stationsschiff wurde fertiggestellt.',
       'shipyard-completed:3',
       MessageFolder.SHIP,
-      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 503 },
       false,
       expect.objectContaining({
         manager: f.manager,

@@ -62,6 +62,7 @@ export function TradeLotteryTab() {
         <div className="space-y-0.5 p-2">
           <p>Gezogene Karten: <span className="font-mono">{formatNumber(lottery.tickets)}</span></p>
           <p>Karten auf deiner Hand: <span className="font-mono">{formatNumber(lottery.ownTickets)}</span></p>
+          <p>Aktuelle Gewinnchance: <span className="font-mono">{lottery.winChancePercent === null ? '-' : `${lottery.winChancePercent} %`}</span></p>
           <p>Möglicher Jackpot: <span className="font-mono">{formatNumber(lottery.jackpot)}</span> Credits</p>
         </div>
         <p className="whitespace-pre-line px-2 text-swu-muted">
@@ -97,6 +98,27 @@ export function TradeLotteryTab() {
               : `Noch nicht gezogen – ${formatNumber(lottery.lastDraw.tickets)} Karten im Spiel`}
           </p>
           <p className="text-swu-muted">Deine Karten: {formatNumber(lottery.lastDraw.ownTickets)}</p>
+        </section>
+      )}
+      {lottery.history.length > 0 && (
+        <section aria-label="Vergangene Ziehungen" className="max-w-xs border border-swu-border bg-black/30">
+          <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Vergangene Ziehungen</h2>
+          <table className="w-full">
+            <thead>
+              <tr className="text-left text-swu-muted">
+                <th className="px-2 py-0.5 font-normal">Zeitraum</th>
+                <th className="px-2 py-0.5 text-right font-normal">Karten im Spiel</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lottery.history.map((entry) => (
+                <tr key={entry.period} className="border-t border-swu-border/60">
+                  <td className="px-2 py-0.5">{entry.period}</td>
+                  <td className="px-2 py-0.5 text-right font-mono">{formatNumber(entry.tickets)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
     </div>

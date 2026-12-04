@@ -3,6 +3,10 @@ import {
   Get,
   Patch,
   Post,
+  Put,
+  Delete,
+  Param,
+  ParseIntPipe,
   Body,
   Query,
   UseGuards,
@@ -30,6 +34,43 @@ export class SettingsController {
     @Body() body: Record<string, string>,
   ) {
     return this.settingsService.updateSettings(req.user.sub, body);
+  }
+
+  @Get('crew-ranks')
+  getCrewRankNames(@Request() req: { user: { sub: number } }) {
+    return this.settingsService.getCrewRankNames(req.user.sub);
+  }
+
+  @Put('crew-ranks')
+  updateCrewRankNames(
+    @Request() req: { user: { sub: number } },
+    @Body() body: { names: Record<string, unknown> },
+  ) {
+    return this.settingsService.updateCrewRankNames(req.user.sub, body?.names ?? {});
+  }
+
+  @Get('crew-species')
+  getCrewSpecies(@Request() req: { user: { sub: number } }) {
+    return this.settingsService.getCrewSpecies(req.user.sub);
+  }
+
+  @Post('crew-species/:id')
+  selectCrewSpecies(@Request() req: { user: { sub: number } }, @Param('id', ParseIntPipe) id: number) {
+    return this.settingsService.selectCrewSpecies(req.user.sub, id);
+  }
+
+  @Patch('crew-species/:id')
+  setCrewSpeciesChance(
+    @Request() req: { user: { sub: number } },
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { chance: unknown },
+  ) {
+    return this.settingsService.setCrewSpeciesChance(req.user.sub, id, body?.chance);
+  }
+
+  @Delete('crew-species/:id')
+  removeCrewSpecies(@Request() req: { user: { sub: number } }, @Param('id', ParseIntPipe) id: number) {
+    return this.settingsService.removeCrewSpecies(req.user.sub, id);
   }
 
   @Patch('password')

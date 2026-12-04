@@ -34,6 +34,7 @@ import {
   ColonyStatsService,
   deductColonyEnergy,
 } from '../colony/colony-stats.service';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 export type TransferInitiator = 'SHIP' | 'COLONY';
 export type ColonyTransferDirection = 'TO_SHIP' | 'TO_COLONY';
@@ -159,6 +160,7 @@ export class ShipColonyContextService {
       `Die Kolonie ${colony.name} hat folgende Waren ${direction === 'TO_SHIP' ? 'zur' : 'von der'} ${ship.name} gebeamt: ${amount} ${commodity}`,
       undefined,
       MessageFolder.TRADE,
+      spacecraftMessageTarget(ship),
     );
   }
 

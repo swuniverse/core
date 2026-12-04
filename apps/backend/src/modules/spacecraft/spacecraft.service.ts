@@ -49,7 +49,7 @@ import {
   SpacecraftLssMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { isSpacecraftDestroyed } from './spacecraft-status.util';
+import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
@@ -126,6 +126,7 @@ import {
   type FleetSystemToggleResultDto,
   validateShipName,
   Faction,
+  MessageTargetKind,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
 import {
@@ -143,6 +144,8 @@ import { findShieldedColonyObjectIds } from './shielded-colonies.util';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { ShipClassDiscoveryService } from './ship-class-discovery.service';
+import { RpgShipDatabaseService } from './rpg-ship-database.service';
+import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
 import { StationClassDiscoveryService } from './station-class-discovery.service';
 import {
   buildNearbyInteractionContext,
@@ -203,6 +206,7 @@ import {
   type LssSignatureFaction,
   type LssSignatureGroup,
 } from './lss-sensor-effects';
+import { loadCrewSpeciesRoller } from './crew-species';
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -384,6 +388,7 @@ export class SpacecraftService {
     @Optional() private readonly stationScrapping?: StationScrappingService,
     @Optional() private readonly lastReports?: LastCombatReportService,
     @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
+    @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
   ) {}
 
   /**
@@ -2121,12 +2126,14 @@ export class SpacecraftService {
         createdModules,
       );
       const crewCount = Math.min(savedShip.crewMax, crewRequired);
+      const rollSpecies = await loadCrewSpeciesRoller(manager, user.id);
       for (let index = 0; index < crewCount; index++) {
         const crew = await manager.getRepository(Crew).save(
           manager.getRepository(Crew).create({
             userId: user.id,
             name: `Admin Crew ${savedShip.id}-${index + 1}`,
             type: CrewType.CREWMAN,
+            ...rollSpecies(),
           }),
         );
         await manager.getRepository(CrewAssignment).save(
@@ -2544,12 +2551,16 @@ export class SpacecraftService {
       ship.userId,
       'Ein Messpunkt der Systemkartographie wurde erreicht.',
       `cartography-measurement:${ship.userId}:${starSystemId}:${fieldId}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
     if (result.completed) {
       await this.messagingService.sendSystem(
         ship.userId,
         'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
         `cartography-measured:${ship.userId}:${starSystemId}`,
+        undefined,
+        spacecraftMessageTarget(ship),
       );
     }
   }
@@ -2581,12 +2592,16 @@ export class SpacecraftService {
       ship.userId,
       'Ein Messpunkt der Regionskartographie wurde erreicht.',
       `cartography-region-measurement:${ship.userId}:${mapRegionId}:${fieldId}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
     if (result.completed) {
       await this.messagingService.sendSystem(
         ship.userId,
         'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
         `cartography-region-measured:${ship.userId}:${mapRegionId}`,
+        undefined,
+        spacecraftMessageTarget(ship),
       );
     }
   }
@@ -4120,6 +4135,11 @@ export class SpacecraftService {
             sourceSpacecraftId: ship.id,
             targetSpacecraftId: target.id,
           });
+    const rpgEntry =
+      target.userId === userId
+        ? null
+        : await this.dataSource.manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: target.id });
+    if (rpgEntry) await this.rpgShipDatabase?.discover(userId, rpgEntry);
     const [logbook, crewPositions] = await Promise.all([
       scanLogbook(this.dataSource.manager, userId, target.id, new Date()),
       this.spacecraftCrewService.getScanCrew(target),
@@ -5369,6 +5389,8 @@ export class SpacecraftService {
       ship.userId,
       message,
       `cartography-finalization-aborted:${ship.id}`,
+      undefined,
+      spacecraftMessageTarget(ship),
     );
   }
 
@@ -5403,6 +5425,7 @@ export class SpacecraftService {
         `${construction.station?.name ?? ship.name} wurde fertiggestellt.`,
         `station-construction-completed:${ship.id}`,
         MessageFolder.STATION,
+        { kind: MessageTargetKind.SPACECRAFT, id: construction.station?.id ?? ship.id },
       );
       return;
     }
@@ -5412,6 +5435,7 @@ export class SpacecraftService {
         `Der Bau von ${ship.name} wurde wegen unzureichender angedockter Workbees pausiert.`,
         `station-construction-paused:${ship.id}:${ship.constructionTicksRemaining}`,
         MessageFolder.STATION,
+        spacecraftMessageTarget(ship),
       );
       return;
     }
@@ -5458,6 +5482,7 @@ export class SpacecraftService {
         `${ship.name}: ${detail}`,
         undefined,
         MessageFolder.SHIP,
+        spacecraftMessageTarget(ship),
       );
       this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
         shipId: ship.id,
@@ -5484,6 +5509,9 @@ export class SpacecraftService {
         await this.messagingService.sendSystem(
           ship.userId,
           `Die Lebenserhaltung der ${ship.name} ist ausgefallen. ${evacuated} Crewmitglieder haben das Schiff in Rettungskapseln verlassen.`,
+          undefined,
+          undefined,
+          spacecraftMessageTarget(ship),
         );
       }
     }

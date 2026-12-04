@@ -20,6 +20,8 @@ const overview = {
         { commodityId: 2, commodityName: 'Doonium', rateId: 'rate-2', buyValue: 1896, sellValue: 2086, stored: 2100 },
         { commodityId: 4, commodityName: 'Transparistahl', rateId: 'rate-4', buyValue: 940, sellValue: 1034, stored: 0 },
       ],
+      storage: { occupied: 2103, limit: 2000, isOverStorage: true },
+      location: { scope: 'SYSTEM', locationId: 9, systemId: 12, x: 3, y: 4 },
     },
   ],
   charts: [
@@ -54,6 +56,28 @@ describe('BasicTradeTab', () => {
     expect(doonium.textContent).toContain('1 Credit → 1.896');
     expect(doonium.textContent).toContain('2.086 → 1 Credit');
     expect(within(account).getByRole('button', { name: 'Transparistahl verkaufen' })).toHaveProperty('disabled', true);
+  });
+
+  it('shows the account storage, red when overfull, and the post location (STU basictrades.twig)', async () => {
+    render(<BasicTradeTab />);
+
+    const account = await screen.findByRole('region', { name: 'Versorgungsstützpunkt Aurek' });
+    const storage = within(account).getByText('Lagerraum').nextElementSibling as HTMLElement;
+    expect(storage.textContent).toBe('2.103 / 2.000');
+    expect(storage.className).toContain('text-red-400');
+    expect((within(account).getByText('Standort').nextElementSibling as HTMLElement).textContent).toBe('System 12 3:4');
+  });
+
+  it('shows the storage green and an unknown location when not overfull and unseen', async () => {
+    apiMocks.get.mockResolvedValue({
+      ...overview,
+      accounts: [{ ...overview.accounts[0], storage: { occupied: 5, limit: 2000, isOverStorage: false }, location: null }],
+    });
+    render(<BasicTradeTab />);
+
+    const account = await screen.findByRole('region', { name: 'Versorgungsstützpunkt Aurek' });
+    expect((within(account).getByText('Lagerraum').nextElementSibling as HTMLElement).className).toContain('text-emerald-400');
+    expect(within(account).getByText('Unbekannt')).toBeTruthy();
   });
 
   it('buys and sells pinned to the shown rate id', async () => {

@@ -13,6 +13,8 @@ import { api } from '../services/api';
 import { alertStateImage, shipImage } from '../lib/assets';
 import { ShipStorageTooltip } from '../components/spacecraft/ShipStoragePanel';
 import { ShipName } from '../components/ShipName';
+import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
 
 const ALERT_LABELS = {
   GREEN: 'Grüner Alarm',
@@ -54,7 +56,7 @@ export function SpacecraftPage() {
   const [ships, setShips] = useState<SpacecraftListDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [fleetActionPending, setFleetActionPending] = useState(false);
-  const [fleetActionError, setFleetActionError] = useState<string | null>(null);
+  const fleetActionResult = useActionResult();
   const [joinFleetId, setJoinFleetId] = useState<number | null>(null);
   const [buoys, setBuoys] = useState<SpacecraftOwnBuoyDto[]>([]);
 
@@ -111,7 +113,7 @@ export function SpacecraftPage() {
   async function changeFleet(ship: SpacecraftListDto) {
     if (fleetActionPending) return;
     setFleetActionPending(true);
-    setFleetActionError(null);
+    fleetActionResult.clear();
     try {
       if (ship.fleetId == null) {
         await api.post('/spacecraft/fleets/create', { name: 'Flotte', leaderId: ship.id });
@@ -122,26 +124,26 @@ export function SpacecraftPage() {
       }
       await loadShips();
     } catch (error) {
-      setFleetActionError(error instanceof Error ? error.message : 'Flottenaktion fehlgeschlagen');
+      fleetActionResult.show([error instanceof Error ? error.message : 'Flottenaktion fehlgeschlagen']);
     } finally {
       setFleetActionPending(false);
     }
   }
 
   async function renameFleet(id: number, name: string) {
-    setFleetActionError(null);
+    fleetActionResult.clear();
     try {
       await api.patch(`/spacecraft/fleets/${id}`, { name });
       await loadShips();
     } catch (error) {
-      setFleetActionError(error instanceof Error ? error.message : 'Umbenennen fehlgeschlagen');
+      fleetActionResult.show([error instanceof Error ? error.message : 'Umbenennen fehlgeschlagen']);
     }
   }
 
   async function updateFleetList(fleetId: number, isHidden?: boolean) {
     if (fleetActionPending) return;
     setFleetActionPending(true);
-    setFleetActionError(null);
+    fleetActionResult.clear();
     try {
       if (isHidden === undefined)
         await api.post(`/spacecraft/fleets/${fleetId}/prioritize`, {});
@@ -151,9 +153,9 @@ export function SpacecraftPage() {
         });
       await loadShips();
     } catch (error: unknown) {
-      setFleetActionError(
+      fleetActionResult.show([
         error instanceof Error ? error.message : 'Flottenpflege fehlgeschlagen',
-      );
+      ]);
     } finally {
       setFleetActionPending(false);
     }
@@ -163,10 +165,8 @@ export function SpacecraftPage() {
 
   return (
     <div className="space-y-3 p-3 md:p-6" data-tutorial="ship-list">
-      <div className="border border-swu-border bg-black/30 px-3 py-1.5">
-        <h1 className="text-xs font-bold text-swu-primary">/ Schiffe / Flotte</h1>
-      </div>
-      {fleetActionError && <p role="alert" className="whitespace-pre-line border border-swu-danger px-3 py-2 text-xs text-red-400">{fleetActionError}</p>}
+      <PageHeader segments={[{ label: 'Schiffe' }, { label: 'Flotte' }]} />
+      <ActionResult messages={fleetActionResult.messages} onClose={fleetActionResult.clear} />
       {fleets.map((fleet) => (
         <ShipTable
           key={fleet.id}
@@ -215,7 +215,12 @@ export function SpacecraftPage() {
                   failures.push(`${name}: ${error instanceof Error ? error.message : 'Beitritt fehlgeschlagen'}`);
                 }
               }
-              setFleetActionError(failures.length ? failures.join('\n') : null);
+              if (failures.length)
+                fleetActionResult.show([
+                  `Flottenbeitritt: ${failures.length} von ${shipIds.length} fehlgeschlagen`,
+                  ...failures,
+                ]);
+              else fleetActionResult.clear();
               setJoinFleetId(null);
               await loadShips();
             }}

@@ -1094,6 +1094,16 @@ export class SpacecraftController {
     return this.scanService.stationSensorScan(id, req.user.sub, dto.x, dto.y);
   }
 
+  @Get(':id/system-sensor-scan')
+  stationSystemSensorScan(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+    @Query('x', ParseIntPipe) x: number,
+    @Query('y', ParseIntPipe) y: number,
+  ) {
+    return this.scanService.systemSensorScan(id, req.user.sub, x, y);
+  }
+
   @Post(':id/system-field-scan')
   systemFieldScan(
     @Param('id', ParseIntPipe) id: number,

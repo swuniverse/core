@@ -96,9 +96,11 @@ export function TradeLicensePanel({
         </p>
         {menu.license && (
           <p>
-            Deine Lizenz ist gültig bis {formatDateTime(menu.license.expiresAt)}
-            .
+            Deine Lizenz ist gültig bis {formatDateTime(menu.license.expiresAt)} ({menu.license.remainingFullDays} übrig).
           </p>
+        )}
+        {menu.condition && (
+          <p className="text-swu-muted">Lizenzgebühr zuletzt geändert: {formatDateTime(menu.condition.changedAt)}</p>
         )}
         {notice && (
           <p role="status" className="text-emerald-300">

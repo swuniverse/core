@@ -312,12 +312,19 @@ describe('StarmapVisibilityService.listContacts', () => {
       id: 10,
       name: 'Viewer Ship',
       shipClassId: 100,
+      shipClass: { id: 100, key: 'corvette', name: 'Korvette' },
       userId: 1,
       user: { id: 1, username: 'Viewer' },
       status: 'IDLE',
       alertState: 'YELLOW',
       hull: 80,
       hullMax: 120,
+      shields: 30,
+      shieldsMax: 40,
+      energy: 50,
+      energyMax: 60,
+      warpdrive: 7,
+      warpdriveMax: 8,
       crew: 9,
       crewMax: 12,
       locationId: 1000,
@@ -362,8 +369,16 @@ describe('StarmapVisibilityService.listContacts', () => {
           management: {
             status: 'IDLE',
             alertState: 'YELLOW',
+            shipClassKey: 'corvette',
+            shipClassName: 'Korvette',
             hull: 80,
             hullMax: 120,
+            shields: 30,
+            shieldsMax: 40,
+            energy: 50,
+            energyMax: 60,
+            warpdrive: 7,
+            warpdriveMax: 8,
             crew: 9,
             crewMax: 12,
           },
@@ -462,6 +477,53 @@ describe('StarmapVisibilityService.listContacts', () => {
     ]);
     expect(result.contacts[0].sensorRange).toBe(4);
     expect(result.contacts[1]).not.toHaveProperty('sensorRange');
+  });
+
+  describe('cloaked ships of a player who shares the live position', () => {
+    const cloak = { runtimeSystems: { CLOAK: { active: true } } };
+    const sharedShip = (overrides: Record<string, unknown> = {}) =>
+      ownShip({
+        id: 20,
+        name: 'Shared Ship',
+        userId: 2,
+        user: { id: 2, username: 'Sharer' },
+        ...overrides,
+      });
+    const strangerShip = (overrides: Record<string, unknown> = {}) =>
+      ownShip({
+        id: 30,
+        name: 'Stranger Ship',
+        userId: 3,
+        user: { id: 3, username: 'Stranger' },
+        ...overrides,
+      });
+
+    it('shows them on the live map like STU, but keeps cloaked strangers hidden', async () => {
+      const service = contactsService([
+        sharedShip(cloak),
+        strangerShip(cloak),
+      ]);
+
+      const result = await service.listContacts(1, STARMAP_LAYER_ID);
+      expect(
+        result.contacts.map((contact) => [contact.spacecraftId, contact.reason]),
+      ).toEqual([[20, 'SHARED_LIVE_POSITION']]);
+      await expect(service.listSharedLivePositions(1)).resolves.toEqual([
+        expect.objectContaining({ spacecraftId: 20 }),
+      ]);
+    });
+
+    it('keeps RPG-hidden shared ships hidden', async () => {
+      const service = contactsService([
+        sharedShip({ ...cloak, rpgHidden: true }),
+        ownShip({ id: 21, userId: 2, user: { id: 2, username: 'Sharer' }, rpgHidden: true }),
+      ]);
+
+      await expect(
+        service.listContacts(1, STARMAP_LAYER_ID),
+      ).resolves.toMatchObject({ contacts: [] });
+      await expect(service.listSharedLivePositions(1)).resolves.toEqual([]);
+    });
   });
 
   describe('alliance ships', () => {
@@ -650,8 +712,16 @@ describe('StarmapVisibilityService.listContacts', () => {
       const MANAGEMENT = {
         status: 'IDLE',
         alertState: 'YELLOW',
+        shipClassKey: 'corvette',
+        shipClassName: 'Korvette',
         hull: 80,
         hullMax: 120,
+        shields: 30,
+        shieldsMax: 40,
+        energy: 50,
+        energyMax: 60,
+        warpdrive: 7,
+        warpdriveMax: 8,
         crew: 9,
         crewMax: 12,
       };

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
+import type { Faction } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
+import { UserSetting } from '../settings/entities/user-setting.entity';
+import { UserSettingsReader } from '../settings/user-settings-reader';
 import { Alliance } from './entities/alliance.entity';
 import { ForumBoard } from './entities/forum-board.entity';
 import { TypeOrmAllianceStore } from './typeorm-alliance.store';
@@ -101,12 +104,15 @@ class TypeOrmForumStoreSession implements ForumStore {
 
   async findAuthors(userIds: number[]): Promise<ForumAuthorRecord[]> {
     if (!userIds.length) return [];
-    const [users, memberships] = await Promise.all([
+    const [users, memberships, showOnline] = await Promise.all([
       this.manager.find(User, {
         where: { id: In(userIds) },
         relations: { factionRef: true },
       }),
       TypeOrmAllianceStore.forManager(this.manager).findMemberships(userIds),
+      new UserSettingsReader(
+        this.manager.getRepository(UserSetting),
+      ).getManyBoolean(userIds, 'show_online_status'),
     ]);
     const membershipOf = new Map(memberships.map((m) => [m.userId, m]));
     return users.map((user) => ({
@@ -115,6 +121,10 @@ class TypeOrmForumStoreSession implements ForumStore {
       factionName: user.factionRef?.name ?? null,
       allianceId: membershipOf.get(user.id)?.allianceId ?? null,
       roleTitle: membershipOf.get(user.id)?.roles[0]?.title ?? null,
+      avatar: user.avatar,
+      faction:
+        ((user.factionRef?.key ?? user.faction) as Faction | null) ?? null,
+      showOnlineStatus: showOnline.get(user.id) ?? true,
     }));
   }
 

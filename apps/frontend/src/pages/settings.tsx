@@ -2,7 +2,9 @@ import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AccountDeletionMark, VACATION_DELAY_MS } from '@swuniverse/shared';
+import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
+import type { CrewRankNameDto, CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -383,6 +385,7 @@ function NotificationsTab() {
 }
 
 function GameplayTab() {
+  const isAdmin = useAuthStore((s) => s.user?.isAdmin === true);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
@@ -545,17 +548,14 @@ function GameplayTab() {
       </Section>
       <Section title="Startseite">
         <select
+          aria-label="Startseite"
           value={settings.default_view || 'maindesk'}
           onChange={(e) => setDefault(e.target.value)}
           className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full"
         >
-          <option value="maindesk">Maindesk (Dashboard)</option>
-          <option value="colonies">Kolonien</option>
-          <option value="spacecraft">Schiffe</option>
-          <option value="starmap">Sternenkarte</option>
-          <option value="messages">Nachrichten</option>
-          <option value="research">Forschung</option>
-          <option value="holonet">HoloNet</option>
+          {DEFAULT_VIEWS.filter((view) => !('adminOnly' in view) || isAdmin).map((view) => (
+            <option key={view.key} value={view.key}>{view.label}</option>
+          ))}
         </select>
       </Section>
       <Section title="Neue Flotten und Schiffe">
@@ -623,6 +623,8 @@ function GameplayTab() {
           }
         />
       </Section>
+      <CrewRanksSection />
+      <CrewSpeciesSection />
       <Section title="Tutorial">
         <div className="flex items-center justify-between gap-4 text-xs">
           <span>Tutorials anzeigen</span>
@@ -653,6 +655,219 @@ function GameplayTab() {
         )}
       </Section>
     </div>
+  );
+}
+
+/** STU „Crew-Rassen verwalten“: species for new crew, each with a chance (weight 1–100). */
+function CrewSpeciesSection() {
+  const [species, setSpecies] = useState<CrewSpeciesSelectionDto[]>([]);
+  const [chances, setChances] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const apply = (result: CrewSpeciesSelectionDto[]) => {
+    setSpecies(result);
+    setChances(Object.fromEntries(result.map((entry) => [entry.id, entry.chance === null ? '' : String(entry.chance)])));
+  };
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<CrewSpeciesSelectionDto[]>('/user/crew-species')
+      .then((result) => active && apply(result))
+      .catch((e: unknown) => active && setError(getErrorMessage(e, 'Crew-Spezies konnten nicht geladen werden.')));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const run = async (action: () => Promise<CrewSpeciesSelectionDto[]>, done: string) => {
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      apply(await action());
+      setMessage(done);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, 'Crew-Spezies konnten nicht geändert werden.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const button = 'border border-swu-border bg-swu-bg px-2 py-1 text-xs text-swu-primary hover:border-swu-accent disabled:opacity-40';
+  return (
+    <Section title="Crew-Spezies">
+      <p className="mb-2 text-xs text-swu-muted">
+        Neue Crew erhält eine der ausgewählten Spezies. Die Zufallsrate (1–100) bestimmt den Anteil.
+      </p>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-swu-muted">
+            <th className="py-1 font-normal">Spezies</th>
+            <th className="py-1 font-normal">Zufallsrate</th>
+            <th className="py-1 font-normal">Anteil</th>
+            <th className="py-1 font-normal" />
+          </tr>
+        </thead>
+        <tbody>
+          {species.map((entry) => (
+            <tr key={entry.id}>
+              <td className="py-1 pr-2 text-swu-primary">
+                {entry.name}
+                {entry.creatorName && <span className="block text-xs text-swu-muted">von {entry.creatorName}</span>}
+                {entry.portraits.length > 0 && (
+                  <span className="mt-1 flex flex-wrap gap-0.5">
+                    {entry.portraits.map((src) => (
+                      <img key={src} src={src} width={26} height={26} alt="" />
+                    ))}
+                  </span>
+                )}
+              </td>
+              <td className="py-1 pr-2">
+                {entry.chance !== null && (
+                  <span className="flex gap-1">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      aria-label={`Zufallsrate für ${entry.name}`}
+                      value={chances[entry.id] ?? ''}
+                      onChange={(event) => setChances((current) => ({ ...current, [entry.id]: event.target.value }))}
+                      className="w-16 bg-swu-bg border border-swu-border rounded px-2 py-1 text-sm text-swu-primary"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={button}
+                      onClick={() =>
+                        void run(
+                          () => api.patch(`/user/crew-species/${entry.id}`, { chance: Number(chances[entry.id]) }),
+                          'Die Zufallsrate wurde gespeichert',
+                        )
+                      }
+                    >
+                      Speichern
+                    </button>
+                  </span>
+                )}
+              </td>
+              <td className="py-1 pr-2 text-swu-muted">{entry.share === null ? '–' : `${entry.share} %`}</td>
+              <td className="py-1 text-right">
+                {entry.chance === null ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={button}
+                    onClick={() => void run(() => api.post(`/user/crew-species/${entry.id}`, {}), 'Die Crew-Spezies wurde ausgewählt')}
+                  >
+                    Auswählen
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`${entry.name} abwählen`}
+                    className={button}
+                    onClick={() => void run(() => api.delete(`/user/crew-species/${entry.id}`), 'Die Crew-Spezies wurde abgewählt')}
+                  >
+                    X
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {message && <p role="status" className="mt-2 text-xs text-green-300">{message}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
+      <CrewSpeciesSubmissionsSection />
+    </Section>
+  );
+}
+
+/** STU options „Crew-Ränge“: own names per rank, empty fields keep the default. */
+function CrewRanksSection() {
+  const [ranks, setRanks] = useState<CrewRankNameDto[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const apply = (result: CrewRankNameDto[]) => {
+    setRanks(result);
+    setNames(Object.fromEntries(result.map((rank) => [rank.rank, rank.customName ?? ''])));
+  };
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<CrewRankNameDto[]>('/user/crew-ranks')
+      .then((result) => active && apply(result))
+      .catch((e: unknown) => active && setError(getErrorMessage(e, 'Crew-Ränge konnten nicht geladen werden.')));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      apply(await api.put<CrewRankNameDto[]>('/user/crew-ranks', { names }));
+      setMessage('Die Crew-Ränge wurden aktualisiert');
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, 'Crew-Ränge konnten nicht gespeichert werden.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title="Crew-Ränge">
+      <p className="mb-2 text-xs text-swu-muted">
+        Leere Felder verwenden weiterhin den Standardnamen. Eigene Rangnamen werden bei deiner Crew angezeigt.
+      </p>
+      <form onSubmit={(event) => void save(event)} className="space-y-2">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-swu-muted">
+              <th className="py-1 font-normal">Standard</th>
+              <th className="py-1 font-normal">Eigener Rangname</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranks.map((rank) => (
+              <tr key={rank.rank}>
+                <td className="py-1 pr-2 text-swu-primary">{rank.defaultName}</td>
+                <td className="py-1">
+                  <input
+                    type="text"
+                    aria-label={`Eigener Rangname für ${rank.defaultName}`}
+                    maxLength={64}
+                    value={names[rank.rank] ?? ''}
+                    onChange={(event) => setNames((current) => ({ ...current, [rank.rank]: event.target.value }))}
+                    className="w-full bg-swu-bg border border-swu-border rounded px-2 py-1 text-sm text-swu-primary"
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button
+          type="submit"
+          disabled={busy || ranks.length === 0}
+          className="border border-swu-border bg-swu-bg px-3 py-2 text-xs text-swu-primary hover:border-swu-accent disabled:opacity-40"
+        >
+          Crew-Ränge speichern
+        </button>
+      </form>
+      {message && <p role="status" className="mt-2 text-xs text-green-300">{message}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
+    </Section>
   );
 }
 

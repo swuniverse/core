@@ -14,6 +14,7 @@ import { AlertReactionModule } from './modules/alert-reaction/alert-reaction.mod
 import { DatabaseDiscoveryPortModule } from './modules/database/database-discovery.port';
 import { ResearchModule } from './modules/research/research.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { CrewSpeciesModule } from './modules/crew-species/crew-species.module';
 import { HolonetModule } from './modules/holonet/holonet.module';
 import { TickModule } from './modules/tick/tick.module';
 import { WebsocketModule } from './modules/websocket/websocket.module';
@@ -95,6 +96,8 @@ import { ShipDistressSignal } from './modules/spacecraft/entities/ship-distress-
 import { Fleet } from './modules/spacecraft/entities/fleet.entity';
 import { ShipClassDef } from './modules/spacecraft/entities/ship-class-def.entity';
 import { ShipClassDiscovery } from './modules/spacecraft/entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from './modules/spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from './modules/spacecraft/entities/rpg-ship-database-discovery.entity';
 import { StationClassDiscovery } from './modules/spacecraft/entities/station-class-discovery.entity';
 import { AdminShipBuildplan } from './modules/spacecraft/entities/admin-ship-buildplan.entity';
 import { Research } from './modules/research/entities/research.entity';
@@ -112,6 +115,10 @@ import { PlotPostRequest } from './modules/holonet/entities/plot-post-request.en
 import { GameTickState } from './modules/tick/entities/game-tick-state.entity';
 import { Note } from './modules/settings/entities/note.entity';
 import { UserSetting } from './modules/settings/entities/user-setting.entity';
+import { UserCrewRank } from './modules/spacecraft/entities/user-crew-rank.entity';
+import { CrewSpecies } from './modules/spacecraft/entities/crew-species.entity';
+import { UserCrewSpecies } from './modules/spacecraft/entities/user-crew-species.entity';
+import { CrewSpeciesGraphic } from './modules/spacecraft/entities/crew-species-graphic.entity';
 import { ProfileVisit } from './modules/profile-visitor/entities/profile-visit.entity';
 import { GameEvent } from './modules/events/entities/game-event.entity';
 import { GameStatus } from './modules/game-status/entities/game-status.entity';
@@ -262,6 +269,8 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           Fleet,
           ShipClassDef,
           ShipClassDiscovery,
+          RpgShipDatabaseEntry,
+          RpgShipDatabaseDiscovery,
           StationClassDiscovery,
           AdminShipBuildplan,
           Research,
@@ -277,6 +286,10 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           PlotPostRequest,
           GameTickState,
           UserSetting,
+          UserCrewRank,
+          CrewSpecies,
+          UserCrewSpecies,
+          CrewSpeciesGraphic,
           Note,
           ProfileVisit,
           GameEvent,
@@ -352,6 +365,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     DatabaseDiscoveryPortModule,
     ResearchModule,
     MessagingModule,
+    CrewSpeciesModule,
     HolonetModule,
     SettingsModule,
     DatabaseModule,

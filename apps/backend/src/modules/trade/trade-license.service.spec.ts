@@ -94,7 +94,9 @@ describe('TradeLicenseService', () => {
         commodityId: 50,
         amount: 10,
         durationDays: 30,
+        changedAt: expect.any(Date),
       }),
     );
+    expect((conditions.save.mock.calls[0][0] as TradeLicenseCondition).changedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
 });

@@ -53,15 +53,67 @@ describe('RpgPlotService', () => {
     });
   const users = { findOneBy: jest.fn() };
   const messages = { sendSystem: jest.fn() };
+  const postCountQuery = {
+    select: jest.fn().mockReturnThis(),
+    addSelect: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    groupBy: jest.fn().mockReturnThis(),
+    getRawMany: jest.fn(),
+  };
+  const posts = { createQueryBuilder: jest.fn(() => postCountQuery) };
   const service = new RpgPlotService(
     plots as never,
     members as never,
     users as never,
     messages as never,
+    posts as never,
   );
 
   beforeEach(() => {
     jest.clearAllMocks();
+    postCountQuery.getRawMany.mockResolvedValue([]);
+  });
+
+  it('lists post counts, end date and writer avatars like STU', async () => {
+    const endedAt = new Date('2026-11-30T12:00:00.000Z');
+    plots.findAndCount.mockResolvedValue([[
+      {
+        id: 11,
+        title: 'Ended',
+        creatorId: creator.id,
+        creator,
+        startedAt,
+        endedAt,
+        members: [
+          { userId: creator.id, user: { ...creator, avatar: '/a.png', faction: 'REBEL_ALLIANCE' }, joinedAt: startedAt },
+          { userId: writer.id, user: { ...writer, avatar: null, faction: null }, joinedAt: startedAt },
+        ],
+      },
+      { id: 12, title: 'Empty', creator, startedAt, endedAt: null, members: [] },
+    ], 2]);
+    postCountQuery.getRawMany.mockResolvedValue([{ plotId: 11, count: '3' }]);
+
+    const result = await service.list();
+
+    expect(postCountQuery.andWhere).toHaveBeenCalledWith('post.deletedAt IS NULL');
+    expect(postCountQuery.where).toHaveBeenCalledWith('post.plotId IN (:...plotIds)', { plotIds: [11, 12] });
+    expect(result.data[0]).toMatchObject({
+      postCount: 3,
+      endedAt: endedAt.toISOString(),
+      members: [
+        { userId: creator.id, avatar: '/a.png', faction: 'REBEL_ALLIANCE' },
+        { userId: writer.id, avatar: null, faction: null },
+      ],
+    });
+    expect(result.data[1].postCount).toBe(0);
+  });
+
+  it('does not query post counts for an empty page', async () => {
+    plots.findAndCount.mockResolvedValue([[], 0]);
+
+    await expect(service.list()).resolves.toMatchObject({ data: [] });
+    expect(posts.createQueryBuilder).not.toHaveBeenCalled();
   });
 
   it('creates a validated plot and makes the creator its first member', async () => {

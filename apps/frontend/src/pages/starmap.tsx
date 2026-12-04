@@ -10,6 +10,7 @@ import {
   type StarmapInfluenceAreaDto,
 } from '@swuniverse/shared';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { useSocket } from '../hooks/use-socket';
 import { StarmapCanvas, type StarmapCanvasHandle } from '../components/starmap/StarmapCanvas';
 import {
@@ -286,6 +287,9 @@ export function StarmapPage() {
 
   return (
     <div className="flex h-[calc(100svh-60px)] flex-col p-4 gap-3">
+      <div className="shrink-0">
+        <PageHeader segments={[{ label: 'Karte' }]} />
+      </div>
       {/* Header toolbar */}
       <div className="flex items-center gap-2 shrink-0" data-tutorial="map-layer">
         {layers.length > 1 ? (

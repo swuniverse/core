@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { ActionResult, useActionResult } from './ActionResult';
 
 describe('ActionResult', () => {
-  it('collapses results after five lines and renders BBCode and a continuation link', () => {
+  it('folds after six lines like STU and renders BBCode and a continuation link', () => {
     render(
       <MemoryRouter>
         <ActionResult
@@ -14,6 +14,7 @@ describe('ActionResult', () => {
             'Vierte',
             'Fünfte',
             'Sechste',
+            'Siebte',
           ]}
           continueTo="/database"
           continueLabel="Weiter zur Datenbank"
@@ -24,9 +25,12 @@ describe('ActionResult', () => {
 
     expect(screen.getByRole('heading', { name: 'Meldung' })).toBeTruthy();
     expect(screen.getByText('Erste').tagName).toBe('STRONG');
-    expect(screen.queryByText('Sechste')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Alle 6 Meldungen anzeigen' }));
     expect(screen.getByText('Sechste')).toBeTruthy();
+    expect(screen.queryByText('Siebte')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr anzeigen (1 weitere)' }));
+    expect(screen.getByText('Siebte')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Weniger anzeigen' }));
+    expect(screen.queryByText('Siebte')).toBeNull();
     expect(screen.getByRole('link', { name: 'Weiter zur Datenbank' }).getAttribute('href')).toBe(
       '/database',
     );

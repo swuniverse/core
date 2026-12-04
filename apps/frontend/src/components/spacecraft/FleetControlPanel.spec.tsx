@@ -8,7 +8,7 @@ const renderPanel = (
   props: Partial<Parameters<typeof FleetControlPanel>[0]> = {},
 ) =>
   render(
-    <FleetControlPanel
+    <FleetControlPanel onActionResult={onActionResult}
       shipId={1}
       fleetId={4}
       fleetLeaderId={1}
@@ -18,6 +18,9 @@ const renderPanel = (
       {...props}
     />,
   );
+
+const onActionResult = vi.fn();
+beforeEach(() => onActionResult.mockReset());
 
 describe('FleetControlPanel', () => {
   beforeEach(() =>
@@ -76,8 +79,11 @@ describe('FleetControlPanel', () => {
         { active: true },
       ),
     );
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Antares: Keine Energie',
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        'Flottenaktion: 1 Schiff fehlgeschlagen',
+        'Antares: Keine Energie',
+      ]),
     );
     expect(onUpdate).toHaveBeenCalled();
     fireEvent.click(

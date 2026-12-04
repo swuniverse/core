@@ -18,6 +18,7 @@ import { PrestigeService } from '../prestige/prestige.service';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { FactionModifier } from '../faction/entities/faction-modifier.entity';
 import { AdminAwardsController } from './admin-awards.controller';
+import { BugHunterAwardService } from './bug-hunter-award.service';
 import { AwardService } from './award.service';
 import { Award } from './entities/award.entity';
 import { UserAward } from './entities/user-award.entity';
@@ -60,6 +61,8 @@ describe('admin awards HTTP access (Postgres, HTTP)', () => {
           provide: getRepositoryToken(Award),
           useValue: dataSource.getRepository(Award),
         },
+        // The Kammerjäger grant has no test here; the controller only needs the provider.
+        { provide: BugHunterAwardService, useValue: {} },
         JwtStrategy,
         AdminGuard,
         {

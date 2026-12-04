@@ -1,3 +1,4 @@
+jest.mock('./spacecraft-crew-shutdown', () => ({ shutdownSystemsBelowMinimumCrew: jest.fn() }));
 jest.mock('./entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
   SpacecraftKind: { SHIP: 'SHIP', STATION: 'STATION' },

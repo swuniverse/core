@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('./entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
   SpacecraftStatus: { IDLE: 'IDLE', IN_FLIGHT: 'IN_FLIGHT', DESTROYED: 'DESTROYED' },
@@ -230,6 +231,9 @@ describe('SpacecraftTractorService', () => {
     expect(messaging.sendSystem).toHaveBeenCalledWith(
       8,
       'Ghost wurde vom Traktorstrahl der Falcon erfasst.',
+      undefined,
+      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 2 },
     );
   });
 

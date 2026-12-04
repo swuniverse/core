@@ -90,7 +90,7 @@ describe('TradeMenuDialog', () => {
         ? { ...menu, hasLicense: false }
         : {
             tradePostId: 1, tradePostName: 'Mos Eisley', description: 'NPC-Handelsposten. Position: 41|99.', networkId: 1, isOwner: false,
-            condition: { commodityId: 5, commodityName: 'Aurodium', amount: 10, durationDays: 30 },
+            condition: { commodityId: 5, commodityName: 'Aurodium', amount: 10, durationDays: 30, changedAt: '2026-11-02T09:30:00.000Z' },
             license: null, renewalExpiresAt: null,
             purchase: { shipId: 77, rejection: null, payShips: [{ id: 77, name: 'Barke', amount: 12 }] },
             accounts: [], tradeableCommodities: [],

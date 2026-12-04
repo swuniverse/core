@@ -926,6 +926,17 @@ describe('ResearchPage routing', () => {
     expect(screen.getByText('Deflektorschild Gitter')).toBeTruthy();
   });
 
+  it.each([
+    ['/research', <ResearchPage key="list" />, 'Übersicht'],
+    ['/research/tree', <ResearchTreePage key="tree" />, 'Forschungsbaum'],
+  ])('renders the page header with breadcrumb and title on %s', async (path, page, leaf) => {
+    render(<MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>);
+
+    const header = (await screen.findByText(leaf, { selector: 'header *' })).closest('header') as HTMLElement;
+    expect(header.textContent).toContain(`Forschung / ${leaf}`);
+    expect(document.title).toBe(`${leaf} · Star Wars Universe`);
+  });
+
   it('opens and closes the detail modal from tree view without leaving /research/tree', async () => {
     render(
       <MemoryRouter initialEntries={['/research/tree']}>

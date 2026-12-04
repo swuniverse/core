@@ -417,6 +417,8 @@ describe('Siedler war and peace', () => {
       );
       expect(own.proposals).toEqual([
         expect.objectContaining({
+          counterparty: { id: 2, name: 'Lando', color: null },
+          counterpartyType: DiplomacyPartyType.PLAYER,
           direction: 'SENT',
           capabilities: expect.objectContaining({
             accept: false,
@@ -429,6 +431,8 @@ describe('Siedler war and peace', () => {
       const other = await service.getSettlerDiplomacy(2);
       expect(other.proposals).toEqual([
         expect.objectContaining({
+          counterparty: expect.objectContaining({ id: 1 }),
+          counterpartyType: DiplomacyPartyType.PLAYER,
           direction: 'RECEIVED',
           capabilities: expect.objectContaining({
             accept: true,

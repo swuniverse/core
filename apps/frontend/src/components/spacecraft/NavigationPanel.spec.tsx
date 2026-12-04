@@ -58,6 +58,9 @@ const ship = {
   },
 };
 
+const onActionResult = vi.fn();
+beforeEach(() => onActionResult.mockReset());
+
 describe('NavigationPanel', () => {
   beforeEach(() => {
     apiMocks.get.mockReset();
@@ -68,7 +71,7 @@ describe('NavigationPanel', () => {
   it('flies to a clicked straight-line field at once like STU', async () => {
     apiMocks.get.mockResolvedValue(map);
     apiMocks.post.mockResolvedValue({});
-    render(<NavigationPanel ship={ship} onShipUpdate={vi.fn()} />);
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Feld 6,5/ }));
 
@@ -84,7 +87,7 @@ describe('NavigationPanel', () => {
   it('starts only one flight on a double click', async () => {
     apiMocks.get.mockResolvedValue(map);
     apiMocks.post.mockReturnValue(new Promise(() => undefined));
-    render(<NavigationPanel ship={ship} onShipUpdate={vi.fn()} />);
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
     const field = await screen.findByRole('button', { name: /Feld 6,5/ });
 
     fireEvent.click(field);
@@ -95,7 +98,7 @@ describe('NavigationPanel', () => {
 
   it('rejects a diagonal field without flying', async () => {
     apiMocks.get.mockResolvedValue(map);
-    render(<NavigationPanel ship={ship} onShipUpdate={vi.fn()} />);
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole('button', { name: /Feld 6,6/ }));
 
@@ -123,7 +126,7 @@ describe('NavigationPanel', () => {
           ],
         },
       ],
-      outcome: { winner: 'ATTACKER', destroyedShipIds: [] },
+      outcome: { winner: 'attacker', destroyedShipIds: [] },
     });
     apiMocks.get.mockResolvedValue(map);
     apiMocks.post.mockResolvedValue({
@@ -138,36 +141,34 @@ describe('NavigationPanel', () => {
       },
     });
     const onShipUpdate = vi.fn();
-    render(<NavigationPanel ship={ship} onShipUpdate={onShipUpdate} />);
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={onShipUpdate} />);
     await screen.findByRole('button', { name: /Feld 6,5/ });
     const mapLoads = apiMocks.get.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /Feld 6,5/ }));
 
-    const first = await screen.findByRole('dialog', { name: 'Kampfbericht' });
-    expect(within(first).getByText(/Wache feuert auf X-Wing/)).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toBe(
-      'Alarmreaktion: 2 Kämpfe · Position aktualisiert',
+    // PO 2026-12-04: alert combat goes to the Meldungsbox, no dialog to click away.
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        'Alarmreaktion: 2 Kämpfe · Position aktualisiert',
+        '[color=#fcd34d]Wache feuert auf X-Wing[/color]',
+        '[color=#fcd34d]Patrouille feuert auf X-Wing[/color]',
+      ]),
     );
+    expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
     await waitFor(() => expect(onShipUpdate).toHaveBeenCalled());
     expect(apiMocks.get.mock.calls.length).toBeGreaterThan(mapLoads);
-
-    fireEvent.click(within(first).getByRole('button', { name: /Schlie/ }));
-    const second = await screen.findByRole('dialog', { name: 'Kampfbericht' });
-    expect(
-      within(second).getByText(/Patrouille feuert auf X-Wing/),
-    ).toBeTruthy();
   });
 
   it('draws the class cursor graphic on the ship field when one exists', async () => {
     apiMocks.get.mockResolvedValue(map);
     const { rerender } = render(
-      <NavigationPanel ship={ship} onShipUpdate={vi.fn()} />,
+      <NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />,
     );
     await screen.findByRole('button', { name: /Feld 6,5/ });
     expect(screen.queryByTestId('ship-cursor')).toBeNull();
 
     rerender(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{ ...ship, shipClassKey: 'REBEL_FIGHTER_X_WING' }}
         onShipUpdate={vi.fn()}
       />,
@@ -179,7 +180,7 @@ describe('NavigationPanel', () => {
     const xWing = { ...ship, shipClassKey: 'REBEL_FIGHTER_X_WING' };
     // Flying up (towards smaller y) turns the graphic 90° counter-clockwise.
     rerender(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{ ...xWing, location: { ...ship.location, y: 4 } }}
         onShipUpdate={vi.fn()}
       />,
@@ -241,7 +242,7 @@ describe('NavigationPanel', () => {
     };
     apiMocks.get.mockResolvedValue(systemMap);
     const { rerender } = render(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{
           ...ship,
           location: { scope: 'SYSTEM', systemId: 8, x: 1, y: 1 },
@@ -259,7 +260,7 @@ describe('NavigationPanel', () => {
     ).toBeTruthy();
 
     rerender(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{
           ...ship,
           location: { scope: 'SYSTEM', systemId: 8, x: 1, y: 1 },
@@ -279,7 +280,7 @@ describe('NavigationPanel', () => {
   it('marks remaining region measure points on the galaxy map (tmw-K8b3)', async () => {
     apiMocks.get.mockResolvedValue(map);
     render(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{ ...ship, lssMode: 'CARTOGRAPHY' }}
         cartography={{
           id: 6,
@@ -319,7 +320,7 @@ describe('NavigationPanel', () => {
     apiMocks.post.mockResolvedValue({});
     apiMocks.patch.mockResolvedValue({});
     render(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{
           ...ship,
           runtimeSystems: {
@@ -357,7 +358,7 @@ describe('NavigationPanel', () => {
   it('uses canonical system location coordinates for blind navigation', async () => {
     apiMocks.post.mockResolvedValue({});
     render(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{
           ...ship,
           location: { scope: 'SYSTEM', systemId: 8, x: 20, y: 30 },
@@ -384,7 +385,7 @@ describe('NavigationPanel', () => {
   it('uses step size for directional movement and reports request errors', async () => {
     apiMocks.get.mockResolvedValue(map);
     apiMocks.post.mockRejectedValue(new Error('Route blockiert'));
-    render(<NavigationPanel ship={ship} onShipUpdate={vi.fn()} />);
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
     await screen.findByText(/LSS · Galaxie/);
     fireEvent.change(screen.getByLabelText('Felder pro Schritt'), {
       target: { value: '3' },
@@ -406,7 +407,7 @@ describe('NavigationPanel', () => {
   it('shows map failures', async () => {
     apiMocks.get.mockRejectedValueOnce(new Error('Sensoren offline'));
     const { unmount } = render(
-      <NavigationPanel ship={ship} onShipUpdate={vi.fn()} />,
+      <NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />,
     );
     expect(
       await screen.findByText('Keine Kartendaten verfügbar.'),
@@ -417,7 +418,7 @@ describe('NavigationPanel', () => {
 
   it('hides the LSS toggle without long range sensors and movement without a drive like STU', () => {
     render(
-      <NavigationPanel
+      <NavigationPanel onActionResult={onActionResult}
         ship={{ ...ship, runtimeSystems: {} }}
         onShipUpdate={vi.fn()}
       />,

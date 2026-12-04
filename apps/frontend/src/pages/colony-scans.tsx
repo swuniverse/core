@@ -1,4 +1,5 @@
 import { PlayerName } from '../components/PlayerName';
+import { PageHeader } from '../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 
@@ -176,6 +177,9 @@ export function ColonyScansPage() {
 
   return (
     <div className="p-3 md:p-6 grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="xl:col-span-2">
+        <PageHeader segments={[{ label: 'Kolonien', to: '/colonies' }, { label: 'ColonyScans' }]} />
+      </div>
       <section className="border border-swu-border rounded bg-swu-surface">
         <div className="px-3 py-2 border-b border-swu-border text-sm font-bold text-swu-accent">
           ColonyScans

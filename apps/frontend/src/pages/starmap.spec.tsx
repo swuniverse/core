@@ -105,8 +105,16 @@ function ownContact(
     management: {
       status: 'IDLE',
       alertState: 'YELLOW',
+      shipClassKey: null,
+      shipClassName: 'Korvette',
       hull: 80,
       hullMax: 120,
+      shields: 0,
+      shieldsMax: 0,
+      energy: 0,
+      energyMax: 0,
+      warpdrive: 0,
+      warpdriveMax: 0,
       crew: 9,
       crewMax: 12,
     },
@@ -239,6 +247,18 @@ describe('StarmapPage known layer choices', () => {
     expect(Array.from(select.querySelectorAll('option')).map((option) => option.textContent)).toEqual(['Galaxis', 'Known companion']);
     expect(apiMocks.get.mock.calls.some(([path]) => String(path).startsWith('/starmap/layers/4/'))).toBe(false);
     expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/fields');
+  });
+});
+
+describe('StarmapPage header', () => {
+  it('renders the breadcrumb and sets the page title', async () => {
+    apiMocks.get.mockReset();
+    contactsByLayer = { 3: [] };
+    viewerAlliance = null;
+    mockApi();
+    renderPage();
+    expect(await screen.findByText('/ Karte')).toBeTruthy();
+    expect(document.title).toBe('Karte · Star Wars Universe');
   });
 });
 
@@ -670,8 +690,16 @@ describe('StarmapPage ship layer', () => {
           management: {
             status: 'IN_COMBAT',
             alertState: 'RED',
+            shipClassKey: null,
+            shipClassName: 'Korvette',
             hull: 40,
             hullMax: 100,
+            shields: 0,
+            shieldsMax: 0,
+            energy: 0,
+            energyMax: 0,
+            warpdrive: 0,
+            warpdriveMax: 0,
             crew: 3,
             crewMax: 6,
           },

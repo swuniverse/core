@@ -40,6 +40,7 @@ import {
   assignSmallCraftCrew,
   prepareSmallCraft,
 } from './small-craft-launch';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 const readLock = {
   mode: 'pessimistic_read' as const,
@@ -241,7 +242,7 @@ export class ShuttleService {
           `Die Station ${station.name} transferiert Shuttles\n${lines.join('\n')}`,
           undefined,
           MessageFolder.SHIP,
-          undefined,
+          spacecraftMessageTarget(ship),
           false,
           transaction,
         );
@@ -810,7 +811,7 @@ export class ShuttleService {
       `${ship.name}: ${text}`,
       undefined,
       ship.kind === 'STATION' ? MessageFolder.STATION : MessageFolder.SHIP,
-      undefined,
+      spacecraftMessageTarget(ship),
       false,
       transaction,
     );

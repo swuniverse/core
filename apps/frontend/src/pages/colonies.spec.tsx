@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { ColoniesPage } from './colonies/ColoniesPage';
 import { useAuthStore } from '../stores/auth.store';
+import { api } from '../services/api';
 import type {
   BuildingDef,
   Colony,
@@ -12,6 +13,17 @@ import type {
   TerraformingDef,
 } from './colonies/types';
 
+// Thin triggers: the tests cover how ColoniesPage presents the action results.
+vi.mock('./colonies/components/PanelOrbit', () => ({
+  PanelOrbit: ({ onTransferShuttles }: { onTransferShuttles: (shipId: number, items: unknown[]) => void }) => (
+    <button type="button" onClick={() => onTransferShuttles(7, [{ commodityId: 1, amount: 2 }])}>Shuttles umladen</button>
+  ),
+}));
+vi.mock('./colonies/components/PanelFabrication', () => ({
+  PanelFabrication: ({ onStartFabrication }: { onStartFabrication: (...args: unknown[]) => void }) => (
+    <button type="button" onClick={() => onStartFabrication('module.x', 'MODULE', 10, 2)}>Fertigung starten</button>
+  ),
+}));
 vi.mock('./colonies/components/ColonySandboxPanel', () => ({ ColonySandboxPanel: () => <div>Sandboxen zur Planung</div> }));
 
 const colonyApiMocks = vi.hoisted(() => ({
@@ -76,7 +88,13 @@ const airfieldBuilding = {
   name: 'Raumhafen',
   functions: [4],
 } as BuildingDef;
-const allBuildings: BuildingDef[] = [...availableBuildings, airfieldBuilding];
+const fabricationBuilding = {
+  ...availableBuildings[0],
+  id: 103,
+  name: 'Fabrik',
+  functions: [10],
+} as BuildingDef;
+const allBuildings: BuildingDef[] = [...availableBuildings, airfieldBuilding, fabricationBuilding];
 const terraformingDefs: TerraformingDef[] = [];
 const shipClasses: ShipClassDef[] = [];
 
@@ -253,6 +271,30 @@ function createAirfieldColony(active: boolean): Colony {
   return colony;
 }
 
+function createFabricationColony(): Colony {
+  const colony = createColony(1, 'Alpha', 5, 10);
+  colony.fields = [
+    {
+      id: 1,
+      fieldIndex: 1,
+      fieldType: 1,
+      terrainTileId: null,
+      layer: 'SURFACE',
+      buildingId: fabricationBuilding.id,
+      isBuilding: false,
+      isActive: true,
+      buildProgress: 100,
+      buildFinishesAt: null,
+      availableUpgrades: [],
+    },
+  ];
+  colony.detailV2!.featureAccess!.functions.groups.fabrication = {
+    presentFunctionIds: [10],
+    activeFunctionIds: [10],
+  };
+  return colony;
+}
+
 function createDamagedAirfieldColony(integrity: number, energy: number, stock: number): Colony {
   const colony = createAirfieldColony(false);
   const field = colony.fields![0];
@@ -309,6 +351,79 @@ describe('ColoniesPage socket refresh', () => {
     render(<MemoryRouter initialEntries={['/colonies?selected=1']}><Routes><Route path="/colonies" element={<ColoniesPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByLabelText('Koloniefelder')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sandbox' })).toBeNull();
+  });
+
+  it('renders the page header with breadcrumb and title for the selected colony', async () => {
+    useAuthStore.setState({ user: { isAdmin: false, permissions: [] } as never });
+    colonyApiMocks.fetchColonies.mockResolvedValue([createColony(1, 'Alpha', 5, 10)]);
+    colonyApiMocks.fetchColonyDetail.mockResolvedValue(createColony(1, 'Alpha', 5, 10));
+    render(<MemoryRouter initialEntries={['/colonies?selected=1']}><Routes><Route path="/colonies" element={<ColoniesPage />} /></Routes></MemoryRouter>);
+
+    expect(await screen.findByLabelText('Koloniefelder')).toBeTruthy();
+    const header = screen.getByRole('link', { name: 'Kolonien' }).closest('header') as HTMLElement;
+    expect(header.textContent).toContain('Kolonien / Alpha');
+    expect(document.title).toBe('Alpha · Star Wars Universe');
+  });
+
+  describe('action results (sh-AUD-09a)', () => {
+    const renderPage = () =>
+      render(<MemoryRouter initialEntries={['/colonies?selected=1']}><Routes><Route path="/colonies" element={<ColoniesPage />} /></Routes></MemoryRouter>);
+    const box = () => screen.getByRole('heading', { name: 'Meldung' }).closest('section') as HTMLElement;
+    beforeEach(() => {
+      useAuthStore.setState({ user: { isAdmin: false, permissions: [] } as never });
+      toastMock.info.mockReset();
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('shows every line of a multi-line fabrication result in the Meldungsbox', async () => {
+      const colony = createFabricationColony();
+      colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+      colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+      const post = vi.spyOn(api, 'post').mockResolvedValue({ message: 'Zeile eins\nZeile zwei\nZeile drei' });
+      renderPage();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Fabrik' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fabrikation öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fertigung starten' }));
+
+      expect(await screen.findByText('Zeile zwei')).toBeTruthy();
+      expect(box().textContent).toContain('Zeile eins');
+      expect(box().textContent).toContain('Zeile drei');
+      expect(post).toHaveBeenCalledWith('/colonies/1/fabrication-queue', expect.objectContaining({ itemKey: 'module.x', amount: 2 }));
+      expect(toastMock.info).not.toHaveBeenCalled();
+    });
+
+    it('keeps a single-line fabrication confirmation as a toast', async () => {
+      const colony = createFabricationColony();
+      colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+      colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+      vi.spyOn(api, 'post').mockResolvedValue({ message: 'Fertigung gestartet' });
+      renderPage();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Fabrik' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fabrikation öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fertigung starten' }));
+
+      await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith('Fertigung gestartet'));
+    });
+
+    it.each([
+      ['a multi-line', 'Zeile eins\nZeile zwei'],
+      ['even a single-line', 'Zeile zwei'],
+    ])('shows %s shuttle transfer result in the Meldungsbox', async (_label, message) => {
+      const colony = createColony(1, 'Alpha', 5, 10);
+      colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+      colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+      const post = vi.spyOn(api, 'post').mockResolvedValue({ message });
+      renderPage();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Shuttles umladen' }));
+
+      expect(await screen.findByText('Zeile zwei')).toBeTruthy();
+      for (const line of message.split('\n')) expect(box().textContent).toContain(line);
+      expect(post).toHaveBeenCalledWith('/colonies/1/orbit/ships/7/shuttles', { items: [{ commodityId: 1, amount: 2 }] });
+      expect(toastMock.info).not.toHaveBeenCalled();
+    });
   });
 
   it('switches from the live colony to the sandbox and back', async () => {

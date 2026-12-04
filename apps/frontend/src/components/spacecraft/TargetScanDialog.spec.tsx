@@ -32,7 +32,7 @@ const result = {
     {
       slot: 'CAPTAIN',
       target: 1,
-      crew: [{ id: 3, name: 'Solo', rankLabel: 'Captain', ownerName: 'Han' }],
+      crew: [{ id: 3, name: 'Solo', rankLabel: 'Captain', speciesLabel: 'Mensch', ownerName: 'Han' }],
     },
     { slot: 'CREWMAN', target: null, crew: [] },
   ],
@@ -52,6 +52,7 @@ describe('TargetScanDialog', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Crew' }));
     expect(screen.getByText('CAPTAIN · 1/1')).toBeTruthy();
     expect(screen.getByText(/Captain Solo/).textContent).toContain('(Han)');
+    expect(screen.getByText(/Captain Solo/).textContent).toContain('Mensch');
     expect(screen.getByText('Keine Crew')).toBeTruthy();
     expect(screen.queryByRole('combobox')).toBeNull();
   });

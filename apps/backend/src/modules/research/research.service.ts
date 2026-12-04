@@ -10,19 +10,19 @@ import { In, Repository } from 'typeorm';
 import { Research, ResearchStatus } from './entities/research.entity';
 import { ShipGiftService } from '../ship-gift/ship-gift.service';
 import { GameDataService, TechDef } from '../game-data/game-data.service';
-import { Faction, WsEventType } from '@swuniverse/shared';
+import { Faction, MessageTargetKind, WsEventType } from '@swuniverse/shared';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { GameGateway } from '../websocket/game.gateway';
 import { FactionService } from '../faction/faction.service';
 import { AwardService } from '../awards/award.service';
-import { AWARD_CATALOG, AWARD_IMAGE } from '../awards/award.catalog';
+import { AWARD_CATALOG } from '../awards/award.catalog';
 
 export type ResearchShipRewardGranter = (
   userId: number,
   techId: number,
 ) => Promise<
-  { outcome: 'granted'; shipClassName: string } | { outcome: string }
+  { outcome: 'granted'; shipId: number; shipClassName: string } | { outcome: string }
 >;
 
 const ROOT_TECH_IDS = new Set([1001, 1003]);
@@ -201,7 +201,7 @@ export class ResearchService {
                 ? {
                     key: definition.key,
                     name: definition.description,
-                    image: AWARD_IMAGE,
+                    image: definition.image,
                   }
                 : null;
             })()
@@ -937,13 +937,14 @@ export class ResearchService {
     try {
       const result = await this.shipRewardGranter(userId, tech.id);
       if (result.outcome !== 'granted') return;
-      const shipClassName = (result as { shipClassName: string }).shipClassName;
+      const { shipId, shipClassName } = result as { shipId: number; shipClassName: string };
       const message = `Als Belohnung für den Abschluss der Forschung wurde dir ein Schiff vom Typ ${shipClassName} überstellt`;
       await this.messagingService.sendSystem(
         userId,
         message,
         `research-reward-ship:${userId}:${tech.id}`,
         MessageFolder.SHIP,
+        { kind: MessageTargetKind.SPACECRAFT, id: shipId },
       );
     } catch (error) {
       this.logger.error(

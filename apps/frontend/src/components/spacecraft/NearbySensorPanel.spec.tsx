@@ -43,6 +43,9 @@ const nearby = {
   wrecks: [],
 };
 
+const onActionResult = vi.fn();
+beforeEach(() => onActionResult.mockReset());
+
 describe('NearbySensorPanel', () => {
   beforeEach(() => {
     apiMocks.get.mockReset();
@@ -58,7 +61,7 @@ describe('NearbySensorPanel', () => {
     );
     apiMocks.post.mockResolvedValue({});
     const onUpdate = vi.fn();
-    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, SHUTTLE_RAMP: { active: true } }} onUpdate={onUpdate} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, SHUTTLE_RAMP: { active: true } }} onUpdate={onUpdate} />);
 
     fireEvent.click(await screen.findByTitle('Ziel im Hangar aufnehmen'));
 
@@ -68,7 +71,7 @@ describe('NearbySensorPanel', () => {
 
   it('offers no hangar pickup without a hangar', async () => {
     apiMocks.get.mockResolvedValue(nearby);
-    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
 
     expect(await screen.findByText('Ziel')).toBeTruthy();
     expect(screen.queryByTitle('Ziel im Hangar aufnehmen')).toBeNull();
@@ -79,7 +82,7 @@ describe('NearbySensorPanel', () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [{ ...nearby.ships[0], cloaked: true }] });
     apiMocks.post.mockResolvedValue({ rounds: [], outcome: { winner: 'draw' } });
     const onUpdate = vi.fn();
-    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, TRACKER: { active: false } }} onUpdate={onUpdate} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, TRACKER: { active: false } }} onUpdate={onUpdate} />);
     expect(await screen.findByText('Getarnt (aufgedeckt)')).toBeTruthy();
     expect(screen.queryByTitle('Ziel mit Peilsender markieren')).toBeNull();
     const attackButton = screen.getByTitle('Getarntes Ziel angreifen');
@@ -95,7 +98,7 @@ describe('NearbySensorPanel', () => {
     vi.useFakeTimers();
     try {
       apiMocks.get.mockResolvedValueOnce({ ...nearby, tachyonScanExpiresAt: Date.now() + 300_000, ships: [{ ...nearby.ships[0], cloaked: true }] }).mockResolvedValue({ ...nearby, ships: [] });
-      const view = render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+      const view = render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
       await act(async () => { await Promise.resolve(); });
       expect(screen.getByTitle('Getarntes Ziel angreifen')).toBeTruthy();
       await act(async () => { vi.advanceTimersByTime(299_999); });
@@ -114,7 +117,7 @@ describe('NearbySensorPanel', () => {
       Promise.resolve(path.endsWith('/nearby') ? nearby : []),
     );
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -133,7 +136,7 @@ describe('NearbySensorPanel', () => {
     apiMocks.post.mockResolvedValue({ targetId: 3 });
     const onUpdate = vi.fn();
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{
@@ -167,7 +170,7 @@ describe('NearbySensorPanel', () => {
     });
     const onUpdate = vi.fn();
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -183,9 +186,9 @@ describe('NearbySensorPanel', () => {
         {},
       ),
     );
-    expect(
-      await screen.findByText('Die Crew der Ziel wurde getötet.'),
-    ).toBeTruthy();
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith(['Die Crew der Ziel wurde getötet.']),
+    );
     expect(onUpdate).toHaveBeenCalled();
   });
 
@@ -204,11 +207,11 @@ describe('NearbySensorPanel', () => {
       message: 'Das Schiff wurde bei dem Angriff zerstört',
       threatReport: {
         rounds: [{ number: 1, lines: [{ text: 'Ziel feuert auf Falcon' }] }],
-        outcome: { winner: 'ATTACKER', destroyedShipIds: [2] },
+        outcome: { winner: 'defender', destroyedShipIds: [2] },
       },
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -218,11 +221,13 @@ describe('NearbySensorPanel', () => {
 
     fireEvent.click(await screen.findByTitle('Ziel entern'));
 
-    expect(
-      await screen.findByText('Das Schiff wurde bei dem Angriff zerstört'),
-    ).toBeTruthy();
-    expect(await screen.findByRole('dialog', { name: 'Kampfbericht' })).toBeTruthy();
-    expect(screen.getByText(/Ziel feuert auf Falcon/)).toBeTruthy();
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        'Das Schiff wurde bei dem Angriff zerstört',
+        'Ziel feuert auf Falcon',
+      ]),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
   });
 
   it('shows takeover progress and lets the attacker cancel', async () => {
@@ -231,7 +236,7 @@ describe('NearbySensorPanel', () => {
       ships: [{ ...nearby.ships[0], takeover: { attackerId: 2, targetId: 3, ticksRemaining: 6, totalTicks: 10, prestigeCost: 8, completed: false } }],
     });
     apiMocks.delete.mockResolvedValue({});
-    render(<NearbySensorPanel shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
     expect(await screen.findByLabelText('Übernahmefortschritt 4 von 10')).toBeTruthy();
     fireEvent.click(screen.getByTitle('Übernahme abbrechen'));
     await waitFor(() => expect(apiMocks.delete).toHaveBeenCalledWith('/spacecraft/2/takeover'));
@@ -240,7 +245,7 @@ describe('NearbySensorPanel', () => {
   it('starts takeover of an eligible unmanned target', async () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [{ ...nearby.ships[0], actions: { ...nearby.ships[0].actions, takeover: true } }] });
     apiMocks.post.mockResolvedValue({});
-    render(<NearbySensorPanel shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
     fireEvent.click(await screen.findByTitle('Ziel übernehmen'));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/nearby/3/takeover', {}));
   });
@@ -262,7 +267,7 @@ describe('NearbySensorPanel', () => {
       ],
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -297,7 +302,7 @@ describe('NearbySensorPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <NearbySensorPanel
+        <NearbySensorPanel onActionResult={onActionResult}
           shipId={2}
           locationKey="system:1:5:5"
           systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -314,9 +319,11 @@ describe('NearbySensorPanel', () => {
         {},
       ),
     );
-    expect(
-      await screen.findByText('Der Traktorstrahl wurde auf die Ziel gerichtet'),
-    ).toBeTruthy();
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        'Der Traktorstrahl wurde auf die Ziel gerichtet',
+      ]),
+    );
     expect(onUpdate).toHaveBeenCalled();
   });
 
@@ -337,7 +344,7 @@ describe('NearbySensorPanel', () => {
       ],
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -375,7 +382,7 @@ describe('NearbySensorPanel', () => {
     });
     const onUpdate = vi.fn();
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -428,7 +435,7 @@ describe('NearbySensorPanel', () => {
       outcome: { winner: 'attacker', destroyedShipIds: [4] },
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -438,10 +445,14 @@ describe('NearbySensorPanel', () => {
 
     fireEvent.click(await screen.findByTitle('Ziel angreifen'));
 
-    expect(await screen.findByText('Angreifer (2)')).toBeTruthy();
-    expect(screen.getByText('Verteidiger (1)')).toBeTruthy();
-    expect(screen.getByText((_, element) => element?.tagName === 'P' && /Wing.*zerstört/.test(element.textContent ?? ''))).toBeTruthy();
-    expect(screen.getByText(/Turbolaser.*12 Schaden/)).toBeTruthy();
+    // PO 2026-12-04: the report goes to the Meldungsbox instead of a dialog.
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        // STU shows only the fight lines, no invented summary or winner line.
+        'Falcon feuert mit Turbolaser auf Ziel (12 Schaden).',
+      ]),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
   });
 
   it('joins a nearby own fleet from its header', async () => {
@@ -461,7 +472,7 @@ describe('NearbySensorPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <NearbySensorPanel
+        <NearbySensorPanel onActionResult={onActionResult}
           shipId={2}
           locationKey="system:1:5:5"
           systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -491,7 +502,7 @@ describe('NearbySensorPanel', () => {
       ],
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -524,7 +535,7 @@ describe('NearbySensorPanel', () => {
       crewPositions: [],
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -560,7 +571,7 @@ describe('NearbySensorPanel', () => {
       ),
     );
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -575,7 +586,7 @@ describe('NearbySensorPanel', () => {
     apiMocks.patch.mockResolvedValue({});
     const onUpdate = vi.fn();
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: false } }}
@@ -618,7 +629,7 @@ describe('NearbySensorPanel', () => {
     });
     const onUpdate = vi.fn();
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -634,7 +645,11 @@ describe('NearbySensorPanel', () => {
         {},
       ),
     );
-    expect(await screen.findByText(/2 Crewmitglieder wurden/)).toBeTruthy();
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith([
+        expect.stringMatching(/^2 Crewmitglieder wurden/),
+      ]),
+    );
     expect(onUpdate).toHaveBeenCalled();
   });
 
@@ -656,7 +671,7 @@ describe('NearbySensorPanel', () => {
       ],
     });
     render(
-      <NearbySensorPanel
+      <NearbySensorPanel onActionResult={onActionResult}
         shipId={2}
         locationKey="system:1:5:5"
         systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -687,7 +702,7 @@ describe('NearbySensorPanel', () => {
     apiMocks.post.mockResolvedValue({ message: 'Andockvorgang abgeschlossen', shipIds: [2] });
     render(
       <MemoryRouter>
-        <NearbySensorPanel
+        <NearbySensorPanel onActionResult={onActionResult}
           shipId={2}
           locationKey="system:1:5:5"
           systems={{ SHORT_RANGE_SENSORS: { active: true } }}
@@ -719,7 +734,7 @@ describe('NearbySensorPanel', () => {
     });
     render(
       <MemoryRouter>
-        <NearbySensorPanel shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />
+        <NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />
       </MemoryRouter>,
     );
     await screen.findByText('Schwarze Rotte');
@@ -747,7 +762,7 @@ describe('NearbySensorPanel', () => {
 
   it('hints at cloaked ships instead of the empty-sector message', async () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [], cloakedShipsHint: true });
-    render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
     expect(await screen.findByText('Es befinden sich getarnte Schiffe in diesem Sektor')).toBeTruthy();
     expect(screen.queryByText('Es befinden sich keine Schiffe in diesem Sektor.')).toBeNull();
   });
@@ -766,7 +781,7 @@ describe('NearbySensorPanel', () => {
     const onUpdate = vi.fn();
     render(
       <MemoryRouter>
-        <NearbySensorPanel shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={onUpdate} />
+        <NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={onUpdate} />
       </MemoryRouter>,
     );
     fireEvent.click(await screen.findByTitle('Flotte Rotte andocken'));
@@ -785,7 +800,7 @@ describe('NearbySensorPanel', () => {
     });
     render(
       <MemoryRouter>
-        <NearbySensorPanel shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />
+        <NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="system:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />
       </MemoryRouter>,
     );
     await screen.findByText('Rotte');
@@ -794,7 +809,7 @@ describe('NearbySensorPanel', () => {
 
   it('shows no near field sensor block without near field sensors like STU', () => {
     const { container } = render(
-      <NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ TRACKER: { active: false } }} onUpdate={vi.fn()} />,
+      <NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ TRACKER: { active: false } }} onUpdate={vi.fn()} />,
     );
     expect(container.innerHTML).toBe('');
   });

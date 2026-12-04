@@ -1259,11 +1259,7 @@ export class GameDataService implements OnModuleInit {
     if (data?.colonyClasses?.length) {
       for (const cc of data.colonyClasses) {
         cc.bevGrowthRate ??= 100;
-        cc.deposits ??= cc.baseProduction.map((production) => ({
-          commodityId: production.commodityId,
-          minAmount: production.amount,
-          maxAmount: production.amount,
-        }));
+        cc.deposits ??= [];
         this.colonyClasses.set(cc.classId, cc);
       }
       this.logger.log(`Loaded ${this.colonyClasses.size} colony classes`);

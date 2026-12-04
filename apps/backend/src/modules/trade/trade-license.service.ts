@@ -54,7 +54,7 @@ export class TradeLicenseService {
     const condition =
       (await this.conditions.findOneBy({ tradePostId })) ??
       this.conditions.create({ tradePostId });
-    Object.assign(condition, input);
+    Object.assign(condition, input, { changedAt: new Date() });
     return this.conditions.save(condition);
   }
 

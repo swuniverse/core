@@ -9,7 +9,8 @@ import { validateFit, validateShipClassRules } from './ship-class-rules';
  * or when a standard configuration has no reactor or one the code cannot load, for example after a
  * game-data pointer that moved backwards.
  */
-const dataDir = process.env.GAME_DATA_PATH || path.resolve(__dirname, '../../../../../game-data/data');
+// Always the real files: GAME_DATA_PATH from .env is relative to the repo root, and other specs point it at fixtures.
+const dataDir = path.resolve(__dirname, '../../../../../game-data/data');
 const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
 
 interface ClassRow { key: string; category: string; role: string; isNpc?: boolean; unlockTechId?: number | null; factionKey?: string | null; buildMode?: string; sizeClass?: number; starterAllowed?: boolean }

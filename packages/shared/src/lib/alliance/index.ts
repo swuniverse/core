@@ -162,6 +162,24 @@ export enum AllianceRelationshipType {
   VASSALAGE = 'VASSALAGE',
 }
 
+/** STU „Diplomatische Beziehungen“: every active alliance-to-alliance relationship. */
+export interface AllianceDiplomacyGraphDto {
+  /** Only alliances that take part in at least one relationship. */
+  alliances: Array<{
+    id: number;
+    name: string;
+    color: string | null;
+    faction: Faction;
+    factionColor: string | null;
+  }>;
+  relationships: Array<{
+    id: number;
+    type: AllianceRelationshipType;
+    firstAllianceId: number;
+    secondAllianceId: number;
+  }>;
+}
+
 /**
  * What kind of party stands on one side of a diplomatic relationship: an
  * alliance, or an alliance-less player representing themselves. The `*PartyType`
@@ -271,6 +289,9 @@ export interface AllianceDiplomacyRelationshipDto {
 /** A proposal is kept separate from active relationships until it is accepted. */
 export interface AllianceDiplomacyProposalDto {
   proposal: AllianceRelationshipProposalDto;
+  /** The other party from the viewer's side; for a player `id` is the user ID. */
+  counterparty: AllianceRefDto;
+  counterpartyType: DiplomacyPartyType;
   direction: AllianceDiplomacyDirection;
   capabilities: AllianceDiplomacyCapabilitiesDto;
 }
@@ -536,6 +557,10 @@ export interface ForumAuthorDto {
   name: string;
   factionName: string | null;
   roleTitle: string | null;
+  avatar: string | null;
+  faction: Faction | null;
+  /** Null when the author hides their online status or the account is gone. */
+  online: boolean | null;
 }
 
 export interface ForumLastPostDto {

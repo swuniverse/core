@@ -21,7 +21,7 @@ import { TransferDialog } from './TransferDialog';
 import { EpsTransferDialog } from './EpsTransferDialog';
 import { TargetScanDialog } from './TargetScanDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
-import { CombatReportDialog } from './CombatReportDialog';
+import { combatReportLines } from './CombatReportDialog';
 import { dockResultText } from './DockResult';
 import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
@@ -33,19 +33,21 @@ export function NearbySensorPanel({
   refreshKey,
   systems,
   onUpdate,
+  onActionResult,
 }: {
   shipId: number;
   locationKey: string;
   refreshKey?: number;
   systems?: Record<string, { active: boolean }>;
   onUpdate: () => void;
+  /** Multi-line results (combat, boarding, tractor, salvage) go to the page's Meldungsbox. */
+  onActionResult: (lines: string[]) => void;
 }) {
   const [nearby, setNearby] = useState<SpacecraftNearbyDto | null>(null);
   const setError = useToastSetter('error');
   const [scanResult, setScanResult] = useState<SpacecraftTargetScanDto | null>(
     null,
   );
-  const [combatReport, setCombatReport] = useState<any>(null);
   const [wreck, setWreck] = useState<{
     id: number;
     hull: number;
@@ -61,7 +63,6 @@ export function NearbySensorPanel({
   const [epsTarget, setEpsTarget] = useState<SpacecraftNearbyTargetDto | null>(
     null,
   );
-  const setSalvageMessage = useToastSetter('info');
   const showDockResult = useToastSetter('info');
   const [collapsedFleets, setCollapsedFleets] = useState<Set<number>>(
     () => new Set(),
@@ -97,14 +98,13 @@ export function NearbySensorPanel({
   }, [nbsActive, shipId, hasShuttleRamp, setError]);
 
   const salvagePod = async (podId: number) => {
-    setSalvageMessage(null);
     setError(null);
     try {
       const result = await api.post<SpacecraftSalvagePodsResultDto>(
         `/spacecraft/${shipId}/nearby/escape-pods/${podId}/salvage`,
         {},
       );
-      setSalvageMessage(result.message);
+      onActionResult(result.message.split('\n'));
       onUpdate();
       await refreshNearby();
     } catch (err: unknown) {
@@ -157,7 +157,6 @@ export function NearbySensorPanel({
   }
 
   async function dock(path: string) {
-    setSalvageMessage(null);
     setError(null);
     try {
       showDockResult(
@@ -177,11 +176,13 @@ export function NearbySensorPanel({
 
   async function attack(target: SpacecraftNearbyTargetDto) {
     try {
-      setCombatReport(
-        await api.post('/combat/attack', {
-          attackerId: shipId,
-          targetId: target.id,
-        }),
+      onActionResult(
+        combatReportLines(
+          await api.post('/combat/attack', {
+            attackerId: shipId,
+            targetId: target.id,
+          }),
+        ),
       );
       await refreshNearby();
       onUpdate();
@@ -203,15 +204,16 @@ export function NearbySensorPanel({
   }
 
   async function board(target: SpacecraftNearbyTargetDto) {
-    setSalvageMessage(null);
     setError(null);
     try {
       const result = await api.post<SpacecraftBoardingResultDto>(
         `/spacecraft/${shipId}/nearby/${target.id}/board`,
         {},
       );
-      setSalvageMessage(result.message);
-      if (result.threatReport) setCombatReport(result.threatReport);
+      onActionResult([
+        ...result.message.split('\n'),
+        ...(result.threatReport ? combatReportLines(result.threatReport) : []),
+      ]);
       await refreshNearby();
       onUpdate();
     } catch (err: unknown) {
@@ -279,15 +281,16 @@ export function NearbySensorPanel({
   }
 
   async function activateTractor(target: SpacecraftNearbyTargetDto) {
-    setSalvageMessage(null);
     setError(null);
     try {
       const result = await api.post<SpacecraftTractorResultDto>(
         `/spacecraft/${shipId}/nearby/${target.id}/tractor`,
         {},
       );
-      setSalvageMessage(result.message);
-      if (result.threatReport) setCombatReport(result.threatReport);
+      onActionResult([
+        ...result.message.split('\n'),
+        ...(result.threatReport ? combatReportLines(result.threatReport) : []),
+      ]);
       await refreshNearby();
       onUpdate();
     } catch (err: unknown) {
@@ -855,12 +858,6 @@ export function NearbySensorPanel({
           wreck={wreck}
           onClose={() => setWreck(null)}
           onUpdate={onUpdate}
-        />
-      )}
-      {combatReport && (
-        <CombatReportDialog
-          report={combatReport}
-          onClose={() => setCombatReport(null)}
         />
       )}
       {messageTarget && (

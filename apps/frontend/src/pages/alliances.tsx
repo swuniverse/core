@@ -31,6 +31,7 @@ import {
   type AllianceSummaryDto,
   type AllianceRefDto,
   DiplomacyPartyType,
+  type Faction,
   type MyAllianceDto,
   type SettlerCounterpartyDto,
   type SettlerCounterpartyPageDto,
@@ -40,6 +41,7 @@ import {
 } from '@swuniverse/shared';
 import { BbCodeText } from '../components/BbCodeText';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { factionAvatarImage } from '../lib/assets';
 import { ApiError, api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 
@@ -58,7 +60,9 @@ const primaryButtonClass =
 const dangerButtonClass =
   'border border-swu-danger/70 px-3 py-1 text-xs text-red-400 hover:bg-swu-danger/20 disabled:opacity-40';
 
-function relationshipTypeLabel(type: AllianceRelationshipSummaryDto['type']) {
+export function relationshipTypeLabel(
+  type: AllianceRelationshipSummaryDto['type'],
+) {
   switch (type) {
     case 'WAR':
       return 'Krieg';
@@ -77,7 +81,7 @@ function relationshipTypeLabel(type: AllianceRelationshipSummaryDto['type']) {
   }
 }
 
-function PageTitle({
+export function PageTitle({
   children,
   color,
 }: {
@@ -97,7 +101,7 @@ function PageTitle({
   );
 }
 
-function ErrorMessage({ message }: { message: string | null }) {
+export function ErrorMessage({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p
@@ -324,6 +328,9 @@ export function AllianceListPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageTitle>Allianzen</PageTitle>
         <div className="flex flex-wrap gap-2">
+          <Link to="/alliances/diplomacy-graph" className={buttonClass}>
+            Diplomatische Beziehungen
+          </Link>
           {alliances && canSettlerDiplomacy && (
             <Link to="/alliances/settlers/diplomacy" className={buttonClass}>
               Siedler-Diplomatie
@@ -470,6 +477,25 @@ function Field({
 
 // --- Detail ---
 
+const FACTION_NAMES: Record<Faction, string> = {
+  REBEL_ALLIANCE: 'Rebellenallianz',
+  GALACTIC_EMPIRE: 'Galaktisches Imperium',
+};
+
+/** STU shows the faction emblem next to each member name. */
+function FactionIcon({ faction }: { faction: Faction | null }) {
+  const src = factionAvatarImage(faction);
+  if (!faction || !src) return null;
+  return (
+    <img
+      src={src}
+      alt={FACTION_NAMES[faction]}
+      title={FACTION_NAMES[faction]}
+      className="size-4"
+    />
+  );
+}
+
 /** Online status, sent only to members of the same alliance. */
 function OnlineBadge({ member }: { member: AllianceMemberDto }) {
   if (member.online === undefined) return null;
@@ -520,6 +546,7 @@ function AllianceMembersSection({
                 />
                 <PlayerName name={member.name} playerId={member.userId} />
               </Link>
+              <FactionIcon faction={member.faction} />
               <PmLink playerId={member.userId} playerName={member.name} />
               {member.roles.map((role) => (
                 <span
@@ -640,6 +667,7 @@ function AllianceLeadershipSection({
                 />
                 <PlayerName name={member.name} playerId={member.userId} />
               </Link>
+              <FactionIcon faction={member.faction} />
               <PmLink playerId={member.userId} playerName={member.name} />
               <OnlineBadge member={member} />
               <span className="text-xs text-swu-muted">{role.title}</span>
@@ -863,6 +891,41 @@ function partyTypeOf(
   return relationship.counterpartyType ?? DiplomacyPartyType.ALLIANCE;
 }
 
+/** STU links the counterparty: alliance detail or the settler's profile. */
+function CounterpartyLink({
+  counterparty,
+  type,
+}: {
+  counterparty: AllianceRefDto;
+  type: DiplomacyPartyType | undefined;
+}) {
+  const player = type === DiplomacyPartyType.PLAYER;
+  return (
+    <Link
+      to={
+        player ? `/players/${counterparty.id}` : `/alliances/${counterparty.id}`
+      }
+      className="text-swu-primary hover:text-swu-accent"
+    >
+      {player ? (
+        <PlayerName name={counterparty.name} playerId={counterparty.id} />
+      ) : (
+        counterparty.name
+      )}
+    </Link>
+  );
+}
+
+function permissionsLabel(
+  permissions: AllianceRelationshipPermissionsDto,
+): string {
+  const granted = [
+    permissions.treatAsFriend && 'Als Freund behandeln',
+    permissions.shareLivePositions && 'Live-Positionen teilen',
+  ].filter(Boolean);
+  return granted.length > 0 ? granted.join(', ') : 'keine';
+}
+
 function partyTypeLabel(type: DiplomacyPartyType | undefined) {
   if (type === DiplomacyPartyType.PLAYER) return ' (Siedler)';
   if (type === DiplomacyPartyType.ALLIANCE) return ' (Allianz)';
@@ -902,14 +965,10 @@ function DiplomacyRelationships({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-bold">
-                {relationship.counterpartyType === DiplomacyPartyType.PLAYER ? (
-                  <PlayerName
-                    name={relationship.counterparty.name}
-                    playerId={relationship.counterparty.id}
-                  />
-                ) : (
-                  relationship.counterparty.name
-                )}
+                <CounterpartyLink
+                  counterparty={relationship.counterparty}
+                  type={relationship.counterpartyType}
+                />
                 {partyTypeLabel(relationship.counterpartyType)}:{' '}
                 {relationshipTypeLabel(relationship.type)}
               </h3>
@@ -963,6 +1022,12 @@ function DiplomacyRelationships({
                 )}
               </div>
             </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+              <dt className="text-swu-muted">Zeitpunkt</dt>
+              <dd>{dateFormatter.format(new Date(relationship.startedAt))}</dd>
+              <dt className="text-swu-muted">Rechte</dt>
+              <dd>{permissionsLabel(relationship.permissions)}</dd>
+            </dl>
             {relationship.contract && (
               <BbCodeText text={relationship.contract} className="text-sm" />
             )}
@@ -1157,67 +1222,80 @@ function DiplomacyProposals({
       {proposals.length === 0 ? (
         <p className="text-sm text-swu-muted">Keine ausstehenden Vorschläge.</p>
       ) : (
-        proposals.map(({ proposal, direction, capabilities }) => (
-          <article
-            key={proposal.id}
-            className="space-y-2 border border-swu-border bg-swu-surface p-4"
-          >
-            <p className="font-semibold">
-              {relationshipTypeLabel(proposal.type)} (
-              {direction === 'SENT' ? 'gesendet' : 'empfangen'})
-            </p>
-            <BbCodeText text={proposal.contract} className="text-sm" />
-            <div className="flex flex-wrap gap-2">
-              {capabilities.accept && (
-                <button
-                  disabled={busy}
-                  className={primaryButtonClass}
-                  onClick={() =>
-                    void run(() =>
-                      api.post(
-                        `/alliances/diplomacy/proposals/${proposal.id}/accept`,
-                        {},
-                      ),
-                    )
-                  }
-                >
-                  Annehmen
-                </button>
-              )}
-              {capabilities.decline && (
-                <button
-                  disabled={busy}
-                  className={buttonClass}
-                  onClick={() =>
-                    void run(() =>
-                      api.post(
-                        `/alliances/diplomacy/proposals/${proposal.id}/decline`,
-                        {},
-                      ),
-                    )
-                  }
-                >
-                  Ablehnen
-                </button>
-              )}
-              {capabilities.withdraw && (
-                <button
-                  disabled={busy}
-                  className={buttonClass}
-                  onClick={() =>
-                    void run(() =>
-                      api.delete(
-                        `/alliances/diplomacy/proposals/${proposal.id}`,
-                      ),
-                    )
-                  }
-                >
-                  Zurückziehen
-                </button>
-              )}
-            </div>
-          </article>
-        ))
+        proposals.map(
+          ({
+            proposal,
+            counterparty,
+            counterpartyType,
+            direction,
+            capabilities,
+          }) => (
+            <article
+              key={proposal.id}
+              className="space-y-2 border border-swu-border bg-swu-surface p-4"
+            >
+              <p className="font-semibold">
+                <CounterpartyLink
+                  counterparty={counterparty}
+                  type={counterpartyType}
+                />
+                {partyTypeLabel(counterpartyType)}:{' '}
+                {relationshipTypeLabel(proposal.type)} (
+                {direction === 'SENT' ? 'gesendet' : 'empfangen'})
+              </p>
+              <BbCodeText text={proposal.contract} className="text-sm" />
+              <div className="flex flex-wrap gap-2">
+                {capabilities.accept && (
+                  <button
+                    disabled={busy}
+                    className={primaryButtonClass}
+                    onClick={() =>
+                      void run(() =>
+                        api.post(
+                          `/alliances/diplomacy/proposals/${proposal.id}/accept`,
+                          {},
+                        ),
+                      )
+                    }
+                  >
+                    Annehmen
+                  </button>
+                )}
+                {capabilities.decline && (
+                  <button
+                    disabled={busy}
+                    className={buttonClass}
+                    onClick={() =>
+                      void run(() =>
+                        api.post(
+                          `/alliances/diplomacy/proposals/${proposal.id}/decline`,
+                          {},
+                        ),
+                      )
+                    }
+                  >
+                    Ablehnen
+                  </button>
+                )}
+                {capabilities.withdraw && (
+                  <button
+                    disabled={busy}
+                    className={buttonClass}
+                    onClick={() =>
+                      void run(() =>
+                        api.delete(
+                          `/alliances/diplomacy/proposals/${proposal.id}`,
+                        ),
+                      )
+                    }
+                  >
+                    Zurückziehen
+                  </button>
+                )}
+              </div>
+            </article>
+          ),
+        )
       )}
     </section>
   );
@@ -2683,8 +2761,8 @@ export function AllianceEditPage() {
                   className="h-auto max-w-full border border-swu-border"
                 />
               )}
-              <div className="flex flex-wrap gap-2">
-                <label className={`${buttonClass} cursor-pointer`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="cursor-pointer rounded border border-swu-accent bg-swu-accent/20 px-3 py-1.5 text-xs font-semibold text-swu-accent transition-colors hover:bg-swu-accent/30 focus-within:ring-1 focus-within:ring-swu-accent">
                   {alliance.banner ? 'Banner ersetzen' : 'Banner hochladen'}
                   <input
                     type="file"
@@ -2722,6 +2800,7 @@ export function AllianceEditPage() {
                     Banner entfernen
                   </button>
                 )}
+                <span className="text-[10px] text-swu-muted">PNG, max 600×150 Pixel, 200 KB</span>
               </div>
             </section>
           )}

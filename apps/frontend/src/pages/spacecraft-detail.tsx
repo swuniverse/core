@@ -4,7 +4,7 @@ import type { SpacecraftDetailDto } from '@swuniverse/shared';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
-import { WsEventType } from '@swuniverse/shared';
+import { WsEventType, stripShipNameBbCode } from '@swuniverse/shared';
 import { NavigationPanel } from '../components/spacecraft/NavigationPanel';
 import { StationLssPanel } from '../components/spacecraft/StationLssPanel';
 import { ShipHeaderTable } from '../components/spacecraft/ShipHeaderTable';
@@ -37,6 +37,8 @@ import {
   systemTypeImage,
 } from '../lib/assets';
 import { useToastSetter } from '../components/Toast';
+import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
 
 type Spacecraft = SpacecraftDetailDto;
 
@@ -58,7 +60,8 @@ export function SpacecraftDetailPage() {
   const [sensorsOpen, setSensorsOpen] = useState(false);
   const [storageVersion, setStorageVersion] = useState(0);
   const [shipRefreshVersion, setShipRefreshVersion] = useState(0);
-  const setTractorMessage = useToastSetter('info');
+  const setActionError = useToastSetter('error');
+  const actionResult = useActionResult();
 
   const fetchShip = useCallback(async () => {
     const data = await api.get<Spacecraft>(`/spacecraft/${id}`);
@@ -80,9 +83,9 @@ export function SpacecraftDetailPage() {
     action: () => Promise<{ message: string }>,
   ) => {
     try {
-      setTractorMessage((await action()).message);
+      actionResult.show((await action()).message.split('\n'));
     } catch (err: unknown) {
-      setTractorMessage(
+      setActionError(
         err instanceof Error ? err.message : 'Aktion fehlgeschlagen',
       );
     }
@@ -178,12 +181,18 @@ export function SpacecraftDetailPage() {
 
   return (
     <div className="p-2 pb-[calc(56px+env(safe-area-inset-bottom,0px)+8px)] md:p-4 md:pb-4">
-      <Link
-        to="/spacecraft"
-        className="mb-2 inline-block text-xs text-swu-muted hover:text-swu-accent"
-      >
-        ← Schiffsliste
-      </Link>
+      <div className="mb-2">
+        <PageHeader
+          segments={[
+            { label: 'Schiffe', to: '/spacecraft' },
+            { label: stripShipNameBbCode(ship.name) },
+          ]}
+        />
+      </div>
+      {/* Sticky below the fixed header (58/86px) so results stay visible further down (PO 2026-12-04). */}
+      <div className="sticky top-[58px] z-20 max-h-[50vh] overflow-y-auto md:top-[86px] mb-2 bg-swu-bg empty:hidden">
+        <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
+      </div>
 
       <SpacecraftMessageBar shipId={ship.id} />
       {ship.kind === 'STATION' && ship.stationRole === 'CONSTRUCTION' && (
@@ -226,6 +235,7 @@ export function SpacecraftDetailPage() {
               onShipUpdate={refreshShipAndStorage}
               refreshVersion={shipRefreshVersion}
               cartography={cartography}
+              onActionResult={actionResult.show}
             />
           </div>
         ) : (
@@ -250,6 +260,7 @@ export function SpacecraftDetailPage() {
             hasWarpdrive={ship.runtimeSystems?.WARPDRIVE != null}
             inSystem={ship.location.scope === 'SYSTEM'}
             onUpdate={refreshShipAndStorage}
+            onActionResult={actionResult.show}
           />
           {ship.kind !== 'STATION' && (
             <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
@@ -266,6 +277,7 @@ export function SpacecraftDetailPage() {
             runtimeSystems={ship.runtimeSystems}
             canDropBuoy={ship.actions?.dropBuoy?.available ?? true}
             isShuttle={ship.isShuttle === true}
+            onActionResult={actionResult.show}
           />
         </div>
         <div>
@@ -393,6 +405,7 @@ export function SpacecraftDetailPage() {
         refreshKey={shipRefreshVersion}
         systems={ship.runtimeSystems}
         onUpdate={refreshShipAndStorage}
+        onActionResult={actionResult.show}
       />
       {ship.kind === 'STATION' && (
         <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />

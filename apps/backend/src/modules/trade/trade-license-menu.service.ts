@@ -69,10 +69,16 @@ export class TradeLicenseMenuService {
             commodityName: this.commodityName(condition.commodityId),
             amount: condition.amount,
             durationDays: condition.durationDays,
+            changedAt: condition.changedAt.toISOString(),
           }
         : null,
       license: valid
-        ? { id: valid.id, startsAt: valid.startsAt.toISOString(), expiresAt: valid.expiresAt.toISOString() }
+        ? {
+            id: valid.id,
+            startsAt: valid.startsAt.toISOString(),
+            expiresAt: valid.expiresAt.toISOString(),
+            remainingFullDays: Math.floor((valid.expiresAt.getTime() - now.getTime()) / DAY_MS),
+          }
         : null,
       renewalExpiresAt:
         license && condition

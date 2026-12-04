@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { SettingsService } from './settings.service';
-import { AccountDeletionMark, RpgBehavior } from '@swuniverse/shared';
+import { AccountDeletionMark, DEFAULT_VIEWS, RpgBehavior } from '@swuniverse/shared';
 import { AccountTokenPurpose } from '../auth/account-token.entity';
 
 const createService = (
@@ -15,9 +15,18 @@ const createService = (
     findOneBy: jest.fn(async () => user ?? null),
     save: jest.fn(async (value) => value),
   };
+  const crewRankTx = {
+    delete: jest.fn(async () => undefined),
+    upsert: jest.fn(async () => undefined),
+  };
   const settingRepo = {
     find: jest.fn(async () => []),
     upsert: jest.fn(async () => undefined),
+    manager: {
+      find: jest.fn<Promise<any[]>, any[]>(async () => []),
+      transaction: jest.fn(async (run: (tx: typeof crewRankTx) => Promise<void>) => run(crewRankTx)),
+      crewRankTx,
+    },
   };
   const tokenService = {
     create: jest.fn(async () => ({
@@ -50,6 +59,42 @@ const createService = (
     userRepo,
   };
 };
+
+describe('SettingsService crew rank names', () => {
+  it('lists all ten ranks with defaults and own names', async () => {
+    const { service, settingRepo } = createService();
+    settingRepo.manager.find.mockResolvedValueOnce([{ rank: 'CADET', name: 'Rekrut' }]);
+    const ranks = await service.getCrewRankNames(7);
+    expect(ranks).toHaveLength(10);
+    expect(ranks[0]).toEqual({ rank: 'CADET', defaultName: 'Kadett', customName: 'Rekrut' });
+    expect(ranks[9]).toEqual({ rank: 'ADMIRAL', defaultName: 'Admiral', customName: null });
+  });
+
+  it('saves valid names and deletes ranks left empty', async () => {
+    const { service, settingRepo } = createService();
+    await service.updateCrewRankNames(7, { CADET: "D'Artagnan Élève", ENSIGN: '' });
+    const { crewRankTx } = settingRepo.manager;
+    expect(crewRankTx.upsert).toHaveBeenCalledWith(
+      expect.anything(),
+      { userId: 7, rank: 'CADET', name: "D'Artagnan Élève" },
+      ['userId', 'rank'],
+    );
+    expect(crewRankTx.upsert).toHaveBeenCalledTimes(1);
+    expect(crewRankTx.delete).toHaveBeenCalledWith(expect.anything(), { userId: 7, rank: 'ENSIGN' });
+    expect(crewRankTx.delete).toHaveBeenCalledTimes(9);
+  });
+
+  it.each(['Rang1', 'Zwei  Leer', ' Vorne', 'Hinten ', "Dop''pelt", 'x'.repeat(65)])(
+    'rejects %p and saves nothing',
+    async (name) => {
+      const { service, settingRepo } = createService();
+      await expect(service.updateCrewRankNames(7, { CADET: 'Gültig', ADMIRAL: name })).rejects.toThrow(
+        'Rangnamen dürfen nur Buchstaben, einzelne Leerzeichen, Apostrophe und Akzentzeichen enthalten',
+      );
+      expect(settingRepo.manager.transaction).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe('SettingsService settings validation', () => {
   it('defaults PM mail to off and preserves an explicit opt-in', async () => {
@@ -157,21 +202,40 @@ describe('SettingsService settings validation', () => {
 
   it('accepts every supported default view', async () => {
     const { service, settingRepo } = createService();
-    const views = [
-      'maindesk',
-      'colonies',
-      'spacecraft',
-      'starmap',
-      'messages',
-      'research',
-      'holonet',
-    ];
+    const views = DEFAULT_VIEWS.filter((view) => !('adminOnly' in view)).map(
+      (view) => view.key,
+    );
+    expect(views).toEqual(
+      expect.arrayContaining(['trade', 'alliance', 'database', 'history', 'settings', 'profile', 'stations']),
+    );
 
     for (const defaultView of views) {
       await service.updateSettings(7, { default_view: defaultView });
     }
 
     expect(settingRepo.upsert).toHaveBeenCalledTimes(views.length);
+  });
+
+  it('accepts the admin start page only for admins', async () => {
+    const { service: playerService, settingRepo: playerRepo } = createService({ id: 7, isAdmin: false });
+    await expect(
+      playerService.updateSettings(7, { default_view: 'admin' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(playerRepo.upsert).not.toHaveBeenCalled();
+
+    const { service: adminService, settingRepo: adminRepo } = createService({ id: 7, isAdmin: true });
+    await adminService.updateSettings(7, { default_view: 'admin' });
+    expect(adminRepo.upsert).toHaveBeenCalledWith(
+      { userId: 7, key: 'default_view', value: 'admin' },
+      ['userId', 'key'],
+    );
+  });
+
+  it('rejects unknown start pages', async () => {
+    const { service } = createService();
+    await expect(
+      service.updateSettings(7, { default_view: 'notes' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 

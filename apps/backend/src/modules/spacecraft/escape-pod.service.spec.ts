@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('../colony/colony-crew.service', () => ({
   ColonyCrewService: class ColonyCrewService {},
 }));
@@ -400,7 +401,7 @@ describe('foreign crew release authorization', () => {
     expect(result.podId).toBe(3);
     expect(member).toMatchObject({ spacecraftId: null, escapePodId: 3, slot: null });
     expect(host.crew).toBe(0);
-    expect(messaging.sendSystem).toHaveBeenCalledWith(actorId === 7 ? 8 : 7, expect.stringContaining('Opfer'), undefined, expect.anything(), undefined, false, expect.objectContaining({ manager: expect.anything() }));
+    expect(messaging.sendSystem).toHaveBeenCalledWith(actorId === 7 ? 8 : 7, expect.stringContaining('Opfer'), undefined, expect.anything(), actorId === 8 ? { kind: MessageTargetKind.SPACECRAFT, id: 9 } : undefined, false, expect.objectContaining({ manager: expect.anything() }));
   });
 
   it('rejects outsiders and own-ship own-crew releases without writes', async () => {

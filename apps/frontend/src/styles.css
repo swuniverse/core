@@ -18,6 +18,8 @@
   --color-swu-header: #262323;
   --color-swu-orbit: #818cf8;
   --color-swu-underground: #a1a1aa;
+  /* Tailwind's default ui-monospace (SF Mono) can render blank in macOS browsers. */
+  --font-mono: 'IBM Plex Mono', Menlo, Consolas, monospace;
 }
 
 :root {

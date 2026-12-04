@@ -24,7 +24,7 @@ import { api } from '../../services/api';
 import { ColonizationDialog } from './ColonizationDialog';
 import { TransferDialog } from './TransferDialog';
 import { ColonyScanDialog, type ColonyScan } from './ColonyScanDialog';
-import { CombatReportDialog } from './CombatReportDialog';
+import { combatReportLines } from './CombatReportDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
 import { useToastSetter } from '../Toast';
 
@@ -129,6 +129,7 @@ export function FieldContextPanel({
   runtimeSystems,
   canDropBuoy = true,
   isShuttle = false,
+  onActionResult,
 }: {
   shipId: number;
   context: SpacecraftFieldContextDto | null;
@@ -141,6 +142,8 @@ export function FieldContextPanel({
   canDropBuoy?: boolean;
   /** Shuttles land through the shuttle endpoint (STU colony block "Landen"). */
   isShuttle?: boolean;
+  /** Colony attack results go to the page's Meldungsbox. */
+  onActionResult: (lines: string[]) => void;
 }) {
   const navigate = useNavigate();
   const [transfer, setTransfer] = useState<'TO_SHIP' | 'TO_COLONY' | null>(
@@ -177,7 +180,6 @@ export function FieldContextPanel({
   const [colonyScan, setColonyScan] = useState<ColonyScan | null>(null);
   const [colonyPmOpen, setColonyPmOpen] = useState(false);
   const [attackSelection, setAttackSelection] = useState(false);
-  const [combatReport, setCombatReport] = useState<any | null>(null);
   const [colonizationOpen, setColonizationOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState<{
     title: string;
@@ -464,12 +466,14 @@ export function FieldContextPanel({
     if (!context?.colony) return;
     setError(null);
     try {
-      setCombatReport(
-        await api.post('/combat/attack-colony', {
-          attackerId: shipId,
-          colonyId: context.colony.id,
-          fieldIndex,
-        }),
+      onActionResult(
+        combatReportLines(
+          await api.post('/combat/attack-colony', {
+            attackerId: shipId,
+            colonyId: context.colony.id,
+            fieldIndex,
+          }),
+        ),
       );
       setColonyScan(null);
       setAttackSelection(false);
@@ -1099,12 +1103,6 @@ export function FieldContextPanel({
             setAttackSelection(false);
           }}
           onAttack={attackSelection ? (fieldIndex) => void attackColonyField(fieldIndex) : undefined}
-        />
-      )}
-      {combatReport && (
-        <CombatReportDialog
-          report={combatReport}
-          onClose={() => setCombatReport(null)}
         />
       )}
       {message && (

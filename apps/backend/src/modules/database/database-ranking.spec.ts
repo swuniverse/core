@@ -37,6 +37,8 @@ import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonySocialService } from '../colony/colony-social.service';
 import { DatabaseService } from './database.service';
 
+const noProfile = { avatar: null, faction: null };
+
 function createService(
   overrides: {
     userRepo?: object;
@@ -49,7 +51,7 @@ function createService(
   } = {},
 ) {
   return new DatabaseService(
-    (overrides.userRepo ?? {}) as never,
+    (overrides.userRepo ?? { find: jest.fn().mockResolvedValue([]) }) as never,
     (overrides.colonyRepo ?? {}) as never,
     {} as never,
     {} as never,
@@ -120,12 +122,14 @@ describe('DatabaseService RPG ranking', () => {
       username: 'Spieler 1',
       score: 20,
       rank: 1,
+      ...noProfile,
     });
     expect(result.currentUser).toEqual({
       userId: 11,
       username: 'Spieler 11',
       score: 10,
       rank: 11,
+      ...noProfile,
     });
     expect(query.where).toHaveBeenCalledWith('rating.value > 0');
     expect(query.andWhere).toHaveBeenCalledWith('post.deletedAt IS NULL');
@@ -149,6 +153,7 @@ describe('DatabaseService trade post ranking', () => {
     expect(result).toEqual({
       title: 'Die 10 aktivsten Handelsposten',
       metricLabel: 'Transaktionen (7 Tage)',
+      description: expect.arrayContaining([expect.stringContaining('meisten Transaktionen')]),
       kind: 'trade-posts',
       entries: [
         { rank: 1, tradePostId: 4, postName: 'Mos Eisley', networkName: 'Hutten-Handelsnetz', score: 12 },
@@ -190,12 +195,14 @@ describe('DatabaseService Aurodium ranking', () => {
       username: 'Leia',
       score: 1_250,
       rank: 1,
+      ...noProfile,
     });
     expect(result.currentUser).toEqual({
       userId: 11,
       username: 'Spieler 11',
       score: 891,
       rank: 11,
+      ...noProfile,
     });
   });
 });
@@ -204,6 +211,7 @@ describe('DatabaseService flight ranking', () => {
   it('counts departures from system and galaxy flights in the 48-hour window and anonymizes players', async () => {
     const getRawMany = jest.fn().mockResolvedValue([
       { userId: 7, faction: 'REBELLION', score: '3', shipCount: '2' },
+      { userId: 99, faction: 'EMPIRE', score: '1', shipCount: '1' },
     ]);
     const query = {
       innerJoin: jest.fn().mockReturnThis(),
@@ -234,11 +242,16 @@ describe('DatabaseService flight ranking', () => {
     expect(result).toEqual({
       title: 'Die Top 10 der Vielflieger',
       metricLabel: 'Geflogene Felder',
+      description: expect.arrayContaining([expect.stringContaining('keine Spielernamen')]),
       anonymous: true,
-      entries: [{ rank: 1, faction: 'REBELLION', score: 3, shipCount: 2 }],
-      currentUser: null,
+      entries: [
+        { rank: 1, faction: 'REBELLION', score: 3, shipCount: 2 },
+        { rank: 2, faction: 'EMPIRE', score: 1, shipCount: 1 },
+      ],
+      currentUser: { rank: 2, score: 1, shipCount: 1 },
     });
-    expect(JSON.stringify(result)).not.toMatch(/userId|username/);
+    expect(JSON.stringify(result)).not.toMatch(/userId|username|avatar/);
+    expect((await service.getRanking(5, 'flights')).currentUser).toBeNull();
   });
 });
 
@@ -255,8 +268,13 @@ describe('DatabaseService individual discovery ranking', () => {
       {} as never,
       {} as never,
       {} as never,
-      { find: jest.fn().mockResolvedValue([{ userId: 1 }]) } as never,
-      { find: jest.fn().mockResolvedValue([{ userId: 1 }, { userId: 2 }]) } as never,
+      { find: jest.fn().mockResolvedValue([{ userId: 1, discoveredAt: new Date('2026-11-01T10:00:00Z') }]) } as never,
+      {
+        find: jest.fn().mockResolvedValue([
+          { userId: 1, discoveredAt: new Date('2026-11-03T10:00:00Z') },
+          { userId: 2, discoveredAt: new Date('2026-11-02T10:00:00Z') },
+        ]),
+      } as never,
       {} as never,
       {} as never,
       { find: jest.fn().mockResolvedValue([{ userId: 1 }]) } as never,
@@ -286,21 +304,25 @@ describe('DatabaseService individual discovery ranking', () => {
       {} as never,
       {} as never,
       {} as never,
-      { find: jest.fn().mockResolvedValue([{ userId: 2 }, { userId: 2 }, { userId: 2 }]) } as never,
+      {
+        find: jest.fn().mockResolvedValue([
+          { userId: 2, discoveredAt: new Date('2026-11-05T10:00:00Z') },
+          { userId: 2, discoveredAt: new Date('2026-11-04T10:00:00Z') },
+          { userId: 2 },
+        ]),
+      } as never,
+      {} as never,
+      // RPG ship entries count like every other database entry (STU getTopList).
+      { find: jest.fn().mockResolvedValue([{ userId: 1, discoveredAt: new Date('2026-11-06T10:00:00Z') }]) } as never,
     );
 
     const result = await service.getRanking(2, 'discoveries');
 
     expect(result.entries).toEqual([
-      { userId: 2, username: 'Han', score: 4, rank: 1 },
-      { userId: 1, username: 'Leia', score: 3, rank: 2 },
+      { userId: 2, username: 'Han', score: 4, scoredAt: '2026-11-05T10:00:00.000Z', rank: 1, ...noProfile },
+      { userId: 1, username: 'Leia', score: 4, scoredAt: '2026-11-06T10:00:00.000Z', rank: 2, ...noProfile },
     ]);
-    expect(result.currentUser).toEqual({
-      userId: 2,
-      username: 'Han',
-      score: 4,
-      rank: 1,
-    });
+    expect(result.currentUser).toEqual(result.entries[0]);
   });
 });
 
@@ -360,8 +382,8 @@ describe('DatabaseService satisfied worker ranking', () => {
     expect(result.title).toBe('Die Top 10 der besten Arbeitgeber');
     expect(result.metricLabel).toBe('Zufriedene Arbeiter');
     expect(result.entries).toEqual([
-      { userId: 1, username: 'Leia', score: 50, rank: 1 },
-      { userId: 2, username: 'Han', score: 45, rank: 2 },
+      { userId: 1, username: 'Leia', score: 50, rank: 1, ...noProfile },
+      { userId: 2, username: 'Han', score: 45, rank: 2, ...noProfile },
     ]);
     expect(result.currentUser).toEqual(result.entries[1]);
     expect(colonyRepo.find).toHaveBeenCalledWith(
@@ -396,6 +418,7 @@ describe('DatabaseService satisfied worker ranking', () => {
       username: 'Player 8',
       score: 12,
       rank: 11,
+      ...noProfile,
     });
   });
 
@@ -410,5 +433,45 @@ describe('DatabaseService satisfied worker ranking', () => {
     expect(
       (await service.getRanking(2, 'satisfied-workers')).currentUser,
     ).toBeNull();
+  });
+});
+
+describe('DatabaseService ranking profiles', () => {
+  it('adds avatar and faction to the listed players and the own entry, and explains the list', async () => {
+    const userRepo = {
+      find: jest.fn().mockResolvedValue([
+        { id: 1, avatar: '/avatars/leia.png', faction: 'REBELLION' },
+      ]),
+    };
+    const holonetQuery = {
+      innerJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue([
+        { userId: 1, username: 'Leia', score: '5' },
+        { userId: 2, username: 'Han', score: '3' },
+      ]),
+    };
+    const service = createService({
+      userRepo,
+      holonetRatingRepo: { createQueryBuilder: jest.fn().mockReturnValue(holonetQuery) },
+    });
+
+    const result = await service.getRanking(1, 'rpg');
+
+    expect(result.description).toContain(
+      'In dieser Liste werden die 10 Spieler mit der besten RPG-Bewertung im Spiel aufgeführt.',
+    );
+    expect(result.entries).toEqual([
+      { userId: 1, username: 'Leia', score: 5, rank: 1, avatar: '/avatars/leia.png', faction: 'REBELLION' },
+      { userId: 2, username: 'Han', score: 3, rank: 2, ...noProfile },
+    ]);
+    expect(result.currentUser).toEqual(result.entries[0]);
   });
 });

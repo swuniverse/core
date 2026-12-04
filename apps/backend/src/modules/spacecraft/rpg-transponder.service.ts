@@ -20,6 +20,8 @@ import { StarmapVisibilityService } from './starmap-visibility.service';
 import { isHiddenFromViewer } from './spacecraft-cloak';
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { RpgActionLockService } from './rpg-action-lock.service';
+import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from './entities/rpg-ship-database-discovery.entity';
 
 const RELATIONS = [
   'user',
@@ -87,6 +89,28 @@ export class RpgTransponderService {
       );
       ship.rpgPlotId = null;
       ship.rpgHidden = false;
+    });
+  }
+  /** STU `Spacecraft::database_id`: the ship's own RPG database entry, created or renamed. */
+  setDatabaseEntry(shipId: number, userId: number, input: { name: string; description: string }) {
+    const name = input.name.trim();
+    if (!name) throw new BadRequestException('Der Datenbankeintrag braucht einen Namen');
+    return this.change(shipId, userId, async (manager, ship) => {
+      await manager.upsert(
+        RpgShipDatabaseEntry,
+        { spacecraftId: ship.id, name, description: input.description.trim() },
+        ['spacecraftId'],
+      );
+    });
+  }
+  /** A discovered entry stays in the database (only detached); an undiscovered one is deleted. */
+  removeDatabaseEntry(shipId: number, userId: number) {
+    return this.change(shipId, userId, async (manager, ship) => {
+      const entry = await manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: ship.id });
+      if (!entry) return;
+      if (await manager.existsBy(RpgShipDatabaseDiscovery, { entryId: entry.id }))
+        await manager.update(RpgShipDatabaseEntry, entry.id, { spacecraftId: null });
+      else await manager.delete(RpgShipDatabaseEntry, entry.id);
     });
   }
   setHidden(shipId: number, userId: number, hidden: boolean) {
@@ -290,6 +314,7 @@ export class RpgTransponderService {
       ship.rpgPlotId == null
         ? null
         : await manager.findOneBy(RpgPlot, { id: ship.rpgPlotId });
+    const entry = await manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: ship.id });
     return {
       id: ship.id,
       name: ship.name,
@@ -298,6 +323,7 @@ export class RpgTransponderService {
       plotTitle: plot?.title ?? null,
       hidden: ship.rpgHidden,
       location: resolveSpacecraftLocation(ship),
+      databaseEntry: entry ? { name: entry.name, description: entry.description } : null,
     };
   }
 }

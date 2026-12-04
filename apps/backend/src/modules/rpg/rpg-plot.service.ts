@@ -12,6 +12,7 @@ import type {
 } from '@swuniverse/shared';
 import { In, Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
+import { HolonetPost } from '../holonet/entities/holonet-post.entity';
 import { MessagingService } from '../messaging/messaging.service';
 import { RpgPlotMember } from './rpg-plot-member.entity';
 import { RpgPlot } from './rpg-plot.entity';
@@ -28,6 +29,8 @@ export class RpgPlotService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly messages: MessagingService,
+    @InjectRepository(HolonetPost)
+    private readonly posts: Repository<HolonetPost>,
   ) {}
 
   async list(page = 1, userId?: number): Promise<RpgPlotListDto> {
@@ -40,8 +43,9 @@ export class RpgPlotService {
       skip: (safePage - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     });
+    const postCounts = await this.postCounts(plots.map((plot) => plot.id));
     return {
-      data: plots.map((plot) => this.toDto(plot)),
+      data: plots.map((plot) => this.toDto(plot, postCounts.get(plot.id))),
       page: safePage,
       pageSize: PAGE_SIZE,
       totalItems,
@@ -50,7 +54,8 @@ export class RpgPlotService {
   }
 
   async detail(id: number): Promise<RpgPlotDto> {
-    return this.toDto(await this.find(id));
+    const plot = await this.find(id);
+    return this.toDto(plot, (await this.postCounts([id])).get(id));
   }
 
   async membershipsForUser(userId: number): Promise<Pick<RpgPlot, 'id' | 'title' | 'endedAt'>[]> {
@@ -85,14 +90,16 @@ export class RpgPlotService {
     const plot = await this.creatorPlot(userId, id);
     this.requireActive(plot);
     Object.assign(plot, this.validated(input));
-    return this.toDto(await this.plots.save(plot));
+    await this.plots.save(plot);
+    return this.detail(id);
   }
 
   async end(userId: number, id: number): Promise<RpgPlotDto> {
     const plot = await this.creatorPlot(userId, id);
     this.requireActive(plot);
     plot.endedAt = new Date();
-    return this.toDto(await this.plots.save(plot));
+    await this.plots.save(plot);
+    return this.detail(id);
   }
 
   async addMember(userId: number, id: number, memberId: number): Promise<void> {
@@ -161,7 +168,20 @@ export class RpgPlotService {
     return Number.isInteger(page) && page > 0 ? page : 1;
   }
 
-  private toDto(plot: RpgPlot): RpgPlotDto {
+  private async postCounts(plotIds: number[]): Promise<Map<number, number>> {
+    if (plotIds.length === 0) return new Map();
+    const rows: { plotId: number; count: string }[] = await this.posts
+      .createQueryBuilder('post')
+      .select('post.plotId', 'plotId')
+      .addSelect('COUNT(*)', 'count')
+      .where('post.plotId IN (:...plotIds)', { plotIds })
+      .andWhere('post.deletedAt IS NULL')
+      .groupBy('post.plotId')
+      .getRawMany();
+    return new Map(rows.map((row) => [Number(row.plotId), Number(row.count)]));
+  }
+
+  private toDto(plot: RpgPlot, postCount = 0): RpgPlotDto {
     return {
       id: plot.id,
       title: plot.title,
@@ -170,9 +190,12 @@ export class RpgPlotService {
       creatorName: plot.creator?.username ?? '',
       startedAt: plot.startedAt?.toISOString() ?? '',
       endedAt: plot.endedAt?.toISOString() ?? null,
+      postCount,
       members: (plot.members ?? []).map((member) => ({
         userId: member.userId,
         username: member.user?.username ?? '',
+        avatar: member.user?.avatar ?? null,
+        faction: member.user?.faction ?? null,
         joinedAt: member.joinedAt?.toISOString() ?? '',
       })),
     };

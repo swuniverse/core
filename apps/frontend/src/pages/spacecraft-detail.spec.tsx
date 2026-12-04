@@ -178,7 +178,7 @@ describe('SpacecraftDetailPage', () => {
     });
     apiMocks.post.mockResolvedValue({
       outcome: 'ESCAPED',
-      message: 'Der Fluchtversuch ist gelungen',
+      message: 'Der Fluchtversuch ist gelungen\nDer Traktorstrahl wurde getrennt',
     });
     render(
       <MemoryRouter initialEntries={['/spacecraft/2']}>
@@ -193,7 +193,12 @@ describe('SpacecraftDetailPage', () => {
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/tractor/escape', {}),
     );
-    expect(await screen.findByText('Der Fluchtversuch ist gelungen')).toBeTruthy();
+    // Every result line stays in the sticky Meldungsbox below the page header (sh-AUD-09b).
+    const box = (await screen.findByRole('heading', { name: 'Meldung' })).closest('section');
+    expect(within(box!).getByText('Der Fluchtversuch ist gelungen')).toBeTruthy();
+    expect(within(box!).getByText('Der Traktorstrahl wurde getrennt')).toBeTruthy();
+    expect(screen.getByText('/ Schiffe / Falke')).toBeTruthy();
+    expect(document.title).toBe('Falke · Star Wars Universe');
   });
 
   describe('tractor box of the holding spacecraft', () => {

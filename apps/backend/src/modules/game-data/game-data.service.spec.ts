@@ -194,13 +194,14 @@ describe('GameDataService colony class deposits', () => {
   });
 
   it('exposes colony-class deposit definitions and growth rate', () => {
-    expect(service.getColonyClassDeposits(201)).toContainEqual(
-      expect.objectContaining({
-        commodityId: 1505,
-        minAmount: 12,
-        maxAmount: 12,
-      }),
-    );
+    // STU: only asteroid classes have deposits, and no base production.
+    expect(service.getColonyClassDeposits(201)).toEqual([]);
+    expect(service.getColonyClassDeposits(701)).toContainEqual({
+      commodityId: 1508,
+      minAmount: 84,
+      maxAmount: 167,
+    });
+    expect(service.getColonyClass(701)?.baseProduction).toEqual([]);
     expect(service.getColonyClass(201)).toMatchObject({
       bevGrowthRate: 100,
     });

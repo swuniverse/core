@@ -33,8 +33,14 @@ import { Contact } from '../../modules/contacts/entities/contact.entity';
 import { DatabaseCategoryAward } from '../../modules/awards/entities/database-category-award.entity';
 import { SystemTypeDiscovery } from '../../modules/starmap/entities/system-type-discovery.entity';
 import { ShipClassDiscovery } from '../../modules/spacecraft/entities/ship-class-discovery.entity';
+import { RpgShipDatabaseEntry } from '../../modules/spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from '../../modules/spacecraft/entities/rpg-ship-database-discovery.entity';
 import { CelestialClassDiscovery } from '../../modules/starmap/entities/celestial-class-discovery.entity';
 import { UserSetting } from '../../modules/settings/entities/user-setting.entity';
+import { UserCrewRank } from '../../modules/spacecraft/entities/user-crew-rank.entity';
+import { CrewSpecies } from '../../modules/spacecraft/entities/crew-species.entity';
+import { UserCrewSpecies } from '../../modules/spacecraft/entities/user-crew-species.entity';
+import { CrewSpeciesGraphic } from '../../modules/spacecraft/entities/crew-species-graphic.entity';
 import { LayerKnowledge } from '../../modules/starmap/entities/layer-knowledge.entity';
 import { LayerExploredEvent } from '../../modules/starmap/entities/layer-explored-event.entity';
 import { ExplorationState } from '../../modules/starmap/entities/exploration-state.entity';
@@ -143,10 +149,16 @@ export const INTEGRATION_ENTITIES = [
   Layer,
   LayerKnowledge,
   UserSetting,
+  UserCrewRank,
+  CrewSpecies,
+  UserCrewSpecies,
+  CrewSpeciesGraphic,
   Contact,
   DatabaseCategoryAward,
   SystemTypeDiscovery,
   ShipClassDiscovery,
+  RpgShipDatabaseEntry,
+  RpgShipDatabaseDiscovery,
   CelestialClassDiscovery,
   LayerExploredEvent,
   ExplorationState,

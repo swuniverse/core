@@ -62,6 +62,7 @@ import { SpacecraftStatus } from './entities/spacecraft.entity';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
 import { LayerKnowledge } from '../starmap/entities/layer-knowledge.entity';
 import { FieldEffect } from '@swuniverse/shared';
+import { MessageTargetKind } from '@swuniverse/shared';
 import { DataSource, Like, type EntitySubscriberInterface } from 'typeorm';
 import {
   connectIntegrationDatabase,
@@ -2199,6 +2200,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           expect.stringContaining('Nicht genug Energie für den Deflektor.'),
           undefined,
           expect.anything(),
+          { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
         );
       });
     });
@@ -2331,6 +2333,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         ship.userId,
         'Ein Messpunkt der Regionskartographie wurde erreicht.',
         expect.stringContaining('cartography-region-measurement'),
+        undefined,
+        { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
       );
 
       await plans().startFinalization(

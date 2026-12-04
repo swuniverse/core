@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import type { ResolvedStance } from '../alliance/relationship-resolver.service';
 import { CombatCause } from '../combat/combat-cause';
 import {
@@ -100,6 +101,7 @@ describe('ThreatReactionService', () => {
         expect.stringContaining('Die Schiff 10 versucht die Schiff 20 in Sektor 3|4'),
         undefined,
         'SHIP',
+        { kind: MessageTargetKind.SPACECRAFT, id: 20 },
       );
     },
   );

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 import { ColonyDetail } from '../pages/colonies/ColoniesPage';
 import { PanelShipyard } from '../pages/colonies/components/PanelShipyard';
@@ -470,9 +471,10 @@ function renderColonyDetail(
     onDiscardStorage: noopPromise,
     onActivateBuildings: noopPromise,
     onDeactivateBuildings: noopPromise,
+    actionResult: { messages: [], show: noop, clear: noop },
     ...overrides,
   } as React.ComponentProps<typeof ColonyDetail>;
-  const result = render(<ColonyDetail {...props} />);
+  const result = render(<ColonyDetail {...props} />, { wrapper: MemoryRouter });
   return {
     ...result,
     rerenderColonyDetail: (

@@ -3,6 +3,7 @@ import { Faction } from '@swuniverse/shared';
 import { User } from '../../modules/auth/user.entity';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { createIntegrationDataSource } from './data-source';
+import { seedCrewSpeciesCatalog } from '../../database/crew-species-catalog';
 
 // Tables filled by migrations with reference data; truncating them would
 // break later tests.
@@ -56,6 +57,8 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
     );
   }
   await ensureFactions(dataSource);
+  // Catalog rows are migration data, but user FKs make TRUNCATE CASCADE wipe them.
+  await seedCrewSpeciesCatalog(dataSource);
 }
 
 // Factions are normally seeded on app start (FactionService.seedDefaults).

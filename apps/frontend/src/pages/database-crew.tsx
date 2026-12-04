@@ -272,6 +272,7 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
               {dismissMode && <th className="px-2 py-1"><span className="sr-only">Auswahl</span></th>}
               <th className="px-2 py-1">Name</th>
               <th className="px-2 py-1">Rang</th>
+              <th className="px-2 py-1">Spezies</th>
               <th className="px-2 py-1">Einsatzort</th>
               <th className="px-2 py-1">Posten</th>
               <th className="px-2 py-1">Positionsexpertisen</th>
@@ -293,8 +294,12 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                       />
                     </td>
                   )}
-                  <td className="px-2 py-1 font-semibold">{member.name}</td>
+                  <td className="px-2 py-1 font-semibold">
+                    {member.portraitUrl && <img src={member.portraitUrl} width={26} height={26} alt="" className="mr-1 inline-block" />}
+                    {member.name}
+                  </td>
                   <td className="px-2 py-1">{member.rankLabel}</td>
+                  <td className="px-2 py-1">{member.speciesLabel}</td>
                   <td className="px-2 py-1">
                     <div className="flex items-center gap-2">
                       {place?.shipClassId != null && (
@@ -336,7 +341,7 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
             })}
             {!visible.length && (
               <tr>
-                <td colSpan={dismissMode ? 6 : 5} className="px-2 py-2 text-swu-muted">
+                <td colSpan={dismissMode ? 7 : 6} className="px-2 py-2 text-swu-muted">
                   {data.members.length ? 'Keine Crew für diese Filter.' : 'Keine Crew vorhanden'}
                 </td>
               </tr>

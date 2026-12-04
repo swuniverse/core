@@ -5,6 +5,8 @@ import { AllianceMembership } from '../alliance/entities/alliance-membership.ent
 import type { SettlerListQuery } from './settler-list.query';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { TradePostDatabaseEntry } from '../trade/entities/trade-post-database-entry.entity';
+import { RpgShipDatabaseEntry } from '../spacecraft/entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseDiscovery } from '../spacecraft/entities/rpg-ship-database-discovery.entity';
 import { TradePostActivityRanking } from './trade-post-activity.ranking';
 import { tradeNetworkName } from '../trade/trade-network';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
@@ -21,6 +23,8 @@ import {
   type DatabaseHullEntryDto,
   type DatabaseTradePostEntryDto,
   type DatabaseTradePostsDto,
+  type DatabaseRpgShipsDto,
+  type DatabaseRpgShipEntryDto,
   type ProfileFriendDto,
 } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
@@ -100,6 +104,57 @@ type RankingEntry = {
   score: number;
   colonyId?: number;
   colonyName?: string;
+  /** Latest discovery behind the score (STU topDiscover tooltip). */
+  scoredAt?: string;
+};
+
+const ALWAYS_CURRENT = 'Diese Liste ist immer aktuell.';
+/** Explanations after STU src/html/database/highscores/*.twig, in SWU terms. */
+const RANKING_DESCRIPTIONS: Record<RankingKey, string[]> = {
+  discoveries: [
+    'In dieser Liste werden die 10 Spieler mit den meisten Entdeckungen im Spiel aufgeführt.',
+    'Zu Entdeckungen zählen Sternensysteme, Schiffsklassen, Planetentypen, Handelsposten und RPG-Schiffe, die unter anderem durch das Scannen bestimmter Objekte erlangt und danach in der Datenbank eingesehen werden können.',
+    ALWAYS_CURRENT,
+  ],
+  research: [
+    'In dieser Liste werden die 10 Spieler mit den meisten abgeschlossenen Forschungen im Spiel aufgeführt.',
+    ALWAYS_CURRENT,
+  ],
+  'crew-training': [
+    'In dieser Liste werden die 10 Spieler mit der meisten Crew auf Schiffen und Stationen aufgeführt.',
+    ALWAYS_CURRENT,
+  ],
+  flights: [
+    'In dieser Liste werden die 10 Spieler mit den meisten Flugbewegungen in den letzten 48 Stunden aufgeführt.',
+    'Die erste Zahl steht für die insgesamt geflogenen Felder, die zweite für die Anzahl der beteiligten Schiffe.',
+    'Da es sich dabei um sensible Informationen handelt, werden keine Spielernamen angezeigt.',
+    ALWAYS_CURRENT,
+  ],
+  rpg: [
+    'In dieser Liste werden die 10 Spieler mit der besten RPG-Bewertung im Spiel aufgeführt.',
+    ALWAYS_CURRENT,
+  ],
+  aurodium: [
+    'In dieser Liste werden die 10 Spieler mit dem höchsten Besitz an Aurodium – der zentralen Handelswährung im Spiel – aufgeführt.',
+    ALWAYS_CURRENT,
+  ],
+  'trade-posts': [
+    'In dieser Liste werden die 10 Handelsposten mit den meisten Transaktionen in den letzten 7 Tagen aufgeführt.',
+    ALWAYS_CURRENT,
+  ],
+  'colony-worth': [
+    'In dieser Liste werden die 10 Spieler mit den imposantesten Kolonien im Spiel aufgeführt.',
+    'Gezählt werden alle fertigen Gebäude auf sämtlichen Kolonien. Der Punktestand kann sich jeden Tick ändern.',
+  ],
+  'colony-production': [
+    'In dieser Liste werden die 10 Spieler mit der ergiebigsten Produktion im Spiel aufgeführt.',
+    'Gezählt werden alle aktiven Produktionsanlagen auf sämtlichen Kolonien. Der Punktestand kann sich jeden Tick ändern.',
+  ],
+  'satisfied-workers': [
+    'In dieser Liste werden die 10 Spieler mit den meisten zufriedenen Arbeitern im Spiel aufgeführt.',
+    'Als zufrieden gelten alle Arbeiter auf Kolonien, die durch einen hohen Lebensstandard abgedeckt sind.',
+    ALWAYS_CURRENT,
+  ],
 };
 type RankingResult = {
   title: string;
@@ -204,7 +259,35 @@ export class DatabaseService {
     @InjectRepository(TradePostDatabaseEntry)
     private readonly tradePostEntryRepo: Repository<TradePostDatabaseEntry> =
       { find: async () => [] } as unknown as Repository<TradePostDatabaseEntry>,
+    @InjectRepository(RpgShipDatabaseEntry)
+    private readonly rpgShipEntryRepo: Repository<RpgShipDatabaseEntry> =
+      { find: async () => [] } as unknown as Repository<RpgShipDatabaseEntry>,
+    @InjectRepository(RpgShipDatabaseDiscovery)
+    private readonly rpgShipDiscoveryRepo: Repository<RpgShipDatabaseDiscovery> =
+      { find: async () => [] } as unknown as Repository<RpgShipDatabaseDiscovery>,
   ) {}
+
+  /** STU database category 2: every RPG ship entry ever made; only discovered ones show their text. */
+  async getRpgShips(userId: number): Promise<DatabaseRpgShipsDto> {
+    const [entries, discoveries] = await Promise.all([
+      this.rpgShipEntryRepo.find({ order: { id: 'ASC' } }),
+      this.rpgShipDiscoveryRepo.find({ where: { userId } }),
+    ]);
+    const discoveredAt = new Map(discoveries.map((row) => [row.entryId, row.discoveredAt]));
+    const rows: DatabaseRpgShipEntryDto[] = entries
+      // Undiscovered entries keep id order, so their place leaks no name.
+      .sort((left, right) => {
+        const a = discoveredAt.has(left.id), b = discoveredAt.has(right.id);
+        return Number(b) - Number(a) || (a && b ? left.name.localeCompare(right.name) : 0) || left.id - right.id;
+      })
+      .map((entry) => {
+        const at = discoveredAt.get(entry.id);
+        return at
+          ? { id: entry.id, discovered: true, name: entry.name, description: entry.description, discoveredAt: at.toISOString() }
+          : { id: entry.id, discovered: false, name: null, description: null, discoveredAt: null };
+      });
+    return { discovered: discoveredAt.size, total: rows.length, entries: rows };
+  }
 
   /**
    * STU database category 3: active posts on the given layers; only those the player has
@@ -1070,9 +1153,13 @@ export class DatabaseService {
   async getRanking(userId: number, key: RankingKey, now = new Date()) {
     if (key === 'flights') {
       const entries = await this.getFlightRanking(false, now);
+      const ownIndex = entries.findIndex((entry) => entry.userId === userId);
+      // Own score without userId/faction keeps the list anonymous (STU FlightRanking USER_POINTS).
+      const own = entries[ownIndex];
       return {
         title: 'Die Top 10 der Vielflieger',
         metricLabel: 'Geflogene Felder',
+        description: RANKING_DESCRIPTIONS.flights,
         anonymous: true,
         entries: entries.slice(0, 10).map(({ faction, score, shipCount }, index) => ({
           rank: index + 1,
@@ -1080,7 +1167,9 @@ export class DatabaseService {
           score,
           shipCount,
         })),
-        currentUser: null,
+        currentUser: own
+          ? { rank: ownIndex + 1, score: own.score, shipCount: own.shipCount }
+          : null,
       };
     }
     if (key === 'trade-posts') {
@@ -1088,6 +1177,7 @@ export class DatabaseService {
       return {
         title: 'Die 10 aktivsten Handelsposten',
         metricLabel: 'Transaktionen (7 Tage)',
+        description: RANKING_DESCRIPTIONS['trade-posts'],
         kind: 'trade-posts' as const,
         entries: posts.map(({ tradePostId, postName, networkId, score }, index) => ({
           rank: index + 1,
@@ -1105,10 +1195,20 @@ export class DatabaseService {
       rank: index + 1,
     }));
     const own = rankedEntries.find((entry) => entry.userId === userId) ?? null;
+    const top = rankedEntries.slice(0, 10);
+    const profiles = await this.userRepo.find({
+      select: { id: true, avatar: true, faction: true },
+      where: { id: In([...new Set([...top, ...(own ? [own] : [])].map((entry) => entry.userId))]) },
+    });
+    const withProfile = <T extends RankingEntry>(entry: T) => {
+      const profile = profiles.find((user) => user.id === entry.userId);
+      return { ...entry, avatar: profile?.avatar ?? null, faction: profile?.faction ?? null };
+    };
     return {
       ...ranking,
-      entries: rankedEntries.slice(0, 10),
-      currentUser: own,
+      description: RANKING_DESCRIPTIONS[key],
+      entries: top.map(withProfile),
+      currentUser: own && withProfile(own),
     };
   }
 
@@ -1214,22 +1314,32 @@ export class DatabaseService {
       where: NON_NPC_USER_WHERE,
       order: { username: 'ASC' },
     });
-    const [systems, ships, planets, tradePosts] = await Promise.all([
+    const [systems, ships, planets, tradePosts, rpgShips] = await Promise.all([
       this.systemTypeDiscoveryRepo.find(),
       this.shipClassDiscoveryRepo.find(),
       this.celestialClassDiscoveryRepo.find(),
       this.tradePostEntryRepo.find(),
+      this.rpgShipDiscoveryRepo.find(),
     ]);
     const scores = new Map<number, number>();
-    for (const entry of [...systems, ...ships, ...planets, ...tradePosts]) {
+    const latest = new Map<number, Date>();
+    for (const entry of [...systems, ...ships, ...planets, ...tradePosts, ...rpgShips]) {
       scores.set(entry.userId, (scores.get(entry.userId) ?? 0) + 1);
+      const previous = latest.get(entry.userId);
+      if (entry.discoveredAt && (!previous || entry.discoveredAt > previous)) {
+        latest.set(entry.userId, entry.discoveredAt);
+      }
     }
     return users
-      .map((user) => ({
-        userId: user.id,
-        username: user.username,
-        score: scores.get(user.id) ?? 0,
-      }))
+      .map((user) => {
+        const scoredAt = latest.get(user.id)?.toISOString();
+        return {
+          userId: user.id,
+          username: user.username,
+          score: scores.get(user.id) ?? 0,
+          ...(scoredAt && { scoredAt }),
+        };
+      })
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username))
       .slice(0, topOnly ? 10 : undefined);

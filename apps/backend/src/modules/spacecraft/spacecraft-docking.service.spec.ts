@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 jest.mock('./entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
   SpacecraftKind: { SHIP: 'SHIP', STATION: 'STATION' },
@@ -395,7 +396,7 @@ describe('SpacecraftDockingService', () => {
       expect(st.energy).toBe(2);
       expect(st.tractoredShipId).toBeNull();
       expect(st.runtimeSystems.TRACTOR_BEAM.active).toBe(false);
-      expect(messaging.sendSystem).toHaveBeenCalledWith(2, 'Die Beute wurde per Traktorstrahl an der Station Station angedockt');
+      expect(messaging.sendSystem).toHaveBeenCalledWith(2, 'Die Beute wurde per Traktorstrahl an der Station Station angedockt', undefined, undefined, { kind: MessageTargetKind.SPACECRAFT, id: 1 });
     });
 
     it.each([

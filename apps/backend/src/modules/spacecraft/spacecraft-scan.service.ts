@@ -10,11 +10,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import type {
   SpacecraftScanPageDto,
   SpacecraftScanResultDto,
   StationSensorScanDto,
+  StationSystemSensorScanDto,
 } from '@swuniverse/shared';
 import { CelestialObject } from '../starmap/entities/celestial-object.entity';
 import { Buoy, toBuoyDto } from './entities/buoy.entity';
@@ -147,28 +148,12 @@ export class SpacecraftScanService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
       if (!station || isRpgHidden(station)) throw new NotFoundException('Schiff nicht gefunden');
-      if (station.kind !== SpacecraftKind.STATION || station.stationRole !== StationRole.SENSOR) {
-        throw new BadRequestException('Nur eine Sensorphalanx kann Sensorscans durchführen');
-      }
-      if (station.status === SpacecraftStatus.DESTROYED)
-        throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
-      if (!(await this.spacecraftCrewService.hasEnoughCrew(station)))
-        throw new BadRequestException('Nicht genügend Crew');
-      const lss = this.runtimeState.initialize(station).LONG_RANGE_SENSORS;
-      if (!lss?.active) throw new BadRequestException('Langstreckensensoren sind nicht aktiv');
-      if (lss.integrity <= 0) throw new BadRequestException('Langstreckensensoren sind zerstört');
       if (station.energy < STATION_SENSOR_SCAN_EPS) {
         throw new BadRequestException(
           `Nicht genügend Energie vorhanden (${STATION_SENSOR_SCAN_EPS} benötigt)`,
         );
       }
-      const own = resolveSpacecraftLocation(station);
-      if (!own) throw new BadRequestException('Station hat kein aktuelles Feld');
-      // Same range as the LSS map the player clicks on (`SpacecraftService.getSensorRange`).
-      const range = Math.ceil(((await this.getSensorRange(station)) * lss.integrity) / 100);
-      if (Math.max(Math.abs(x - own.x), Math.abs(y - own.y)) > range) {
-        throw new BadRequestException('Zielfeld liegt außerhalb der Sensorreichweite');
-      }
+      const own = await this.assertSensorPhalanxTarget(station, x, y);
       const target =
         own.scope === 'SYSTEM'
           ? await manager.findOne(SystemField, {
@@ -228,6 +213,128 @@ export class SpacecraftScanService {
       signatures: signatureResult.signatures,
       fadedSignatures: signatureResult.fadedSignatures,
     };
+  }
+
+  /** STU `ShowSystemSensorScan`: the star system behind a galaxy field; no EPS cost. */
+  async systemSensorScan(
+    stationId: number,
+    userId: number,
+    x: number,
+    y: number,
+  ): Promise<StationSystemSensorScanDto> {
+    const station = await this.shipRepo.findOne({
+      where: { id: stationId, userId },
+      relations: { modules: true, location: { galaxyField: true, systemField: true } },
+    });
+    if (!station || isRpgHidden(station)) throw new NotFoundException('Schiff nicht gefunden');
+    const here = resolveSpacecraftLocation(station);
+    if (here?.scope !== 'GALAXY')
+      throw new BadRequestException('Die Systemkarte ist nur außerhalb eines Systems verfügbar');
+    await this.assertSensorPhalanxTarget(station, x, y);
+    const field = await this.galaxyFieldRepo.findOne({
+      where: { layerId: here.layerId, cx: x, cy: y },
+      relations: { starSystem: true },
+    });
+    if (!field) throw new NotFoundException('Zielfeld nicht gefunden');
+    if (!field.starSystem) throw new BadRequestException('Auf dem Feld liegt kein Sternensystem');
+    const system = field.starSystem;
+    const [fields, stars, allShips, shieldedIds] = await Promise.all([
+      this.systemFieldRepo.find({
+        where: { starSystemId: system.id },
+        relations: { fieldType: true, celestialObject: true },
+      }),
+      this.objectRepo.find({
+        where: { systemId: system.id, classId: In([9001, 9002]) },
+      }),
+      this.shipRepo
+        .createQueryBuilder('s')
+        .leftJoin('s.user', 'u')
+        .addSelect(['u.username'])
+        .innerJoinAndSelect('s.location', 'sl')
+        .innerJoinAndSelect('sl.systemField', 'ssf')
+        .where('ssf.starSystemId = :sid', { sid: system.id })
+        .andWhere('s.id != :stationId', { stationId })
+        .andWhere('s.status != :destroyed', { destroyed: SpacecraftStatus.DESTROYED })
+        .getMany(),
+      findShieldedColonyObjectIds(this.colonyRepo, system.id),
+    ]);
+    // A fresh tachyon scan of the station reveals cloaked ships, as on the LSS map.
+    const tachyonActive = tachyonScanExpiresAt(station) !== null;
+    return {
+      systemId: system.id,
+      systemName: system.name,
+      systemTypeId: system.systemTypeId,
+      maxX: system.maxX,
+      maxY: system.maxY,
+      stars: stars.map((star) => ({
+        centerX: star.posX,
+        centerY: star.posY,
+        role: star.classId === 9002 ? ('secondary' as const) : ('primary' as const),
+      })),
+      fields: fields.map((f) => ({
+        id: f.id,
+        sx: f.sx,
+        sy: f.sy,
+        fieldType: {
+          id: f.fieldType.id,
+          key: f.fieldType.key,
+          name: f.fieldType.name,
+          effects: f.fieldType.effects ?? [],
+        },
+        effects: f.effects ?? [],
+        celestialObject: f.celestialObject
+          ? {
+              id: f.celestialObject.id,
+              name: f.celestialObject.name,
+              objectType: f.celestialObject.objectType,
+              classId: f.celestialObject.classId,
+              posX: f.celestialObject.posX,
+              posY: f.celestialObject.posY,
+              shielded: shieldedIds.has(f.celestialObject.id),
+            }
+          : null,
+      })),
+      ships: allShips
+        .filter((ship) => !isRpgHidden(ship) && (tachyonActive || !isHiddenFromViewer(ship, userId)))
+        .flatMap((ship) => {
+          const position = resolveSpacecraftLocation(ship);
+          if (!position) return [];
+          return [
+            {
+              id: ship.id,
+              name: ship.name,
+              shipClassId: ship.shipClassId,
+              kind: ship.kind,
+              ownerName: ship.user?.username ?? null,
+              isOwn: ship.userId === userId,
+              x: position.x,
+              y: position.y,
+            },
+          ];
+        }),
+    };
+  }
+
+  /** Role, crew, LSS and range checks shared by the sensor phalanx scans. */
+  private async assertSensorPhalanxTarget(station: Spacecraft, x: number, y: number) {
+    if (station.kind !== SpacecraftKind.STATION || station.stationRole !== StationRole.SENSOR) {
+      throw new BadRequestException('Nur eine Sensorphalanx kann Sensorscans durchführen');
+    }
+    if (station.status === SpacecraftStatus.DESTROYED)
+      throw new BadRequestException('Ein zerstörtes Schiff kann nicht scannen');
+    if (!(await this.spacecraftCrewService.hasEnoughCrew(station)))
+      throw new BadRequestException('Nicht genügend Crew');
+    const lss = this.runtimeState.initialize(station).LONG_RANGE_SENSORS;
+    if (!lss?.active) throw new BadRequestException('Langstreckensensoren sind nicht aktiv');
+    if (lss.integrity <= 0) throw new BadRequestException('Langstreckensensoren sind zerstört');
+    const own = resolveSpacecraftLocation(station);
+    if (!own) throw new BadRequestException('Station hat kein aktuelles Feld');
+    // Same range as the LSS map the player clicks on (`SpacecraftService.getSensorRange`).
+    const range = Math.ceil(((await this.getSensorRange(station)) * lss.integrity) / 100);
+    if (Math.max(Math.abs(x - own.x), Math.abs(y - own.y)) > range) {
+      throw new BadRequestException('Zielfeld liegt außerhalb der Sensorreichweite');
+    }
+    return own;
   }
 
   async sectorScan(

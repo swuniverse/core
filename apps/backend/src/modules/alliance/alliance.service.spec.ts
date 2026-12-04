@@ -701,6 +701,49 @@ describe('AllianceService', () => {
     });
   });
 
+  describe('getDiplomacyGraph', () => {
+    it('lists active alliance relationships with their alliances and no confidential data', async () => {
+      const { store, service } = setup();
+      const red = store.seedAlliance({ name: 'Red', color: '#ff0000' }, []);
+      const blue = store.seedAlliance({ name: 'Blue' }, []);
+      store.seedAlliance({ name: 'Loner' }, []);
+      const bond = store.seedActiveAllianceRelationship({
+        firstAllianceId: red.id,
+        secondAllianceId: blue.id,
+        type: AllianceRelationshipType.ALLIANCE,
+        contract: 'Geheim',
+        treatAsFriend: true,
+      });
+
+      expect(await service.getDiplomacyGraph()).toEqual({
+        alliances: [
+          {
+            id: red.id,
+            name: 'Red',
+            color: '#ff0000',
+            faction: REBELS.key,
+            factionColor: REBELS.color,
+          },
+          {
+            id: blue.id,
+            name: 'Blue',
+            color: null,
+            faction: REBELS.key,
+            factionColor: REBELS.color,
+          },
+        ],
+        relationships: [
+          {
+            id: bond.id,
+            type: AllianceRelationshipType.ALLIANCE,
+            firstAllianceId: red.id,
+            secondAllianceId: blue.id,
+          },
+        ],
+      });
+    });
+  });
+
   describe('getDetail', () => {
     it('throws NotFound for an unknown alliance', async () => {
       const { service } = setup();
@@ -1383,6 +1426,8 @@ describe('AllianceService', () => {
         expect.arrayContaining([
           expect.objectContaining({
             proposal: expect.objectContaining({ id: sent.id }),
+            counterparty: { id: other.id, name: 'Gold Squadron', color: null },
+            counterpartyType: DiplomacyPartyType.ALLIANCE,
             direction: 'SENT',
             capabilities: expect.objectContaining({
               withdraw: true,
@@ -1392,6 +1437,12 @@ describe('AllianceService', () => {
           }),
           expect.objectContaining({
             proposal: expect.objectContaining({ id: received.id }),
+            counterparty: {
+              id: proposer.id,
+              name: 'Blue Squadron',
+              color: null,
+            },
+            counterpartyType: DiplomacyPartyType.ALLIANCE,
             direction: 'RECEIVED',
             capabilities: expect.objectContaining({
               withdraw: false,

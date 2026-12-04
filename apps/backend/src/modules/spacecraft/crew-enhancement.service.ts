@@ -11,6 +11,7 @@ import {
   CrewRank,
   nextPromotableRank,
 } from './crew-expertise';
+import { loadCrewRankNames } from './crew-rank-names';
 
 @Injectable()
 export class CrewEnhancementService {
@@ -72,7 +73,8 @@ export class CrewEnhancementService {
       const limit = 'limit' in definition ? definition.limit : null;
       const rankCount = await manager.count(Crew, { where: { userId, rank: next.rank } });
       if (limit != null && rankCount >= limit) {
-        throw new BadRequestException(`Promotion limit for ${definition.label} reached`);
+        const rankName = await loadCrewRankNames(manager, [userId]);
+        throw new BadRequestException(`Das Limit für den Rang ${rankName(userId, next.rank)} ist erreicht`);
       }
       crew.rank = next.rank;
       await manager.save(crew);

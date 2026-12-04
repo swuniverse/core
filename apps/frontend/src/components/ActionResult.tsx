@@ -20,7 +20,9 @@ export function ActionResult({
   useEffect(() => setExpanded(false), [messages]);
   if (messages.length === 0) return null;
 
-  const visibleMessages = expanded ? messages : messages.slice(0, 5);
+  // STU systeminformation.twig: six lines, the rest behind "Mehr anzeigen".
+  const hidden = messages.length - 6;
+  const visibleMessages = expanded || hidden <= 0 ? messages : messages.slice(0, 6);
 
   return (
     <section className="border border-swu-border bg-black/30 text-xs">
@@ -39,13 +41,13 @@ export function ActionResult({
         {visibleMessages.map((message, index) => (
           <BbCodeText key={`${message}-${index}`} text={message} />
         ))}
-        {messages.length >= 6 && (
+        {hidden > 0 && (
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
             className="mt-2 text-swu-primary hover:text-swu-accent"
           >
-            {expanded ? 'Weniger Meldungen anzeigen' : `Alle ${messages.length} Meldungen anzeigen`}
+            {expanded ? 'Weniger anzeigen' : `Mehr anzeigen (${hidden} weitere)`}
           </button>
         )}
         {continueTo && (

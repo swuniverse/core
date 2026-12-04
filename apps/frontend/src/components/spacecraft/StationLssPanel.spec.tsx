@@ -58,6 +58,31 @@ describe('StationLssPanel', () => {
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/4/local-map');
   });
 
+  it('shows the whole system behind a scanned galaxy field', async () => {
+    const systemScan = {
+      systemId: 4,
+      systemName: 'Yavin',
+      systemTypeId: 3,
+      maxX: 6,
+      maxY: 6,
+      stars: [],
+      fields: [],
+      ships: [{ id: 30, name: 'Raider', shipClassId: 7, kind: 'SHIP', ownerName: 'Fremd', isOwn: false, x: 2, y: 3 }],
+    };
+    apiMocks.post.mockResolvedValue({ ...scan, field: { ...scan.field, starSystem: { id: 4, name: 'Yavin' } } });
+    apiMocks.get.mockImplementation(async (url: string) =>
+      url.startsWith('/spacecraft/4/system-sensor-scan') ? systemScan : localMap,
+    );
+    render(<StationLssPanel stationId={4} isSensorArray onUpdate={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Feld 6,5: Nebel/ }));
+
+    const section = await screen.findByRole('region', { name: 'Systemsensorscan' });
+    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/4/system-sensor-scan?x=6&y=5');
+    expect(within(section).getByText('System Yavin')).toBeTruthy();
+    expect(within(section).getByText('Raider')).toBeTruthy();
+  });
+
   it('shows the backend reason when the scan fails', async () => {
     apiMocks.post.mockRejectedValue(new Error('Nicht genügend Energie vorhanden (15 benötigt)'));
     render(<StationLssPanel stationId={4} isSensorArray onUpdate={vi.fn()} />);

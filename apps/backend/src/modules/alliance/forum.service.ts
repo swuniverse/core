@@ -47,6 +47,7 @@ import {
   type ForumStore,
   type ForumTopicRecord,
 } from './forum.store';
+import { ONLINE_PLAYERS, type OnlinePlayersPort } from './online-players.port';
 
 const ERR = {
   notFound: 'Das Forum oder der Beitrag existiert nicht',
@@ -70,8 +71,12 @@ export class ForumService {
   constructor(
     @Inject(FORUM_STORE) private readonly store: ForumStore,
     private readonly rateLimiter?: AllianceRateLimiterService,
-    @Optional() @Inject(FORUM_CLOCK) private readonly now: ForumClock = () =>
-      new Date(),
+    @Optional()
+    @Inject(FORUM_CLOCK)
+    private readonly now: ForumClock = () => new Date(),
+    @Optional()
+    @Inject(ONLINE_PLAYERS)
+    private readonly onlinePlayers?: OnlinePlayersPort,
   ) {}
 
   // --- Reads ---
@@ -620,6 +625,9 @@ export class ForumService {
         name: FORUM_DELETED_AUTHOR_NAME,
         factionName: null,
         roleTitle: null,
+        avatar: null,
+        faction: null,
+        online: null,
       };
     }
     return {
@@ -628,6 +636,11 @@ export class ForumService {
       factionName: author.factionName,
       roleTitle:
         author.allianceId === viewer.allianceId ? author.roleTitle : null,
+      avatar: author.avatar,
+      faction: author.faction,
+      online: author.showOnlineStatus
+        ? (this.onlinePlayers?.onlineUserIds() ?? []).includes(author.userId)
+        : null,
     };
   }
 

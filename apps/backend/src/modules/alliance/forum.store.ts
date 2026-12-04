@@ -1,4 +1,4 @@
-import type { AlliancePermission } from '@swuniverse/shared';
+import type { AlliancePermission, Faction } from '@swuniverse/shared';
 
 export const FORUM_STORE = Symbol('FORUM_STORE');
 
@@ -66,6 +66,10 @@ export interface ForumAuthorRecord {
   allianceId: number | null;
   /** Title of the member's first role by sort; null without role. */
   roleTitle: string | null;
+  avatar: string | null;
+  faction: Faction | null;
+  /** Setting `show_online_status`. */
+  showOnlineStatus: boolean;
 }
 
 export interface ForumBoardSummaryRecord {

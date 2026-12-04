@@ -8,4 +8,6 @@ export enum MessageTargetKind {
 export interface MessageTarget {
   kind: MessageTargetKind;
   id: number;
+  /** Owning object needed for the route: the alliance ID of an `ALLIANCE_TOPIC`. */
+  parentId?: number;
 }

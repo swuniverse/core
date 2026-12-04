@@ -316,6 +316,9 @@ describe('ForumService', () => {
         name: 'Leia',
         factionName: 'Rebellenallianz',
         roleTitle: 'Präsident',
+        avatar: null,
+        faction: 'REBEL_ALLIANCE',
+        online: false,
       });
       expect(page.posts[1].author.roleTitle).toBeNull();
 
@@ -326,8 +329,54 @@ describe('ForumService', () => {
         name: FORUM_DELETED_AUTHOR_NAME,
         factionName: null,
         roleTitle: null,
+        avatar: null,
+        faction: null,
+        online: null,
       });
       expect(after.posts[1].capabilities.edit).toBe(false);
+    });
+
+    it('shows the author avatar and online state unless the author hides it', async () => {
+      const ctx = setup();
+      const online = new ForumService(ctx.forumStore, undefined, undefined, {
+        onlineUserIds: () => [1, 2],
+      });
+      const board = await online.createBoard(1, ctx.rogue.id, {
+        name: 'Allgemein',
+      });
+      const { topicId } = await online.createTopic(1, ctx.rogue.id, board.id, {
+        title: 'Thema',
+        text: 'Befehl',
+      });
+      await online.createPost(2, ctx.rogue.id, topicId, { text: 'Han' });
+      await online.createPost(4, ctx.rogue.id, topicId, { text: 'Mon' });
+      ctx.forumStore.hideOnlineStatus(2);
+
+      const page = await online.getTopic(1, ctx.rogue.id, topicId);
+      expect(page.posts.map((post) => post.author.online)).toEqual([
+        true,
+        null,
+        false,
+      ]);
+
+      ctx.alliances.addPlayer(7, 'Mothma', undefined, 'mothma.png');
+      const corps = ctx.alliances.seedAlliance({ name: 'Mothma Corps' }, [
+        [7, PRESIDENT],
+      ]);
+      const own = await online.createBoard(7, corps.id, { name: 'Intern' });
+      const topic = await online.createTopic(7, corps.id, own.id, {
+        title: 'Thema',
+        text: 'Text',
+      });
+      const mothma = await online.getTopic(7, corps.id, topic.topicId);
+      expect(mothma.posts[0].author).toEqual(
+        expect.objectContaining({
+          userId: 7,
+          avatar: 'mothma.png',
+          faction: 'REBEL_ALLIANCE',
+          online: false,
+        }),
+      );
     });
 
     it('sorts topics important first, then by latest activity, and paginates', async () => {

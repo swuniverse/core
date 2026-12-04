@@ -5,7 +5,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { formatDateTime } from '../lib/format';
 import { AccountDeletionMark, type Faction } from '@swuniverse/shared';
 
-const AVAILABLE_PERMISSIONS = ['MAP_EDITOR', 'COLONY_SANDBOX'] as const;
+const AVAILABLE_PERMISSIONS = ['MAP_EDITOR', 'COLONY_SANDBOX', 'CREW_SPECIES_MODERATION'] as const;
 
 interface UserEntry {
   id: number;

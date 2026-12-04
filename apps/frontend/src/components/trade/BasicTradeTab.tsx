@@ -5,6 +5,7 @@ import { useAuthStore } from '../../stores/auth.store';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { BasicTradeLineChart } from './BasicTradeLineChart';
+import { Location } from './TradeAccountBox';
 import { TradeFactionShop } from './TradeFactionShop';
 
 export const BASIC_TRADE_LIMIT_KEY = 'swu.basicTradeChartLimit';
@@ -144,6 +145,14 @@ export function BasicTradeTab() {
               ))}
             </tbody>
           </table>
+          <dl className="grid grid-cols-[auto_1fr_auto_1fr] gap-x-2 border-t border-swu-border px-2 py-1">
+            <dt className="text-swu-muted">Lagerraum</dt>
+            <dd className={`font-mono ${account.storage.isOverStorage ? 'text-red-400' : 'text-emerald-400'}`}>
+              {formatNumber(account.storage.occupied)} / {formatNumber(account.storage.limit)}
+            </dd>
+            <dt className="text-swu-muted">Standort</dt>
+            <dd><Location location={account.location} /></dd>
+          </dl>
         </section>
       ))}
       {overview.charts.length > 0 && (

@@ -30,6 +30,7 @@ import {
   CelestialObjectType,
 } from './entities/celestial-object.entity';
 import { purgeColonies } from '../colony/colony-purge';
+import { DEFAULT_FIELD_STOCK } from '../spacecraft/resource-collection-state';
 import {
   convertObjectToSwu,
   getMappedStuClassIds,
@@ -325,7 +326,7 @@ export class StarmapAdminService {
     const missing = defaults.filter((entry) => !existingKeys.has(entry.key));
     if (missing.length > 0) {
       await this.fieldTypeRepo.save(
-        missing.map((entry) => this.fieldTypeRepo.create({ ...entry, miningResources: entry.key === 'NEBULA' ? [{ commodityId: 3, rate: 100 }] : ['ASTEROID_FIELD', 'ASTEROID_CLUSTER'].includes(entry.key) ? [{ commodityId: 9, rate: 100 }, { commodityId: 10, rate: 100 }] : [] })),
+        missing.map((entry) => this.fieldTypeRepo.create({ ...entry, miningResources: entry.key === 'NEBULA' ? [{ commodityId: 3, rate: 100, maxStock: DEFAULT_FIELD_STOCK }] : ['ASTEROID_FIELD', 'ASTEROID_CLUSTER'].includes(entry.key) ? [{ commodityId: 9, rate: 100, maxStock: DEFAULT_FIELD_STOCK }, { commodityId: 10, rate: 100, maxStock: DEFAULT_FIELD_STOCK }] : [] })),
       );
     }
     for (const entry of defaults) {

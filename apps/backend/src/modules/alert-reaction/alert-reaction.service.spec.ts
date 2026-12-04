@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import type { ResolvedStance } from '../alliance/relationship-resolver.service';
 import {
   AlertState,
@@ -287,6 +288,7 @@ describe('AlertReactionService', () => {
       expect.stringContaining('Kampf in Sektor 2|1'),
       undefined,
       'STATION',
+      { kind: MessageTargetKind.SPACECRAFT, id: 20 },
     );
     expect(sendSystem).toHaveBeenCalledWith(
       INCOMING,

@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import type { DatabaseAwardCategory } from '@swuniverse/shared';
+import type { DatabaseDiscoveryCategory } from '@swuniverse/shared';
 
 /**
  * Port for new database entries (STU `CreateDatabaseEntry`): discovery
@@ -11,7 +11,7 @@ export const DATABASE_DISCOVERY = Symbol('DATABASE_DISCOVERY');
 
 export interface DatabaseDiscovery {
   userId: number;
-  category: DatabaseAwardCategory;
+  category: DatabaseDiscoveryCategory;
   /** Layer of a star system entry; checks only that layer's award. */
   layerId?: number | null;
   name: string;

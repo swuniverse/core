@@ -120,10 +120,8 @@ export class SpacecraftShieldRegenerationService {
       ship.shields += gain;
       const system = ship.runtimeSystems!.SHIELDS as {
         regenerationStartedAt: number;
-        current: number;
       };
       system.regenerationStartedAt = now;
-      system.current = ship.shields;
       await manager.update(Spacecraft, ship.id, {
         shields: ship.shields,
         runtimeSystems: ship.runtimeSystems as Spacecraft['runtimeSystems'] & object,

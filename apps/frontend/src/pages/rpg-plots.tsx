@@ -1,4 +1,5 @@
 import { PmLink } from '../components/PmLink';
+import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerName } from '../components/PlayerName';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -10,21 +11,7 @@ import type {
 import { BbCodeText } from '../components/BbCodeText';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
-
-interface PlotPost {
-  id: number;
-  title: string;
-  body: string;
-  createdAt: string;
-  author: { username: string };
-}
-
-interface PlotPostsResponse {
-  data: PlotPost[];
-  total: number;
-  page: number;
-  limit: number;
-}
+import { HolonetPage } from './holonet';
 
 const panel = 'border border-swu-border bg-black/40';
 const heading =
@@ -70,11 +57,18 @@ export function RpgPlotListPage() {
             <article key={plot.id} className="grid gap-2 border border-swu-border bg-swu-surface/50 p-3 text-xs md:grid-cols-[1fr_auto]">
               <div>
                 <Link className="text-sm font-bold text-swu-primary hover:text-swu-accent" to={`/holonet/plots/${plot.id}`}>{plot.title}</Link>
-                <p>{plot.members.length} Schreiber · Erstellt von <PlayerName name={plot.creatorName} /></p>
+                <p>{plot.postCount} Beiträg(e) von {plot.members.length} Spieler(n) · Erstellt von <PlayerName name={plot.creatorName} /></p>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {plot.members.map((member) => (
+                    <Link key={member.userId} to={`/players/${member.userId}`} title={member.username}>
+                      <PlayerAvatar name={member.username} avatar={member.avatar} faction={member.faction} className="size-8" />
+                    </Link>
+                  ))}
+                </div>
               </div>
               <div className="text-right">
-                <p>{new Date(plot.startedAt).toLocaleDateString('de-DE')}</p>
-                <p className={plot.endedAt ? 'text-orange-300' : 'text-green-300'}>{plot.endedAt ? 'Beendet' : 'Aktiv'}</p>
+                <p>Gestartet: {new Date(plot.startedAt).toLocaleDateString('de-DE')}</p>
+                <p className={plot.endedAt ? 'text-orange-300' : 'text-green-300'}>{plot.endedAt ? `Beendet am ${new Date(plot.endedAt).toLocaleDateString('de-DE')}` : 'Aktiv'}</p>
               </div>
             </article>
           ))}
@@ -132,19 +126,16 @@ export function RpgPlotDetailPage() {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [posts, setPosts] = useState<PlotPostsResponse | null>(null);
-  const [postPage, setPostPage] = useState(1);
+  const [postId, setPostId] = useState('');
+  const [postResult, setPostResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [postsVersion, setPostsVersion] = useState(0);
 
   const load = useCallback(async () => {
-    const [loaded, loadedPosts] = await Promise.all([
-      api.get<RpgPlotDto>(`/rpg/plots/${id}`),
-      api.get<PlotPostsResponse>(`/holonet?plotId=${id}&page=${postPage}`),
-    ]);
+    const loaded = await api.get<RpgPlotDto>(`/rpg/plots/${id}`);
     setPlot(loaded);
-    setPosts(loadedPosts);
     setTitle(loaded.title);
     setDescription(loaded.description);
-  }, [id, postPage]);
+  }, [id]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -169,6 +160,19 @@ export function RpgPlotDetailPage() {
     setEditing(false);
   }
 
+  // Same rules as assigning from the post: own posts join at once, others need the author's consent.
+  async function addPost() {
+    try {
+      const result = await api.post<{ assigned?: boolean }>(`/holonet/${Number(postId)}/plots`, { plotId: plot!.id });
+      setPostResult({ ok: true, text: result?.assigned ? `Beitrag #${postId} wurde hinzugefügt` : `Antrag für Beitrag #${postId} wurde an den Autor gesendet` });
+      setPostId('');
+      setPostsVersion((value) => value + 1);
+      await load();
+    } catch (caught) {
+      setPostResult({ ok: false, text: caught instanceof Error ? caught.message : 'Beitrag konnte nicht hinzugefügt werden' });
+    }
+  }
+
   async function end() {
     setPlot(await api.post<RpgPlotDto, Record<string, never>>(`/rpg/plots/${plot!.id}/end`, {}));
   }
@@ -187,38 +191,13 @@ export function RpgPlotDetailPage() {
               </div>
             </section>
             <section className={panel}>
-              <h2 className={heading}>Beiträge</h2>
-              <div className="divide-y divide-swu-border/60">
-                {!posts || posts.data.length === 0 ? (
-                  <p className="p-3 text-xs">Noch keine Beiträge.</p>
-                ) : posts.data.map((post) => (
-                  <article key={post.id} className="p-3 text-xs">
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <Link
-                        to={`/holonet/${post.id}`}
-                        className="font-bold text-swu-primary hover:text-swu-accent"
-                        aria-label={`Beitrag #${post.id} öffnen`}
-                      >
-                        {post.title || `Beitrag #${post.id}`}
-                      </Link>
-                      <span><PlayerName name={post.author.username} /> · {new Date(post.createdAt).toLocaleString('de-DE')}</span>
-                    </div>
-                    <BbCodeText text={post.body} className="whitespace-pre-wrap text-sm" />
-                  </article>
-                ))}
-              </div>
-              {posts && posts.total > posts.limit && (
-                <div className="flex items-center gap-3 border-t border-swu-border p-2 text-xs">
-                  <button className={button} disabled={postPage <= 1} onClick={() => setPostPage((value) => value - 1)}>Zurück</button>
-                  <span>Seite {postPage} von {Math.ceil(posts.total / posts.limit)}</span>
-                  <button className={button} disabled={postPage >= Math.ceil(posts.total / posts.limit)} onClick={() => setPostPage((value) => value + 1)}>Weiter</button>
-                </div>
-              )}
+              <h2 className={heading}>Beiträge ({plot.postCount})</h2>
+              <HolonetPage key={postsVersion} plotId={plot.id} />
             </section>
             <section className={panel}>
               <h2 className={heading}>Schreiber</h2>
               <div className="divide-y divide-swu-border/60">
-                {plot.members.map((member) => <div key={member.userId} className="flex items-center justify-between p-2 text-xs"><span><Link to={`/players/${member.userId}`} className="text-swu-primary"><PlayerName name={member.username} /> (#{member.userId})</Link><PmLink playerId={member.userId} playerName={member.username} className="ml-1 align-middle" /></span>{manages && active && member.userId !== plot.creatorId && <button className={button} aria-label={`${member.username} entfernen`} onClick={() => void removeMember(member.userId)}>Entfernen</button>}</div>)}
+                {plot.members.map((member) => <div key={member.userId} className="flex items-center justify-between p-2 text-xs"><span className="flex items-center gap-2"><PlayerAvatar name={member.username} avatar={member.avatar} faction={member.faction} className="size-8" /><Link to={`/players/${member.userId}`} className="text-swu-primary"><PlayerName name={member.username} /> (#{member.userId})</Link><PmLink playerId={member.userId} playerName={member.username} className="ml-1 align-middle" /></span>{manages && active && member.userId !== plot.creatorId && <button className={button} aria-label={`${member.username} entfernen`} onClick={() => void removeMember(member.userId)}>Entfernen</button>}</div>)}
               </div>
             </section>
           </main>
@@ -228,7 +207,7 @@ export function RpgPlotDetailPage() {
               <p>Ersteller: <PlayerName name={plot.creatorName} /></p>
               <p>Beginn: {new Date(plot.startedAt).toLocaleString('de-DE')}</p>
               <p>{active ? 'Plot ist aktiv' : `Beendet: ${new Date(plot.endedAt!).toLocaleString('de-DE')}`}</p>
-              {manages && active && <><button className={button} onClick={() => setEditing((value) => !value)}>Bearbeiten</button><button className="ml-2 border border-red-500/60 px-3 py-1 text-red-300" onClick={() => void end()}>Plot beenden</button><label className="mt-4 block">Spieler-ID<input className={`${input} mt-1`} inputMode="numeric" value={memberId} onChange={(event) => setMemberId(event.target.value.replace(/\D/g, ''))} /></label><button className={`${primary} mt-2`} disabled={!memberId} onClick={() => void addMember()}>Schreiber hinzufügen</button></>}
+              {manages && active && <><button className={button} onClick={() => setEditing((value) => !value)}>Bearbeiten</button><button className="ml-2 border border-red-500/60 px-3 py-1 text-red-300" onClick={() => void end()}>Plot beenden</button><label className="mt-4 block">Spieler-ID<input className={`${input} mt-1`} inputMode="numeric" value={memberId} onChange={(event) => setMemberId(event.target.value.replace(/\D/g, ''))} /></label><button className={`${primary} mt-2`} disabled={!memberId} onClick={() => void addMember()}>Schreiber hinzufügen</button><label className="mt-4 block">Beitrag-ID<input className={`${input} mt-1`} inputMode="numeric" value={postId} onChange={(event) => setPostId(event.target.value.replace(/\D/g, ''))} /></label><button className={`${primary} mt-2`} disabled={!postId} onClick={() => void addPost()}>Beitrag hinzufügen</button>{postResult && <p role={postResult.ok ? 'status' : 'alert'} className={postResult.ok ? 'mt-2 text-green-300' : 'mt-2 text-red-300'}>{postResult.text}</p>}</>}
             </div>
           </aside>
         </div>

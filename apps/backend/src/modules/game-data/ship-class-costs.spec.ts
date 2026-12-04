@@ -9,7 +9,8 @@ import { moduleCount, REFERENCE_CREW_BY_SIZE, YARD_FUNCTION_BY_SIZE } from './sh
  * a ship costs as many fighters as it counts fleet points, its price follows, and its modules come from the
  * levels of its size.
  */
-const dataDir = process.env.GAME_DATA_PATH || path.resolve(__dirname, '../../../../../game-data/data');
+// Always the real files: GAME_DATA_PATH from .env is relative to the repo root, and other specs point it at fixtures.
+const dataDir = path.resolve(__dirname, '../../../../../game-data/data');
 const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
 
 interface ClassRow {

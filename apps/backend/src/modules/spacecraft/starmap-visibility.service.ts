@@ -18,6 +18,7 @@ import { Layer } from '../starmap/entities/layer.entity';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftService } from './spacecraft.service';
 import { isHiddenFromViewer } from './spacecraft-cloak';
+import { isRpgHidden } from './rpg-visibility';
 import {
   projectSpacecraftLocationToGalaxy,
   resolveSpacecraftLocation,
@@ -35,6 +36,7 @@ interface OwnerVisibility {
 
 const SHIP_LOCATION_RELATIONS = [
   'user',
+  'shipClass',
   'location',
   'location.galaxyField',
   'location.systemField',
@@ -92,8 +94,14 @@ export class StarmapVisibilityService {
     const contacts = (
       await Promise.all(
         ships.map(async (ship) => {
-          if (isHiddenFromViewer(ship, viewerId)) return null;
           const owner = visibility.get(ship.userId);
+          // STU shows shared live positions regardless of cloak; RPG hiding still applies.
+          if (
+            owner?.reason === 'SHARED_LIVE_POSITION'
+              ? isRpgHidden(ship)
+              : isHiddenFromViewer(ship, viewerId)
+          )
+            return null;
           const contact = owner ? this.toContact(ship, owner, layerId) : null;
           if (
             contact &&
@@ -201,8 +209,16 @@ export class StarmapVisibilityService {
       contact.management = {
         status: ship.status,
         alertState: ship.alertState,
+        shipClassKey: ship.shipClass?.key ?? null,
+        shipClassName: ship.shipClass?.name ?? `Klasse #${ship.shipClassId}`,
         hull: ship.hull,
         hullMax: ship.hullMax,
+        shields: ship.shields,
+        shieldsMax: ship.shieldsMax,
+        energy: ship.energy,
+        energyMax: ship.energyMax,
+        warpdrive: ship.warpdrive,
+        warpdriveMax: ship.warpdriveMax,
         crew: ship.crew,
         crewMax: ship.crewMax,
       };
@@ -229,7 +245,7 @@ export class StarmapVisibilityService {
       ships.map((ship) => ship.userId),
     );
     return ships.flatMap((ship) => {
-      if (isHiddenFromViewer(ship, viewerId)) return [];
+      if (isRpgHidden(ship)) return [];
       if (!stances.get(ship.userId)?.mayShareLivePosition) return [];
       const position = toBaseContact(ship);
       return position ? [position] : [];

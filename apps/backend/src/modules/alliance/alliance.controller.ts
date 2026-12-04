@@ -61,6 +61,11 @@ export class AllianceController {
     return this.allianceService.getMyAlliance(req.user.sub);
   }
 
+  @Get('diplomacy-graph')
+  diplomacyGraph() {
+    return this.allianceService.getDiplomacyGraph();
+  }
+
   // Settler (alliance-less player) diplomacy. The acting party is always the
   // requester; no endpoint accepts a sender party from the client.
 

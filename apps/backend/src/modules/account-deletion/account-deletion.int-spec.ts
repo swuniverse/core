@@ -165,6 +165,8 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
       ]);
 
       await source.getRepository('UserSetting').save({ userId: doomed.id, key: 'show_pm_read_receipt', value: 'false' });
+      await source.getRepository('UserCrewRank').save({ userId: doomed.id, rank: 'CADET', name: 'Rekrut' });
+      await source.getRepository('UserCrewSpecies').save({ userId: doomed.id, speciesId: 1, chance: 50 });
       await source.getRepository('Note').save({ userId: doomed.id, title: 'Notiz', text: 'geheim' });
       await source.getRepository('PrestigeHistoryEntry').save({ userId: doomed.id, amount: 5, description: 'Ansehen' });
       await source.getRepository('News').save({ title: 'News', text: 'Text', authorId: doomed.id });
@@ -198,7 +200,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
         expect.objectContaining({ userId: other.id }),
       ]);
       expect(await presidentOf(alliance.id)).toBe(other.id);
-      for (const entity of ['UserSetting', 'Note', 'PrestigeHistoryEntry']) {
+      for (const entity of ['UserSetting', 'UserCrewRank', 'UserCrewSpecies', 'Note', 'PrestigeHistoryEntry']) {
         expect(await count(entity, { userId: doomed.id })).toBe(0);
       }
       expect(await source.getRepository('News').findOneByOrFail({ title: 'News' })).toMatchObject({ authorId: null });

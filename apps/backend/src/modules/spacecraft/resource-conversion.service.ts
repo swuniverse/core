@@ -24,6 +24,7 @@ import {
   getRuntimeSystemsForModule,
   isCoolingDown,
 } from './spacecraft-runtime-state.service';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 // STU CommodityTypeConstants::COMMODITY_CONVERSIONS, unchanged batch sizes.
 export const RESOURCE_CONVERSIONS = [
@@ -336,7 +337,7 @@ export class ResourceConversionService {
       `${ship.name}: ${text}`,
       undefined,
       MessageFolder.SHIP,
-      undefined,
+      spacecraftMessageTarget(ship),
       false,
       transaction,
     );

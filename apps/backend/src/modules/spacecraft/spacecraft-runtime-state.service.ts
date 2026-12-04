@@ -201,11 +201,14 @@ export function initializeSpacecraftRuntimeSystems(
   if (ship.kind === 'STATION' && ship.stationRole === 'SENSOR') {
     systems.UPLINK ??= { active: false, cooldown: 0, integrity: 100, current: 0, max: 3 };
   } else delete systems.UPLINK;
-  if (systems.EPS) {
-    systems.EPS = withDefaults(systems.EPS, {
-      current: ship.energy,
-      max: ship.epsMax || ship.energyMax,
-    });
+  // ship.energy/ship.shields are the only source; drop the stale mirror of older rows.
+  for (const key of ['EPS', 'SHIELDS'] as const) {
+    const system = systems[key];
+    if (!system) continue;
+    const state = { ...system };
+    delete state.current;
+    delete state.max;
+    systems[key] = withDefaults(state);
   }
   if (systems.WARPDRIVE) {
     systems.WARPDRIVE = withDefaults(systems.WARPDRIVE, {
@@ -217,12 +220,6 @@ export function initializeSpacecraftRuntimeSystems(
     systems.REACTOR = withDefaults(systems.REACTOR, {
       current: ship.reactorOutput,
       max: ship.reactorOutput,
-    });
-  }
-  if (systems.SHIELDS) {
-    systems.SHIELDS = withDefaults(systems.SHIELDS, {
-      current: ship.shields,
-      max: ship.shieldsMax,
     });
   }
   ship.runtimeSystems = systems;
@@ -272,7 +269,7 @@ function getAvailableSystems(
 
 function withDefaults(
   state: SpacecraftRuntimeSystemState | undefined,
-  values: Pick<SpacecraftRuntimeSystemState, 'current' | 'max'>,
+  values: Pick<SpacecraftRuntimeSystemState, 'current' | 'max'> | object = {},
 ): SpacecraftRuntimeSystemState {
   return {
     ...state,

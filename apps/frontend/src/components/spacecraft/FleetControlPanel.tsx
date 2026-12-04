@@ -31,6 +31,7 @@ export function FleetControlPanel({
   hasWarpdrive,
   inSystem,
   onUpdate,
+  onActionResult,
 }: {
   shipId: number;
   fleetId: number | null;
@@ -38,9 +39,11 @@ export function FleetControlPanel({
   hasWarpdrive: boolean;
   inSystem: boolean;
   onUpdate: () => void;
+  /** Fleet actions always report to the page's Meldungsbox (sh-AUD-09a rule). */
+  onActionResult: (lines: string[]) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const showFailures = useToastSetter('error');
+  const showError = useToastSetter('error');
   if (fleetId == null || fleetLeaderId !== shipId) return null;
 
   async function run(
@@ -49,12 +52,15 @@ export function FleetControlPanel({
     setBusy(true);
     try {
       const { failed } = await request();
-      showFailures(
-        failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`).join('\n'),
-      );
+      onActionResult([
+        failed.length > 0
+          ? `Flottenaktion: ${failed.length} ${failed.length === 1 ? 'Schiff' : 'Schiffe'} fehlgeschlagen`
+          : 'Flottenaktion ausgeführt',
+        ...failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`),
+      ]);
       onUpdate();
     } catch (err: unknown) {
-      showFailures(err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen');
+      showError(err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen');
     } finally {
       setBusy(false);
     }

@@ -655,6 +655,17 @@ describe('SpacecraftPage fleet list preferences', () => {
     expect(screen.queryByRole('button', { name: 'Rote Staffel nach oben' })).toBeNull();
   });
 
+  it('renders the page header with breadcrumb and title', async () => {
+    apiMocks.get.mockResolvedValue(members());
+    render(
+      <MemoryRouter>
+        <SpacecraftPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('/ Schiffe / Flotte')).toBeTruthy();
+    expect(document.title).toBe('Flotte · Star Wars Universe');
+  });
+
   it('keeps the fleet expanded on failure and reports the error', async () => {
     apiMocks.get.mockResolvedValue(members());
     apiMocks.patch.mockRejectedValue(new Error('Flotte nicht gefunden'));
@@ -666,10 +677,8 @@ describe('SpacecraftPage fleet list preferences', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Rote Staffel zuklappen' }),
     );
-    expect(await screen.findByRole('alert')).toHaveProperty(
-      'textContent',
-      'Flotte nicht gefunden',
-    );
+    const box = (await screen.findByRole('heading', { name: 'Meldung' })).closest('section');
+    expect(within(box!).getByText('Flotte nicht gefunden')).toBeTruthy();
     expect(
       screen
         .getByRole('button', { name: 'Rote Staffel zuklappen' })

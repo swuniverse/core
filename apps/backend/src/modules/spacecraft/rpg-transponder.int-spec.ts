@@ -35,6 +35,8 @@ import { AlertReactionService } from '../alert-reaction/alert-reaction.service';
 import { BattleResolverService } from '../combat/battle-resolver.service';
 import { GameGateway } from '../websocket/game.gateway';
 import {
+  type DatabaseRpgShipsDto,
+  type RpgSceneSpacecraftDto,
   WsEventType,
   LayerKnowledgeStatus,
   ContactMode,
@@ -53,6 +55,9 @@ import {
 import { Fleet } from './entities/fleet.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
 import { RpgActionLockService } from './rpg-action-lock.service';
+import { RpgShipDatabaseDiscovery } from './entities/rpg-ship-database-discovery.entity';
+import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
+import { RpgShipDatabaseService } from './rpg-ship-database.service';
 import { ShipDistressSignal } from './entities/ship-distress-signal.entity';
 import { SpacecraftCommunicationService } from './spacecraft-communication.service';
 
@@ -802,5 +807,97 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
     expect(JSON.stringify(idle)).not.toContain('Cloaked wingman');
     expect(idle.ships.map((ship) => ship.id)).not.toContain(cloaked.id);
   });
-});
 
+  describe('RPG ship database entry (tmw-AUD-06c)', () => {
+    const prestigeOf = async (id: number) =>
+      (await db.manager.findOneByOrFail(User, { id })).prestige;
+    const hub = async (userId: number) =>
+      (await (await request('database/rpg-ships', 'GET', userId)).json()) as DatabaseRpgShipsDto;
+    const scan = (shipId: number, userId: number) =>
+      request(`spacecraft/${shipId}/nearby/${scene.id}/scan`, 'POST', userId);
+
+    it('lets only admins attach an entry to their own ship', async () => {
+      const path = `spacecraft/admin/rpg/${scene.id}/database-entry`;
+      const body = { name: 'Executor', description: 'Flaggschiff' };
+      expect((await request(path, 'PUT', viewer, body)).status).toBe(403);
+      expect((await request(`spacecraft/admin/rpg/${observer.id}/database-entry`, 'PUT', admin, body)).status).toBe(404);
+      expect((await request(path, 'PUT', admin, { name: '  ', description: '' })).status).toBe(400);
+
+      const saved = await request(path, 'PUT', admin, body);
+      expect(saved.status).toBe(200);
+      expect(((await saved.json()) as RpgSceneSpacecraftDto).databaseEntry).toEqual(body);
+      expect((await hub(viewer)).entries).toEqual([
+        { id: expect.any(Number), discovered: false, name: null, description: null, discoveredAt: null },
+      ]);
+    });
+
+    it('discovers the entry once per player by scanning, with 100 prestige and a notice', async () => {
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Executor', description: 'Flaggschiff' });
+      const before = await prestigeOf(viewer);
+
+      expect((await scan(observer.id, viewer)).status).toBe(201);
+      expect((await scan(observer.id, viewer)).status).toBe(201);
+
+      // +5 for the hull, discovered by the same scan (STU checks both database items).
+      expect(await prestigeOf(viewer)).toBe(before + 100 + 5);
+      const notices = gateway.emitToUser.mock.calls.filter(
+        ([, type]) => type === WsEventType.DATABASE_ENTRY_DISCOVERED,
+      );
+      expect(notices.filter(([, , event]) => event.category === 'RPG_SHIPS')).toEqual([
+        [viewer, WsEventType.DATABASE_ENTRY_DISCOVERED, expect.objectContaining({ name: 'Executor', prestige: 100 })],
+      ]);
+      const own = await hub(viewer);
+      expect(own).toMatchObject({ discovered: 1, total: 1 });
+      expect(own.entries[0]).toMatchObject({ discovered: true, name: 'Executor', description: 'Flaggschiff' });
+      expect((await hub(stranger)).entries[0]).toMatchObject({ discovered: false, name: null });
+    });
+
+    it('gives NPC accounts the entry without prestige', async () => {
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Executor', description: '' });
+      const entry = await db.manager.findOneByOrFail(RpgShipDatabaseEntry, { spacecraftId: scene.id });
+      await db.manager.update(User, viewer, { isNpc: true });
+      const before = await prestigeOf(viewer);
+
+      // NPC accounts have no game access over HTTP; their scans run in-process.
+      expect(await app.get(RpgShipDatabaseService).discover(viewer, entry)).toBe(0);
+
+      expect(await prestigeOf(viewer)).toBe(before);
+      expect(await db.manager.countBy(RpgShipDatabaseDiscovery, { userId: viewer })).toBe(1);
+    });
+
+    it('keeps discoveries after admin removal and ship deletion; drops undiscovered entries', async () => {
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Executor', description: '' });
+      await scan(observer.id, viewer);
+
+      const removed = await scenes().removeDatabaseEntry(scene.id, admin);
+      expect(removed.databaseEntry).toBeNull();
+      expect((await hub(viewer)).entries[0]).toMatchObject({ discovered: true, name: 'Executor' });
+
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Avenger', description: '' });
+      await scenes().removeDatabaseEntry(scene.id, admin);
+      expect((await hub(viewer)).total).toBe(1);
+
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Devastator', description: '' });
+      await scan(observer.id, viewer);
+      await db.manager.delete(Spacecraft, scene.id);
+      expect((await hub(viewer)).entries.map((entry) => entry.name)).toEqual(['Devastator', 'Executor']);
+    });
+
+    it('does not discover entries on own ships', async () => {
+      await scenes().setDatabaseEntry(scene.id, admin, { name: 'Executor', description: '' });
+      const ownObserver = await db.manager.save(Spacecraft, {
+        userId: admin,
+        name: 'Own observer',
+        shipClassId: observer.shipClassId,
+        locationId: observer.locationId,
+        energy: 200,
+        runtimeSystems: observer.runtimeSystems,
+      });
+      await db.manager.save(SpacecraftModule, { spacecraftId: ownObserver.id, category: 'SENSORS', moduleType: 'Scene sensors', isActive: true, integrity: 100 });
+
+      await scan(ownObserver.id, admin);
+
+      expect((await hub(admin)).discovered).toBe(0);
+    });
+  });
+});

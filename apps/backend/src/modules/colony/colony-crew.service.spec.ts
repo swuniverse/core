@@ -1,3 +1,7 @@
+// Species rolling is covered by crew-species.int-spec.ts against PostgreSQL.
+jest.mock('../spacecraft/crew-species', () => ({
+  loadCrewSpeciesRoller: async () => () => ({ speciesId: 1, gender: 'MALE' }),
+}));
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 jest.mock('./entities/colony-stats.entity', () => ({
   ColonyStats: class ColonyStats {},

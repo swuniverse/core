@@ -100,6 +100,7 @@ export function TargetScanDialog({
                     {position.crew.map((member) => (
                       <li key={member.id} className="px-2 py-0.5">
                         {member.rankLabel} {member.name}
+                        {member.speciesLabel && <span className="text-swu-muted"> · {member.speciesLabel}</span>}
                         {member.ownerName && (
                           <span className="text-swu-muted">
                             {' '}

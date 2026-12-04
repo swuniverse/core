@@ -5,6 +5,7 @@ import { connectIntegrationDatabase, createUser, resetDatabase } from './databas
 
 const COMMODITY = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CHANGED_AT = new Date('2026-11-01T10:00:00.000Z');
 
 describe('trade license menu (PostgreSQL)', () => {
   let source: DataSource;
@@ -45,7 +46,7 @@ describe('trade license menu (PostgreSQL)', () => {
       sameNetwork: (await tradePosts.save({ name: 'Anchorhead', networkId: 1, ownerId, locationId: locations[1] })).id,
       otherNetwork: (await tradePosts.save({ name: 'Nar Shaddaa', networkId: 2, ownerId, locationId: locations[2] })).id,
     };
-    await source.getRepository('TradeLicenseCondition').save({ tradePostId: posts.licensed, commodityId: COMMODITY, amount: 10, durationDays: 30 });
+    await source.getRepository('TradeLicenseCondition').save({ tradePostId: posts.licensed, commodityId: COMMODITY, amount: 10, durationDays: 30, changedAt: CHANGED_AT });
     shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'TRADER', name: 'Händler', category: 'SHIP', role: 'FREIGHTER' })).id;
     stationId = (await source.getRepository('Spacecraft').save({ name: 'Mos Eisley Dock', userId: ownerId, shipClassId, locationId: locations[0], kind: 'STATION', runtimeSystems: {} })).id;
     await tradePosts.update(posts.licensed, { stationId });
@@ -81,7 +82,7 @@ describe('trade license menu (PostgreSQL)', () => {
       description: '',
       networkId: 1,
       isOwner: false,
-      condition: { commodityId: COMMODITY, commodityName: 'Aurodium', amount: 10, durationDays: 30 },
+      condition: { commodityId: COMMODITY, commodityName: 'Aurodium', amount: 10, durationDays: 30, changedAt: CHANGED_AT.toISOString() },
       license: null,
       renewalExpiresAt: null,
       purchase: { shipId: initiator.id, rejection: null, payShips: [{ id: payer.id, name: 'Barke', amount: 12 }] },
@@ -106,15 +107,18 @@ describe('trade license menu (PostgreSQL)', () => {
 
   it('shows a valid license with the resulting renewal expiry instead of a purchase', async () => {
     const initiator = await ship('Falke', 50);
-    const expiresAt = new Date(Date.now() + 5 * DAY_MS);
+    const now = new Date();
+    // STU getRemainingFullDays: floor, so 5 days and 23 hours are 5 full days.
+    const expiresAt = new Date(now.getTime() + 6 * DAY_MS - 60 * 60 * 1000);
     const license = await source.getRepository('TradeLicense').save({
-      tradePostId: posts.licensed, userId: buyerId, startsAt: new Date(Date.now() - DAY_MS), expiresAt,
+      tradePostId: posts.licensed, userId: buyerId, startsAt: new Date(now.getTime() - DAY_MS), expiresAt,
     });
 
-    const menu = await menus.getMenu(posts.licensed, buyerId, initiator.id);
+    const menu = await menus.getMenu(posts.licensed, buyerId, initiator.id, now);
 
-    expect(menu.license).toEqual({ id: license.id, startsAt: license.startsAt.toISOString(), expiresAt: expiresAt.toISOString() });
+    expect(menu.license).toEqual({ id: license.id, startsAt: license.startsAt.toISOString(), expiresAt: expiresAt.toISOString(), remainingFullDays: 5 });
     expect(menu.renewalExpiresAt).toBe(new Date(expiresAt.getTime() + 30 * DAY_MS).toISOString());
+    expect(menu.condition?.changedAt).toBe(CHANGED_AT.toISOString());
     expect(menu.purchase).toEqual({
       shipId: initiator.id,
       rejection: 'Du besitzt bereits eine gültige Lizenz für diesen Handelsposten',

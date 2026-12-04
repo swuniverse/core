@@ -7,6 +7,7 @@ import type {
   ForumPostDto,
   ForumTopicPageDto,
 } from '@swuniverse/shared';
+import { Faction } from '@swuniverse/shared';
 
 import { ApiError } from '../services/api';
 import type * as ApiModule from '../services/api';
@@ -35,6 +36,9 @@ const author = (overrides: Partial<ForumAuthorDto> = {}): ForumAuthorDto => ({
   name: 'Leia',
   factionName: 'Rebellenallianz',
   roleTitle: 'Großadmiral',
+  avatar: null,
+  faction: Faction.REBEL_ALLIANCE,
+  online: null,
   ...overrides,
 });
 
@@ -297,6 +301,33 @@ describe('AllianceForumTopicPage', () => {
     expect(
       screen.getByRole('button', { name: 'Nachricht an Leia schreiben' }),
     ).toBeTruthy();
+  });
+
+  it('shows avatar with profile link, settler ID and online state of the author', async () => {
+    apiMocks.get.mockResolvedValue(
+      topicPage([
+        post({ author: author({ avatar: '/avatars/leia.png', online: true }) }),
+        post({
+          id: 2,
+          author: author({ userId: 2, name: 'Han', online: false }),
+        }),
+        post({ id: 3, author: author({ userId: 3, name: 'Wedge' }) }),
+      ]),
+    );
+    const { container } = renderAt('/alliances/1/forum/topics/9');
+
+    const profile = await screen.findByRole('link', {
+      name: 'Profil von Leia',
+    });
+    expect(profile.getAttribute('href')).toBe('/players/1');
+    expect(
+      container.querySelector('img[src="/avatars/leia.png"]'),
+    ).toBeTruthy();
+    expect(screen.getByText('(1)')).toBeTruthy();
+    expect(screen.getByText('Online')).toBeTruthy();
+    expect(screen.getByText('Offline')).toBeTruthy();
+    // Wedge hides the online state: neither label appears for him.
+    expect(screen.getAllByText(/^(Online|Offline)$/)).toHaveLength(2);
   });
 
   it('does not offer a quick message for an own forum post', async () => {

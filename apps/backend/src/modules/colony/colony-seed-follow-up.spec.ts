@@ -33,7 +33,7 @@ describe('colony class start fields and follow-up start values', () => {
       save: jest.fn(async (v) => v),
       find: jest.fn(async () => []),
     };
-    const sink = { create: jest.fn((v) => v), save: jest.fn(async (v) => v) };
+    const sink = { create: jest.fn((v) => v), save: jest.fn(async (v) => v), find: jest.fn(async () => []) };
     const storageRepo = { create: jest.fn((v) => v), save: jest.fn(async (v) => v) };
     const objectRepo = {
       findOne: jest.fn(async () => ({

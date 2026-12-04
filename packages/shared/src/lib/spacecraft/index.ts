@@ -281,8 +281,67 @@ export interface SpacecraftCrewManagementMemberDto {
   position: SpacecraftCrewPosition | null;
   rank: string;
   rankLabel: string;
+  speciesLabel: string;
+  portraitUrl: string | null;
   expertise: Array<{ position: SpacecraftCrewPosition; amount: number }>;
   promotion: { rank: string; label: string } | null;
+}
+
+/** Settings „Crew-Ränge“: default label and the player's own name (null = default). */
+export interface CrewRankNameDto {
+  rank: string;
+  defaultName: string;
+  customName: string | null;
+}
+
+/** Settings „Crew-Spezies“ (STU crew race management): selectable species and the player's chance. */
+export interface CrewSpeciesSelectionDto {
+  id: number;
+  name: string;
+  /** Fixed catalog species; otherwise submitted by `creatorName`. */
+  standard: boolean;
+  creatorName: string | null;
+  maleRatio: number;
+  /** Own weight 1–100; null = not selected. */
+  chance: number | null;
+  /** Resulting share of new crew in percent. */
+  share: number | null;
+  /** Portraits of accepted species; empty for the catalog without graphics. */
+  portraits: string[];
+}
+
+export type CrewSpeciesStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+/** A player-submitted crew species (STU custom crew race), for its creator and the moderators. */
+export interface CrewSpeciesSubmissionDto {
+  id: number;
+  name: string;
+  creatorId: number | null;
+  creatorName: string | null;
+  maleRatio: number;
+  chance: number;
+  shared: boolean;
+  factions: string[];
+  status: CrewSpeciesStatus;
+  rejectionReason: string | null;
+  /** `data:` URLs by key `m1`…`m6`, `w1`…`w6`; unmoderated images never get a public URL. */
+  graphics: Record<string, string>;
+}
+
+export interface CrewSpeciesModerationDto {
+  pending: CrewSpeciesSubmissionDto[];
+  accepted: CrewSpeciesSubmissionDto[];
+  rejected: CrewSpeciesSubmissionDto[];
+}
+
+/** STU crew image types 1–6 by position. */
+export const CREW_PORTRAIT_SLOTS: Record<string, number> = {
+  CAPTAIN: 1, COMMAND: 1, SECURITY: 2, SCIENCE: 3, TECHNICAL: 4, NAVIGATION: 5, CREWMAN: 6,
+};
+
+/** Public portrait of an accepted species: `/api/crew-species/<id>/graphics/<m|w><slot>?v=<version>`. */
+export function crewSpeciesPortraitUrl(speciesId: number, key: string, version: number): string {
+  return `/api/crew-species/${speciesId}/graphics/${key}?v=${version}`;
 }
 
 export interface SpacecraftCrewManagementDto {
@@ -659,8 +718,17 @@ export interface StarmapContactAllianceDto {
 export interface StarmapContactManagementDto {
   status: string;
   alertState: SpacecraftAlertState;
+  shipClassKey: string | null;
+  shipClassName: string;
   hull: number;
   hullMax: number;
+  shields: number;
+  shieldsMax: number;
+  /** EPS. */
+  energy: number;
+  energyMax: number;
+  warpdrive: number;
+  warpdriveMax: number;
   crew: number;
   crewMax: number;
 }
@@ -845,7 +913,7 @@ export interface SpacecraftTargetScanDto {
   crewPositions: Array<{
     slot: SpacecraftCrewPosition;
     target: number | null;
-    crew: Array<{ id: number; name: string; rankLabel: string; ownerName: string | null }>;
+    crew: Array<{ id: number; name: string; rankLabel: string; speciesLabel: string; ownerName: string | null }>;
   }>;
 }
 
@@ -1367,6 +1435,8 @@ export interface NavicomputerJumpResultDto {
 export interface FieldMiningResourceDto {
   commodityId: number;
   rate: number;
+  /** Highest stock per field of this type (sc-AUD-12b, SWU balance). */
+  maxStock: number;
 }
 
 export interface ResourceCollectionDto {
@@ -1464,6 +1534,8 @@ export interface RpgSceneSpacecraftDto {
   plotTitle: string | null;
   hidden: boolean;
   location: SpaceLocationDto | null;
+  /** STU database entry of category "RPG-Schiffe" attached to this ship. */
+  databaseEntry: { name: string; description: string } | null;
 }
 export interface RpgScenePlotDto { id: number; title: string; }
 export type SpacecraftVisibilityPayload =
@@ -1503,5 +1575,42 @@ export interface StationSensorScanDto {
     createdAt: string;
   }>;
   fadedSignatures: { uncloaked: number; cloaked: number };
+}
+
+/** STU `ShowSystemSensorScan`: the whole star system behind a galaxy field a sensor array scanned. */
+export interface StationSystemSensorScanDto {
+  systemId: number;
+  systemName: string;
+  systemTypeId: number;
+  maxX: number;
+  maxY: number;
+  stars: Array<{ centerX: number; centerY: number; role: 'primary' | 'secondary' }>;
+  fields: Array<{
+    id: number;
+    sx: number;
+    sy: number;
+    fieldType: { id: number; key: string; name: string; effects: string[] };
+    effects: string[];
+    celestialObject: {
+      id: number;
+      name: string | null;
+      objectType: number;
+      classId: number | null;
+      posX: number;
+      posY: number;
+      shielded: boolean;
+    } | null;
+  }>;
+  /** Ships visible to the viewer; cloaked ships only while the station's tachyon scan is fresh. */
+  ships: Array<{
+    id: number;
+    name: string;
+    shipClassId: number;
+    kind: 'SHIP' | 'STATION';
+    ownerName: string | null;
+    isOwn: boolean;
+    x: number;
+    y: number;
+  }>;
 }
 export * from './ship-name.js';

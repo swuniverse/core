@@ -20,6 +20,7 @@ import {
   SHIP_GIFTS,
   type ShipGiftDef,
 } from './ship-gifts';
+import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 
 export type ShipGiftResult = 'granted' | 'already-granted' | 'no-colony';
 
@@ -238,12 +239,14 @@ export class ShipGiftService implements OnApplicationBootstrap {
     if (missing <= 0) return;
     const crewRepo = manager.getRepository(Crew);
     const assignmentRepo = manager.getRepository(CrewAssignment);
+    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
     for (let index = 0; index < missing; index++) {
       const member = await crewRepo.save(
         crewRepo.create({
           userId,
           name: `Besatzung ${ship.id}-${ship.crew + index + 1}`,
           type: CrewType.CREWMAN,
+          ...rollSpecies(),
         }),
       );
       await assignmentRepo.save(
@@ -282,8 +285,6 @@ export class ShipGiftService implements OnApplicationBootstrap {
     }
     ship.runtimeSystems = systems;
     ship.shields = ship.shieldsMax;
-    if (systems.SHIELDS)
-      systems.SHIELDS = { ...systems.SHIELDS, current: ship.shieldsMax };
     await manager.getRepository(Spacecraft).save(ship);
   }
 

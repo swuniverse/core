@@ -98,11 +98,21 @@ function rawLength(
  * header, palette, transparency and pixel data. Text, metadata, unknown chunks
  * and anything after the image end are never stored or delivered.
  */
-export function normalizeBannerPng(input: Buffer): NormalizedBanner {
+export interface PngLimits {
+  maxBytes: number;
+  width: number;
+  height: number;
+  /** Require exactly `width` × `height` instead of at most. */
+  exact?: boolean;
+}
+
+const BANNER_LIMITS: PngLimits = { maxBytes: BANNER_MAX_BYTES, width: BANNER_MAX_WIDTH, height: BANNER_MAX_HEIGHT };
+
+export function normalizeBannerPng(input: Buffer, limits: PngLimits = BANNER_LIMITS): NormalizedBanner {
   if (input.length < SIGNATURE.length || !input.subarray(0, 8).equals(SIGNATURE)) {
     throw new BannerImageError(ERR.notPng);
   }
-  if (input.length > BANNER_MAX_BYTES) throw new BannerImageError(ERR.tooLarge);
+  if (input.length > limits.maxBytes) throw new BannerImageError(ERR.tooLarge);
 
   let offset = 8;
   let header: Buffer | null = null;
@@ -172,7 +182,11 @@ export function normalizeBannerPng(input: Buffer): NormalizedBanner {
   ) {
     throw new BannerImageError(ERR.corrupt);
   }
-  if (width > BANNER_MAX_WIDTH || height > BANNER_MAX_HEIGHT) {
+  if (
+    limits.exact
+      ? width !== limits.width || height !== limits.height
+      : width > limits.width || height > limits.height
+  ) {
     throw new BannerImageError(ERR.tooBig);
   }
   if (colorType === 3 && (!palette || palette.length % 3 !== 0)) {

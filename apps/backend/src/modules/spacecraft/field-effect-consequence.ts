@@ -6,6 +6,7 @@ import { GameGateway } from '../websocket/game.gateway';
 import type { Spacecraft } from './entities/spacecraft.entity';
 import type { FlightConsequence, FlightConsequenceField } from './flight-consequence-pipeline';
 import { recordSpacecraftShieldHit } from './spacecraft-damage';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 export const STU_RANDOM_TOKEN = 'STU_RANDOM';
 export const STU_CLOCK_TOKEN = 'STU_CLOCK';
@@ -112,9 +113,9 @@ export class FieldEffectConsequence implements FlightConsequence {
     for (const detail of messages) {
       const positive = detail.startsWith('Energetische Regeneration');
       if (transaction) {
-        await this.messaging.sendSystem(ship.userId, `${ship.name}: ${detail}`, undefined, MessageFolder.SHIP, undefined, false, transaction);
+        await this.messaging.sendSystem(ship.userId, `${ship.name}: ${detail}`, undefined, MessageFolder.SHIP, spacecraftMessageTarget(ship), false, transaction);
       } else {
-        await this.messaging.sendSystem(ship.userId, `${ship.name}: ${detail}`, undefined, MessageFolder.SHIP);
+        await this.messaging.sendSystem(ship.userId, `${ship.name}: ${detail}`, undefined, MessageFolder.SHIP, spacecraftMessageTarget(ship));
       }
       const notify = () => this.gateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, { shipId: ship.id, type: 'FIELD_EFFECT', severity: positive ? 'SUCCESS' : 'WARNING', detail });
       if (transaction) transaction.afterCommit.push(notify);

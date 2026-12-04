@@ -108,6 +108,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     expect(members.get('Kapitän')).toMatchObject({
       rank: CrewRank.ENSIGN,
       rankLabel: 'Fähnrich',
+      speciesLabel: 'Mensch',
       highestExpertise: 400,
       position: CrewType.CAPTAIN,
       positionLabel: 'Captain',
@@ -116,6 +117,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       onForeignStation: false,
     });
     expect(members.get('Kapitän')?.skills.map((skill) => skill.expertise)).toEqual([400, 120]);
+    expect(members.get('Siedler')?.speciesLabel).toBe('Mensch');
     expect(members.get('Kapitän')?.location?.sector).toMatchObject({ scope: 'GALAXY', x: 2, y: 3 });
     expect(members.get('Wache')).toMatchObject({ location: { type: 'STATION' }, onForeignStation: false });
     expect(members.get('Siedler')).toMatchObject({

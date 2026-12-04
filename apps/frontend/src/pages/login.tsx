@@ -2,7 +2,8 @@ import { useEffect, useState, type SyntheticEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
-import type { AuthResponse } from '@swuniverse/shared';
+import { defaultViewPath, type AuthResponse } from '@swuniverse/shared';
+import { markDefaultViewApplied } from '../hooks/use-default-view-redirect';
 import { AuthShell } from '../components/auth/AuthShell';
 
 function getRememberLoginPreference(): boolean {
@@ -59,18 +60,10 @@ export function LoginPage() {
       });
       saveRememberLoginPreference(rememberLogin);
       setAuth(res.accessToken, res.refreshToken, res.user, rememberLogin);
-      const routeByDefaultView: Record<string, string> = {
-        maindesk: '/',
-        colonies: '/colonies',
-        spacecraft: '/spacecraft',
-        starmap: '/starmap',
-        messages: '/messages',
-        research: '/research',
-        holonet: '/holonet',
-      };
+      markDefaultViewApplied();
       navigate(
         res.user.onboardingCompleted
-          ? (routeByDefaultView[res.defaultView ?? 'maindesk'] ?? '/')
+          ? defaultViewPath(res.defaultView, res.user.id)
           : '/onboarding',
         {
           state: res.vacationEnded ? { toast: 'Urlaubsmodus beendet' } : undefined,

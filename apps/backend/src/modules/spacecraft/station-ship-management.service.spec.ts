@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { BadRequestException } from '@nestjs/common';
 import { ShipManagementService } from './ship-management.service';
 import { StationShipManagementService } from './station-ship-management.service';
@@ -174,6 +175,7 @@ describe('StationShipManagementService', () => {
       expect.stringContaining('Batterie: +5'),
       undefined,
       'STATION',
+      { kind: MessageTargetKind.SPACECRAFT, id: 7 },
     );
   });
 

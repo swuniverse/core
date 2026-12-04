@@ -26,6 +26,7 @@ import { isCloaked } from './spacecraft-cloak';
 import { isRpgHidden } from './rpg-visibility';
 import { cancelShipyardJobs } from './shipyard-job-cancel';
 import { ColonyShipBuildQueueMode } from '../colony/entities/colony-ship-build-queue.entity';
+import { MessageTargetKind } from '@swuniverse/shared';
 
 
 const SHIP_RELATIONS = {
@@ -36,14 +37,14 @@ const SHIP_RELATIONS = {
 type Outcome = {
   message: string;
   shipIds: number[];
-  cancelled: Array<{ userId: number; name: string }>;
+  cancelled: Array<{ userId: number; name: string; spacecraftId: number }>;
   /** Foreign docking to report to the station owner after the commit. */
   foreignDocking?: {
     station: Pick<Spacecraft, 'id' | 'userId' | 'name' | 'dockPmAutoRead'>;
     ships: Array<Pick<Spacecraft, 'id' | 'userId' | 'name'>>;
   };
   /** System message to send after the commit. */
-  notice?: { userId: number; body: string };
+  notice?: { userId: number; body: string; spacecraftId: number };
   /** Per-ship result of a fleet action. */
   results?: SpacecraftDockShipResultDto[];
 };
@@ -189,6 +190,7 @@ export class SpacecraftDockingService {
         notice: {
           userId: target.userId,
           body: `Die ${target.name} wurde per Traktorstrahl an der Station ${station.name} angedockt`,
+          spacecraftId: target.id,
         },
       };
     });
@@ -206,7 +208,13 @@ export class SpacecraftDockingService {
       );
     }
     if (outcome.notice) {
-      await this.messaging.sendSystem(outcome.notice.userId, outcome.notice.body);
+      await this.messaging.sendSystem(
+        outcome.notice.userId,
+        outcome.notice.body,
+        undefined,
+        undefined,
+        { kind: MessageTargetKind.SPACECRAFT, id: outcome.notice.spacecraftId },
+      );
     }
     return {
       message: outcome.message,

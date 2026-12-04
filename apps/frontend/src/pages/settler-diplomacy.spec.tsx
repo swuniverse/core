@@ -71,6 +71,8 @@ function management(
           permissions: none,
           createdAt: '2026-10-02T12:00:00.000Z',
         },
+        counterparty: { id: 3, name: 'Greedo', color: null },
+        counterpartyType: DiplomacyPartyType.PLAYER,
         direction: 'RECEIVED',
         capabilities: { ...NO_ACTIONS, accept: true, decline: true },
       },
@@ -86,6 +88,8 @@ function management(
           permissions: none,
           createdAt: '2026-10-03T12:00:00.000Z',
         },
+        counterparty: { id: 4, name: 'Dengar', color: null },
+        counterpartyType: DiplomacyPartyType.PLAYER,
         direction: 'SENT',
         capabilities: { ...NO_ACTIONS, withdraw: true },
       },
@@ -159,7 +163,9 @@ describe('SettlerDiplomacyPage', () => {
     routeGet({ '/alliances/settlers/diplomacy': management() });
     renderAt('/alliances/settlers/diplomacy');
 
-    expect(await screen.findByText('Lando (Siedler): Krieg')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Lando (Siedler): Krieg' }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Frieden anbieten' }),
     ).toBeTruthy();
@@ -224,7 +230,7 @@ describe('SettlerDiplomacyPage', () => {
       }),
     });
     renderAt('/alliances/settlers/diplomacy');
-    await screen.findByText('Lando (Siedler): Krieg');
+    await screen.findByRole('heading', { name: 'Lando (Siedler): Krieg' });
     expect(screen.queryByLabelText('Siedler suchen')).toBeNull();
   });
 

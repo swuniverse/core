@@ -11,6 +11,8 @@ import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewRank, CREW_RANKS, crewRankDefinition } from '../spacecraft/crew-expertise';
+import { loadCrewRankNames } from '../spacecraft/crew-rank-names';
+import { crewPortraitUrl } from '../spacecraft/crew-species';
 import { CrewSkill } from '../spacecraft/entities/crew-skill.entity';
 import { EscapePod } from '../spacecraft/entities/escape-pod.entity';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
@@ -18,6 +20,7 @@ import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
 import { CREW_LOCATION_RELATIONS } from '../spacecraft/crew-trade-post';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
+import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
 
 const MAX_DISMISS_IDS = 500;
 
@@ -51,7 +54,7 @@ export class DatabaseCrewService {
     const manager = this.dataSource.manager;
     const assignments = await manager.find(CrewAssignment, {
       where: { userId },
-      relations: { crew: true },
+      relations: { crew: { species: true } },
       order: { crewId: 'ASC' },
     });
     const ids = (pick: (assignment: CrewAssignment) => number | null) => [
@@ -70,6 +73,7 @@ export class DatabaseCrewService {
         relations: ['location', ...SECTOR_RELATIONS],
       }),
     ]);
+    const rankName = await loadCrewRankNames(manager, [userId]);
     const [stations, postLocations] = await Promise.all([
       manager.find(Spacecraft, {
         where: { id: In(posts.flatMap((post) => (post.stationId == null ? [] : [post.stationId]))) },
@@ -156,7 +160,9 @@ export class DatabaseCrewService {
         id: crew.id,
         name: crew.name,
         rank,
-        rankLabel: crewRankDefinition(rank).label,
+        rankLabel: rankName(userId, rank),
+        speciesLabel: crew.species?.name ?? '',
+        portraitUrl: crewPortraitUrl(crew, position),
         rankExpertise: crewRankDefinition(rank).expertise,
         highestExpertise: Math.max(0, ...crewSkills.map((skill) => skill.expertise)),
         skills: crewSkills
@@ -176,7 +182,7 @@ export class DatabaseCrewService {
     });
     return {
       members,
-      ranks: CREW_RANKS.map(({ rank, label, expertise }) => ({ rank, label, expertise })),
+      ranks: CREW_RANKS.map(({ rank, expertise }) => ({ rank, label: rankName(userId, rank), expertise })),
       positions: POSITION_ORDER.map((position) => ({ position, label: POSITION_LABELS[position] })),
     };
   }
@@ -225,6 +231,7 @@ export class DatabaseCrewService {
         await manager.delete(Crew, { id: In(dismissedIds) });
       }
       await this.refreshShipCrew(manager, shipIds);
+      await shutdownSystemsBelowMinimumCrew(manager, shipIds);
       await this.refreshColonyCrew(manager, colonyIds);
       const removedEscapePods = await this.removeEmptyPods(manager, podIds);
       const owns = new Set(dismissedIds);

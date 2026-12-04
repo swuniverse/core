@@ -14,6 +14,11 @@ const lottery = {
   ownTickets: 12,
   jackpot: 988,
   aurodium: 40,
+  winChancePercent: 1,
+  history: [
+    { period: '2026.10', tickets: 50 },
+    { period: '2026.09', tickets: 1234 },
+  ],
   lastDraw: { period: '2026.10', tickets: 50, jackpot: 40, ownTickets: 3, winner: { id: 7, username: 'Han' } },
 };
 
@@ -35,6 +40,23 @@ describe('TradeLotteryTab', () => {
     expect(last.textContent).toContain('Gewinner: Han');
     expect(last.textContent).toContain('40 Credits aus 50 Karten');
     expect(last.textContent).toContain('Deine Karten: 3');
+  });
+
+  it('shows the own win chance and the past draws like STU', async () => {
+    render(<TradeLotteryTab />);
+
+    const running = await screen.findByRole('region', { name: 'Sabacc 2026.11' });
+    expect(running.textContent).toContain('Aktuelle Gewinnchance: 1 %');
+    const rows = within(screen.getByRole('region', { name: 'Vergangene Ziehungen' })).getAllByRole('row');
+    expect(rows.map((row) => row.textContent)).toEqual(['ZeitraumKarten im Spiel', '2026.1050', '2026.091.234']);
+  });
+
+  it('shows "-" without own tickets and no past draws table without draws', async () => {
+    apiMocks.get.mockResolvedValue({ ...lottery, ownTickets: 0, winChancePercent: null, history: [] });
+    render(<TradeLotteryTab />);
+
+    expect((await screen.findByRole('region', { name: 'Sabacc 2026.11' })).textContent).toContain('Aktuelle Gewinnchance: -');
+    expect(screen.queryByRole('region', { name: 'Vergangene Ziehungen' })).toBeNull();
   });
 
   it('buys tickets and reloads', async () => {

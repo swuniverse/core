@@ -16,18 +16,22 @@ import {
 import { StatisticsView } from '../components/database/StatisticsView';
 import { DatabaseProgress } from '../components/database/DatabaseProgress';
 import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PmLink } from '../components/PmLink';
 import { CrewOverview } from './database-crew';
+import { CrewSpeciesModeration } from './database-crew-species-moderation';
+import { useAuthStore } from '../stores/auth.store';
 import { PageNumbers } from '../components/messaging/MessageCard';
 import { commodityImage, shipImage, systemTypeImage } from '../lib/assets';
-import { formatNumber } from '../lib/format';
+import { formatDateTime, formatNumber } from '../lib/format';
 import { api } from '../services/api';
 import type {
   CommodityLocationsOverviewDto,
   CommodityOverviewEntryDto,
   DatabaseHullCatalogDto,
   DatabaseCrewDto,
+  CrewSpeciesModerationDto,
   DatabaseLayerChoiceDto,
   DatabaseSystemTypesDto,
   DatabasePlanetTypesDto,
@@ -35,6 +39,7 @@ import type {
   DatabaseSettlerListDto,
   DatabaseSettlerSortField,
   DatabaseTradePostsDto,
+  DatabaseRpgShipsDto,
   Faction,
 } from '@swuniverse/shared';
 
@@ -62,8 +67,10 @@ type View =
   | 'prestige-history'
   | 'commodity-overview'
   | 'trade-posts'
+  | 'rpg-ships'
   | 'npcs'
   | 'crew'
+  | 'crew-species-moderation'
   | 'statistics';
 
 type NpcAdminEntry = {
@@ -81,7 +88,10 @@ type NpcsAndAdmins = {
 type Ranking = {
   userId?: number;
   username?: string;
-  faction?: string | null;
+  avatar?: string | null;
+  faction?: Faction | null;
+  /** Discoverer ranking: time of the latest discovery. */
+  scoredAt?: string;
   score: string | number;
   shipCount?: number;
   postName?: string;
@@ -90,6 +100,7 @@ type Ranking = {
 type RankingDetail = {
   title: string;
   metricLabel: string;
+  description?: string[];
   anonymous?: boolean;
   /** Ranks trade posts instead of players. */
   kind?: 'trade-posts';
@@ -160,6 +171,8 @@ const groups: Array<{
     view?: View;
     ranking?: RankingKey;
     note?: string;
+    /** Shown only to admins and holders of this permission. */
+    permission?: string;
   }>;
 }> = [
   {
@@ -167,6 +180,7 @@ const groups: Array<{
     entries: [
       { label: 'Schiffsrümpfe', view: 'ship-classes' },
       { label: 'Stationsrümpfe', view: 'station-classes' },
+      { label: 'RPG-Schiffe', view: 'rpg-ships' },
     ],
   },
   {
@@ -203,6 +217,7 @@ const groups: Array<{
         ranking: 'rpg',
       },
       { label: 'Crew', view: 'crew' },
+      { label: 'Crew-Moderation', view: 'crew-species-moderation', permission: 'CREW_SPECIES_MODERATION' },
     ],
   },
   {
@@ -372,6 +387,7 @@ export function DatabaseSystemDetailPage() {
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [openScan, setOpenScan] = useState<ColonyScanProjection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const actionResult = useActionResult();
 
   useEffect(() => {
     if (!id) return;
@@ -418,17 +434,19 @@ export function DatabaseSystemDetailPage() {
     setDetail(next);
   };
   const deleteScan = async (scanId: number) => {
+    actionResult.clear();
     try {
       await api.delete(`/spacecraft/colony-scans/${scanId}`);
       setOpenScan(null);
       await reload();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Scan konnte nicht gelöscht werden');
+      actionResult.show([err instanceof Error ? err.message : 'Scan konnte nicht gelöscht werden']);
     }
   };
   return (
     <section className="space-y-3 p-4 sm:p-6">
       <SystemCatalogLink />
+      <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       <header className="border border-swu-border bg-black/30 px-3 py-2">
         <h1 className="font-bold text-swu-primary">{detail.name}</h1>
         <p className="text-sm text-swu-muted">
@@ -574,6 +592,9 @@ function Hub({
 }: {
   onSelect: (view: View, ranking?: RankingKey) => void;
 }) {
+  const user = useAuthStore((state) => state.user);
+  const allowed = (entry: { permission?: string }) =>
+    !entry.permission || Boolean(user?.isAdmin) || Boolean(user?.permissions?.includes(entry.permission));
   return (
     <section className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: 'Datenbank' }]} />
@@ -588,7 +609,7 @@ function Hub({
               {group.title}
             </h2>
             <div className="p-1 text-sm">
-              {group.entries.map((entry) =>
+              {group.entries.filter(allowed).map((entry) =>
                 entry.view ? (
                   <button
                     key={entry.label}
@@ -617,6 +638,7 @@ function Hub({
 
 function Detail({ view, data, reload }: { view: View; data: unknown; reload: () => void }) {
   if (view === 'crew') return <CrewOverview data={data as DatabaseCrewDto} onChanged={reload} />;
+  if (view === 'crew-species-moderation') return <CrewSpeciesModeration data={data as CrewSpeciesModerationDto} />;
   if (view === 'system-types')
     return <SystemTypes data={data as SystemTypes} />;
   if (view === 'regions') return <Regions data={data as DatabaseRegionsDto} />;
@@ -632,9 +654,43 @@ function Detail({ view, data, reload }: { view: View; data: unknown; reload: () 
     return <CommodityOverview data={data as CommodityOverviewEntryDto[]} />;
   if (view === 'trade-posts')
     return <TradePosts data={data as DatabaseTradePostsDto} />;
+  if (view === 'rpg-ships')
+    return <RpgShips data={data as DatabaseRpgShipsDto} />;
   if (view === 'station-classes')
     return <ShipClasses data={data as ShipClasses} station />;
   return <ShipClasses data={data as ShipClasses} />;
+}
+
+function RpgShips({ data }: { data: DatabaseRpgShipsDto }) {
+  return (
+    <div className="max-w-3xl border border-swu-border bg-black/30">
+      <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
+        Katalogfortschritt: {data.discovered} / {data.total}
+      </p>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-swu-muted">
+            <th className="px-2 py-1">RPG-Schiff</th>
+            <th>Beschreibung</th>
+            <th>Entdeckung</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.entries.map((entry) => (
+            <tr key={entry.id} className="border-t border-swu-border/60 align-top">
+              <td className="px-2 py-1">{entry.discovered ? entry.name : '???'}</td>
+              <td className="whitespace-pre-line">{entry.description || '---'}</td>
+              <td>
+                {entry.discoveredAt
+                  ? new Date(entry.discoveredAt).toLocaleString('de-DE')
+                  : '---'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
@@ -1310,13 +1366,25 @@ function Settlers({ data }: { data: DatabaseSettlerListDto }) {
     </div>
   );
 }
+function RankingHeader({ data }: { data: RankingDetail }) {
+  return (
+    <>
+      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
+        {data.title}
+      </h1>
+      {data.description?.map((paragraph) => (
+        <p key={paragraph} className="text-sm text-swu-muted">
+          {paragraph}
+        </p>
+      ))}
+    </>
+  );
+}
 function RankingView({ data }: { data: RankingDetail }) {
   if (data.kind === 'trade-posts') {
     return (
       <div className="max-w-3xl space-y-2">
-        <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
-          {data.title}
-        </h1>
+        <RankingHeader data={data} />
         <Table
           headers={['#', 'Handelsposten', 'Handelsnetz', data.metricLabel]}
           rows={data.entries.map((entry) => [entry.rank, entry.postName, entry.networkName, entry.score])}
@@ -1326,9 +1394,7 @@ function RankingView({ data }: { data: RankingDetail }) {
   }
   return (
     <div className="max-w-3xl space-y-2">
-      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
-        {data.title}
-      </h1>
+      <RankingHeader data={data} />
       <Table
         headers={
           data.anonymous
@@ -1340,28 +1406,37 @@ function RankingView({ data }: { data: RankingDetail }) {
             ? [entry.rank, entry.faction ?? 'Unbekannt', entry.score, entry.shipCount ?? 0]
             : [
                 entry.rank,
-                <span>
+                <span className="inline-flex items-center gap-2">
+                  <PlayerAvatar
+                    name={entry.username ?? ''}
+                    avatar={entry.avatar}
+                    faction={entry.faction}
+                    decorative
+                    className="size-8"
+                  />
                   <PlayerName name={entry.username} />
                   {entry.userId != null && (
                     <PmLink
                       playerId={entry.userId}
                       playerName={entry.username ?? ''}
-                      className="ml-1 align-middle"
+                      className="align-middle"
                     />
                   )}
                 </span>,
-                entry.score,
+                entry.scoredAt ? (
+                  <span title={formatDateTime(entry.scoredAt)}>{entry.score}</span>
+                ) : (
+                  entry.score
+                ),
               ],
         )}
       />
-      {!data.anonymous && (
-        <p className="text-sm text-swu-muted">
-          Dein Punktestand:{' '}
-          {data.currentUser
-            ? `${data.currentUser.score} (Platz ${data.currentUser.rank})`
-            : '0'}
-        </p>
-      )}
+      <p className="text-sm text-swu-muted">
+        Dein Punktestand:{' '}
+        {data.currentUser
+          ? `${data.currentUser.score} (Platz ${data.currentUser.rank})`
+          : '0'}
+      </p>
     </div>
   );
 }
@@ -1466,8 +1541,10 @@ function titleFor(view: View) {
       'prestige-history': 'Ansehenshistorie',
       'commodity-overview': 'Warenübersicht',
       'trade-posts': 'Handelsstationen',
+      'rpg-ships': 'RPG-Schiffe',
       npcs: 'NPCs & Administratoren',
       crew: 'Crew',
+      'crew-species-moderation': 'Crew-Moderation',
       statistics: 'Statistiken',
     } as Record<View, string>
   )[view];

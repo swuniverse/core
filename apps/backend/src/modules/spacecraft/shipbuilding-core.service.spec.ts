@@ -2,6 +2,7 @@ jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
 }));
 import { BadRequestException } from '@nestjs/common';
+import { Faction } from '@swuniverse/shared';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
 
 describe('ShipbuildingCoreService', () => {
@@ -152,5 +153,33 @@ describe('ShipbuildingCoreService', () => {
         null,
       ),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  // sc-AUD-30: the Gravitationswellenscanner is rebel-only in shipyard selection, not only in fabrication.
+  it('reserves the Gravitationswellenscanner for the rebel faction in shipyard selection', async () => {
+    const scanner = {
+      queueType: 'MODULE',
+      outputCommodityId: 19003,
+      moduleType: 'Gravitationswellenscanner',
+      shipyardType: 'SPECIAL',
+      moduleLevel: 1,
+      researchId: null,
+      researchRequired: 'Gravitationswellenscanner',
+      shipyardModuleStats: { crew: 0 },
+      faction: 'REBEL_ALLIANCE',
+    };
+    const scannerService = new ShipbuildingCoreService(
+      { ...gameData, getFabricationItemByOutputCommodity: jest.fn(() => scanner) } as never,
+      unlocks as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const selections = [{ slotId: 'special', commodityId: 19003 }];
+
+    await expect(scannerService.prepare(7, hull, selections, Faction.GALACTIC_EMPIRE)).rejects.toThrow(
+      'Dieses Modul ist einer anderen Fraktion vorbehalten',
+    );
+    await expect(scannerService.prepare(7, hull, selections, Faction.REBEL_ALLIANCE)).resolves.toBeDefined();
   });
 });

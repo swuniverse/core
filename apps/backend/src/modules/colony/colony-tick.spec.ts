@@ -1,3 +1,4 @@
+import { MessageTargetKind } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
@@ -73,6 +74,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     findOne: jest.fn(),
     manager: {
       save: jest.fn(async (value) => value),
+      // Active "Kammerjäger" boosts of the owner: none.
+      query: jest.fn(async () => [{ n: 0 }]),
       // Orbit orders run in one transaction over colony, fleet and assignments.
       transaction: jest.fn(
         async (work: (manager: unknown) => unknown): Promise<unknown> =>
@@ -8574,6 +8577,7 @@ describe('ship repair queues', () => {
       expect.stringContaining('Damaged Corvette'),
       expect.stringMatching(/^colony-ship-repair-started:/),
       'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 7 },
     );
   });
 
@@ -8808,6 +8812,7 @@ describe('ship repair queues', () => {
       expect.stringContaining('Damaged Corvette'),
       'colony-ship-repair-completed:99',
       'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 7 },
     );
   });
 });

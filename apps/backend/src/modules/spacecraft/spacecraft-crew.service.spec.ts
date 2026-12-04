@@ -25,6 +25,10 @@ function createService() {
   const shipRepo = {
     findOne: jest.fn(),
     save: jest.fn(async (value) => value),
+    manager: {
+      find: jest.fn<Promise<any[]>, any[]>(async () => []),
+      findBy: jest.fn<Promise<any[]>, any[]>(async () => []),
+    },
   };
   const crewSkillRepo = { find: jest.fn(async () => []) };
   const shipClassRepo = { findOneBy: jest.fn() };
@@ -245,6 +249,53 @@ describe('SpacecraftCrewService', () => {
         promotion: { rank: 'COMMANDER', label: 'Commander' },
       }),
     );
+  });
+
+  it('shows own crew rank names in crew management and promotion', async () => {
+    const { service, crewAssignmentRepo, crewSkillRepo, shipRepo, shipClassRepo } = createService();
+    shipRepo.findOne.mockResolvedValue({ id: 10, userId: 7, shipClassId: 3, status: 'IDLE' });
+    shipClassRepo.findOneBy.mockResolvedValue({ id: 3, key: 'REBEL_CRUISER' });
+    crewSkillRepo.find.mockResolvedValue([{ crewId: 4, position: 'COMMAND', expertise: 10_000 }] as never);
+    crewAssignmentRepo.find.mockResolvedValue([
+      { crewId: 4, userId: 7, slot: 'COMMAND', crew: { name: 'Leia', rank: 'LIEUTENANT_COMMANDER', species: { name: "Twi'lek" } } },
+    ] as never);
+    shipRepo.manager.find.mockResolvedValue([
+      { userId: 7, rank: 'LIEUTENANT_COMMANDER', name: 'Staffelführerin' },
+      { userId: 7, rank: 'COMMANDER', name: 'Geschwaderführerin' },
+    ]);
+
+    const result = await service.getCrewManagement(10, 7);
+
+    expect(result.positions[1].crew[0]).toEqual(
+      expect.objectContaining({
+        rankLabel: 'Staffelführerin',
+        speciesLabel: "Twi'lek",
+        promotion: { rank: 'COMMANDER', label: 'Geschwaderführerin' },
+      }),
+    );
+  });
+
+  it('labels scanned crew with each owner\'s rank names', async () => {
+    const { service, crewAssignmentRepo, shipRepo, gameData } = createService();
+    gameData.getShipClassDefByKey = jest.fn(() => undefined);
+    crewAssignmentRepo.find.mockResolvedValue([
+      { crewId: 4, userId: 7, slot: 'CREWMAN', crew: { name: 'Leia', rank: 'CADET', species: { name: 'Mensch' } } },
+      { crewId: 5, userId: 8, slot: 'CREWMAN', crew: { name: 'Han', rank: 'CADET', species: { name: 'Duros' } } },
+    ] as never);
+    shipRepo.manager.findBy.mockResolvedValue([
+      { id: 7, username: 'Rebellin' },
+      { id: 8, username: 'Schmuggler' },
+    ]);
+    shipRepo.manager.find.mockResolvedValue([{ userId: 7, rank: 'CADET', name: 'Rekrutin' }]);
+
+    const crewmen = (await service.getScanCrew({ id: 10, shipClassId: null } as any)).find(
+      (position) => position.slot === 'CREWMAN',
+    );
+
+    expect(crewmen?.crew).toEqual([
+      { id: 4, name: 'Leia', rankLabel: 'Rekrutin', speciesLabel: 'Mensch', ownerName: 'Rebellin' },
+      { id: 5, name: 'Han', rankLabel: 'Kadett', speciesLabel: 'Duros', ownerName: 'Schmuggler' },
+    ]);
   });
 
   it('syncs the legacy ship crew cache from assignments', async () => {

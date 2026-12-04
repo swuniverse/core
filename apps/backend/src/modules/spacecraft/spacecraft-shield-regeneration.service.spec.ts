@@ -192,8 +192,8 @@ describe('SpacecraftShieldRegenerationService independent run', () => {
     expect(f.ship.runtimeSystems.SHIELDS).toMatchObject({
       active: false,
       regenerationStartedAt: NOW,
-      current: 61,
     });
+    expect(f.ship.runtimeSystems.SHIELDS).not.toHaveProperty('current');
     expect(await f.service.regenerate(NOW)).toBe(0);
     expect(
       await f.service.regenerate(NOW + SHIELD_REGENERATION_INTERVAL_MS - 1),

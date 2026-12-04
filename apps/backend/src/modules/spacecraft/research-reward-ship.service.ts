@@ -18,6 +18,7 @@ import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { ShipClassDiscoveryService } from './ship-class-discovery.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
+import { loadCrewSpeciesRoller } from './crew-species';
 
 export type ResearchRewardShipResult =
   | { outcome: 'no-mapping' | 'already-granted' | 'no-colony' }
@@ -219,12 +220,14 @@ export class ResearchRewardShipService {
     );
     const crewRepo = manager.getRepository(Crew);
     const assignmentRepo = manager.getRepository(CrewAssignment);
+    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
     for (let index = 0; index < crewCount; index++) {
       const crew = await crewRepo.save(
         crewRepo.create({
           userId,
           name: `Crew ${ship.id}-${index + 1}`,
           type: CrewType.CREWMAN,
+          ...rollSpecies(),
         }),
       );
       await assignmentRepo.save(

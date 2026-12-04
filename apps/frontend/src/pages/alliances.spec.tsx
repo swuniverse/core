@@ -213,6 +213,8 @@ function diplomacyManagement(): AllianceDiplomacyManagementDto {
           permissions: { treatAsFriend: true, shareLivePositions: true },
           createdAt: '2026-10-03T12:00:00.000Z',
         },
+        counterparty: { id: 3, name: 'Gold Squadron', color: null },
+        counterpartyType: DiplomacyPartyType.ALLIANCE,
         direction: 'SENT',
         capabilities: {
           create: false,
@@ -235,6 +237,8 @@ function diplomacyManagement(): AllianceDiplomacyManagementDto {
           permissions: { treatAsFriend: true, shareLivePositions: false },
           createdAt: '2026-10-04T12:00:00.000Z',
         },
+        counterparty: { id: 7, name: 'Bossk', color: null },
+        counterpartyType: DiplomacyPartyType.PLAYER,
         direction: 'RECEIVED',
         capabilities: {
           create: false,
@@ -436,6 +440,21 @@ describe('AllianceListPage', () => {
     expect(screen.queryByRole('columnheader', { name: 'Aufnahme' })).toBeNull();
   });
 
+  it('links to the global diplomacy graph', async () => {
+    routeGet({
+      '/alliances': [summary()],
+      '/alliances/mine': { alliance: null },
+    });
+
+    renderAt('/alliances/list');
+
+    expect(
+      (
+        await screen.findByRole('link', { name: 'Diplomatische Beziehungen' })
+      ).getAttribute('href'),
+    ).toBe('/alliances/diplomacy-graph');
+  });
+
   it('shows a banner beside a visible member gallery without reserving space for missing banners', async () => {
     routeGet({
       '/alliances': [
@@ -628,6 +647,28 @@ describe('AllianceDiplomacyPage', () => {
     expect(screen.queryByText(/Diplomatie-Kern/)).toBeNull();
   });
 
+  it('shows time, rights and linked counterparties like STU', async () => {
+    routeGet({ '/alliances/1/diplomacy': diplomacyManagement() });
+
+    renderAt('/alliances/1/diplomacy');
+
+    expect(await screen.findByText('Zeitpunkt')).toBeTruthy();
+    expect(screen.getByText('01.10.2026')).toBeTruthy();
+    expect(screen.getByText('Rechte')).toBeTruthy();
+    expect(
+      screen.getByText('Als Freund behandeln', { selector: 'dd' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Red Squadron' }).getAttribute('href'),
+    ).toBe('/alliances/2');
+    expect(
+      screen.getByRole('link', { name: 'Gold Squadron' }).getAttribute('href'),
+    ).toBe('/alliances/3');
+    expect(
+      screen.getByRole('link', { name: 'Bossk' }).getAttribute('href'),
+    ).toBe('/players/7');
+  });
+
   it('does not render creation controls when the server denies create capability', async () => {
     const management = diplomacyManagement();
     management.capabilities.create = false;
@@ -713,15 +754,15 @@ describe('AllianceDiplomacyPage', () => {
     fireEvent.change(screen.getByLabelText('Beziehungstyp'), {
       target: { value: AllianceRelationshipType.WAR },
     });
-    expect(screen.queryByText('Als Freund behandeln')).toBeNull();
-    expect(screen.queryByText('Live-Positionen teilen')).toBeNull();
+    expect(screen.queryByLabelText('Als Freund behandeln')).toBeNull();
+    expect(screen.queryByLabelText('Live-Positionen teilen')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Beziehungstyp'), {
       target: { value: AllianceRelationshipType.ALLIANCE },
     });
 
-    expect(screen.getByText('Als Freund behandeln')).toBeTruthy();
-    expect(screen.getByText('Live-Positionen teilen')).toBeTruthy();
+    expect(screen.getByLabelText('Als Freund behandeln')).toBeTruthy();
+    expect(screen.getByLabelText('Live-Positionen teilen')).toBeTruthy();
   });
 
   it('disables affected actions during mutation, reloads authoritative state, and recovers after an error', async () => {
@@ -837,7 +878,9 @@ describe('AllianceDiplomacyPage with Siedler counterparties', () => {
     routeGet({ '/alliances/1/diplomacy': withSettlerWar() });
     renderAt('/alliances/1/diplomacy');
 
-    expect(await screen.findByText('Han (Siedler): Krieg')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Han (Siedler): Krieg' }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Frieden anbieten' }));
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith(
@@ -849,6 +892,20 @@ describe('AllianceDiplomacyPage with Siedler counterparties', () => {
 });
 
 describe('AllianceDetailPage', () => {
+  it('shows the faction emblem next to every member like STU', async () => {
+    routeGet({ '/alliances/1': detail() });
+
+    renderAt('/alliances/1');
+
+    await screen.findByRole('heading', { name: 'Mitglieder' });
+    // Leia under Leitung, Wedge under Mitglieder.
+    const icons = screen.getAllByRole('img', { name: 'Rebellenallianz' });
+    expect(icons).toHaveLength(2);
+    expect(icons[0].getAttribute('src')).toContain(
+      'alliance-rebel-default.png',
+    );
+  });
+
   it('links to diplomacy management without rendering mutation controls or loading confidential state', async () => {
     routeGet({
       '/alliances/1': withViewer(detail(), AllianceRole.DIPLOMAT, {
@@ -1222,7 +1279,12 @@ describe('AllianceDetailPage', () => {
       renderAt('/alliances/1');
 
       await screen.findByRole('heading', { name: 'Rogue Squadron' });
-      expect(screen.getAllByRole('img')).toHaveLength(2);
+      // Besides the two faction emblems of the members.
+      expect(
+        screen
+          .getAllByRole('img')
+          .filter((img) => img.getAttribute('alt') !== 'Rebellenallianz'),
+      ).toHaveLength(2);
       expect(screen.getByText(/Vor/).textContent).not.toContain('[img]');
     });
 

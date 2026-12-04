@@ -361,6 +361,7 @@ export class MessagingService {
         folder,
         targetKind: target?.kind ?? null,
         targetId: target?.id ?? null,
+        targetParentId: target?.parentId ?? null,
       });
       const saved = await repository.save(message);
       scheduleNotification();
@@ -381,6 +382,7 @@ export class MessagingService {
         deliveryKey,
         targetKind: target?.kind ?? null,
         targetId: target?.id ?? null,
+        targetParentId: target?.parentId ?? null,
       })
       .orIgnore()
       .returning('*')
