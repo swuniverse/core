@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { BattleResult, CombatAction, CombatResult } from './combat.engine';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 
+type LogEntry = CombatResult['rounds'][number]['log'][number];
+
+// STU shows no weapon/shield family modifier; it only affects damage.
+const visible = (log: LogEntry[]) =>
+  log.filter((entry) => entry.action !== CombatAction.WEAPON_SHIELD_MOD);
+
 @Injectable()
 export class CombatReportFormatter {
   format(result: CombatResult, attacker: Spacecraft, defender: Spacecraft) {
@@ -11,7 +17,7 @@ export class CombatReportFormatter {
       defender: { id: defender.id, name: defender.name },
       rounds: result.rounds.map((round) => ({
         number: round.round,
-        lines: round.log.map((entry) => ({
+        lines: visible(round.log).map((entry) => ({
           kind: entry.action,
           text: this.line(entry, names),
           emphasis: [
@@ -54,14 +60,14 @@ export class CombatReportFormatter {
       parties: { attacker: members(attackers), defender: members(defenders) },
       rounds: result.rounds.map((round) => ({
         number: round.round,
-        lines: round.log.flatMap((entry, index) => {
+        lines: visible(round.log).flatMap((entry, index, log) => {
           const source = entry.sourceId
             ? ships.get(entry.sourceId)?.name
             : undefined;
           const target = entry.targetId
             ? ships.get(entry.targetId)?.name
             : undefined;
-          const previous = round.log[index - 1];
+          const previous = log[index - 1];
           // STU FightLib::ready: one "Aktionen der X" header above a ship's preparation lines.
           const header =
             entry.action === CombatAction.PREPARATION &&

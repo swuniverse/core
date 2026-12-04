@@ -309,6 +309,7 @@ describe('CombatEngine STU matchups', () => {
             log: [
               { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Schilde aktiviert' },
               { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Nahbereichssensoren aktiviert' },
+              { action: CombatAction.WEAPON_SHIELD_MOD, source: 'attacker', value: 80, detail: 'PHASER vs PHASIC' },
               { action: CombatAction.ENERGY_HIT, source: 'attacker', target: 'defender', sourceId: 1, targetId: 2, weapon: 'Phaser', value: 65 },
               { action: CombatAction.HULL_DAMAGE, source: 'attacker', target: 'defender', sourceId: 1, targetId: 2, value: 65, remaining: 239 },
             ],
