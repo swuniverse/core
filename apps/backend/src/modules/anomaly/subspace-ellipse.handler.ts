@@ -1,4 +1,4 @@
-import { In, type EntityManager } from 'typeorm';
+import { In, IsNull, type EntityManager } from 'typeorm';
 import type { AnomalyHandler } from './anomaly-registry';
 import { MessagingService, type TransactionalNotifications } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
@@ -29,6 +29,7 @@ export class SubspaceEllipseHandler implements AnomalyHandler {
 
   async checkForCreation(manager: EntityManager, transaction?: TransactionalNotifications): Promise<void> {
     const ships = await manager.getRepository(Spacecraft).find({
+      where: { carriedById: IsNull() },
       relations: ['user', 'shipClass'],
       order: { locationId: 'ASC', id: 'ASC' },
     });
@@ -67,7 +68,7 @@ export class SubspaceEllipseHandler implements AnomalyHandler {
     if (anomaly.locationId == null) return;
     const repository = manager.getRepository(Spacecraft);
     const ships = await repository.find({
-      where: { locationId: anomaly.locationId },
+      where: { locationId: anomaly.locationId, carriedById: IsNull() },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });

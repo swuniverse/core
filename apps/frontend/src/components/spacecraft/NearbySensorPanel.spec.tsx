@@ -50,9 +50,9 @@ describe('NearbySensorPanel', () => {
     apiMocks.patch.mockReset();
     apiMocks.delete.mockReset();
   });
-  it('collects a nearby shuttle from its NBS row when the shuttle ramp can take it (STU)', async () => {
+  it('takes a nearby own ship into the hangar from its NBS row when it fits', async () => {
     apiMocks.get.mockImplementation(async (url: string) =>
-      url === '/spacecraft/2/shuttles'
+      url === '/spacecraft/2/hangar'
         ? { nearby: [{ id: 3, name: 'Ziel', blockReason: null }] }
         : nearby,
     );
@@ -60,19 +60,19 @@ describe('NearbySensorPanel', () => {
     const onUpdate = vi.fn();
     render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true }, SHUTTLE_RAMP: { active: true } }} onUpdate={onUpdate} />);
 
-    fireEvent.click(await screen.findByTitle('Ziel aufsammeln'));
+    fireEvent.click(await screen.findByTitle('Ziel im Hangar aufnehmen'));
 
-    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/shuttles/store', { targetId: 3 }));
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/hangar/store', { targetId: 3 }));
     expect(onUpdate).toHaveBeenCalled();
   });
 
-  it('offers no shuttle pickup without a shuttle ramp', async () => {
+  it('offers no hangar pickup without a hangar', async () => {
     apiMocks.get.mockResolvedValue(nearby);
     render(<NearbySensorPanel shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
 
     expect(await screen.findByText('Ziel')).toBeTruthy();
-    expect(screen.queryByTitle('Ziel aufsammeln')).toBeNull();
-    expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/2/shuttles');
+    expect(screen.queryByTitle('Ziel im Hangar aufnehmen')).toBeNull();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/2/hangar');
   });
 
   it('labels a detected cloak and attacks it through the regular combat API', async () => {

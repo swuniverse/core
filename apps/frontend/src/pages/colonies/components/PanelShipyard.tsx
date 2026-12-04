@@ -457,6 +457,11 @@ function getUsedCommodityCounts(moduleSelections: ShipModuleSelection[]) {
   }, {});
 }
 
+/** The ship hangar (formerly Shuttlerampe) is the one special module a hull may carry several times. */
+function isHangarModule(moduleType: string) {
+  return ['schiffshangar', 'shuttlerampe'].includes(moduleType.toLowerCase());
+}
+
 function sortModuleOptions(options: ShipModuleOption[]) {
   return [...options].sort((a, b) => {
     if (a.moduleClass !== b.moduleClass) return a.moduleClass - b.moduleClass;
@@ -596,14 +601,30 @@ export function ShipHullDesigner({
     [activeSlotId, layout.slots],
   );
   const activeType = activeSlot?.moduleCategory as ShipyardTypeKey | undefined;
+  // A special module may appear only once per hull, the ship hangar is the exception.
+  const takenSpecialTypes = useMemo(
+    () =>
+      new Set(
+        moduleSelections
+          .filter((selection) => selection.slotId !== activeSlotId)
+          .filter((selection) => layout.slots.find((slot) => slot.slotId === selection.slotId)?.moduleCategory === 'SPECIAL')
+          .map((selection) => classModules.find((module) => module.commodityId === selection.commodityId)?.moduleType)
+          .filter((type): type is string => type != null),
+      ),
+    [moduleSelections, activeSlotId, layout.slots, classModules],
+  );
   const activeModules = useMemo(
     () =>
       activeType
         ? sortModuleOptions(
-            classModules.filter((module) => module.shipyardType === activeType),
+            classModules.filter(
+              (module) =>
+                module.shipyardType === activeType &&
+                !(activeType === 'SPECIAL' && !isHangarModule(module.moduleType) && takenSpecialTypes.has(module.moduleType)),
+            ),
           )
         : [],
-    [activeType, classModules],
+    [activeType, classModules, takenSpecialTypes],
   );
   const activeSelection = activeSlot
     ? moduleSelections.find(

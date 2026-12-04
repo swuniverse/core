@@ -11,7 +11,7 @@ import type {
   SpacecraftSalvagePodsResultDto,
   SpacecraftTargetScanDto,
   SpacecraftTakeoverDto,
-  ShuttleManagementDto,
+  ShipHangarDto,
 } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
@@ -70,7 +70,7 @@ export function NearbySensorPanel({
   const trackerAvailable = systems?.TRACKER?.active === false;
 
   const hasShuttleRamp = systems?.SHUTTLE_RAMP != null;
-  // STU NBS "Shuttle aufsammeln": shuttles the ramp could take in right now.
+  // Ships the hangar could take in right now (own ships at the same field that fit).
   const [collectableShuttleIds, setCollectableShuttleIds] = useState<Set<number>>(new Set());
 
   const refreshNearby = useCallback(async () => {
@@ -79,16 +79,16 @@ export function NearbySensorPanel({
       setNearby(
         await api.get<SpacecraftNearbyDto>(`/spacecraft/${shipId}/nearby`),
       );
-      const shuttles = hasShuttleRamp
+      const hangar = hasShuttleRamp
         ? await api
-            .get<ShuttleManagementDto>(`/spacecraft/${shipId}/shuttles`)
+            .get<ShipHangarDto>(`/spacecraft/${shipId}/hangar`)
             .catch(() => null)
         : null;
       setCollectableShuttleIds(
         new Set(
-          (shuttles?.nearby ?? [])
-            .filter((shuttle) => shuttle.blockReason == null)
-            .map((shuttle) => shuttle.id),
+          (hangar?.nearby ?? [])
+            .filter((candidate) => candidate.blockReason == null)
+            .map((candidate) => candidate.id),
         ),
       );
     } catch (err: unknown) {
@@ -148,11 +148,11 @@ export function NearbySensorPanel({
   async function collectShuttle(targetId: number) {
     setError(null);
     try {
-      await api.post(`/spacecraft/${shipId}/shuttles/store`, { targetId });
+      await api.post(`/spacecraft/${shipId}/hangar/store`, { targetId });
       onUpdate();
       await refreshNearby();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Shuttle konnte nicht aufgesammelt werden');
+      setError(err instanceof Error ? err.message : 'Schiff konnte nicht aufgenommen werden');
     }
   }
 
@@ -473,8 +473,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void collectShuttle(target.id)}
-                title={`${stripShipNameBbCode(target.name)} aufsammeln`}
-                aria-label="Shuttle aufsammeln"
+                title={`${stripShipNameBbCode(target.name)} im Hangar aufnehmen`}
+                aria-label="Schiff aufnehmen"
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/landshuttle1.png" hoverSrc="/assets/buttons/landshuttle2.png" />

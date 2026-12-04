@@ -1,4 +1,4 @@
-import { In, type EntityManager } from 'typeorm';
+import { In, IsNull, type EntityManager } from 'typeorm';
 import { isVacationEffective, MessageTargetKind } from '@swuniverse/shared';
 import type { IonStormEffects } from '../anomaly/ion-storm.handler';
 import type { AnomalyRandom } from '../anomaly/stu-random';
@@ -49,7 +49,7 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
   ): Promise<void> {
     const intensityByLocation = new Map(fields.map((field) => [field.locationId, field.intensity]));
     const ships = await manager.getRepository(Spacecraft).find({
-      where: { locationId: In([...intensityByLocation.keys()]) },
+      where: { locationId: In([...intensityByLocation.keys()]), carriedById: IsNull() },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });

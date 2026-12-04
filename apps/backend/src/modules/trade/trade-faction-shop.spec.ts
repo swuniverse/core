@@ -2,8 +2,9 @@ import { FACTION_SHOP_CATALOG, factionShopPrice, isShopEntryAvailable, NEUTRAL_S
 
 describe('faction shop prices', () => {
   it.each([
-    ['FIGHTER', 280],
-    ['FREIGHTER', 400],
+    ['FIGHTER', 220],
+    ['CIVIL', 220],
+    ['FREIGHTER', 320],
     ['CORVETTE', 800],
     ['FRIGATE', 1600],
     ['DESTROYER', 3350],

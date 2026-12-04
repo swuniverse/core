@@ -426,6 +426,9 @@ export interface SpacecraftListDto {
   dockedShips: number;
   dockedAtId: number | null;
   dockedAtName: string | null;
+  /** Ship hangar: the carrier this ship sits in; such a ship is shown inactive. */
+  carriedById?: number | null;
+  carriedByName?: string | null;
   status: string;
   specialStatus: 'STANDBY' | 'CARTOGRAPHY_FINALIZATION' | null;
   alertState: SpacecraftAlertState;
@@ -1412,6 +1415,22 @@ export interface ShuttleManagementDto {
   }>;
   nearby: Array<{ id: number; name: string; blockReason: string | null }>;
   colonies: Array<{ id: number; name: string; blockReason: string | null }>;
+}
+
+/** Ship hangar of a carrier: what it carries, what fits, and which own ships nearby could be taken in. */
+export interface ShipHangarDto {
+  hangarModules: number;
+  /** Hangar points of all hangar modules (5 each) and the points the carried ships use. */
+  capacity: number;
+  used: number;
+  /** Crew places left for carried ships. */
+  crewFree: number;
+  launchEnergy: number;
+  launchHypermatter: number;
+  /** Why the carrier cannot take in or launch anything at all, or null. */
+  blockReason: string | null;
+  carried: Array<{ id: number; name: string; points: number; crew: number; hull: number; hullMax: number; blockReason: string | null }>;
+  nearby: Array<{ id: number; name: string; points: number; blockReason: string | null }>;
 }
 
 export interface StationScrappingDto {

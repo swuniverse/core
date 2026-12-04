@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   Injectable,
   Logger,
@@ -671,7 +672,8 @@ export class ResearchService {
         userId,
         `Die Forschung ${[...new Set(namesByUser.get(userId))].join(', ')} wurde zurückgenommen. ` +
           `${credited} von ${refund} Forschungspunkten wurden Ihren aktiven Forschungen gutgeschrieben.`,
-        `research-retired:${userId}:${techIds.join('-')}`,
+        // The full id list would overflow the 100 character delivery key, so it is hashed.
+        `research-retired:${userId}:${createHash('sha1').update(techIds.join('-')).digest('hex').slice(0, 20)}`,
         MessageFolder.COLONY,
       );
     }

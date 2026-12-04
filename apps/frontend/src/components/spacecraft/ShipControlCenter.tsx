@@ -1,4 +1,5 @@
 import { ShuttleLaunchRow } from './ShuttleLaunchRow';
+import { ShipHangarRow } from './ShipHangarRow';
 import { Dialog } from './FieldContextPanel';
 import { ResourceConversionPanel } from './ResourceConversionPanel';
 import { ResourceCollectionPanel } from './ResourceCollectionPanel';
@@ -405,7 +406,10 @@ export function ShipControlCenter({
           </div>
         )}
         {systems?.SHUTTLE_RAMP && (
-          <ShuttleLaunchRow shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+          <>
+            <ShipHangarRow shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+            <ShuttleLaunchRow shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+          </>
         )}
         {canBuildConstruction && (
           <button

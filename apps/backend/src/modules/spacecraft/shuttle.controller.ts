@@ -12,6 +12,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { IsInt, Min, Max } from 'class-validator';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { ShuttleService } from './shuttle.service';
+import { ShipHangarService } from './ship-hangar.service';
 export class ShuttleLaunchRequest {
   @IsInt() @Min(1) @Max(2147483647) commodityId: number;
 }
@@ -25,7 +26,31 @@ export class ShuttleLandRequest {
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class ShuttleController {
-  constructor(private readonly shuttles: ShuttleService) {}
+  constructor(
+    private readonly shuttles: ShuttleService,
+    private readonly hangar: ShipHangarService,
+  ) {}
+  @Get(':id/hangar') hangarStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.hangar.status(id, req.user.sub);
+  }
+  @Post(':id/hangar/store') async hangarStore(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+    @Body() body: ShuttleStoreRequest,
+  ) {
+    await this.hangar.store(id, req.user.sub, body.targetId);
+    return { message: 'Schiff aufgenommen' };
+  }
+  @Post(':id/hangar/launch') hangarLaunch(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+    @Body() body: ShuttleStoreRequest,
+  ) {
+    return this.hangar.launch(id, req.user.sub, body.targetId);
+  }
   @Get(':id/shuttles') get(
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },

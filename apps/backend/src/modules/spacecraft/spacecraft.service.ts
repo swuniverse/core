@@ -255,7 +255,7 @@ const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
   HYPERSPACE_COIL: 'Hyperraum-Spule',
   RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
   RESOURCE_CONVERTER: 'Molekular-Raffinerie',
-  SHUTTLE_RAMP: 'Shuttlerampe',
+  SHUTTLE_RAMP: 'Schiffshangar',
   LIFE_SUPPORT: 'Lebenserhaltung',
   DEFLECTOR: 'Deflektor',
   BEAM_BLOCKER: 'Beamblocker',
@@ -522,12 +522,25 @@ export class SpacecraftService {
     });
     const visible = ships.filter((ship) => !isRpgHidden(ship));
     const orbitOrders = await this.fleetOrbitOrders(visible);
+    const byId = new Map(ships.map((ship) => [ship.id, ship]));
     return Promise.all(
-      visible.map(async (ship) => ({
+      visible.map(async (ship) => {
+        // A ship in a hangar is where its (outermost) carrier is.
+        const carrier = ship.carriedById != null ? byId.get(ship.carriedById) : undefined;
+        let top = carrier;
+        while (top?.carriedById != null && byId.has(top.carriedById)) top = byId.get(top.carriedById);
+        if (top) {
+          ship.location = top.location;
+          ship.locationId = top.locationId;
+        }
+        return {
         ...(await this.toShipListDto(ship)),
+        carriedById: ship.carriedById ?? null,
+        carriedByName: carrier?.name ?? null,
         fleetOrbitOrder:
           ship.fleetId != null ? (orbitOrders.get(ship.fleetId) ?? null) : null,
-      })),
+        };
+      }),
     );
   }
 
@@ -1342,7 +1355,7 @@ export class SpacecraftService {
     systemKey: SpacecraftRuntimeSystemKey,
     active: boolean,
   ): Promise<{ systems: unknown }> {
-    if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Die Shuttlerampe ist ein passives System');
+    if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Der Schiffshangar ist ein passives System');
     if (systemKey === 'UPLINK') {
       const result = await new StationUplinkService(this.dataSource).toggle(shipId, userId, active);
       this.gameGateway.emitToUser(userId, WsEventType.SPACECRAFT_EVENT, { shipId, type: 'SYSTEM_TOGGLED', detail: `Kooperationsuplink ${active ? 'aktiviert' : 'deaktiviert'}` });
@@ -4459,7 +4472,8 @@ export class SpacecraftService {
       .leftJoinAndSelect('target.location', 'targetLocation')
       .leftJoinAndSelect('targetLocation.galaxyField', 'targetGalaxyField')
       .leftJoinAndSelect('targetLocation.systemField', 'targetSystemField')
-      .where('target.status = :status', { status: SpacecraftStatus.IDLE });
+      .where('target.status = :status', { status: SpacecraftStatus.IDLE })
+      .andWhere('target.carriedById IS NULL');
     const wreckQuery = this.dataSource
       .getRepository(SpacecraftWreck)
       .createQueryBuilder('wreck');

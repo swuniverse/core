@@ -28,6 +28,7 @@ export class UnlockResolverService {
   ): boolean {
     const hullFaction = this.gameData.getShipClassDefByKey(shipClassKey)
       ?.factionKey;
+    if (this.gameData.getShipClassDefByKey(shipClassKey)?.hiddenInYard) return false;
     if (hullFaction === 'OLDTIMER' || hullFaction === 'DROIDS') return false;
     if (this.gameData.getHangarShipDef(shipClassKey)?.salvageOnly) return false;
     if (
@@ -80,6 +81,7 @@ export class UnlockResolverService {
   ): Promise<boolean> {
     const shipClass = await this.shipClassRepo.findOneBy({ id: shipClassId });
     if (!shipClass || shipClass.isNpc) return false;
+    if (this.gameData.getShipClassDefByKey(shipClass.key)?.hiddenInYard) return false;
     if (!shipClass.unlockTechId) return true;
 
     const research = await this.researchRepo.findOne({

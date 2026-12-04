@@ -13,9 +13,10 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import {
   Spacecraft,
   SpacecraftStatus,
@@ -47,6 +48,7 @@ import {
 } from '../colony/colony-stats.service';
 import { assertSpacecraftNotInStandby } from '../spacecraft/spacecraft-mode.util';
 import { SpacecraftDestructionService } from '../spacecraft/spacecraft-destruction.service';
+import { ShipHangarService } from '../spacecraft/ship-hangar.service';
 import { CombatReportFormatter } from './combat-report.formatter';
 import {
   COMBATS_EVENT,
@@ -82,6 +84,7 @@ export class CombatService {
     private readonly battleResolver: BattleResolverService,
     private readonly trackerService: SpacecraftTrackerService,
     private readonly gameEvents: GameEventService,
+    @Optional() private readonly hangar?: ShipHangarService,
   ) {}
 
   async attackTracked(
@@ -109,6 +112,7 @@ export class CombatService {
     });
     if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
+    if (attacker.carriedById != null) throw new BadRequestException('Ein Schiff im Hangar kann nicht angreifen');
 
     const defender = await this.shipRepo.findOne({
       where: { id: targetId },
@@ -152,13 +156,29 @@ export class CombatService {
     }
 
     const nearby = await this.shipRepo.find({
-      where: { locationId: attacker.locationId },
+      where: { locationId: attacker.locationId, carriedById: IsNull() },
       relations: this.combatLocationRelations,
     });
     const operational = (ship: Spacecraft) =>
       !isRpgHidden(ship) &&
       ship.status === SpacecraftStatus.IDLE &&
       ship.operatingMode !== SpacecraftOperatingMode.STANDBY;
+    // Hangar: carriers launch their ships (largest first, while energy and hypermatter last). Ships that carry
+    // ships themselves launch those in a second pass from their own resources, like a second battle round.
+    if (this.hangar) {
+      for (let pass = 0; pass < 2; pass++) {
+        const carriers = nearby.filter(operational);
+        const launched: number[] = [];
+        for (const carrier of carriers) {
+          const ships = await this.hangar.launchForCombat(this.shipRepo.manager, carrier);
+          launched.push(...ships.map((ship) => ship.id));
+        }
+        if (!launched.length) break;
+        nearby.push(
+          ...(await this.shipRepo.find({ where: { id: In(launched) }, relations: this.combatLocationRelations })),
+        );
+      }
+    }
     const fight = nearby.filter(operational);
     const attackers = attackingParty(attacker, attacker.fleet?.leaderId, fight);
     const defenders = attackedParty(defender, fight);

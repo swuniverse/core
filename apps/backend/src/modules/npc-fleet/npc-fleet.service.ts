@@ -1,9 +1,11 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { NpcAccountService } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
+import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
+import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
@@ -28,8 +30,10 @@ import type { MaintenanceHandler } from '../tick/maintenance.service';
 import {
   LEGACY_COLOR_TAGS,
   NPC_OUTPOSTS,
+  NPC_PATROLS,
   shipNumber,
   type NpcOutpostDef,
+  type NpcPatrolDef,
 } from './npc-fleet.definitions';
 
 /**
@@ -103,13 +107,15 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     return `${refuelled} NPC ships refuelled, ${alerted} put on yellow alert, ${calmed} cruisers reset`;
   }
 
+  /** Reactor and hyperdrive of every NPC ship are filled up again. */
   async refuel(): Promise<number> {
     const owners = await Promise.all(
       NPC_FLEET_OWNERS.map((key) => this.npcAccounts.get(key)),
     );
     const [, count] = (await this.dataSource.query(
-      `UPDATE "spacecraft" SET "reactorFuel" = "reactorFuelMax"
-        WHERE "userId" = ANY($1) AND "reactorFuel" < "reactorFuelMax"`,
+      `UPDATE "spacecraft" SET "reactorFuel" = "reactorFuelMax", "warpdrive" = "warpdriveMax"
+        WHERE "userId" = ANY($1)
+          AND ("reactorFuel" < "reactorFuelMax" OR "warpdrive" < "warpdriveMax")`,
       [owners.map((owner) => owner.id)],
     )) as [unknown, number];
     return count ?? 0;
@@ -236,9 +242,132 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
   async seed(): Promise<void> {
     await this.fixLegacyColors();
     for (const outpost of NPC_OUTPOSTS) await this.seedOutpost(outpost);
+    for (const patrol of NPC_PATROLS) await this.seedPatrol(patrol);
     await this.raiseAlert();
     await this.parkInRealSpace();
     await this.calmCruisers();
+  }
+
+  /** Spawns the patrol ship (once) on a random field of its zone, crewed and online. */
+  private async seedPatrol(patrol: NpcPatrolDef): Promise<void> {
+    const hull = await this.dataSource.getRepository(ShipClassDef).findOneBy({ key: patrol.shipClassKey });
+    if (!hull) {
+      this.logger.warn(`Ship class ${patrol.shipClassKey} not found`);
+      return;
+    }
+    const owner = await this.npcAccounts.get(patrol.owner);
+    // The ship carries the modules of its standard plan (computer, weapons, hangars), like a bought ship.
+    const plan = await this.dataSource
+      .getRepository(AdminShipBuildplan)
+      .findOneBy({ shipClassId: hull.id, isStandard: true, variant: IsNull() });
+    const modules = (plan?.moduleSelections ?? []).map((selection) => selection.commodityId);
+    await this.removeUnarmedPatrol(owner.id, patrol.name, modules.length > 0);
+    const start = await this.randomZoneLocation(patrol.zone);
+    if (!start) {
+      this.logger.warn(`Skipping ${patrol.name}: no ${patrol.zone} field found`);
+      return;
+    }
+    await this.spawnIfMissing(owner.id, start, hull, patrol.name, modules);
+  }
+
+  /** A patrol ship spawned before it had modules (no computer, no weapons) is removed and spawned again. */
+  private async removeUnarmedPatrol(userId: number, name: string, planAvailable: boolean): Promise<void> {
+    if (!planAvailable) return;
+    await this.dataSource.transaction(async (manager) => {
+      const ship = await manager.getRepository(Spacecraft).findOneBy({ userId, name });
+      if (!ship || (await manager.countBy(SpacecraftModule, { spacecraftId: ship.id })) > 0) return;
+      const crewIds = (await manager.find(CrewAssignment, { where: { spacecraftId: ship.id } })).map((row) => row.crewId);
+      await manager.delete(CrewAssignment, { spacecraftId: ship.id });
+      if (crewIds.length) await manager.delete(Crew, crewIds);
+      await manager.delete(Spacecraft, { id: ship.id });
+      this.logger.log(`${name} had no modules and is spawned again`);
+    });
+  }
+
+  /** Space location of a random passable galaxy field of the zone, optionally restricted to one layer. */
+  private async randomZoneLocation(zone: string, layerId?: number): Promise<SpaceLocation | null> {
+    const rows = (await this.dataSource.query(
+      `SELECT sl."id" FROM "galaxy_fields" gf
+         JOIN "galaxy_field_types" t ON t."id" = gf."fieldTypeId"
+         JOIN "space_locations" sl ON sl."galaxyFieldId" = gf."id"
+        WHERE gf."factionZone" = $1 AND t."passable" ${layerId != null ? 'AND gf."layerId" = $2' : ''}
+        ORDER BY random() LIMIT 1`,
+      layerId != null ? [zone, layerId] : [zone],
+    )) as Array<{ id: number }>;
+    return rows[0] ? this.dataSource.getRepository(SpaceLocation).findOneBy({ id: rows[0].id }) : null;
+  }
+
+  /**
+   * Main tick: every patrol ship flies `stepsPerTick` fields through the passable fields of its zone, one field
+   * per step and never straight back, and pays one hyperdrive point per field (refilled at the maintenance tick).
+   * A ship that is somehow outside its zone is put back on a field of the zone first.
+   */
+  async movePatrols(): Promise<number> {
+    let moved = 0;
+    for (const patrol of NPC_PATROLS) {
+      try {
+        if (await this.movePatrol(patrol)) moved++;
+      } catch (error) {
+        this.logger.error(`NPC patrol ${patrol.shipClassKey} failed: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    return moved;
+  }
+
+  private async movePatrol(patrol: NpcPatrolDef): Promise<boolean> {
+    const owner = await this.npcAccounts.get(patrol.owner);
+    const repo = this.dataSource.getRepository(Spacecraft);
+    const ship = await repo.findOneBy({ userId: owner.id, name: patrol.name });
+    if (!ship) return false;
+    type Cell = { cx: number; cy: number; layerId: number; locationId: number };
+    const cellOf = async (locationId: number): Promise<(Cell & { zone: string }) | null> => {
+      const rows = (await this.dataSource.query(
+        `SELECT gf."cx", gf."cy", gf."layerId", sl."id" AS "locationId", gf."factionZone" AS "zone"
+           FROM "space_locations" sl
+           LEFT JOIN "system_fields" sf ON sf."id" = sl."systemFieldId"
+           LEFT JOIN "star_systems" ss ON ss."id" = sf."starSystemId"
+           JOIN "galaxy_fields" gf ON (gf."id" = sl."galaxyFieldId")
+             OR (ss."id" IS NOT NULL AND gf."cx" = ss."cx" AND gf."cy" = ss."cy" AND gf."layerId" = ss."layerId")
+          WHERE sl."id" = $1 LIMIT 1`,
+        [locationId],
+      )) as Array<Cell & { zone: string }>;
+      return rows[0] ?? null;
+    };
+    let here = await cellOf(ship.locationId);
+    if (!here || here.zone !== patrol.zone) {
+      const back = await this.randomZoneLocation(patrol.zone, here?.layerId);
+      if (!back) return false;
+      here = await cellOf(back.id);
+      if (!here) return false;
+    }
+    const visited = new Set<string>([`${here.cx}|${here.cy}`]);
+    let previous: string | null = null;
+    let steps = 0;
+    let warpdrive = ship.warpdrive;
+    while (steps < patrol.stepsPerTick && warpdrive > 0) {
+      const options = (await this.dataSource.query(
+        `SELECT gf."cx", gf."cy", gf."layerId", sl."id" AS "locationId"
+           FROM "galaxy_fields" gf
+           JOIN "galaxy_field_types" t ON t."id" = gf."fieldTypeId"
+           JOIN "space_locations" sl ON sl."galaxyFieldId" = gf."id"
+          WHERE gf."layerId" = $1 AND gf."factionZone" = $2 AND t."passable"
+            AND ((gf."cx" = $3 AND gf."cy" IN ($4 - 1, $4 + 1)) OR (gf."cy" = $4 AND gf."cx" IN ($3 - 1, $3 + 1)))`,
+        [here.layerId, patrol.zone, here.cx, here.cy],
+      )) as Cell[];
+      const fresh = options.filter((cell) => !visited.has(`${cell.cx}|${cell.cy}`));
+      const notBack = options.filter((cell) => `${cell.cx}|${cell.cy}` !== previous);
+      const pool = fresh.length ? fresh : notBack.length ? notBack : options;
+      if (!pool.length) break;
+      const next = pool[Math.floor(Math.random() * pool.length)];
+      previous = `${here.cx}|${here.cy}`;
+      here = { ...next, zone: patrol.zone };
+      visited.add(`${here.cx}|${here.cy}`);
+      steps++;
+      warpdrive--;
+    }
+    if (steps === 0 && here.locationId === ship.locationId) return false;
+    await repo.update(ship.id, { locationId: here.locationId, warpdrive });
+    return true;
   }
 
   private async seedOutpost(outpost: NpcOutpostDef): Promise<void> {
@@ -336,6 +465,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     location: SpaceLocation,
     hull: ShipClassDef,
     name: string,
+    moduleCommodityIds?: readonly number[],
   ): Promise<Spacecraft> {
     return this.dataSource.transaction(async (manager) => {
       const existing = await manager
@@ -354,6 +484,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
         hull,
         { name, userId, locationId: location.id, location },
         this.gameData,
+        moduleCommodityIds,
       );
       await this.crew(manager, ship, userId);
       await this.bringOnline(manager, ship);

@@ -2,13 +2,12 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ResearchService } from './research.service';
 
 /**
- * Frigates are not finished yet: nobody may build them. Their research (and the
- * Fregattenwerft) is hidden, and anyone who already holds it loses it again. The
- * Jägerwerft is obsolete too: fighters are built in the hangar of an airfield.
- * Includes the earlier hidden frigate ids that no longer exist in the tech tree.
+ * Frigates are buildable again (Fregattenwerft, CR90, Nebulon-B, Lancer, Ardent), so their research
+ * is no longer retired. Still retired: the Jägerwerft (obsolete, fighters are built in the hangar of an
+ * airfield) and the earlier hidden frigate ids that no longer exist in the tech tree.
  */
 export const RETIRED_FRIGATE_RESEARCH_IDS: readonly number[] = [
-  275101, 275103, 275201, 275203, 432201, 451101, 451111, 421101, 421111, 422101, 422111,
+  275101, 275103, 421101, 421111, 422101, 422111,
   421103, 421113, 422103, 422113,
   // Fighter line-up: LAAT and the later-pick variants are gone.
   414901, 414911, 414011, 411111, 412111, 411113, 412113,

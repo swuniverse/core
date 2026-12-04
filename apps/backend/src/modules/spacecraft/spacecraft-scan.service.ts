@@ -10,7 +10,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import type {
   SpacecraftScanPageDto,
   SpacecraftScanResultDto,
@@ -191,7 +191,7 @@ export class SpacecraftScanService {
     const [ships, signatureResult] = location
       ? await Promise.all([
           this.shipRepo.find({
-            where: { locationId: location.id, status: SpacecraftStatus.IDLE },
+            where: { locationId: location.id, status: SpacecraftStatus.IDLE, carriedById: IsNull() },
             relations: { user: true },
             order: { id: 'ASC' },
           }),

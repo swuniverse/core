@@ -117,6 +117,14 @@ export class Spacecraft {
   @JoinColumn({ name: 'dockedAtId' })
   dockedAt: Spacecraft | null;
 
+  /** Ship hangar: set while this ship sits in another ship's hangar (location equals the carrier's). */
+  @Column({ type: 'int', nullable: true })
+  carriedById: number | null;
+
+  @ManyToOne(() => Spacecraft, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'carriedById' })
+  carriedBy: Spacecraft | null;
+
   @Column({ type: 'int', nullable: true, unique: true })
   tractoredShipId: number | null;
 

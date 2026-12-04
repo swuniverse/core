@@ -311,7 +311,7 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
   const crewLabel = `Crew ${ship.crew}/${ship.crewRequired}/${ship.crewMax}: ${crewOk ? 'ausreichend' : 'zu wenig'}`;
 
   return (
-    <tr onClick={onOpen} className="cursor-pointer hover:bg-white/5">
+    <tr onClick={onOpen} className={`cursor-pointer hover:bg-white/5 ${ship.carriedById != null ? 'opacity-50 grayscale' : ''}`} title={ship.carriedById != null ? `Im Hangar von ${ship.carriedByName ? stripShipNameBbCode(ship.carriedByName) : 'einem Träger'} (inaktiv)` : undefined}>
       <td className={cell}>
         <ShipStorageTooltip
           shipId={ship.id}

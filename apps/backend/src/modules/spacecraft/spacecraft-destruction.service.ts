@@ -45,6 +45,7 @@ import {
   type MovementState,
 } from './movement-state';
 import { leaveFleetOnDestruction } from './fleet-leadership';
+import { ShipHangarService } from './ship-hangar.service';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
 
 /**
@@ -78,6 +79,7 @@ export class SpacecraftDestructionService {
     @Optional()
     @Inject(ORBIT_ORDER_LIFECYCLE)
     private readonly orbitOrders?: OrbitOrderLifecyclePort,
+    @Optional() private readonly hangar?: ShipHangarService,
   ) {}
 
   async selfDestruct(
@@ -323,6 +325,18 @@ export class SpacecraftDestructionService {
       ship.id,
       'ein beteiligtes Schiff wurde zerstört',
     );
+    // Hangar: each carried ship escapes with chance 1:X by size, the others go down with their carrier.
+    const lostWithCarrier: Array<() => Promise<void>> = [];
+    if (this.hangar) {
+      const { lost } = await this.hangar.resolveCarrierDestroyed(
+        manager,
+        ship,
+        (odds) => Math.floor(Math.random() * odds) === 0,
+      );
+      for (const child of lost) {
+        lostWithCarrier.push((await this.finalizeInManager(manager, child, reason)).notifyAfterCommit);
+      }
+    }
     const orbitOrderNotify = await leaveFleetOnDestruction(
       manager,
       ship,
@@ -440,7 +454,10 @@ export class SpacecraftDestructionService {
     await manager.remove(ship);
     return {
       evacuatedCrew: evacuation?.crewCount ?? 0,
-      notifyAfterCommit: orbitOrderNotify,
+      notifyAfterCommit: async () => {
+        await orbitOrderNotify();
+        for (const notify of lostWithCarrier) await notify();
+      },
     };
   }
 

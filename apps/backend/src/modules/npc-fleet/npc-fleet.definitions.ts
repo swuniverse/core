@@ -74,6 +74,26 @@ export const NPC_OUTPOSTS: NpcOutpostDef[] = [
   },
 ];
 
+/** A single warship that patrols the territory of its faction: it flies `stepsPerTick` fields every main tick. */
+export interface NpcPatrolDef {
+  owner: NpcKey;
+  name: string;
+  shipClassKey: string;
+  /** Galaxy zone (GalaxyField.factionZone) the ship never leaves. */
+  zone: 'EMPIRE' | 'REBEL';
+  stepsPerTick: number;
+}
+
+export const NPC_PATROLS: NpcPatrolDef[] = [
+  {
+    owner: NpcKey.EMPIRE_SUPPLY,
+    name: '[color=red][b]Intimidator[/b][/color]',
+    shipClassKey: 'EMPIRE_CRUISER_INTIMIDATOR',
+    zone: 'EMPIRE',
+    stepsPerTick: 5,
+  },
+];
+
 /** Colour names the client cannot render, replaced in names that were already spawned. */
 export const LEGACY_COLOR_TAGS: ReadonlyArray<[old: string, replacement: string]> = [
   ['[color=orange]', '[color=#ff8c00]'],

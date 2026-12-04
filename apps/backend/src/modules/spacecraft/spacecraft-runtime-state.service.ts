@@ -61,7 +61,7 @@ export function getRuntimeSystemsForModule(
     if (name === 'matrixsensoren') return ['MATRIX_SCANNER'];
     if (name === 'gravitationswellenscanner') return ['TACHYON_SCANNER'];
     if (name === 'molekular-raffinerie') return ['RESOURCE_CONVERTER'];
-    if (name === 'shuttlerampe') return ['SHUTTLE_RAMP'];
+    if (name === 'shuttlerampe' || name === 'schiffshangar') return ['SHUTTLE_RAMP'];
     if (name === 'ressourcen-kollektor') return ['RESOURCE_COLLECTOR'];
     if (name === 'hyperraum-spule') return ['HYPERSPACE_COIL'];
     if (name === 'peilsender') return ['TRACKER'];

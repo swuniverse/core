@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
 import type { ColonyTickEvent } from '@swuniverse/shared';
 import { ColonyService } from '../colony/colony.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
@@ -84,6 +85,7 @@ export class TickService {
     @Optional() private readonly failureMail?: TickFailureMailService,
     private readonly shipyardCompletions?: ShipyardCompletionService,
     @Optional() private readonly repairCompletions?: RepairCompletionService,
+    @Optional() private readonly npcFleet?: NpcFleetService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR, {
@@ -292,6 +294,8 @@ export class TickService {
       await this.anomalyService?.processTick(tickNumber);
       await this.escapePodService?.processTick();
       await this.wreckDecayService?.processTick();
+      // NPC patrol ships (the Imperial Intimidator) fly their fields of the tick.
+      await this.npcFleet?.movePatrols();
       await this.flightSignatureService.deleteExpired();
       await this.dashboardService.recordSnapshot();
       // Fehler werden in recordSnapshots protokolliert und brechen den Tick nicht ab.

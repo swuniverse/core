@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import type { CombatReportDto } from '@swuniverse/shared';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { attackingParty } from '../combat/battle-parties';
@@ -59,7 +59,7 @@ export class ThreatReactionService implements ThreatReaction, OnModuleInit {
     if (!source) return null;
     if (await isNeutralPortLocation(this.tradePostRepo, source.locationId)) return null;
     const ships = await this.shipRepo.find({
-      where: { locationId: source.locationId },
+      where: { locationId: source.locationId, carriedById: IsNull() },
       relations: COMBAT_RELATIONS,
       order: { id: 'ASC' },
     });

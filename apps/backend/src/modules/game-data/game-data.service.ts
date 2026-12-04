@@ -1,5 +1,5 @@
 import { applyShipClassCrewRules } from './ship-class-crew-rules';
-import { weaponAllowedForRole } from './ship-class-rules';
+import { HANGAR_MODULE_NAMES, maxHangarModules, specialSlotCount, weaponAllowedForRole } from './ship-class-rules';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Faction } from '@swuniverse/shared';
 import * as yaml from 'js-yaml';
@@ -487,6 +487,8 @@ export interface ShipClassYamlDef {
   buildMode?: string;
   /** Size 0..6, see ship-class-rules.ts. Stations carry none. */
   sizeClass?: number;
+  /** TODO flag: not offered and not buildable in the yard menu until the flag is taken out of ship-classes.yaml. */
+  hiddenInYard?: boolean;
   factionKey?: string | null;
   allowedBuildingFunctionIds?: number[];
   /**
@@ -1460,16 +1462,24 @@ export class GameDataService implements OnModuleInit {
     const definition = shipClass.key
       ? this.getShipClassDefByKey(shipClass.key)
       : undefined;
-    const specialSlots = this.getShipyardRumpStats(
-      definition?.stuRumpId,
-    )?.specialSlots;
+    const specialSlots = this.specialSlotsFor(definition);
     if (specialSlots == null) return rule;
 
+    const templates = rule.slots.filter((slot) => slot.moduleCategory === 'SPECIAL');
+    const special = Array.from({ length: specialSlots }, (_, index) => {
+      const template = templates[Math.min(index, templates.length - 1)];
+      if (!template) return undefined;
+      if (index < templates.length) return template;
+      // The category template only draws two special slots: further ones reuse the last position.
+      return {
+        ...template,
+        slotId: `${template.slotId.replace(/-\d+$/, '')}-extra-${index + 1}`,
+        label: `Spezial ${index + 1}`,
+      };
+    }).filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
     const slots = [
       ...rule.slots.filter((slot) => slot.moduleCategory !== 'SPECIAL'),
-      ...rule.slots
-        .filter((slot) => slot.moduleCategory === 'SPECIAL')
-        .slice(0, specialSlots),
+      ...special,
     ].map((slot, index) => ({ ...slot, order: index }));
 
     return {
@@ -1480,6 +1490,15 @@ export class GameDataService implements OnModuleInit {
       },
       slots,
     };
+  }
+
+  /** Special slots follow the size (ship-class-rules.ts); classes without a size fall back to the STU rump. */
+  private specialSlotsFor(definition?: ShipClassYamlDef): number | undefined {
+    if (!definition) return undefined;
+    if (definition.sizeClass != null) {
+      return specialSlotCount(definition.sizeClass, definition.role);
+    }
+    return this.getShipyardRumpStats(definition.stuRumpId)?.specialSlots;
   }
 
   getShipyardRumpModuleRules(
@@ -1500,6 +1519,10 @@ export class GameDataService implements OnModuleInit {
       : undefined;
     // The role fixes the weapon profile: only its blasters and launchers can be fitted.
     if (definition && !weaponAllowedForRole(definition.role, item.moduleType)) return false;
+    // The ship hangar fits corvettes and larger (corvettes and frigates one, destroyers and cruisers several).
+    if (item.moduleType && HANGAR_MODULE_NAMES.has(item.moduleType.toLowerCase())) {
+      return maxHangarModules(definition?.sizeClass, definition?.role ?? '') > 0 && (this.specialSlotsFor(definition) ?? 0) > 0;
+    }
     const stuRumpId = definition?.stuRumpId;
     const moduleRules = this.getShipyardRumpModuleRules(stuRumpId)?.moduleRules;
     const rule = moduleRules?.[item.shipyardType];
@@ -1510,17 +1533,9 @@ export class GameDataService implements OnModuleInit {
       ) {
         return false;
       }
-    } else if (
-      item.shipyardType === 'SPECIAL' &&
-      shipClass.category === 'CORVETTE'
-    ) {
-      // Corvettes only take the special modules that explicitly list them.
-      return false;
     }
     if (item.shipyardType === 'SPECIAL') {
-      const specialSlots =
-        this.getShipyardRumpStats(stuRumpId)?.specialSlots ?? 0;
-      return specialSlots > 0;
+      return (this.specialSlotsFor(definition) ?? 0) > 0;
     }
     if (!rule || rule.level <= 0) return false;
     const level = item.shipyardModuleStats?.level ?? item.moduleLevel ?? 0;

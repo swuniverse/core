@@ -10,6 +10,7 @@ import {
 } from '@swuniverse/shared';
 import { DataSource, EntityManager, In, QueryFailedError } from 'typeorm';
 import { GameDataService } from '../game-data/game-data.service';
+import { HANGAR_MODULE_NAMES } from '../game-data/ship-class-rules';
 import { User } from '../auth/user.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Colony } from '../colony/entities/colony.entity';
@@ -534,28 +535,28 @@ export class ShuttleService {
     const modules = ship.modules.filter(
       (module) =>
         module.category === 'SPECIAL' &&
-        module.moduleType.toLowerCase() === 'shuttlerampe',
+        HANGAR_MODULE_NAMES.has(module.moduleType.toLowerCase()),
     );
     if (
       !ramp ||
       ramp.integrity <= 0 ||
       !modules.some((module) => module.integrity > 0)
     )
-      return 'Keine intakte Shuttlerampe';
+      return 'Kein intakter Schiffshangar';
     if (isCoolingDown(ramp) || modules.some((module) => isCoolingDown(module)))
-      return 'Shuttlerampe kühlt ab';
+      return 'Schiffshangar kühlt ab';
     return this.capacity(ship) > 0 ? null : 'Keine Shuttleplätze';
   }
   private capacity(ship: Spacecraft): number {
     const ramp = this.gameData
       .getAllModules()
-      .find((module) => module.name === 'Shuttlerampe');
+      .find((module) => HANGAR_MODULE_NAMES.has(module.name.toLowerCase()));
     const capacity = Number(ramp?.secret['shuttleLaunchCapacity'] ?? 0);
     const fromModules = ship.modules
       .filter(
         (module) =>
           module.category === 'SPECIAL' &&
-          module.moduleType.toLowerCase() === 'shuttlerampe' &&
+          HANGAR_MODULE_NAMES.has(module.moduleType.toLowerCase()) &&
           module.integrity > 0,
       )
       .reduce(
@@ -621,7 +622,7 @@ export class ShuttleService {
     const unavailable = await this.targetReason(manager, target);
     if (unavailable) return unavailable;
     if (this.storedCount(cargo) >= this.capacity(carrier))
-      return 'Shuttlerampe ist belegt';
+      return 'Schiffshangar ist belegt';
     const targetCrew = await this.crew(manager, target.id, locked);
     if (roster.length + targetCrew.length > carrier.crewMax)
       return 'Nicht genügend Crew-Quartiere frei';
@@ -630,7 +631,7 @@ export class ShuttleService {
       this.storedCount(cargo) + this.storedCount(targetCargo) + 1 >
       this.capacity(carrier)
     )
-      return 'Shuttlerampe ist belegt';
+      return 'Schiffshangar ist belegt';
     if (
       this.cargoUsed(cargo) + this.cargoUsed(targetCargo) + 1 >
       carrier.cargoMax

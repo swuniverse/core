@@ -18,21 +18,30 @@ export interface StandardFitInput {
   levelOf: (slotCategory: string) => number | undefined;
   role: string;
   factionKey?: string | null;
+  /** Ship hangars of the standard fit: the module and how many go into the first special slots. */
+  hangars?: { commodityId: number; count: number };
   /** Extra check, usually the game data's own "may this hull take this module". */
   allowed?: (item: FitItem) => boolean;
 }
 
 /**
  * The standard configuration of a hull: for every slot except the optional special ones (cargo, life support) a
- * module of the standard level of its category. Neutral modules come before faction modules, the weapons follow the
+ * module of the standard level of its category (the first special slots take the ship hangars, if given). Neutral modules come before faction modules, the weapons follow the
  * weapon profile of the role (PULSE heavy blasters, TORPEDO the multi launcher, everything else light weapons) and
  * a module of the other faction is never taken. Slots without a fitting module stay empty.
  */
 export function generateStandardFit(input: StandardFitInput): Array<{ slotId: string; commodityId: number }> {
   const hasProfile = input.role in ROLE_WEAPON_PROFILES;
   const selections: Array<{ slotId: string; commodityId: number }> = [];
+  let hangarsLeft = input.hangars?.count ?? 0;
   for (const slot of input.slots) {
-    if (slot.moduleCategory === 'SPECIAL') continue;
+    if (slot.moduleCategory === 'SPECIAL') {
+      if (hangarsLeft > 0 && input.hangars) {
+        selections.push({ slotId: slot.slotId, commodityId: input.hangars.commodityId });
+        hangarsLeft -= 1;
+      }
+      continue;
+    }
     const level = input.levelOf(slot.moduleCategory);
     if (!level) continue;
     const candidates = input.items

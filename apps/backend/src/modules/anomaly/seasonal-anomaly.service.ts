@@ -234,7 +234,7 @@ export class SeasonalAnomalyService {
       })
       .andWhere("COALESCE(fieldType.effects, '') NOT LIKE :forbidden")
       .andWhere(
-        'NOT EXISTS (SELECT 1 FROM spacecraft ship WHERE ship."locationId" = location.id)',
+        'NOT EXISTS (SELECT 1 FROM spacecraft ship WHERE ship."locationId" = location.id AND ship."carriedById" IS NULL)',
       )
       .andWhere(
         'NOT EXISTS (SELECT 1 FROM anomalies a WHERE a."locationId" = location.id)',

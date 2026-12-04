@@ -1,7 +1,7 @@
 import { isRpgHidden } from '../spacecraft/rpg-visibility';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { isVacationEffective, type CombatReportDto } from '@swuniverse/shared';
 import {
   RelationshipResolverService,
@@ -114,7 +114,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     const incomingUserId = leader.userId;
     const participantIds = new Set(participants.map((ship) => ship.id));
     const ships = await this.shipRepo.find({
-      where: { locationId: leader.locationId },
+      where: { locationId: leader.locationId, carriedById: IsNull() },
       relations: COMBAT_RELATIONS,
       order: { id: 'ASC' },
     });

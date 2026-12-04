@@ -26,7 +26,7 @@ import type { ShipModuleSelection } from '@swuniverse/shared';
 import type { User } from '../auth/user.entity';
 import { ColonyFabricationQueueType } from '../colony/entities/colony-fabrication-queue.entity';
 import { GameDataService } from '../game-data/game-data.service';
-import { moduleCount } from '../game-data/ship-class-rules';
+import { HANGAR_MODULE_NAMES, maxHangarModules, moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { calculateShipCrewRequired } from './ship-crew-required';
@@ -558,6 +558,7 @@ export class ShipbuildingCoreService {
     const slots = new Map(layout.slots.map((slot) => [slot.slotId, slot]));
     const seen = new Set<string>();
     const seenSlots = new Set<string>();
+    const specialTypes = new Set<string>();
     const modules: PreparedShipModule[] = [];
 
     for (const selection of selections ?? []) {
@@ -609,6 +610,14 @@ export class ShipbuildingCoreService {
         );
       }
 
+      // A special module may appear only once per hull, the ship hangar is the exception.
+      if (slot.moduleCategory === 'SPECIAL' && !HANGAR_MODULE_NAMES.has(item.moduleType.toLowerCase())) {
+        if (specialTypes.has(item.moduleType)) {
+          throw new BadRequestException(`${item.displayName ?? item.moduleType} darf nur einmal im Rumpf verbaut werden`);
+        }
+        specialTypes.add(item.moduleType);
+      }
+
       seen.add(slot.moduleCategory);
       seenSlots.add(slotId);
       modules.push({
@@ -618,6 +627,16 @@ export class ShipbuildingCoreService {
         category: item.shipyardType ?? 'UNKNOWN',
         level: item.moduleLevel ?? 1,
       });
+    }
+
+    const hangars = modules.filter((module) => HANGAR_MODULE_NAMES.has(module.moduleType.toLowerCase())).length;
+    const hangarLimit = maxHangarModules(shipClass.sizeClass, shipClass.role);
+    if (hangars > hangarLimit) {
+      throw new BadRequestException(
+        hangarLimit === 0
+          ? `${shipClass.name} kann keinen Schiffshangar aufnehmen`
+          : `${shipClass.name} nimmt höchstens ${hangarLimit} Schiffshangar auf`,
+      );
     }
 
     // Without sensors a ship is blind and without a target computer its weapons are useless: both are mandatory.

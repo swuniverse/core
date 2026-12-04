@@ -576,13 +576,13 @@ describe('GameDataService fabrication items', () => {
         { key: 'REBEL_CORVETTE_DEFENDER', category: 'CORVETTE' },
       ),
     ).toBe(false);
-    // Corvettes only take special modules that list them explicitly.
+    // Every other special module fits corvettes like any other hull (only modules that list classes are reserved).
     expect(
       service.isShipyardModuleAllowedForShipClass(
         service.getFabricationItem('module.special.matrixsensoren')!,
         { key: 'REBEL_CORVETTE_BRAHATOK', category: 'CORVETTE' },
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('reserves the cloaking field generator for the Galactic Empire', () => {

@@ -71,6 +71,8 @@ export function resolveSpaceLocation(
 
 export type SpacecraftLocationSource = {
   locationId?: number;
+  /** Set while the ship sits in a hangar: it is on no field, nothing can interact with it. */
+  carriedById?: number | null;
   location: CanonicalSpaceLocation;
 };
 
@@ -184,6 +186,7 @@ export function sameSpacecraftLocation(
   left: SpacecraftLocationSource,
   right: SpacecraftLocationSource,
 ): boolean {
+  if (left.carriedById != null || right.carriedById != null) return false;
   if (left.locationId != null && right.locationId != null) {
     return left.locationId === right.locationId;
   }

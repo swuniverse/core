@@ -54,7 +54,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   DEFLECTOR: 'Deflektor',
   BEAM_BLOCKER: 'Beamblocker',
   UPLINK: 'Kooperationsuplink',
-  SHUTTLE_RAMP: 'Shuttlerampe',
+  SHUTTLE_RAMP: 'Schiffshangar',
   HYPERSPACE_COIL: 'Hyperraum-Spule',
   RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
       RESOURCE_CONVERTER: 'Molekular-Raffinerie',

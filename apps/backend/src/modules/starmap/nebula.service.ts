@@ -243,7 +243,7 @@ export class NebulaService {
         );
     }
     const fields: Field[] = await manager.query(
-      `SELECT f.*, EXISTS (SELECT 1 FROM spacecraft s JOIN space_locations l ON l.id=s."locationId" WHERE l."galaxyFieldId"=f.id) AS occupied FROM galaxy_fields f WHERE f."layerId"=$1 ORDER BY f.id`,
+      `SELECT f.*, EXISTS (SELECT 1 FROM spacecraft s JOIN space_locations l ON l.id=s."locationId" WHERE l."galaxyFieldId"=f.id AND s."carriedById" IS NULL) AS occupied FROM galaxy_fields f WHERE f."layerId"=$1 ORDER BY f.id`,
       [layerId],
     );
     for (const field of fields) {

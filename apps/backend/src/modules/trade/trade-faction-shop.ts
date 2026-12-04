@@ -13,14 +13,14 @@ export const FACTION_SHOP_CATEGORY_LABEL: Record<string, string> = {
 
 /**
  * Prestige price of a ship class; posts only sell to their own faction. Fighters, civil ships, freighters and
- * corvettes are fixed; from the corvette up the price follows the build effort (modules plus base hull costs),
+ * corvettes are fixed (fighters, civil ships and freighters were lowered by a fifth); from the corvette up the price follows the build effort (modules plus base hull costs),
  * which follows the fleet points of the size: frigate 2x, destroyer 25/6x, cruiser 10x the corvette price.
  * ship-class-costs.spec.ts keeps these ratios in line with the game-data costs.
  */
 export const FACTION_SHOP_OWN_PRICE: Record<string, number> = {
-  CIVIL: 280,
-  FIGHTER: 280,
-  FREIGHTER: 400,
+  CIVIL: 220,
+  FIGHTER: 220,
+  FREIGHTER: 320,
   CORVETTE: 800,
   FRIGATE: 1600,
   DESTROYER: 3350,

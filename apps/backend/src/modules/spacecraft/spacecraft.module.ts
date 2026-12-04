@@ -1,4 +1,5 @@
 import { ShuttleService } from './shuttle.service';
+import { ShipHangarService } from './ship-hangar.service';
 import { LastCombatReportService } from './last-combat-report.service';
 import { LastCombatReportController } from './last-combat-report.controller';
 import { StationScrappingService } from './station-scrapping.service';
@@ -223,6 +224,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     LocationMiningRegenerationService,
     ResourceConversionService,
     ShuttleService,
+    ShipHangarService,
     LastCombatReportService,
     StationScrappingService,
     WormholeRestrictionService,
@@ -327,6 +329,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     SpacecraftRepairService,
     RpgActionLockService,
     ShuttleService,
+    ShipHangarService,
     MOVEMENT_REACTIONS,
     THREAT_REACTIONS,
     ORBIT_ORDER_VIEW,

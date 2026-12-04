@@ -1607,6 +1607,7 @@ export class ColonyProjectionService {
             featureAccess.functions.groups.repairShipyards.activeFunctionIds,
           slotRules: this.gameData.getAllShipClassSlotRules(),
           shipClassLayouts: shipyardShipClasses
+            .filter((shipClass) => !this.gameData.getShipClassDefByKey(shipClass.key)?.hiddenInYard)
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
               const isFighterYardHull = isFighterYardClass(shipClass);

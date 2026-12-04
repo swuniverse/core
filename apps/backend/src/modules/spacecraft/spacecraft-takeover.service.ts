@@ -138,6 +138,7 @@ export class SpacecraftTakeoverService {
 
   private validate(attacker: Spacecraft, target: Spacecraft) {
     if (target.kind !== SpacecraftKind.SHIP || target.userId === attacker.userId) throw new BadRequestException('Nur fremde Schiffe können übernommen werden');
+    if (attacker.carriedById != null || target.carriedById != null) throw new BadRequestException('Schiffe im Hangar können nicht übernommen werden');
     if (attacker.locationId !== target.locationId) throw new BadRequestException('Ziel muss sich auf demselben Feld befinden');
     if (attacker.status !== SpacecraftStatus.IDLE || target.status !== SpacecraftStatus.IDLE) throw new BadRequestException('Beide Schiffe müssen stillstehen');
     if (target.crew > 0) throw new BadRequestException('Das Zielschiff ist bemannt');

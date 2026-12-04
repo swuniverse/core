@@ -25,4 +25,9 @@ describe('applyShipClassCrewRules', () => {
     expect(applyShipClassCrewRules(def('SALVAGE_CRUISER_LUCREHULK', 'FREIGHTER', 1, 6, 'DROID', 5), false)).toMatchObject({ crewMin: 12, crewMax: 17 });
     expect(applyShipClassCrewRules(def('NEUTRAL_FREIGHTER_YT1300', 'FREIGHTER', 2, 8), false)).toMatchObject({ crewMax: 8 });
   });
+
+  it('gives every crewed cruiser room for 100 crew, droid cruisers keep their small crew', () => {
+    expect(applyShipClassCrewRules(def('REBEL_CRUISER_MC80', 'CRUISER', 10, 56, 'MODULE', 5), false)).toMatchObject({ crewMin: 10, crewMax: 100 });
+    expect(applyShipClassCrewRules(def('EMPIRE_CRUISER_IMPERIAL', 'CRUISER', 10, 56, 'MODULE', 5), false)).toMatchObject({ crewMax: 100 });
+  });
 });

@@ -86,6 +86,44 @@ export const statsSize = (sizeClass: number): number => Math.max(1, sizeClass);
 /** One special slot per size step, one more on scouts. */
 export const specialSlotCount = (sizeClass: number, role: string): number => sizeClass + (role === 'SCOUT' ? 1 : 0);
 
+/**
+ * Ship hangar (formerly Shuttlerampe): a module holds 5 hangar points, a ship takes up points by size. Points only
+ * decide whether a ship fits; fleet points stay the crew requirement. Size 4+ cannot be carried.
+ */
+export const HANGAR_MODULE_POINTS = 5;
+/** Module names (lower case) of the hangar; the old name stays until the module is renamed in the game data. */
+export const HANGAR_MODULE_NAMES: ReadonlySet<string> = new Set(['schiffshangar', 'shuttlerampe']);
+/** Cost of launching one ship from a hangar. */
+export const HANGAR_LAUNCH_ENERGY = 10;
+export const HANGAR_LAUNCH_HYPERMATTER = 10;
+/** Crew every hangar module needs on the mother ship. */
+export const HANGAR_MODULE_CREW = 2;
+const HANGAR_POINTS_BY_SIZE: Readonly<Record<number, number>> = { 0: 1, 1: 1, 2: 10, 3: 20 };
+/** Chance 1:X that a carried ship escapes unharmed when its carrier is destroyed. */
+const HANGAR_ESCAPE_ODDS_BY_SIZE: Readonly<Record<number, number>> = { 0: 4, 1: 4, 2: 8, 3: 16 };
+
+/** Hangar points a ship of this size takes up; 0 means it cannot be carried. */
+export const hangarPointsForSize = (sizeClass: number | null | undefined): number =>
+  HANGAR_POINTS_BY_SIZE[sizeClass ?? -1] ?? 0;
+
+export const hangarEscapeOdds = (sizeClass: number | null | undefined): number | null =>
+  HANGAR_ESCAPE_ODDS_BY_SIZE[sizeClass ?? -1] ?? null;
+
+/** Corvettes and frigates take one hangar, destroyers, cruisers and the super cruiser as many as they have special slots, others none. */
+export const maxHangarModules = (sizeClass: number | null | undefined, role: string): number => {
+  if (sizeClass == null) return 0;
+  if (sizeClass === 2 || sizeClass === 3) return 1;
+  if (sizeClass === 4 || sizeClass === 5 || sizeClass === 6) return specialSlotCount(sizeClass, role);
+  return 0;
+};
+
+/** Hangars in the standard fit of a hull: frigates one, destroyers and cruisers two, the super cruiser four, everything else none. */
+export const standardHangarCount = (sizeClass: number | null | undefined, role: string): number =>
+  Math.min(maxHangarModules(sizeClass, role), sizeClass === 3 ? 1 : sizeClass === 4 || sizeClass === 5 ? 2 : sizeClass === 6 ? 4 : 0);
+
+/** Hangar points a ship provides with this many hangar modules. */
+export const hangarCapacity = (hangarModules: number): number => hangarModules * HANGAR_MODULE_POINTS;
+
 export const isDroidClass = (buildMode: string | null | undefined): boolean => buildMode === 'DROID';
 
 /** Droid hulls need a fifth of the crew of a crewed ship of their size, rounded down (fighters and shuttles none). */
@@ -145,8 +183,8 @@ const PLAYER_FACTIONS: ReadonlySet<string> = new Set(['REBEL_ALLIANCE', 'GALACTI
  * hulls take no module reserved for the other faction, and the TORPEDO role needs the multi launcher.
  */
 export function validateFit(
-  def: { key: string; role: string; factionKey?: string | null },
-  modules: Array<{ moduleType: string; faction?: string | null }>,
+  def: { key: string; role: string; factionKey?: string | null; sizeClass?: number | null },
+  modules: Array<{ moduleType: string; faction?: string | null; category?: string | null }>,
 ): string[] {
   const problems: string[] = [];
   if (def.factionKey && PLAYER_FACTIONS.has(def.factionKey)) {
@@ -156,6 +194,17 @@ export function validateFit(
   }
   if (def.role === 'TORPEDO' && !modules.some((module) => module.moduleType === MULTI_TORPEDO_MODULE)) {
     problems.push(`${def.key}: Torpedo-Rumpf braucht eine ${MULTI_TORPEDO_MODULE}`);
+  }
+  const specialTypes = new Set<string>();
+  for (const module of modules) {
+    const type = module.moduleType.toLowerCase();
+    if (HANGAR_MODULE_NAMES.has(type) || !module.category || module.category !== 'SPECIAL') continue;
+    if (specialTypes.has(type)) problems.push(`${def.key}: ${module.moduleType} darf nur einmal im Rumpf verbaut werden`);
+    specialTypes.add(type);
+  }
+  const hangars = modules.filter((module) => HANGAR_MODULE_NAMES.has(module.moduleType.toLowerCase())).length;
+  if (hangars > maxHangarModules(def.sizeClass, def.role)) {
+    problems.push(`${def.key}: ${hangars} Schiffshangar(s) sind zu viel (erlaubt ${maxHangarModules(def.sizeClass, def.role)})`);
   }
   for (const module of modules) {
     if (!weaponAllowedForRole(def.role, module.moduleType)) problems.push(`${def.key}: ${module.moduleType} passt nicht zur Rolle ${def.role}`);
