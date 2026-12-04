@@ -15,8 +15,14 @@ export function ActionResult({
   continueTo,
   continueLabel = 'Weiter',
 }: ActionResultProps) {
-  // PO 2026-12-04: never hide lines (STU folds after 6); combat damage sits at the end.
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => setExpanded(false), [messages]);
   if (messages.length === 0) return null;
+
+  // STU systeminformation.twig: six lines, the rest behind "Mehr anzeigen".
+  const hidden = messages.length - 6;
+  const visibleMessages = expanded || hidden <= 0 ? messages : messages.slice(0, 6);
 
   return (
     <section className="border border-swu-border bg-black/30 text-xs">
@@ -32,9 +38,18 @@ export function ActionResult({
         </button>
       </header>
       <div className="space-y-1 px-3 py-2">
-        {messages.map((message, index) => (
+        {visibleMessages.map((message, index) => (
           <BbCodeText key={`${message}-${index}`} text={message} />
         ))}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="mt-2 text-swu-primary hover:text-swu-accent"
+          >
+            {expanded ? 'Weniger anzeigen' : `Mehr anzeigen (${hidden} weitere)`}
+          </button>
+        )}
         {continueTo && (
           <div>
             <Link className="text-swu-primary hover:text-swu-accent" to={continueTo}>
