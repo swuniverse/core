@@ -13,9 +13,9 @@
  * sind damit die Kantentabelle EDGE_TILES.
  *
  * Innenfelder je Dichte (Basis = geraeumt, G649):
- *   duenn:  1 Krater + 4 Basis        (Wrack 1/1000)
- *   mittel: 3 Krater + 4 Basis        (Wrack 1/300)
- *   dicht:  6 Krater (moeglichst ein uebergrosser 2x2) + 9 Basis (Wrack 1/150)
+ *   duenn:  1 Krater + 4 Basis        (Wrack 1/200)
+ *   mittel: 3 Krater + 4 Basis        (Wrack 1/60)
+ *   dicht:  6 Krater (moeglichst ein uebergrosser 2x2) + 9 Basis (Wrack 1/30)
  * Ein Wrack (G910) ersetzt ein Basisfeld; nach der Bergung wird es zu G614.
  */
 
@@ -78,9 +78,9 @@ interface DensityProfile {
 }
 
 const DENSITY_PROFILE: Record<SwuAsteroidDensity, DensityProfile> = {
-  thin: { craters: 1, base: 4, wreckChance: 1 / 1000 },
-  medium: { craters: 3, base: 4, wreckChance: 1 / 300 },
-  dense: { craters: 6, base: 9, wreckChance: 1 / 150 },
+  thin: { craters: 1, base: 4, wreckChance: 1 / 200 },
+  medium: { craters: 3, base: 4, wreckChance: 1 / 60 },
+  dense: { craters: 6, base: 9, wreckChance: 1 / 30 },
 };
 
 /** STU-classId je Typ, Reihenfolge = [duenn, mittel, dicht]. */

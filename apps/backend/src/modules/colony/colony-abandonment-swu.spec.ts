@@ -162,16 +162,17 @@ describe('giveUpColony on an asteroid', () => {
     expect(colonyRepo.save).not.toHaveBeenCalled();
   });
 
-  it('keeps ruins when the colony already has the SWU surface', async () => {
-    const { service, colony, manager, queries } = setup(asteroid(), [
+  it('purges the colony with the SWU surface too, so the next settler gets a fresh surface', async () => {
+    const { service, colonyRepo, queries } = setup(asteroid(), [
       { terrainTileId: 'G649' },
       { terrainTileId: 'OU1E' },
     ]);
 
     await service.giveUpColony(5, 1, 'Testkolonie');
 
-    expect(queries).toHaveLength(0);
-    expect(colony.isAbandoned).toBe(true);
-    expect(manager.save).toHaveBeenCalledWith(colony);
+    expect(queries.some((q) => q.startsWith('DELETE FROM "colonies"'))).toBe(
+      true,
+    );
+    expect(colonyRepo.save).not.toHaveBeenCalled();
   });
 });

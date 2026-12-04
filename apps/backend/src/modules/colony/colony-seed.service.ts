@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -416,7 +417,7 @@ export class ColonySeedService {
     const classId = object?.classId ?? 0;
     const snapshot = this.generateAsteroidSnapshot(
       classId,
-      `colony-${options.userId}-${options.celestialObjectId}`,
+      `colony-${options.userId}-${options.celestialObjectId}-${randomUUID()}`,
     );
     if (!snapshot) {
       throw new BadRequestException('Kein Asteroidenfeld');

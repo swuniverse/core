@@ -21,7 +21,6 @@ import { CrewAssignment } from './entities/crew-assignment.entity';
 import { Crew } from './entities/crew.entity';
 import { ColonySandbox } from './entities/colony-sandbox.entity';
 import { Colony } from './entities/colony.entity';
-import { ColonyField } from './entities/colony-field.entity';
 import {
   CelestialObject,
   CelestialObjectType,
@@ -31,17 +30,6 @@ import {
   getSwuClassIdForStuClassId,
 } from '../starmap/generator/swu-stu-class-mapping';
 import { purgeColonies } from './colony-purge';
-
-/** Alte STU-Oberflaechen haben ausschliesslich numerische Kachel-Codes, SWU-Felder alphanumerische (z.B. "G649"). */
-function hasStuSurface(fields: Array<Pick<ColonyField, 'terrainTileId'>>): boolean {
-  return (
-    fields.length > 0 &&
-    !fields.some(
-      (field) =>
-        field.terrainTileId != null && !/^\d+$/.test(field.terrainTileId),
-    )
-  );
-}
 
 @Injectable()
 export class ColonyAbandonmentService {
@@ -84,7 +72,7 @@ export class ColonyAbandonmentService {
         type: ColonyEventType.COLONY_ABANDONED,
         severity: ColonyEventSeverity.WARNING,
         message: asteroid
-          ? `${colony.name} wurde aufgegeben. Der Asteroid bleibt für diesen Account erschöpft.`
+          ? `${colony.name} wurde aufgegeben. Dieser Asteroid ist verbraucht. Eine Rückkehr nicht mehr möglich.`
           : `${colony.name} wurde aufgegeben. Gebäude und Storage bleiben zurück.`,
         payload: { previousUserId: userId },
       });
@@ -108,8 +96,12 @@ export class ColonyAbandonmentService {
     if (this.purgedInsteadOfRuin(colony)) {
       const object = colony.celestialObject as CelestialObject;
       if (object.objectType === CelestialObjectType.ASTEROID) {
-        // Lagerstaetten pro Account (asteroid_resource_deposits) bleiben
-        // bestehen, ein erschoepfter Asteroid bleibt erschoepft.
+        // Reset: auch die Lagerstaetten (pro Account) des Asteroiden gehen,
+        // die naechste Besiedlung wuerfelt sie neu.
+        await manager.query(
+          `DELETE FROM "asteroid_resource_deposits" WHERE "celestialObjectId" = $1`,
+          [object.id],
+        );
         await purgeColonies(manager, [colony.id]);
         return;
       }
@@ -189,16 +181,11 @@ export class ColonyAbandonmentService {
    */
   private purgedInsteadOfRuin(colony: Colony): boolean {
     const object = colony.celestialObject;
-    // Asteroiden mit noch alter STU-Oberflaeche (nur numerische Kachel-Codes)
-    // werden ebenfalls gesaeubert: die naechste Besiedlung erzeugt dann die
-    // SWU-Oberflaeche (siehe swu-asteroid-biomes.ts) statt die alte Ruine zu
+    // Aufgegebene Asteroiden werden immer gesaeubert (Reset): die naechste
+    // Besiedlung erzeugt eine frische Oberflaeche samt neuer Krater- und
+    // Wrack-Ziehung (siehe swu-asteroid-biomes.ts), statt eine Ruine zu
     // uebernehmen.
-    if (
-      object?.objectType === CelestialObjectType.ASTEROID &&
-      hasStuSurface(colony.fields ?? [])
-    ) {
-      return true;
-    }
+    if (object?.objectType === CelestialObjectType.ASTEROID) return true;
     return Boolean(
       object &&
         (object.objectType === CelestialObjectType.PLANET ||
