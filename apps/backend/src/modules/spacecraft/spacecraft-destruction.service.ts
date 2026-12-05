@@ -27,11 +27,9 @@ import {
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { GameEventService } from '../events/game-event.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
-import { resolveSpacecraftLocation } from './spacecraft-field';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { PrestigeService } from '../prestige/prestige.service';
 import { GameDataService } from '../game-data/game-data.service';
-import { User } from '../auth/user.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { EscapePodService } from './escape-pod.service';
@@ -47,6 +45,37 @@ import {
 import { leaveFleetOnDestruction } from './fleet-leadership';
 import { ShipHangarService } from './ship-hangar.service';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
+import { SpacecraftDestructionCause, type SpacecraftDestroyer } from './spacecraft-destruction-cause';
+
+/** STU `SpacecraftDestructionCauseEnum::getHistoryEntryText`. */
+function destructionHistoryText(
+  cause: SpacecraftDestructionCause,
+  ship: Spacecraft,
+  destroyerName = '',
+): string {
+  const { galaxyField, systemField } = ship.location ?? {};
+  const sector = systemField
+    ? `${systemField.sx}|${systemField.sy} (${systemField.starSystem?.name ?? '?'}-System)`
+    : `${galaxyField?.cx ?? '?'}|${galaxyField?.cy ?? '?'}`;
+  const victim = `Die ${ship.name} (${ship.shipClass.name})`;
+  const fight = `${victim} wurde in Sektor ${sector} von der ${destroyerName} zerstört`;
+  switch (cause) {
+    case SpacecraftDestructionCause.FIELD_DAMAGE:
+      return `${victim} wurde beim Einflug in Sektor ${sector} zerstört`;
+    case SpacecraftDestructionCause.ALERT_YELLOW:
+      return `[b][color=yellow]Alarm-Gelb:[/color][/b] ${fight}`;
+    case SpacecraftDestructionCause.ALERT_RED:
+      return `[b][color=red]Alarm Rot:[/color][/b] ${fight}`;
+    case SpacecraftDestructionCause.ESCAPE_TRACTOR:
+      return `${victim} wurde bei einem Fluchtversuch in Sektor ${sector} zerstört`;
+    case SpacecraftDestructionCause.SELF_DESTRUCTION:
+      return `${victim} hat sich in Sektor ${sector} selbst zerstört`;
+    case SpacecraftDestructionCause.ANOMALY_DAMAGE:
+      return `${victim} wurde beim Einflug in Sektor ${sector} durch die Anomalie ${destroyerName} zerstört`;
+    default:
+      return fight;
+  }
+}
 
 /**
  * Canonical terminal-state transition for destroyed ships.
@@ -86,7 +115,7 @@ export class SpacecraftDestructionService {
     shipId: number,
     userId: number,
   ): Promise<SpacecraftSelfDestructResultDto> {
-    let evacuatedCrew = 0;
+    let prestigeNote = '';
     let afterCommit: () => Promise<void> = async () => undefined;
     const result = await this.dataSource.transaction(async (manager) => {
       const ship = await manager.findOne(Spacecraft, {
@@ -112,9 +141,16 @@ export class SpacecraftDestructionService {
           'Für die Selbstzerstörung muss mindestens ein Crewmitglied an Bord sein',
         );
       }
+      ship.location = await this.loadLocation(ship, manager);
       const finalized = await this.finalizeInManager(manager, ship, 'SELF_DESTRUCT');
+      await this.gameEvents.recordSpacecraft(
+        destructionHistoryText(SpacecraftDestructionCause.SELF_DESTRUCTION, ship),
+        ship,
+        manager,
+      );
       // STU `SelfDestruct::createNegativePrestigeLog`: the owner loses the hull's prestige.
       const loss = -Math.abs(ship.shipClass.prestige);
+      prestigeNote = `[b][color=red]${loss}[/color][/b] Ansehen erhalten für die Selbstzerstörung von: ${ship.shipClass.name}`;
       if (loss !== 0) {
         await this.prestige.change(
           userId,
@@ -123,7 +159,6 @@ export class SpacecraftDestructionService {
           manager,
         );
       }
-      evacuatedCrew = finalized.evacuatedCrew;
       afterCommit = finalized.notifyAfterCommit;
       return {
         spacecraftId: ship.id,
@@ -134,25 +169,9 @@ export class SpacecraftDestructionService {
     await afterCommit();
 
     if (!result.alreadyDestroyed) {
-      const ship = await this.dataSource
-        .getRepository(Spacecraft)
-        .findOneBy({ id: shipId });
-      if (ship) {
-        const location = await this.loadLocation(ship);
-        const coordinates = resolveSpacecraftLocation({
-          locationId: ship.locationId,
-          location,
-        });
-        await this.gameEvents.recordSpacecraft(
-          `${ship.name} hat sich in Sektor ${coordinates?.x ?? '?'}|${coordinates?.y ?? '?'} selbst zerstört.`,
-          ship,
-        );
-      }
       this.emitDestroyed(userId, shipId, 'Selbstzerstörung ausgeführt');
-      await this.messagingService.sendSystem(
-        userId,
-        `Schiff #${shipId} wurde durch Selbstzerstörung vernichtet.${this.evacuationNote(evacuatedCrew)}`,
-      );
+      // STU `SelfDestruct::sendSystemMessage`.
+      await this.messagingService.sendSystem(userId, prestigeNote);
     }
     return result;
   }
@@ -195,10 +214,15 @@ export class SpacecraftDestructionService {
     return this.saveUnlessDestroyed(ship);
   }
 
+  /**
+   * STU `SpacecraftDestruction::destroy` for fights, alert reactions and failed
+   * tractor escapes. Returns the lines STU adds to the fight information.
+   */
   async destroyFromCombat(
     shipId: number,
-    destroyerUserId?: number,
-  ): Promise<void> {
+    destroyer?: SpacecraftDestroyer,
+    cause = SpacecraftDestructionCause.SHIP_FIGHT,
+  ): Promise<string[]> {
     let afterCommit: () => Promise<void> = async () => undefined;
     const result = await this.dataSource.transaction(async (manager) => {
       const ship = await manager.findOne(Spacecraft, {
@@ -208,62 +232,52 @@ export class SpacecraftDestructionService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
       if (!ship || ship.status === SpacecraftStatus.DESTROYED) return null;
-      const destroyer =
-        destroyerUserId == null
-          ? null
-          : await manager.findOne(User, { where: { id: destroyerUserId } });
+      ship.location = await this.loadLocation(ship, manager);
       const { evacuatedCrew, notifyAfterCommit } = await this.finalizeInManager(
         manager,
         ship,
         'COMBAT',
       );
       afterCommit = notifyAfterCommit;
-      if (destroyerUserId != null) {
-        const destroyerShip = await manager.findOne(Spacecraft, {
-          where: { userId: destroyerUserId },
-          order: { id: 'ASC' },
-        });
-        if (destroyerShip) {
-          await this.crewEnhancement.enhanceSpacecraft(
-            destroyerShip.id,
-            CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
-            manager,
-          );
-        }
+      const prestige = ship.shipClass.prestige;
+      // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
+      if (destroyer?.shipId != null && prestige !== 0) {
+        await this.crewEnhancement.enhanceSpacecraft(
+          destroyer.shipId,
+          CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
+          manager,
+          prestige * 100,
+        );
       }
-      if (destroyerUserId != null && ship.shipClass.prestige !== 0) {
+      if (destroyer && prestige !== 0) {
         await this.prestige.change(
-          destroyerUserId,
-          ship.shipClass.prestige,
-          `${ship.shipClass.prestige} Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`,
+          destroyer.userId,
+          prestige,
+          `${prestige} Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`,
           manager,
         );
       }
-      return {
-        ownerId: ship.userId,
+      await this.gameEvents.recordSpacecraft(
+        destructionHistoryText(cause, ship, destroyer?.name),
         ship,
-        destroyerName: destroyer?.username,
-        evacuatedCrew,
-      };
+        manager,
+      );
+      return { ownerId: ship.userId, ship, evacuatedCrew };
     });
     await afterCommit();
-    if (result) {
-      await this.gameEvents.recordSpacecraft(
-        `${result.destroyerName ?? 'Unbekannt'} zerstörte ${result.ship.name} (${result.ship.shipClass.name}).`,
-        result.ship,
-      );
-      if (!result.ship.rpgHidden) this.emitDestroyed(result.ownerId, shipId, 'Im Kampf zerstört');
-      await this.messagingService.sendSystem(
-        result.ownerId,
-        `Schiff #${shipId} wurde im Kampf zerstört.${this.evacuationNote(result.evacuatedCrew)}`,
-      );
-    }
+    if (!result) return [];
+    if (!result.ship.rpgHidden) this.emitDestroyed(result.ownerId, shipId, 'Im Kampf zerstört');
+    // STU `SpacecraftLeaver::evacuate`; pods always launch for a crewed ship here.
+    return result.evacuatedCrew > 0
+      ? ['-- Die Crew hat das Schiff in den Rettungskapseln verlassen!']
+      : [];
   }
 
   /**
    * Destroys a spacecraft inside the caller's transaction, e.g. through an
    * anomaly or field damage. Notifications follow the commit when a
    * transaction is given; `detail` replaces the default destruction notice.
+   * `anomalyName` names the anomaly in the history entry.
    */
   async destroyInManager(
     manager: EntityManager,
@@ -271,6 +285,7 @@ export class SpacecraftDestructionService {
     reason: 'ANOMALY' | 'FIELD_DAMAGE',
     transaction?: TransactionalNotifications,
     detail?: string,
+    anomalyName?: string,
   ): Promise<{ evacuatedCrew: number } | null> {
     const ship = await manager.findOne(Spacecraft, {
       where: { id: shipId },
@@ -280,7 +295,17 @@ export class SpacecraftDestructionService {
     });
     if (!ship || ship.status === SpacecraftStatus.DESTROYED) return null;
     const ownerId = ship.userId;
+    ship.location = await this.loadLocation(ship, manager);
     const { notifyAfterCommit, ...result } = await this.finalizeInManager(manager, ship, reason);
+    await this.gameEvents.recordSpacecraft(
+      destructionHistoryText(
+        reason === 'ANOMALY' ? SpacecraftDestructionCause.ANOMALY_DAMAGE : SpacecraftDestructionCause.FIELD_DAMAGE,
+        ship,
+        anomalyName,
+      ),
+      ship,
+      manager,
+    );
     const notify = () => {
       if (ship.rpgHidden) {
         void notifyAfterCommit();
@@ -296,12 +321,6 @@ export class SpacecraftDestructionService {
     if (transaction) transaction.afterCommit.push(notify);
     else notify();
     return result;
-  }
-
-  private evacuationNote(evacuatedCrew: number): string {
-    return evacuatedCrew > 0
-      ? ` ${evacuatedCrew} Crewmitglieder konnten sich in Rettungskapseln retten.`
-      : '';
   }
 
   private emitDestroyed(userId: number, shipId: number, detail: string): void {
@@ -467,7 +486,7 @@ export class SpacecraftDestructionService {
   ): Promise<SpaceLocation> {
     const location = await manager.findOne(SpaceLocation, {
       where: { id: ship.locationId },
-      relations: ['galaxyField', 'systemField'],
+      relations: ['galaxyField', 'systemField', 'systemField.starSystem'],
     });
     if (!location) throw new NotFoundException('Position des Schiffs nicht gefunden');
     return location;

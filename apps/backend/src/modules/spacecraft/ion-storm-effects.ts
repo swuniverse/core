@@ -153,7 +153,7 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
       await this.persist(manager, ship);
       return;
     }
-    await this.deps.destruction.destroyInManager(manager, ship.id, 'ANOMALY', transaction);
+    await this.deps.destruction.destroyInManager(manager, ship.id, 'ANOMALY', transaction, undefined, 'Ionensturm');
     ship.status = SpacecraftStatus.DESTROYED;
   }
 

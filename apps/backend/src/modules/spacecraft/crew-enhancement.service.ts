@@ -21,6 +21,8 @@ export class CrewEnhancementService {
     spacecraftId: number,
     event: CrewEnhancementEvent,
     manager?: EntityManager,
+    /** STU `CrewExperienceEvent::percentage`: scales the base amount. */
+    percentage = 100,
   ): Promise<void> {
     const run = async (entityManager: EntityManager) => {
       const assignments = await entityManager.find(CrewAssignment, {
@@ -33,7 +35,7 @@ export class CrewEnhancementService {
       const amounts = CREW_ENHANCEMENT_AMOUNTS[event];
       for (const assignment of assignments) {
         if (!assignment.slot) continue;
-        const amount = amounts[assignment.slot] ?? 0;
+        const amount = Math.ceil(((amounts[assignment.slot] ?? 0) * percentage) / 100);
         if (amount <= 0) continue;
         const skill =
           skills.find((value) => value.crewId === assignment.crewId && value.position === assignment.slot) ??

@@ -63,9 +63,17 @@ function setup() {
   const runtime = { initialize: jest.fn((ship) => ship.runtimeSystems) };
   const messaging = { sendSystem: jest.fn(async () => undefined) };
   const reaction = { reactToThreat: jest.fn(async (): Promise<unknown> => null) };
+  const destruction = { destroyFromCombat: jest.fn(async () => [] as string[]) };
   return {
-    service: new SpacecraftTractorService(dataSource as any, runtime as any, messaging as any, [reaction as any]),
+    service: new SpacecraftTractorService(
+      dataSource as any,
+      runtime as any,
+      messaging as any,
+      destruction as any,
+      [reaction as any],
+    ),
     messaging,
+    destruction,
     reaction,
     ships,
     source,
@@ -282,6 +290,30 @@ describe('SpacecraftTractorService', () => {
 
     expect(result.outcome).toBe('HULL_DAMAGE');
     expect(target.hull).toBe(80);
+  });
+
+  it('destroys a ship whose escape attempt breaks its hull through the destruction pipeline', async () => {
+    const { service, source, target, destruction, messaging } = setup();
+    source.tractoredShipId = target.id;
+    source.tractoredShip = target;
+    target.hull = 10;
+
+    const rolls = [80, 20];
+    const result = await service.escape(target.id, target.userId, () => rolls.shift()!);
+
+    expect(result.outcome).toBe('HULL_DAMAGE');
+    expect(destruction.destroyFromCombat).toHaveBeenCalledWith(
+      target.id,
+      { userId: source.userId, name: 'Falcon' },
+      'ESCAPE_TRACTOR',
+    );
+    expect(messaging.sendSystem).toHaveBeenCalledWith(
+      source.userId,
+      'Die Ghost wurde beim Fluchtversuch zerstört',
+      undefined,
+      undefined,
+      expect.anything(),
+    );
   });
 
   it('releases the target without an EPS cost', async () => {

@@ -193,7 +193,7 @@ describe('ion storm effects on spacecraft (PostgreSQL)', () => {
 
     const messages = await new FlightConsequencePipeline([new AnomalyFlightConsequence(source, registry)]).onEnterField(ship as never, field as never);
 
-    expect(destruction.destroyInManager).toHaveBeenCalledWith(expect.anything(), ship.id, 'ANOMALY', expect.anything());
+    expect(destruction.destroyInManager).toHaveBeenCalledWith(expect.anything(), ship.id, 'ANOMALY', expect.anything(), undefined, 'Ionensturm');
     expect(ship.status).toBe('DESTROYED');
     expect(await source.getRepository('Spacecraft').findOneBy({ id: ship.id })).toBeNull();
     expect(messages).toContain('Der Impulsantrieb ist ausgefallen und kann vorerst nicht mehr aktiviert werden');

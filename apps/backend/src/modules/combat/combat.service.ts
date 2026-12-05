@@ -398,7 +398,7 @@ export class CombatService {
     if (attacker.hull <= 0) {
       await this.destructionService.destroyFromCombat(
         attacker.id,
-        colony.userId,
+        colony.userId == null ? undefined : { userId: colony.userId, name: colony.name },
       );
     } else {
       await this.destructionService.saveCombatSurvivor(attacker);

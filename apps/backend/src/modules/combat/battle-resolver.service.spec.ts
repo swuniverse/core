@@ -31,6 +31,7 @@ import {
 const ship = (id: number, userId: number): any => ({
   id,
   userId,
+  name: `Schiff ${id}`,
   location: { kind: 'SYSTEM_FIELD', systemField: {} },
 });
 
@@ -51,7 +52,7 @@ function createResolver(destroyedShipIds: number[]) {
   };
   const gateway = { emitToUser: jest.fn() };
   const destructionService = {
-    destroyFromCombat: jest.fn(async () => undefined),
+    destroyFromCombat: jest.fn(async () => [] as string[]),
     saveCombatSurvivor: jest.fn(async () => true),
   };
   const reportFormatter = { formatBattle: jest.fn(() => ({ report: true })) };
@@ -154,8 +155,9 @@ describe('BattleResolverService', () => {
         { attackerId: 1, defenderId: 2 },
       );
     }
-    expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(1, 20);
-    expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(3, 10);
+    // Without a logged hit the opposing initiator/target stands in as destroyer.
+    expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(1, { userId: 20, name: 'Schiff 2' }, 'SHIP_FIGHT');
+    expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(3, { userId: 10, name: 'Schiff 1' }, 'SHIP_FIGHT');
     expect(t.destructionService.saveCombatSurvivor).toHaveBeenCalledWith(
       defenders[0],
     );
@@ -172,5 +174,50 @@ describe('BattleResolverService', () => {
       attackers,
       defenders,
     );
+  });
+  it('credits the ship that fired the killing shot, keeps the alert cause and logs the evacuation', async () => {
+    const t = createResolver([3]);
+    const log = [
+      { action: 'ENERGY_HIT', source: 'defender', sourceId: 2, targetId: 1 },
+      { action: 'ENERGY_HIT', source: 'attacker', sourceId: 1, targetId: 3 },
+      { action: 'DESTROYED', source: 'defender', sourceId: 3 },
+      { action: 'ENERGY_HIT', source: 'defender', sourceId: 2, targetId: 1 },
+    ];
+    t.engine.resolveBattle.mockResolvedValue({
+      rounds: [{ round: 1, log }],
+      winner: 'draw',
+      destroyedShipIds: [3],
+      attackerShipIds: [1],
+      defenderShipIds: [2, 3],
+    } as any);
+    t.destructionService.destroyFromCombat.mockResolvedValue([
+      '-- Die Crew hat das Schiff in den Rettungskapseln verlassen!',
+    ] as any);
+
+    await t.resolver.resolve({
+      attackers: [ship(1, 10)],
+      defenders: [ship(2, 20), ship(3, 30)],
+      initiatorShipId: 1,
+      targetShipId: 2,
+      attackerUserId: 10,
+      defenderUserId: 20,
+      cause: CombatCause.ALERT_RED,
+    });
+
+    expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(
+      3,
+      { userId: 10, shipId: 1, name: 'Schiff 1' },
+      'ALERT_RED',
+    );
+    const formatted = t.reportFormatter.formatBattle.mock.calls[0] as unknown as [{ rounds: Array<{ log: unknown[] }> }];
+    expect(formatted[0].rounds[0].log.slice(2, 4)).toEqual([
+      { action: 'DESTROYED', source: 'defender', sourceId: 3 },
+      {
+        action: 'DESTROYED',
+        source: 'defender',
+        sourceId: 3,
+        detail: '-- Die Crew hat das Schiff in den Rettungskapseln verlassen!',
+      },
+    ]);
   });
 });

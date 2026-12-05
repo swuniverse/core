@@ -6,6 +6,8 @@ import { Spacecraft, SpacecraftKind, SpacecraftStatus } from './entities/spacecr
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { reactToThreat, THREAT_REACTIONS, type ThreatReaction } from './threat-reaction.port';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { SpacecraftDestructionService } from './spacecraft-destruction.service';
+import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 
 const TRACTOR_ACTIVATION_EPS = 2;
 const TRACTOR_ESCAPE_EPS = 20;
@@ -18,6 +20,7 @@ export class SpacecraftTractorService {
     private readonly dataSource: DataSource,
     private readonly runtimeState: SpacecraftRuntimeStateService,
     private readonly messaging: MessagingService,
+    private readonly destruction: SpacecraftDestructionService,
     @Inject(THREAT_REACTIONS)
     private readonly threatReactions: ThreatReaction[] = [],
   ) {}
@@ -133,12 +136,12 @@ export class SpacecraftTractorService {
     return { source, target, systems, tractor };
   }
 
-  escape(
+  async escape(
     targetId: number,
     userId: number,
     roll: (min: number, max: number) => number = randomInt,
   ) {
-    return this.dataSource.transaction(async (manager) => {
+    const escape = await this.dataSource.transaction(async (manager) => {
       const target = await this.lock(manager, targetId);
       if (!target || target.userId !== userId) {
         throw new NotFoundException('Schiff nicht gefunden');
@@ -184,21 +187,33 @@ export class SpacecraftTractorService {
         const damagePercent = roll(10, 25);
         const damage = Math.ceil(target.hullMax * damagePercent / 100);
         target.hull = Math.max(0, target.hull - damage);
-        if (target.hull === 0) target.status = SpacecraftStatus.DESTROYED;
         message = `Der Fluchtversuch ist fehlgeschlagen: Hülle ${damage} beschädigt`;
       }
       await manager.save(target);
-      await this.messaging.sendSystem(
-        source.userId,
-        outcome === 'ESCAPED'
-          ? `${target.name} ist dem Traktorstrahl der ${source.name} entkommen.`
-          : `Der Fluchtversuch der ${target.name} ist gescheitert.`,
-        undefined,
-        undefined,
-        spacecraftMessageTarget(source),
-      );
-      return { outcome, message, energy: target.energy };
+      return { outcome, message, energy: target.energy, source, target };
     });
+    const { source, target, ...result } = escape;
+    const destroyed = target.hull === 0;
+    // STU `EscapeTractorBeam::escapeFailed`: a broken hull runs the destruction pipeline.
+    if (destroyed) {
+      await this.destruction.destroyFromCombat(
+        target.id,
+        { userId: source.userId, name: source.name },
+        SpacecraftDestructionCause.ESCAPE_TRACTOR,
+      );
+    }
+    await this.messaging.sendSystem(
+      source.userId,
+      result.outcome === 'ESCAPED'
+        ? `${target.name} ist dem Traktorstrahl der ${source.name} entkommen.`
+        : destroyed
+          ? `Die ${target.name} wurde beim Fluchtversuch zerstört`
+          : `Der Fluchtversuch der ${target.name} ist gescheitert.`,
+      undefined,
+      undefined,
+      spacecraftMessageTarget(source),
+    );
+    return result;
   }
 
   deactivate(sourceId: number, userId: number) {

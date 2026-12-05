@@ -11,13 +11,14 @@ import {
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { SpacecraftDestructionService } from '../spacecraft/spacecraft-destruction.service';
+import { SpacecraftDestructionCause } from '../spacecraft/spacecraft-destruction-cause';
 import { GameGateway } from '../websocket/game.gateway';
 import {
   COMBATS_EVENT,
   DESTROYED_SHIPS_EVENT,
 } from '../statistics/statistic-events';
 import { StatisticsService } from '../statistics/statistics.service';
-import { CombatEngine, type EnergyFiringMode } from './combat.engine';
+import { CombatAction, CombatEngine, type EnergyFiringMode } from './combat.engine';
 import { CombatCause } from './combat-cause';
 import { CombatReportFormatter } from './combat-report.formatter';
 import { BattlePreparationService } from './battle-preparation.service';
@@ -116,26 +117,49 @@ export class BattleResolverService {
       result.rounds[0].log.unshift(...preparationLog);
     }
     const destroyedIds = new Set(result.destroyedShipIds);
+    const destructionCause =
+      cause === CombatCause.ALERT_YELLOW || cause === CombatCause.ALERT_RED
+        ? SpacecraftDestructionCause[cause]
+        : SpacecraftDestructionCause.SHIP_FIGHT;
+    const log = result.rounds.flatMap((round) => round.log);
+    for (const ship of participants.filter(({ id }) => destroyedIds.has(id))) {
+      const lost = log.find((entry) => entry.action === CombatAction.DESTROYED && entry.sourceId === ship.id);
+      const before = lost ? log.slice(0, log.indexOf(lost)) : [...log];
+      const killerId = before.reverse().find(
+        (entry) =>
+          entry.targetId === ship.id &&
+          (entry.action === CombatAction.ENERGY_HIT || entry.action === CombatAction.PROJECTILE_HIT),
+      )?.sourceId;
+      const killer = participants.find(({ id }) => id === killerId);
+      const isAttacker = attackers.includes(ship);
+      // Without a logged hit the opposing initiator/target stands in as destroyer.
+      const standIn = participants.find(({ id }) => id === (isAttacker ? input.targetShipId : input.initiatorShipId));
+      const destroyer = killer
+        ? { userId: killer.userId, shipId: killer.id, name: killer.name }
+        : { userId: isAttacker ? input.defenderUserId : input.attackerUserId, name: standIn?.name ?? '' };
+      const lines = await this.destructionService.destroyFromCombat(ship.id, destroyer, destructionCause);
+      // STU `CrewEvacuation`: the evacuation follows the destruction line in the fight log.
+      const round = result.rounds.find((candidate) => lost && candidate.log.includes(lost)) ?? result.rounds.at(-1);
+      round?.log.splice(
+        lost ? round.log.indexOf(lost) + 1 : round.log.length,
+        0,
+        ...lines.map((detail) => ({
+          action: CombatAction.DESTROYED,
+          source: isAttacker ? ('attacker' as const) : ('defender' as const),
+          sourceId: ship.id,
+          detail,
+        })),
+      );
+    }
     const report = this.reportFormatter.formatBattle(
       result,
       attackers,
       defenders,
     );
     for (const ship of participants) {
-      if (destroyedIds.has(ship.id)) {
-        const destroyerUserId = attackers.some(
-          (participant) => participant.id === ship.id,
-        )
-          ? input.defenderUserId
-          : input.attackerUserId;
-        await this.destructionService.destroyFromCombat(
-          ship.id,
-          destroyerUserId,
-        );
-      } else {
-        ship.lastCombatReport = report;
-        await this.destructionService.saveCombatSurvivor(ship);
-      }
+      if (destroyedIds.has(ship.id)) continue;
+      ship.lastCombatReport = report;
+      await this.destructionService.saveCombatSurvivor(ship);
     }
     await this.moduleRepo.save(modules);
     await this.countCombat(destroyedIds.size);

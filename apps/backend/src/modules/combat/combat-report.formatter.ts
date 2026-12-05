@@ -170,7 +170,8 @@ export class CombatReportFormatter {
       case CombatAction.SHIELD_REGEN:
         return `${source} regeneriert ${entry.value ?? 0} Schildenergie.`;
       case CombatAction.DESTROYED:
-        return `${source} wurde zerstört.`;
+        // STU `SpacecraftDamage`; a detail carries the evacuation line that follows it.
+        return entry.detail ?? '-- Das Schiff wurde zerstört!';
       default:
         return entry.detail ?? entry.action;
     }

@@ -26,6 +26,7 @@ jest.mock('./escape-pod.service', () => ({
 
 import { BadRequestException } from '@nestjs/common';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
+import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 
 function setup(
   overrides = {},
@@ -85,6 +86,7 @@ function setup(
   const gameEvents = { recordSpacecraft: jest.fn(async () => undefined) };
   const destroyer = { id: 9, username: 'Sieger' };
   const prestige = { change: jest.fn(async () => undefined) };
+  const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   const escapePods = {
     launchForShip: jest.fn(async (_manager: unknown, value: any) =>
       value.crew > 0 ? { podId: 3, crewCount: value.crew } : null,
@@ -123,7 +125,7 @@ function setup(
       gameEvents as any,
       prestige as any,
       gameData as any,
-      undefined,
+      crewEnhancement as any,
       escapePods as any,
       undefined,
       trackerService as any,
@@ -138,6 +140,7 @@ function setup(
     messaging,
     prestige,
     gameEvents,
+    crewEnhancement,
   };
 }
 
@@ -193,7 +196,7 @@ describe('SpacecraftDestructionService', () => {
   });
 
   it('replaces a crewed ship with a wreck at its current field', async () => {
-    const { service, ship, distress, manager, escapePods, messaging } =
+    const { service, ship, distress, manager, escapePods } =
       setup();
     const result = await service.selfDestruct(2, 1);
     expect(result).toEqual({
@@ -214,10 +217,6 @@ describe('SpacecraftDestructionService', () => {
       'SELF_DESTRUCTION',
     );
     expect(manager.remove).not.toHaveBeenCalledWith([{ crewId: 9 }]);
-    expect(messaging.sendSystem).toHaveBeenCalledWith(
-      1,
-      expect.stringContaining('1 Crewmitglieder konnten sich in Rettungskapseln retten'),
-    );
     expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({
         formerShipClassId: 7,
@@ -325,7 +324,7 @@ describe('SpacecraftDestructionService', () => {
       return [];
     });
 
-    await service.destroyFromCombat(2, 9);
+    await service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' });
 
     expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -349,14 +348,103 @@ describe('SpacecraftDestructionService', () => {
     );
   });
 
-  it('records destroyer, victim and class in combat history', async () => {
-    const { service, gameEvents } = setup();
+  it('records the STU history text with sector and destroyer ship at the ship position', async () => {
+    const { service, gameEvents, manager } = setup();
 
-    await service.destroyFromCombat(2, 9);
+    await service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' });
 
     expect(gameEvents.recordSpacecraft).toHaveBeenCalledWith(
-      'Sieger zerstörte Opfer (X-Wing Jäger).',
-      expect.objectContaining({ id: 2, name: 'Opfer' }),
+      'Die Opfer (X-Wing Jäger) wurde in Sektor 5|6 von der Rächer zerstört',
+      expect.objectContaining({
+        id: 2,
+        location: expect.objectContaining({ galaxyField: expect.objectContaining({ cx: 5, cy: 6 }) }),
+      }),
+      manager,
+    );
+  });
+
+  it('prefixes the history text by alert cause and names the system sector', async () => {
+    const { service, gameEvents } = setup({ location: undefined });
+    const systemLocation = {
+      id: 42,
+      kind: 'SYSTEM_FIELD',
+      systemField: { starSystemId: 8, sx: 3, sy: 4, starSystem: { name: 'Yavin' } },
+    };
+    const { manager } = (service as any).dataSource;
+    const findOne = manager.findOne.getMockImplementation();
+    manager.findOne.mockImplementation(async (entity: { name: string }, options: unknown) =>
+      entity.name === 'SpaceLocation' ? systemLocation : findOne(entity, options),
+    );
+
+    await service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' }, SpacecraftDestructionCause.ALERT_RED);
+
+    expect(gameEvents.recordSpacecraft).toHaveBeenCalledWith(
+      '[b][color=red]Alarm Rot:[/color][/b] Die Opfer (X-Wing Jäger) wurde in Sektor 3|4 (Yavin-System) von der Rächer zerstört',
+      expect.objectContaining({ location: systemLocation }),
+      expect.anything(),
+    );
+  });
+
+  it('gives the destroying ship prestige x 100 percent crew experience', async () => {
+    const { service, manager, crewEnhancement } = setup();
+
+    await service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' });
+
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(11, 'SPACECRAFT_DESTRUCTION', manager, 600);
+  });
+
+  it('gives no crew experience for a hull without prestige or without a destroying ship', async () => {
+    const zero = setup({ shipClass: { name: 'Shuttle', prestige: 0 } });
+    await zero.service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' });
+    expect(zero.crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
+
+    const noShip = setup();
+    await noShip.service.destroyFromCombat(2, { userId: 9, name: 'Kolonie' });
+    expect(noShip.crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
+  });
+
+  it('reports the evacuation for the combat log instead of a system message', async () => {
+    const crewed = setup();
+    await expect(crewed.service.destroyFromCombat(2, { userId: 9, shipId: 11, name: 'Rächer' })).resolves.toEqual([
+      '-- Die Crew hat das Schiff in den Rettungskapseln verlassen!',
+    ]);
+    expect(crewed.messaging.sendSystem).not.toHaveBeenCalled();
+
+    const empty = setup({ crew: 0 }, []);
+    await expect(empty.service.destroyFromCombat(2)).resolves.toEqual([]);
+  });
+
+  it('records anomaly and field damage destructions in the history', async () => {
+    const anomaly = setup();
+    await anomaly.service.destroyInManager(anomaly.manager as never, 2, 'ANOMALY', undefined, undefined, 'Ionensturm');
+    expect(anomaly.gameEvents.recordSpacecraft).toHaveBeenCalledWith(
+      'Die Opfer (X-Wing Jäger) wurde beim Einflug in Sektor 5|6 durch die Anomalie Ionensturm zerstört',
+      expect.objectContaining({ id: 2 }),
+      anomaly.manager,
+    );
+
+    const field = setup();
+    await field.service.destroyInManager(field.manager as never, 2, 'FIELD_DAMAGE');
+    expect(field.gameEvents.recordSpacecraft).toHaveBeenCalledWith(
+      'Die Opfer (X-Wing Jäger) wurde beim Einflug in Sektor 5|6 zerstört',
+      expect.objectContaining({ id: 2 }),
+      field.manager,
+    );
+  });
+
+  it('sends the STU self-destruction prestige message and history text', async () => {
+    const { service, messaging, gameEvents } = setup();
+
+    await service.selfDestruct(2, 1);
+
+    expect(messaging.sendSystem).toHaveBeenCalledWith(
+      1,
+      '[b][color=red]-6[/color][/b] Ansehen erhalten für die Selbstzerstörung von: X-Wing Jäger',
+    );
+    expect(gameEvents.recordSpacecraft).toHaveBeenCalledWith(
+      'Die Opfer (X-Wing Jäger) hat sich in Sektor 5|6 selbst zerstört',
+      expect.objectContaining({ id: 2 }),
+      expect.anything(),
     );
   });
 
@@ -435,7 +523,7 @@ describe('SpacecraftDestructionService', () => {
     );
     expect(manager.findOne).toHaveBeenCalledWith(expect.anything(), {
       where: { id: 42 },
-      relations: ['galaxyField', 'systemField'],
+      relations: ['galaxyField', 'systemField', 'systemField.starSystem'],
     });
   });
 

@@ -290,7 +290,7 @@ describe('CombatEngine STU matchups', () => {
     expect(report.rounds[0].lines).toContainEqual(
       expect.objectContaining({
         kind: CombatAction.DESTROYED,
-        text: 'Schiff 2 wurde zerstört.',
+        text: '-- Das Schiff wurde zerstört!',
         sourceId: 2,
       }),
     );
