@@ -213,6 +213,35 @@ describe('AlertReactionService', () => {
     expect(hiddenIncoming.battle).not.toHaveBeenCalled();
   });
 
+  it('neither attacks nor lets react ships in hyperspace (STU isWarped)', async () => {
+    const warped = { location: { kind: 'GALAXY_FIELD' }, runtimeSystems: { WARPDRIVE: { active: true } } } as never;
+    const mover = incoming();
+    const warpedLeader = createService({
+      ships: [
+        mover,
+        ship(20, 2, { alertState: AlertState.RED, fleetId: 9, ...(warped as object) }),
+        ship(21, 2, { alertState: AlertState.RED, fleetId: 9 }),
+      ],
+      fleets: [{ id: 9, leaderId: 20 }],
+    });
+    await warpedLeader.service.afterTransition(context([mover]));
+    expect(warpedLeader.battle).not.toHaveBeenCalled();
+
+    const warpedMover = ship(10, INCOMING, warped);
+    const wingman = ship(11, INCOMING);
+    const partlyWarped = createService({
+      ships: [warpedMover, wingman, ship(20, 2, { alertState: AlertState.RED })],
+    });
+    await partlyWarped.service.afterTransition(context([warpedMover, wingman]));
+    expect(partlyWarped.battle.mock.calls.map(([input]) => input.defenders.map((member) => member.id))).toEqual([
+      [11],
+    ]);
+
+    const hyperspace = createService({ ships: [warpedMover, ship(20, 2, { alertState: AlertState.RED })] });
+    await expect(hyperspace.service.afterTransition(context([warpedMover]))).resolves.toBeUndefined();
+    expect(hyperspace.battle).not.toHaveBeenCalled();
+  });
+
   it('lets every eligible party fight in shuffled order (STU shuffle)', async () => {
     const mover = incoming();
     const random = jest.spyOn(Math, 'random').mockReturnValue(0);

@@ -242,17 +242,63 @@ describe('alert reactions during flight (PostgreSQL)', () => {
 
   const rebel = () => createUser(dataSource, { faction: Faction.REBEL_ALLIANCE, factionId: rebels });
 
-  it('fights a personal enemy of the same faction on yellow alert and flies on like STU', async () => {
+  /** Three system fields in a row; flying there runs on sublight, outside hyperspace. */
+  async function systemRow() {
+    const layer = await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Alert layer' });
+    const system = await dataSource.getRepository(StarSystem).save({
+      name: 'Alert system',
+      layerId: layer.id,
+      cx: 4,
+      cy: 4,
+      maxX: 3,
+      maxY: 1,
+      systemTypeId: 1,
+    });
+    const fields = await dataSource
+      .getRepository(SystemField)
+      .save([1, 2, 3].map((sx) => ({ starSystemId: system.id, sx, sy: 1, fieldTypeId: 1 })));
+    return Promise.all(
+      fields.map((field) => dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: field.id })),
+    );
+  }
+
+  it('lets a hyperspace flight pass a red alert unattacked like STU (IncomingBattleParty)', async () => {
     const ship = await flyingShip(galaxy[0].id, 'HYPERDRIVE');
+    const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
+    await alertedShip(imperial, galaxy[1].id, AlertState.RED);
+
+    const { movement } = await fixture.service.flyGalaxy(ship.id, pilot.id, 3, 1);
+
+    expect(movement).toMatchObject({
+      plannedSteps: 2,
+      completedSteps: 2,
+      stopReason: 'ARRIVED',
+      movedShipIds: [ship.id],
+      combatReports: [],
+    });
+    expect(fixture.battles).toHaveLength(0);
+    expect(fixture.messages.sendSystem).not.toHaveBeenCalled();
+    expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
+      locationId: galaxy[2].id,
+      // Two galaxy steps cost 1 Hyperantrieb each; EPS stays untouched.
+      energy: 50,
+      warpdrive: 48,
+    });
+    expect(await dataSource.getRepository(FlightSignature).count()).toBe(4);
+  });
+
+  it('fights a personal enemy of the same faction on yellow alert and flies on like STU', async () => {
+    const locations = await systemRow();
+    const ship = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE');
     const rival = await rebel();
     await dataSource.getRepository(Contact).save({
       userId: rival.id,
       contactUserId: pilot.id,
       mode: ContactMode.ENEMY,
     });
-    const guard = await alertedShip(rival, galaxy[1].id, AlertState.YELLOW);
+    const guard = await alertedShip(rival, locations[1].id, AlertState.YELLOW);
 
-    const { movement } = await fixture.service.flyGalaxy(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
 
     expect(movement).toMatchObject({
       plannedSteps: 2,
@@ -268,12 +314,8 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       defenderUserId: pilot.id,
     });
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
-      locationId: galaxy[2].id,
-      // Two galaxy steps cost 1 Hyperantrieb each; EPS stays untouched.
-      energy: 50,
-      warpdrive: 48,
+      locationId: locations[2].id,
     });
-    expect(await dataSource.getRepository(FlightSignature).count()).toBe(4);
     expect(fixture.messages.sendSystem.mock.calls.map(([userId, body]) => [userId, String(body).split('\n')[0]])).toEqual([
       [rival.id, 'Eigene Schiffe auf Alarm-Gelb'],
       [pilot.id, 'Fremde Schiffe auf Alarm-Gelb'],
@@ -281,32 +323,18 @@ describe('alert reactions during flight (PostgreSQL)', () => {
   });
 
   it('lets a yellow alert of a neutral player of the same faction pass', async () => {
-    const ship = await flyingShip(galaxy[0].id, 'HYPERDRIVE');
-    await alertedShip(await rebel(), galaxy[1].id, AlertState.YELLOW);
+    const locations = await systemRow();
+    const ship = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE');
+    await alertedShip(await rebel(), locations[1].id, AlertState.YELLOW);
 
-    const { movement } = await fixture.service.flyGalaxy(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
 
     expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED', combatReports: [] });
     expect(fixture.battles).toHaveLength(0);
   });
 
   it('fights a red alert of the other faction on a system field and reaches the target', async () => {
-    const layer = await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Alert layer' });
-    const system = await dataSource.getRepository(StarSystem).save({
-      name: 'Alert system',
-      layerId: layer.id,
-      cx: 4,
-      cy: 4,
-      maxX: 3,
-      maxY: 1,
-      systemTypeId: 1,
-    });
-    const fields = await dataSource
-      .getRepository(SystemField)
-      .save([1, 2, 3].map((sx) => ({ starSystemId: system.id, sx, sy: 1, fieldTypeId: 1 })));
-    const locations = await Promise.all(
-      fields.map((field) => dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: field.id })),
-    );
+    const locations = await systemRow();
     const ship = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE');
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
     await alertedShip(imperial, locations[1].id, AlertState.RED);
@@ -321,15 +349,16 @@ describe('alert reactions during flight (PostgreSQL)', () => {
   });
 
   it('leaves a destroyed wingman behind while the leader flies on', async () => {
+    const locations = await systemRow();
     const fleet = await dataSource.getRepository(Fleet).save({ name: 'Rot-Staffel', userId: pilot.id, leaderId: 0 });
-    const leader = await flyingShip(galaxy[0].id, 'HYPERDRIVE', fleet.id);
-    const wingman = await flyingShip(galaxy[0].id, 'HYPERDRIVE', fleet.id);
+    const leader = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE', fleet.id);
+    const wingman = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE', fleet.id);
     await dataSource.getRepository(Fleet).update(fleet.id, { leaderId: leader.id });
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
-    await alertedShip(imperial, galaxy[1].id, AlertState.RED);
+    await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([wingman.id]);
 
-    const { movement } = await fixture.service.flyGalaxy(leader.id, pilot.id, 3, 1);
+    const { movement } = await fixture.service.navigate(leader.id, pilot.id, 3, 1);
 
     expect(movement).toMatchObject({
       completedSteps: 2,
@@ -342,18 +371,19 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       .getRepository(Spacecraft)
       .find({ where: { userId: pilot.id }, order: { id: 'ASC' } });
     expect(rows.map((row) => [row.id, row.locationId, row.status])).toEqual([
-      [leader.id, galaxy[2].id, SpacecraftStatus.IDLE],
-      [wingman.id, galaxy[1].id, SpacecraftStatus.DESTROYED],
+      [leader.id, locations[2].id, SpacecraftStatus.IDLE],
+      [wingman.id, locations[1].id, SpacecraftStatus.DESTROYED],
     ]);
   });
 
   it('ends the flight on the reached field when the leader is destroyed', async () => {
-    const ship = await flyingShip(galaxy[0].id, 'HYPERDRIVE');
+    const locations = await systemRow();
+    const ship = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE');
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
-    await alertedShip(imperial, galaxy[1].id, AlertState.RED);
+    await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([ship.id]);
 
-    const { movement } = await fixture.service.flyGalaxy(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
 
     expect(movement).toMatchObject({
       completedSteps: 1,
@@ -362,21 +392,22 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       destroyedShipIds: [ship.id],
     });
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
-      locationId: galaxy[1].id,
+      locationId: locations[1].id,
       status: SpacecraftStatus.DESTROYED,
     });
   });
 
   it('hands the fleet to the wingman when the leader falls and flies on to the target', async () => {
+    const locations = await systemRow();
     const fleet = await dataSource.getRepository(Fleet).save({ name: 'Gold-Staffel', userId: pilot.id, leaderId: 0 });
-    const leader = await flyingShip(galaxy[0].id, 'HYPERDRIVE', fleet.id);
-    const wingman = await flyingShip(galaxy[0].id, 'HYPERDRIVE', fleet.id);
+    const leader = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE', fleet.id);
+    const wingman = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE', fleet.id);
     await dataSource.getRepository(Fleet).update(fleet.id, { leaderId: leader.id });
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
-    await alertedShip(imperial, galaxy[1].id, AlertState.RED);
+    await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([leader.id]);
 
-    const { ship, movement } = await fixture.service.flyGalaxy(leader.id, pilot.id, 3, 1);
+    const { ship, movement } = await fixture.service.navigate(leader.id, pilot.id, 3, 1);
 
     expect(movement).toMatchObject({
       completedSteps: 2,
@@ -389,7 +420,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       leaderId: wingman.id,
     });
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: wingman.id })).toMatchObject({
-      locationId: galaxy[2].id,
+      locationId: locations[2].id,
       fleetId: fleet.id,
     });
   });

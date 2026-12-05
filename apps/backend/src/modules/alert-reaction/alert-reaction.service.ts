@@ -73,12 +73,14 @@ const ALERT_LEVEL: Record<AlertState, number> = {
   [AlertState.RED]: 2,
 };
 
+/** STU `isWarped`: hyperdrive running in open space. */
+const isWarped = (ship: Spacecraft) =>
+  ship.location?.kind === 'GALAXY_FIELD' &&
+  (ship.runtimeSystems?.WARPDRIVE as { active?: boolean } | undefined)?.active === true;
+
 /** STU `AlertStateBattleParty::initMembers`: not warped and alerted at least like the leader. */
 const joinsAlertParty = (ship: Spacecraft, leader: Spacecraft) =>
-  !(
-    ship.location?.kind === 'GALAXY_FIELD' &&
-    (ship.runtimeSystems?.WARPDRIVE as { active?: boolean } | undefined)?.active === true
-  ) && ALERT_LEVEL[ship.alertState] >= ALERT_LEVEL[leader.alertState];
+  !isWarped(ship) && ALERT_LEVEL[ship.alertState] >= ALERT_LEVEL[leader.alertState];
 
 /**
  * Alert reaction on a reached field (STU `AlertReactionFacade`): every
@@ -119,7 +121,8 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
       relations: COMBAT_RELATIONS,
       order: { id: 'ASC' },
     });
-    let incoming = ships.filter((ship) => participantIds.has(ship.id) && operational(ship));
+    // STU `IncomingBattleParty`: ships in hyperspace are not attacked.
+    let incoming = ships.filter((ship) => participantIds.has(ship.id) && operational(ship) && !isWarped(ship));
     const incomingUser = ships.find((ship) => ship.id === leader.id)?.user;
     if (!incoming.length || !incomingUser || isVacationEffective(incomingUser)) return;
 
@@ -140,6 +143,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     const candidates = foreign.filter(
       (ship) =>
         ship.alertState !== AlertState.GREEN &&
+        !isWarped(ship) &&
         (ship.fleetId == null || fleetLeaders.get(ship.fleetId) === ship.id),
     );
     if (!candidates.length) return;
