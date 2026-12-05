@@ -21,6 +21,7 @@ import {
   Spacecraft,
   SpacecraftStatus,
   SpacecraftOperatingMode,
+  SpacecraftKind,
 } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { CombatResult } from './combat.engine';
@@ -55,6 +56,9 @@ import {
   DESTROYED_SHIPS_EVENT,
 } from '../statistics/statistic-events';
 import { StatisticsService } from '../statistics/statistics.service';
+import { MessagingService } from '../messaging/messaging.service';
+import { MessageFolder } from '../messaging/message-folder';
+import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 import {
   matchesColonyOrbit,
   sameSpacecraftLocation,
@@ -84,6 +88,7 @@ export class CombatService {
     private readonly battleResolver: BattleResolverService,
     private readonly trackerService: SpacecraftTrackerService,
     private readonly gameEvents: GameEventService,
+    private readonly messaging: MessagingService,
     @Optional() private readonly hangar?: ShipHangarService,
   ) {}
 
@@ -195,7 +200,7 @@ export class CombatService {
       }
     }
 
-    return this.battleResolver.resolve({
+    const report = await this.battleResolver.resolve({
       attackers,
       defenders,
       initiatorShipId: attacker.id,
@@ -203,6 +208,36 @@ export class CombatService {
       attackerUserId: attacker.userId,
       defenderUserId: defender.userId,
     });
+    await this.informDefenders(attacker, defender, defenders, report);
+    return report;
+  }
+
+  /** STU `SpacecraftAttackCore::sendPms`: attacked players get the fight log. */
+  private async informDefenders(
+    attacker: Spacecraft,
+    target: Spacecraft,
+    defenders: Spacecraft[],
+    report: Awaited<ReturnType<BattleResolverService['resolve']>>,
+  ): Promise<void> {
+    const { galaxyField, systemField } = target.location ?? {};
+    const sector = galaxyField
+      ? `${galaxyField.cx}|${galaxyField.cy}`
+      : systemField
+        ? `${systemField.sx}|${systemField.sy}`
+        : '?';
+    const log = report.rounds.flatMap((round) => round.lines.map((line) => line.text)).join('\n');
+    const destroyed = new Set(report.outcome.destroyedShipIds);
+    const userIds = new Set(defenders.map((ship) => ship.userId).filter((id) => id !== attacker.userId));
+    for (const userId of userIds) {
+      const ship = userId === target.userId ? target : defenders.find((candidate) => candidate.userId === userId)!;
+      await this.messaging.sendSystem(
+        userId,
+        `Kampf in Sektor ${sector}\n${log}`,
+        undefined,
+        ship.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+        destroyed.has(ship.id) ? undefined : spacecraftMessageTarget(ship),
+      );
+    }
   }
 
   async attackColony(
