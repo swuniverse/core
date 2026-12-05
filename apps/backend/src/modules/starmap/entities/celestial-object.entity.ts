@@ -53,6 +53,14 @@ export class CelestialObject {
   @Column({ type: 'int', nullable: true })
   originalClassId: number | null;
 
+  /**
+   * Asteroiden: Zaehler, der bei jedem Reset (Aufgeben) steigt und in den
+   * Oberflaechen-Seed eingeht - so entsteht nach dem Reset eine neue Oberflaeche,
+   * Vorschau und Gruendung nutzen aber denselben Seed.
+   */
+  @Column({ type: 'int', default: 0 })
+  surfaceGeneration: number;
+
   /** SWU-Rotation ('rotating' | 'tidal-locked'); null = noch STU/unbekannt (Fallback: Namens-Suffix). */
   @Column({ type: 'varchar', length: 16, nullable: true })
   swuRotation: 'rotating' | 'tidal-locked' | null;

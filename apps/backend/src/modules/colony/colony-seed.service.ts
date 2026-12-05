@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -28,6 +27,7 @@ import {
 import type { SwuBonusMarkerType } from '../starmap/generator/swu-bonus-markers';
 import { foundSwuColony } from '../starmap/generator/swu-archetype-registry';
 import {
+  asteroidSurfaceSeed,
   buildAsteroidSurfaceSnapshot,
   type AsteroidSurfaceSnapshot,
 } from './colony-asteroid-surface';
@@ -417,7 +417,9 @@ export class ColonySeedService {
     const classId = object?.classId ?? 0;
     const snapshot = this.generateAsteroidSnapshot(
       classId,
-      `colony-${options.userId}-${options.celestialObjectId}-${randomUUID()}`,
+      object
+        ? asteroidSurfaceSeed(options.userId, object)
+        : `colony-${options.userId}-${options.celestialObjectId}`,
     );
     if (!snapshot) {
       throw new BadRequestException('Kein Asteroidenfeld');

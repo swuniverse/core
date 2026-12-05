@@ -17,6 +17,7 @@ import {
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
+import { asteroidSurfaceSeed } from '../colony/colony-asteroid-surface';
 import { AsteroidResourceDeposit } from '../colony/entities/asteroid-resource-deposit.entity';
 import {
   ColonySeedService,
@@ -362,7 +363,7 @@ export class ColonizationService {
     userId: number,
     target: CelestialObject,
   ): NonNullable<ColonizationTargetCheckDto['surface']> {
-    const seed = `colony-${userId}-${target.id}`;
+    const seed = asteroidSurfaceSeed(userId, target);
     const asteroid = this.colonySeedService.generateAsteroidSnapshot(
       target.classId,
       seed,
@@ -703,7 +704,7 @@ export class ColonizationService {
       } else if (
         this.colonySeedService.generateAsteroidSnapshot(
           target.classId,
-          `colony-${userId}-${target.id}`,
+          asteroidSurfaceSeed(userId, target),
         )
       ) {
         // Asteroiden: das Startfeld ist optional, ohne gueltige Angabe waehlt
@@ -754,7 +755,7 @@ export class ColonizationService {
       : undefined;
     const asteroidSnapshot = this.colonySeedService.generateAsteroidSnapshot(
       target.classId,
-      `colony-${userId}-${target.id}`,
+      asteroidSurfaceSeed(userId, target),
     );
     const colony = abandonedColony
       ? await this.reclaimAbandonedColony(

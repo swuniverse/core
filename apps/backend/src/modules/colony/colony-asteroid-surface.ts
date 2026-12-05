@@ -41,3 +41,11 @@ export function buildAsteroidSurfaceSnapshot(
   );
   return { width: grid[0].length, fields };
 }
+
+/** Seed der Asteroiden-Oberflaeche: pro Account, Asteroid und Reset-Generation (Vorschau = Gruendung). */
+export function asteroidSurfaceSeed(
+  userId: number,
+  object: { id: number; surfaceGeneration?: number | null },
+): string {
+  return `colony-${userId}-${object.id}-${object.surfaceGeneration ?? 0}`;
+}

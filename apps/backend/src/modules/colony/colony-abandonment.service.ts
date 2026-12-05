@@ -102,6 +102,10 @@ export class ColonyAbandonmentService {
           `DELETE FROM "asteroid_resource_deposits" WHERE "celestialObjectId" = $1`,
           [object.id],
         );
+        await manager.query(
+          `UPDATE "celestial_objects" SET "surfaceGeneration" = "surfaceGeneration" + 1 WHERE "id" = $1`,
+          [object.id],
+        );
         await purgeColonies(manager, [colony.id]);
         return;
       }
