@@ -2,6 +2,7 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
   SpacecraftOperatingMode: { NORMAL: 'NORMAL', STANDBY: 'STANDBY' },
   AlertState: { GREEN: 'GREEN', YELLOW: 'YELLOW', RED: 'RED' },
+  SpacecraftKind: { SHIP: 'SHIP', STATION: 'STATION' },
   SpacecraftStatus: {
     IDLE: 'IDLE',
     IN_COMBAT: 'IN_COMBAT',
@@ -107,7 +108,10 @@ function createService() {
   };
   const reportFormatter = {
     format: jest.fn((result) => result),
-    formatBattle: jest.fn((result) => result),
+    formatBattle: jest.fn((result: any): any => ({
+      rounds: [],
+      outcome: { winner: result.winner, destroyedShipIds: result.destroyedShipIds },
+    })),
   };
   const statistics = { countEvent: jest.fn(async () => undefined) };
   const destructionService = {
@@ -121,6 +125,7 @@ function createService() {
     assertTrackedTarget: jest.fn(),
   };
   const gameEvents = { recordColony: jest.fn(async () => undefined) };
+  const messaging = { sendSystem: jest.fn(async () => undefined) };
   const interactionContext = {
     load: jest.fn(async () => ({
       targetOnVacation: false,
@@ -154,9 +159,11 @@ function createService() {
     battleResolver as any,
     trackerService as any,
     gameEvents as any,
+    messaging as any,
   );
   return {
     gameEvents,
+    messaging,
     service,
     shipRepo,
     moduleRepo,
@@ -801,6 +808,32 @@ describe('CombatService attack', () => {
       expect(statistics.countEvent).toHaveBeenCalledTimes(2);
       expect(statistics.countEvent).toHaveBeenCalledWith('combats');
       expect(statistics.countEvent).toHaveBeenCalledWith('destroyed-ships', 2);
+    });
+
+    it('sends the full fight log to the attacked player, not the attacker', async () => {
+      const env = await fight({ attackerDestroyed: false, defenderDestroyed: true });
+      env.shipRepo.findOne.mockReset();
+      env.shipRepo.findOne
+        .mockResolvedValueOnce(ship(1, 1))
+        .mockResolvedValueOnce({
+          ...ship(2, 2),
+          location: { id: 42, kind: 'GALAXY_FIELD', galaxyField: { cx: 10, cy: 24 } },
+        });
+      env.reportFormatter.formatBattle.mockReturnValueOnce({
+        rounds: [{ number: 1, lines: [{ text: 'A feuert auf B' }, { text: 'B wurde zerstört.' }] }],
+        outcome: { winner: 'attacker', destroyedShipIds: [2] },
+      });
+
+      await env.service.attack(1, 2, 1);
+
+      expect(env.messaging.sendSystem).toHaveBeenCalledTimes(1);
+      expect(env.messaging.sendSystem).toHaveBeenCalledWith(
+        2,
+        'Kampf in Sektor 10|24\nA feuert auf B\nB wurde zerstört.',
+        undefined,
+        'SHIP',
+        undefined,
+      );
     });
 
     it('counts no destroyed ships when both survive', async () => {
