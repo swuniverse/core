@@ -1,3 +1,4 @@
+import type { SpacecraftRuntimeSystemKey } from '@swuniverse/shared';
 import type { Spacecraft } from './entities/spacecraft.entity';
 
 /** Port of STU `DamageWrapper` as far as non-combat damage needs it. */
@@ -50,15 +51,36 @@ export function splitSpacecraftDamage(
   };
 }
 
-const SYSTEM_NAMES: Record<string, string> = {
-  BEAM_BLOCKER: 'Beamblocker',
-  UPLINK: 'Kooperationsuplink',
-  DEFLECTOR: 'Deflektor',
+/** German player-facing names of the runtime systems. */
+export const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
+  SHIELDS: 'Schilde',
+  REACTOR: 'Reaktor',
+  EPS: 'Energiesystem',
+  WARPDRIVE: 'Hyperantrieb',
+  SUBLIGHT_DRIVE: 'Impulsantrieb',
   LONG_RANGE_SENSORS: 'Langstreckensensoren',
   SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
-  SUBLIGHT_DRIVE: 'Impulsantrieb',
-  WARPDRIVE: 'Hyperantrieb',
-  SHIELDS: 'Schilde',
+  COMPUTER: 'Navigationscomputer',
+  WEAPONS: 'Strahlenwaffen',
+  TORPEDO_BANK: 'Projektilwaffe',
+  SPECIAL: 'Spezialsysteme',
+  ASTROMETRY_LAB: 'Astrometrie-Labor',
+  CLOAK: 'Tarnung',
+  TRACTOR_BEAM: 'Traktorstrahl',
+  REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
+  HYPERDRIVE_BOOSTER: 'Hyperantriebs-Notladegerät',
+  SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
+  TACHYON_SCANNER: 'Gravitationswellenscanner',
+  MATRIX_SCANNER: 'Matrixsensoren',
+  TRACKER: 'Peilsender',
+  HYPERSPACE_COIL: 'Hyperraum-Spule',
+  RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
+  RESOURCE_CONVERTER: 'Molekular-Raffinerie',
+  SHUTTLE_RAMP: 'Schiffshangar',
+  LIFE_SUPPORT: 'Lebenserhaltung',
+  DEFLECTOR: 'Deflektor',
+  BEAM_BLOCKER: 'Beamblocker',
+  UPLINK: 'Kooperationsuplink',
 };
 
 /**
@@ -136,7 +158,7 @@ export class SpacecraftDamage {
       if (key) {
         systems[key].integrity = 0;
         systems[key].active = false;
-        info.push(`- Kritischer Hüllen-Treffer zerstört System: ${SYSTEM_NAMES[key] ?? key}`);
+        info.push(`- Kritischer Hüllen-Treffer zerstört System: ${SYSTEM_NAMES[key as SpacecraftRuntimeSystemKey] ?? key}`);
       }
       return;
     }
@@ -153,12 +175,12 @@ export class SpacecraftDamage {
     const integrity = system.integrity ?? 100;
     if (integrity > amount) {
       system.integrity = integrity - amount;
-      info.push(`- Folgendes System wurde beschädigt: ${SYSTEM_NAMES[key] ?? key}`);
+      info.push(`- Folgendes System wurde beschädigt: ${SYSTEM_NAMES[key as SpacecraftRuntimeSystemKey] ?? key}`);
       return;
     }
     system.integrity = 0;
     system.active = false;
-    info.push(`- Der Schaden zerstört folgendes System: ${SYSTEM_NAMES[key] ?? key}`);
+    info.push(`- Der Schaden zerstört folgendes System: ${SYSTEM_NAMES[key as SpacecraftRuntimeSystemKey] ?? key}`);
   }
 
   private pickHealthySystem(systems: Record<string, SystemState>, damage: DamageRequest): string | null {

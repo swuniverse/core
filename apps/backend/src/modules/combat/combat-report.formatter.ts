@@ -17,9 +17,9 @@ export class CombatReportFormatter {
       defender: { id: defender.id, name: defender.name },
       rounds: result.rounds.map((round) => ({
         number: round.round,
-        lines: visible(round.log).map((entry) => ({
+        lines: visible(round.log).flatMap((entry) => this.lines(entry, names).map((text) => ({
           kind: entry.action,
-          text: this.line(entry, names),
+          text,
           emphasis: [
             CombatAction.DESTROYED,
             CombatAction.SYSTEM_DAMAGED,
@@ -31,7 +31,7 @@ export class CombatReportFormatter {
                 )
               ? 'warning'
               : 'neutral',
-        })),
+        }))),
       })),
       outcome: {
         winner: result.winner,
@@ -87,9 +87,9 @@ export class CombatReportFormatter {
                   },
                 ]
               : [];
-          return [...header, {
+          return [...header, ...this.battleLines(entry, source, target).map((text) => ({
             kind: entry.action,
-            text: this.battleLine(entry, source, target),
+            text,
             emphasis: [
               CombatAction.DESTROYED,
               CombatAction.SYSTEM_DAMAGED,
@@ -105,7 +105,7 @@ export class CombatReportFormatter {
             targetId: entry.targetId,
             weapon: entry.weapon,
             damage: entry.value,
-          }];
+          }))];
         }),
       })),
       outcome: {
@@ -115,19 +115,12 @@ export class CombatReportFormatter {
     };
   }
 
-  private battleLine(
+  private battleLines(
     entry: CombatResult['rounds'][number]['log'][number],
     source?: string,
     target?: string,
-  ): string {
-    if (
-      [CombatAction.ENERGY_HIT, CombatAction.PROJECTILE_HIT].includes(
-        entry.action,
-      )
-    ) {
-      return `${source ?? 'Schiff'} feuert mit ${entry.weapon ?? 'Waffe'} auf ${target ?? 'Ziel'}`;
-    }
-    return this.line(
+  ): string[] {
+    return this.lines(
       entry,
       entry.source === 'attacker'
         ? { attacker: source ?? 'Angreifer', defender: target ?? 'Verteidiger' }
@@ -138,33 +131,48 @@ export class CombatReportFormatter {
     );
   }
 
-  private line(
+  /** STU EnergyWeaponPhase/ProjectileWeaponPhase shot lines; a miss adds a second line. */
+  private lines(
     entry: CombatResult['rounds'][number]['log'][number],
     names: Record<'attacker' | 'defender', string>,
-  ) {
+  ): string[] {
     const source = names[entry.source];
     const target = entry.target ? names[entry.target] : names[entry.source];
+    const energy = `Die ${source} feuert mit einem ${entry.weapon} auf die ${target}`;
+    const projectile = `Die ${source} feuert einen ${entry.weapon} auf die ${target}`;
+    const missed = `Die ${target} wurde verfehlt`;
+    switch (entry.action) {
+      case CombatAction.ENERGY_HIT:
+        return [energy];
+      case CombatAction.PROJECTILE_HIT:
+        return [projectile];
+      case CombatAction.ENERGY_MISS:
+        return [energy, missed];
+      case CombatAction.PROJECTILE_MISS:
+        return [projectile, missed];
+      default:
+        return [this.line(entry, source)];
+    }
+  }
+
+  private line(
+    entry: CombatResult['rounds'][number]['log'][number],
+    source: string,
+  ): string {
     switch (entry.action) {
       case CombatAction.PREPARATION:
         return `- ${entry.detail ?? 'Kampfvorbereitung'}`;
-      case CombatAction.ENERGY_HIT:
-        return `${source} feuert mit ${entry.weapon} auf ${target}.`;
-      case CombatAction.PROJECTILE_HIT:
-        return `${source} feuert einen ${entry.weapon} auf ${target}.`;
-      case CombatAction.ENERGY_MISS:
-        return `${source} feuert mit ${entry.weapon} auf ${target}, verfehlt jedoch.`;
-      case CombatAction.PROJECTILE_MISS:
-        return `${source} feuert einen ${entry.weapon} auf ${target}, verfehlt jedoch.`;
+      // Damage lines carry the STU `SpacecraftDamage` text as detail.
       case CombatAction.SHIELD_ABSORB:
-        return `- Schildschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
+        return entry.detail ?? `- Schildschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
       case CombatAction.HULL_DAMAGE:
-        return `- Hüllenschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
+        return entry.detail ?? `- Hüllenschaden: ${entry.value ?? 0} - Status: ${entry.remaining ?? 0}`;
       case CombatAction.SYSTEM_DAMAGED:
-        return `- Folgendes System wurde beschädigt: ${entry.detail ?? 'Unbekannt'}`;
+        return entry.detail ?? '- Folgendes System wurde beschädigt: Unbekannt';
       case CombatAction.SYSTEM_DISABLED:
         return `- Folgendes System wurde deaktiviert: ${entry.detail ?? 'Unbekannt'}`;
       case CombatAction.CRITICAL_HIT:
-        return `Kritischer Treffer!`;
+        return entry.detail ?? '- Kritischer Hüllen-Treffer';
       case CombatAction.ARMOR_ABSORB:
         return `Panzerung absorbiert ${entry.value ?? 0} Schaden.`;
       case CombatAction.SHIELD_REGEN:

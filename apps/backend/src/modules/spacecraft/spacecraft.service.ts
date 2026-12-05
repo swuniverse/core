@@ -1,3 +1,4 @@
+import { SYSTEM_NAMES } from './spacecraft-damage';
 import { buildNebulaTextureContext, nebulaTextureForField } from '../starmap/nebula-texture';
 import { isRpgHidden } from './rpg-visibility';
 import { ResourceConversionService } from './resource-conversion.service';
@@ -233,38 +234,6 @@ const tractorPeer = (peer: Spacecraft) => ({
   shipClassId: peer.shipClassId,
   shipClassKey: peer.shipClass?.key ?? null,
 });
-
-/** German player-facing names of the runtime systems. */
-const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
-  SHIELDS: 'Schilde',
-  REACTOR: 'Reaktor',
-  EPS: 'Energiesystem',
-  WARPDRIVE: 'Hyperantrieb',
-  SUBLIGHT_DRIVE: 'Impulsantrieb',
-  LONG_RANGE_SENSORS: 'Langstreckensensoren',
-  SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
-  COMPUTER: 'Navigationscomputer',
-  WEAPONS: 'Strahlenwaffen',
-  TORPEDO_BANK: 'Projektilwaffe',
-  SPECIAL: 'Spezialsysteme',
-  ASTROMETRY_LAB: 'Astrometrie-Labor',
-  CLOAK: 'Tarnung',
-  TRACTOR_BEAM: 'Traktorstrahl',
-  REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
-  HYPERDRIVE_BOOSTER: 'Hyperantriebs-Notladegerät',
-  SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
-  TACHYON_SCANNER: 'Gravitationswellenscanner',
-  MATRIX_SCANNER: 'Matrixsensoren',
-  TRACKER: 'Peilsender',
-  HYPERSPACE_COIL: 'Hyperraum-Spule',
-  RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
-  RESOURCE_CONVERTER: 'Molekular-Raffinerie',
-  SHUTTLE_RAMP: 'Schiffshangar',
-  LIFE_SUPPORT: 'Lebenserhaltung',
-  DEFLECTOR: 'Deflektor',
-  BEAM_BLOCKER: 'Beamblocker',
-  UPLINK: 'Kooperationsuplink',
-};
 
 @Injectable()
 export class SpacecraftService {

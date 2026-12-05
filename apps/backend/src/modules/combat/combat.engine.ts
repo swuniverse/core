@@ -17,7 +17,7 @@ import {
 import { SpacecraftTorpedoService } from '../spacecraft/spacecraft-torpedo.service';
 import { FieldEffect } from '@swuniverse/shared';
 import {
-  recordSpacecraftShieldHit,
+  SpacecraftDamage,
   splitSpacecraftDamage,
 } from '../spacecraft/spacecraft-damage';
 import { getRuntimeSystemsForModule } from '../spacecraft/spacecraft-runtime-state.service';
@@ -41,6 +41,15 @@ export enum CombatAction {
   FIELD_EFFECT = 'FIELD_EFFECT',
   PREPARATION = 'PREPARATION',
 }
+
+/** Combat kind of each STU `SpacecraftDamage` line; the rest are shield lines. */
+const DAMAGE_LINE_ACTIONS: Array<[string, CombatAction]> = [
+  ['-- Das Schiff wurde zerstört', CombatAction.DESTROYED],
+  ['- Kritischer', CombatAction.CRITICAL_HIT],
+  ['- Hüllenschaden', CombatAction.HULL_DAMAGE],
+  ['- Folgendes System', CombatAction.SYSTEM_DAMAGED],
+  ['- Der Schaden zerstört', CombatAction.SYSTEM_DAMAGED],
+];
 
 export interface CombatLogEntry {
   action: CombatAction;
@@ -95,6 +104,10 @@ export interface BattleResult {
 
 @Injectable()
 export class CombatEngine {
+  private readonly damage = new SpacecraftDamage({
+    integer: (min, max) => min + Math.floor(this.random.next() * (max - min + 1)),
+  });
+
   constructor(
     private readonly gameData: GameDataService,
     private readonly torpedoService: SpacecraftTorpedoService,
@@ -396,14 +409,8 @@ export class CombatEngine {
         ? Math.max(0, torpedo.criticalChance) / 100
         : formulas.damage.crit_chance;
       const isCrit = this.random.next() < critChance;
-      if (isCrit) {
-        damage = Math.round(damage * formulas.damage.crit_multiplier);
-        log.push({
-          action: CombatAction.CRITICAL_HIT,
-          source: shooter.role,
-          value: damage,
-        });
-      }
+      // STU writes the critical hit inside the damage lines, before the hull line.
+      if (isCrit) damage = Math.round(damage * formulas.damage.crit_multiplier);
 
       // Energy weapon modifiers affect shields only, not hull overflow.
       let shieldModifier = 100;
@@ -465,113 +472,79 @@ export class CombatEngine {
     torpedo?: TorpedoTypeDef | null,
     shieldModifier = 100,
   ): void {
-    const isProjectile = !!torpedo;
-    const shieldFactor =
-      isProjectile &&
-      typeof torpedo.shieldDamageFactor === 'number' &&
-      Number.isFinite(torpedo.shieldDamageFactor)
-        ? torpedo.shieldDamageFactor / 100
-        : 1;
-    const hullFactor =
-      isProjectile &&
-      typeof torpedo.hullDamageFactor === 'number' &&
-      Number.isFinite(torpedo.hullDamageFactor)
-        ? torpedo.hullDamageFactor / 100
-        : 1;
-    const split = splitSpacecraftDamage(target.ship, {
-      netDamage: damage,
-      shieldDamageFactor: shieldFactor * shieldModifier,
-      hullDamageFactor: hullFactor * 100,
-    });
-    let hullDamage = split.hullDamage;
-    if (this.systemActive(target, 'SHIELDS') && target.ship.shields > 0) {
-      recordSpacecraftShieldHit(target.ship);
-      target.ship.shields -= split.shieldDamage;
-      if (target.ship.shields === 0) {
-        const shields = target.ship.runtimeSystems?.SHIELDS as {
-          active: boolean;
-        };
-        shields.active = false;
-      }
-      log.push({
-        action: CombatAction.SHIELD_ABSORB,
-        source: target.role,
-        sourceId: target.ship.id,
-        value: split.shieldDamage,
-        remaining: target.ship.shields,
-      });
-    }
-
-    const resistance = isProjectile
+    const factor = (value: unknown) =>
+      typeof value === 'number' && Number.isFinite(value) ? value : 100;
+    const shieldDamageFactor =
+      ((torpedo ? factor(torpedo.shieldDamageFactor) : 100) * shieldModifier) / 100;
+    let hullDamageFactor = torpedo ? factor(torpedo.hullDamageFactor) : 100;
+    const resistance = torpedo
       ? this.getProjectileResistance(target, torpedo.damageType)
       : null;
-    if (resistance && hullDamage > 0) {
-      const mitigatedHullDamage = Math.round(
-        hullDamage * (1 - resistance.percent / 100),
-      );
-      const absorbed = hullDamage - mitigatedHullDamage;
+    let armor: CombatLogEntry | null = null;
+    if (resistance) {
+      const { hullDamage } = splitSpacecraftDamage(target.ship, {
+        netDamage: damage,
+        shieldDamageFactor,
+        hullDamageFactor,
+      });
+      const absorbed = hullDamage - Math.round(hullDamage * (1 - resistance.percent / 100));
       if (absorbed > 0) {
-        hullDamage = mitigatedHullDamage;
-        log.push({
+        hullDamageFactor *= 1 - resistance.percent / 100;
+        armor = {
           action: CombatAction.ARMOR_ABSORB,
           source: target.role,
           sourceId: target.ship.id,
           value: absorbed,
           detail: `${resistance.damageType} by ${resistance.moduleType}`,
-        });
+        };
       }
     }
-    if (hullDamage > 0) {
-      target.ship.hull = Math.max(0, target.ship.hull - hullDamage);
-      log.push({
-        action: CombatAction.HULL_DAMAGE,
+
+    const hullBefore = target.ship.hull;
+    const info: string[] = [];
+    this.damage.apply(
+      target.ship,
+      { netDamage: damage, isCrit, shieldDamageFactor, hullDamageFactor, targetSystems: null },
+      info,
+    );
+    this.syncDamagedModules(target);
+    const entries = info.map((detail): CombatLogEntry => {
+      const action =
+        DAMAGE_LINE_ACTIONS.find(([prefix]) => detail.startsWith(prefix))?.[1] ??
+        CombatAction.SHIELD_ABSORB;
+      return {
+        action,
         source: target.role,
         sourceId: target.ship.id,
-        value: hullDamage,
-        remaining: target.ship.hull,
-      });
+        detail,
+        ...(action === CombatAction.HULL_DAMAGE
+          ? { value: hullBefore - target.ship.hull, remaining: target.ship.hull }
+          : {}),
+      };
+    });
+    // SWU armor sits between the shield and the hull lines.
+    const shieldLines = entries.filter(
+      (entry) => entry.action === CombatAction.SHIELD_ABSORB,
+    ).length;
+    if (armor) entries.splice(shieldLines, 0, armor);
+    log.push(...entries);
+  }
 
-      // Critical hits can damage modules
-      if (isCrit && target.modules.length > 0) {
-        const randomMod =
-          target.modules[
-            Math.floor(this.random.next() * target.modules.length)
-          ];
-        const integrityLoss = 10 + Math.floor(this.random.next() * 20);
-        randomMod.integrity = Math.max(0, randomMod.integrity - integrityLoss);
-        log.push({
-          action: CombatAction.SYSTEM_DAMAGED,
-          source: target.role,
-          sourceId: target.ship.id,
-          value: integrityLoss,
-          detail: randomMod.moduleType,
-        });
-
-        if (randomMod.integrity === 0) randomMod.isActive = false;
-        for (const key of getRuntimeSystemsForModule(randomMod)) {
-          const state = target.ship.runtimeSystems?.[key] as
-            | { active: boolean; integrity: number }
-            | undefined;
-          if (state) {
-            state.integrity = Math.max(
-              ...target.modules
-                .filter((module) =>
-                  getRuntimeSystemsForModule(module).includes(key),
-                )
-                .map((module) => module.integrity),
-            );
-            if (state.integrity === 0) state.active = false;
-          }
-        }
-      }
-
-      if (target.ship.hull <= 0) {
-        log.push({
-          action: CombatAction.DESTROYED,
-          source: target.role,
-          sourceId: target.ship.id,
-        });
-      }
+  /** Runtime system damage carries over to the backing modules (repair, stats). */
+  private syncDamagedModules(target: Combatant): void {
+    const systems = target.ship.runtimeSystems as Record<
+      string,
+      { integrity?: number }
+    > | null;
+    for (const module of target.modules) {
+      const keys = getRuntimeSystemsForModule(module).filter((key) => systems?.[key]);
+      if (!keys.length) continue;
+      const integrity = Math.max(
+        ...keys.map((key) => systems![key].integrity ?? 100),
+      );
+      if (integrity >= module.integrity) continue;
+      module.integrity = integrity;
+      if (integrity === 0) module.isActive = false;
     }
   }
 

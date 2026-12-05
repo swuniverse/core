@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, MoreThan } from 'typeorm';
 import { Colony } from '../colony/entities/colony.entity';
-import { ColonyShipBuildQueueMode } from '../colony/entities/colony-ship-build-queue.entity';
 import { Anomaly } from '../anomaly/entities/anomaly.entity';
 import { cancelShipyardJobs } from '../spacecraft/shipyard-job-cancel';
 import {
@@ -24,6 +23,15 @@ import {
   type CombatLogEntry,
 } from './combat.engine';
 import { CombatCause, isOneWayCombat } from './combat-cause';
+
+const HELD_BY_TRACTOR = 'Das Schiff wird von einem Traktorstrahl gehalten';
+const TRACTOR_REASONS = [HELD_BY_TRACTOR, 'Traktorstrahl ist aktiviert'];
+const REACTION_LINES = [
+  ['SHIELDS', 'Die Schilde wurden aktiviert'],
+  ['SHORT_RANGE_SENSORS', 'Die Nahbereichssensoren wurden aktiviert'],
+  ['WEAPONS', 'Die Energiewaffe wurde aktiviert'],
+  ['TORPEDO_BANK', 'Der Torpedowerfer wurde aktiviert'],
+] as const;
 
 /** Persistent FightLib::ready actions before the pure engine takes its first turn. */
 @Injectable()
@@ -71,6 +79,11 @@ export class BattlePreparationService {
       });
       const changed: Array<{ original: Spacecraft; prepared: Spacecraft }> = [];
       const log: CombatLogEntry[] = [];
+      // STU isUndockingMandatory: defenders undock only if one of them has enough crew.
+      let defendersActive = false;
+      for (const member of selected)
+        if (member.role === 'defender' && (await this.crew.hasEnoughCrew(member.ship)))
+          defendersActive = true;
       for (const member of selected) {
         const stored = current.find((ship) => ship.id === member.ship.id);
         if (!stored) throw new NotFoundException('Schiff nicht gefunden');
@@ -97,30 +110,20 @@ export class BattlePreparationService {
             sourceId: ship.id,
             detail,
           });
-        if (ship.kind !== 'STATION' && ship.dockedAtId != null) {
+        if (
+          ship.kind !== 'STATION' &&
+          ship.dockedAtId != null &&
+          (member.role === 'attacker' || defendersActive)
+        ) {
           ship.dockedAtId = null;
           record('Das Schiff hat abgedockt');
         }
-        if ((await this.repairs.cancelTasks(manager, [ship.id], true)).length)
-          record(
-            'Laufende Reparatur abgebrochen; eingesetzte Teile zurückerstattet',
-          );
-        for (const mode of await cancelShipyardJobs(manager, ship.id, true))
-          record(
-            mode === ColonyShipBuildQueueMode.RETROFIT
-              ? 'Laufende Umrüstung abgebrochen; eingesetzte Module zurückerstattet'
-              : 'Werftreparatur abgebrochen',
-          );
+        // STU cancels repairs, retrofits and drives silently.
+        await this.repairs.cancelTasks(manager, [ship.id], true);
+        await cancelShipyardJobs(manager, ship.id, true);
         const systems = initializeSpacecraftRuntimeSystems(ship);
         for (const key of ['WARPDRIVE', 'CLOAK'] as const) {
-          if (systems[key]?.active) {
-            systems[key]!.active = false;
-            record(
-              key === 'CLOAK'
-                ? 'Tarnung deaktiviert'
-                : 'Hyperantrieb deaktiviert',
-            );
-          }
+          if (systems[key]?.active) systems[key]!.active = false;
         }
         const hasEnoughCrew = await this.crew.hasEnoughCrew(ship);
         // STU FightLib::readyInternal: no crew or computer means no reaction and no message.
@@ -149,6 +152,11 @@ export class BattlePreparationService {
             ship.user?.isNpc === true ||
             (await manager.exists(Colony, { where: { userId: ship.userId } }));
           const wasGreen = ship.alertState === AlertState.GREEN;
+          const wasActive = new Set(
+            REACTION_LINES.filter(([key]) => systems[key]?.active).map(
+              ([key]) => key,
+            ),
+          );
           try {
             const result = this.alerts.apply(
               ship,
@@ -158,7 +166,7 @@ export class BattlePreparationService {
                 hasColony,
                 activateSystems: !wasGreen,
                 shieldBlocked: held
-                  ? 'Das Schiff wird von einem Traktorstrahl gehalten'
+                  ? HELD_BY_TRACTOR
                   : blocked
                     ? blocked.type.key === 'ION_STORM'
                       ? 'Ionensturm am Ort'
@@ -166,21 +174,27 @@ export class BattlePreparationService {
                     : undefined,
               },
             );
-            // STU AlertLevelBasedReaction reports only changes, never "already active".
             if (wasGreen)
               record('Erhöhung der Alarmstufe wurde durchgeführt, Grün -> Gelb');
-            result.messages
-              .filter(
-                (message) =>
-                  !message.endsWith(' bereits aktiviert') &&
-                  !message.startsWith('Alarmstufe auf '),
-              )
-              .forEach(record);
+            // STU AlertLevelBasedReaction reports only changes; other failures stay silent.
+            for (const [key, line] of REACTION_LINES) {
+              const tractorBlocked =
+                key === 'SHIELDS' &&
+                result.rejections.some(
+                  ({ systemKey, reason }) =>
+                    systemKey === key && TRACTOR_REASONS.includes(reason),
+                );
+              if (tractorBlocked)
+                record(
+                  'Die Schilde konnten wegen aktiviertem Traktorstrahl nicht aktiviert werden',
+                );
+              else if (!wasActive.has(key) && result.systems[key]?.active)
+                record(line);
+            }
           } catch (error) {
-            if (!(error instanceof Error)) throw error;
             // EPS shortage on the level change is an expected readiness failure.
             if (!(error instanceof BadRequestException)) throw error;
-            record(error.message);
+            record('Nicht genügend Energie vorhanden um auf Alarm-Gelb zu wechseln');
           }
         }
         await manager.save(Spacecraft, ship);

@@ -307,11 +307,14 @@ describe('CombatEngine STU matchups', () => {
           {
             round: 1,
             log: [
-              { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Schilde aktiviert' },
-              { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Nahbereichssensoren aktiviert' },
+              { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Die Schilde wurden aktiviert' },
+              { action: CombatAction.PREPARATION, source: 'attacker', sourceId: 1, detail: 'Die Nahbereichssensoren wurden aktiviert' },
               { action: CombatAction.WEAPON_SHIELD_MOD, source: 'attacker', value: 80, detail: 'PHASER vs PHASIC' },
               { action: CombatAction.ENERGY_HIT, source: 'attacker', target: 'defender', sourceId: 1, targetId: 2, weapon: 'Phaser', value: 65 },
               { action: CombatAction.HULL_DAMAGE, source: 'attacker', target: 'defender', sourceId: 1, targetId: 2, value: 65, remaining: 239 },
+              { action: CombatAction.ENERGY_MISS, source: 'defender', target: 'attacker', sourceId: 2, targetId: 1, weapon: 'Disruptor' },
+              { action: CombatAction.PROJECTILE_HIT, source: 'attacker', target: 'defender', sourceId: 1, targetId: 2, weapon: 'Photonentorpedo', value: 30 },
+              { action: CombatAction.PROJECTILE_MISS, source: 'defender', target: 'attacker', sourceId: 2, targetId: 1, weapon: 'Plasmatorpedo' },
             ],
           },
         ],
@@ -323,11 +326,66 @@ describe('CombatEngine STU matchups', () => {
     );
     expect(report.rounds[0].lines.map((line) => line.text)).toEqual([
       'Aktionen der Antares',
-      '- Schilde aktiviert',
-      '- Nahbereichssensoren aktiviert',
-      'Antares feuert mit Phaser auf Defiant',
+      '- Die Schilde wurden aktiviert',
+      '- Die Nahbereichssensoren wurden aktiviert',
+      'Die Antares feuert mit einem Phaser auf die Defiant',
       '- Hüllenschaden: 65 - Status: 239',
+      'Die Defiant feuert mit einem Disruptor auf die Antares',
+      'Die Antares wurde verfehlt',
+      'Die Antares feuert einen Photonentorpedo auf die Defiant',
+      'Die Defiant feuert einen Plasmatorpedo auf die Antares',
+      'Die Antares wurde verfehlt',
     ]);
+    // Both miss lines stay attributable to shooter and target.
+    expect(
+      report.rounds[0].lines
+        .filter((line) => line.kind === CombatAction.ENERGY_MISS)
+        .map(({ sourceId, targetId }) => [sourceId, targetId]),
+    ).toEqual([[2, 1], [2, 1]]);
+  });
+
+  it.each([
+    [
+      'shield collapse and hull system damage',
+      (target: any) => { target.ship.shields = 6; },
+      ['- Schildschaden: 6', '-- Schilde brechen zusammen!', '- Hüllenschaden: 4 - Status: 4996', '- Folgendes System wurde beschädigt: Strahlenwaffen'],
+    ],
+    [
+      'shield damage with remaining status',
+      (target: any) => { target.ship.shields = 50; },
+      ['- Schildschaden: 10 - Status: 40'],
+    ],
+    [
+      'a critical hit before the hull line',
+      (_target: any, formulas: CombatFormulas) => { formulas.damage.crit_chance = 1; },
+      ['- Kritischer Hüllen-Treffer verursacht 57% Systemschaden', '- Folgendes System wurde beschädigt: Strahlenwaffen', '- Hüllenschaden: 15 - Status: 4985', '- Folgendes System wurde beschädigt: Strahlenwaffen'],
+    ],
+    [
+      'a destroyed system',
+      (target: any) => {
+        for (const key of ['SHIELDS', 'TORPEDO_BANK', 'WEAPONS']) target.ship.runtimeSystems[key].integrity = 0;
+        target.ship.runtimeSystems.SHORT_RANGE_SENSORS.integrity = 1;
+      },
+      ['- Hüllenschaden: 10 - Status: 4990', '- Der Schaden zerstört folgendes System: Nahbereichssensoren'],
+    ],
+    [
+      'the destruction',
+      (target: any) => { target.ship.hull = 5; },
+      ['- Hüllenschaden: 10', '-- Das Schiff wurde zerstört!'],
+    ],
+  ])('logs the exact STU SpacecraftDamage lines for %s', async (_case, setup, expected) => {
+    const { engine, formulas } = fixture();
+    const attacker = member(1, ['WEAPONS']);
+    const target = member(2, []);
+    setup(target, formulas);
+    const result = await engine.resolveBattle([attacker], [target]);
+    const report = new CombatReportFormatter().formatBattle(result, [attacker.ship], [target.ship]);
+    expect(report.rounds[0].lines.map((line) => line.text)).toEqual([
+      'Die Schiff 1 feuert mit einem Laser auf die Schiff 2',
+      ...expected,
+    ]);
+    // Damage lines stay attributable to the damaged ship.
+    expect(report.rounds[0].lines.slice(1).every((line) => line.sourceId === 2)).toBe(true);
   });
 
   it('directs damage to the hull when shields are OFF and shares shield overflow factors', async () => {
@@ -360,6 +418,10 @@ describe('CombatEngine STU matchups', () => {
     formulas.damage.crit_chance = 1;
     const defender = member(2, ['WEAPONS']);
     defender.modules.unshift({ ...module('SENSORS'), integrity: 5 });
+    defender.ship.runtimeSystems = {
+      SHORT_RANGE_SENSORS: { active: true, integrity: 5 },
+      WEAPONS: { active: true, integrity: 100 },
+    };
     const result = await engine.resolveBattle(
       [member(1, ['WEAPONS'])],
       [defender],

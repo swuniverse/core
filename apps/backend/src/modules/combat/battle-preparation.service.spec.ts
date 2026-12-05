@@ -342,40 +342,72 @@ describe('BattlePreparationService FightLib ready', () => {
     expect(f.members[0].ship).toEqual(original);
   });
 
-  it.each(['eps', 'anomaly', 'held'])(
-    'reports %s readiness failures with the relevant ship ID',
-    async (reason) => {
-      const f = fixture([member(1, reason === 'eps' ? 'GREEN' : 'YELLOW')]);
-      if (reason === 'crew') f.crew.hasEnoughCrew.mockResolvedValue(false);
-      if (reason === 'eps') f.rows().Spacecraft[0].energy = 0;
-      if (reason === 'computer')
-        f.rows().Spacecraft[0].runtimeSystems.COMPUTER = {
-          active: false,
-          integrity: 100,
-          cooldown: 0,
-        };
-      if (reason === 'anomaly')
-        f.rows().Anomaly.push({
-          locationId: 5,
-          remainingTicks: 1,
-          type: { key: 'ION_STORM' },
-        });
-      if (reason === 'held')
-        f.rows().Spacecraft.push({ id: 9, tractoredShipId: 1 });
-      const log = await f.service.prepare(
-        f.members,
-        [],
-        CombatCause.SHIP_FIGHT,
-      );
-      expect(log).toContainEqual(
-        expect.objectContaining({
-          sourceId: 1,
-          detail: expect.stringMatching(/nicht|Nicht/),
-        }),
-      );
-      expect(f.members[0].ship.runtimeSystems.SHIELDS.active).toBe(false);
-    },
-  );
+  it('writes exactly the STU FightLib/AlertLevelBasedReaction lines, nothing for silent cancellations', async () => {
+    const f = fixture([member(1, 'YELLOW'), member(2, 'RED')]);
+    f.repairs.cancelTasks.mockResolvedValue([{ userId: 1 }] as never);
+    const log = await f.service.prepare(
+      [f.members[0]],
+      [f.members[1]],
+      CombatCause.SHIP_FIGHT,
+    );
+    const lines = (id: number) =>
+      log.filter((entry) => entry.sourceId === id).map((entry) => entry.detail);
+    expect(lines(1)).toEqual([
+      'Das Schiff hat abgedockt',
+      'Die Schilde wurden aktiviert',
+      'Die Nahbereichssensoren wurden aktiviert',
+      'Die Energiewaffe wurde aktiviert',
+    ]);
+    expect(lines(2)).toEqual([
+      'Das Schiff hat abgedockt',
+      'Die Schilde wurden aktiviert',
+      'Die Nahbereichssensoren wurden aktiviert',
+      'Die Energiewaffe wurde aktiviert',
+      'Der Torpedowerfer wurde aktiviert',
+    ]);
+  });
+
+  it('undocks defenders only when the defending party is active (STU isUndockingMandatory)', async () => {
+    const attacker = member(1);
+    const defender = member(2);
+    defender.ship.crew = 0;
+    const f = fixture([attacker, defender]);
+    const log = await f.service.prepare([attacker], [defender], CombatCause.SHIP_FIGHT);
+    expect(attacker.ship.dockedAtId).toBeNull();
+    expect(defender.ship.dockedAtId).toBe(9);
+    expect(log.filter((entry) => entry.sourceId === 2)).toEqual([]);
+  });
+
+  it.each([
+    ['eps', 'Nicht genügend Energie vorhanden um auf Alarm-Gelb zu wechseln'],
+    ['held', 'Die Schilde konnten wegen aktiviertem Traktorstrahl nicht aktiviert werden'],
+    ['tractoring', 'Die Schilde konnten wegen aktiviertem Traktorstrahl nicht aktiviert werden'],
+  ])('reports the %s readiness failure with the STU text', async (reason, text) => {
+    const f = fixture([member(1, reason === 'eps' ? 'GREEN' : 'YELLOW')]);
+    if (reason === 'eps') f.rows().Spacecraft[0].energy = 0;
+    if (reason === 'held')
+      f.rows().Spacecraft.push({ id: 9, tractoredShipId: 1 });
+    if (reason === 'tractoring') f.rows().Spacecraft[0].tractoredShipId = 7;
+    const log = await f.service.prepare(f.members, [], CombatCause.SHIP_FIGHT);
+    expect(log).toContainEqual(
+      expect.objectContaining({ sourceId: 1, detail: text }),
+    );
+    expect(f.members[0].ship.runtimeSystems.SHIELDS.active).toBe(false);
+  });
+
+  it('stays silent like STU when an anomaly blocks the shields', async () => {
+    const f = fixture([member(1)]);
+    f.rows().Anomaly.push({
+      locationId: 5,
+      remainingTicks: 1,
+      type: { key: 'ION_STORM' },
+    });
+    const log = await f.service.prepare(f.members, [], CombatCause.SHIP_FIGHT);
+    expect(f.members[0].ship.runtimeSystems.SHIELDS.active).toBe(false);
+    expect(log.map((entry) => entry.detail)).not.toContainEqual(
+      expect.stringMatching(/Schilde/),
+    );
+  });
 
   it('rejects a ship that left the sector before cancelling any work', async () => {
     const f = fixture([member(1)]);
