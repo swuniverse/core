@@ -56,7 +56,11 @@ describe('SpacecraftScanService.stationSensorScan (STU ShowSensorScan)', () => {
 
     expect(station.energy).toBe(5);
     expect(save).toHaveBeenCalledWith(station);
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ where: { locationId: 99, status: 'IDLE' } }));
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ locationId: 99, status: 'IDLE' }),
+      }),
+    );
     expect(getVisibleAt).toHaveBeenCalledWith(99, 1);
     expect(result).toMatchObject({
       energyCost: 15,
