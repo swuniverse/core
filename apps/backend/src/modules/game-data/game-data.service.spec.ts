@@ -248,6 +248,24 @@ describe('GameDataService building upgrades', () => {
       costs: [{ commodityId: 2, amount: 30 }],
     });
   });
+
+  it('offers the STU research-centre chain with energy-only downgrades', () => {
+    const fromLevel2 = service.getBuildingUpgradesForBuilding(73010100);
+    expect(fromLevel2).toContainEqual(
+      expect.objectContaining({ toBuildingId: 74010100 }),
+    );
+    expect(fromLevel2).toContainEqual(
+      expect.objectContaining({
+        toBuildingId: 72010100,
+        downgrade: true,
+        costs: [],
+        energyCost: 72,
+      }),
+    );
+    expect(service.getBuildingUpgradesForBuilding(74010100)).toContainEqual(
+      expect.objectContaining({ toBuildingId: 75210100 }),
+    );
+  });
 });
 
 describe('GameDataService social effects', () => {

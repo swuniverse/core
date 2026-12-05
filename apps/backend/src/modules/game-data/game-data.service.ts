@@ -252,6 +252,8 @@ export interface BuildingUpgradeDef {
   description: string;
   energyCost: number;
   costs: Array<{ commodityId: number; amount: number }>;
+  /** STU führt Downgrades als normale Upgrade-Zeilen (ohne Warenkosten). */
+  downgrade?: boolean;
 }
 
 export interface FieldBuildRuleDef {

@@ -343,7 +343,10 @@ export class ColonyProjectionService {
       terraformingTargetTileId: terraforming.toFieldType,
       terraformingProgressPercent:
         total > 0 && remaining != null
-          ? Math.min(100, Math.max(0, Math.round((1 - remaining / total) * 100)))
+          ? Math.min(
+              100,
+              Math.max(0, Math.round((1 - remaining / total) * 100)),
+            )
           : null,
     };
   }
@@ -672,10 +675,16 @@ export class ColonyProjectionService {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     const userFaction = user?.faction ?? null;
     const featureAccess = this.colonyEconomyService.buildFeatureAccess(colony);
-    const presentFabricationFunctionIds =
-      featureAccess.functions.groups.fabrication.presentFunctionIds;
-    const activeFabricationFunctionIds =
-      featureAccess.functions.groups.fabrication.activeFunctionIds;
+    const { fabrication, fabricationSupport } = featureAccess.functions.groups;
+    // Fabrikationshalle/Technologiecenter have their own component items.
+    const presentFabricationFunctionIds = [
+      ...fabrication.presentFunctionIds,
+      ...fabricationSupport.presentFunctionIds,
+    ];
+    const activeFabricationFunctionIds = [
+      ...fabrication.activeFunctionIds,
+      ...fabricationSupport.activeFunctionIds,
+    ];
     const presentFabricationFunctionIdSet = new Set(
       presentFabricationFunctionIds,
     );
@@ -721,6 +730,7 @@ export class ColonyProjectionService {
         description: string;
         energyCost: number;
         costs: Array<{ commodityId: number; amount: number }>;
+        downgrade: boolean;
       }>
     >();
     for (const field of fields) {
@@ -750,6 +760,7 @@ export class ColonyProjectionService {
               description: upgrade.description,
               energyCost: upgrade.energyCost,
               costs: upgrade.costs,
+              downgrade: upgrade.downgrade === true,
             },
           ];
         });
@@ -816,7 +827,10 @@ export class ColonyProjectionService {
           displayName: item.displayName,
           crewRequired: stats?.crew ?? 0,
           effects: this.describeShipyardModuleEffects(item, undefined),
-          statDeltas: this.moduleDeltas(item.moduleType, item.moduleLevel ?? stats?.level ?? 1),
+          statDeltas: this.moduleDeltas(
+            item.moduleType,
+            item.moduleLevel ?? stats?.level ?? 1,
+          ),
           shipyardModuleStats: stats ?? null,
           compatibleShipClassIds,
         };
@@ -1440,6 +1454,16 @@ export class ColonyProjectionService {
             available: item.buildingFunctionIds.some((functionId) =>
               activeFabricationFunctionIdSet.has(functionId),
             ),
+            compatibleShipClassIds: item.shipyardType
+              ? shipyardShipClasses
+                  .filter((shipClass) =>
+                    this.gameData.isShipyardModuleAllowedForShipClass(
+                      item,
+                      shipClass,
+                    ),
+                  )
+                  .map((shipClass) => shipClass.id)
+              : [],
           })),
         activeFabricationFunctionIds,
         social: this.colonySocialService.buildSocialSummary(colony, summary, {
@@ -1519,7 +1543,9 @@ export class ColonyProjectionService {
               amount,
               // The ship stays on the ground while the colony cannot crew it, like the server refuses the start.
               startLockReason: hangarStartLockReason({
-                colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
+                colonizerLockReason: shipClass.isColonizer
+                  ? colonizerLockReason
+                  : null,
                 crewAvailable: assignedToColony,
                 crewRequired: hangarDef.crewRequired,
               }),
@@ -1607,7 +1633,11 @@ export class ColonyProjectionService {
             featureAccess.functions.groups.repairShipyards.activeFunctionIds,
           slotRules: this.gameData.getAllShipClassSlotRules(),
           shipClassLayouts: shipyardShipClasses
-            .filter((shipClass) => !this.gameData.getShipClassDefByKey(shipClass.key)?.hiddenInYard)
+            .filter(
+              (shipClass) =>
+                !this.gameData.getShipClassDefByKey(shipClass.key)
+                  ?.hiddenInYard,
+            )
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
               const isFighterYardHull = isFighterYardClass(shipClass);
@@ -1623,7 +1653,11 @@ export class ColonyProjectionService {
                     // Oldtimer wrecks are salvage-only: never a buildable hull.
                     // Landefeld hulls (freighters, colony ships) are built as hulls, never module by module; fighters keep the designer.
                     unlocked:
-                      !(hangarDef && !hangarDef.salvageOnly && !isFighterYardHull) &&
+                      !(
+                        hangarDef &&
+                        !hangarDef.salvageOnly &&
+                        !isFighterYardHull
+                      ) &&
                       this.unlockResolver.isShipClassBuildableForFaction(
                         shipClass.key,
                         userFaction,
@@ -1776,7 +1810,9 @@ export class ColonyProjectionService {
    * Designer preview: the STU rump supplies slots, module level and build EPS, the hull
    * values come from our own class balance (what a built ship actually gets).
    */
-  private shipyardBaseStats(shipClass: ShipClassDef): ShipyardRumpStatsDef | null {
+  private shipyardBaseStats(
+    shipClass: ShipClassDef,
+  ): ShipyardRumpStatsDef | null {
     const rump = this.gameData.getShipyardRumpStats(
       this.gameData.getShipClassDefByKey(shipClass.key)?.stuRumpId,
     );
@@ -1935,7 +1971,8 @@ export class ColonyProjectionService {
     }
 
     // The computer's crew effect is its automation, which depends on the hull: the designer shows it.
-    if ((stats.crew ?? 0) > 0 && item.shipyardType !== 'COMPUTER') effects.push(`Crew: +${stats.crew}`);
+    if ((stats.crew ?? 0) > 0 && item.shipyardType !== 'COMPUTER')
+      effects.push(`Crew: +${stats.crew}`);
     if (stats.energyCost > 0)
       effects.push(`Energiekosten: ${stats.energyCost}`);
     return effects;
@@ -2143,7 +2180,10 @@ export class ColonyProjectionService {
           this.gameData.isShipyardModuleAllowedForShipClass(item, shipClass),
       )
       .map((item) => {
-        const base = (this.findModuleDefinition(item.moduleType)?.public as Record<string, number> | undefined)?.baseSensorRange;
+        const base = (
+          this.findModuleDefinition(item.moduleType)?.public as
+            Record<string, number> | undefined
+        )?.baseSensorRange;
         return (base ?? 2) + (item.moduleLevel ?? 1) - 1;
       });
     return ranges.length ? Math.min(...ranges) : shipClass.sensorRangeBase;
@@ -2152,7 +2192,10 @@ export class ColonyProjectionService {
   /** Damage factor of the ship category times the base multiplier, as the combat applies it to an energy weapon. */
   private damageFactor(category: string): number {
     const formulas = this.gameData.getCombatFormulas();
-    return (formulas.ship_class_modifiers[category]?.damage ?? 1) * formulas.damage.base_multiplier;
+    return (
+      (formulas.ship_class_modifiers[category]?.damage ?? 1) *
+      formulas.damage.base_multiplier
+    );
   }
 
   private moduleDeltas(moduleType: string | undefined, level: number) {

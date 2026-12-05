@@ -1,9 +1,5 @@
 export type ColonyMainView =
-  | 'information'
-  | 'build'
-  | 'social'
-  | 'building-control'
-  | 'settings';
+  'information' | 'build' | 'social' | 'building-control' | 'settings';
 
 export type ColonyContextView =
   | 'orbit-management'
@@ -27,8 +23,24 @@ export type BuildingContextAction = {
   view: Exclude<ColonyContextView, null>;
   label: string;
   enabled: boolean;
+  /** The building's function that opens this view (e.g. which fab or yard). */
+  functionId?: number;
   reason?: string;
 };
+
+export const TORPEDO_FAB_FUNCTION_ID = 9;
+export const MODULE_FAB_FUNCTION_IDS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+export const COMPONENT_FAB_FUNCTION_IDS = [29, 30];
+
+/** STU menu kind of a fabrication building function. */
+export function getFabricationMenuKind(
+  functionId: number | null | undefined,
+): 'module' | 'component' | 'torpedo' {
+  if (functionId === TORPEDO_FAB_FUNCTION_ID) return 'torpedo';
+  if (functionId != null && COMPONENT_FAB_FUNCTION_IDS.includes(functionId))
+    return 'component';
+  return 'module';
+}
 
 const BUILDING_CONTEXT_DEFINITIONS: Array<{
   view: BuildingContextAction['view'];
@@ -52,8 +64,18 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   },
   {
     view: 'fabrication',
-    label: 'Fabrikation öffnen',
-    functionIds: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 29, 30],
+    label: 'Modulherstellung',
+    functionIds: MODULE_FAB_FUNCTION_IDS,
+  },
+  {
+    view: 'fabrication',
+    label: 'Komponentenherstellung',
+    functionIds: COMPONENT_FAB_FUNCTION_IDS,
+  },
+  {
+    view: 'fabrication',
+    label: 'Torpedoherstellung',
+    functionIds: [TORPEDO_FAB_FUNCTION_ID],
   },
   {
     view: 'defense',
@@ -87,16 +109,30 @@ export function getBuildingContextActions(
       ) &&
       // The fighter yard (5) is the hangar's front door: no separate hangar entry.
       !(definition.view === 'hangar' && functionIds.includes(5)),
-  ).map(({ view, label, requiresActiveField = true }) => {
-    const contextAvailability = availability?.[view];
-    const enabled =
-      (!requiresActiveField || isFieldActive) &&
-      (contextAvailability?.enabled ?? true);
-    const reason = !enabled
-      ? requiresActiveField && !isFieldActive
-        ? 'Gebäude ist deaktiviert'
-        : contextAvailability?.reason
-      : undefined;
-    return { view, label, enabled, ...(reason ? { reason } : {}) };
-  });
+  ).map(
+    ({
+      view,
+      label,
+      functionIds: viewFunctionIds,
+      requiresActiveField = true,
+    }) => {
+      const contextAvailability = availability?.[view];
+      const enabled =
+        (!requiresActiveField || isFieldActive) &&
+        (contextAvailability?.enabled ?? true);
+      const reason = !enabled
+        ? requiresActiveField && !isFieldActive
+          ? 'Gebäude ist deaktiviert'
+          : contextAvailability?.reason
+        : undefined;
+      const functionId = functionIds.find((id) => viewFunctionIds.includes(id));
+      return {
+        view,
+        label,
+        enabled,
+        ...(functionId != null ? { functionId } : {}),
+        ...(reason ? { reason } : {}),
+      };
+    },
+  );
 }

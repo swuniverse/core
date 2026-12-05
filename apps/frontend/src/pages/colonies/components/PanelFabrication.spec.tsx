@@ -20,6 +20,7 @@ const catalog = [
     shipyardType: 'ENERGY_WEAPON',
     moduleClass: 1,
     buildingFunctionIds: [10],
+    compatibleShipClassIds: [5],
     energyCost: 20,
     durationSeconds: 0,
     costs: [{ commodityId: 2, amount: 10 }],
@@ -43,23 +44,19 @@ const queue = [
   },
 ] as NonNullable<ColonyDetailV2['fabricationQueue']>;
 
-function renderPanel(
-  onStart = vi.fn(),
-  onCancel = vi.fn(),
-) {
+function renderPanel(onStart = vi.fn(), onCancel = vi.fn()) {
   render(
     <PanelFabrication
       catalog={catalog}
       queue={queue}
       activeFunctionIds={[10]}
+      functionId={10}
       commodityMap={commodityMap}
       storageAmounts={{ 10701: 3 }}
       onStartFabrication={onStart}
       onCancelFabrication={onCancel}
     />,
   );
-  fireEvent.click(screen.getByText('Offensivsysteme'));
-  fireEvent.click(screen.getByText('Energiewaffe'));
 }
 
 describe('PanelFabrication', () => {
@@ -91,17 +88,14 @@ describe('PanelFabrication', () => {
         catalog={componentCatalog}
         queue={[]}
         activeFunctionIds={[29]}
-        presentFunctions={[
-          {
-            id: 29,
-            key: 'FABRICATION_HALL',
-            name: 'Fabrikationshalle',
-            buildingIds: [1],
-          },
-        ]}
+        functionId={29}
         commodityMap={{
           ...commodityMap,
-          10001: { id: 10001, name: 'Instandhaltungsset', nameShort: 'Instandhaltungsset' },
+          10001: {
+            id: 10001,
+            name: 'Instandhaltungsset',
+            nameShort: 'Instandhaltungsset',
+          },
         }}
         storageAmounts={{ 10001: 6 }}
         onStartFabrication={vi.fn()}
@@ -109,28 +103,72 @@ describe('PanelFabrication', () => {
       />,
     );
 
-    fireEvent.click(screen.getAllByText('Komponenten')[0]);
-    fireEvent.click(screen.getAllByText('Komponenten')[1]);
     expect(screen.getByText('Instandhaltungsset')).toBeTruthy();
-    expect(screen.getByText(/Fabrikationshalle · aktiv/)).toBeTruthy();
+    expect(screen.queryByLabelText('Rumpf')).toBeNull();
     expect(screen.getByText('Lagernd: 6')).toBeTruthy();
     expect(screen.getByText('In Bau: 0')).toBeTruthy();
   });
 
-  it('starts fabrication with the entered amount', async () => {
+  it("lists only the opened fab's module types, collapsed", () => {
+    const shield = {
+      ...catalog[0],
+      itemKey: 'module.shield.k1',
+      displayName: 'Deflektorschild (Klasse 1)',
+      shipyardType: 'SHIELDS',
+      buildingFunctionIds: [13],
+    };
+    const torpedoBank = {
+      ...catalog[0],
+      itemKey: 'module.torpedo-bank.k1',
+      displayName: 'Torpedorampe (Klasse 1)',
+      shipyardType: 'TORPEDO_BANK',
+    };
+    render(
+      <PanelFabrication
+        catalog={[catalog[0], shield, torpedoBank] as typeof catalog}
+        queue={[]}
+        activeFunctionIds={[10, 13]}
+        functionId={10}
+        commodityMap={commodityMap}
+        onStartFabrication={vi.fn()}
+        onCancelFabrication={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Energiewaffe')).toBeTruthy();
+    expect(screen.getByText('Torpedorampe')).toBeTruthy();
+    expect(screen.queryByText('Schilde')).toBeNull();
+    expect(screen.queryByText('Turbolaser (Klasse 1)')).toBeNull();
+    fireEvent.click(screen.getByText('Energiewaffe'));
+    expect(screen.getByText('Turbolaser (Klasse 1)')).toBeTruthy();
+  });
+
+  it('builds torpedoes per row with the entered amount', async () => {
     const onStart = vi.fn();
-    renderPanel(onStart);
-    fireEvent.change(screen.getByLabelText('Menge Turbolaser (Klasse 1)'), {
+    const torpedo = {
+      ...catalog[0],
+      itemKey: 'torpedo.proton',
+      queueType: 'TORPEDO',
+      displayName: 'Protonentorpedo',
+      shipyardType: undefined,
+      buildingFunctionIds: [9],
+    };
+    render(
+      <PanelFabrication
+        catalog={[torpedo] as typeof catalog}
+        queue={[]}
+        activeFunctionIds={[9]}
+        functionId={9}
+        commodityMap={commodityMap}
+        onStartFabrication={onStart}
+        onCancelFabrication={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Menge Protonentorpedo'), {
       target: { value: '5' },
     });
-    fireEvent.click(screen.getByText('Starten'));
+    fireEvent.click(screen.getByText('Herstellen'));
     await waitFor(() =>
-      expect(onStart).toHaveBeenCalledWith(
-        'module.weapon.turbolaser-k1',
-        'MODULE',
-        10,
-        5,
-      ),
+      expect(onStart).toHaveBeenCalledWith('torpedo.proton', 'TORPEDO', 9, 5),
     );
   });
 
@@ -181,6 +219,7 @@ describe('PanelFabrication', () => {
           catalog={catalog}
           queue={[]}
           activeFunctionIds={[10]}
+          functionId={10}
           commodityMap={commodityMap}
           storageAmounts={{ 2: 15, 10701: 3 }}
           energy={30}
@@ -205,12 +244,47 @@ describe('PanelFabrication', () => {
       expect(screen.getByText('(Benötigt: 2)')).toBeTruthy();
     });
 
-    it('hides modules outside the chosen hull', () => {
-      renderRich({ shipClassLayouts: [{ ...layouts[0], slots: [] }] });
+    it('shows STU filter defaults', () => {
+      renderRich();
+      expect(screen.getByDisplayValue('Alle Rümpfe')).toBeTruthy();
+      expect(screen.getByDisplayValue('Alle Baupläne')).toBeTruthy();
+    });
+
+    it('hides modules that do not fit the chosen hull', () => {
+      renderRich({
+        catalog: [
+          { ...catalog[0], compatibleShipClassIds: [6] },
+        ] as typeof catalog,
+      });
       fireEvent.change(screen.getByLabelText('Rumpf'), {
         target: { value: '5' },
       });
-      expect(screen.getByText('Keine Treffer.')).toBeTruthy();
+      expect(screen.getByText('Keine passenden Module.')).toBeTruthy();
+    });
+
+    it('limits plans to the chosen hull and keeps the hull when a plan is picked', () => {
+      renderRich({
+        buildplans: [
+          ...buildplans,
+          { ...buildplans[0], id: 2, shipClassId: 6, name: 'Kreuzer Beta' },
+        ],
+        shipClasses: [
+          { id: 5, name: 'Jäger' },
+          { id: 6, name: 'Kreuzer' },
+        ],
+        shipClassLayouts: [...layouts, { ...layouts[0], shipClassId: 6 }],
+      });
+      fireEvent.change(screen.getByLabelText('Rumpf'), {
+        target: { value: '5' },
+      });
+      expect(screen.queryByText('Kreuzer Beta')).toBeNull();
+      fireEvent.change(screen.getByLabelText('Bauplan'), {
+        target: { value: '1' },
+      });
+      expect((screen.getByLabelText('Rumpf') as HTMLSelectElement).value).toBe(
+        '5',
+      );
+      expect(screen.getByText('(Benötigt: 2)')).toBeTruthy();
     });
 
     it('shows account-wide stock next to local stock and opens locations', async () => {
@@ -219,8 +293,6 @@ describe('PanelFabrication', () => {
         onOpenCommodityLocations: onOpen,
         loadTotals: async () => ({ 10701: 9 }),
       });
-      fireEvent.click(screen.getByText('Offensivsysteme'));
-      fireEvent.click(screen.getByText('Energiewaffe'));
       const button = await screen.findByText('Lagernd: 9');
       expect(screen.getByText(/\(lokal 3\)/)).toBeTruthy();
       fireEvent.click(button);
@@ -240,8 +312,6 @@ describe('PanelFabrication', () => {
         message: '1 von 1 Aufträgen angenommen',
       }));
       renderRich({ onStartFabricationBatch: onBatch });
-      fireEvent.click(screen.getByText('Offensivsysteme'));
-      fireEvent.click(screen.getByText('Energiewaffe'));
       fireEvent.change(screen.getByLabelText('Menge Turbolaser (Klasse 1)'), {
         target: { value: '2' },
       });
@@ -269,25 +339,47 @@ describe('PanelFabrication', () => {
       const onBatch = vi
         .fn()
         .mockResolvedValueOnce({
-          items: [{ itemKey: catalog[0].itemKey, requested: 1, accepted: 1, message: 'Turbolaser bestellt' }],
+          items: [
+            {
+              itemKey: catalog[0].itemKey,
+              requested: 1,
+              accepted: 1,
+              message: 'Turbolaser bestellt',
+            },
+          ],
           message: '1 von 1 Aufträgen angenommen',
         })
         .mockRejectedValueOnce(new Error('Fabrik 11 nicht verfügbar'));
       renderRich({
         catalog: [catalog[0], second] as typeof catalog,
         activeFunctionIds: [10, 11],
+        functionId: null,
         onStartFabricationBatch: onBatch,
       });
-      fireEvent.click(screen.getByText('Offensivsysteme'));
-      fireEvent.click(screen.getByText('Energiewaffe'));
-      fireEvent.change(screen.getByLabelText('Menge Turbolaser (Klasse 1)'), { target: { value: '1' } });
-      fireEvent.change(screen.getByLabelText('Menge Ionenkanone (Klasse 1)'), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText('Menge Turbolaser (Klasse 1)'), {
+        target: { value: '1' },
+      });
+      fireEvent.change(screen.getByLabelText('Menge Ionenkanone (Klasse 1)'), {
+        target: { value: '1' },
+      });
       fireEvent.click(screen.getByText('Modulherstellung'));
 
       expect(await screen.findByText('Fabrik 11 nicht verfügbar')).toBeTruthy();
       expect(screen.getByText('Turbolaser bestellt')).toBeTruthy();
-      expect((screen.getByLabelText('Menge Turbolaser (Klasse 1)') as HTMLInputElement).value).toBe('');
-      expect((screen.getByLabelText('Menge Ionenkanone (Klasse 1)') as HTMLInputElement).value).toBe('1');
+      expect(
+        (
+          screen.getByLabelText(
+            'Menge Turbolaser (Klasse 1)',
+          ) as HTMLInputElement
+        ).value,
+      ).toBe('');
+      expect(
+        (
+          screen.getByLabelText(
+            'Menge Ionenkanone (Klasse 1)',
+          ) as HTMLInputElement
+        ).value,
+      ).toBe('1');
     });
   });
 });

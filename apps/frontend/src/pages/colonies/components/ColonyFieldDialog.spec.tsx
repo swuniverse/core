@@ -510,7 +510,7 @@ describe('ColonyFieldDialog', () => {
 
     fireEvent.click(hangarButton);
 
-    expect(onOpenContext).toHaveBeenCalledWith('hangar', undefined);
+    expect(onOpenContext).toHaveBeenCalledWith('hangar', 4);
   });
 
   it('shows duration, production and consequences of each upgrade target', () => {
@@ -525,6 +525,39 @@ describe('ColonyFieldDialog', () => {
     expect(value('👤 Arbeiter')).toBe('-5');
     expect(value('🏠 Wohnraum')).toBe('+2');
     expect(value('📦 Lager')).toBe('+20');
+  });
+
+  it('lists downgrades in their own section and starts them like upgrades', () => {
+    const onUpgrade = vi.fn();
+    const downgrade = {
+      id: 7301010072010100,
+      fromBuildingId: spaceport.id,
+      toBuildingId: airfield.id,
+      researchId: null,
+      description: `Downgrade auf ${airfield.name}`,
+      energyCost: 72,
+      costs: [],
+      downgrade: true,
+    };
+    render(
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={{
+          ...builtField,
+          buildingId: spaceport.id,
+          availableUpgrades: [...builtField.availableUpgrades!, downgrade],
+        }}
+        building={spaceport}
+        onUpgrade={onUpgrade}
+      />,
+    );
+
+    expect(screen.getByText('Upgrades')).toBeTruthy();
+    expect(screen.getByText('Downgrades')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Downgrade auf ${airfield.name}` }),
+    );
+    expect(onUpgrade).toHaveBeenCalledWith(79, downgrade.id);
   });
 
   it('links a warehouse to the database commodity overview', () => {
@@ -596,7 +629,7 @@ describe('ColonyFieldDialog', () => {
       const action = screen.getByRole('button', { name: 'Müllverbrennung' });
       expect((action as HTMLButtonElement).disabled).toBe(false);
       fireEvent.click(action);
-      expect(onOpenContext).toHaveBeenCalledWith('waste', undefined);
+      expect(onOpenContext).toHaveBeenCalledWith('waste', 23);
     },
   );
 
