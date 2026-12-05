@@ -7,7 +7,7 @@ import type {
   AdminScriptResultDto,
 } from '@swuniverse/shared';
 import { AdminGuard } from '../auth/admin.guard';
-import { AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
+import { AdminChargeRequest, AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
 import { AdminScriptsService } from './admin-scripts.service';
 
 @Controller('admin/scripts')
@@ -48,6 +48,11 @@ export class AdminScriptsController {
   @Post('crew')
   createCrew(@Body() input: AdminCreateCrewRequest): Promise<AdminScriptResultDto> {
     return this.scripts.createCrew(input);
+  }
+
+  @Post('charge')
+  charge(@Body() input: AdminChargeRequest): Promise<AdminScriptResultDto> {
+    return this.scripts.charge(input);
   }
 
   @Post('commodities')

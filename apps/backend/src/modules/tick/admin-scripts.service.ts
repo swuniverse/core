@@ -5,6 +5,8 @@ import {
   stripShipNameBbCode,
   validateShipName,
   type AdminBbCodeFindingDto,
+  type AdminChargeRequestDto,
+  type AdminChargeTarget,
   type AdminCreateCrewRequestDto,
   type AdminCreditCommodityRequestDto,
   type AdminCrewUsageFindingDto,
@@ -31,6 +33,21 @@ import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.se
 
 const BATCH_SIZE = 200;
 const writeLock = { mode: 'pessimistic_write' as const };
+const MAX_CHARGE_SPACECRAFT = 1000;
+const CHARGE_COLUMNS: Record<AdminChargeTarget, [current: string, max: string]> = {
+  EPS: ['energy', 'energyMax'],
+  WARPDRIVE: ['warpdrive', 'warpdriveMax'],
+  SHIELDS: ['shields', 'shieldsMax'],
+  REACTOR: ['reactorFuel', 'reactorFuelMax'],
+  BATTERY: ['battery', 'batteryMax'],
+};
+const CHARGE_LABELS: Record<AdminChargeTarget, string> = {
+  EPS: 'EPS',
+  WARPDRIVE: 'Warpantrieb',
+  SHIELDS: 'Schilde',
+  REACTOR: 'Reaktor',
+  BATTERY: 'Ersatzbatterie',
+};
 
 /** A name is a BB-Code finding when removing its tags changes the validation outcome. */
 export function cleanShipNameBbCode(name: string, noun: string): string | null {
@@ -123,6 +140,40 @@ export class AdminScriptsService {
     return {
       message: `${created.length} Crewmitglieder auf ${colony.name} erstellt`,
       count: created.length,
+    };
+  }
+
+  /** STU `ChargeSpacecraftResources` without its override: values never exceed the maximum. */
+  async charge(input: AdminChargeRequestDto): Promise<AdminScriptResultDto> {
+    const kinds = [input.ships && 'SHIP', input.stations && 'STATION'].filter(Boolean);
+    if (kinds.length === 0) throw new BadRequestException('Schiffe oder Stationen auswählen');
+    if (input.spacecraftIds.length === 0 && input.userIds.length === 0)
+      throw new BadRequestException('Spacecraft-IDs oder Spieler-IDs angeben');
+    const [current, max] = CHARGE_COLUMNS[input.target];
+    const { charged, skipped } = await this.dataSource.transaction(async (manager) => {
+      const rows = (await manager.query(
+        `SELECT "id", "${max}" AS "max" FROM "spacecraft"
+          WHERE ("id" = ANY($1) OR "userId" = ANY($2)) AND "kind" = ANY($3) AND "status" <> 'DESTROYED'
+          ORDER BY "id" FOR UPDATE`,
+        [input.spacecraftIds, input.userIds, kinds],
+      )) as Array<{ id: number; max: number }>;
+      if (rows.length === 0) throw new BadRequestException('Keine passenden Spacecraft gefunden');
+      if (rows.length > MAX_CHARGE_SPACECRAFT)
+        throw new BadRequestException(`Höchstens ${MAX_CHARGE_SPACECRAFT} Spacecraft je Aufruf`);
+      const ids = rows.filter((row) => row.max > 0).map((row) => row.id);
+      if (ids.length > 0)
+        await manager.query(
+          input.value === 'max'
+            ? `UPDATE "spacecraft" SET "${current}" = "${max}" WHERE "id" = ANY($1)`
+            : `UPDATE "spacecraft" SET "${current}" = LEAST($2::int, "${max}") WHERE "id" = ANY($1)`,
+          input.value === 'max' ? [ids] : [ids, input.value],
+        );
+      return { charged: ids.length, skipped: rows.length - ids.length };
+    });
+    const skippedText = skipped ? `; ${skipped} übersprungen, weil das System fehlt` : '';
+    return {
+      message: `${charged} Spacecraft für ${CHARGE_LABELS[input.target]} mit Wert ${input.value} aufgeladen${skippedText}`,
+      count: charged,
     };
   }
 

@@ -74,8 +74,9 @@ export class MaintenanceService {
     return this.run();
   }
 
-  async run(now = new Date()): Promise<GameTickState> {
-    const tickNumber = getCalendarDateNumber(now, this.timezone);
+  /** A manual run (STU `DoManualMaintenance`) gets its own run instead of the day's idempotent one. */
+  async run(now = new Date(), options: { manual?: boolean } = {}): Promise<GameTickState> {
+    const tickNumber = options.manual ? now.getTime() : getCalendarDateNumber(now, this.timezone);
     try {
       const result = await this.runMaintenance(now, tickNumber);
       if (result.status === GameTickStatus.FAILED) await this.failureMail?.notify(result);

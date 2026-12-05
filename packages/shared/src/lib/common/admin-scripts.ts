@@ -35,6 +35,19 @@ export interface AdminCreateCrewRequestDto {
   amount: number;
 }
 
+/** STU `ChargeSpacecraftResources` targets. */
+export type AdminChargeTarget = 'EPS' | 'WARPDRIVE' | 'SHIELDS' | 'REACTOR' | 'BATTERY';
+
+export interface AdminChargeRequestDto {
+  target: AdminChargeTarget;
+  /** `max` fills to the maximum; a number is capped at each spacecraft's maximum. */
+  value: number | 'max';
+  spacecraftIds: number[];
+  userIds: number[];
+  ships: boolean;
+  stations: boolean;
+}
+
 export interface AdminCreditCommodityRequestDto {
   target: AdminScriptTarget;
   targetId: number;

@@ -57,7 +57,7 @@ export class TickAdminService {
           this.tickService.checkBuildingCompletions(true),
         );
       case GameTickType.MAINTENANCE: {
-        const result = await this.maintenanceService.run();
+        const result = await this.maintenanceService.run(new Date(), { manual: true });
         await this.notifyFailure(result);
         return result;
       }

@@ -9,7 +9,7 @@ import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { AdminScriptsController } from './admin-scripts.controller';
-import { AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
+import { AdminChargeRequest, AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
 import { AdminScriptsService, cleanShipNameBbCode } from './admin-scripts.service';
 
 jest.mock('../spacecraft/crew-species', () => ({
@@ -218,6 +218,63 @@ describe('AdminScriptsService', () => {
       await expect(
         service.createCrew({ target: 'SPACECRAFT', targetId: 33, amount: 1 }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('charge (STU ChargeSpacecraftResources)', () => {
+    const base = { spacecraftIds: [3], userIds: [2], ships: true, stations: false };
+    function chargeManager(rows: Array<{ id: number; max: number }>) {
+      return {
+        query: jest.fn(async (sql: string) => (sql.startsWith('SELECT') ? rows : [])),
+      };
+    }
+
+    it('fills to the maximum and skips spacecraft without the system', async () => {
+      const { service, manager } = setup(chargeManager([{ id: 3, max: 200 }, { id: 4, max: 0 }, { id: 5, max: 80 }]));
+      await expect(service.charge({ ...base, target: 'EPS', value: 'max' })).resolves.toEqual({
+        message: '2 Spacecraft für EPS mit Wert max aufgeladen; 1 übersprungen, weil das System fehlt',
+        count: 2,
+      });
+      const [select, update] = manager.query.mock.calls;
+      expect(select[0]).toContain('"energyMax" AS "max"');
+      expect(select[0]).toContain('FOR UPDATE');
+      expect(select[1]).toEqual([[3], [2], ['SHIP']]);
+      expect(update).toEqual(['UPDATE "spacecraft" SET "energy" = "energyMax" WHERE "id" = ANY($1)', [[3, 5]]]);
+    });
+
+    it('caps a number at each maximum', async () => {
+      const { service, manager } = setup(chargeManager([{ id: 3, max: 50 }]));
+      await service.charge({ ...base, stations: true, target: 'REACTOR', value: 120 });
+      expect(manager.query.mock.calls[0][1]).toEqual([[3], [2], ['SHIP', 'STATION']]);
+      expect(manager.query.mock.calls[1]).toEqual([
+        'UPDATE "spacecraft" SET "reactorFuel" = LEAST($2::int, "reactorFuelMax") WHERE "id" = ANY($1)',
+        [[3], 120],
+      ]);
+    });
+
+    it('rejects empty selections', async () => {
+      const { service } = setup(chargeManager([]));
+      await expect(service.charge({ ...base, ships: false, target: 'EPS', value: 'max' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(
+        service.charge({ ...base, spacecraftIds: [], userIds: [], target: 'EPS', value: 'max' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.charge({ ...base, target: 'EPS', value: 'max' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('validates the request', () => {
+      const errors = (body: object) =>
+        validateSync(plainToInstance(AdminChargeRequest, body)).map((error) => error.property);
+      expect(errors({ ...base, target: 'SHIELDS', value: 'max' })).toEqual([]);
+      expect(errors({ ...base, target: 'SHIELDS', value: 10 })).toEqual([]);
+      expect(errors({ ...base, target: 'HULL', value: -1, spacecraftIds: [0] })).toEqual([
+        'target',
+        'value',
+        'spacecraftIds',
+      ]);
     });
   });
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type {
   AdminBbCodeFindingDto,
+  AdminChargeTarget,
   AdminScriptTarget,
   AdminCrewUsageFindingDto,
   AdminScriptPreviewDto,
@@ -29,6 +30,94 @@ function Panel({ title, description, children }: { title: string; description: s
       <p className="text-swu-muted">{description}</p>
       {children}
     </section>
+  );
+}
+
+const CHARGE_TARGETS: Record<AdminChargeTarget, string> = {
+  EPS: 'EPS',
+  WARPDRIVE: 'Warpantrieb',
+  SHIELDS: 'Schilde',
+  REACTOR: 'Reaktor',
+  BATTERY: 'Ersatzbatterie',
+};
+
+/** Comma or space separated positive ids; `null` when any entry is invalid. */
+export function parseIdList(value: string): number[] | null {
+  const parts = value.split(/[\s,;]+/).filter(Boolean);
+  const ids = parts.map(Number);
+  return ids.every((id) => Number.isSafeInteger(id) && id > 0) ? [...new Set(ids)] : null;
+}
+
+function ChargePanel({ busy, post }: { busy: boolean; post: (path: string, body: object) => Promise<boolean> }) {
+  const [form, setForm] = useState({
+    target: 'EPS' as AdminChargeTarget,
+    value: 'max',
+    spacecraftIds: '',
+    userIds: '',
+    ships: true,
+    stations: false,
+  });
+  const spacecraftIds = parseIdList(form.spacecraftIds);
+  const userIds = parseIdList(form.userIds);
+  const value = form.value.trim().toLowerCase() === 'max' ? 'max' : Number(form.value);
+  const validValue = value === 'max' || (Number.isSafeInteger(value) && value >= 0);
+  const valid =
+    validValue &&
+    spacecraftIds !== null &&
+    userIds !== null &&
+    spacecraftIds.length + userIds.length > 0 &&
+    (form.ships || form.stations);
+
+  return (
+    <Panel title="Spacecraft aufladen" description="EPS, Warpantrieb, Schilde, Reaktor oder Ersatzbatterie auf das Maximum oder einen Wert setzen (höchstens das jeweilige Maximum).">
+      <label className="block">
+        Ladeziel
+        <select className={inputClass} value={form.target} onChange={(event) => setForm({ ...form, target: event.target.value as AdminChargeTarget })}>
+          {(Object.keys(CHARGE_TARGETS) as AdminChargeTarget[]).map((key) => (
+            <option key={key} value={key}>{CHARGE_TARGETS[key]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        Wert (max oder Zahl)
+        <input className={inputClass} value={form.value} onChange={(event) => setForm({ ...form, value: event.target.value })} />
+      </label>
+      <label className="block">
+        Spacecraft-IDs
+        <input className={inputClass} placeholder="z. B. 12, 15" value={form.spacecraftIds} onChange={(event) => setForm({ ...form, spacecraftIds: event.target.value })} />
+      </label>
+      <label className="block">
+        Spieler-IDs (alle Spacecraft)
+        <input className={inputClass} value={form.userIds} onChange={(event) => setForm({ ...form, userIds: event.target.value })} />
+      </label>
+      <div className="flex gap-4">
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={form.ships} onChange={(event) => setForm({ ...form, ships: event.target.checked })} />
+          Schiffe
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={form.stations} onChange={(event) => setForm({ ...form, stations: event.target.checked })} />
+          Stationen
+        </label>
+      </div>
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={busy || !valid}
+        onClick={() =>
+          void post('charge', {
+            target: form.target,
+            value,
+            spacecraftIds: spacecraftIds ?? [],
+            userIds: userIds ?? [],
+            ships: form.ships,
+            stations: form.stations,
+          })
+        }
+      >
+        Aufladen
+      </button>
+    </Panel>
   );
 }
 
@@ -197,6 +286,8 @@ export function AdminScriptsPage() {
             Crew erstellen
           </button>
         </Panel>
+
+        <ChargePanel busy={busy !== null} post={post} />
 
         <Panel title="Kolonie-Korrektur" description="Führt die Kolonie-Korrektur der Wartung sofort aus.">
           <button type="button" className={buttonClass} disabled={busy !== null} onClick={() => void post('colony-correction')}>

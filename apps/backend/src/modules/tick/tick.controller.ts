@@ -20,6 +20,16 @@ export class TickController {
     return this.tickAdminService.listRuns(limit);
   }
 
+  @Post('ticks/colony/:id/run')
+  runColonyTick(@Param('id', ParseIntPipe) id: number) {
+    return this.tickService.runColonyTick(id);
+  }
+
+  @Post('ticks/spacecraft/:id/run')
+  runSpacecraftTick(@Param('id', ParseIntPipe) id: number) {
+    return this.tickService.runSpacecraftTick(id);
+  }
+
   @Post('ticks/:type/run')
   run(@Param('type') type: string) {
     if (!TICK_RUN_TYPES.includes(type as TickRunType)) {

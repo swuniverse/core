@@ -74,6 +74,36 @@ describe('AdminScriptsPage', () => {
     );
   });
 
+  it('charges spacecraft selected by ids and players', async () => {
+    renderPage();
+    const panel = region('Spacecraft aufladen');
+    const button = within(panel).getByRole('button', { name: 'Aufladen' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Ladeziel' }), { target: { value: 'SHIELDS' } });
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Spacecraft-IDs' }), { target: { value: '12, 15 12' } });
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Spieler-IDs (alle Spacecraft)' }), { target: { value: '3' } });
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Stationen' }));
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/admin/scripts/charge', {
+        target: 'SHIELDS',
+        value: 'max',
+        spacecraftIds: [12, 15],
+        userIds: [3],
+        ships: true,
+        stations: true,
+      }),
+    );
+
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Wert (max oder Zahl)' }), { target: { value: '50' } });
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenLastCalledWith('/admin/scripts/charge', expect.objectContaining({ value: 50 })),
+    );
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Spacecraft-IDs' }), { target: { value: '12, x' } });
+    expect(button.disabled).toBe(true);
+  });
+
   it('runs the colony correction and missing awards handlers', async () => {
     renderPage();
     fireEvent.click(within(region('Kolonie-Korrektur')).getByRole('button', { name: 'Kolonien korrigieren' }));
