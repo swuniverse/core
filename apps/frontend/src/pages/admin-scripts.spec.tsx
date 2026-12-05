@@ -112,6 +112,14 @@ describe('AdminScriptsPage', () => {
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/admin/scripts/missing-awards', {}));
   });
 
+  it('completes all running builds as a test helper', async () => {
+    apiMocks.post.mockResolvedValue({ completed: '3 Gebäude' });
+    renderPage();
+    fireEvent.click(within(region('Alle Bauten abschließen')).getByRole('button', { name: 'Alle Bauten abschließen' }));
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/admin/colony/complete-all-builds', {}));
+    expect(await screen.findByText('Abgeschlossen: 3 Gebäude')).toBeTruthy();
+  });
+
   it('previews BB-Code findings before cleaning', async () => {
     renderPage();
     const panel = region('BB-Code-Bereinigung');

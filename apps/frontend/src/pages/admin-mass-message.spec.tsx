@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminMassMessagePage } from './admin-mass-message';
 import type * as ApiModule from '../services/api';
@@ -64,5 +64,28 @@ describe('AdminMassMessagePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Jetzt senden' }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/messages/admin/broadcast', expect.objectContaining({ medium: 'PM' })));
     expect((await screen.findByText('Persönliche Nachricht an 12 Spieler verschickt.')).closest('section')?.textContent).toContain('Meldung');
+  });
+
+  it('publishes news and sends Order 66 from the same page', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+    const news = screen.getByRole('region', { name: 'News erstellen' });
+    fireEvent.change(within(news).getByLabelText('Titel'), { target: { value: 'Update' } });
+    fireEvent.change(within(news).getByLabelText('Text mit BBCode'), { target: { value: 'Neu' } });
+    fireEvent.change(within(news).getByLabelText('Links'), { target: { value: 'https://a.example\n\n' } });
+    fireEvent.click(within(news).getByRole('button', { name: 'Veröffentlichen' }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/news', { title: 'Update', text: 'Neu', links: ['https://a.example'], isChangelog: false }),
+    );
+    expect(await within(news).findByText('News veröffentlicht.')).toBeTruthy();
+
+    const order = screen.getByRole('region', { name: 'Order 66' });
+    fireEvent.change(within(order).getByLabelText('Order-66-Nachricht'), { target: { value: 'Jetzt' } });
+    fireEvent.change(within(order).getByLabelText('Empfänger'), { target: { value: 'REBEL_ALLIANCE' } });
+    fireEvent.click(within(order).getByRole('button', { name: 'Senden' }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/order-broadcasts', { message: 'Jetzt', faction: 'REBEL_ALLIANCE' }),
+    );
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('alle REBELLEN'));
   });
 });

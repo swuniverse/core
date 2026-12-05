@@ -38,8 +38,8 @@ describe('AdminTradeDealsPage', () => {
     const row = (await within(await screen.findByRole('region', { name: 'Deals' })).findByText('1000 Doonium')).closest('tr') as HTMLElement;
     expect(row.textContent).toContain('2 Aurodium');
     expect(row.textContent).toContain('Rebellenallianz');
-    expect(await screen.findByText('/ Admin / Hutten-Deals und Sabacc')).toBeTruthy();
-    expect(document.title).toBe('Hutten-Deals und Sabacc · Star Wars Universe');
+    expect(await screen.findByText('/ Admin / Hutten-Deals')).toBeTruthy();
+    expect(document.title).toBe('Hutten-Deals · Star Wars Universe');
   });
 
   it('creates a ship deal for prestige', async () => {

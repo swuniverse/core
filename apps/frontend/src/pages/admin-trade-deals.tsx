@@ -153,7 +153,7 @@ export function AdminTradeDealsPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Hutten-Deals und Sabacc' }]}>
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Hutten-Deals' }]}>
         <p className="text-sm text-swu-muted">
           Sofortangebote des Hutten-Kartells anlegen, bearbeiten und beenden. Lizenzierte Spieler werden beim Start benachrichtigt.
         </p>

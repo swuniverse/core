@@ -26,10 +26,20 @@ const BB_TARGETS: Record<AdminBbCodeFindingDto['target'], string> = {
 function Panel({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-2 border border-swu-border bg-swu-surface/70 p-4 text-xs">
-      <h2 className="font-bold text-swu-primary">{title}</h2>
+      <h3 className="font-bold text-swu-primary">{title}</h3>
       <p className="text-swu-muted">{description}</p>
       {children}
     </section>
+  );
+}
+
+/** STU scripts.twig groups its tools under headings (Korrekturen, Crew, Spacecraft laden …). */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h2 className="text-sm font-bold uppercase tracking-wider text-swu-muted">{title}</h2>
+      <div className="grid gap-4 lg:grid-cols-2">{children}</div>
+    </div>
   );
 }
 
@@ -176,7 +186,7 @@ export function AdminScriptsPage() {
           {error}
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Section title="Crew & Waren">
         <Panel title="Waren gutschreiben" description="Waren in das Lager einer Kolonie oder den Frachtraum eines Spacecraft legen; begrenzt durch den freien Platz.">
           <label className="block">
             Ziel
@@ -286,9 +296,13 @@ export function AdminScriptsPage() {
             Crew erstellen
           </button>
         </Panel>
+      </Section>
 
+      <Section title="Spacecraft laden">
         <ChargePanel busy={busy !== null} post={post} />
+      </Section>
 
+      <Section title="Korrekturen">
         <Panel title="Kolonie-Korrektur" description="Führt die Kolonie-Korrektur der Wartung sofort aus.">
           <button type="button" className={buttonClass} disabled={busy !== null} onClick={() => void post('colony-correction')}>
             Kolonien korrigieren
@@ -384,7 +398,25 @@ export function AdminScriptsPage() {
             </>
           )}
         </Panel>
-      </div>
+      </Section>
+
+      <Section title="Testhilfen">
+        <Panel title="Alle Bauten abschließen" description="Schließt sofort alle laufenden Gebäude-, Fabrikations-, Schiffbau- und Crew-Queues ab.">
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={busy !== null}
+            onClick={() =>
+              void run('complete-all-builds', async () => {
+                const { completed } = await api.post<{ completed: string }>('/admin/colony/complete-all-builds', {});
+                return `Abgeschlossen: ${completed}`;
+              })
+            }
+          >
+            Alle Bauten abschließen
+          </button>
+        </Panel>
+      </Section>
     </main>
   );
 }

@@ -66,7 +66,7 @@ export function AdminAwardsPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Awards vergeben' }]}>
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Awards' }]}>
         <p className="text-sm text-swu-muted">
           NPC-, Rollenspiel- und Community-Awards manuell an Spieler vergeben.
         </p>
