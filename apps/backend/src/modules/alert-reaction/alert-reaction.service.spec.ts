@@ -39,6 +39,7 @@ function createService(options: {
   fleets?: Array<{ id: number; leaderId: number }>;
   destroyed?: number[] | ((call: number) => number[]);
   neutralPort?: boolean;
+  lines?: Array<{ text: string; sourceId?: number; targetId?: number }>;
 }) {
   const resolve = jest.fn(async (alertOwner: number) => stance(options.stances?.[alertOwner] ?? 'NEUTRAL'));
   let calls = 0;
@@ -47,14 +48,14 @@ function createService(options: {
       attacker: input.attackers.map((member) => ({ id: member.id, name: member.name, destroyed: false })),
       defender: input.defenders.map((member) => ({ id: member.id, name: member.name, destroyed: false })),
     },
-    rounds: [],
+    rounds: [{ number: 1, lines: options.lines ?? [] }],
     outcome: {
       winner: 'ATTACKER',
       destroyedShipIds:
         typeof options.destroyed === 'function' ? options.destroyed(++calls) : (options.destroyed ?? []),
     },
   }));
-  const sendSystem = jest.fn(async () => undefined);
+  const sendFromPlayer = jest.fn(async () => undefined);
   const registry: MovementReaction[] = [];
   const service = new AlertReactionService(
     registry,
@@ -63,9 +64,9 @@ function createService(options: {
     { existsBy: jest.fn(async () => options.neutralPort ?? false) } as never,
     { resolve } as never,
     { resolve: battle } as never,
-    { sendSystem } as never,
+    { sendFromPlayer } as never,
   );
-  return { service, resolve, battle, registry, sendSystem };
+  return { service, resolve, battle, registry, sendFromPlayer };
 }
 
 function context(participants: Spacecraft[]): MovementReactionContext {
@@ -304,26 +305,51 @@ describe('AlertReactionService', () => {
     ]);
   });
 
-  it('sends both sides the fight log like STU', async () => {
-    const mover = incoming();
-    const { service, sendSystem } = createService({
+  const corell = { systemField: { sx: 2, sy: 1, starSystem: { name: 'Corell' } } } as never;
+  const fightLines = [
+    { text: 'Die Schiff 20 feuert mit einem Phaser auf die Schiff 10', sourceId: 20, targetId: 10 },
+    { text: '- Hüllenschaden: 5', sourceId: 10 },
+  ];
+
+  it('sends each side the fight log in the other player name like STU', async () => {
+    const mover = ship(10, INCOMING, { location: corell });
+    const { service, sendFromPlayer } = createService({
       ships: [mover, ship(20, 2, { alertState: AlertState.RED, kind: 'STATION' as never })],
+      lines: fightLines,
     });
 
     await service.afterTransition(context([mover]));
 
-    expect(sendSystem).toHaveBeenCalledWith(
-      2,
-      expect.stringContaining('Kampf in Sektor 2|1'),
-      undefined,
-      'STATION',
-      { kind: MessageTargetKind.SPACECRAFT, id: 20 },
-    );
-    expect(sendSystem).toHaveBeenCalledWith(
+    const log = 'Die Schiff 20 feuert mit einem Phaser auf die Schiff 10\n- Hüllenschaden: 5';
+    expect(sendFromPlayer.mock.calls).toEqual([
+      [
+        INCOMING,
+        2,
+        `Eigene Schiffe auf [b][color=red]Alarm Rot[/color][/b], Kampf in Sektor 2|1 (Corell-System)\n${log}`,
+        'STATION',
+        { kind: MessageTargetKind.SPACECRAFT, id: 20 },
+      ],
+      [2, INCOMING, `Fremde Schiffe auf [b][color=red]Alarm Rot[/color][/b], Kampf in Sektor 2|1 (Corell-System)\n${log}`, 'SHIP'],
+    ]);
+  });
+
+  it('names yellow alert like STU and links no destroyed alert ship', async () => {
+    const mover = ship(10, INCOMING, { location: corell });
+    const { service, sendFromPlayer } = createService({
+      ships: [mover, ship(20, 2, { alertState: AlertState.YELLOW })],
+      stances: { 2: 'ENEMY' },
+      destroyed: [20],
+      lines: fightLines,
+    });
+
+    await service.afterTransition(context([mover]));
+
+    expect(sendFromPlayer).toHaveBeenCalledWith(
       INCOMING,
-      expect.stringContaining('Kampf in Sektor 2|1'),
-      undefined,
+      2,
+      expect.stringMatching(/^Eigene Schiffe auf \[b\]\[color=yellow\]Alarm-Gelb\[\/color\]\[\/b\], Kampf/),
       'SHIP',
+      undefined,
     );
   });
 

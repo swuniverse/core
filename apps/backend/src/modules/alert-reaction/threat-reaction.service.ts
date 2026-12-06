@@ -12,7 +12,8 @@ import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { isNeutralPortLocation } from './neutral-port';
 import { AlertState, Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
-import { resolveSpacecraftLocation } from '../spacecraft/spacecraft-field';
+import { spacecraftSectorString } from '../spacecraft/spacecraft-field';
+import { fightLogFor } from '../combat/fight-log-messages';
 import {
   THREAT_REACTIONS,
   type ThreatInteraction,
@@ -82,15 +83,15 @@ export class ThreatReactionService implements ThreatReaction, OnModuleInit {
       defenderUserId: source.userId,
       cause: CombatCause[interaction],
     });
-    const log = report.rounds.flatMap((round) => round.lines.map((line) => line.text));
-    if (!log.length) return null;
+    const owners = new Map([...attackers, defender].map((ship) => [ship.id, ship.userId]));
+    const log = fightLogFor(report, owners, target.userId);
+    if (!log) return null;
 
-    const field = resolveSpacecraftLocation(source);
-    const cause = INTERACTION_TEXT[interaction](source.name, target.name, field ? `${field.x}|${field.y}` : '?');
-    await this.messaging.sendSystem(
+    const cause = INTERACTION_TEXT[interaction](source.name, target.name, spacecraftSectorString(source));
+    await this.messaging.sendFromPlayer(
+      source.userId,
       target.userId,
-      `${cause}\nFolgende Aktionen wurden ausgeführt:\n${log.join('\n')}`,
-      undefined,
+      `${cause}\nFolgende Aktionen wurden ausgeführt:\n${log}`,
       target.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
       spacecraftMessageTarget(target),
     );

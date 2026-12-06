@@ -30,6 +30,8 @@ import {
   type MovementReactionOutcome,
 } from '../spacecraft/movement-reaction.port';
 import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
+import { spacecraftSectorString } from '../spacecraft/spacecraft-field';
+import { fightLogFor } from '../combat/fight-log-messages';
 
 export const COMBAT_RELATIONS = [
   'user',
@@ -38,6 +40,7 @@ export const COMBAT_RELATIONS = [
   'location.galaxyField.fieldType',
   'location.systemField',
   'location.systemField.fieldType',
+  'location.systemField.starSystem',
 ];
 
 /** STU `SkipDetection`: yellow fires on enemies only, red on everyone but friends. */
@@ -48,8 +51,8 @@ export function reactsToIncoming(alertState: AlertState, stance: ResolvedStance)
 }
 
 export const ALERT_DESCRIPTIONS: Partial<Record<AlertState, string>> = {
-  [AlertState.YELLOW]: 'Alarm-Gelb',
-  [AlertState.RED]: 'Alarm-Rot',
+  [AlertState.YELLOW]: '[b][color=yellow]Alarm-Gelb[/color][/b]',
+  [AlertState.RED]: '[b][color=red]Alarm Rot[/color][/b]',
 };
 
 /** Fisher-Yates like STU's `shuffle` of the alerted battle parties. */
@@ -111,7 +114,6 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
   async afterTransition({
     leader,
     participants,
-    coordinate,
   }: MovementReactionContext): Promise<MovementReactionOutcome | void> {
     if (await isNeutralPortLocation(this.tradePostRepo, leader.locationId)) return;
     const incomingUserId = leader.userId;
@@ -191,33 +193,40 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
         if (destroyed.has(ship.id)) ship.status = SpacecraftStatus.DESTROYED;
       }
       incoming = incoming.filter((ship) => !destroyed.has(ship.id));
-      await this.inform(candidate, incomingUserId, `${coordinate.x}|${coordinate.y}`, report);
+      await this.inform(
+        candidate,
+        incomingUserId,
+        spacecraftSectorString(ships.find((ship) => ship.id === leader.id) ?? leader),
+        [...attackers, ...defenders],
+        report,
+      );
     }
     if (!reports.length) return;
     return { reports, changedParticipants: true };
   }
 
-  /** STU `performAttackCycle` messages: both sides get the fight log. */
+  /** STU `performAttackCycle` messages: each side gets the fight log in the other player's name. */
   private async inform(
     alerted: Spacecraft,
     incomingUserId: number,
     sector: string,
+    participants: Spacecraft[],
     report: CombatReportDto,
   ): Promise<void> {
     const alert = ALERT_DESCRIPTIONS[alerted.alertState] ?? 'Alarm';
-    const log = report.rounds.flatMap((round) => round.lines.map((line) => line.text)).join('\n');
-    const body = `Kampf in Sektor ${sector}\n${log}`;
-    await this.messaging.sendSystem(
-      alerted.userId,
-      `Eigene Schiffe auf ${alert}\n${body}`,
-      undefined,
-      alerted.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
-      spacecraftMessageTarget(alerted),
-    );
-    await this.messaging.sendSystem(
+    const owners = new Map(participants.map((ship) => [ship.id, ship.userId]));
+    const body = (userId: number) => `, Kampf in Sektor ${sector}\n${fightLogFor(report, owners, userId)}`;
+    await this.messaging.sendFromPlayer(
       incomingUserId,
-      `Fremde Schiffe auf ${alert}\n${body}`,
-      undefined,
+      alerted.userId,
+      `Eigene Schiffe auf ${alert}${body(alerted.userId)}`,
+      alerted.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+      report.outcome.destroyedShipIds.includes(alerted.id) ? undefined : spacecraftMessageTarget(alerted),
+    );
+    await this.messaging.sendFromPlayer(
+      alerted.userId,
+      incomingUserId,
+      `Fremde Schiffe auf ${alert}${body(incomingUserId)}`,
       MessageFolder.SHIP,
     );
   }

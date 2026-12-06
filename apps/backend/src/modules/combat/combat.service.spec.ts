@@ -125,7 +125,7 @@ function createService() {
     assertTrackedTarget: jest.fn(),
   };
   const gameEvents = { recordColony: jest.fn(async () => undefined) };
-  const messaging = { sendSystem: jest.fn(async () => undefined) };
+  const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
   const interactionContext = {
     load: jest.fn(async () => ({
       targetOnVacation: false,
@@ -810,30 +810,70 @@ describe('CombatService attack', () => {
       expect(statistics.countEvent).toHaveBeenCalledWith('destroyed-ships', 2);
     });
 
-    it('sends the full fight log to the attacked player, not the attacker', async () => {
-      const env = await fight({ attackerDestroyed: false, defenderDestroyed: true });
-      env.shipRepo.findOne.mockReset();
-      env.shipRepo.findOne
-        .mockResolvedValueOnce(ship(1, 1))
-        .mockResolvedValueOnce({
-          ...ship(2, 2),
-          location: { id: 42, kind: 'GALAXY_FIELD', galaxyField: { cx: 10, cy: 24 } },
-        });
+    // Attacker 1 (user 1) in the Corell system hits ship 2 (user 2) docked at station 3 (user 3).
+    function dockedFight(lines: any[], destroyedShipIds: number[] = []) {
+      const env = createService();
+      const field = { id: 42, kind: 'SYSTEM_FIELD', systemField: { sx: 3, sy: 4, starSystem: { name: 'Corell' } } };
+      const target = { ...ship(2, 2), kind: 'SHIP', dockedAtId: 3, location: field };
+      const station = { ...ship(3, 3), kind: 'STATION', user: { isNpc: false }, location: field };
+      env.shipRepo.findOne.mockResolvedValueOnce({ ...ship(1, 1), location: field }).mockResolvedValueOnce(target);
+      env.shipRepo.find.mockResolvedValueOnce([target, station]);
+      env.engine.resolveBattle.mockResolvedValueOnce({
+        rounds: [],
+        winner: 'attacker',
+        destroyedShipIds,
+        attackerShipIds: [1],
+        defenderShipIds: [2, 3],
+      } as any);
       env.reportFormatter.formatBattle.mockReturnValueOnce({
-        rounds: [{ number: 1, lines: [{ text: 'A feuert auf B' }, { text: 'B wurde zerstört.' }] }],
-        outcome: { winner: 'attacker', destroyedShipIds: [2] },
+        rounds: [{ number: 1, lines }],
+        outcome: { winner: 'attacker', destroyedShipIds },
       });
+      return env;
+    }
+    const prep = [{ text: 'Aktionen der Station', sourceId: 3 }, { text: 'Die Schilde wurden aktiviert', sourceId: 3 }];
+    const hitShip = [{ text: 'Die A feuert mit einem Phaser auf die B', sourceId: 1, targetId: 2 }, { text: '- Hüllenschaden: 5', sourceId: 2 }];
+    const stationShoots = [
+      { text: 'Die Station feuert mit einem Phaser auf die A', sourceId: 3, targetId: 1 },
+      { text: 'Die A wurde verfehlt', sourceId: 3, targetId: 1 },
+    ];
+    const hitStation = [{ text: 'Die A feuert mit einem Phaser auf die Station', sourceId: 1, targetId: 3 }];
+    const text = (lines: any[]) => lines.map((line) => line.text).join('\n');
+
+    it('sends each player that was shot at only their own lines, in the attacker name', async () => {
+      const env = dockedFight([...prep, ...hitShip, ...stationShoots, ...hitStation]);
 
       await env.service.attack(1, 2, 1);
 
-      expect(env.messaging.sendSystem).toHaveBeenCalledTimes(1);
-      expect(env.messaging.sendSystem).toHaveBeenCalledWith(
-        2,
-        'Kampf in Sektor 10|24\nA feuert auf B\nB wurde zerstört.',
-        undefined,
-        'SHIP',
-        undefined,
-      );
+      expect(env.messaging.sendFromPlayer.mock.calls).toEqual([
+        [1, 2, `Kampf in Sektor 3|4 (Corell-System)\n\n${text([...prep, ...hitShip])}`, 'SHIP', { kind: 'SPACECRAFT', id: 2 }],
+        [1, 3, `Kampf in Sektor 3|4 (Corell-System)\n\n${text([...prep, ...stationShoots, ...hitStation])}`, 'SHIP', { kind: 'SPACECRAFT', id: 3 }],
+      ]);
+      expect(env.messaging.sendSystem).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing to a defender that was not shot at', async () => {
+      const env = dockedFight([...prep, ...hitShip, ...stationShoots]);
+
+      await env.service.attack(1, 2, 1);
+
+      expect(env.messaging.sendFromPlayer.mock.calls.map((call: any[]) => call[1])).toEqual([2]);
+    });
+
+    it('sends no message for a fight without shots', async () => {
+      const env = dockedFight(prep);
+
+      await env.service.attack(1, 2, 1);
+
+      expect(env.messaging.sendFromPlayer).not.toHaveBeenCalled();
+    });
+
+    it('links no destroyed ship', async () => {
+      const env = dockedFight(hitShip, [2]);
+
+      await env.service.attack(1, 2, 1);
+
+      expect(env.messaging.sendFromPlayer).toHaveBeenCalledWith(1, 2, expect.any(String), 'SHIP', undefined);
     });
 
     it('counts no destroyed ships when both survive', async () => {

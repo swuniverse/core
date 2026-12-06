@@ -46,6 +46,7 @@ import { leaveFleetOnDestruction } from './fleet-leadership';
 import { ShipHangarService } from './ship-hangar.service';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
 import { SpacecraftDestructionCause, type SpacecraftDestroyer } from './spacecraft-destruction-cause';
+import { spacecraftSectorString } from './spacecraft-field';
 
 /** STU `SpacecraftDestructionCauseEnum::getHistoryEntryText`. */
 function destructionHistoryText(
@@ -53,10 +54,7 @@ function destructionHistoryText(
   ship: Spacecraft,
   destroyerName = '',
 ): string {
-  const { galaxyField, systemField } = ship.location ?? {};
-  const sector = systemField
-    ? `${systemField.sx}|${systemField.sy} (${systemField.starSystem?.name ?? '?'}-System)`
-    : `${galaxyField?.cx ?? '?'}|${galaxyField?.cy ?? '?'}`;
+  const sector = spacecraftSectorString(ship);
   const victim = `Die ${ship.name} (${ship.shipClass.name})`;
   const fight = `${victim} wurde in Sektor ${sector} von der ${destroyerName} zerstört`;
   switch (cause) {

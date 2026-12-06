@@ -335,6 +335,34 @@ export class MessagingService {
     );
   }
 
+  /**
+   * STU `PrivateMessageSender::send` for game events in a player's name (e.g.
+   * combat): no ignore check, nothing to oneself. The sender's outbox lists the
+   * row through `senderId`, which is SWU's form of STU's PMOUT copy.
+   */
+  async sendFromPlayer(
+    senderId: number,
+    recipientId: number,
+    body: string,
+    folder: IncomingMessageFolder,
+    target?: MessageTarget,
+  ): Promise<void> {
+    if (senderId === recipientId) return;
+    await this.messageRepo.save(
+      this.messageRepo.create({
+        senderId,
+        recipientId,
+        body,
+        isSystem: false,
+        folder,
+        targetKind: target?.kind ?? null,
+        targetId: target?.id ?? null,
+        targetParentId: target?.parentId ?? null,
+      }),
+    );
+    this.notifyRecipient(recipientId, folder);
+  }
+
   async sendSystem(
     recipientId: number,
     body: string,

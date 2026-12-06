@@ -1,5 +1,14 @@
 import { resolveColonyLocation } from '../colony/colony-location';
 import type { CelestialObject } from '../starmap/entities/celestial-object.entity';
+import type { Spacecraft } from './entities/spacecraft.entity';
+
+/** STU `Location::getSectorString`: `x|y`, in a system `x|y (Name-System)`. */
+export function spacecraftSectorString(ship: Pick<Spacecraft, 'location'>): string {
+  const { galaxyField, systemField } = ship.location ?? {};
+  return systemField
+    ? `${systemField.sx}|${systemField.sy} (${systemField.starSystem?.name ?? '?'}-System)`
+    : `${galaxyField?.cx ?? '?'}|${galaxyField?.cy ?? '?'}`;
+}
 
 export type SpaceLocationDto =
   | {

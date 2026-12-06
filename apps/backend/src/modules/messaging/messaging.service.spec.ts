@@ -140,6 +140,35 @@ describe('MessagingService', () => {
     });
   });
 
+  it('delivers a game message in the acting player name, kept in their outbox', async () => {
+    await service.sendFromPlayer(5, 2, 'Kampf in Sektor 3|4\n\nlog', MessageFolder.STATION, {
+      kind: MessageTargetKind.SPACECRAFT,
+      id: 17,
+    });
+
+    // One non-system row: the recipient's folder and the sender's outbox (senderId) both list it.
+    expect(messageRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        senderId: 5,
+        recipientId: 2,
+        body: 'Kampf in Sektor 3|4\n\nlog',
+        isSystem: false,
+        folder: MessageFolder.STATION,
+        targetKind: MessageTargetKind.SPACECRAFT,
+        targetId: 17,
+      }),
+    );
+    expect(gateway.emitToUser).toHaveBeenCalledWith(2, 'MESSAGE_RECEIVED', {
+      folder: MessageFolder.STATION,
+    });
+  });
+
+  it('skips a game message to the acting player like STU', async () => {
+    await service.sendFromPlayer(5, 5, 'Kampf', MessageFolder.SHIP);
+
+    expect(messageRepo.save).not.toHaveBeenCalled();
+  });
+
   it('persists an optional target for a system message', async () => {
     await service.sendSystem(
       2,

@@ -59,9 +59,11 @@ import { StatisticsService } from '../statistics/statistics.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
+import { fightLogFor, fightLogRecipients } from './fight-log-messages';
 import {
   matchesColonyOrbit,
   sameSpacecraftLocation,
+  spacecraftSectorString,
 } from '../spacecraft/spacecraft-field';
 
 @Injectable()
@@ -208,34 +210,34 @@ export class CombatService {
       attackerUserId: attacker.userId,
       defenderUserId: defender.userId,
     });
-    await this.informDefenders(attacker, defender, defenders, report);
+    await this.informDefenders(attacker, defender, [...attackers, ...defenders], report);
     return report;
   }
 
-  /** STU `SpacecraftAttackCore::sendPms`: attacked players get the fight log. */
+  /**
+   * STU `SpacecraftAttackCore::sendPms`: every player that was shot at gets the
+   * lines they fired or took, sent in the attacker's name.
+   */
   private async informDefenders(
     attacker: Spacecraft,
     target: Spacecraft,
-    defenders: Spacecraft[],
+    participants: Spacecraft[],
     report: Awaited<ReturnType<BattleResolverService['resolve']>>,
   ): Promise<void> {
-    const { galaxyField, systemField } = target.location ?? {};
-    const sector = galaxyField
-      ? `${galaxyField.cx}|${galaxyField.cy}`
-      : systemField
-        ? `${systemField.sx}|${systemField.sy}`
-        : '?';
-    const log = report.rounds.flatMap((round) => round.lines.map((line) => line.text)).join('\n');
+    const owners = new Map(participants.map((ship) => [ship.id, ship.userId]));
+    const header = `Kampf in Sektor ${spacecraftSectorString(attacker)}\n\n`;
+    const folder = target.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP;
     const destroyed = new Set(report.outcome.destroyedShipIds);
-    const userIds = new Set(defenders.map((ship) => ship.userId).filter((id) => id !== attacker.userId));
-    for (const userId of userIds) {
-      const ship = userId === target.userId ? target : defenders.find((candidate) => candidate.userId === userId)!;
-      await this.messaging.sendSystem(
+    for (const userId of fightLogRecipients(report, owners)) {
+      if (userId === attacker.userId) continue;
+      // SWU keeps the "ansehen" link to the recipient's attacked ship.
+      const ship = userId === target.userId ? target : participants.find((candidate) => candidate.userId === userId);
+      await this.messaging.sendFromPlayer(
+        attacker.userId,
         userId,
-        `Kampf in Sektor ${sector}\n${log}`,
-        undefined,
-        ship.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
-        destroyed.has(ship.id) ? undefined : spacecraftMessageTarget(ship),
+        header + fightLogFor(report, owners, userId),
+        folder,
+        ship && !destroyed.has(ship.id) ? spacecraftMessageTarget(ship) : undefined,
       );
     }
   }
@@ -474,6 +476,7 @@ export class CombatService {
     'location.galaxyField.fieldType',
     'location.systemField',
     'location.systemField.fieldType',
+    'location.systemField.starSystem',
   ];
 
   /** Zählt ein abgeschlossenes Gefecht und die darin zerstörten Schiffe. */

@@ -98,7 +98,10 @@ async function flightWithAlerts(dataSource: DataSource) {
       { provide: GameDataService, useValue: gameData },
       { provide: ShipClassService, useValue: classes },
       { provide: GameGateway, useValue: { emitToUser: jest.fn(), emitToAll: jest.fn() } },
-      { provide: MessagingService, useValue: { sendSystem: jest.fn(async () => undefined) } },
+      {
+        provide: MessagingService,
+        useValue: { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) },
+      },
       {
         provide: FlightSignatureService,
         useValue: new FlightSignatureService(dataSource.getRepository(FlightSignature), classes),
@@ -139,7 +142,7 @@ async function flightWithAlerts(dataSource: DataSource) {
       ),
     ),
   );
-  const messages = { sendSystem: jest.fn<Promise<undefined>, unknown[]>(async () => undefined) };
+  const messages = { sendFromPlayer: jest.fn<Promise<undefined>, unknown[]>(async () => undefined) };
   new AlertReactionService(
     reactions,
     dataSource.getRepository(Spacecraft),
@@ -182,7 +185,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
   beforeEach(async () => {
     await resetDatabase(dataSource);
     fixture.battles.length = 0;
-    fixture.messages.sendSystem.mockClear();
+    fixture.messages.sendFromPlayer.mockClear();
     fixture.destroyOnBattle([]);
     rebels = await factionId(dataSource, Faction.REBEL_ALLIANCE);
     empire = await factionId(dataSource, Faction.GALACTIC_EMPIRE);
@@ -277,7 +280,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       combatReports: [],
     });
     expect(fixture.battles).toHaveLength(0);
-    expect(fixture.messages.sendSystem).not.toHaveBeenCalled();
+    expect(fixture.messages.sendFromPlayer).not.toHaveBeenCalled();
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
       locationId: galaxy[2].id,
       // Two galaxy steps cost 1 Hyperantrieb each; EPS stays untouched.
@@ -316,9 +319,15 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({
       locationId: locations[2].id,
     });
-    expect(fixture.messages.sendSystem.mock.calls.map(([userId, body]) => [userId, String(body).split('\n')[0]])).toEqual([
-      [rival.id, 'Eigene Schiffe auf Alarm-Gelb'],
-      [pilot.id, 'Fremde Schiffe auf Alarm-Gelb'],
+    expect(
+      fixture.messages.sendFromPlayer.mock.calls.map(([senderId, recipientId, body]) => [
+        senderId,
+        recipientId,
+        String(body).split(', Kampf')[0],
+      ]),
+    ).toEqual([
+      [pilot.id, rival.id, 'Eigene Schiffe auf [b][color=yellow]Alarm-Gelb[/color][/b]'],
+      [rival.id, pilot.id, 'Fremde Schiffe auf [b][color=yellow]Alarm-Gelb[/color][/b]'],
     ]);
   });
 

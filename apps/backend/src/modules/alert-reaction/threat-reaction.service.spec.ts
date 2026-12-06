@@ -47,7 +47,7 @@ function createService(options: {
     rounds: [{ round: 1, lines: (options.lines ?? ['Treffer']).map((text) => ({ text })) }],
     outcome: { destroyedShipIds: [] },
   }));
-  const sendSystem = jest.fn(async () => undefined);
+  const sendFromPlayer = jest.fn(async () => undefined);
   const registry: ThreatReaction[] = [];
   const byId = (id: number) => options.ships.find((entry) => entry.id === id) ?? null;
   const service = new ThreatReactionService(
@@ -60,9 +60,9 @@ function createService(options: {
     { existsBy: jest.fn(async () => options.neutralPort ?? false) } as never,
     { resolve } as never,
     { resolve: battle } as never,
-    { sendSystem } as never,
+    { sendFromPlayer } as never,
   );
-  return { service, battle, sendSystem, registry };
+  return { service, battle, sendFromPlayer, registry };
 }
 
 describe('ThreatReactionService', () => {
@@ -79,7 +79,7 @@ describe('ThreatReactionService', () => {
       const causer = ship(10, CAUSER, { fleetId: 5 });
       const wingman = ship(11, CAUSER, { fleetId: 5 });
       const target = ship(20, OWNER, { alertState: AlertState.YELLOW });
-      const { service, battle, sendSystem } = createService({
+      const { service, battle, sendFromPlayer } = createService({
         ships: [causer, wingman, target],
         stance: 'NEUTRAL',
       });
@@ -96,15 +96,35 @@ describe('ThreatReactionService', () => {
           defenderUserId: CAUSER,
         }),
       );
-      expect(sendSystem).toHaveBeenCalledWith(
+      expect(sendFromPlayer).toHaveBeenCalledWith(
+        CAUSER,
         OWNER,
         expect.stringContaining('Die Schiff 10 versucht die Schiff 20 in Sektor 3|4'),
-        undefined,
         'SHIP',
         { kind: MessageTargetKind.SPACECRAFT, id: 20 },
       );
     },
   );
+
+  it('sends the target owner the fight log in the causer name with the STU sector', async () => {
+    const causer = ship(10, CAUSER, {
+      location: { systemField: { sx: 3, sy: 4, starSystem: { name: 'Corell' } } } as never,
+    });
+    const target = ship(20, OWNER, { alertState: AlertState.RED, kind: 'STATION' as never });
+    const { service, sendFromPlayer } = createService({ ships: [causer, target], lines: ['Zeile 1', 'Zeile 2'] });
+
+    await service.reactToThreat(causer.id, target.id, 'BOARD_SHIP');
+
+    expect(sendFromPlayer.mock.calls).toEqual([
+      [
+        CAUSER,
+        OWNER,
+        'Die Schiff 10 versucht die Schiff 20 in Sektor 3|4 (Corell-System) zu entern.\nFolgende Aktionen wurden ausgeführt:\nZeile 1\nZeile 2',
+        'STATION',
+        { kind: MessageTargetKind.SPACECRAFT, id: 20 },
+      ],
+    ]);
+  });
 
   it('fires with the whole fleet when the target leads it (STU AttackingBattleParty)', async () => {
     const causer = ship(10, CAUSER);
@@ -132,10 +152,10 @@ describe('ThreatReactionService', () => {
   it('reports nothing when nobody could fire', async () => {
     const causer = ship(10, CAUSER);
     const target = ship(20, OWNER, { alertState: AlertState.RED });
-    const { service, sendSystem } = createService({ ships: [causer, target], lines: [] });
+    const { service, sendFromPlayer } = createService({ ships: [causer, target], lines: [] });
 
     await expect(service.reactToThreat(causer.id, target.id, 'BOARD_SHIP')).resolves.toBeNull();
-    expect(sendSystem).not.toHaveBeenCalled();
+    expect(sendFromPlayer).not.toHaveBeenCalled();
   });
 
   it('does not fire on a neutral port field', async () => {
