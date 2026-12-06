@@ -1,3 +1,4 @@
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import type {
   StarmapContactDto,
   StarmapContactReason,
@@ -128,7 +129,7 @@ function markerLabel(bundle: StarmapContactBundle) {
   const label =
     count > 1
       ? `${count} Schiffe bei ${bundle.label}`
-      : `Schiff ${bundle.contacts[0].spacecraftName} bei ${bundle.label}`;
+      : `Schiff ${stripShipNameBbCode(bundle.contacts[0].spacecraftName)} bei ${bundle.label}`;
   const stanceTexts = stances.map((stance) => CONTACT_STANCE_LABELS[stance]);
   if (reasons.length > 1) {
     const origins = reasons.map((reason) => CONTACT_REASON_LABELS[reason]);

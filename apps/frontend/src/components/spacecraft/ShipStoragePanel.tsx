@@ -133,7 +133,7 @@ export function ShipStorageTooltip({
         aria-label={`Lager von ${stripShipNameBbCode(shipName)}`}
         className="block cursor-help"
       >
-        <img src={imageSrc} alt={shipName} className="h-8 w-auto object-contain" />
+        <img src={imageSrc} alt={stripShipNameBbCode(shipName)} className="h-8 w-auto object-contain" />
       </button>
     </Tooltip>
   );

@@ -1,4 +1,5 @@
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
+import { ShipName } from '../ShipName';
 import { BbCodeText, COLONY_MESSAGE_BB_TAGS } from '../BbCodeText';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -1116,7 +1117,7 @@ export function FieldContextPanel({
       )}
       {message && (
         <Dialog
-          title={message.colonyName}
+          title={<BbCodeText text={message.colonyName} as="span" inlineOnly />}
           label="Koloniebotschaft"
           onClose={() => setMessage(null)}
         >
@@ -1372,7 +1373,7 @@ function SectorScanDialog({
                 className="border border-swu-border"
               >
                 <td className="px-2 py-1">{signature.shipClassName ?? '?'}</td>
-                <td className="px-2 py-1">{signature.spacecraftName ?? '?'}</td>
+                <td className="px-2 py-1"><ShipName name={signature.spacecraftName ?? '?'} /></td>
                 <td className="px-2 py-1">
                   {formatSignatureDirection(signature)}
                 </td>
@@ -1411,7 +1412,9 @@ function SectorScanDialog({
           <p>Signatur {selectedSignatureId} wird analysiert (100 EPS) …</p>
         ) : analysis?.signatureId === selectedSignatureId ? (
           <p>
-            Signatur {analysis.signatureId} analysiert: {analysis.spacecraftName ?? '?'} · {analysis.energy} EPS verbleibend.
+            Signatur {analysis.signatureId} analysiert:{' '}
+            {analysis.spacecraftName == null ? '?' : <ShipName name={analysis.spacecraftName} />}
+            {' '}· {analysis.energy} EPS verbleibend.
           </p>
         ) : analysisError ? (
           <p role="alert" className="text-red-300">{analysisError}</p>
@@ -1538,7 +1541,7 @@ export function Dialog({
   onClose,
   children,
 }: {
-  title: string;
+  title: React.ReactNode;
   label: string;
   onClose: () => void;
   children: React.ReactNode;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
 import type { SpacecraftListDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
@@ -111,12 +112,12 @@ export function FleetStatusPanel({
           <li key={member.id} className="flex items-center gap-2 py-1">
             <Link
               to={`/spacecraft/${member.id}`}
-              title={member.name}
+              title={stripShipNameBbCode(member.name)}
               className="w-20 shrink-0 bg-black"
             >
               <img
                 src={shipImage(member.shipClassId, member.shipClassKey)}
-                alt={member.name}
+                alt={stripShipNameBbCode(member.name)}
                 className="max-h-8"
               />
             </Link>
@@ -153,7 +154,7 @@ export function FleetStatusPanel({
             </div>
             <button
               type="button"
-              aria-label={`Flottenführung an ${member.name} übergeben`}
+              aria-label={`Flottenführung an ${stripShipNameBbCode(member.name)} übergeben`}
               title="Flottenführung wechseln"
               onClick={() =>
                 void run(() =>

@@ -1,4 +1,6 @@
 import { PlayerName } from '../../components/PlayerName';
+import { BbCodeText } from '../../components/BbCodeText';
+import { ShipName } from '../../components/ShipName';
 import { Link } from 'react-router-dom';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { formatGameDateTime } from '../../lib/format';
@@ -32,7 +34,7 @@ export function DashboardDistressSignals({ data }: { data: DashboardData }) {
                 <td>
                   {signal.details ? (
                     <>
-                      {signal.details.shipName} von{' '}
+                      <ShipName name={signal.details.shipName} /> von{' '}
                       <Link
                         to={`/players/${signal.details.ownerId}`}
                         className="text-swu-primary hover:text-swu-accent"
@@ -44,7 +46,7 @@ export function DashboardDistressSignals({ data }: { data: DashboardData }) {
                     '—'
                   )}
                 </td>
-                <td>{signal.message}</td>
+                <td><BbCodeText text={signal.message} as="span" inlineOnly /></td>
                 <td className="font-mono text-swu-muted">
                   {formatGameDateTime(signal.startedAt)}
                 </td>
@@ -86,7 +88,7 @@ export function RecentEvents({ data }: { data: DashboardData }) {
                   <time className="shrink-0 font-mono text-swu-muted">
                     {formatGameDateTime(event.createdAt)}
                   </time>
-                  <span className="text-swu-text">{event.text}</span>
+                  <BbCodeText text={event.text} className="text-swu-text" as="span" inlineOnly />
                 </div>
                 {location && (
                   <span className="mt-0.5 block font-mono text-[10px] text-swu-muted">

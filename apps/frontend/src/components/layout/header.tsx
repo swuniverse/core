@@ -1,7 +1,7 @@
 import { PlayerName } from '../PlayerName';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Faction, type GlobalHeaderStatusDto } from '@swuniverse/shared';
+import { Faction, stripShipNameBbCode, type GlobalHeaderStatusDto } from '@swuniverse/shared';
 import { useAuthStore } from '../../stores/auth.store';
 import { api } from '../../services/api';
 import { PlanetImg } from '../PlanetImg';
@@ -335,7 +335,7 @@ export function Header() {
             return (
               <Tooltip
                 key={colony.id}
-                title={`Kolonieinformationen: ${colony.name}`}
+                title={`Kolonieinformationen: ${stripShipNameBbCode(colony.name)}`}
                 content={
                   <div className="space-y-0.5">
                     <div>
@@ -359,7 +359,7 @@ export function Header() {
               >
                 <Link
                   to={`/colonies?selected=${colony.id}`}
-                  aria-label={colony.name}
+                  aria-label={stripShipNameBbCode(colony.name)}
                   className="relative flex h-[64px] shrink-0 items-center justify-center px-1 hover:bg-white/[0.03]"
                 >
                   <PlanetImg

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ShipName } from '../components/ShipName';
 import type { SpacecraftListDto } from '@swuniverse/shared';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
@@ -58,7 +59,7 @@ export function StationsPage() {
                 return (
                   <tr key={station.id} onClick={() => navigate(`/spacecraft/${station.id}`)} className="cursor-pointer hover:bg-white/5">
                     <td className={cell}>{station.shipClassName}</td>
-                    <td className={`${cell} text-swu-primary`}>{station.name}</td>
+                    <td className={`${cell} text-swu-primary`}><ShipName name={station.name} /></td>
                     <td className={cell}>{STATION_ROLES[station.stationRole ?? ''] ?? station.stationRole}</td>
                     <td className={numberCell}>{location}</td>
                     <td className={numberCell}>{station.hull}/{station.hullMax}</td>

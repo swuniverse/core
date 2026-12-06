@@ -11,7 +11,7 @@ function mockLoads(cargo = [{ id: 1, commodityId: 42, amount: 5 }]) {
   apiMocks.get.mockImplementation((path: string) => {
     if (path === '/spacecraft/2/cargo') return Promise.resolve(cargo);
     if (path === '/colonies')
-      return Promise.resolve([{ id: 9, name: 'Alderaan' }]);
+      return Promise.resolve([{ id: 9, name: '[b]Alderaan[/b]' }]);
     return Promise.reject(new Error(`unexpected ${path}`));
   });
 }
@@ -28,6 +28,7 @@ describe('CargoPanel', () => {
     const onTransfer = vi.fn();
     render(<CargoPanel shipId={2} cargoMax={20} onTransfer={onTransfer} />);
     expect(await screen.findByText('5/20')).toBeTruthy();
+    expect((await screen.findByRole('option', { name: 'Alderaan' })).getAttribute('value')).toBe('9');
     fireEvent.change(screen.getByLabelText('Commodity ID'), {
       target: { value: '42' },
     });

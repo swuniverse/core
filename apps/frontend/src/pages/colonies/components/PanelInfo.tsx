@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ShipName } from '../../../components/ShipName';
 import type { AnomalyViewDto, ColonyEnvironmentScanDto } from '@swuniverse/shared';
 
 import { BbCodeText } from '../../../components/BbCodeText';
@@ -96,7 +97,7 @@ export function PanelInfo({
               className="h-10 w-10 object-contain"
             />
             <div className="text-sm">
-              <BbCodeText text={station.name} className="text-swu-primary" />
+              <ShipName name={station.name} className="text-swu-primary" />
               <div className="text-xs text-swu-muted">{station.shipClassName}</div>
               <div className="text-xs text-swu-muted">
                 Besitzer: {station.ownerName ?? 'Unbekannt'}
@@ -143,7 +144,7 @@ export function PanelInfo({
                 )}
                 <div className="text-sm">
                   <div className="text-swu-primary">
-                    {colony.celestialObject.name || colony.name}
+                    {colony.celestialObject.name || <BbCodeText text={colony.name} as="span" inlineOnly />}
                   </div>
                   {colony.posX != null && colony.posY != null && (
                     <div className="font-mono text-[10px] text-swu-muted">
@@ -517,7 +518,7 @@ function SectorSignatures({ scan }: { scan: ColonyEnvironmentScanDto }) {
                   {signature.shipClassName ?? '?'}
                 </td>
                 <td className="py-1 pr-2 text-swu-primary">
-                  {signature.spacecraftName ?? '?'}
+                  <ShipName name={signature.spacecraftName ?? '?'} />
                 </td>
                 <td className="py-1 text-swu-muted">
                   {formatSignatureAge(signature.createdAt)}

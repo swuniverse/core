@@ -13,7 +13,7 @@ const locations: CommodityLocationsDto = {
   spacecraft: [
     {
       spacecraftId: 9,
-      spacecraftName: 'Y-Frachter',
+      spacecraftName: '[i]Y-Frachter[/i]',
       shipClassId: 101,
       shipClassKey: 'REBEL_FREIGHTER_HAWK',
       entityType: 'SHIP',
@@ -57,8 +57,9 @@ describe('CommodityLocationsDialog', () => {
     expect(
       screen.getByRole('link', { name: /Alpha/ }).getAttribute('href'),
     ).toBe('/colonies?selected=2');
+    expect(screen.getByText('Y-Frachter').tagName).toBe('EM');
     expect(
-      screen.getByRole('link', { name: /Y-Frachter/ }).getAttribute('href'),
+      screen.getByRole('link', { name: 'Y-Frachter' }).getAttribute('href'),
     ).toBe('/spacecraft/9');
 
     rerender(

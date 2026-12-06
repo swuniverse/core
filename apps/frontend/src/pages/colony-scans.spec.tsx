@@ -24,7 +24,7 @@ describe('ColonyScansPage', () => {
       provenance: 'OWN' as const,
       canDelete: true,
       colonyOwnerId: 9,
-      colonyName: 'Alderaan',
+      colonyName: '[b]Alderaan[/b]',
       colonyOwnerUsername: 'Leia',
       starSystemId: 8,
       celestialObjectId: 10,
@@ -49,7 +49,7 @@ describe('ColonyScansPage', () => {
 
     render(<MemoryRouter><ColonyScansPage /></MemoryRouter>);
 
-    expect((await screen.findAllByText('Alderaan')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Alderaan')).map((name) => name.tagName)).toContain('STRONG');
     expect(screen.getAllByText(/Eigener Scan/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Scanner: Eigener Scout/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Löschen' })).toBeTruthy();

@@ -1,4 +1,5 @@
 import { PmLink } from '../components/PmLink';
+import { ShipName } from '../components/ShipName';
 import { PlayerName } from '../components/PlayerName';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -357,7 +358,7 @@ function PostInfo({
                     to={`/spacecraft/${ship.spacecraftId}`}
                     className="text-swu-accent hover:underline"
                   >
-                    {ship.spacecraftName}
+                    <ShipName name={ship.spacecraftName} />
                   </Link>
                 </li>
               ))}

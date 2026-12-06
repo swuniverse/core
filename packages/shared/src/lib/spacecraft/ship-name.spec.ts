@@ -9,6 +9,14 @@ describe('ship names with BB-Code', () => {
     expect(validateShipName('[Alpha] Wing')).toBeNull();
   });
 
+  it.each(['OrAnGe', 'rebeccapurple', '#f80', '#FF8800'])('accepts renderable color %s', (color) => {
+    expect(validateShipName(`[color=${color}]Falcon[/color]`)).toBeNull();
+  });
+
+  it.each(['hyperraumblau', 'currentColor', 'transparent', '#abcd'])('rejects unrenderable color %s', (color) => {
+    expect(validateShipName(`[color=${color}]Falcon[/color]`)).toBe('Ungültige Farbe im Schiffsname');
+  });
+
   it('rejects empty, unbalanced, bad-color and tag-only names', () => {
     expect(validateShipName('  ')).not.toBeNull();
     expect(validateShipName('[b]Falcon')).not.toBeNull();

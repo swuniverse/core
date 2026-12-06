@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ShipName } from '../../../components/ShipName';
 import { BbCodeText } from '../../../components/BbCodeText';
 import type { CommodityLocationsDto } from '@swuniverse/shared';
 import { planetThumbnail, shipImage } from '../../../lib/assets';
@@ -206,7 +207,7 @@ export function CommodityLocationsDialog({
                           alt=""
                           className="h-7 w-7 object-contain"
                         />
-                        {location.spacecraftName}
+                        <ShipName name={location.spacecraftName} />
                       </a>
                     </td>
                   </tr>

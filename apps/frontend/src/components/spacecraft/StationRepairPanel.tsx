@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationRepairDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
@@ -148,7 +149,7 @@ export function StationRepairPanel({
               <button
                 type="button"
                 disabled={busy || !overview.canRepairShips}
-                aria-label={`${entry.name} reparieren`}
+                aria-label={`${stripShipNameBbCode(entry.name)} reparieren`}
                 onClick={() =>
                   void run(() => api.post<{ message: string }>(`${base}/${entry.shipId}`, {}))
                 }

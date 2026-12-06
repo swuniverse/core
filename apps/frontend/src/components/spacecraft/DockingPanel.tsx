@@ -107,11 +107,11 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                     onClick={() =>
                       setTransfer({ target: entry, direction: 'TO_TARGET' })
                     }
-                    title={`Fracht an ${entry.name} beamen`}
+                    title={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
                   >
                     <img
                       src="/assets/buttons/b_down1.png"
-                      alt={`Fracht an ${entry.name} beamen`}
+                      alt={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
                       className="inline size-4"
                     />
                   </button>
@@ -120,11 +120,11 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                     onClick={() =>
                       setTransfer({ target: entry, direction: 'FROM_TARGET' })
                     }
-                    title={`Fracht von ${entry.name} beamen`}
+                    title={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
                   >
                     <img
                       src="/assets/buttons/b_up1.png"
-                      alt={`Fracht von ${entry.name} beamen`}
+                      alt={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
                       className="inline size-4"
                     />
                   </button>

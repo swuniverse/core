@@ -1026,7 +1026,7 @@ describe('FieldContextPanel', () => {
             spacecraftId: 9,
             shipClassId: 4,
             shipClassName: 'CR90-Korvette',
-            spacecraftName: 'Tantive IV',
+            spacecraftName: '[b]Tantive IV[/b]',
             fromDirection: null,
             toDirection: 'EAST',
             isCloaked: false,
@@ -1056,7 +1056,7 @@ describe('FieldContextPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sektor .* scannen/ }));
 
     expect(await screen.findByText('CR90-Korvette')).toBeTruthy();
-    expect(screen.getByText('Tantive IV')).toBeTruthy();
+    expect(screen.getByText('Tantive IV').tagName).toBe('STRONG');
     expect(screen.getByText('nach Ost')).toBeTruthy();
     expect(screen.getByText('Ungetarnt: 2')).toBeTruthy();
     expect(screen.getByText('Getarnt: 1')).toBeTruthy();

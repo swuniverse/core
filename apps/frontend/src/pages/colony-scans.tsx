@@ -1,3 +1,4 @@
+import { BbCodeText } from '../components/BbCodeText';
 import { PlayerName } from '../components/PlayerName';
 import { PageHeader } from '../components/PageHeader';
 import { useEffect, useState } from 'react';
@@ -201,7 +202,7 @@ export function ColonyScansPage() {
                   className="px-3 py-2 text-xs space-y-2"
                 >
                   <div className="font-semibold text-swu-text">
-                    {scan.colonyName || `Kolonie #${scan.colonyId}`}
+                    <BbCodeText text={scan.colonyName || `Kolonie #${scan.colonyId}`} as="span" inlineOnly />
                   </div>
                   <div className="text-swu-muted">
                     Besitzer: <PlayerName name={scan.colonyOwnerUsername ?? 'unbekannt'} />
@@ -272,7 +273,7 @@ export function ColonyScansPage() {
           <>
             <div className="mb-3">
               <div className="text-sm font-bold text-swu-accent">
-                {selected.colonyName || `Kolonie #${selected.colonyId}`}
+                <BbCodeText text={selected.colonyName || `Kolonie #${selected.colonyId}`} as="span" inlineOnly />
               </div>
               <div className="text-xs text-swu-muted">
                 Besitzer: <PlayerName name={selected.colonyOwnerUsername ?? 'unbekannt'} />

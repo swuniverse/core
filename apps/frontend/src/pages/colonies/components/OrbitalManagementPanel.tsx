@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../../lib/assets';
 import { api } from '../../../services/api';
 import { ShipName } from '../../../components/ShipName';
@@ -255,7 +256,7 @@ export function OrbitalManagementPanel({
               <tr key={ship.id}>
                 <td className="border border-swu-border p-1">
                   <input
-                    aria-label={`${ship.name} auswählen`}
+                    aria-label={`${stripShipNameBbCode(ship.name)} auswählen`}
                     type="checkbox"
                     checked={values[ship.id]?.selected ?? false}
                     onChange={(event) =>
@@ -266,7 +267,7 @@ export function OrbitalManagementPanel({
                 <td className="border border-swu-border p-1 font-bold text-swu-primary">
                   <img
                     src={shipImage(ship.shipClassId, ship.shipClassKey)}
-                    alt={`Rumpf ${ship.name}`}
+                    alt={`Rumpf ${stripShipNameBbCode(ship.name)}`}
                     className="mb-1 h-8 w-14 object-contain"
                   />
                   <a
@@ -297,7 +298,7 @@ export function OrbitalManagementPanel({
                   </div>
                   <div className="flex items-center gap-1">
                     <input
-                      aria-label={`${ship.name} Crew`}
+                      aria-label={`${stripShipNameBbCode(ship.name)} Crew`}
                       type="range"
                       min={0}
                       max={ship.crew.max}
@@ -336,7 +337,7 @@ export function OrbitalManagementPanel({
                   </div>
                   <div className="flex items-center gap-1">
                     <input
-                      aria-label={`${ship.name} Batterie`}
+                      aria-label={`${stripShipNameBbCode(ship.name)} Batterie`}
                       type="number"
                       min={0}
                       value={values[ship.id]?.batteryCharge ?? 0}
@@ -372,7 +373,7 @@ export function OrbitalManagementPanel({
                     {ship.reactor.profile.label} · +
                     {ship.reactor.profile.loadUnits}
                     <input
-                      aria-label={`${ship.name} Reaktor`}
+                      aria-label={`${stripShipNameBbCode(ship.name)} Reaktor`}
                       type="number"
                       min={0}
                       value={values[ship.id]?.reactorLoad ?? 0}
@@ -442,7 +443,7 @@ export function OrbitalManagementPanel({
                         </div>
                       ))}
                       <select
-                        aria-label={`${ship.name} Torpedotyp`}
+                        aria-label={`${stripShipNameBbCode(ship.name)} Torpedotyp`}
                         value={values[ship.id]?.torpedoTypeId ?? 0}
                         // A loaded type must be unloaded before switching (backend rule).
                         disabled={(ship.torpedoes?.amount ?? 0) > 0}
@@ -463,7 +464,7 @@ export function OrbitalManagementPanel({
                       </select>
                       <div className="mt-1 flex items-center">
                         <input
-                          aria-label={`${ship.name} Torpedomenge`}
+                          aria-label={`${stripShipNameBbCode(ship.name)} Torpedomenge`}
                           type="number"
                           min={0}
                           value={values[ship.id]?.torpedoLoad ?? 0}
@@ -597,7 +598,7 @@ function ShuttleTransferDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Shuttle-Transfer ${ship.name}`}
+      aria-label={`Shuttle-Transfer ${stripShipNameBbCode(ship.name)}`}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();

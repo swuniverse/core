@@ -205,7 +205,7 @@ function SensorScanDialog({
               {scan.signatures.map((signature) => (
                 <tr key={signature.id} className="border border-swu-border">
                   <td className="px-2 py-1">{signature.shipClassName ?? '?'}</td>
-                  <td className="px-2 py-1">{signature.spacecraftName ?? '?'}</td>
+                  <td className="px-2 py-1"><ShipName name={signature.spacecraftName ?? '?'} /></td>
                   <td className="px-2 py-1">
                     {signature.toDirection
                       ? `nach ${DIRECTIONS[signature.toDirection]}`

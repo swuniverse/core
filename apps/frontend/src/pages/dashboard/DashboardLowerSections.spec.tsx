@@ -215,7 +215,9 @@ describe('STU-style Maindesk overview', () => {
       recentEvents: Array.from({ length: 11 }, (_, index) => ({
         id: index + 1,
         type: 'SHIP',
-        text: `Ereignis ${index + 1}`,
+        text: index === 0
+          ? '[color=#f80][b]Falke[/b][/color] wurde zerstört. [img]https://example.test/ship.png[/img] [unknown] <em>roher Text</em>'
+          : `Ereignis ${index + 1}`,
         scope: 'GALAXY',
         layerId: 3,
         systemId: null,
@@ -233,6 +235,12 @@ describe('STU-style Maindesk overview', () => {
       </MemoryRouter>,
     );
 
+    const falke = screen.getByText('Falke');
+    expect(falke.tagName).toBe('STRONG');
+    expect(falke.parentElement?.style.color).toBe('rgb(255, 136, 0)');
+    const eventText = falke.parentElement?.parentElement;
+    expect(eventText?.textContent).toBe('Falke wurde zerstört. [img]https://example.test/ship.png[/img] [unknown] <em>roher Text</em>');
+    expect(eventText?.querySelector('img, em, a')).toBeNull();
     expect(screen.getByText('Ereignis 10')).toBeTruthy();
     expect(screen.queryByText('Ereignis 11')).toBeNull();
     expect(screen.getAllByText(/13\.10\.3 NSY/)).toHaveLength(10);
@@ -271,12 +279,12 @@ describe('Maindesk distress box', () => {
     renderBox([
       {
         id: 1,
-        message: 'Lebenserhaltung fällt aus',
+        message: '[i]Lebenserhaltung fällt aus[/i]',
         startedAt: '2026-11-24T10:00:00.000Z',
         sectorLabel: 'Galaxis · Sektor 8',
         details: {
           spacecraftId: 10,
-          shipName: 'Rasender Falke',
+          shipName: '[b]Rasender Falke[/b]',
           ownerId: 6,
           ownerName: 'Han',
           locationLabel: '[45,21]',
@@ -284,7 +292,7 @@ describe('Maindesk distress box', () => {
       },
       {
         id: 2,
-        message: 'Hüllenbruch',
+        message: '[b]Hüllenbruch[/b]',
         startedAt: '2026-11-24T11:00:00.000Z',
         sectorLabel: 'Galaxis · Sektor 3',
         details: null,
@@ -292,6 +300,9 @@ describe('Maindesk distress box', () => {
     ]);
     screen.getByText('Notrufe');
     screen.getByText('[45,21]');
+    expect(screen.getByText('Rasender Falke').tagName).toBe('STRONG');
+    expect(screen.getByText('Lebenserhaltung fällt aus').tagName).toBe('EM');
+    expect(screen.getByText('Hüllenbruch').tagName).toBe('STRONG');
     expect(screen.getByRole('link', { name: 'Han' }).getAttribute('href')).toBe('/players/6');
     const foreignRow = screen.getByText('Hüllenbruch').closest('tr')!;
     expect(foreignRow.textContent).toContain('Galaxis · Sektor 3');

@@ -1,6 +1,36 @@
 /** Inline BB-Code tags allowed in ship names. */
 export const SHIP_NAME_BB_TAGS = ['b', 'i', 'u', 's', 'color'] as const;
 
+// CSS named colors, excluding contextual CSS keywords such as currentColor.
+// This explicit set keeps server validation and BBCode rendering identical.
+const BBCODE_NAMED_COLORS = new Set(`
+  aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
+  blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue
+  cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey
+  darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon
+  darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet
+  deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen
+  fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew
+  hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon
+  lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey
+  lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey
+  lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine
+  mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen
+  mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite
+  navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen
+  paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+  rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell
+  sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan
+  teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+`.trim().split(/\s+/));
+
+export function normalizeBbCodeColor(value: string | undefined): string | undefined {
+  const color = value?.toLowerCase();
+  if (color && (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/.test(color) || BBCODE_NAMED_COLORS.has(color)))
+    return color;
+  return undefined;
+}
+
 /** Maximum length of the visible ship name (without BB-Code). */
 export const SHIP_NAME_MAX_VISIBLE_LENGTH = 40;
 /** Maximum length of the stored ship name including BB-Code (column limit). */
@@ -34,7 +64,7 @@ export function validateShipName(name: unknown, noun = 'Schiffsname'): string | 
     if (closing) {
       if (open.pop() !== tag) return `BB-Codes im ${noun} sind nicht korrekt geschlossen`;
     } else {
-      if (tag === 'color' && !/^(#[0-9a-f]{3}(?:[0-9a-f]{3})?|[a-z]+)$/i.test(match[3] ?? ''))
+      if (tag === 'color' && !normalizeBbCodeColor(match[3]))
         return `Ungültige Farbe im ${noun}`;
       open.push(tag);
     }

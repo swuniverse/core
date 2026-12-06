@@ -140,7 +140,7 @@ const environmentScan = {
       spacecraftId: 31,
       shipClassId: 301,
       shipClassName: 'CR90-Korvette',
-      spacecraftName: 'Tantive',
+      spacecraftName: '[i]Tantive[/i]',
       fromDirection: 'WEST',
       toDirection: null,
       isCloaked: false,
@@ -219,7 +219,7 @@ describe('PanelInfo', () => {
     ).toBeTruthy();
     expect(screen.getByText('Umgebungsscan')).toBeTruthy();
     expect(screen.getByText('CR90-Korvette')).toBeTruthy();
-    expect(screen.getByText('Tantive')).toBeTruthy();
+    expect(screen.getByText('Tantive').tagName).toBe('EM');
     expect(screen.getByText('Ungetarnt: 2')).toBeTruthy();
     expect(screen.getByText('Getarnt: 1')).toBeTruthy();
     expect(screen.getByText('Sternensystem')).toBeTruthy();

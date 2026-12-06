@@ -34,12 +34,12 @@ const renderPage = () =>
 describe('StationsPage', () => {
   it('lists only stations and opens one like STU stationList', async () => {
     apiMocks.get.mockResolvedValue([
-      { ...base, id: 9, name: 'Hoth-Phalanx', kind: 'STATION', stationRole: 'SENSOR' },
+      { ...base, id: 9, name: '[b]Hoth-Phalanx[/b]', kind: 'STATION', stationRole: 'SENSOR' },
       { ...base, id: 2, name: 'Falke', kind: 'SHIP', stationRole: null },
     ]);
     renderPage();
 
-    expect(await screen.findByText('Hoth-Phalanx')).toBeTruthy();
+    expect((await screen.findByText('Hoth-Phalanx')).tagName).toBe('STRONG');
     expect(screen.queryByText('Falke')).toBeNull();
     expect(screen.getByLabelText('Andockbelegung 1 von 2')).toBeTruthy();
     fireEvent.click(screen.getByText('Hoth-Phalanx'));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
@@ -118,7 +119,7 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
             >
               {colonies.length === 0 && <option value="">Keine Kolonie</option>}
               {colonies.map((colony) => (
-                <option key={colony.id} value={colony.id}>{colony.name}</option>
+                <option key={colony.id} value={colony.id}>{stripShipNameBbCode(colony.name)}</option>
               ))}
             </select>
           </label>

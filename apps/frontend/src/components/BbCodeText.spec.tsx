@@ -192,6 +192,17 @@ describe('BbCodeText', () => {
 });
 
 describe('BbCodeText inlineOnly', () => {
+  it('renders standard named colors case-insensitively in both modes', () => {
+    const valid = '[color=OrAnGe]Falke[/color]';
+    const invalid = '[color=hyperraumblau]Name[/color]';
+    const { container, rerender } = render(<BbCodeText text={`${valid} ${invalid}`} inlineOnly />);
+    expect(container.querySelector('span')?.style.color).toBe('orange');
+    expect(container.textContent).toBe(`Falke ${invalid}`);
+    rerender(<BbCodeText text={valid} />);
+    expect(container.querySelector('span')?.style.color).toBe('orange');
+    expect(container.textContent).toBe('Falke');
+  });
+
   it('renders only inline tags and keeps others literal', () => {
     const { container } = render(
       <BbCodeText text="[b]Fal[/b][h2]con[/h2] [url=https://x.de]l[/url]" inlineOnly />,

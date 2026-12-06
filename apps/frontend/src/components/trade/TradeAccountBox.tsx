@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ShipName } from '../ShipName';
 import { Link } from 'react-router-dom';
 import type {
   SpaceLocationDto,
@@ -221,7 +222,7 @@ export function TradeAccountBox({
           {ships.length === 0 && <li className="text-swu-muted">Keine eigenen Schiffe vor Ort.</li>}
           {ships.map((ship) => (
             <li key={ship.spacecraftId}>
-              <Link to={`/spacecraft/${ship.spacecraftId}`} className={linkClass}>{ship.spacecraftName}</Link>
+              <Link to={`/spacecraft/${ship.spacecraftId}`} className={linkClass}><ShipName name={ship.spacecraftName} /></Link>
             </li>
           ))}
         </ul>

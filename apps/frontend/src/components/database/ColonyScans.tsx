@@ -1,3 +1,4 @@
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { PlayerName } from '../PlayerName';
 import { BbCodeText } from '../BbCodeText';
 import { Link } from 'react-router-dom';
@@ -99,7 +100,7 @@ export function ColonyScans({
                 )}
                 <button
                   type="button"
-                  aria-label={`Gespeicherte Oberfläche von ${scan.snapshot.colonyName ?? 'dieser Kolonie'} öffnen`}
+                  aria-label={`Gespeicherte Oberfläche von ${stripShipNameBbCode(scan.snapshot.colonyName ?? 'dieser Kolonie')} öffnen`}
                   onClick={() => onOpen(scan)}
                   className="text-xs text-swu-accent hover:underline"
                 >

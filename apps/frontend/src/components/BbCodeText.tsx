@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { ALLIANCE_BANNER_URL_PATTERN, SHIP_NAME_BB_TAGS } from '@swuniverse/shared';
+import {
+  ALLIANCE_BANNER_URL_PATTERN,
+  normalizeBbCodeColor,
+  SHIP_NAME_BB_TAGS,
+} from '@swuniverse/shared';
 
 export type BbCodeTextProps = {
   text: string | null | undefined;
@@ -94,33 +98,6 @@ function isSafeExternalImageUrl(value: string): boolean {
   } catch {
     return false;
   }
-}
-
-const SAFE_NAMED_COLORS = new Set([
-  'aqua',
-  'black',
-  'blue',
-  'fuchsia',
-  'gray',
-  'green',
-  'lime',
-  'maroon',
-  'navy',
-  'olive',
-  'purple',
-  'red',
-  'silver',
-  'teal',
-  'white',
-  'yellow',
-]);
-
-function safeColor(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-
-  const normalized = value.toLowerCase();
-  if (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/.test(normalized)) return normalized;
-  return SAFE_NAMED_COLORS.has(normalized) ? normalized : undefined;
 }
 
 function frameChildren(frame: Frame): Part[] {
@@ -255,7 +232,7 @@ function renderFrame(
       };
     }
     case 'color': {
-      const color = safeColor(frame.attr);
+      const color = normalizeBbCodeColor(frame.attr);
       if (!color) return textPart(literal);
 
       return {

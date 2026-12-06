@@ -5,7 +5,7 @@ import { StarmapContactPanel } from './StarmapContactPanel';
 
 const contact = (overrides: Partial<StarmapContactDto> = {}): StarmapContactDto => ({
   spacecraftId: 10,
-  spacecraftName: 'Viewer Ship',
+  spacecraftName: '[b]Viewer Ship[/b]',
   shipClassId: 100,
   ownerId: 1,
   ownerName: null,
@@ -46,6 +46,7 @@ function renderPanel(contacts: StarmapContactDto[]) {
 describe('StarmapContactPanel', () => {
   it('shows hull image, hull name, shields, EPS and hyperdrive of managed ships', () => {
     renderPanel([contact()]);
+    expect(screen.getByRole('link', { name: 'Viewer Ship' }).querySelector('strong')?.textContent).toBe('Viewer Ship');
     expect(screen.getByRole('img', { name: 'Korvette' }).getAttribute('src')).toContain(
       '/ships/100.png',
     );
@@ -57,6 +58,8 @@ describe('StarmapContactPanel', () => {
 
   it('shows no ship details without management data', () => {
     renderPanel([contact({ reason: 'ALLIANCE', management: undefined })]);
+    expect(screen.getByText('Viewer Ship').tagName).toBe('STRONG');
+    expect(screen.queryByRole('link', { name: 'Viewer Ship' })).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.queryByText(/Schilde|EPS|Hyperantrieb/)).toBeNull();
   });

@@ -18,7 +18,7 @@ const eventResponse = {
     {
       id: 7,
       type: 'SHIP',
-      text: 'Imperial corvette destroyed',
+      text: '[color=#f80][b]Falke[/b][/color] wurde zerstört.',
       scope: 'GALAXY',
       layerId: 3,
       systemId: null,
@@ -91,7 +91,10 @@ describe('EventsPage', () => {
     expect(screen.getByText('Diplomatie: 0')).toBeTruthy();
     expect(screen.getByText('Sonstiges: 0')).toBeTruthy();
     expect(screen.queryByText('Systemeintritte: 1')).toBeNull();
-    expect(screen.getByText('Imperial corvette destroyed')).toBeTruthy();
+    const falke = screen.getByText('Falke');
+    expect(falke.tagName).toBe('STRONG');
+    expect(falke.parentElement?.style.color).toBe('rgb(255, 136, 0)');
+    expect(falke.closest('p')?.textContent).toBe('Falke wurde zerstört.');
     expect(await screen.findByText('/ Ereignisse')).toBeTruthy();
     expect(document.title).toBe('Ereignisse · Star Wars Universe');
   });
@@ -141,7 +144,7 @@ describe('EventsPage', () => {
       .mockResolvedValueOnce(allianceResponse);
     renderPage('/events?q=Frieden&limit=50');
 
-    expect(await screen.findByText('Imperial corvette destroyed')).toBeTruthy();
+    expect(await screen.findByText('Falke')).toBeTruthy();
     const filter = screen.getByLabelText('Ereignistyp');
     expect(
       within(filter).getByRole('option', { name: 'Diplomatie' }),
@@ -161,7 +164,7 @@ describe('EventsPage', () => {
       'Alderaan und Naboo schließen Frieden',
     );
     expect(screen.getByText('Diplomatie: 1')).toBeTruthy();
-    expect(screen.queryByText('Imperial corvette destroyed')).toBeNull();
+    expect(screen.queryByText('Falke')).toBeNull();
     const result = event.closest('li');
     expect(result).not.toBeNull();
     expect(within(result as HTMLElement).getByText('Diplomatie')).toBeTruthy();
@@ -177,7 +180,7 @@ describe('EventsPage', () => {
     });
     renderPage('/events');
 
-    expect(await screen.findByText('Imperial corvette destroyed')).toBeTruthy();
+    expect(await screen.findByText('Falke')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Ereignistyp'), {
       target: { value: type },
     });
@@ -189,7 +192,7 @@ describe('EventsPage', () => {
     );
     const event = await screen.findByText(text);
     expect(screen.getByText(`${label}: 1`)).toBeTruthy();
-    expect(screen.queryByText('Imperial corvette destroyed')).toBeNull();
+    expect(screen.queryByText('Falke')).toBeNull();
     expect(
       within(event.closest('li') as HTMLElement).getByText(label),
     ).toBeTruthy();

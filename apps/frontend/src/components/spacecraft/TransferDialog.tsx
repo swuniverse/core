@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import type { SpacecraftTransferQuoteDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
@@ -97,13 +98,15 @@ export function TransferDialog({
 
   const unload = direction === 'TO_COLONY' || direction === 'TO_TARGET';
   const items = unload ? shipCargo : colonyCargo;
+  const plainTargetName = stripShipNameBbCode(targetName ?? '');
+  const plainColonyName = stripShipNameBbCode(colonyName ?? '');
   const title = isShipTransfer
     ? unload
-      ? `Fracht an ${targetName} übergeben`
-      : `Fracht von ${targetName} übernehmen`
+      ? `Fracht an ${plainTargetName} übergeben`
+      : `Fracht von ${plainTargetName} übernehmen`
     : unload
-      ? `Fracht zur ${colonyName} entladen`
-      : `Fracht von ${colonyName} verladen`;
+      ? `Fracht zur ${plainColonyName} entladen`
+      : `Fracht von ${plainColonyName} verladen`;
   const capacity = isShipTransfer
     ? unload
       ? Math.max(0, (shipQuote?.targetMax ?? 0) - (shipQuote?.targetUsed ?? 0))

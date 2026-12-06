@@ -1,4 +1,5 @@
 import { PlayerName } from '../PlayerName';
+import { ShipName } from '../ShipName';
 import { shipImage } from '../../lib/assets';
 import { Link } from 'react-router-dom';
 import type {
@@ -73,10 +74,10 @@ export function StarmapContactPanel({
                   to={`/spacecraft/${contact.spacecraftId}`}
                   className="text-swu-accent hover:underline"
                 >
-                  {contact.spacecraftName}
+                  <ShipName name={contact.spacecraftName} />
                 </Link>
               ) : (
-                contact.spacecraftName
+                <ShipName name={contact.spacecraftName} />
               )}
             </p>
             <p className="text-xs text-swu-muted">

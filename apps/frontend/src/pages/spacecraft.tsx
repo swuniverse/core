@@ -423,7 +423,7 @@ function FleetButton({ ship, onClick }: { ship: SpacecraftListDto; onClick: () =
     <button
       type="button"
       title={label}
-      aria-label={`${label}: ${ship.name}`}
+      aria-label={`${label}: ${stripShipNameBbCode(ship.name)}`}
       onClick={(event) => {
         event.stopPropagation();
         onClick();

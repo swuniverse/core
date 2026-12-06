@@ -38,7 +38,7 @@ const posts = [
 const overview = {
   accounts: [{ tradePostId: 1, commodityId: 10101, amount: 1200 }],
   spacecraft: [
-    { tradePostId: 1, spacecraftId: 77, spacecraftName: 'Falke', shipClassId: 3, kind: 'SHIP' },
+    { tradePostId: 1, spacecraftId: 77, spacecraftName: '[b]Falke[/b]', shipClassId: 3, kind: 'SHIP' },
   ],
   transferCapacities: [{ tradePostId: 1, free: 60, capacity: 200 }],
   accountBoxes: [
@@ -231,6 +231,7 @@ describe('TradePage', () => {
     const npc = await screen.findByRole('region', { name: 'Warenkonto Nar Shaddaa Markt' });
     fireEvent.click(within(npc).getByRole('button', { name: 'Schiffe vor Ort' }));
     expect(within(npc).getByRole('link', { name: 'Falke' }).getAttribute('href')).toBe('/spacecraft/77');
+    expect(within(npc).getByText('Falke').tagName).toBe('STRONG');
   });
 
   it('has no post list tab and opens post info from the account box', async () => {
@@ -242,6 +243,7 @@ describe('TradePage', () => {
 
     expect(await screen.findByText('Posteninfo: Nar Shaddaa Markt')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Falke' }).getAttribute('href')).toBe('/spacecraft/77');
+    expect(screen.getByText('Falke').tagName).toBe('STRONG');
     expect(screen.getByRole('link', { name: 'Ebene 1 4:5' }).getAttribute('href')).toBe('/starmap?layer=1&x=4&y=5');
     await waitFor(() => expect(screen.getByText(/Durastahl 1\.200/)).toBeTruthy());
 
