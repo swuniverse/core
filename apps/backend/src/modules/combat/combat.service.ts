@@ -1,5 +1,5 @@
 import { isRpgHidden } from '../spacecraft/rpg-visibility';
-import type { SpacecraftRuntimeSystemsDto } from '@swuniverse/shared';
+import type { CombatReportLineDto, SpacecraftRuntimeSystemsDto } from '@swuniverse/shared';
 import { canDetectCloakedTarget } from '../spacecraft/spacecraft-tachyon-scan';
 import { isCloaked } from '../spacecraft/spacecraft-cloak';
 import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-runtime-state.service';
@@ -24,7 +24,7 @@ import {
   SpacecraftKind,
 } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
-import { CombatResult } from './combat.engine';
+import type { CombatResult, CombatRoundResult } from './combat.engine';
 import { BattleResolverService } from './battle-resolver.service';
 import { GameEventService } from '../events/game-event.service';
 import { attackedParty, attackingParty } from './battle-parties';
@@ -60,6 +60,12 @@ import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 import { fightLogFor, fightLogRecipients } from './fight-log-messages';
+import { COLONY_DEFENSE_DESCRIPTION, sendAttackCycleMessages } from './attack-cycle-messages';
+import { CombatCause } from './combat-cause';
+import {
+  ColonyOrbitAssignment,
+  ColonyOrbitAssignmentMode,
+} from '../colony/entities/colony-orbit-assignment.entity';
 import {
   matchesColonyOrbit,
   sameSpacecraftLocation,
@@ -91,6 +97,8 @@ export class CombatService {
     private readonly trackerService: SpacecraftTrackerService,
     private readonly gameEvents: GameEventService,
     private readonly messaging: MessagingService,
+    @InjectRepository(ColonyOrbitAssignment)
+    private readonly orbitAssignmentRepo: Repository<ColonyOrbitAssignment>,
     @Optional() private readonly hangar?: ShipHangarService,
   ) {}
 
@@ -248,15 +256,18 @@ export class CombatService {
     fieldIndex: number,
     userId: number,
   ): Promise<
-    CombatResult & {
+    Omit<CombatResult, 'rounds'> & {
+      rounds: Array<CombatRoundResult & { number: number; lines: CombatReportLineDto[] }>;
       defenderType: 'COLONY';
       colonyShields: number;
       damagedFields: DamagedColonyFieldResult[];
+      /** STU fleet attack: only "Angriff durchgeführt", the log goes to the messages. */
+      summary?: string;
     }
   > {
     const attacker = await this.shipRepo.findOne({
       where: { id: attackerId, userId },
-      relations: ['location', 'location.systemField'],
+      relations: this.combatLocationRelations,
     });
     if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
@@ -299,56 +310,95 @@ export class CombatService {
       throw new BadRequestException('Untergrundfelder können nicht angegriffen werden');
     }
 
+    const nearby = (
+      await this.shipRepo.find({
+        where: { locationId: attacker.locationId, carriedById: IsNull() },
+        relations: this.combatLocationRelations,
+      })
+    ).filter(
+      (ship) =>
+        !isRpgHidden(ship) &&
+        ship.status === SpacecraftStatus.IDLE &&
+        ship.operatingMode !== SpacecraftOperatingMode.STANDBY,
+    );
+    // STU `AttackBuilding`: the fleet behind its leader attacks, cloaked members stay out.
+    const party = attackingParty(
+      attacker,
+      attacker.fleet?.leaderId,
+      nearby.filter((ship) => !isCloaked(ship)),
+    );
+    const initiator = party[0];
+    const isFleetAttack = party.length > 1;
+    const alive = () => party.filter((ship) => ship.status !== SpacecraftStatus.DESTROYED);
+    const lines: string[] = [];
+    const sector = spacecraftSectorString(initiator);
+
+    // STU `AttackBuilding` DEFENDING FLEETS: each defending fleet fights the attackers first.
+    const orders = await this.orbitAssignmentRepo.find({
+      where: { colonyId: colony.id, mode: ColonyOrbitAssignmentMode.DEFEND },
+    });
+    for (const order of orders) {
+      const incoming = alive();
+      if (!incoming.length) break;
+      const lead = nearby.find((ship) => ship.id === order.spacecraftId);
+      const defenders = nearby.filter(
+        (ship) =>
+          ship.fleetId === order.fleetId &&
+          ship.userId !== initiator.userId &&
+          ship.status !== SpacecraftStatus.DESTROYED &&
+          !isCloaked(ship),
+      );
+      if (!lead || !defenders.length) continue;
+      const report = await this.battleResolver.resolve({
+        attackers: defenders,
+        defenders: incoming,
+        initiatorShipId: lead.id,
+        targetShipId: initiator.id,
+        attackerUserId: lead.userId,
+        defenderUserId: initiator.userId,
+        cause: CombatCause.COLONY_DEFENSE,
+      });
+      const destroyed = new Set(report.outcome.destroyedShipIds);
+      for (const ship of [...defenders, ...incoming]) {
+        if (destroyed.has(ship.id)) ship.status = SpacecraftStatus.DESTROYED;
+      }
+      await sendAttackCycleMessages(this.messaging, {
+        description: COLONY_DEFENSE_DESCRIPTION,
+        alerted: lead,
+        incomingUserId: initiator.userId,
+        sector,
+        participants: [...defenders, ...incoming],
+        report,
+      });
+      if (!destroyed.has(initiator.id)) {
+        const field = initiator.location?.systemField;
+        lines.push(`${COLONY_DEFENSE_DESCRIPTION} fremder Schiffe auf Feld ${field?.sx}|${field?.sy}, Angriff durchgeführt`);
+      }
+      lines.push(...report.rounds.flatMap((round) => round.lines.map((line) => line.text)));
+    }
+    const fighting = alive();
+
     const functionIds = this.getActiveColonyFunctionIds(colony);
     const maxShields =
       this.colonyDefenseService.calculateMaxShieldsByFunctions(functionIds);
     this.colonyDefenseService.syncShieldCapacity(colony, maxShields);
     const changeable = getColonyChangeable(colony);
+    const log: Array<{ action: any; source: 'defender' | 'attacker'; value: number }> = [];
 
-    const attackerModules = await this.moduleRepo.find({
-      where: { spacecraftId: attacker.id },
-    });
-    let outgoingDamage = this.calculateShipAttackDamage(attackerModules);
-    const hasProjectileAttack = attackerModules.some(
-      (module) =>
-        module.isActive !== false &&
-        module.integrity > 0 &&
-        module.category === 'PROJECTILE',
-    );
-    if (
-      hasProjectileAttack &&
-      this.colonyDefenseService.hasAntiParticle(functionIds)
-    ) {
-      outgoingDamage = Math.ceil(
-        (outgoingDamage *
-          (100 -
-            this.colonyDefenseService.constants.phalanx.antiParticle
-              .incomingProjectileReductionPercent)) /
-          100,
+    // STU ORBITAL DEFENSE: the phalanxes fire before the attackers shoot.
+    const phalanxHit = (weapon: string, damage: number) => {
+      const target = fighting.find((ship) => ship.hull > 0);
+      if (!target) return;
+      target.hull = Math.max(0, target.hull - damage);
+      lines.push(
+        `Die ${weapon} auf die ${target.name}`,
+        ...(target.hull > 0
+          ? [`- Hüllenschaden: ${damage} - Status: ${target.hull}`]
+          : [`- Hüllenschaden: ${damage}`, '-- Das Schiff wurde zerstört!']),
       );
-    }
-    const shieldsBefore = colony.stats.shields ?? 0;
-    const absorbed = Math.min(shieldsBefore, outgoingDamage);
-    colony.stats.shields = Math.max(0, shieldsBefore - outgoingDamage);
-    const remainingDamage = Math.max(0, outgoingDamage - absorbed);
-    const damagedFields =
-      remainingDamage > 0
-        ? [
-            this.colonyDamageService.damageField(
-              targetField,
-              Math.max(1, Math.ceil(remainingDamage / 10)),
-            ),
-          ]
-        : [];
-    const log = [
-      {
-        action: 'COLONY_SHIELD_ABSORB' as any,
-        source: 'defender' as const,
-        value: absorbed,
-      },
-    ];
-
+    };
     if (
+      fighting.length &&
       this.colonyDefenseService.hasEnergyPhalanx(functionIds) &&
       changeable.energy >=
         this.colonyDefenseService.constants.phalanx.energy.energyCost
@@ -357,19 +407,12 @@ export class CombatService {
         colony,
         this.colonyDefenseService.constants.phalanx.energy.energyCost,
       );
-      attacker.hull = Math.max(
-        0,
-        attacker.hull -
-          this.colonyDefenseService.constants.phalanx.energy.damage,
-      );
-      log.push({
-        action: 'ENERGY_PHALANX_HIT' as any,
-        source: 'defender' as const,
-        value: this.colonyDefenseService.constants.phalanx.energy.damage,
-      });
+      const damage = this.colonyDefenseService.constants.phalanx.energy.damage;
+      phalanxHit('Orbitale Phaserphalanx feuert', damage);
+      log.push({ action: 'ENERGY_PHALANX_HIT', source: 'defender', value: damage });
     }
 
-    if (this.colonyDefenseService.hasParticlePhalanx(functionIds)) {
+    if (fighting.length && this.colonyDefenseService.hasParticlePhalanx(functionIds)) {
       const torpedoType = colony.stats.torpedoTypeId
         ? this.gameData.getTorpedoType(colony.stats.torpedoTypeId)
         : null;
@@ -386,55 +429,109 @@ export class CombatService {
           this.colonyDefenseService.constants.phalanx.particle.energyCost,
         );
         const damage = torpedoType.baseDamage;
-        attacker.hull = Math.max(0, attacker.hull - damage);
-        log.push({
-          action: 'PARTICLE_PHALANX_HIT' as any,
-          source: 'defender' as const,
-          value: damage,
-        });
+        phalanxHit(`Orbitale Torpedophalanx feuert einen ${torpedoType.name}`, damage);
+        log.push({ action: 'PARTICLE_PHALANX_HIT', source: 'defender', value: damage });
       }
     }
 
-    attacker.status =
-      attacker.hull <= 0 ? SpacecraftStatus.DESTROYED : SpacecraftStatus.IDLE;
-    if (attacker.hull <= 0) {
-      await this.destructionService.destroyFromCombat(
-        attacker.id,
-        colony.userId == null ? undefined : { userId: colony.userId, name: colony.name },
+    // STU OFFENSE OF ATTACKING SHIPS: one after another until the building falls.
+    const building =
+      this.gameData.getBuilding(targetField.buildingId)?.name ??
+      `#${targetField.buildingId}`;
+    const damagedFields: DamagedColonyFieldResult[] = [];
+    let absorbed = 0;
+    let remainingDamage = 0;
+    for (const ship of fighting.filter((candidate) => candidate.hull > 0)) {
+      const modules = await this.moduleRepo.find({
+        where: { spacecraftId: ship.id },
+      });
+      let outgoingDamage = this.calculateShipAttackDamage(modules);
+      const hasProjectileAttack = modules.some(
+        (module) =>
+          module.isActive !== false &&
+          module.integrity > 0 &&
+          module.category === 'PROJECTILE',
       );
-    } else {
-      await this.destructionService.saveCombatSurvivor(attacker);
-    }
-    for (const damagedField of damagedFields) {
-      const field = (colony.fields ?? []).find(
-        (candidate) => candidate.fieldIndex === damagedField.fieldIndex,
+      if (
+        hasProjectileAttack &&
+        this.colonyDefenseService.hasAntiParticle(functionIds)
+      ) {
+        outgoingDamage = Math.ceil(
+          (outgoingDamage *
+            (100 -
+              this.colonyDefenseService.constants.phalanx.antiParticle
+                .incomingProjectileReductionPercent)) /
+            100,
+        );
+      }
+      lines.push(`Die ${ship.name} feuert auf das Gebäude ${building} auf Feld ${targetField.fieldIndex}`);
+      const shieldsBefore = colony.stats.shields ?? 0;
+      const shotAbsorbed = Math.min(shieldsBefore, outgoingDamage);
+      colony.stats.shields = shieldsBefore - shotAbsorbed;
+      if (shotAbsorbed > 0) {
+        lines.push(
+          ...(colony.stats.shields > 0
+            ? [`- Schildschaden: ${shotAbsorbed} - Status: ${colony.stats.shields}`]
+            : [`- Schildschaden: ${shotAbsorbed}`, '-- Schilde brechen zusammen!']),
+        );
+      }
+      absorbed += shotAbsorbed;
+      const shotRemaining = outgoingDamage - shotAbsorbed;
+      remainingDamage += shotRemaining;
+      if (shotRemaining <= 0) continue;
+      const damaged = this.colonyDamageService.damageField(
+        targetField,
+        Math.max(1, Math.ceil(shotRemaining / 10)),
       );
-      if (field) await this.colonyFieldRepo.save(field);
+      damagedFields.push(damaged);
+      if (damaged.status === 'DESTROYED') {
+        lines.push(`- Gebäudeschaden: ${damaged.damage}`, '-- Das Gebäude wurde zerstört!');
+        await this.gameEvents.recordColony(
+          `Das Gebäude ${building} auf Kolonie ${colony.name} wurde von der ${ship.name} zerstört`,
+          colony,
+        );
+        break;
+      }
+      lines.push(`- Gebäudeschaden: ${damaged.damage} - Status: ${damaged.integrityAfter}`);
     }
+    log.unshift({ action: 'COLONY_SHIELD_ABSORB', source: 'defender', value: absorbed });
+
+    let colonyKills = 0;
+    for (const ship of fighting) {
+      if (ship.hull > 0) {
+        await this.destructionService.saveCombatSurvivor(ship);
+        continue;
+      }
+      ship.status = SpacecraftStatus.DESTROYED;
+      colonyKills += 1;
+      await this.destructionService.destroyFromCombat(ship.id, {
+        userId: colony.userId,
+        name: colony.name,
+      });
+    }
+    if (damagedFields.length) await this.colonyFieldRepo.save(targetField);
     await this.colonyStatsRepo.save(colony.stats);
     await this.colonyRepo.save(colony);
-    for (const damagedField of damagedFields) {
-      if (damagedField.status !== 'DESTROYED') continue;
-      const building =
-        this.gameData.getBuilding(damagedField.buildingId)?.name ??
-        `#${damagedField.buildingId}`;
-      await this.gameEvents.recordColony(
-        `Das Gebäude ${building} auf Kolonie ${colony.name} wurde von der ${attacker.name} zerstört`,
-        colony,
-      );
-    }
 
+    const attackerDestroyed = initiator.status === SpacecraftStatus.DESTROYED;
+    // STU `AttackBuilding`: the log goes to the colony owner in the attacker's name.
+    await this.messaging.sendFromPlayer(
+      initiator.userId,
+      colony.userId,
+      `Kampf in Sektor ${sector}, Kolonie ${colony.name}\n${lines.join('\n')}`,
+      MessageFolder.COLONY,
+    );
+    // Separate colony event feed; kept next to the STU message.
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId: colony.userId,
       type: ColonyEventType.COLONY_ATTACKED,
-      severity:
-        attacker.hull <= 0
-          ? ColonyEventSeverity.WARNING
-          : ColonyEventSeverity.CRITICAL,
-      message: `Die Kolonie wurde von Schiff #${attacker.id} angegriffen.`,
+      severity: attackerDestroyed
+        ? ColonyEventSeverity.WARNING
+        : ColonyEventSeverity.CRITICAL,
+      message: `Die Kolonie wurde von der ${initiator.name} angegriffen.`,
       payload: {
-        attackerId: attacker.id,
+        attackerId: initiator.id,
         absorbed,
         remainingDamage,
         damagedFields,
@@ -443,28 +540,29 @@ export class CombatService {
       },
     });
 
-    await this.countCombat(attacker.hull <= 0 ? 1 : 0);
+    await this.countCombat(colonyKills);
 
-    const result = {
+    return {
       defenderType: 'COLONY' as const,
       colonyShields: colony.stats.shields ?? 0,
       damagedFields,
+      ...(isFleetAttack && !attackerDestroyed ? { summary: 'Angriff durchgeführt' } : {}),
       rounds: [
         {
           round: 1,
-          attackerShields: attacker.shields,
+          number: 1,
+          attackerShields: initiator.shields,
           defenderShields: colony.stats.shields ?? 0,
-          attackerHull: attacker.hull,
+          attackerHull: initiator.hull,
           defenderHull: 0,
           log,
+          lines: lines.map((text) => ({ kind: 'COLONY', text, emphasis: 'neutral' })),
         },
       ],
-      winner:
-        attacker.hull <= 0 ? ('defender' as const) : ('attacker' as const),
-      attackerDestroyed: attacker.hull <= 0,
+      winner: attackerDestroyed ? ('defender' as const) : ('attacker' as const),
+      attackerDestroyed,
       defenderDestroyed: false,
     };
-    return result;
   }
 
   private readonly combatLocationRelations = [

@@ -39,6 +39,8 @@ import { SpacecraftDestructionService } from '../spacecraft/spacecraft-destructi
 import { RepairOrphanedOrbitOrders20261115100000 } from '../../database/migrations/20261115100000-repair-orphaned-orbit-orders';
 import { SpacecraftModule as InstalledModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
+import { ColonyStats } from './entities/colony-stats.entity';
+import { ColonyField } from './entities/colony-field.entity';
 import {
   ColonyOrbitAssignment,
   ColonyOrbitAssignmentMode,
@@ -743,5 +745,30 @@ describe('Ship-based colony orbit orders through the production application (Pos
         expect(ship.locationId).not.toBe(leader.locationId);
       }
     });
+  });
+  it('lets a defending fleet fight a colony attacker first and reports like STU (ticket 04)', async () => {
+    const target = await colony(3, 4);
+    await source.getRepository(ColonyStats).save({ colonyId: target.id, shields: 0 });
+    await source.getRepository(ColonyField).save({
+      colonyId: target.id, fieldIndex: 2, fieldType: 1, layer: 'SURFACE', buildingId: 1, isActive: true, integrity: 1000, maxIntegrity: 1000,
+    });
+    const defender = await fleetAt(target, { userId: ownerId });
+    expect((await start(defender.leader.id, 'DEFEND', ownerId)).status).toBe(201);
+    const attacker = await fleetAt(target);
+
+    const attack = await call('POST', 'combat/attack-colony', { attackerId: attacker.leader.id, colonyId: target.id, fieldIndex: 2 });
+
+    expect(attack.status).toBe(201);
+    expect(attack.body.summary).toBe('Angriff durchgeführt');
+    const messages = await source.getRepository(Message).find({ where: { recipientId: ownerId }, order: { id: 'ASC' } });
+    const bodies = messages.filter((message) => message.senderId === actorId).map((message) => [message.folder, message.body]);
+    expect(bodies).toEqual(expect.arrayContaining([
+      ['SHIP', expect.stringMatching(/^Eigene Schiffe auf \[b\]\[color=orange\]Kolonie-Verteidigung\[\/color\]\[\/b\], Kampf in Sektor 3\|4/)],
+      ['COLONY', expect.stringMatching(new RegExp(`^Kampf in Sektor 3\\|4 \\(Kashyyyk-System\\), Kolonie ${target.name}\\n.*Angriff durchgeführt\\n[\\s\\S]*Die Schiff 2 feuert auf das Gebäude`))],
+    ]));
+    const toAttacker = await source.getRepository(Message).find({ where: { recipientId: actorId, senderId: ownerId } });
+    expect(toAttacker.map((message) => message.body)).toEqual([
+      expect.stringMatching(/^Fremde Schiffe auf \[b\]\[color=orange\]Kolonie-Verteidigung/),
+    ]);
   });
 });

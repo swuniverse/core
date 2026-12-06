@@ -142,6 +142,7 @@ function createService() {
     statistics as any,
     { prepare: jest.fn(async () => []) } as any,
   );
+  const orbitAssignmentRepo = { find: jest.fn<Promise<any[]>, any[]>(async () => []) };
   const service = new CombatService(
     shipRepo as any,
     moduleRepo as any,
@@ -160,8 +161,10 @@ function createService() {
     trackerService as any,
     gameEvents as any,
     messaging as any,
+    orbitAssignmentRepo as any,
   );
   return {
+    orbitAssignmentRepo,
     gameEvents,
     messaging,
     service,
@@ -635,6 +638,134 @@ describe('CombatService attackColony', () => {
     await expect(service.attackColony(7, 5, 2, 1)).resolves.toMatchObject({
       defenderType: 'COLONY',
     });
+  });
+
+  it('sends the colony owner the fight log from the attacker in the colony folder', async () => {
+    const { service, shipRepo, colonyRepo, moduleRepo, messaging, colonyEventService } = createService();
+    const target = colony();
+    target.stats.shields = 0;
+    shipRepo.findOne.mockResolvedValue(attacker());
+    colonyRepo.findOne.mockResolvedValue(target);
+    moduleRepo.find.mockResolvedValue([
+      { spacecraftId: 7, category: 'WEAPONS', level: 1, integrity: 100, isActive: true },
+    ]);
+
+    await service.attackColony(7, 5, 2, 1);
+
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      1,
+      2,
+      'Kampf in Sektor 4|6 (?-System), Kolonie Neu-Hoth\n' +
+        'Die Orbitale Phaserphalanx feuert auf die Falke\n' +
+        '- Hüllenschaden: 250 - Status: 250\n' +
+        'Die Falke feuert auf das Gebäude Schildgenerator auf Feld 2\n' +
+        '- Gebäudeschaden: 10 - Status: 90',
+      'COLONY',
+    );
+    expect(colonyEventService.createActionEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Die Kolonie wurde von der Falke angegriffen.' }),
+    );
+  });
+
+  describe('with a defending fleet', () => {
+    const defender = (overrides: any = {}) => ({
+      id: 30,
+      name: 'Wache',
+      userId: 3,
+      status: 'IDLE',
+      operatingMode: 'NORMAL',
+      fleetId: 300,
+      locationId: 40,
+      location: attacker().location,
+      hull: 800,
+      ...overrides,
+    });
+
+    function setup(destroyed: number[]) {
+      const fixture = createService();
+      const ship = attacker();
+      const target = colony();
+      fixture.shipRepo.findOne.mockResolvedValue(ship);
+      fixture.colonyRepo.findOne.mockResolvedValue(target);
+      fixture.shipRepo.find.mockResolvedValue([
+        ship,
+        defender(),
+        defender({ id: 31, name: 'Getarnt', runtimeSystems: { CLOAK: { active: true } } }),
+      ]);
+      fixture.orbitAssignmentRepo.find.mockResolvedValue([
+        { colonyId: 5, fleetId: 300, spacecraftId: 30, mode: 'DEFEND' },
+      ]);
+      fixture.engine.resolveBattle.mockImplementation(async (attackers: any[], defenders: any[]): Promise<any> => ({
+        rounds: [],
+        winner: 'draw',
+        destroyedShipIds: destroyed,
+        attackerShipIds: attackers.map(({ ship }) => ship.id),
+        defenderShipIds: defenders.map(({ ship }) => ship.id),
+      }));
+      fixture.reportFormatter.formatBattle.mockImplementation((result: any) => ({
+        rounds: [{ number: 1, lines: [{ text: 'Die Wache feuert mit einem Phaser auf die Falke', sourceId: 30, targetId: 7 }] }],
+        outcome: { winner: result.winner, destroyedShipIds: result.destroyedShipIds },
+      }));
+      return { ...fixture, ship, target };
+    }
+
+    it('fights the attacker first with its uncloaked ships and reports it as colony defense', async () => {
+      const { service, engine, messaging } = setup([]);
+
+      await service.attackColony(7, 5, 2, 1);
+
+      expect(engine.resolveBattle).toHaveBeenCalledWith(
+        [expect.objectContaining({ ship: expect.objectContaining({ id: 30 }) })],
+        [expect.objectContaining({ ship: expect.objectContaining({ id: 7 }) })],
+        'COLONY_DEFENSE',
+      );
+      const sector = ', Kampf in Sektor 4|6 (?-System)\nDie Wache feuert mit einem Phaser auf die Falke';
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        1, 3, `Eigene Schiffe auf [b][color=orange]Kolonie-Verteidigung[/color][/b]${sector}`, 'SHIP', expect.anything(),
+      );
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        3, 1, `Fremde Schiffe auf [b][color=orange]Kolonie-Verteidigung[/color][/b]${sector}`, 'SHIP',
+      );
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        1,
+        2,
+        expect.stringContaining(
+          'Kolonie Neu-Hoth\n[b][color=orange]Kolonie-Verteidigung[/color][/b] fremder Schiffe auf Feld 4|6, Angriff durchgeführt\n' +
+            'Die Wache feuert mit einem Phaser auf die Falke\nDie Orbitale Phaserphalanx feuert auf die Falke',
+        ),
+        'COLONY',
+      );
+    });
+
+    it('spares the colony when the defenders destroy the attacker', async () => {
+      const { service, colonyDamageService, colonyStatsRepo, target } = setup([7]);
+      target.stats.shields = 0;
+
+      const result = await service.attackColony(7, 5, 2, 1);
+
+      expect(colonyDamageService.damageField).not.toHaveBeenCalled();
+      expect(colonyStatsRepo.save).toHaveBeenCalledWith(expect.objectContaining({ shields: 0 }));
+      expect(result).toMatchObject({ attackerDestroyed: true, winner: 'defender', damagedFields: [] });
+    });
+  });
+
+  it('attacks with the whole fleet behind its leader', async () => {
+    const { service, shipRepo, colonyRepo, colonyDamageService } = createService();
+    const leader = { ...attacker(), fleetId: 70, fleet: { id: 70, leaderId: 7 }, operatingMode: 'NORMAL' };
+    const wingman = { ...attacker(), id: 8, name: 'Habicht', fleetId: 70, operatingMode: 'NORMAL' };
+    const target = colony();
+    target.stats.shields = 0;
+    shipRepo.findOne.mockResolvedValue(leader);
+    shipRepo.find.mockResolvedValue([leader, wingman]);
+    colonyRepo.findOne.mockResolvedValue(target);
+
+    const result = await service.attackColony(7, 5, 2, 1);
+
+    expect(colonyDamageService.damageField).toHaveBeenCalledTimes(2);
+    expect(result.summary).toBe('Angriff durchgeführt');
+    expect(result.rounds[0].lines.map(({ text }: any) => text)).toContain(
+      'Die Habicht feuert auf das Gebäude Schildgenerator auf Feld 2',
+    );
   });
 });
 

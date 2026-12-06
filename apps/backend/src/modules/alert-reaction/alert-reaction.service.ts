@@ -10,12 +10,10 @@ import {
 import { BattleResolverService } from '../combat/battle-resolver.service';
 import { attackingParty } from '../combat/battle-parties';
 import { CombatCause } from '../combat/combat-cause';
-import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import {
   AlertState,
   Spacecraft,
-  SpacecraftKind,
   SpacecraftOperatingMode,
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
@@ -29,9 +27,8 @@ import {
   type MovementReactionContext,
   type MovementReactionOutcome,
 } from '../spacecraft/movement-reaction.port';
-import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
 import { spacecraftSectorString } from '../spacecraft/spacecraft-field';
-import { fightLogFor } from '../combat/fight-log-messages';
+import { sendAttackCycleMessages } from '../combat/attack-cycle-messages';
 
 export const COMBAT_RELATIONS = [
   'user',
@@ -234,40 +231,15 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
         if (destroyed.has(ship.id)) ship.status = SpacecraftStatus.DESTROYED;
       }
       incoming = incoming.filter((ship) => !destroyed.has(ship.id));
-      await this.inform(
-        candidate,
+      await sendAttackCycleMessages(this.messaging, {
+        description: ALERT_DESCRIPTIONS[candidate.alertState] ?? 'Alarm',
+        alerted: candidate,
         incomingUserId,
-        spacecraftSectorString(ships.find((ship) => ship.id === leader.id) ?? leader),
-        [...attackers, ...defenders],
+        sector: spacecraftSectorString(ships.find((ship) => ship.id === leader.id) ?? leader),
+        participants: [...attackers, ...defenders],
         report,
-      );
+      });
     }
     return reports;
-  }
-
-  /** STU `performAttackCycle` messages: each side gets the fight log in the other player's name. */
-  private async inform(
-    alerted: Spacecraft,
-    incomingUserId: number,
-    sector: string,
-    participants: Spacecraft[],
-    report: CombatReportDto,
-  ): Promise<void> {
-    const alert = ALERT_DESCRIPTIONS[alerted.alertState] ?? 'Alarm';
-    const owners = new Map(participants.map((ship) => [ship.id, ship.userId]));
-    const body = (userId: number) => `, Kampf in Sektor ${sector}\n${fightLogFor(report, owners, userId)}`;
-    await this.messaging.sendFromPlayer(
-      incomingUserId,
-      alerted.userId,
-      `Eigene Schiffe auf ${alert}${body(alerted.userId)}`,
-      alerted.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
-      report.outcome.destroyedShipIds.includes(alerted.id) ? undefined : spacecraftMessageTarget(alerted),
-    );
-    await this.messaging.sendFromPlayer(
-      alerted.userId,
-      incomingUserId,
-      `Fremde Schiffe auf ${alert}${body(incomingUserId)}`,
-      MessageFolder.SHIP,
-    );
   }
 }

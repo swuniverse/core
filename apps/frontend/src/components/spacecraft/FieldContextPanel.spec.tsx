@@ -1871,12 +1871,16 @@ describe('FieldContextPanel', () => {
         },
       })
       .mockResolvedValueOnce({
-        rounds: [],
-        outcome: {
-          winner: 'attacker',
-          attackerDestroyed: false,
-          defenderDestroyed: false,
-        },
+        summary: 'Angriff durchgeführt',
+        rounds: [
+          {
+            number: 1,
+            lines: [{ kind: 'COLONY', text: 'Die Falke feuert auf das Gebäude Schildgenerator auf Feld 3', emphasis: 'neutral' }],
+          },
+        ],
+        winner: 'attacker',
+        attackerDestroyed: false,
+        defenderDestroyed: false,
       });
 
     render(

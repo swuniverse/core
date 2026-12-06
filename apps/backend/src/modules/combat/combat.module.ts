@@ -12,6 +12,7 @@ import { Colony } from '../colony/entities/colony.entity';
 import { ColonyStats } from '../colony/entities/colony-stats.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
 import { ColonyStorage } from '../colony/entities/colony-storage.entity';
+import { ColonyOrbitAssignment } from '../colony/entities/colony-orbit-assignment.entity';
 import { ColonyStorageService } from '../colony/colony-storage.service';
 import { ColonyDefenseService } from '../colony/colony-defense.service';
 import { ColonyDamageService } from '../colony/colony-damage.service';
@@ -32,6 +33,7 @@ import { BattlePreparationService } from './battle-preparation.service';
       ColonyStats,
       ColonyField,
       ColonyStorage,
+      ColonyOrbitAssignment,
     ]),
     WebsocketModule,
     SpacecraftModule,

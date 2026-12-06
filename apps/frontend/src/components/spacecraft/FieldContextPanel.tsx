@@ -466,15 +466,12 @@ export function FieldContextPanel({
     if (!context?.colony) return;
     setError(null);
     try {
-      onActionResult(
-        combatReportLines(
-          await api.post('/combat/attack-colony', {
-            attackerId: shipId,
-            colonyId: context.colony.id,
-            fieldIndex,
-          }),
-        ),
+      const report = await api.post<Parameters<typeof combatReportLines>[0] & { summary?: string }>(
+        '/combat/attack-colony',
+        { attackerId: shipId, colonyId: context.colony.id, fieldIndex },
       );
+      // STU fleet attack: only "Angriff durchgeführt", the log arrives as a message.
+      onActionResult(report.summary ? [report.summary] : combatReportLines(report));
       setColonyScan(null);
       setAttackSelection(false);
       await onUpdate();
