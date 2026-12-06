@@ -125,7 +125,6 @@ export async function assignSmallCraftCrew(
     for (const assignment of crew) {
       assignment.spacecraftId = ship.id;
       assignment.colonyId = null;
-      assignment.escapePodId = null;
       assignment.tradePostId = null;
       assignment.slot = null;
     }

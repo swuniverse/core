@@ -8047,6 +8047,7 @@ describe('main tick idempotency', () => {
       where: { id: expect.anything() },
       order: { id: 'ASC' },
       relations: [
+        'shipClass',
         'location',
         'location.galaxyField',
         'location.systemField',

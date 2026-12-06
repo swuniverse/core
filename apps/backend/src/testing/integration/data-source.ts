@@ -63,7 +63,6 @@ import { ShipDistressSignal } from '../../modules/spacecraft/entities/ship-distr
 import { SpacecraftWreck } from '../../modules/spacecraft/entities/spacecraft-wreck.entity';
 import { SpacecraftModule } from '../../modules/spacecraft/entities/spacecraft-module.entity';
 import { DockingPrivilege } from '../../modules/spacecraft/entities/docking-privilege.entity';
-import { EscapePod } from '../../modules/spacecraft/entities/escape-pod.entity';
 import { Fleet } from '../../modules/spacecraft/entities/fleet.entity';
 import { SpacecraftTakeover } from '../../modules/spacecraft/entities/spacecraft-takeover.entity';
 import { FlightSignature } from '../../modules/spacecraft/entities/flight-signature.entity';
@@ -189,7 +188,6 @@ export const INTEGRATION_ENTITIES = [
   LocationMining,
   SpacecraftRepairTask,
   StationShipRepair,
-  EscapePod,
   DockingPrivilege,
   ShipClassDef,
   Colony,

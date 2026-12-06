@@ -14,6 +14,7 @@ import {
   factionId,
   resetDatabase,
 } from '../../testing/integration/database';
+import { createEscapePod } from '../../testing/integration/escape-pods';
 import type { User } from '../auth/user.entity';
 import { HolonetService } from '../holonet/holonet.service';
 import { MessagingService } from '../messaging/messaging.service';
@@ -286,11 +287,9 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
       await source.getRepository('CargoItem').save({ spacecraftId: own.id, commodityId: 5, amount: 10 });
       const shipCrew = await source.getRepository('Crew').save({ userId: doomed.id, name: 'Pilot' }) as unknown as { id: number };
       await source.getRepository('CrewAssignment').save({ crewId: shipCrew.id, userId: doomed.id, spacecraftId: own.id });
-      const pod = await source.getRepository('EscapePod').save({
-        locationId, originSpacecraftId: 999, originShipName: 'Alt', originShipClassId: shipClassId, presentationKey: 'POD', launchReason: 'COMBAT_DESTRUCTION',
-      }) as unknown as { id: number };
+      const pod = await createEscapePod(source, locationId);
       const podCrew = await source.getRepository('Crew').save({ userId: doomed.id, name: 'Überlebender' }) as unknown as { id: number };
-      await source.getRepository('CrewAssignment').save({ crewId: podCrew.id, userId: doomed.id, escapePodId: pod.id });
+      await source.getRepository('CrewAssignment').save({ crewId: podCrew.id, userId: doomed.id, spacecraftId: pod.id });
 
       const foreign = await ship(other.id, { name: 'Fremd', tractoredShipId: own.id, runtimeSystems: { TRACTOR_BEAM: { active: true } } });
       const foreignCrew = await source.getRepository('Crew').save({ userId: other.id, name: 'Fremder' }) as unknown as { id: number };
@@ -313,7 +312,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
       expect(await count('CargoItem', { spacecraftId: own.id })).toBe(0);
       expect(await count('Fleet', { id: fleet.id })).toBe(0);
       expect(await count('Crew', { userId: doomed.id })).toBe(0);
-      expect(await count('EscapePod', { id: pod.id })).toBe(0);
+      expect(await count('Spacecraft', { id: pod.id })).toBe(0);
       expect(await count('CrewAssignment', { crewId: foreignCrew.id, spacecraftId: foreign.id })).toBe(1);
 
       expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: foreign.id })).toMatchObject({

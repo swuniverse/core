@@ -4,11 +4,15 @@ import { PlayerTradePostService } from '../../modules/trade/player-trade-post.se
 import { MessagingService } from '../../modules/messaging/messaging.service';
 import { closestCrewTradePost } from '../../modules/spacecraft/crew-trade-post';
 import { AddCrewAtTradePosts20261116120000 } from '../../database/migrations/20261116120000-add-crew-at-trade-posts';
+import { EscapePodSpacecraft1796637600000 } from '../../database/migrations/20261207100000-escape-pod-spacecraft';
+import { Faction } from '@swuniverse/shared';
 import {
   connectIntegrationDatabase,
   createUser,
+  factionId,
   resetDatabase,
 } from './database';
+import { createEscapePod } from './escape-pods';
 
 describe('foreign crew recovery (PostgreSQL)', () => {
   let source: DataSource;
@@ -19,8 +23,9 @@ describe('foreign crew recovery (PostgreSQL)', () => {
   afterAll(async () => source?.destroy());
 
   async function setup() {
-    const rescuer = await createUser(source);
-    const owner = await createUser(source);
+    const rebels = { faction: Faction.REBEL_ALLIANCE, factionId: await factionId(source, Faction.REBEL_ALLIANCE) };
+    const rescuer = await createUser(source, rebels);
+    const owner = await createUser(source, rebels);
     const layer = await source
       .getRepository('Layer')
       .save({ name: 'Recovery', width: 20, height: 20 });
@@ -55,19 +60,10 @@ describe('foreign crew recovery (PostgreSQL)', () => {
         crewMax: 1,
         runtimeSystems: {},
       });
-    const pod = await source
-      .getRepository('EscapePod')
-      .save({
-        locationId: location.id,
-        originSpacecraftId: ship.id,
-        originShipName: 'Verloren',
-        originShipClassId: shipClass.id,
-        presentationKey: 'REBEL_ESCAPE_PODS',
-        launchReason: 'COMBAT_DESTRUCTION',
-      });
+    const pod = await createEscapePod(source, location.id);
     const member = async (
       userId: number,
-      placement: Record<string, unknown> = { escapePodId: pod.id },
+      placement: Record<string, unknown> = { spacecraftId: pod.id },
     ) => {
       const crew = await source
         .getRepository('Crew')
@@ -102,11 +98,6 @@ describe('foreign crew recovery (PostgreSQL)', () => {
     );
     const service = new EscapePodService(
       source,
-      {
-        getEscapePodPresentationForFaction: () => ({
-          key: 'REBEL_ESCAPE_PODS',
-        }),
-      } as never,
       {} as never,
       messaging,
       { initialize: () => ({}) } as never,
@@ -147,7 +138,6 @@ describe('foreign crew recovery (PostgreSQL)', () => {
         .findOneByOrFail({ crewId: foreign.id }),
     ).toMatchObject({
       tradePostId: nearest.id,
-      escapePodId: null,
       spacecraftId: null,
     });
     expect(
@@ -190,7 +180,7 @@ describe('foreign crew recovery (PostgreSQL)', () => {
         await source
           .getRepository('CrewAssignment')
           .findOneByOrFail({ crewId }),
-      ).toMatchObject({ escapePodId: h.pod.id, tradePostId: null });
+      ).toMatchObject({ spacecraftId: h.pod.id, tradePostId: null });
     expect(
       (
         await source
@@ -293,10 +283,10 @@ describe('foreign crew recovery (PostgreSQL)', () => {
           .getRepository('CrewAssignment')
           .findOneByOrFail({ crewId: member.id }),
       ).toMatchObject({
-        escapePodId: result.podId,
-        spacecraftId: null,
+        spacecraftId: result.podId,
         slot: null,
       });
+      expect(result.podId).not.toBeNull();
       expect(await source.getRepository('Message').count()).toBe(1);
       const host = await source
         .getRepository('Spacecraft')
@@ -336,7 +326,9 @@ describe('foreign crew recovery (PostgreSQL)', () => {
       .getRepository('CrewAssignment')
       .findOneByOrFail({ crewId: member.id });
     expect(assignment.tradePostId).toBeNull();
-    expect(assignment.escapePodId).not.toBeNull();
+    expect(
+      await source.getRepository('Spacecraft').findOneByOrFail({ id: assignment.spacecraftId }),
+    ).toMatchObject({ name: `Rettungskapseln von (${station.id})` });
     expect(
       await source.getRepository('TradePost').findOneBy({ id: post.id }),
     ).toBeNull();
@@ -349,22 +341,26 @@ describe('foreign crew recovery (PostgreSQL)', () => {
     await expect(
       source
         .getRepository('CrewAssignment')
-        .update(member.id, { escapePodId: h.pod.id }),
+        .update(member.id, { spacecraftId: h.pod.id }),
     ).rejects.toThrow('CHK_crew_assignments_single_location');
     await expect(
       source.getRepository('TradePost').delete(post.id),
     ).rejects.toThrow('FK_crew_assignments_trade_post');
     const runner = source.createQueryRunner();
     await runner.connect();
+    // The trade post migration predates the pod spacecraft: roll those back around it.
+    const pods = new EscapePodSpacecraft1796637600000();
+    await pods.down(runner);
     try {
       const migration = new AddCrewAtTradePosts20261116120000();
       await expect(migration.down(runner)).rejects.toThrow('vor dem Rollback');
       await source
         .getRepository('CrewAssignment')
-        .update(member.id, { tradePostId: null, escapePodId: h.pod.id });
+        .update(member.id, { tradePostId: null, spacecraftId: h.ship.id });
       await migration.down(runner);
       await migration.up(runner);
     } finally {
+      await pods.up(runner);
       await runner.release();
     }
   });

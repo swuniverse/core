@@ -1,8 +1,9 @@
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { EscapePod, EscapePodLaunchReason } from '../spacecraft/entities/escape-pod.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
+import { launchEscapePod } from '../spacecraft/escape-pod.service';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Not, type EntityManager } from 'typeorm';
+import { In, Not, type EntityManager } from 'typeorm';
+import { Crew } from '../colony/entities/crew.entity';
 import { GameEventService } from '../events/game-event.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService, type TransactionalNotifications } from '../messaging/messaging.service';
@@ -131,32 +132,27 @@ export class PlayerTradePostService {
       lock: { mode: 'pessimistic_write' },
     });
     if (waitingCrew.length) {
-      const host = await manager.findOne(Spacecraft, {
-        where: { id: station.id },
-      });
-      const pod = await manager.save(
-        manager.create(EscapePod, {
-          locationId: post.locationId,
-          originSpacecraftId: station.id,
-          originShipName: post.name,
-          originShipClassId: host?.shipClassId ?? 0,
-          originFaction: null,
-          presentationKey: 'REBEL_ESCAPE_PODS',
-          launchReason: EscapePodLaunchReason.COMBAT_DESTRUCTION,
-        }),
-      );
-      for (const member of waitingCrew) {
-        member.tradePostId = null;
-        member.escapePodId = pod.id;
-        member.slot = null;
+      const host = await manager.findOneOrFail(Spacecraft, { where: { id: station.id } });
+      const pod = await launchEscapePod(manager, host, waitingCrew.length);
+      if (pod) {
+        for (const member of waitingCrew) {
+          member.tradePostId = null;
+          member.spacecraftId = pod.id;
+          member.slot = null;
+        }
+        await manager.save(waitingCrew);
+      } else {
+        // STU `SpacecraftLeaver`: without pods the crew dies; assignments go with the crew row.
+        await manager.delete(Crew, { id: In(waitingCrew.map((member) => member.crewId)) });
       }
-      await manager.save(waitingCrew);
       for (const ownerId of new Set(
         waitingCrew.map((member) => member.userId),
       )) {
         await this.messaging.sendSystem(
           ownerId,
-          `Deine Crew am Handelsposten "${post.name}" hat den zerstörten Posten in Rettungskapseln verlassen.`,
+          pod
+            ? `Deine Crew am Handelsposten "${post.name}" hat den zerstörten Posten in Rettungskapseln verlassen.`
+            : `Deine Crew am Handelsposten "${post.name}" ist mit dem zerstörten Posten verstorben.`,
           undefined,
           MessageFolder.SYSTEM,
           undefined,

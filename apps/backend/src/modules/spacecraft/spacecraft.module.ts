@@ -41,7 +41,6 @@ import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { CargoItem } from './entities/cargo-item.entity';
 import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
-import { EscapePod } from './entities/escape-pod.entity';
 import { EscapePodService } from './escape-pod.service';
 import { CartographyPlan } from './entities/cartography-plan.entity';
 import { FlightSignature } from './entities/flight-signature.entity';
@@ -172,7 +171,6 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
       CargoItem,
       SpacecraftTorpedoStorage,
       SpacecraftWreck,
-      EscapePod,
       CartographyPlan,
       FlightSignature,
       SpacecraftRepairTask,

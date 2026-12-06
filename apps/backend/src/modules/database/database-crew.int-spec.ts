@@ -12,7 +12,7 @@ import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { User } from '../auth/user.entity';
 import { CrewSkill } from '../spacecraft/entities/crew-skill.entity';
-import { EscapePod, EscapePodLaunchReason } from '../spacecraft/entities/escape-pod.entity';
+import { createEscapePod } from '../../testing/integration/escape-pods';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
@@ -58,11 +58,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     } as Partial<Spacecraft> as Spacecraft);
   const colony = (user: User, name = 'Kolonie') =>
     dataSource.getRepository(Colony).save({ name, userId: user.id, colonyClassId: 1 } as Partial<Colony> as Colony);
-  const pod = () =>
-    dataSource.getRepository(EscapePod).save({
-      locationId, originSpacecraftId: 999, originShipName: 'Altschiff', originShipClassId: shipClassId,
-      presentationKey: 'POD', launchReason: EscapePodLaunchReason.COMBAT_DESTRUCTION,
-    } as Partial<EscapePod> as EscapePod);
+  const pod = () => createEscapePod(dataSource, locationId, { name: 'Rettungskapseln von (999)' });
   const crew = async (
     owner: User,
     name: string,
@@ -93,7 +89,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     });
     await crew(me, 'Wache', { spacecraftId: ownStation.id, slot: CrewType.SECURITY });
     await crew(me, 'Siedler', { colonyId: myColony.id });
-    await crew(me, 'Überlebender', { escapePodId: podRow.id, slot: null });
+    await crew(me, 'Überlebender', { spacecraftId: podRow.id, slot: null });
     await crew(me, 'Gast aktiv', { spacecraftId: foreignStation.id, slot: CrewType.TECHNICAL });
     await crew(me, 'Gast ohne Posten', { spacecraftId: foreignStation.id, slot: null });
     await crew(me, 'Wartender', { tradePostId: post.id });
@@ -127,7 +123,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     expect(members.get('Überlebender')).toMatchObject({
       inEscapePod: true,
       position: null,
-      location: { type: 'ESCAPE_POD', id: podRow.id, name: 'Altschiff' },
+      location: { type: 'ESCAPE_POD', id: podRow.id, name: 'Rettungskapseln von (999)' },
     });
     expect(members.get('Gast aktiv')).toMatchObject({
       onForeignStation: true,
@@ -177,9 +173,9 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       const a = await crew(me, 'A', { spacecraftId: own.id, slot: CrewType.CAPTAIN }, { skills: [[CrewType.CAPTAIN, 5]] });
       await crew(me, 'B', { spacecraftId: own.id, slot: CrewType.SECURITY });
       await crew(me, 'C', { spacecraftId: own.id, slot: null });
-      const onPod = await crew(me, 'Kapselcrew', { escapePodId: emptyingPod.id });
-      const onSharedPod = await crew(me, 'Geteilt', { escapePodId: sharedPod.id });
-      await crew(other, 'Bleibt in Kapsel', { escapePodId: sharedPod.id });
+      const onPod = await crew(me, 'Kapselcrew', { spacecraftId: emptyingPod.id });
+      const onSharedPod = await crew(me, 'Geteilt', { spacecraftId: sharedPod.id });
+      await crew(other, 'Bleibt in Kapsel', { spacecraftId: sharedPod.id });
       const guest = await crew(me, 'Gast', { spacecraftId: foreignHost.id, slot: CrewType.TECHNICAL });
       const foreign = await crew(other, 'Fremd', { spacecraftId: foreignHost.id, slot: null });
 
@@ -194,8 +190,8 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       expect(await left('Bleibt in Kapsel')).not.toBeNull();
       expect((await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: own.id })).crew).toBe(2);
       expect((await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: foreignHost.id })).crew).toBe(1);
-      expect(await dataSource.getRepository(EscapePod).existsBy({ id: emptyingPod.id })).toBe(false);
-      expect(await dataSource.getRepository(EscapePod).existsBy({ id: sharedPod.id })).toBe(true);
+      expect(await dataSource.getRepository(Spacecraft).existsBy({ id: emptyingPod.id })).toBe(false);
+      expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: sharedPod.id })).toMatchObject({ crew: 1 });
     });
 
     it('keeps the colony crew count in step', async () => {

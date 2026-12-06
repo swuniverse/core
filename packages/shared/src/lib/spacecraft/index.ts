@@ -973,6 +973,8 @@ export interface SpacecraftNearbyTargetDto {
     tractor: boolean;
     boarding: boolean;
     takeover?: boolean;
+    /** STU `B_SALVAGE_EPODS`: the target is an escape pod with crew aboard. */
+    salvagePods?: boolean;
   };
 }
 
@@ -1178,19 +1180,6 @@ export interface SpacecraftFieldContextDto {
   };
 }
 
-/** Neutral escape pod in the NBS; offers no regular ship actions. */
-export interface SpacecraftNearbyEscapePodDto {
-  id: number;
-  targetType: 'ESCAPE_POD';
-  originShipName: string;
-  occupantCount: number;
-  presentationKey: string;
-  displayName: string;
-  icon: string | null;
-  /** The viewer can salvage own crew from this pod right now. */
-  canSalvage?: boolean;
-}
-
 /** Fleet header of the grouped NBS (STU FleetNfsItem); counts only visible ships. */
 export interface SpacecraftNearbyFleetDto {
   id: number;
@@ -1215,7 +1204,6 @@ export interface SpacecraftNearbyDto {
   actionsAvailable: boolean;
   hyperdriveActive: boolean;
   ships: SpacecraftNearbyTargetDto[];
-  escapePods: SpacecraftNearbyEscapePodDto[];
   wrecks: Array<{
     id: number;
     hull: number;
@@ -1306,10 +1294,11 @@ export interface SpacecraftSalvagePodsResultDto {
 /** One escape pod holding crew of the viewer ("Verschollene Crew"). */
 export interface LostCrewPodDto {
   podId: number;
-  originShipName: string;
+  /** STU "Rettungskapseln von (ship id)". */
+  name: string;
   crewCount: number;
+  /** Name of the pod class. */
   displayName: string;
-  icon: string | null;
   location: {
     scope: 'SYSTEM' | 'GALAXY';
     x: number;

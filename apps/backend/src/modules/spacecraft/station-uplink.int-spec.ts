@@ -37,7 +37,7 @@ import { GameStatusService } from '../game-status/game-status.service';
 import { StationUplinkService } from './station-uplink.service';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { StationScrappingService } from './station-scrapping.service';
-import { EscapePod } from './entities/escape-pod.entity';
+import { seedEscapePodSupport } from '../../testing/integration/escape-pods';
 import { CargoItem } from './entities/cargo-item.entity';
 import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.service';
 import { StationRepairService } from './station-repair.service';
@@ -120,6 +120,7 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
 
   beforeEach(async () => {
     await resetDatabase(db);
+    await seedEscapePodSupport(db);
     const faction = await factionId(db, Faction.REBEL_ALLIANCE);
     owner = await createUser(db, {
       faction: Faction.REBEL_ALLIANCE,
@@ -633,13 +634,10 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
       .get(EscapePodService)
       .releaseForeignCrew(station.id, guestCrew.id, owner.id);
     expect((await overview()).guests).toHaveLength(0);
+    const released = await db.manager.findOneByOrFail(CrewAssignment, { crewId: guestCrew.id });
     expect(
-      (
-        await db.manager.findOneByOrFail(CrewAssignment, {
-          crewId: guestCrew.id,
-        })
-      ).escapePodId,
-    ).not.toBeNull();
+      await db.manager.findOne(Spacecraft, { where: { id: released.spacecraftId! }, relations: ['shipClass'] }),
+    ).toMatchObject({ shipClass: { category: 'ESCAPE_POD' } });
     expect((await stored()).runtimeSystems.UPLINK?.active).toBe(false);
   });
   it('repairs a destroyed uplink through passive station repair, keeping its OFF default and foreign crew', async () => {
@@ -746,11 +744,9 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
       expect(member.userId).toBe(
         before.find((entry) => entry.crewId === member.crewId)!.userId,
       );
-      expect(member.spacecraftId).toBeNull();
-      expect(member.escapePodId).not.toBeNull();
       expect(
-        await db.manager.findOneBy(EscapePod, { id: member.escapePodId! }),
-      ).not.toBeNull();
+        await db.manager.findOne(Spacecraft, { where: { id: member.spacecraftId! }, relations: ['shipClass'] }),
+      ).toMatchObject({ shipClass: { category: 'ESCAPE_POD' } });
     }
   });
 });

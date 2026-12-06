@@ -32,8 +32,7 @@ import { PrestigeService } from '../prestige/prestige.service';
 import { GameDataService } from '../game-data/game-data.service';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
-import { EscapePodService } from './escape-pod.service';
-import { EscapePodLaunchReason } from './entities/escape-pod.entity';
+import { EscapePodService, isEscapePod } from './escape-pod.service';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { SpacecraftTrackerService } from './spacecraft-tracker.service';
 import { PlayerTradePostService } from '../trade/player-trade-post.service';
@@ -260,20 +259,21 @@ export class SpacecraftDestructionService {
     });
     if (!ship || ship.status === SpacecraftStatus.DESTROYED) return { lines: [], afterCommit: async () => undefined };
     ship.location = await this.loadLocation(ship, manager);
-    const { evacuatedCrew, notifyAfterCommit } = await this.finalizeInManager(
+    const { evacuatedCrew, evacuationLine, notifyAfterCommit } = await this.finalizeInManager(
       manager,
       ship,
       'COMBAT',
     );
     afterCommit = notifyAfterCommit;
-    const prestige = ship.shipClass.prestige;
+    // STU `PrestigeGain`: empty escape pods count five times.
+    const prestige = ship.shipClass.prestige * (isEscapePod(ship) && evacuatedCrew === 0 ? 5 : 1);
     // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
-    if (destroyer?.shipId != null && prestige !== 0) {
+    if (destroyer?.shipId != null && ship.shipClass.prestige !== 0) {
       await this.crewEnhancement.enhanceSpacecraft(
         destroyer.shipId,
         CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
         manager,
-        prestige * 100,
+        ship.shipClass.prestige * 100,
       );
     }
     if (destroyer && prestige !== 0) {
@@ -285,7 +285,6 @@ export class SpacecraftDestructionService {
       );
     }
     // STU `PrestigeGain`: a system message only for negative prestige.
-    // Empty escape pods (x5 in STU) are no spacecraft in SWU and cannot be destroyed.
     if (destroyer && prestige < 0) {
       const notifyBefore = afterCommit;
       const text = `[b][color=red]${prestige}[/color][/b] Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`;
@@ -301,8 +300,7 @@ export class SpacecraftDestructionService {
     );
     const notify = afterCommit;
     return {
-      // STU `SpacecraftLeaver::evacuate`; pods always launch for a crewed ship here.
-      lines: evacuatedCrew > 0 ? ['-- Die Crew hat das Schiff in den Rettungskapseln verlassen!'] : [],
+      lines: evacuationLine ? [evacuationLine] : [],
       afterCommit: async () => {
         await notify();
         if (!ship.rpgHidden) this.emitDestroyed(ship.userId, shipId, 'Im Kampf zerstört');
@@ -333,7 +331,7 @@ export class SpacecraftDestructionService {
     if (!ship || ship.status === SpacecraftStatus.DESTROYED) return null;
     const ownerId = ship.userId;
     ship.location = await this.loadLocation(ship, manager);
-    const { notifyAfterCommit, ...result } = await this.finalizeInManager(manager, ship, reason);
+    const { notifyAfterCommit, evacuatedCrew } = await this.finalizeInManager(manager, ship, reason);
     await this.gameEvents.recordSpacecraft(
       destructionHistoryText(
         reason === 'ANOMALY' ? SpacecraftDestructionCause.ANOMALY_DAMAGE : SpacecraftDestructionCause.FIELD_DAMAGE,
@@ -357,7 +355,7 @@ export class SpacecraftDestructionService {
     };
     if (transaction) transaction.afterCommit.push(notify);
     else notify();
-    return result;
+    return { evacuatedCrew };
   }
 
   private emitDestroyed(userId: number, shipId: number, detail: string): void {
@@ -376,7 +374,7 @@ export class SpacecraftDestructionService {
     manager: EntityManager,
     ship: Spacecraft,
     reason: 'COMBAT' | 'SELF_DESTRUCT' | 'ANOMALY' | 'FIELD_DAMAGE',
-  ): Promise<{ evacuatedCrew: number; notifyAfterCommit: () => Promise<void> }> {
+  ): Promise<{ evacuatedCrew: number; evacuationLine: string | null; notifyAfterCommit: () => Promise<void> }> {
     await this.takeoverService.cancelForShip(
       ship.id,
       'ein beteiligtes Schiff wurde zerstört',
@@ -443,18 +441,8 @@ export class SpacecraftDestructionService {
         (wreckCargo.get(item.commodityId) ?? 0) + item.amount,
       );
     }
-    // Crew moves into a pod, so the wreck must not count it a second time.
-    const evacuation = await this.escapePods.launchForShip(
-      manager,
-      ship,
-      reason === 'COMBAT'
-        ? EscapePodLaunchReason.COMBAT_DESTRUCTION
-        : reason === 'ANOMALY'
-          ? EscapePodLaunchReason.ANOMALY_DESTRUCTION
-          : reason === 'FIELD_DAMAGE'
-            ? EscapePodLaunchReason.FIELD_DAMAGE_DESTRUCTION
-            : EscapePodLaunchReason.SELF_DESTRUCTION,
-    );
+    // Crew moves into a pod (or dies), so the wreck must not count it a second time.
+    const evacuation = await this.escapePods.launchForShip(manager, ship);
     await manager.save(
       manager.create(SpacecraftWreck, {
         formerShipClassId: ship.shipClassId,
@@ -522,6 +510,7 @@ export class SpacecraftDestructionService {
     await manager.remove(ship);
     return {
       evacuatedCrew: evacuation?.crewCount ?? 0,
+      evacuationLine: evacuation?.line ?? null,
       notifyAfterCommit: async () => {
         await orbitOrderNotify();
         await pullerNotify();

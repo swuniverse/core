@@ -11,25 +11,25 @@ import type {
   LostCrewPodDto,
   SpacecraftSalvagePodsResultDto,
 } from '@swuniverse/shared';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, Not } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { GameDataService } from '../game-data/game-data.service';
+import { NpcKey } from '../auth/npc-account.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
-import { EscapePod, EscapePodLaunchReason } from './entities/escape-pod.entity';
-import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
+import { ShipClassDef } from './entities/ship-class-def.entity';
+import { Spacecraft, SpacecraftKind, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { resolveSpaceLocation } from './spacecraft-field';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
-import { sendTractorReleaseNotices } from './tractor-beam-release';
+import { releaseTractorBeam, sendTractorReleaseNotices } from './tractor-beam-release';
 
 type FlightDirection = 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
 
@@ -47,30 +47,168 @@ const DIRECTION_DELTA: Record<FlightDirection, [number, number]> = {
   LEFT: [-1, 0],
 };
 
-const FALLBACK_PRESENTATION_KEY = 'REBEL_ESCAPE_PODS';
+/** STU `SpacecraftRumpCategoryEnum::ESCAPE_PODS`: the ship class category of escape pods. */
+export const ESCAPE_POD_CATEGORY = 'ESCAPE_POD';
+
+/** Ship counts for statistics: escape pods belong to "Niemand", not to the players. */
+export const PLAYER_SHIPS = { where: { shipClass: { category: Not(ESCAPE_POD_CATEGORY) } } };
+
+/** STU `SpacecraftRump::isEscapePods`; needs the ship class relation. */
+export const isEscapePod = (ship: { shipClass?: { category?: string } | null }): boolean =>
+  ship.shipClass?.category === ESCAPE_POD_CATEGORY;
+
+/**
+ * After crew left the given ships: pods among them get their crew count back in step, empty ones go
+ * (STU `SpacecraftRemover`); other ships are left alone. Returns how many pods went.
+ * Pods carry no modules, cargo or fleet, so the row is all there is.
+ */
+export async function settleEscapePods(manager: EntityManager, podIds: number[]): Promise<number> {
+  if (!podIds.length) return 0;
+  await manager.query(
+    `UPDATE spacecraft s SET crew = (SELECT count(*) FROM crew_assignments a WHERE a."spacecraftId" = s.id)
+       FROM ship_class_defs c WHERE s.id = ANY($1::int[]) AND c.id = s."shipClassId" AND c.category = $2`,
+    [podIds, ESCAPE_POD_CATEGORY],
+  );
+  const pullers = await manager.find(Spacecraft, { where: { tractoredShipId: In(podIds) } });
+  const [removed]: [Array<{ id: number }>, number] = await manager.query(
+    `DELETE FROM spacecraft s USING ship_class_defs c
+      WHERE s.id = ANY($1::int[]) AND c.id = s."shipClassId" AND c.category = $2
+        AND NOT EXISTS (SELECT 1 FROM crew_assignments a WHERE a."spacecraftId" = s.id)
+      RETURNING s.id`,
+    [podIds, ESCAPE_POD_CATEGORY],
+  );
+  const gone = new Set(removed.map((row) => row.id));
+  for (const puller of pullers.filter((ship) => gone.has(ship.tractoredShipId ?? 0))) {
+    releaseTractorBeam(puller);
+    await manager.save(puller);
+  }
+  return gone.size;
+}
+
+/**
+ * STU `LaunchEscapePods::launch`: an empty pod of the owner's faction on the ship's (safe) field.
+ * Null when the faction has no pods or the owner is an NPC (STU lets that crew die).
+ */
+export async function launchEscapePod(
+  manager: EntityManager,
+  ship: Pick<Spacecraft, 'id' | 'userId' | 'locationId' | 'lastGalaxyFlightDirection'>,
+  crew = 0,
+): Promise<Spacecraft | null> {
+  const owner = await manager.findOne(User, { where: { id: ship.userId } });
+  if (!owner || owner.isNpc || owner.factionId == null) return null;
+  const [podClass, noone] = await Promise.all([
+    manager.findOne(ShipClassDef, { where: { category: ESCAPE_POD_CATEGORY, factionId: owner.factionId } }),
+    manager.findOne(User, { where: { npcKey: NpcKey.NOONE } }),
+  ]);
+  if (!podClass || !noone) return null;
+  const location = await resolvePodLocation(manager, ship);
+  const pod = await manager.save(
+    manager.create(Spacecraft, {
+      name: `Rettungskapseln von (${ship.id})`,
+      shipClassId: podClass.id,
+      userId: noone.id,
+      locationId: location.id,
+      kind: SpacecraftKind.SHIP,
+      hull: 1,
+      hullMax: 1,
+      shields: 0,
+      shieldsMax: 0,
+      energy: 0,
+      energyMax: 0,
+      warpSpeed: 0,
+      crew,
+      crewMax: crew,
+      crewRequired: 0,
+      runtimeSystems: {},
+    }),
+  );
+  pod.shipClass = podClass;
+  return pod;
+}
+
+/**
+ * The ship's own field, or - when that field deals special damage - the
+ * neighbour in the last flight direction, else the first passable
+ * orthogonal neighbour; the origin if none exists.
+ */
+async function resolvePodLocation(
+  manager: EntityManager,
+  ship: Pick<Spacecraft, 'locationId' | 'lastGalaxyFlightDirection'>,
+): Promise<SpaceLocation> {
+  const origin = await manager.findOne(SpaceLocation, {
+    where: { id: ship.locationId },
+    relations: ['galaxyField', 'systemField'],
+  });
+  if (!origin) throw new NotFoundException('Position des Schiffs nicht gefunden');
+  const field = origin.galaxyField ?? origin.systemField;
+  if (!field || (field.damage ?? 0) === 0) return origin;
+
+  const preferred = ship.lastGalaxyFlightDirection;
+  const order = preferred
+    ? [preferred, ...DIRECTION_ORDER.filter((d) => d !== preferred)]
+    : DIRECTION_ORDER;
+  for (const direction of order) {
+    const neighbour = await findPassableNeighbour(
+      manager,
+      origin,
+      direction,
+    );
+    if (neighbour) return neighbour;
+  }
+  return origin;
+}
+
+async function findPassableNeighbour(
+  manager: EntityManager,
+  origin: SpaceLocation,
+  direction: FlightDirection,
+): Promise<SpaceLocation | null> {
+  const [dx, dy] = DIRECTION_DELTA[direction];
+  if (origin.galaxyField) {
+    const target = await manager.findOne(GalaxyField, {
+      where: {
+        layerId: origin.galaxyField.layerId,
+        cx: origin.galaxyField.cx + dx,
+        cy: origin.galaxyField.cy + dy,
+      },
+    });
+    if (!target || !(target.passableOverride ?? target.isPassable)) {
+      return null;
+    }
+    return manager.findOne(SpaceLocation, {
+      where: { galaxyFieldId: target.id },
+      relations: ['galaxyField'],
+    });
+  }
+  if (origin.systemField) {
+    const target = await manager.findOne(SystemField, {
+      where: {
+        starSystemId: origin.systemField.starSystemId,
+        sx: origin.systemField.sx + dx,
+        sy: origin.systemField.sy + dy,
+      },
+    });
+    if (!target || !target.isPassable) return null;
+    return manager.findOne(SpaceLocation, {
+      where: { systemFieldId: target.id },
+      relations: ['systemField'],
+    });
+  }
+  return null;
+}
 
 /** EPS cost of one salvage action (STU parity). */
 export const SALVAGE_EPS_COST = 1;
 
-export interface EscapePodLaunchResult {
-  podId: number;
+export interface EscapePodEvacuation {
   crewCount: number;
-}
-
-export interface NearbyEscapePod {
-  id: number;
-  targetType: 'ESCAPE_POD';
-  originShipName: string;
-  occupantCount: number;
-  presentationKey: string;
-  displayName: string;
-  icon: string | null;
-  canSalvage: boolean;
+  /** STU `SpacecraftLeaver::evacuate` line for the fight information. */
+  line: string;
 }
 
 /**
- * Neutral escape pods: launched with the individual crew of a lost ship and
- * landed on a colony of the crew's owner by the tick.
+ * STU escape pods: spacecraft of the faction's pod class owned by "Niemand", launched with the individual
+ * crew of a lost ship and landed on a colony of the crew's owner by the tick.
  */
 @Injectable()
 export class EscapePodService {
@@ -78,7 +216,6 @@ export class EscapePodService {
 
   constructor(
     private readonly dataSource: DataSource,
-    private readonly gameData: GameDataService,
     private readonly colonyCrewService: ColonyCrewService,
     private readonly messagingService: MessagingService,
     private readonly runtimeState: SpacecraftRuntimeStateService = {
@@ -87,103 +224,50 @@ export class EscapePodService {
   ) {}
 
   /**
-   * Moves all crew of `ship` into a new pod inside the caller's transaction.
-   * Returns null when nobody is aboard. The caller persists the ship.
+   * STU `SpacecraftLeaver::evacuate` inside the caller's transaction: the crew leaves in a pod; aboard a pod
+   * or without pods it dies. Null when nobody is aboard. The caller persists the ship.
    */
-  async launchForShip(
-    manager: EntityManager,
-    ship: Spacecraft,
-    reason: EscapePodLaunchReason,
-  ): Promise<EscapePodLaunchResult | null> {
+  async launchForShip(manager: EntityManager, ship: Spacecraft): Promise<EscapePodEvacuation | null> {
     const assignments = await manager.find(CrewAssignment, {
       where: { spacecraftId: ship.id },
       order: { crewId: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
     if (assignments.length === 0) return null;
-
-    const owner = await manager.findOne(User, { where: { id: ship.userId } });
-    const presentation = this.gameData.getEscapePodPresentationForFaction(
-      owner?.faction,
-    );
-    const location = await this.resolvePodLocation(manager, ship);
-    const pod = await manager.save(
-      manager.create(EscapePod, {
-        locationId: location.id,
-        originSpacecraftId: ship.id,
-        originShipName: ship.name,
-        originShipClassId: ship.shipClassId,
-        originFaction: owner?.faction ?? null,
-        presentationKey: presentation?.key ?? FALLBACK_PRESENTATION_KEY,
-        launchReason: reason,
-      }),
-    );
+    const shipClass = ship.shipClass ?? (await manager.findOne(ShipClassDef, { where: { id: ship.shipClassId } }));
+    const crewCount = assignments.length;
+    ship.crew = 0;
+    if (shipClass?.category === ESCAPE_POD_CATEGORY) {
+      await this.letCrewDie(manager, assignments);
+      return { crewCount, line: '-- Die Rettungskapseln wurden zerstört, die Crew ist daher verstorben!' };
+    }
+    const pod = await launchEscapePod(manager, ship, crewCount);
+    if (!pod) {
+      await this.letCrewDie(manager, assignments);
+      return { crewCount, line: '-- Keine Rettungskapseln vorhanden, die Crew ist daher verstorben!' };
+    }
     for (const assignment of assignments) {
-      assignment.spacecraftId = null;
-      assignment.colonyId = null;
-      assignment.tradePostId = null;
-      assignment.escapePodId = pod.id;
+      assignment.spacecraftId = pod.id;
       assignment.slot = null;
     }
     await manager.save(assignments);
-    ship.crew = 0;
-    return { podId: pod.id, crewCount: assignments.length };
+    return { crewCount, line: '-- Die Crew hat das Schiff in den Rettungskapseln verlassen!' };
+  }
+
+  private async letCrewDie(manager: EntityManager, assignments: CrewAssignment[]): Promise<void> {
+    // Assignments and skills go with the crew row (ON DELETE CASCADE).
+    await manager.delete(Crew, { id: In(assignments.map((assignment) => assignment.crewId)) });
   }
 
   /** Life support failure: the ship survives, its crew leaves in a pod. */
   async evacuateLifeSupportFailure(ship: Spacecraft): Promise<number> {
     return this.dataSource.transaction(async (manager) => {
-      const result = await this.launchForShip(
-        manager,
-        ship,
-        EscapePodLaunchReason.LIFE_SUPPORT_FAILURE,
-      );
+      const owner = await manager.findOne(User, { where: { id: ship.userId } });
+      if (!owner || owner.isNpc) return 0;
+      const result = await this.launchForShip(manager, ship);
       if (!result) return 0;
       await manager.save(ship);
       return result.crewCount;
-    });
-  }
-
-  async listNearby(
-    locationId: number | null,
-    _viewerId?: number,
-  ): Promise<NearbyEscapePod[]> {
-    if (locationId == null) return [];
-    const pods = await this.dataSource
-      .getRepository(EscapePod)
-      .find({ where: { locationId }, order: { id: 'ASC' } });
-    if (pods.length === 0) return [];
-    const rows: Array<{ podId: number; userId: number; cnt: string }> =
-      await this.dataSource
-        .getRepository(CrewAssignment)
-        .createQueryBuilder('ca')
-        .select('ca.escapePodId', 'podId')
-        .addSelect('ca.userId', 'userId')
-        .addSelect('COUNT(*)', 'cnt')
-        .where('ca.escapePodId IN (:...ids)', {
-          ids: pods.map((pod) => pod.id),
-        })
-        .groupBy('ca.escapePodId')
-        .addGroupBy('ca.userId')
-        .getRawMany();
-    const counts = new Map<number, number>();
-    for (const row of rows) {
-      counts.set(row.podId, (counts.get(row.podId) ?? 0) + Number(row.cnt));
-    }
-    return pods.map((pod) => {
-      const presentation = this.gameData.getEscapePodPresentation(
-        pod.presentationKey,
-      );
-      return {
-        id: pod.id,
-        targetType: 'ESCAPE_POD' as const,
-        originShipName: pod.originShipName,
-        occupantCount: counts.get(pod.id) ?? 0,
-        presentationKey: pod.presentationKey,
-        displayName: presentation?.displayName ?? 'Rettungskapseln',
-        icon: presentation?.icon ?? null,
-        canSalvage: (counts.get(pod.id) ?? 0) > 0,
-      };
     });
   }
 
@@ -192,29 +276,27 @@ export class EscapePodService {
     const rows: Array<{ podId: number; cnt: string }> = await this.dataSource
       .getRepository(CrewAssignment)
       .createQueryBuilder('ca')
-      .select('ca.escapePodId', 'podId')
+      .innerJoin(Spacecraft, 'pod', 'pod.id = ca.spacecraftId')
+      .innerJoin('pod.shipClass', 'podClass')
+      .select('ca.spacecraftId', 'podId')
       .addSelect('COUNT(*)', 'cnt')
-      .where('ca.userId = :userId AND ca.escapePodId IS NOT NULL', { userId })
-      .groupBy('ca.escapePodId')
+      .where('ca.userId = :userId AND podClass.category = :category', { userId, category: ESCAPE_POD_CATEGORY })
+      .groupBy('ca.spacecraftId')
       .getRawMany();
     if (rows.length === 0) return [];
-    const pods = await this.dataSource.getRepository(EscapePod).find({
+    const pods = await this.dataSource.getRepository(Spacecraft).find({
       where: { id: In(rows.map((row) => row.podId)) },
-      relations: { location: { galaxyField: true, systemField: true } },
+      relations: { shipClass: true, location: { galaxyField: true, systemField: true } },
       order: { id: 'ASC' },
     });
     const counts = new Map(rows.map((row) => [row.podId, Number(row.cnt)]));
     return pods.map((pod) => {
-      const presentation = this.gameData.getEscapePodPresentation(
-        pod.presentationKey,
-      );
       const location = resolveSpaceLocation(pod.location);
       return {
         podId: pod.id,
-        originShipName: pod.originShipName,
+        name: pod.name,
         crewCount: counts.get(pod.id) ?? 0,
-        displayName: presentation?.displayName ?? 'Rettungskapseln',
-        icon: presentation?.icon ?? null,
+        displayName: pod.shipClass.name,
         location: location
           ? {
               scope: location.scope,
@@ -244,11 +326,12 @@ export class EscapePodService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!ship) throw new NotFoundException('Schiff nicht gefunden');
-      const pod = await manager.findOne(EscapePod, {
+      const pod = await manager.findOne(Spacecraft, {
         where: { id: podId },
-        lock: { mode: 'pessimistic_write' },
+        relations: ['shipClass'],
+        lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
-      if (!pod || pod.locationId !== ship.locationId) {
+      if (!pod || !isEscapePod(pod) || pod.locationId !== ship.locationId) {
         throw new BadRequestException('Rettungskapseln nicht gefunden');
       }
       if (ship.status !== SpacecraftStatus.IDLE) {
@@ -266,7 +349,7 @@ export class EscapePodService {
       }
 
       const podCrew = await manager.find(CrewAssignment, {
-        where: { escapePodId: pod.id },
+        where: { spacecraftId: pod.id },
         order: { crewId: 'ASC' },
         lock: { mode: 'pessimistic_write' },
       });
@@ -308,20 +391,17 @@ export class EscapePodService {
       }
       const boarding = own.slice(0, free);
       for (const member of boarding) {
-        member.escapePodId = null;
         member.spacecraftId = ship.id;
         member.slot = null;
       }
       for (const member of foreignCrew) {
-        member.escapePodId = null;
         member.spacecraftId = null;
         member.colonyId = null;
         member.tradePostId = destinations.get(member.userId)!.post.id;
         member.slot = null;
       }
       await manager.save([...boarding, ...foreignCrew]);
-      if (boarding.length + foreign === podCrew.length)
-        await manager.remove(pod);
+      await settleEscapePods(manager, [pod.id]);
       for (const [ownerId, destination] of destinations) {
         const count = foreignCrew.filter(
           (member) => member.userId === ownerId,
@@ -396,6 +476,7 @@ export class EscapePodService {
       .getRepository(CrewAssignment)
       .createQueryBuilder('ca')
       .innerJoin(Spacecraft, 'ship', 'ship.id = ca.spacecraftId')
+      .innerJoin('ship.shipClass', 'shipClass')
       .innerJoin(Crew, 'crew', 'crew.id = ca.crewId')
       .select('ca.crewId', 'crewId')
       .addSelect('crew.name', 'name')
@@ -403,6 +484,7 @@ export class EscapePodService {
       .addSelect('ship.name', 'shipName')
       .where('ca.userId = :userId AND ship.userId != :userId', { userId })
       .andWhere('ship.rpgHidden = false')
+      .andWhere('shipClass.category != :pod', { pod: ESCAPE_POD_CATEGORY })
       .orderBy('ca.crewId', 'ASC')
       .getRawMany<{
         crewId: number;
@@ -435,28 +517,16 @@ export class EscapePodService {
           'Eigene Crew kann hier nicht abgelegt werden',
         );
       const crew = await manager.findOne(Crew, { where: { id: crewId } });
-      const owner = await manager.findOne(User, { where: { id: ship.userId } });
-      const location = await this.resolvePodLocation(manager, ship);
-      const presentation = this.gameData.getEscapePodPresentationForFaction(
-        owner?.faction,
-      );
-      const pod = await manager.save(
-        manager.create(EscapePod, {
-          locationId: location.id,
-          originSpacecraftId: ship.id,
-          originShipName: ship.name,
-          originShipClassId: ship.shipClassId,
-          originFaction: owner?.faction ?? null,
-          presentationKey: presentation?.key ?? FALLBACK_PRESENTATION_KEY,
-          launchReason: EscapePodLaunchReason.CREW_RELEASE,
-        }),
-      );
-      assignment.spacecraftId = null;
-      assignment.colonyId = null;
-      assignment.tradePostId = null;
-      assignment.escapePodId = pod.id;
-      assignment.slot = null;
-      await manager.save(assignment);
+      // STU `SpacecraftLeaver::leaveSpacecraft`: without pods the crewman is executed.
+      const pod = await launchEscapePod(manager, ship, 1);
+      if (pod) {
+        assignment.spacecraftId = pod.id;
+        assignment.slot = null;
+        await manager.save(assignment);
+      } else {
+        await this.letCrewDie(manager, [assignment]);
+      }
+      const survival = pod ? 'in einer Rettungskapsel verlassen' : 'verlassen und wurde exekutiert';
       ship.crew = await manager.count(CrewAssignment, {
         where: { spacecraftId: ship.id },
       });
@@ -466,7 +536,7 @@ export class EscapePodService {
       const withdrawn = userId === assignment.userId;
       await this.messagingService.sendSystem(
         withdrawn ? ship.userId : assignment.userId,
-        `Crewmitglied ${crew?.name ?? crewId} hat die ${ship.name} in einer Rettungskapsel verlassen${withdrawn ? ' (vom Crew-Eigner abgezogen)' : ' (vom Schiffseigner abgelegt)'}.`,
+        `Crewmitglied ${crew?.name ?? crewId} hat die ${ship.name} ${survival}${withdrawn ? ' (vom Crew-Eigner abgezogen)' : ' (vom Schiffseigner abgelegt)'}.`,
         undefined,
         MessageFolder.SHIP,
         withdrawn ? spacecraftMessageTarget(ship) : undefined,
@@ -474,9 +544,10 @@ export class EscapePodService {
         { manager, afterCommit },
       );
       return {
-        podId: pod.id,
-        message:
-          'Das Crewmitglied hat das Schiff in einer Rettungskapsel verlassen.',
+        podId: pod?.id ?? null,
+        message: pod
+          ? 'Das Crewmitglied hat das Schiff in einer Rettungskapsel verlassen.'
+          : 'Der Crewman wurde exekutiert!',
       };
     });
     for (const notify of afterCommit) notify();
@@ -485,9 +556,11 @@ export class EscapePodService {
 
   /** Tick: land crew on the colony of its owner; drop empty pods. */
   async processTick(): Promise<void> {
-    const pods = await this.dataSource
-      .getRepository(EscapePod)
-      .find({ order: { id: 'ASC' } });
+    const pods = await this.dataSource.getRepository(Spacecraft).find({
+      select: { id: true },
+      where: { shipClass: { category: ESCAPE_POD_CATEGORY } },
+      order: { id: 'ASC' },
+    });
     const landedByOwner = new Map<number, Map<string, number>>();
     for (const { id } of pods) {
       try {
@@ -520,18 +593,18 @@ export class EscapePodService {
     podId: number,
     landedByOwner: Map<number, Map<string, number>>,
   ): Promise<void> {
-    const pod = await manager.findOne(EscapePod, {
+    const pod = await manager.findOne(Spacecraft, {
       where: { id: podId },
       lock: { mode: 'pessimistic_write' },
     });
     if (!pod) return;
     const assignments = await manager.find(CrewAssignment, {
-      where: { escapePodId: pod.id },
+      where: { spacecraftId: pod.id },
       order: { crewId: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
     if (assignments.length === 0) {
-      await manager.remove(pod);
+      await settleEscapePods(manager, [pod.id]);
       return;
     }
     const location = await manager.findOne(SpaceLocation, {
@@ -564,7 +637,8 @@ export class EscapePodService {
     if (landing.length === 0) return;
 
     for (const assignment of landing) {
-      assignment.escapePodId = null;
+      assignment.spacecraftId = null;
+      assignment.slot = null;
       assignment.colonyId = colony.id;
     }
     await manager.save(landing);
@@ -573,7 +647,7 @@ export class EscapePodService {
       { colonyId: colony.id },
       { trainedCrew: colonyCrew.length + landing.length },
     );
-    if (landing.length === assignments.length) await manager.remove(pod);
+    await settleEscapePods(manager, [pod.id]);
 
     const byColony = landedByOwner.get(colony.userId) ?? new Map();
     byColony.set(
@@ -581,76 +655,5 @@ export class EscapePodService {
       (byColony.get(colony.name) ?? 0) + landing.length,
     );
     landedByOwner.set(colony.userId, byColony);
-  }
-
-  /**
-   * The ship's own field, or - when that field deals special damage - the
-   * neighbour in the last flight direction, else the first passable
-   * orthogonal neighbour; the origin if none exists.
-   */
-  private async resolvePodLocation(
-    manager: EntityManager,
-    ship: Spacecraft,
-  ): Promise<SpaceLocation> {
-    const origin = await manager.findOne(SpaceLocation, {
-      where: { id: ship.locationId },
-      relations: ['galaxyField', 'systemField'],
-    });
-    if (!origin) throw new NotFoundException('Position des Schiffs nicht gefunden');
-    const field = origin.galaxyField ?? origin.systemField;
-    if (!field || (field.damage ?? 0) === 0) return origin;
-
-    const preferred = ship.lastGalaxyFlightDirection;
-    const order = preferred
-      ? [preferred, ...DIRECTION_ORDER.filter((d) => d !== preferred)]
-      : DIRECTION_ORDER;
-    for (const direction of order) {
-      const neighbour = await this.findPassableNeighbour(
-        manager,
-        origin,
-        direction,
-      );
-      if (neighbour) return neighbour;
-    }
-    return origin;
-  }
-
-  private async findPassableNeighbour(
-    manager: EntityManager,
-    origin: SpaceLocation,
-    direction: FlightDirection,
-  ): Promise<SpaceLocation | null> {
-    const [dx, dy] = DIRECTION_DELTA[direction];
-    if (origin.galaxyField) {
-      const target = await manager.findOne(GalaxyField, {
-        where: {
-          layerId: origin.galaxyField.layerId,
-          cx: origin.galaxyField.cx + dx,
-          cy: origin.galaxyField.cy + dy,
-        },
-      });
-      if (!target || !(target.passableOverride ?? target.isPassable)) {
-        return null;
-      }
-      return manager.findOne(SpaceLocation, {
-        where: { galaxyFieldId: target.id },
-        relations: ['galaxyField'],
-      });
-    }
-    if (origin.systemField) {
-      const target = await manager.findOne(SystemField, {
-        where: {
-          starSystemId: origin.systemField.starSystemId,
-          sx: origin.systemField.sx + dx,
-          sy: origin.systemField.sy + dy,
-        },
-      });
-      if (!target || !target.isPassable) return null;
-      return manager.findOne(SpaceLocation, {
-        where: { systemFieldId: target.id },
-        relations: ['systemField'],
-      });
-    }
-    return null;
   }
 }

@@ -213,7 +213,6 @@ describe('Shuttles (PostgreSQL)', () => {
         userId: carrier.userId,
         spacecraftId: shipId,
         colonyId: null,
-        escapePodId: null,
         tradePostId: null,
         slot: null,
       });

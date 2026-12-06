@@ -14,7 +14,7 @@ import { CrewRank, CREW_RANKS, crewRankDefinition } from '../spacecraft/crew-exp
 import { loadCrewRankNames } from '../spacecraft/crew-rank-names';
 import { crewPortraitUrl } from '../spacecraft/crew-species';
 import { CrewSkill } from '../spacecraft/entities/crew-skill.entity';
-import { EscapePod } from '../spacecraft/entities/escape-pod.entity';
+import { isEscapePod, settleEscapePods } from '../spacecraft/escape-pod.service';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
 import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
 import { CREW_LOCATION_RELATIONS } from '../spacecraft/crew-trade-post';
@@ -65,7 +65,7 @@ export class DatabaseCrewService {
     const ids = (pick: (assignment: CrewAssignment) => number | null) => [
       ...new Set(assignments.map(pick).filter((id): id is number => id != null)),
     ];
-    const [skills, ships, colonies, posts, pods] = await Promise.all([
+    const [skills, ships, colonies, posts] = await Promise.all([
       manager.find(CrewSkill, { where: { crewId: In(assignments.map((a) => a.crewId)) } }),
       manager.find(Spacecraft, {
         where: { id: In(ids((a) => a.spacecraftId)) },
@@ -73,10 +73,6 @@ export class DatabaseCrewService {
       }),
       manager.find(Colony, { where: { id: In(ids((a) => a.colonyId)) } }),
       manager.find(TradePost, { where: { id: In(ids((a) => a.tradePostId)) } }),
-      manager.find(EscapePod, {
-        where: { id: In(ids((a) => a.escapePodId)) },
-        relations: ['location', ...SECTOR_RELATIONS],
-      }),
     ]);
     const rankName = await loadCrewRankNames(manager, [userId]);
     const [stations, postLocations] = await Promise.all([
@@ -97,7 +93,6 @@ export class DatabaseCrewService {
     const shipById = new Map(ships.map((ship) => [ship.id, ship]));
     const colonyById = new Map(colonies.map((colony) => [colony.id, colony]));
     const postById = new Map(posts.map((post) => [post.id, post]));
-    const podById = new Map(pods.map((pod) => [pod.id, pod]));
     const stationById = new Map(stations.map((station) => [station.id, station]));
 
     const members = assignments.map((assignment): DatabaseCrewMemberDto => {
@@ -107,10 +102,11 @@ export class DatabaseCrewService {
       let location: DatabaseCrewLocationDto | null = null;
       let foreignStation = false;
       let onShip = false;
-      const ship = assignment.spacecraftId == null ? undefined : shipById.get(assignment.spacecraftId);
+      const host = assignment.spacecraftId == null ? undefined : shipById.get(assignment.spacecraftId);
+      const pod = host && isEscapePod(host) ? host : undefined;
+      const ship = pod ? undefined : host;
       const colony = assignment.colonyId == null ? undefined : colonyById.get(assignment.colonyId);
       const post = assignment.tradePostId == null ? undefined : postById.get(assignment.tradePostId);
-      const pod = assignment.escapePodId == null ? undefined : podById.get(assignment.escapePodId);
       if (ship) {
         const isStation = ship.kind === SpacecraftKind.STATION;
         onShip = true;
@@ -153,7 +149,7 @@ export class DatabaseCrewService {
         location = {
           type: 'ESCAPE_POD',
           id: pod.id,
-          name: pod.originShipName,
+          name: pod.name,
           own: true,
           shipClassId: null,
           shipClassKey: null,
@@ -199,22 +195,14 @@ export class DatabaseCrewService {
       throw new BadRequestException(`Es können höchstens ${MAX_DISMISS_IDS} Crewmitglieder auf einmal entlassen werden`);
     }
     const { releaseNotices, ...result } = await this.dataSource.transaction(async (manager) => {
-      // Lock order matches EscapePodService.landPod (pod, then crew) and syncs ship counts
-      // under the ship lock, so a concurrent transfer cannot be overwritten with a stale count.
+      // Locks the hosts (pods are ships) before the crew like EscapePodService.landPod and syncs ship
+      // counts under the ship lock, so a concurrent transfer cannot be overwritten with a stale count.
       const preview = await manager.find(CrewAssignment, { where: { crewId: In(requested), userId } });
       const lockedShips = new Set<number>();
-      const lockedPods = new Set<number>();
       const lockHosts = async (assignments: CrewAssignment[]) => {
-        const pods = [...new Set(assignments.flatMap((a) => (a.escapePodId == null ? [] : [a.escapePodId])))]
-          .filter((id) => !lockedPods.has(id))
-          .sort((a, b) => a - b);
         const ships = [...new Set(assignments.flatMap((a) => (a.spacecraftId == null ? [] : [a.spacecraftId])))]
           .filter((id) => !lockedShips.has(id))
           .sort((a, b) => a - b);
-        if (pods.length) {
-          await manager.find(EscapePod, { where: { id: In(pods) }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } });
-          pods.forEach((id) => lockedPods.add(id));
-        }
         if (ships.length) {
           await manager.find(Spacecraft, { where: { id: In(ships) }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } });
           ships.forEach((id) => lockedShips.add(id));
@@ -229,7 +217,6 @@ export class DatabaseCrewService {
       await lockHosts(owned); // crew moved between the preview and the lock
       const dismissedIds = owned.map((assignment) => assignment.crewId);
       const shipIds = [...new Set(owned.flatMap((a) => (a.spacecraftId == null ? [] : [a.spacecraftId])))];
-      const podIds = [...new Set(owned.flatMap((a) => (a.escapePodId == null ? [] : [a.escapePodId])))];
       const colonyIds = [...new Set(owned.flatMap((a) => (a.colonyId == null ? [] : [a.colonyId])))];
       if (dismissedIds.length) {
         // Assignments and skills go with the crew row (ON DELETE CASCADE).
@@ -238,7 +225,7 @@ export class DatabaseCrewService {
       await this.refreshShipCrew(manager, shipIds);
       const releaseNotices = await shutdownSystemsBelowMinimumCrew(manager, shipIds);
       await this.refreshColonyCrew(manager, colonyIds);
-      const removedEscapePods = await this.removeEmptyPods(manager, podIds);
+      const removedEscapePods = await settleEscapePods(manager, shipIds);
       const owns = new Set(dismissedIds);
       return {
         dismissed: dismissedIds.length,
@@ -263,15 +250,5 @@ export class DatabaseCrewService {
       const trainedCrew = await manager.count(CrewAssignment, { where: { colonyId } });
       await manager.update(ColonyChangeable, { colonyId }, { trainedCrew });
     }
-  }
-
-  private async removeEmptyPods(manager: EntityManager, podIds: number[]) {
-    let removed = 0;
-    for (const id of podIds) {
-      if (await manager.exists(CrewAssignment, { where: { escapePodId: id } })) continue;
-      await manager.delete(EscapePod, { id });
-      removed += 1;
-    }
-    return removed;
   }
 }

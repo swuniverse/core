@@ -13,11 +13,10 @@ import { Crew, CrewType } from './crew.entity';
 @Index(['userId'])
 @Index(['colonyId'])
 @Index(['spacecraftId'])
-@Index(['escapePodId'])
 @Index(['tradePostId'])
 @Check(
   'CHK_crew_assignments_single_location',
-  `num_nonnulls("colonyId", "spacecraftId", "escapePodId", "tradePostId") = 1`,
+  `num_nonnulls("colonyId", "spacecraftId", "tradePostId") = 1`,
 )
 export class CrewAssignment {
   @PrimaryColumn()
@@ -35,10 +34,6 @@ export class CrewAssignment {
 
   @Column({ type: 'int', nullable: true })
   spacecraftId!: number | null;
-
-  /** Neutral escape pod holding the crew member; mutually exclusive with colony and ship. */
-  @Column({ type: 'int', nullable: true })
-  escapePodId!: number | null;
 
   /** Crew waiting for its owner at a trade post. */
   @Column({ type: 'int', nullable: true })

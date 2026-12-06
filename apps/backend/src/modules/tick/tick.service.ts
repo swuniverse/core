@@ -38,7 +38,7 @@ import {
 import { UserSettingsReader } from '../settings/user-settings-reader';
 import { GameStatusService } from '../game-status/game-status.service';
 import { WreckDecayService } from './wreck-decay.service';
-import { EscapePodService } from '../spacecraft/escape-pod.service';
+import { EscapePodService, isEscapePod } from '../spacecraft/escape-pod.service';
 import { AnomalyService } from '../anomaly/anomaly.service';
 
 type StartedTick = { tickState: GameTickState; shouldRun: boolean };
@@ -46,7 +46,7 @@ type MainTickSchedule = '*' | number[];
 
 const TICK_BATCH_SIZE = 50;
 const COLONY_TICK_RELATIONS = ['fields', 'stats', 'changeable', 'celestialObject'];
-const SPACECRAFT_TICK_RELATIONS = ['location', 'location.galaxyField', 'location.systemField'];
+const SPACECRAFT_TICK_RELATIONS = ['shipClass', 'location', 'location.galaxyField', 'location.systemField'];
 const DEFAULT_MAIN_TICK_SCHEDULE_HOURS = '0,12,15,18,21';
 const DEFAULT_MAIN_TICK_HOURS = [0, 12, 15, 18, 21];
 
@@ -443,6 +443,8 @@ export class TickService {
   }
 
   private async processSpacecraftTick(ship: Spacecraft): Promise<void> {
+    // Escape pods have their own tick (EscapePodService.processTick), like STU skips them as NOONE ships.
+    if (isEscapePod(ship)) return;
     await this.spacecraftService.processTick(ship);
     this.gateway.emitToUser(ship.userId, WsEventType.SHIP_MOVED, {
       shipId: ship.id,

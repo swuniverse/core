@@ -78,7 +78,7 @@ describe('single ticks (STU ManualColonyTick, DoManualSpacecraftTick)', () => {
     }
     expect(single.shipRepo.findOne).toHaveBeenCalledWith({
       where: { id: 20 },
-      relations: ['location', 'location.galaxyField', 'location.systemField'],
+      relations: ['shipClass', 'location', 'location.galaxyField', 'location.systemField'],
     });
     expect(single.colonyService.processTick).not.toHaveBeenCalled();
   });

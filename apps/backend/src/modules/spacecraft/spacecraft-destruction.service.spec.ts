@@ -22,6 +22,7 @@ jest.mock('./entities/fleet.entity', () => ({ Fleet: class Fleet {} }));
 
 jest.mock('./escape-pod.service', () => ({
   EscapePodService: class EscapePodService {},
+  isEscapePod: (ship: { shipClass?: { category?: string } }) => ship.shipClass?.category === 'ESCAPE_POD',
 }));
 
 import { BadRequestException } from '@nestjs/common';
@@ -92,7 +93,9 @@ function setup(
   const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   const escapePods = {
     launchForShip: jest.fn(async (_manager: unknown, value: any) =>
-      value.crew > 0 ? { podId: 3, crewCount: value.crew } : null,
+      value.crew > 0
+        ? { crewCount: value.crew, line: '-- Die Crew hat das Schiff in den Rettungskapseln verlassen!' }
+        : null,
     ),
   };
   const trackerService = {
@@ -165,7 +168,6 @@ describe('SpacecraftDestructionService', () => {
     expect(escapePods.launchForShip).toHaveBeenCalledWith(
       manager,
       ship,
-      'ANOMALY_DESTRUCTION',
     );
     expect(manager.remove).toHaveBeenCalledWith(ship);
     expect(gateway.emitToUser).not.toHaveBeenCalled();
@@ -237,7 +239,6 @@ describe('SpacecraftDestructionService', () => {
     expect(escapePods.launchForShip).toHaveBeenCalledWith(
       manager,
       ship,
-      'SELF_DESTRUCTION',
     );
     expect(manager.remove).not.toHaveBeenCalledWith([{ crewId: 9 }]);
     expect(manager.save).toHaveBeenCalledWith(

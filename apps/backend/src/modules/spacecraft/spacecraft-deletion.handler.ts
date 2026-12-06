@@ -1,3 +1,4 @@
+import { settleEscapePods } from './escape-pod.service';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { In, type EntityManager } from 'typeorm';
 import type { PlayerDeletionHandler } from '../account-deletion/player-deletion-handler';
@@ -76,8 +77,8 @@ export class SpacecraftDeletionHandler implements PlayerDeletionHandler, OnModul
    * post; colony crew belongs to the colony handler. Pods emptied this way go.
    */
   private async deleteCrew(tx: EntityManager, userId: number, shipIds: number[]): Promise<void> {
-    const pods: Array<{ escapePodId: number }> = await tx.query(
-      `SELECT DISTINCT "escapePodId" FROM "crew_assignments" WHERE "userId" = $1 AND "escapePodId" IS NOT NULL`,
+    const pods: Array<{ spacecraftId: number }> = await tx.query(
+      `SELECT DISTINCT "spacecraftId" FROM "crew_assignments" WHERE "userId" = $1 AND "spacecraftId" IS NOT NULL`,
       [userId],
     );
     await tx.query(
@@ -87,14 +88,7 @@ export class SpacecraftDeletionHandler implements PlayerDeletionHandler, OnModul
                 SELECT 1 FROM "crew_assignments" a WHERE a."crewId" = c."id" AND a."colonyId" IS NOT NULL))`,
       [userId, shipIds],
     );
-    if (pods.length) {
-      await tx.query(
-        `DELETE FROM "escape_pods" p
-          WHERE p."id" = ANY($1::int[])
-            AND NOT EXISTS (SELECT 1 FROM "crew_assignments" a WHERE a."escapePodId" = p."id")`,
-        [pods.map((row) => row.escapePodId)],
-      );
-    }
+    await settleEscapePods(tx, pods.map((row) => row.spacecraftId));
   }
 
   private async syncBlockades(tx: EntityManager, colonyIds: number[]): Promise<void> {

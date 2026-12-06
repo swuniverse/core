@@ -195,7 +195,7 @@ import {
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { FieldEffectQuery } from '../starmap/field-effect-query';
-import { EscapePodService } from './escape-pod.service';
+import { EscapePodService, isEscapePod } from './escape-pod.service';
 import { DockingPrivilegeService } from './docking-privilege.service';
 import { DOCK_EPS_COST } from './docking.constants';
 import { FieldTransitionExecutor } from './field-transition-executor';
@@ -302,7 +302,6 @@ export class SpacecraftService {
     private readonly fieldEffectQuery: FieldEffectQuery = new FieldEffectQuery(),
     private readonly escapePodService: EscapePodService = {
       evacuateLifeSupportFailure: async () => 0,
-      listNearby: async () => [],
     } as unknown as EscapePodService,
     private readonly dockingPrivilegeService: DockingPrivilegeService = {
       allowedStationIds: async (
@@ -4779,13 +4778,10 @@ export class SpacecraftService {
                     module.isActive,
                 ) &&
                 interactionDecision('BOARDING').allowed,
+              salvagePods: isEscapePod(target) && target.crew > 0,
             },
           };
         }),
-      escapePods: await this.escapePodService.listNearby(
-        ship.locationId,
-        userId,
-      ),
       wrecks: wrecks.map((wreck) => ({
         id: wreck.id,
         hull: wreck.hull,
