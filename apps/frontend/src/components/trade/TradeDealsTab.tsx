@@ -178,7 +178,12 @@ export function TradeDealsTab() {
                         {deal.factionName && <span className="ml-2 text-swu-muted">nur {deal.factionName}</span>}
                       </DealOffer>
                     </td>
-                    <td className="px-2 py-1">{priceLabel(deal)}</td>
+                    <td className="px-2 py-1">
+                      <span className="flex items-center gap-1.5">
+                        {deal.want && <img src={commodityImage(deal.want.commodityId)} alt="" className="size-5 object-contain" />}
+                        {priceLabel(deal)}
+                      </span>
+                    </td>
                     <td className="px-2 py-1">{deal.amount === null ? 'unbegrenzt' : `noch ${formatNumber(deal.amount)}`}</td>
                     <td className="px-2 py-1">{formatDateTime(deal.endsAt)}</td>
                     <td className="px-2 py-1">

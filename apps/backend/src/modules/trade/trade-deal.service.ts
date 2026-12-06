@@ -49,6 +49,13 @@ export class TradeDealService {
     this.fulfillment = fulfillment;
   }
 
+  private privateDealListeners: Array<(userId: number, dealId: number) => Promise<void>> = [];
+
+  /** Wird nach der Annahme eines privaten Angebots (`forUserId`) aufgerufen, z. B. vom Auftrag des Hutten. */
+  registerPrivateDealListener(listener: (userId: number, dealId: number) => Promise<void>): void {
+    this.privateDealListeners.push(listener);
+  }
+
   async list(userId: number, now = new Date()): Promise<TradeDealsDto> {
     const manager = this.dataSource.manager;
     const [user, post] = await Promise.all([manager.findOneBy(User, { id: userId }), huttPost(manager)]);
@@ -60,7 +67,8 @@ export class TradeDealService {
         prestige: user.prestige, account: [], deals: [], auctions: [], wonAuctions: [], endedAuctions: [],
       };
     }
-    const ownFaction = (deal: TradeDeal) => deal.factionId === null || deal.factionId === user.factionId;
+    const ownFaction = (deal: TradeDeal) =>
+      (deal.factionId === null || deal.factionId === user.factionId) && (deal.forUserId == null || deal.forUserId === userId);
     const deals = (await activeDeals(manager, now)).filter(ownFaction);
     const auctions = (await activeDeals(manager, now, true)).filter(ownFaction);
     const [won, ended] = await Promise.all([
@@ -139,6 +147,7 @@ export class TradeDealService {
 
   async take(dealId: number, userId: number, requested: number, now = new Date()): Promise<{ message: string; amount: number }> {
     if (!Number.isSafeInteger(requested) || requested < 1) throw new BadRequestException('Zu geringe Anzahl ausgewählt');
+    let takenPrivateDealId: number | null = null;
     const amount = await this.dataSource.transaction(async (manager) => {
       // Lock order: post, deal, player (prestige), account rows.
       const post = await huttPost(manager, true);
@@ -146,7 +155,7 @@ export class TradeDealService {
       const deal = await manager.findOne(TradeDeal, { where: { id: dealId }, lock: { mode: 'pessimistic_write' } });
       const user = await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
       if (!user || user.isNpc) throw new ForbiddenException('NPCs können dieses Angebot nicht annehmen');
-      if (!deal || deal.auction || deal.startsAt > now || deal.endsAt <= now || (deal.factionId !== null && deal.factionId !== user.factionId)) {
+      if (!deal || deal.auction || deal.startsAt > now || deal.endsAt <= now || (deal.factionId !== null && deal.factionId !== user.factionId) || (deal.forUserId != null && deal.forUserId !== userId)) {
         throw new BadRequestException(NOT_AVAILABLE);
       }
       if (!(await hasLicense(manager, post.id, userId, now))) throw new ForbiddenException(HUTT_LICENSE_REQUIRED);
@@ -200,8 +209,12 @@ export class TradeDealService {
         const price = deal.wantPrestige * amount;
         await this.prestige.change(userId, -price, `-${price} Ansehen: Eingebüßt beim Deal des Hutten-Kartells`, manager);
       }
+      if (deal.forUserId != null) takenPrivateDealId = deal.id;
       return amount;
     });
+    if (takenPrivateDealId !== null) {
+      for (const listener of this.privateDealListeners) await listener(userId, takenPrivateDealId);
+    }
     return { message: `Der Deal wurde ${amount} mal angenommen`, amount };
   }
 

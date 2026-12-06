@@ -31,8 +31,11 @@ export function isCloaked(
 
 /** Cloaked ships are visible to their owner only; alliances grant no exception. */
 export function isHiddenFromViewer(
-  ship: Pick<Spacecraft, 'runtimeSystems' | 'userId'> & RpgVisibility,
+  ship: Pick<Spacecraft, 'runtimeSystems' | 'userId'> &
+    RpgVisibility & { privateToUserId?: number | null },
   viewerId: number,
 ): boolean {
+  // Private Schiffe (Hutten-Auftrag) sieht nur ihr Spieler.
+  if (ship.privateToUserId != null && ship.privateToUserId !== viewerId) return true;
   return isRpgHidden(ship) || (ship.userId !== viewerId && isCloaked(ship));
 }

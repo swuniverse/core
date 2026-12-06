@@ -101,6 +101,13 @@ export class CombatService {
     return this.attack(attackerId, targetId, userId);
   }
 
+  private privateShipAttackListeners: Array<(info: { attackerUserId: number; defenderId: number }) => Promise<void>> = [];
+
+  /** Wird bei einem gezielten Angriff eines Spielers auf sein eigenes privates Schiff aufgerufen. */
+  registerPrivateShipAttackListener(listener: (info: { attackerUserId: number; defenderId: number }) => Promise<void>): void {
+    this.privateShipAttackListeners.push(listener);
+  }
+
   async attack(
     attackerId: number,
     targetId: number,
@@ -155,6 +162,17 @@ export class CombatService {
       throw new BadRequestException('Das Ziel muss sich auf demselben Feld befinden');
     }
 
+    // Ein gezielter Angriff auf ein privates Schiff des eigenen Spielers (Hutten-Auftrag, z. B. Geleitschutz).
+    if (defender.privateToUserId != null && defender.privateToUserId === userId)
+      for (const listener of this.privateShipAttackListeners) await listener({ attackerUserId: userId, defenderId: defender.id });
+    // TODO(server-fehler): Ein zweiter Angriff direkt nach dem Abschuss desselben Ziels (zwei Anfragen kurz
+    // hintereinander) endet in einem 500: "insert or update on table spacecraft_modules violates foreign key
+    // constraint FK_spacecraft_modules_spacecraft". Das Ziel wird während des Kampfs zerstört und gelöscht, der
+    // Kampf speichert danach noch dessen Module. Tritt auch im Alarm-Kampf einer Ankunft auf
+    // (AlertReactionService → BattleResolverService.resolveVisible), wenn dort ein Schiff zerstört wird: die Bewegung
+    // endet mit einem 500, der Zustand bleibt aber gespeichert. Gefunden beim Test der Hutten-Aufträge "Stelle den
+    // Piraten" und "Sabotage", nicht Teil dieses Features. Prüfen: Ziel nach dem Laden erneut sperren/prüfen, Module nur speichern, solange
+    // das Schiff existiert.
     const nearby = await this.shipRepo.find({
       where: { locationId: attacker.locationId, carriedById: IsNull() },
       relations: this.combatLocationRelations,

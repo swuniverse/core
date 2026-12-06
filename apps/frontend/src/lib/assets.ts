@@ -139,6 +139,7 @@ export function isSwuTestClassId(classId: number): boolean {
 }
 
 const SHIP_CLASS_KEY_FILES: Record<string, string> = {
+  NEUTRAL_CORVETTE_K52: 'k52-strongarm.png',
   REBEL_FREIGHTER_HAWK: 'hawk-freighter.png',
   REBEL_FREIGHTER_GR75: 'gr75-medium-transport.png',
   REBEL_FREIGHTER_BFF1: 'bff1-bulk-freighter.png',
@@ -715,6 +716,9 @@ const ORE_COMMODITY_FILES: Record<number, string> = {
   15: 'SED1', 25: 'SED2', 31: 'SED3',
   16: 'SEE1', 26: 'SEE2', 36: 'SEE3',
 };
+
+/** Trümmerfeld (Wrack) auf Karte und Sensor. */
+export const WRECK_IMAGE = `${ASSET_BASE}/ships/debris.png`;
 
 export function commodityImage(commodityId: number): string {
   const oreFile = ORE_COMMODITY_FILES[commodityId];

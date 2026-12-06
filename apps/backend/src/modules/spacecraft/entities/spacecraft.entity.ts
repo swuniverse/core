@@ -73,6 +73,13 @@ export class Spacecraft {
   @Column({ default: false, update: false, insert: false })
   rpgHidden: boolean;
 
+  /**
+   * Gesetzt = Schiff nur für diesen Spieler sichtbar (Hutten-Auftrag, z. B. Kurierschiff): für alle anderen
+   * unsichtbar. Wird es zerstört, ist auch das Wrack privat.
+   */
+  @Column({ type: 'int', nullable: true })
+  privateToUserId: number | null;
+
   @Column({ length: 255 })
   name: string;
 

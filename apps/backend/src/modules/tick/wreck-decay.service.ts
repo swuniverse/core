@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { SpacecraftWreck } from '../spacecraft/entities/spacecraft-wreck.entity';
 
 export const WRECK_DECAY_RANDOM_TOKEN = 'WRECK_DECAY_RANDOM';
@@ -19,7 +19,11 @@ export class WreckDecayService {
   ) {}
 
   async processTick(): Promise<void> {
-    const wrecks = await this.wreckRepo.find({ order: { id: 'ASC' } });
+    // Private Trümmerfelder (Hutten-Aufträge) zerfallen nicht; der Auftrag räumt sie selbst ab.
+    const wrecks = await this.wreckRepo.find({
+      where: { ownerUserId: IsNull() },
+      order: { id: 'ASC' },
+    });
     const depleted: SpacecraftWreck[] = [];
     const remaining: SpacecraftWreck[] = [];
 

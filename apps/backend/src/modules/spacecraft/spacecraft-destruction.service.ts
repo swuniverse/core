@@ -55,6 +55,17 @@ import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-ord
  */
 @Injectable()
 export class SpacecraftDestructionService {
+  private destructionListeners: Array<
+    (info: { shipId: number; userId: number; privateToUserId: number | null }) => Promise<void>
+  > = [];
+
+  /** Wird nach dem Zerstören eines **privaten** Schiffs (`privateToUserId`) aufgerufen, z. B. vom Auftrag des Hutten. */
+  registerPrivateShipDestroyedListener(
+    listener: (info: { shipId: number; userId: number; privateToUserId: number | null }) => Promise<void>,
+  ): void {
+    this.destructionListeners.push(listener);
+  }
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly runtimeState: SpacecraftRuntimeStateService,
@@ -404,6 +415,8 @@ export class SpacecraftDestructionService {
         formerShipClassId: ship.shipClassId,
         locationId: ship.locationId,
         location,
+        // Das Wrack eines privaten Schiffs (Hutten-Auftrag) bleibt privat und zerfällt nicht.
+        ownerUserId: ship.privateToUserId ?? null,
         hull: Math.ceil(ship.hullMax / 20),
         crewCount: 0,
         cargo: [...wreckCargo].map(([commodityId, amount]) => ({
@@ -451,12 +464,15 @@ export class SpacecraftDestructionService {
       distress.stoppedAt = new Date();
       await manager.save(distress);
     }
+    const destroyedInfo = { shipId: ship.id, userId: ship.userId, privateToUserId: ship.privateToUserId ?? null };
     await manager.remove(ship);
     return {
       evacuatedCrew: evacuation?.crewCount ?? 0,
       notifyAfterCommit: async () => {
         await orbitOrderNotify();
         for (const notify of lostWithCarrier) await notify();
+        if (destroyedInfo.privateToUserId != null)
+          for (const listener of this.destructionListeners) await listener(destroyedInfo);
       },
     };
   }

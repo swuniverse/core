@@ -61,6 +61,8 @@ import { CorruptFleetMaintenanceService } from './corrupt-fleet-maintenance.serv
 import { NoobzoneInformationMaintenanceService } from './noobzone-information-maintenance.service';
 import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
+import { HuttenDailyModule } from '../hutten-daily/hutten-daily.module';
+import { HuttenDailyMaintenanceService } from '../hutten-daily/hutten-daily-maintenance.service';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
 
 @Module({
@@ -98,6 +100,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
     AccountDeletionModule,
     MailModule,
     RpgModule,
+    HuttenDailyModule,
   ],
   controllers: [TickController, TickStatusController],
   providers: [
@@ -140,7 +143,8 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         spacecraftCorrector: SpacecraftCorrectorMaintenanceService,
         corruptFleets: CorruptFleetMaintenanceService,
         userInformation: NoobzoneInformationMaintenanceService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation],
+        huttenDaily: HuttenDailyMaintenanceService,
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation, huttenDaily],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
@@ -158,6 +162,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         SpacecraftCorrectorMaintenanceService,
         CorruptFleetMaintenanceService,
         NoobzoneInformationMaintenanceService,
+        HuttenDailyMaintenanceService,
       ],
     },
   ],

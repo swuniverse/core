@@ -42,6 +42,8 @@ export const ANOMALY_MASS_BY_CLASS: Readonly<Record<string, number>> = {
   // Corvettes: tonnes ~ 0.01 * length^3 (C-9979: T-profile, about half its length counts).
   SALVAGE_CORVETTE_LAAT_I: 55,
   SALVAGE_CORVETTE_ST_70: 143,
+  // K-52 Strongarm: Rumpfkopie des ST-70 (Piraten, Auftrag des Hutten).
+  NEUTRAL_CORVETTE_K52: 143,
   SALVAGE_CORVETTE_C70_CHARGER: 15_209,
   SALVAGE_CORVETTE_C9979: 6_500,
   SALVAGE_SHUTTLE_SHEATHIPEDE: 15,
