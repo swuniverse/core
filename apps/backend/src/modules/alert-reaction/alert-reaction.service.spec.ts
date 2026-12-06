@@ -405,6 +405,45 @@ describe('AlertReactionService', () => {
     expect(battle.mock.calls[0][0].attackers.map((member) => member.id).sort()).toEqual(expected);
   });
 
+  it('heads the reports with STU AlertedShipInformation and "Angriff durchgeführt" lines', async () => {
+    const mover = incoming();
+    const { service } = createService({
+      ships: [
+        mover,
+        ship(20, 2, { alertState: AlertState.RED, fleetId: 9 }),
+        ship(21, 2, { alertState: AlertState.RED, fleetId: 9 }),
+        ship(30, 3, { alertState: AlertState.YELLOW }),
+      ],
+      stances: { 3: 'ENEMY' },
+      fleets: [{ id: 9, leaderId: 21 }],
+    });
+
+    const outcome = await service.afterTransition(context([mover]));
+
+    const red = '[b][color=red]Alarm Rot[/color][/b] fremder Schiffe auf Feld 2|1, Angriff durchgeführt';
+    const yellow = '[b][color=yellow]Alarm-Gelb[/color][/b] fremder Schiffe auf Feld 2|1, Angriff durchgeführt';
+    const [first, second] = outcome?.reports ?? [];
+    expect(first.information?.slice(0, 2)).toEqual([
+      'In Sektor 2|1 befindet sich 1 Flotte(n) auf [b][color=red]Alarm Rot![/color][/b]',
+      'In Sektor 2|1 befindet sich 1 Einzelschiff(e) auf [b][color=yellow]Alarm-Gelb![/color][/b]',
+    ]);
+    expect([first.information?.[2], ...(second.information ?? [])].sort()).toEqual([red, yellow].sort());
+  });
+
+  it('drops the "Angriff durchgeführt" line once the incoming leader is destroyed (STU dumpTo only)', async () => {
+    const mover = incoming();
+    const { service } = createService({
+      ships: [mover, ship(20, 2, { alertState: AlertState.RED })],
+      destroyed: [mover.id],
+    });
+
+    const outcome = await service.afterTransition(context([mover]));
+
+    expect(outcome?.reports?.[0].information).toEqual([
+      'In Sektor 2|1 befindet sich 1 Einzelschiff(e) auf [b][color=red]Alarm Rot![/color][/b]',
+    ]);
+  });
+
   it('marks destroyed moving ships so the flight stops them', async () => {
     const mover = incoming();
     const wingman = ship(11, INCOMING);

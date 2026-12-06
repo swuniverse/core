@@ -136,7 +136,10 @@ describe('NavigationPanel', () => {
         stopReason: 'ARRIVED',
         movedShipIds: [2],
         destroyedShipIds: [],
-        combatReports: [report('Wache'), report('Patrouille')],
+        combatReports: [
+          { ...report('Wache'), information: ['In Sektor 6|5 befindet sich 2 Einzelschiff(e) auf Alarm Rot!', 'Alarm Rot fremder Schiffe auf Feld 6|5, Angriff durchgeführt'] },
+          { ...report('Patrouille'), information: ['Alarm Rot fremder Schiffe auf Feld 6|5, Angriff durchgeführt'] },
+        ],
       },
     });
     const onShipUpdate = vi.fn();
@@ -148,14 +151,37 @@ describe('NavigationPanel', () => {
     // PO 2026-12-04: alert combat goes to the Meldungsbox, no dialog to click away.
     await waitFor(() =>
       expect(onActionResult).toHaveBeenCalledWith([
-        'Alarmreaktion: 2 Kämpfe · Position aktualisiert',
+        // STU AlertedShipInformation / AlertReactionFacade header lines above each log.
+        'In Sektor 6|5 befindet sich 2 Einzelschiff(e) auf Alarm Rot!',
+        'Alarm Rot fremder Schiffe auf Feld 6|5, Angriff durchgeführt',
         '[color=#fcd34d]Wache feuert auf X-Wing[/color]',
+        'Alarm Rot fremder Schiffe auf Feld 6|5, Angriff durchgeführt',
         '[color=#fcd34d]Patrouille feuert auf X-Wing[/color]',
       ]),
     );
     expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
     await waitFor(() => expect(onShipUpdate).toHaveBeenCalled());
     expect(apiMocks.get.mock.calls.length).toBeGreaterThan(mapLoads);
+  });
+
+  it('reports a flight ended by destruction like STU reachedDestinationDestroyed', async () => {
+    apiMocks.get.mockResolvedValue(map);
+    apiMocks.post.mockResolvedValue({
+      movement: {
+        plannedSteps: 1,
+        completedSteps: 1,
+        stopReason: 'DESTROYED',
+        movedShipIds: [],
+        destroyedShipIds: [2],
+        combatReports: [{ parties: { attacker: [], defender: [] }, rounds: [{ number: 1, lines: [{ kind: 'X', text: 'Treffer', emphasis: 'neutral' }] }], outcome: { winner: 'attacker', destroyedShipIds: [2] } }],
+      },
+    });
+    render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Feld 6,5/ }));
+
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith(['Treffer', 'Beim Einflug in Sektor 6|5 wurde die Falke zerstört']),
+    );
   });
 
   it('draws the class cursor graphic on the ship field when one exists', async () => {

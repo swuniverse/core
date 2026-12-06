@@ -78,6 +78,25 @@ describe('NearbySensorPanel', () => {
     expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/2/hangar');
   });
 
+  it('reports a fleet fight as "Angriff durchgeführt" with the log behind the popup, a duel inline', async () => {
+    apiMocks.get.mockResolvedValue(nearby);
+    const line = { kind: 'HIT', text: 'Die A feuert auf die Ziel', emphasis: 'neutral' };
+    const member = (id: number) => ({ id, name: `S${id}`, destroyed: false });
+    const fleetFight = {
+      parties: { attacker: [member(2), member(4)], defender: [member(3)] },
+      rounds: [{ number: 1, lines: [line] }],
+      outcome: { winner: 'attacker', destroyedShipIds: [] },
+    };
+    const duel = { ...fleetFight, parties: { attacker: [member(2)], defender: [member(3)] } };
+    apiMocks.post.mockResolvedValueOnce(fleetFight).mockResolvedValueOnce(duel);
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+
+    fireEvent.click(await screen.findByTitle('Ziel angreifen'));
+    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Angriff durchgeführt'], fleetFight));
+    fireEvent.click(screen.getByTitle('Ziel angreifen'));
+    await waitFor(() => expect(onActionResult).toHaveBeenLastCalledWith(['Die A feuert auf die Ziel']));
+  });
+
   it('labels a detected cloak and attacks it through the regular combat API', async () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [{ ...nearby.ships[0], cloaked: true }] });
     apiMocks.post.mockResolvedValue({ rounds: [], outcome: { winner: 'draw' } });
@@ -445,12 +464,13 @@ describe('NearbySensorPanel', () => {
 
     fireEvent.click(await screen.findByTitle('Ziel angreifen'));
 
-    // PO 2026-12-04: the report goes to the Meldungsbox instead of a dialog.
+    // PO 2026-12-04: the report goes to the Meldungsbox instead of a dialog;
+    // a fleet fight only as "Angriff durchgeführt" with "Kampflog einsehen" (STU AttackSpacecraft).
     await waitFor(() =>
-      expect(onActionResult).toHaveBeenCalledWith([
-        // STU shows only the fight lines, no invented summary or winner line.
-        'Falcon feuert mit Turbolaser auf Ziel (12 Schaden).',
-      ]),
+      expect(onActionResult).toHaveBeenCalledWith(
+        ['Angriff durchgeführt'],
+        expect.objectContaining({ outcome: { winner: 'attacker', destroyedShipIds: [4] } }),
+      ),
     );
     expect(screen.queryByRole('dialog', { name: 'Kampfbericht' })).toBeNull();
   });

@@ -95,6 +95,24 @@ describe('SpacecraftPage', () => {
     );
     expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft')).toHaveLength(1);
   });
+  it('toasts a destroyed ship and reloads the list after destruction or combat start', async () => {
+    apiMocks.get.mockReset();
+    apiMocks.get.mockResolvedValue([ship]);
+    render(<MemoryRouter><SpacecraftPage /></MemoryRouter>);
+    await screen.findAllByText('Falke');
+    apiMocks.get.mockClear();
+
+    await act(async () => {
+      handlers.get(WsEventType.SPACECRAFT_EVENT)?.({ type: 'DESTROYED', shipId: ship.id, detail: 'Die Falke wurde zerstört' });
+    });
+    expect(screen.getByRole('status').textContent).toBe('Die Falke wurde zerstört');
+    await act(async () => {
+      handlers.get(WsEventType.COMBAT_STARTED)?.({ attackerId: 9, defenderId: ship.id });
+    });
+    await waitFor(() =>
+      expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft')).toHaveLength(2),
+    );
+  });
   it('removes a hidden scene from an already open player list and reloads after revelation', async () => {
     apiMocks.get.mockReset(); apiMocks.get.mockResolvedValue([ship]);
     render(<MemoryRouter><SpacecraftPage /></MemoryRouter>);

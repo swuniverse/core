@@ -1,5 +1,5 @@
 import { requirePlayerSpacecraft } from '../spacecraft/rpg-visibility';
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RpgActionLockService } from '../spacecraft/rpg-action-lock.service';
@@ -48,6 +48,8 @@ export interface BattleResolutionInput {
 /** Context-free battle execution: engine, destruction, statistics, report. */
 @Injectable()
 export class BattleResolverService {
+  private readonly logger = new Logger(BattleResolverService.name);
+
   constructor(
     @InjectRepository(SpacecraftModule)
     private readonly moduleRepo: Repository<SpacecraftModule>,
@@ -163,6 +165,10 @@ export class BattleResolverService {
     }
     await this.moduleRepo.save(modules);
     await this.countCombat(destroyedIds.size);
+    // STU `LogTypeEnum::BATTLE`: one line per resolved battle.
+    this.logger.log(
+      `Battle resolved: cause=${cause} attackers=${attackers.map(({ id }) => id).join(',')} defenders=${defenders.map(({ id }) => id).join(',')} destroyed=${[...destroyedIds].join(',') || '-'}`,
+    );
 
     return report;
   }

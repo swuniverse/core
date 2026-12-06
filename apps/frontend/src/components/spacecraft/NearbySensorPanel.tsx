@@ -21,7 +21,7 @@ import { TransferDialog } from './TransferDialog';
 import { EpsTransferDialog } from './EpsTransferDialog';
 import { TargetScanDialog } from './TargetScanDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
-import { combatReportLines } from './CombatReportDialog';
+import { combatActionResult, combatReportLines, type CombatReport } from './CombatReportDialog';
 import { dockResultText } from './DockResult';
 import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
@@ -41,7 +41,7 @@ export function NearbySensorPanel({
   systems?: Record<string, { active: boolean }>;
   onUpdate: () => void;
   /** Multi-line results (combat, boarding, tractor, salvage) go to the page's Meldungsbox. */
-  onActionResult: (lines: string[]) => void;
+  onActionResult: (lines: string[], combatReport?: CombatReport) => void;
 }) {
   const [nearby, setNearby] = useState<SpacecraftNearbyDto | null>(null);
   const setError = useToastSetter('error');
@@ -177,8 +177,8 @@ export function NearbySensorPanel({
   async function attack(target: SpacecraftNearbyTargetDto) {
     try {
       onActionResult(
-        combatReportLines(
-          await api.post('/combat/attack', {
+        ...combatActionResult(
+          await api.post<CombatReport>('/combat/attack', {
             attackerId: shipId,
             targetId: target.id,
           }),

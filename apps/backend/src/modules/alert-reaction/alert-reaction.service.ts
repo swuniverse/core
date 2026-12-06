@@ -52,6 +52,19 @@ export const ALERT_DESCRIPTIONS: Partial<Record<AlertState, string>> = {
   [AlertState.RED]: '[b][color=red]Alarm Rot[/color][/b]',
 };
 
+/** STU `AlertedShipInformation`: alerted parties on the reached field by alert state and fleet/single ship. */
+function alertedShipInformation(parties: Spacecraft[], { x, y }: { x: number; y: number }): string[] {
+  return [
+    [AlertState.RED, false, 'Flotte(n) auf [b][color=red]Alarm Rot![/color][/b]'],
+    [AlertState.RED, true, 'Einzelschiff(e) auf [b][color=red]Alarm Rot![/color][/b]'],
+    [AlertState.YELLOW, false, 'Flotte(n) auf [b][color=yellow]Alarm-Gelb![/color][/b]'],
+    [AlertState.YELLOW, true, 'Einzelschiff(e) auf [b][color=yellow]Alarm-Gelb![/color][/b]'],
+  ].flatMap(([alertState, single, label]) => {
+    const count = parties.filter((ship) => ship.alertState === alertState && (ship.fleetId == null) === single).length;
+    return count ? [`In Sektor ${x}|${y} ${count > 1 ? 'befinden sich' : 'befindet sich'} ${count} ${label}`] : [];
+  });
+}
+
 /** Fisher-Yates like STU's `shuffle` of the alerted battle parties. */
 function shuffled<T>(items: T[]): T[] {
   const result = [...items];
@@ -141,7 +154,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
   }
 
   private async fight(
-    { leader, participants, tractoringShip }: MovementReactionContext,
+    { leader, participants, tractoringShip, coordinate }: MovementReactionContext,
     ships: Spacecraft[],
   ): Promise<CombatReportDto[]> {
     const incomingUserId = leader.userId;
@@ -200,6 +213,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     }
 
     const reports: CombatReportDto[] = [];
+    let information = alertedShipInformation(eligible, coordinate);
     for (const candidate of shuffled(eligible)) {
       if (!incoming.length) break;
       if (candidate.status === SpacecraftStatus.DESTROYED) continue;
@@ -213,7 +227,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
       const defenders = incoming.filter((ship) => !isHiddenFromViewer(ship, candidate.userId));
       if (!defenders.length) continue;
 
-      const report = await this.battleResolver.resolve({
+      const report: CombatReportDto = await this.battleResolver.resolve({
         attackers,
         defenders,
         initiatorShipId: candidate.id,
@@ -224,6 +238,14 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
       });
       reports.push(report);
       const destroyed = new Set(report.outcome.destroyedShipIds);
+      // STU `performAttackCycle`: no "Angriff durchgeführt" once the incoming leader is destroyed.
+      report.information = destroyed.has(leader.id)
+        ? information
+        : [
+            ...information,
+            `${ALERT_DESCRIPTIONS[candidate.alertState] ?? 'Alarm'} fremder Schiffe auf Feld ${coordinate.x}|${coordinate.y}, Angriff durchgeführt`,
+          ];
+      information = [];
       for (const ship of [...attackers, ...defenders]) {
         if (destroyed.has(ship.id)) ship.status = SpacecraftStatus.DESTROYED;
       }

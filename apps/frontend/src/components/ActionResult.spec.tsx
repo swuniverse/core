@@ -35,6 +35,24 @@ describe('ActionResult', () => {
       '/database',
     );
   });
+
+  it('opens a fleet fight log behind "Kampflog einsehen" like STU spacecraft.twig', () => {
+    const report = {
+      parties: { attacker: [{ id: 1, name: 'A', destroyed: false }], defender: [] },
+      rounds: [{ number: 1, lines: [{ kind: 'HIT', text: 'Die A feuert auf die B', emphasis: 'neutral' }] }],
+      outcome: { winner: 'attacker', destroyedShipIds: [] },
+    };
+    render(
+      <MemoryRouter>
+        <ActionResult messages={['Angriff durchgeführt']} combatReport={report} onClose={() => undefined} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText('Die A feuert auf die B')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Kampflog einsehen' }));
+    expect(screen.getByRole('dialog', { name: 'Kampfbericht' })).toBeTruthy();
+    expect(screen.getByText('Die A feuert auf die B')).toBeTruthy();
+  });
 });
 
 function Harness() {

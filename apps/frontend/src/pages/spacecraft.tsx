@@ -15,6 +15,7 @@ import { ShipStorageTooltip } from '../components/spacecraft/ShipStoragePanel';
 import { ShipName } from '../components/ShipName';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
+import { useToast } from '../components/Toast';
 
 const ALERT_LABELS = {
   GREEN: 'Grüner Alarm',
@@ -57,6 +58,7 @@ export function SpacecraftPage() {
   const [loading, setLoading] = useState(true);
   const [fleetActionPending, setFleetActionPending] = useState(false);
   const fleetActionResult = useActionResult();
+  const toast = useToast();
   const [joinFleetId, setJoinFleetId] = useState<number | null>(null);
   const [buoys, setBuoys] = useState<SpacecraftOwnBuoyDto[]>([]);
 
@@ -81,10 +83,12 @@ export function SpacecraftPage() {
   });
 
   useSocket(WsEventType.SPACECRAFT_EVENT, (payload) => {
-    const event = payload as { type?: string; shipId?: number };
-    if (event.type !== 'SHIELDS_REGENERATED') return;
+    const event = payload as { type?: string; shipId?: number; detail?: string };
+    if (event.type === 'DESTROYED' && event.detail) toast.warning(event.detail);
+    if (event.type !== 'SHIELDS_REGENERATED' && event.type !== 'DESTROYED') return;
     void loadShips();
   });
+  useSocket(WsEventType.COMBAT_STARTED, () => void loadShips());
 
   const fleets = useMemo(() => {
     const grouped = new Map<number, SpacecraftListDto[]>();

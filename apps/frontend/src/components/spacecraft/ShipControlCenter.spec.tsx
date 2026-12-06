@@ -292,12 +292,20 @@ describe('ShipControlCenter', () => {
           })
         : Promise.resolve(null),
     );
-    apiMocks.post.mockResolvedValue({ rounds: [] });
+    const member = (id: number) => ({ id, name: `S${id}`, destroyed: false });
+    const fleetFight = {
+      parties: { attacker: [member(2), member(4)], defender: [member(7)] },
+      rounds: [],
+      outcome: { winner: 'draw', destroyedShipIds: [] },
+    };
+    apiMocks.post.mockResolvedValue(fleetFight);
+    const onActionResult = vi.fn();
 
     render(
       <ShipControlCenter
         shipId={baseProps.shipId}
         onUpdate={baseProps.onUpdate}
+        onActionResult={onActionResult}
         systems={{ TRACKER: { active: true, cooldown: 0, integrity: 100 } }}
       />,
     );
@@ -313,6 +321,8 @@ describe('ShipControlCenter', () => {
         targetId: 7,
       }),
     );
+    // Same presentation as a normal attack (NearbySensorPanel).
+    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Angriff durchgeführt'], fleetFight));
   });
 
   it('shows empty torpedo storage when a torpedo bank is present', async () => {

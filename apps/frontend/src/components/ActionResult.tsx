@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BbCodeText } from './BbCodeText';
+import { CombatReportDialog, type CombatReport } from './spacecraft/CombatReportDialog';
 
 interface ActionResultProps {
   messages: string[];
   onClose: () => void;
   continueTo?: string;
   continueLabel?: string;
+  /** Fleet fight log, opened from "Kampflog einsehen" (STU `spacecraft.twig` FIGHT_RESULTS). */
+  combatReport?: CombatReport;
 }
 
 export function ActionResult({
@@ -14,10 +17,15 @@ export function ActionResult({
   onClose,
   continueTo,
   continueLabel = 'Weiter',
+  combatReport,
 }: ActionResultProps) {
   const [expanded, setExpanded] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
 
-  useEffect(() => setExpanded(false), [messages]);
+  useEffect(() => {
+    setExpanded(false);
+    setLogOpen(false);
+  }, [messages]);
   if (messages.length === 0) return null;
 
   // STU systeminformation.twig: six lines, the rest behind "Mehr anzeigen".
@@ -50,6 +58,15 @@ export function ActionResult({
             {expanded ? 'Weniger anzeigen' : `Mehr anzeigen (${hidden} weitere)`}
           </button>
         )}
+        {combatReport && (
+          <button
+            type="button"
+            onClick={() => setLogOpen(true)}
+            className="text-swu-primary hover:text-swu-accent"
+          >
+            Kampflog einsehen
+          </button>
+        )}
         {continueTo && (
           <div>
             <Link className="text-swu-primary hover:text-swu-accent" to={continueTo}>
@@ -58,19 +75,25 @@ export function ActionResult({
           </div>
         )}
       </div>
+      {logOpen && combatReport && (
+        <CombatReportDialog report={combatReport} onClose={() => setLogOpen(false)} />
+      )}
     </section>
   );
 }
 
 export function useActionResult() {
-  const [messages, setMessages] = useState<string[]>([]);
+  const [result, setResult] = useState<{ messages: string[]; combatReport?: CombatReport }>({ messages: [] });
   const { pathname } = useLocation();
 
-  useEffect(() => setMessages([]), [pathname]);
+  useEffect(() => setResult({ messages: [] }), [pathname]);
 
   return {
-    messages,
-    show: useCallback((nextMessages: string[]) => setMessages(nextMessages), []),
-    clear: useCallback(() => setMessages([]), []),
+    ...result,
+    show: useCallback(
+      (messages: string[], combatReport?: CombatReport) => setResult({ messages, combatReport }),
+      [],
+    ),
+    clear: useCallback(() => setResult({ messages: [] }), []),
   };
 }

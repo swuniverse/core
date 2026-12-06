@@ -10,6 +10,7 @@ import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { type RuntimeSystemState } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
+import { combatActionResult, type CombatReport } from './CombatReportDialog';
 
 interface ShipControlCenterProps {
   shipId: number;
@@ -19,6 +20,8 @@ interface ShipControlCenterProps {
   onUpdate: () => void;
   /** STU `isUnalerted` hides weapon toggles on green alert or without a computer. */
   alertState?: string;
+  /** Tracked attack result for the page's Meldungsbox, like a normal attack. */
+  onActionResult?: (lines: string[], combatReport?: CombatReport) => void;
 }
 type Torpedo = {
   torpedoTypeId: number;
@@ -70,6 +73,7 @@ export function ShipControlCenter({
   systems,
   onUpdate,
   alertState,
+  onActionResult,
 }: ShipControlCenterProps) {
   const unalerted =
     alertState != null && (alertState === 'GREEN' || !systems?.COMPUTER);
@@ -85,7 +89,6 @@ export function ShipControlCenter({
   }
   const [torpedoes, setTorpedoes] = useState<TorpedoStorage | null>(null);
   const [tracker, setTracker] = useState<SpacecraftTrackerDto | null>(null);
-  const [combatReport, setCombatReport] = useState<unknown>(null);
   const [constructionConfirm, setConstructionConfirm] = useState(false);
   const loadTorpedoes = () =>
     api
@@ -193,12 +196,11 @@ export function ShipControlCenter({
     if (!tracker) return;
     setError(null);
     try {
-      setCombatReport(
-        await api.post('/combat/attack-tracked', {
-          attackerId: shipId,
-          targetId: tracker.targetId,
-        }),
-      );
+      const report = await api.post<CombatReport>('/combat/attack-tracked', {
+        attackerId: shipId,
+        targetId: tracker.targetId,
+      });
+      onActionResult?.(...combatActionResult(report));
       onUpdate();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');
@@ -439,9 +441,6 @@ export function ShipControlCenter({
             </span>
           </button>
         )}
-        {combatReport ? (
-          <p className="p-2 text-swu-accent">Angriff abgeschlossen.</p>
-        ) : null}
       </div>
       {constructionConfirm && (
         <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(false)}>

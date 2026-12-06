@@ -164,6 +164,9 @@ export function SpacecraftDetailPage() {
     void refreshShipAndStorage();
   });
 
+  // Only the owners of the battle's ships get it, e.g. an alert reaction on someone else's flight.
+  useSocket(WsEventType.COMBAT_STARTED, () => void refreshShipAndStorage());
+
   if (loading)
     return (
       <div className="p-3 text-swu-muted md:p-6">Schiff wird geladen...</div>
@@ -191,7 +194,7 @@ export function SpacecraftDetailPage() {
       </div>
       {/* Sticky below the fixed header (58/86px) so results stay visible further down (PO 2026-12-04). */}
       <div className="sticky top-[58px] z-20 max-h-[50vh] overflow-y-auto md:top-[86px] mb-2 bg-swu-bg empty:hidden">
-        <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
+        <ActionResult messages={actionResult.messages} combatReport={actionResult.combatReport} onClose={actionResult.clear} />
       </div>
 
       <SpacecraftMessageBar shipId={ship.id} />
@@ -252,6 +255,7 @@ export function SpacecraftDetailPage() {
             systems={ship.runtimeSystems}
             onUpdate={refreshShipAndStorage}
             alertState={ship.alertState}
+            onActionResult={actionResult.show}
           />
           <FleetControlPanel
             shipId={ship.id}

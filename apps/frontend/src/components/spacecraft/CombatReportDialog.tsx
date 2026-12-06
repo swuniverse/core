@@ -1,7 +1,7 @@
 import { ShipName } from '../ShipName';
 import { BbCodeText } from '../BbCodeText';
 import { stripShipNameBbCode } from '@swuniverse/shared';
-type Report = {
+export type CombatReport = {
   attacker?: { name: string };
   defender?: { name: string };
   parties?: {
@@ -23,7 +23,7 @@ type Report = {
 const EMPHASIS_COLORS: Record<string, string> = { critical: '#fca5a5', warning: '#fcd34d' };
 
 /** Combat log as Meldungsbox lines, like STU's fight infos: no summary, just the rounds (sh-AUD-09b). */
-export function combatReportLines(report: Report): string[] {
+export function combatReportLines(report: CombatReport): string[] {
   const lines = report.rounds.flatMap((round) =>
     round.lines.map((line) => {
       const color = EMPHASIS_COLORS[line.emphasis];
@@ -33,11 +33,17 @@ export function combatReportLines(report: Report): string[] {
   return lines.length > 0 ? lines : ['Angriff durchgeführt'];
 }
 
+/** STU `AttackSpacecraft`: a fleet fight (more than two ships) shows only "Angriff durchgeführt", its log behind "Kampflog einsehen". */
+export function combatActionResult(report: CombatReport): [string[], CombatReport?] {
+  const ships = (report.parties?.attacker.length ?? 0) + (report.parties?.defender.length ?? 0);
+  return ships > 2 ? [['Angriff durchgeführt'], report] : [combatReportLines(report)];
+}
+
 export function CombatReportDialog({
   report,
   onClose,
 }: {
-  report: Report;
+  report: CombatReport;
   onClose: () => void;
 }) {
   const lines = report.rounds.flatMap((round) =>

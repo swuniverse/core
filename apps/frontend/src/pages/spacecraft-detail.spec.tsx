@@ -154,6 +154,16 @@ describe('SpacecraftDetailPage', () => {
         apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2'),
       ).toHaveLength(1),
     );
+
+    // A battle of the player's ships (alert reaction on someone else's flight) refreshes the view.
+    await act(async () => {
+      socketHandlers.get(WsEventType.COMBAT_STARTED)?.({ attackerId: 9, defenderId: 2 });
+    });
+    await waitFor(() =>
+      expect(
+        apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2'),
+      ).toHaveLength(2),
+    );
   });
 
   it('lets a tractored ship attempt to escape', async () => {

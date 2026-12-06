@@ -31,6 +31,8 @@ export interface CombatReportDto {
   };
   rounds: Array<{ number: number; lines: CombatReportLineDto[] }>;
   outcome: { winner: string; destroyedShipIds: number[] };
+  /** STU information lines shown above this battle's log, e.g. the alert reaction header. */
+  information?: string[];
 }
 
 /** Shared result of system and galaxy flight. */
