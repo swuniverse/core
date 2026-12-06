@@ -312,6 +312,7 @@ describe('DatabaseService settlers', () => {
       factionName: 'Imperium',
       prestige: 10,
       lifetimePrestige: 0,
+      huttenPoints: 0,
       colonies: 1,
       ships: 2,
       completedResearch: 3,

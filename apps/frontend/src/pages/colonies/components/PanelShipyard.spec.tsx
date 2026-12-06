@@ -402,7 +402,8 @@ describe('PanelShipyard buildplan list and rename', () => {
     expect(text).toContain('4 Schiffe');
     expect(text).toContain('Bauzeit 1h 15m');
     expect(text).toContain('Crew 7');
-    expect(text).toContain('weapon_1: Phaser Mk1');
+    expect(text).toContain('Phaser Mk1');
+    expect(screen.getByTitle('weapon_1').textContent).toContain('Phaser Mk1');
   });
 
   it('locks delete for a plan in use and keeps it for an unused plan', () => {

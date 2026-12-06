@@ -27,7 +27,7 @@ describe('NpcAccountService', () => {
     await service.seed();
     await service.seed();
 
-    expect(users).toHaveLength(4);
+    expect(users).toHaveLength(5);
     await expect(service.get(NpcKey.HUTT_CARTEL)).resolves.toMatchObject({
       username: 'Hutten-Kartell',
       faction: null,

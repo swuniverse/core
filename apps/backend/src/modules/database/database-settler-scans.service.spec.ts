@@ -89,6 +89,7 @@ function createService(overrides: Record<string, unknown> = {}) {
       }),
     },
     userAwardRepo: { find: jest.fn().mockResolvedValue([]) },
+    huttenPointsRepo: { findOne: jest.fn().mockResolvedValue(null) },
     colonyScanProjection: {
       newestAccessibleForColonies: jest.fn().mockResolvedValue([
         { id: 501, colonyId: 201, systemId: 9, canDelete: true },
