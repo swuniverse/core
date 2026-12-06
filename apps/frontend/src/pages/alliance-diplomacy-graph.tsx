@@ -6,8 +6,9 @@ import {
   type AllianceDiplomacyGraphDto,
 } from '@swuniverse/shared';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
-import { ErrorMessage, PageTitle, relationshipTypeLabel } from './alliances';
+import { ErrorMessage, relationshipTypeLabel } from './alliances';
 
 /** STU `AllianceRelationTypeEnum::getColor`. */
 const RELATIONSHIP_COLORS: Record<AllianceRelationshipType, string> = {
@@ -125,7 +126,7 @@ export function AllianceDiplomacyGraphPage() {
   return (
     <div className="space-y-4 p-3 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageTitle>Diplomatische Beziehungen</PageTitle>
+        <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Diplomatische Beziehungen' }]} />
         <Link
           to="/alliances/list"
           className="border border-swu-border px-3 py-1 text-xs text-swu-muted hover:text-swu-primary"

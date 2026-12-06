@@ -16,6 +16,7 @@ import type {
 import { BbCodeText } from '../components/BbCodeText';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatGameDateTime } from '../lib/format';
 
@@ -26,17 +27,6 @@ const buttonClass =
 const primaryButtonClass =
   'border border-swu-accent bg-swu-accent/10 px-3 py-1 text-xs text-swu-accent hover:bg-swu-accent/20 disabled:opacity-40';
 
-function Title({ children }: { children: React.ReactNode }) {
-  return (
-    <h1
-      className="text-2xl font-bold text-swu-accent"
-      style={{ fontFamily: 'var(--font-swu-display)' }}
-    >
-      {children}
-    </h1>
-  );
-}
-
 function ErrorMessage({ message }: { message: string | null }) {
   if (!message) return null;
   return (
@@ -46,14 +36,6 @@ function ErrorMessage({ message }: { message: string | null }) {
     >
       {message}
     </p>
-  );
-}
-
-function BackLink({ to, label }: { to: string; label: string }) {
-  return (
-    <Link to={to} className="text-xs text-swu-muted hover:text-swu-accent">
-      ← {label}
-    </Link>
   );
 }
 
@@ -220,8 +202,7 @@ export function AllianceForumPage() {
 
   return (
     <div className="space-y-4">
-      <BackLink to={base} label="Zur Allianz" />
-      <Title>Allianzforum</Title>
+      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: base }, { label: 'Forum' }]} />
       <ErrorMessage message={error} />
       <ErrorMessage message={moderation.error} />
       {data && (
@@ -391,8 +372,7 @@ export function AllianceForumBoardPage() {
 
   return (
     <div className="space-y-4">
-      <BackLink to={`${base}/forum`} label="Zum Forum" />
-      {data && <Title>{data.board.name}</Title>}
+      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: base }, { label: 'Forum', to: `${base}/forum` }, ...(data ? [{ label: data.board.name }] : [])]} />
       {data?.board.capabilities.rename && (
         <ActionButton
           label="Board umbenennen"
@@ -637,18 +617,14 @@ export function AllianceForumTopicPage() {
   return (
     <div className="space-y-4">
       {data && (
-        <BackLink
-          to={`${base}/forum/boards/${data.board.id}`}
-          label={data.board.name}
+        <PageHeader
+          segments={[
+            { label: 'Allianzen', to: '/alliances/list' },
+            { label: 'Allianz', to: base }, { label: 'Forum', to: `${base}/forum` },
+            { label: data.board.name, to: `${base}/forum/boards/${data.board.id}` },
+            { label: data.topic.important ? `[Wichtig] ${data.topic.title}` : data.topic.title },
+          ]}
         />
-      )}
-      {data && (
-        <Title>
-          {data.topic.important && (
-            <span className="mr-2 text-sm">[Wichtig]</span>
-          )}
-          {data.topic.title}
-        </Title>
       )}
       {data?.topic.capabilities.rename && (
         <ActionButton

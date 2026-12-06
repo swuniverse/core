@@ -18,6 +18,7 @@ import {
   RpgBehavior,
 } from '@swuniverse/shared';
 import { ApiError, api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 import { useAuthStore } from '../stores/auth.store';
 import { SettlerPublicDiplomacy } from './alliances';
 import {
@@ -218,12 +219,7 @@ export function PlayerProfilePage() {
 
   return (
     <div className="p-3 md:p-6 space-y-4">
-      <Link
-        to="/database"
-        className="text-xs text-swu-muted hover:text-swu-accent"
-      >
-        ← Datenbank
-      </Link>
+      <PageHeader segments={[{ label: 'Datenbank', to: '/database' }, { label: name }]} />
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

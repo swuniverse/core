@@ -6884,6 +6884,82 @@ describe('faction shipyard visibility', () => {
   });
 });
 
+describe('fabrication catalog', () => {
+  it('lists Fabrikationshalle components and the hulls each module fits', async () => {
+    const { service, colonyRepo, shipClassRepo, gameData, userRepo } =
+      createColonyService();
+    colonyRepo.findOne.mockResolvedValue({
+      id: 1,
+      userId: 1,
+      ...orbitColonyLocation,
+      name: 'Fab Test',
+      energy: 100,
+      energyMax: 100,
+      population: 5,
+      populationMax: 10,
+      storageMax: 100,
+      colonyClassId: 999,
+      fields: [
+        { id: 2, buildingId: 84800100, isBuilding: false, isActive: true },
+      ],
+      storage: [],
+      stats: { workless: 5, trainedCrew: 0, maxStorage: 100 },
+    });
+    userRepo.findOne.mockResolvedValue({ id: 1, faction: 'REBEL_ALLIANCE' });
+    shipClassRepo.find.mockResolvedValue([
+      { id: 1, category: 'CORVETTE', isNpc: false },
+      { id: 2, category: 'FRIGATE', isNpc: false },
+    ] as never);
+    gameData.isShipyardModuleAllowedForShipClass.mockImplementation(
+      (_item: unknown, shipClass: { id: number }) => shipClass.id === 2,
+    );
+    gameData.getAllFabricationItems.mockReturnValue([
+      {
+        itemKey: 'component.repair.spare-part',
+        queueType: 'MODULE',
+        displayName: 'Instandhaltungsset',
+        outputCommodityId: 10001,
+        buildingFunctionIds: [29],
+        costs: [],
+      },
+    ] as never);
+
+    const detail = (await service.findOne(1, 1)) as {
+      detailV2?: {
+        fabricationCatalog?: Array<{
+          itemKey: string;
+          available: boolean;
+          compatibleShipClassIds: number[];
+        }>;
+      };
+    };
+
+    expect(detail.detailV2?.fabricationCatalog).toEqual([
+      expect.objectContaining({
+        itemKey: 'component.repair.spare-part',
+        available: true,
+        compatibleShipClassIds: [],
+      }),
+    ]);
+
+    gameData.getAllFabricationItems.mockReturnValue([
+      {
+        itemKey: 'component.repair.spare-part',
+        queueType: 'MODULE',
+        displayName: 'Hülle',
+        outputCommodityId: 10002,
+        shipyardType: 'HULL',
+        buildingFunctionIds: [29],
+        costs: [],
+      },
+    ] as never);
+    const withModule = (await service.findOne(1, 1)) as typeof detail;
+    expect(
+      withModule.detailV2?.fabricationCatalog?.[0]?.compatibleShipClassIds,
+    ).toEqual([2]);
+  });
+});
+
 describe('orbit dto blockers', () => {
   it('exposes orbit blocker metadata when no station or shuttle model exists', async () => {
     const {

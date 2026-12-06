@@ -88,6 +88,8 @@ describe('AllianceMemberOverviewPage', () => {
     expect(screen.getByText('Letzte Aktivität: unbekannt')).toBeTruthy();
     expect(screen.getByText('Crew 12/40')).toBeTruthy();
     expect(screen.queryByText('Hoth Base')).toBeNull();
+    expect(await screen.findByText('/ Allianzen / Allianz / Mitgliederübersicht')).toBeTruthy();
+    expect(document.title).toBe('Mitgliederübersicht · Star Wars Universe');
   });
 
   it('expands a row to colonies, ship groups, crew and profile and message links', async () => {

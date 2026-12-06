@@ -37,6 +37,7 @@ import { StarmapAdminFullmapPage } from '../pages/starmap-admin-fullmap';
 import { AdminPage } from '../pages/admin';
 import { AdminTicksPage } from '../pages/admin-ticks';
 import { AdminMassMessagePage } from '../pages/admin-mass-message';
+import { AdminScriptsPage } from '../pages/admin-scripts';
 import { AdminRpgShipsPage } from '../pages/admin-rpg-ships';
 import { AdminShipsPage } from '../pages/admin-ships';
 import { AdminUsersPage } from '../pages/admin-users';
@@ -44,6 +45,7 @@ import { AdminFactionsPage } from '../pages/admin-factions';
 import { AdminAwardsPage } from '../pages/admin-awards';
 import { AdminTradeDealsPage } from '../pages/admin-trade-deals';
 import { AdminWormholesPage } from '../pages/admin-wormholes';
+import { AdminLayout } from '../components/admin/AdminLayout';
 import { NotesPage } from '../pages/notes';
 import { ColonyScansPage } from '../pages/colony-scans';
 import { ImprintPage } from '../pages/imprint';
@@ -154,39 +156,6 @@ export function App() {
             <Route path="/events" element={<EventsPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route
-              path="/admin"
-              element={
-                <AdminRoute>
-                  <AdminPage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/admin/messages"
-              element={
-                <AdminRoute>
-                  <AdminMassMessagePage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/admin/ticks"
-              element={
-                <AdminRoute>
-                  <AdminTicksPage />
-                </AdminRoute>
-              }
-            />
-            <Route path="/admin/rpg-ships" element={<AdminRoute><AdminRpgShipsPage /></AdminRoute>} />
-            <Route
-              path="/admin/ships"
-              element={
-                <AdminRoute>
-                  <AdminShipsPage />
-                </AdminRoute>
-              }
-            />
-            <Route
               path="/admin/starmap"
               element={
                 <MapEditorRoute>
@@ -194,46 +163,19 @@ export function App() {
                 </MapEditorRoute>
               }
             />
-            <Route
-              path="/admin/wormholes"
-              element={
-                <MapEditorRoute>
-                  <AdminWormholesPage />
-                </MapEditorRoute>
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <AdminRoute>
-                  <AdminUsersPage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/admin/factions"
-              element={
-                <AdminRoute>
-                  <AdminFactionsPage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/admin/awards"
-              element={
-                <AdminRoute>
-                  <AdminAwardsPage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="/admin/trade-deals"
-              element={
-                <AdminRoute>
-                  <AdminTradeDealsPage />
-                </AdminRoute>
-              }
-            />
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminRoute><AdminPage /></AdminRoute>} />
+              <Route path="users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
+              <Route path="awards" element={<AdminRoute><AdminAwardsPage /></AdminRoute>} />
+              <Route path="factions" element={<AdminRoute><AdminFactionsPage /></AdminRoute>} />
+              <Route path="messages" element={<AdminRoute><AdminMassMessagePage /></AdminRoute>} />
+              <Route path="wormholes" element={<MapEditorRoute><AdminWormholesPage /></MapEditorRoute>} />
+              <Route path="ticks" element={<AdminRoute><AdminTicksPage /></AdminRoute>} />
+              <Route path="scripts" element={<AdminRoute><AdminScriptsPage /></AdminRoute>} />
+              <Route path="ships" element={<AdminRoute><AdminShipsPage /></AdminRoute>} />
+              <Route path="rpg-ships" element={<AdminRoute><AdminRpgShipsPage /></AdminRoute>} />
+              <Route path="trade-deals" element={<AdminRoute><AdminTradeDealsPage /></AdminRoute>} />
+            </Route>
             <Route path="/research" element={<ResearchPage />} />
             <Route path="/research/tree" element={<ResearchTreePage />} />
             <Route path="/messages" element={<MessagesPage />} />

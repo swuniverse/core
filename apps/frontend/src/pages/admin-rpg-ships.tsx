@@ -5,6 +5,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
+import { PageHeader } from '../components/PageHeader';
 
 export function AdminRpgShipsPage() {
   const [ships, setShips] = useState<RpgSceneSpacecraftDto[]>([]);
@@ -87,7 +88,7 @@ export function AdminRpgShipsPage() {
   }
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 text-swu-text">
-      <h1 className="text-xl font-bold text-swu-primary">RPG-Szenenschiffe</h1>
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'RPG-Szenenschiffe' }]} />
       <p>
         Verwalte den RPG-Transponder deiner eigenen Szenenschiffe. Verdeckte
         Schiffe fehlen in allen Spieleransichten und können dort keine Aktionen

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { getErrorMessage } from '../lib/errors';
 import { api } from '../services/api';
 import { useToast } from '../components/Toast';
+import { PageHeader } from '../components/PageHeader';
 
 type PlayerOption = { id: number; username: string };
 type AwardOption = {
@@ -66,23 +66,11 @@ export function AdminAwardsPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <div>
-        <Link
-          to="/admin"
-          className="text-sm text-swu-muted hover:text-swu-accent"
-        >
-          Admin
-        </Link>
-        <h1
-          className="mt-1 text-2xl font-bold text-swu-accent"
-          style={{ fontFamily: 'var(--font-swu-display)' }}
-        >
-          Awards vergeben
-        </h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Awards' }]}>
+        <p className="text-sm text-swu-muted">
           NPC-, Rollenspiel- und Community-Awards manuell an Spieler vergeben.
         </p>
-      </div>
+      </PageHeader>
 
       <section className="max-w-xl space-y-4 rounded-lg border border-swu-border bg-swu-surface p-5">
         <label className="block text-sm text-swu-primary">

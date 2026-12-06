@@ -546,6 +546,8 @@ describe('AllianceListPage', () => {
     expect(
       screen.queryByRole('heading', { name: 'Geschlossene Allianzen' }),
     ).toBeNull();
+    expect(await screen.findByText('/ Allianzen')).toBeTruthy();
+    expect(document.title).toBe('Allianzen · Star Wars Universe');
   });
 
   it('offers founding only to alliance-less players', async () => {
@@ -612,6 +614,8 @@ describe('AllianceFoundPage', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Dieser Allianzname ist bereits vergeben',
     );
+    expect(await screen.findByText('/ Allianzen / Allianz gründen')).toBeTruthy();
+    expect(document.title).toBe('Allianz gründen · Star Wars Universe');
   });
 });
 
@@ -627,6 +631,8 @@ describe('AllianceDiplomacyPage', () => {
         'Geteilte Live-Positionen aktiver Partner siehst du auf der Sternenkarte.',
       ),
     ).toBeNull();
+    expect(await screen.findByText('/ Allianzen / Allianz / Diplomatieverwaltung')).toBeTruthy();
+    expect(document.title).toBe('Diplomatieverwaltung · Star Wars Universe');
   });
 
   it('renders active state separately from pending changes and uses server-authoritative proposal actions', async () => {
@@ -1046,6 +1052,8 @@ describe('AllianceDetailPage', () => {
         .getByRole('heading', { name: 'Rogue Squadron' })
         .getAttribute('style'),
     ).toContain('color: rgb(255, 0, 0)');
+    expect(await screen.findByText('/ Allianzen / Rogue Squadron')).toBeTruthy();
+    expect(document.title).toBe('Rogue Squadron · Star Wars Universe');
   });
 
   it('offers a quick PM to every member except the own account', async () => {
@@ -1679,7 +1687,7 @@ describe('AllianceDetailPage', () => {
         expect(apiMocks.delete).toHaveBeenCalledWith('/alliances/1'),
       );
       await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Allianzen' })).toBeTruthy(),
+        expect(screen.getByText('Allianzen', { selector: 'header span.font-bold' })).toBeTruthy(),
       );
     });
 
@@ -1696,7 +1704,7 @@ describe('AllianceDetailPage', () => {
       renderAt('/alliances/1/edit');
 
       expect(
-        await screen.findByRole('heading', { name: 'Allianz bearbeiten' }),
+        await screen.findByText('Allianz bearbeiten', { selector: 'header span.font-bold' }),
       ).toBeTruthy();
       expect(
         screen.queryByRole('button', { name: 'Allianz auflösen' }),
@@ -1741,8 +1749,8 @@ describe('AllianceDetailPage', () => {
       });
 
       renderAt('/alliances/1/applications');
-      const list = (await screen.findByRole('heading', { name: 'Bewerbungen' }))
-        .parentElement!;
+      const list = (await screen.findByText('Bewerbungen', { selector: 'header span.font-bold' }))
+        .closest('header')!.parentElement!;
       const rows = await within(list).findAllByRole('listitem');
       expect(rows.map((r) => within(r).getByRole('link').textContent)).toEqual([
         'Luke',
@@ -1768,6 +1776,8 @@ describe('AllianceDetailPage', () => {
           {},
         ),
       );
+      expect(await screen.findByText('/ Allianzen / Rogue Squadron / Bewerbungen')).toBeTruthy();
+      expect(document.title).toBe('Bewerbungen · Star Wars Universe');
     });
 
     it('shows the server error when an action fails', async () => {
@@ -1810,7 +1820,7 @@ describe('AllianceDetailPage', () => {
         expect(apiMocks.post).toHaveBeenCalledWith('/alliances/leave', {}),
       );
       await waitFor(() =>
-        expect(screen.getByRole('heading', { name: 'Allianzen' })).toBeTruthy(),
+        expect(screen.getByText('Allianzen', { selector: 'header span.font-bold' })).toBeTruthy(),
       );
     });
   });
@@ -1894,6 +1904,8 @@ describe('AllianceEditPage', () => {
     ).toBeTruthy();
     expect(screen.queryByLabelText('Name')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
+    expect(await screen.findByText('/ Allianzen / Rogue Squadron / Allianz bearbeiten')).toBeTruthy();
+    expect(document.title).toBe('Allianz bearbeiten · Star Wars Universe');
   });
 
   it('saves details and application switch', async () => {
@@ -2026,6 +2038,8 @@ describe('AllianceEditPage', () => {
       ).toBeTruthy();
       expect(screen.getByText('Leia hat die Allianz gegründet')).toBeTruthy();
       expect(screen.getByText('04.10.2026')).toBeTruthy();
+      expect(await screen.findByText('/ Allianzen / Allianz / Allianzchronik')).toBeTruthy();
+      expect(document.title).toBe('Allianzchronik · Star Wars Universe');
     });
 
     it('shows offices, handover and changed details', async () => {

@@ -1,4 +1,5 @@
 import { PlayerName } from '../components/PlayerName';
+import { PageHeader } from '../components/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import { formatGameDate, formatGameDateTime } from '../lib/format';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -506,12 +507,12 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
           </div>
         </div>
       )}
+      {!plotId && (
+        <div className="mb-3">
+          <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'Archiv' }]} />
+        </div>
+      )}
       <div className="border border-swu-border bg-black/40">
-        {!plotId && (
-          <div className="border-b border-swu-border bg-swu-surface/70 px-3 py-1 text-xs font-bold text-swu-primary">
-            / HoloNet / Archiv
-          </div>
-        )}
 
         <div className="flex flex-wrap items-center gap-1 border-b border-swu-border/70 bg-swu-bg/70 px-3 py-2 text-[11px]">
           <button
@@ -1060,10 +1061,10 @@ export function HolonetComposePage() {
 
   return (
     <div className="p-2 text-swu-muted md:p-4">
+      <div className="mb-3">
+        <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'Beitrag schreiben' }]} />
+      </div>
       <div className="border border-swu-border bg-black/40">
-        <div className="border-b border-swu-border bg-swu-surface/70 px-3 py-1 text-xs font-bold text-swu-primary">
-          / HoloNet / Beitrag schreiben
-        </div>
         <div data-tutorial="holonet-compose" className="space-y-4 p-3">
           <label className="block text-xs font-bold text-swu-primary">
             Titel

@@ -115,6 +115,8 @@ describe('PlayerProfilePage', () => {
     expect(
       screen.getByRole('button', { name: 'Nachricht an Vader schreiben' }),
     ).toBeTruthy();
+    expect(await screen.findByText('/ Datenbank / Vader')).toBeTruthy();
+    expect(document.title).toBe('Vader · Star Wars Universe');
   });
 
   it('adds another player to contacts from their profile', async () => {

@@ -92,6 +92,8 @@ describe('EventsPage', () => {
     expect(screen.getByText('Sonstiges: 0')).toBeTruthy();
     expect(screen.queryByText('Systemeintritte: 1')).toBeNull();
     expect(screen.getByText('Imperial corvette destroyed')).toBeTruthy();
+    expect(await screen.findByText('/ Ereignisse')).toBeTruthy();
+    expect(document.title).toBe('Ereignisse · Star Wars Universe');
   });
 
   it('updates the URL and request when filters change', async () => {

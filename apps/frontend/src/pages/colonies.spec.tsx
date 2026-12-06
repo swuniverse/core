@@ -383,7 +383,7 @@ describe('ColoniesPage socket refresh', () => {
       renderPage();
 
       fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Fabrik' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Fabrikation öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modulherstellung' }));
       fireEvent.click(screen.getByRole('button', { name: 'Fertigung starten' }));
 
       expect(await screen.findByText('Zeile zwei')).toBeTruthy();
@@ -401,7 +401,7 @@ describe('ColoniesPage socket refresh', () => {
       renderPage();
 
       fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Fabrik' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Fabrikation öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modulherstellung' }));
       fireEvent.click(screen.getByRole('button', { name: 'Fertigung starten' }));
 
       await waitFor(() => expect(toastMock.info).toHaveBeenCalledWith('Fertigung gestartet'));

@@ -318,8 +318,8 @@ const contextPanelFixtures = [
   },
   {
     functionId: 10,
-    action: 'Fabrikation öffnen',
-    content: 'Aktive Fertigung',
+    action: 'Modulherstellung',
+    content: 'Modulbaumenü',
     view: 'fabrication',
   },
   {

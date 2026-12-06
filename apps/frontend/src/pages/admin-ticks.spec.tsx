@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { TickRunDto } from '@swuniverse/shared';
@@ -41,5 +41,22 @@ describe('AdminTicksPage', () => {
       expect(api.post).toHaveBeenCalledWith('/admin/ticks/MAIN/run', {}),
     );
     expect(window.confirm).toHaveBeenCalled();
+  });
+
+  it('runs single colony and spacecraft ticks and shows the result', async () => {
+    vi.mocked(api.post).mockResolvedValue({ message: 'Kolonie-Tick für Hoth (12) ausgeführt' });
+    render(<MemoryRouter><AdminTicksPage /></MemoryRouter>);
+    const section = await screen.findByRole('region', { name: 'Einzel-Ticks' });
+    const colonyButton = within(section).getByRole('button', { name: 'Kolonie-Tick starten' }) as HTMLButtonElement;
+    expect(colonyButton.disabled).toBe(true);
+
+    fireEvent.change(within(section).getByRole('spinbutton', { name: 'Kolonie-ID' }), { target: { value: '12' } });
+    fireEvent.click(colonyButton);
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/admin/ticks/colony/12/run', {}));
+    expect(await screen.findByText('Kolonie-Tick für Hoth (12) ausgeführt')).toBeTruthy();
+
+    fireEvent.change(within(section).getByRole('spinbutton', { name: 'Spacecraft-ID' }), { target: { value: '7' } });
+    fireEvent.click(within(section).getByRole('button', { name: 'Schiffstick starten' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/admin/ticks/spacecraft/7/run', {}));
   });
 });

@@ -18,7 +18,7 @@ export function UserMessageFolders({
   onSelect: (id: number | null) => void;
   onRefresh: () => Promise<void>;
   moveIds: number[];
-  onMoved: () => Promise<void>;
+  onMoved: (affected: number, folderName: string) => Promise<void>;
 }) {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
@@ -149,11 +149,14 @@ export function UserMessageFolders({
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              await api.post('/messages/user-folders/move', {
+              const { affected } = await api.post<{ affected: number }>('/messages/user-folders/move', {
                 ids: moveIds,
                 folderId: target === '' ? null : Number(target),
               });
-              await onMoved();
+              await onMoved(
+                affected,
+                folders.find((f) => String(f.id) === target)?.name ?? 'Persönlich',
+              );
             });
           }}
         >

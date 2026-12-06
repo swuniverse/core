@@ -98,6 +98,20 @@ describe('MaintenanceService', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
+  it('records a manual run separately and runs the handlers again (STU DoManualMaintenance)', async () => {
+    const handler = { name: 'again', run: jest.fn(async () => undefined) };
+    const now = new Date('2026-07-03T22:30:00.000Z');
+    const { service, repository } = createService([handler], null, 'Europe/Berlin');
+
+    const result = await service.run(now, { manual: true });
+
+    expect(repository.findOne).toHaveBeenCalledWith({
+      where: { tickType: GameTickType.MAINTENANCE, tickNumber: now.getTime() },
+    });
+    expect(handler.run).toHaveBeenCalledWith(now);
+    expect(result).toMatchObject({ tickNumber: now.getTime(), status: GameTickStatus.COMPLETED });
+  });
+
   it('mails database failures that prevent maintenance from being recorded', async () => {
     const { service, repository } = createService([]);
     const failure = new Error('maintenance database unavailable');

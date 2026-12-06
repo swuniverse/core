@@ -56,6 +56,7 @@ import { SupplyDock } from './components/SupplyDock';
 import { CommodityLocationsDialog } from './components/CommodityLocationsDialog';
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
 import { BuildInspector } from './components/BuildInspector';
+import { getFabricationMenuKind } from './colony-navigation';
 import type { ColonyContextView, ColonyMainView } from './colony-navigation';
 import {
   buildingAllowedOnField,
@@ -987,9 +988,9 @@ export function ColonyDetail({
   const [hangarYard, setHangarYard] = useState<'airfield' | 'fighterYard'>(
     'airfield',
   );
-  const [initialYardFunctionId, setInitialYardFunctionId] = useState<
-    number | null
-  >(null);
+  const [contextFunctionId, setContextFunctionId] = useState<number | null>(
+    null,
+  );
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingDef | null>(
     null,
   );
@@ -1115,17 +1116,14 @@ export function ColonyDetail({
   const handleMainViewChange = (view: ColonyMainView) => {
     closeCommodityLocations();
     setMainView(view);
-    setInitialYardFunctionId(null);
+    setContextFunctionId(null);
     setContextView(null);
     clearWorkspaceSelection();
   };
 
-  const handleOpenContext = (
-    view: ColonyContextView,
-    shipyardFunctionId?: number,
-  ) => {
+  const handleOpenContext = (view: ColonyContextView, functionId?: number) => {
     clearWorkspaceSelection();
-    setInitialYardFunctionId(shipyardFunctionId ?? null);
+    setContextFunctionId(functionId ?? null);
     setContextView(view);
   };
 
@@ -1199,7 +1197,13 @@ export function ColonyDetail({
       stale = true;
       clearTimeout(timer);
     };
-  }, [buildingPreviewKey, colony.id, previewBuildingId, previewFieldIndex, fields]);
+  }, [
+    buildingPreviewKey,
+    colony.id,
+    previewBuildingId,
+    previewFieldIndex,
+    fields,
+  ]);
 
   const replacementFields = useMemo(
     () =>
@@ -1349,8 +1353,8 @@ export function ColonyDetail({
         title = 'Werft';
         content = (
           <PanelShipyard
-            key={initialYardFunctionId ?? 'overview'}
-            initialYardFunctionId={initialYardFunctionId}
+            key={contextFunctionId ?? 'overview'}
+            initialYardFunctionId={contextFunctionId}
             hangar={
               (detail.featureAccess?.functions.groups.airfield
                 ?.presentFunctionIds.length ?? 0) > 0 ||
@@ -1393,18 +1397,21 @@ export function ColonyDetail({
           />
         );
         break;
-      case 'fabrication':
-        title = 'Fabrikation';
+      case 'fabrication': {
+        const fabKind = getFabricationMenuKind(contextFunctionId);
+        title =
+          fabKind === 'component'
+            ? 'Komponentenbaumenü'
+            : fabKind === 'torpedo'
+              ? 'Torpedobau'
+              : 'Modulbaumenü';
         content = (
           <PanelFabrication
+            key={contextFunctionId ?? 'all'}
+            functionId={contextFunctionId}
             catalog={detail.fabricationCatalog ?? []}
             queue={detail.fabricationQueue ?? []}
             activeFunctionIds={detail.activeFabricationFunctionIds ?? []}
-            presentFunctions={
-              detail.featureAccess?.functions.present.filter((fn) =>
-                [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 29, 30].includes(fn.id),
-              ) ?? []
-            }
             commodityMap={commodityMap}
             storageAmounts={Object.fromEntries(
               storage.map((row) => [row.commodityId, row.amount]),
@@ -1421,6 +1428,7 @@ export function ColonyDetail({
           />
         );
         break;
+      }
       case 'defense':
         if (!detail.defense) return null;
         title = 'Verteidigung';
@@ -1495,9 +1503,17 @@ export function ColonyDetail({
 
   return (
     <div className="space-y-2">
-      <PageHeader segments={[{ label: 'Kolonien', to: '/colonies' }, { label: colony.name }]} />
+      <PageHeader
+        segments={[
+          { label: 'Kolonien', to: '/colonies' },
+          { label: colony.name },
+        ]}
+      />
       <ColonyCommandBar colony={colony} onBack={onBack} />
-      <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
+      <ActionResult
+        messages={actionResult.messages}
+        onClose={actionResult.clear}
+      />
       {modeSwitch}
 
       <ColonyPrimaryNav

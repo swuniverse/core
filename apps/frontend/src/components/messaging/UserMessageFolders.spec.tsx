@@ -54,6 +54,7 @@ describe('Own message folders', () => {
       onRefresh: moved,
       onMoved: moved,
     };
+    api.post.mockResolvedValue({ affected: 2 });
     const view = render(<UserMessageFolders {...props} moveIds={[10, 11]} />);
     fireEvent.change(screen.getByLabelText('Verschieben nach'), {
       target: { value: '1' },
@@ -67,7 +68,8 @@ describe('Own message folders', () => {
         folderId: 1,
       }),
     );
-    await waitFor(() => expect(moved).toHaveBeenCalled());
+    await waitFor(() => expect(moved).toHaveBeenCalledWith(2, 'Archiv'));
+    api.post.mockResolvedValue({ affected: 1 });
     view.rerender(<UserMessageFolders {...props} moveIds={[10]} />);
     fireEvent.change(screen.getByLabelText('Verschieben nach'), {
       target: { value: '' },
@@ -81,5 +83,6 @@ describe('Own message folders', () => {
         folderId: null,
       }),
     );
+    await waitFor(() => expect(moved).toHaveBeenCalledWith(1, 'Persönlich'));
   });
 });

@@ -100,7 +100,7 @@ export function ColonyFieldDialog({
   commodityMap: Record<number, CommodityDef>;
   terraformingDefs: TerraformingDef[];
   onClose: () => void;
-  onOpenContext: (view: ColonyContextView, shipyardFunctionId?: number) => void;
+  onOpenContext: (view: ColonyContextView, functionId?: number) => void;
   onOpenBuildMenu: () => void;
   onFilterBuildMenuByCommodity: (commodityId: number) => void;
   onOpenAcademy: () => void;
@@ -116,9 +116,7 @@ export function ColonyFieldDialog({
   colonyId?: number;
   energyAvailable?: number;
   storageAmounts?: Record<number, number>;
-  onFetchRepairPreview?: (
-    fieldIndex: number,
-  ) => Promise<BuildingRepairPreview>;
+  onFetchRepairPreview?: (fieldIndex: number) => Promise<BuildingRepairPreview>;
   onRepairBuilding?: (fieldIndex: number) => Promise<void> | void;
   onSetActivateAfterBuild?: (
     fieldIndex: number,
@@ -256,7 +254,11 @@ export function ColonyFieldDialog({
       .then(() => fetchPreview(field.fieldIndex))
       .then((preview) => {
         if (sequence === repairPreviewSequenceRef.current) {
-          setRepairPreview({ key: repairPreviewKey, status: 'loaded', preview });
+          setRepairPreview({
+            key: repairPreviewKey,
+            status: 'loaded',
+            preview,
+          });
         }
       })
       .catch((error: unknown) => {
@@ -314,15 +316,17 @@ export function ColonyFieldDialog({
     field,
     terraformingDefs,
   );
-  const contextActions = !sandboxMode && building
-    ? getBuildingContextActions(building.functions ?? [], field.isActive, {
-        waste: wasteAvailability ?? {
-          enabled: false,
-          reason: 'Lagerfunktion nicht verfügbar',
-        },
-      }).filter((action) => action.view !== 'waste' || !field.isBuilding)
-    : [];
-  const canOpenAcademy = !sandboxMode && building?.functions?.includes(1) && !field.isBuilding;
+  const contextActions =
+    !sandboxMode && building
+      ? getBuildingContextActions(building.functions ?? [], field.isActive, {
+          waste: wasteAvailability ?? {
+            enabled: false,
+            reason: 'Lagerfunktion nicht verfügbar',
+          },
+        }).filter((action) => action.view !== 'waste' || !field.isBuilding)
+      : [];
+  const canOpenAcademy =
+    !sandboxMode && building?.functions?.includes(1) && !field.isBuilding;
 
   const renderUpgradeCosts = (upgrade: ColonyFieldUpgrade) => {
     if (sandboxMode) return <span>Sofort und kostenlos</span>;
@@ -399,7 +403,10 @@ export function ColonyFieldDialog({
           Zielgebäude
         </div>
         {rows.map((row) => (
-          <div key={row.key} className="flex items-center justify-between gap-2">
+          <div
+            key={row.key}
+            className="flex items-center justify-between gap-2"
+          >
             <span className="text-swu-muted">{row.label}</span>
             <span className={row.value < 0 ? 'text-red-400' : 'text-green-400'}>
               {formatSignedAmount(row.value)}
@@ -612,7 +619,9 @@ export function ColonyFieldDialog({
                       >
                         <button
                           type="button"
-                          onClick={() => onFilterBuildMenuByCommodity(p.commodityId)}
+                          onClick={() =>
+                            onFilterBuildMenuByCommodity(p.commodityId)
+                          }
                           className="flex min-w-0 items-center gap-1.5 text-left text-swu-muted hover:text-swu-accent"
                           title={`Baumenü nach '${commodityMap[p.commodityId]?.name || `Ware #${p.commodityId}`}' filtern`}
                         >
@@ -639,70 +648,70 @@ export function ColonyFieldDialog({
                 </Section>
               )}
 
-              {availableUpgrades.length > 0 && (
-                <Section title="Upgrades">
-                  <div className="space-y-2">
-                    {availableUpgrades.map((upgrade) => {
-                      const targetBuilding = buildingMap[upgrade.toBuildingId];
-                      if (!targetBuilding) return null;
-                      return (
-                        <div
-                          key={upgrade.id}
-                          className="rounded border border-swu-border/50 bg-swu-bg/30 p-2 space-y-1"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold text-swu-accent">
-                              {targetBuilding.name}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={pendingActions.has(
-                                `upgrade-${upgrade.id}`,
-                              )}
-                              onClick={() =>
-                                runAction(`upgrade-${upgrade.id}`, () =>
-                                  onUpgrade(field.fieldIndex, upgrade.id),
-                                )
-                              }
-                              aria-label={`Upgrade auf ${targetBuilding.name}`}
-                              className="rounded border border-swu-accent/40 bg-swu-accent/15 px-2.5 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
-                            >
-                              Upgrade
-                            </button>
-                          </div>
-                          {upgrade.description && (
-                            <div className="text-xs text-swu-muted">
-                              {upgrade.description}
+              {(['Upgrade', 'Downgrade'] as const).map((label) => {
+                const options = availableUpgrades.filter(
+                  (upgrade) => !!upgrade.downgrade === (label === 'Downgrade'),
+                );
+                if (options.length === 0) return null;
+                return (
+                  <Section key={label} title={`${label}s`}>
+                    <div className="space-y-2">
+                      {options.map((upgrade) => {
+                        const targetBuilding =
+                          buildingMap[upgrade.toBuildingId];
+                        if (!targetBuilding) return null;
+                        return (
+                          <div
+                            key={upgrade.id}
+                            className="rounded border border-swu-border/50 bg-swu-bg/30 p-2 space-y-1"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold text-swu-accent">
+                                {targetBuilding.name}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={pendingActions.has(
+                                  `upgrade-${upgrade.id}`,
+                                )}
+                                onClick={() =>
+                                  runAction(`upgrade-${upgrade.id}`, () =>
+                                    onUpgrade(field.fieldIndex, upgrade.id),
+                                  )
+                                }
+                                aria-label={`${label} auf ${targetBuilding.name}`}
+                                className="rounded border border-swu-accent/40 bg-swu-accent/15 px-2.5 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
+                              >
+                                {label}
+                              </button>
                             </div>
-                          )}
-                          <div className="space-y-1">
-                            {renderUpgradeCosts(upgrade)}
+                            {upgrade.description && (
+                              <div className="text-xs text-swu-muted">
+                                {upgrade.description}
+                              </div>
+                            )}
+                            <div className="space-y-1">
+                              {renderUpgradeCosts(upgrade)}
+                            </div>
+                            {renderUpgradeTarget(targetBuilding)}
                           </div>
-                          {renderUpgradeTarget(targetBuilding)}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Section>
-              )}
+                        );
+                      })}
+                    </div>
+                  </Section>
+                );
+              })}
 
               {contextActions.length > 0 && (
                 <Section title="Gebäudefunktionen">
                   <div className="space-y-2">
                     {contextActions.map((action) => (
-                      <div key={action.view}>
+                      <div key={action.label}>
                         <button
                           type="button"
                           disabled={!action.enabled}
                           onClick={() =>
-                            onOpenContext(
-                              action.view,
-                              action.view === 'shipyard'
-                                ? (building.functions ?? []).find((id) =>
-                                    [5, 6, 7, 8, 21].includes(id),
-                                  )
-                                : undefined,
-                            )
+                            onOpenContext(action.view, action.functionId)
                           }
                           className="rounded border border-swu-accent/40 bg-swu-accent/15 px-3 py-1.5 text-xs font-bold text-swu-accent enabled:hover:bg-swu-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -753,7 +762,8 @@ export function ColonyFieldDialog({
                     ) : currentRepairPreview.status === 'failed' ? (
                       <div className="space-y-2">
                         <p role="alert" className="text-xs text-red-400">
-                          Reparaturvorschau fehlgeschlagen: {currentRepairPreview.message}
+                          Reparaturvorschau fehlgeschlagen:{' '}
+                          {currentRepairPreview.message}
                         </p>
                         <button
                           type="button"
@@ -783,7 +793,8 @@ export function ColonyFieldDialog({
                         )}
                         {hasLocalRepairShortage && repairPlan.repairable && (
                           <p className="text-xs text-red-400">
-                            Waren- oder Energievorrat reicht für diese Reparatur nicht aus.
+                            Waren- oder Energievorrat reicht für diese Reparatur
+                            nicht aus.
                           </p>
                         )}
                         {repairError && (
@@ -892,7 +903,10 @@ export function ColonyFieldDialog({
                       </button>
                     )}
                     {isHighDamage && !field.isActive && (
-                      <span role="status" className="self-center text-xs text-amber-300">
+                      <span
+                        role="status"
+                        className="self-center text-xs text-amber-300"
+                      >
                         Stark beschädigt – kann nicht aktiviert werden
                       </span>
                     )}
@@ -1061,52 +1075,57 @@ export function ColonyFieldDialog({
                           <div className="mt-1 text-center text-xs text-swu-muted">
                             Dauer{' '}
                             <span className="font-bold text-swu-primary">
-                              {sandboxMode ? 'Sofort' : formatDuration(option.duration)}
+                              {sandboxMode
+                                ? 'Sofort'
+                                : formatDuration(option.duration)}
                             </span>
                           </div>
                         </div>
-                        {!sandboxMode && <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">
-                          <div className="mb-1 font-bold text-swu-primary">
-                            Kosten
+                        {!sandboxMode && (
+                          <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">
+                            <div className="mb-1 font-bold text-swu-primary">
+                              Kosten
+                            </div>
+                            <div className="flex items-center gap-1 text-swu-primary">
+                              <img
+                                src="/assets/buttons/e_trans2.png"
+                                alt="Energie"
+                                className="h-5 w-5 object-contain"
+                                loading="lazy"
+                              />
+                              {option.energyCost}
+                            </div>
+                            {option.costs
+                              .filter((cost) => cost.amount > 0)
+                              .map((cost) => {
+                                const commodity =
+                                  commodityMap[cost.commodityId];
+                                return (
+                                  <div
+                                    key={cost.commodityId}
+                                    className="mt-1 flex items-center gap-1 text-swu-primary"
+                                  >
+                                    <img
+                                      src={commodityImage(cost.commodityId)}
+                                      alt={
+                                        commodity?.name ||
+                                        commodity?.nameShort ||
+                                        `Ware #${cost.commodityId}`
+                                      }
+                                      title={
+                                        commodity?.name ||
+                                        commodity?.nameShort ||
+                                        `Ware #${cost.commodityId}`
+                                      }
+                                      className="h-5 w-5 object-contain"
+                                      loading="lazy"
+                                    />
+                                    {cost.amount}
+                                  </div>
+                                );
+                              })}
                           </div>
-                          <div className="flex items-center gap-1 text-swu-primary">
-                            <img
-                              src="/assets/buttons/e_trans2.png"
-                              alt="Energie"
-                              className="h-5 w-5 object-contain"
-                              loading="lazy"
-                            />
-                            {option.energyCost}
-                          </div>
-                          {option.costs
-                            .filter((cost) => cost.amount > 0)
-                            .map((cost) => {
-                              const commodity = commodityMap[cost.commodityId];
-                              return (
-                                <div
-                                  key={cost.commodityId}
-                                  className="mt-1 flex items-center gap-1 text-swu-primary"
-                                >
-                                  <img
-                                    src={commodityImage(cost.commodityId)}
-                                    alt={
-                                      commodity?.name ||
-                                      commodity?.nameShort ||
-                                      `Ware #${cost.commodityId}`
-                                    }
-                                    title={
-                                      commodity?.name ||
-                                      commodity?.nameShort ||
-                                      `Ware #${cost.commodityId}`
-                                    }
-                                    className="h-5 w-5 object-contain"
-                                    loading="lazy"
-                                  />
-                                  {cost.amount}
-                                </div>
-                              );
-                            })}
-                        </div>}
+                        )}
                       </div>
                     </div>
                   ))}

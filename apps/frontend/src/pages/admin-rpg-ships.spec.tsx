@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { AdminRpgShipsPage } from './admin-rpg-ships';
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -34,7 +35,7 @@ it('assigns an own RPG plot, hides the ship, and reveals it on removal using onl
     hidden: true,
   });
   mocks.delete.mockResolvedValue(ship);
-  render(<AdminRpgShipsPage />);
+  render(<MemoryRouter><AdminRpgShipsPage /></MemoryRouter>);
   fireEvent.click(
     await screen.findByRole('button', { name: 'Transponder zuordnen' }),
   );
@@ -75,7 +76,7 @@ it('retains the state when the server rejects hiding and displays the reason', a
   mocks.patch.mockRejectedValue(
     new Error('Nur freie Szenenschiffe können ausgeblendet werden'),
   );
-  render(<AdminRpgShipsPage />);
+  render(<MemoryRouter><AdminRpgShipsPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: 'Ausblenden' }));
   expect((await screen.findByRole('alert')).textContent).toContain(
     'Nur freie Szenenschiffe',
@@ -86,17 +87,19 @@ it('disables assignment when there is no own active plot', async () => {
   mocks.get.mockImplementation((path) =>
     Promise.resolve(path.endsWith('/plots') ? [] : [ship]),
   );
-  render(<AdminRpgShipsPage />);
+  render(<MemoryRouter><AdminRpgShipsPage /></MemoryRouter>);
   const button = await screen.findByRole('button', {
     name: 'Transponder zuordnen',
   });
   expect((button as HTMLButtonElement).disabled).toBe(true);
+  expect(await screen.findByText('/ Admin / RPG-Szenenschiffe')).toBeTruthy();
+  expect(document.title).toBe('RPG-Szenenschiffe · Star Wars Universe');
 });
 it('saves and removes the ship database entry over the admin endpoints (tmw-AUD-06c)', async () => {
   const entry = { name: 'Executor', description: 'Flaggschiff' };
   mocks.put.mockResolvedValue({ ...ship, databaseEntry: entry });
   mocks.delete.mockResolvedValue(ship);
-  render(<AdminRpgShipsPage />);
+  render(<MemoryRouter><AdminRpgShipsPage /></MemoryRouter>);
   const save = await screen.findByRole('button', { name: 'Eintrag speichern' });
   expect((save as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByLabelText('Name des Datenbankeintrags'), {

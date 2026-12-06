@@ -10,6 +10,7 @@ export interface ColonyFieldUpgrade {
   description: string;
   energyCost: number;
   costs: Array<{ commodityId: number; amount: number }>;
+  downgrade?: boolean;
 }
 
 export interface ColonyField {
@@ -558,6 +559,8 @@ export interface ColonyDetailV2 {
     stuRawName?: string;
     costs: Array<{ commodityId: number; amount: number }>;
     available: boolean;
+    /** Hulls this module fits (level range, role, special slots). */
+    compatibleShipClassIds?: number[];
   }>;
   activeFabricationFunctionIds?: number[];
   defense?: {

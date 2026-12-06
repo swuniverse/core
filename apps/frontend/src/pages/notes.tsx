@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NoteDto, SaveNoteRequest } from '@swuniverse/shared';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 const SAVE_DELAY_MS = 600;
 const validTitle = (title: string) =>
@@ -252,12 +253,7 @@ export function NotesPage() {
 
   return (
     <div className="space-y-3">
-      <h1
-        className="text-sm font-bold text-swu-primary"
-        style={{ fontFamily: 'var(--font-swu-display)' }}
-      >
-        Notizsammlung
-      </h1>
+      <PageHeader segments={[{ label: 'Notizsammlung' }]} />
       {error && (
         <p role="alert" className="text-xs text-swu-warning">
           {error}

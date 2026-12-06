@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { TickRunDto, TickRunType } from '@swuniverse/shared';
 import { TICK_RUN_TYPES } from '@swuniverse/shared';
+import { ActionResult, useActionResult } from '../components/ActionResult';
+import { HuttenDailyTestControl } from '../components/admin/HuttenDailyTestControl';
 import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
@@ -8,8 +10,8 @@ import { api } from '../services/api';
 
 const LABELS: Record<TickRunType, string> = {
   MAIN: 'Haupttick',
-  BUILDING_COMPLETION: 'Bauabschluss',
-  MAINTENANCE: 'Maintenance',
+  BUILDING_COMPLETION: 'Process-Tick (Bau-/Werftabschluss)',
+  MAINTENANCE: 'Wartung',
 };
 
 const STATUS_COLORS = {
@@ -22,6 +24,9 @@ export function AdminTicksPage() {
   const [runs, setRuns] = useState<TickRunDto[]>([]);
   const [running, setRunning] = useState<TickRunType | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [single, setSingle] = useState({ colony: '', spacecraft: '' });
+  const [singleRunning, setSingleRunning] = useState(false);
+  const result = useActionResult();
 
   const load = useCallback(async () => {
     setRuns(await api.get<TickRunDto[]>('/admin/ticks?limit=50'));
@@ -47,9 +52,26 @@ export function AdminTicksPage() {
     }
   }
 
+  async function runSingle(kind: 'colony' | 'spacecraft') {
+    setSingleRunning(true);
+    setError(null);
+    try {
+      const response = await api.post<{ message: string }>(`/admin/ticks/${kind}/${Number(single[kind])}/run`, {});
+      result.show([response.message]);
+    } catch (reason) {
+      setError(getErrorMessage(reason, 'Der Einzel-Tick ist fehlgeschlagen.'));
+    } finally {
+      setSingleRunning(false);
+    }
+  }
+
+  const validId = (value: string) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
+
   return (
     <main className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Ticks' }]} />
+      <ActionResult messages={result.messages} onClose={result.clear} />
+      <HuttenDailyTestControl />
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
           Einzeljobs
@@ -69,6 +91,39 @@ export function AdminTicksPage() {
           ))}
         </div>
         {error && <p className="border-t border-swu-border px-3 py-2 text-xs text-swu-negative">{error}</p>}
+      </section>
+
+      <section aria-label="Einzel-Ticks" className="border border-swu-border bg-swu-surface/70">
+        <header className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
+          Einzel-Ticks
+        </header>
+        <div className="flex flex-wrap gap-4 p-3 text-xs">
+          {([
+            ['colony', 'Kolonie-ID', 'Kolonie-Tick'],
+            ['spacecraft', 'Spacecraft-ID', 'Schiffstick'],
+          ] as const).map(([kind, label, action]) => (
+            <div key={kind} className="flex items-end gap-2">
+              <label className="block text-swu-muted">
+                {label}
+                <input
+                  type="number"
+                  min={1}
+                  value={single[kind]}
+                  onChange={(event) => setSingle({ ...single, [kind]: event.target.value })}
+                  className="mt-1 block w-28 border border-swu-border bg-swu-bg p-1 text-swu-text"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={singleRunning || !validId(single[kind])}
+                onClick={() => void runSingle(kind)}
+                className="border border-swu-accent px-2 py-1 text-swu-accent hover:bg-swu-accent/10 disabled:opacity-40"
+              >
+                {action} starten
+              </button>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="border border-swu-border bg-swu-surface/70">

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { AdminUsersPage } from './admin-users';
 import type * as ApiModule from '../services/api';
 
@@ -33,7 +34,7 @@ describe('AdminUsersPage', () => {
   });
 
   it('marks NPC accounts and lets admins edit name and description', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
 
     expect(await screen.findByText('NPC')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Name für Hutten-Kartell'), {
@@ -53,16 +54,18 @@ describe('AdminUsersPage', () => {
   });
 
   it('grants and revokes the colony sandbox feature', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     await screen.findByText('NPC');
     fireEvent.click(screen.getByLabelText('COLONY_SANDBOX für Hutten-Kartell'));
     await waitFor(() => expect(apiMocks.patch).toHaveBeenCalledWith('/auth/admin/users/9/permissions', { permissions: ['COLONY_SANDBOX'] }));
     fireEvent.click(screen.getByLabelText('COLONY_SANDBOX für Hutten-Kartell'));
     await waitFor(() => expect(apiMocks.patch).toHaveBeenLastCalledWith('/auth/admin/users/9/permissions', { permissions: [] }));
+    expect(await screen.findByText('/ Admin / Spielerliste')).toBeTruthy();
+    expect(document.title).toBe('Spielerliste · Star Wars Universe');
   });
 
   it('confirms and immediately deletes an account', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     await screen.findByText('NPC');
     fireEvent.click(screen.getByRole('button', { name: 'Sofort löschen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Konto endgültig löschen' }));
@@ -70,7 +73,7 @@ describe('AdminUsersPage', () => {
   });
 
   it('shows player details and submits the lock dialog', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     expect(await screen.findByText('01.01.2026, 13:00')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sperren' }));
     fireEvent.change(screen.getByLabelText('Anzahl Ticks'), { target: { value: '3' } });
@@ -80,7 +83,7 @@ describe('AdminUsersPage', () => {
   });
 
   it('confirms blocking a player and shows the blocked state', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     await screen.findByText('NPC');
     fireEvent.click(screen.getByRole('button', { name: 'Blockieren' }));
     fireEvent.click(screen.getByRole('button', { name: 'Spieler blockieren' }));
@@ -90,7 +93,7 @@ describe('AdminUsersPage', () => {
 
   it('toggles the deletion ban', async () => {
     apiMocks.patch.mockResolvedValue({ deletionMark: 3 });
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     await screen.findByText('NPC');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Löschverbot' }));
     await waitFor(() => expect(apiMocks.patch).toHaveBeenCalledWith('/auth/admin/users/9/deletion-forbidden', { forbidden: true }));
@@ -102,7 +105,7 @@ describe('AdminUsersPage', () => {
       { id: 9, username: 'Hutten-Kartell', description: '', isNpc: true, isAdmin: false, permissions: [], faction: null, createdAt: '2026-01-01T12:00:00.000Z', lastActiveAt: null, vacationMode: false, deletionMark: 0, blocked: false, lock: null },
       { id: 12, username: 'Leia', description: null, isNpc: false, isAdmin: false, permissions: [], faction: null, createdAt: '2026-01-01T12:00:00.000Z', lastActiveAt: null, vacationMode: false, deletionMark: 0, blocked: false, lock: null },
     ]);
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     await screen.findByText('NPC');
     // NPC accounts carry no prestige.
     expect(screen.getAllByRole('button', { name: 'Ansehen' })).toHaveLength(1);
@@ -123,7 +126,7 @@ describe('AdminUsersPage', () => {
     apiMocks.get.mockResolvedValue([
       { id: 5, username: 'Leia', description: null, isNpc: false, isAdmin: false, permissions: [], faction: null, createdAt: '2026-01-01T12:00:00.000Z', lastActiveAt: null, vacationMode: false, deletionMark: 0, blocked: false, lock: null },
     ]);
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     fireEvent.click(await screen.findByLabelText('ADMIN für Leia'));
     expect(apiMocks.patch).not.toHaveBeenCalledWith('/auth/admin/users/5/admin', { isAdmin: true });
     fireEvent.click(screen.getByRole('button', { name: 'Zum Admin machen' }));
@@ -132,7 +135,7 @@ describe('AdminUsersPage', () => {
   });
 
   it('does not allow making NPC accounts admin', async () => {
-    render(<AdminUsersPage />);
+    render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     expect((await screen.findByLabelText('ADMIN für Hutten-Kartell') as HTMLInputElement).disabled).toBe(true);
   });
 });

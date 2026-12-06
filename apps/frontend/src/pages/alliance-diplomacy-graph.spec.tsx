@@ -72,5 +72,7 @@ describe('AllianceDiplomacyGraphPage', () => {
     renderPage({ alliances: [], relationships: [] });
 
     await screen.findByText('Es bestehen keine diplomatischen Beziehungen.');
+    expect(await screen.findByText('/ Allianzen / Diplomatische Beziehungen')).toBeTruthy();
+    expect(document.title).toBe('Diplomatische Beziehungen · Star Wars Universe');
   });
 });
