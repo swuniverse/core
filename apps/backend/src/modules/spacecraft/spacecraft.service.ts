@@ -1734,7 +1734,7 @@ export class SpacecraftService {
     shipClass: ShipClassDef,
   ): Array<{ commodityId: number; amount: number; name: string }> {
     const definition = this.gameData.getShipClassDefByKey(shipClass.key);
-    return (definition?.buildCosts ?? this.calculateShipBuildCosts(shipClass))
+    return (definition?.buildCosts ?? [])
       .filter((cost) => cost.amount > 0)
       .map((cost) => ({
         ...cost,
@@ -1742,32 +1742,6 @@ export class SpacecraftService {
           this.gameData.getCommodity(cost.commodityId)?.name ??
           `Ware #${cost.commodityId}`,
       }));
-  }
-
-  private calculateShipBuildCosts(
-    shipClass: ShipClassDef,
-  ): Array<{ commodityId: number; amount: number }> {
-    return [
-      {
-        commodityId: 2,
-        amount: Math.max(50, Math.round(shipClass.hullBase * 1.5)),
-      },
-      {
-        // Kunststoff: shield share (formerly Tibanna-Gas) plus EPS share
-        commodityId: 4,
-        amount:
-          Math.max(20, Math.round(shipClass.shieldBase * 0.5)) +
-          Math.max(0, Math.round(shipClass.epsBase * 0.1)),
-      },
-      {
-        commodityId: 6,
-        amount: Math.max(20, Math.round(shipClass.cargoCapacity * 0.25)),
-      },
-      {
-        commodityId: 7,
-        amount: Math.max(20, Math.round(shipClass.epsBase * 0.4)),
-      },
-    ];
   }
 
   private async shieldRegenerationFor(ship: Spacecraft, crew: number, crewRequired: number): Promise<number> {

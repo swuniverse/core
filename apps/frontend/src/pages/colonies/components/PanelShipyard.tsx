@@ -282,6 +282,7 @@ type PanelShipyardProps = {
   availableCrew: number;
   /** Current colony energy, shown against the hull's EPS cost. */
   availableEnergy?: number;
+  storageAmounts?: Record<number, number>;
   commodityMap: Record<number, CommodityDef>;
   orbitShips: ColonyDetailV2['orbitShips'];
   buildplans: NonNullable<ColonyDetailV2['buildplans']>;
@@ -931,6 +932,7 @@ export function PanelShipyard({
   slotRules,
   availableCrew,
   availableEnergy,
+  storageAmounts,
   commodityMap,
   orbitShips,
   buildplans,
@@ -1013,6 +1015,22 @@ export function PanelShipyard({
   const designerModuleSelections = isFixedLayout
     ? fixedModuleSelections
     : moduleSelections;
+
+  const hullCosts = new Map<number, { name: string; amount: number }>();
+  if (designerMode === 'build') {
+    // Selected modules are paid separately; do not count their recipe entries twice.
+    const moduleIds = new Set(
+      designerModuleSelections.length > 0
+        ? designerModuleSelections.map(({ commodityId }) => commodityId)
+        : selectedLayout?.fixedModuleCommodityIds,
+    );
+    for (const cost of selectedClass?.buildCosts ?? []) {
+      if (moduleIds.has(cost.commodityId)) continue;
+      const amount =
+        (hullCosts.get(cost.commodityId)?.amount ?? 0) + cost.amount;
+      hullCosts.set(cost.commodityId, { name: cost.name, amount });
+    }
+  }
 
   const activeShipyardIds = [
     ...(shipyard?.fighterActiveFunctionIds ?? []),
@@ -2040,6 +2058,30 @@ export function PanelShipyard({
                 </button>
               )}
             </div>
+            {storageAmounts && hullCosts.size > 0 && (
+              <div className="mt-2 border-t border-swu-border pt-2">
+                <div className="font-semibold text-swu-primary">
+                  Rumpfkosten · Lager dieser Kolonie
+                </div>
+                <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {[...hullCosts].map(([commodityId, cost]) => {
+                    const available = storageAmounts[commodityId] ?? 0;
+                    const missing = cost.amount - available;
+                    return (
+                      <li
+                        key={commodityId}
+                        className={
+                          missing > 0 ? 'text-red-400' : 'text-swu-muted'
+                        }
+                      >
+                        {cost.name}: benötigt {cost.amount}, vorhanden {available}
+                        {missing > 0 && ` (fehlen ${missing})`}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
             {designerMode === 'retrofit' && selectedShip && (
               <div className="mt-2 text-[10px] text-swu-muted">
                 Retrofit für{' '}
@@ -2114,15 +2156,6 @@ export function PanelShipyard({
                 Dieser Rumpf entspricht der STU-Regel für erste Frachtschiffe,
                 Workbees oder erste unbemannte Kolonieschiffe: Bau nur über
                 Ressourcen, ohne frei wählbare Module.
-              </div>
-              <div className="text-[10px] text-swu-muted">
-                Benötigte Ressourcen:{' '}
-                {(selectedLayout.fixedBuildCosts ?? [])
-                  .map(
-                    (cost) =>
-                      `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
-                  )
-                  .join(', ') || 'keine'}
               </div>
             </div>
           ) : (

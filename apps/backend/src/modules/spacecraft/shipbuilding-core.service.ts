@@ -210,13 +210,17 @@ export class ShipbuildingCoreService {
         .sort(([a], [b]) => a - b)
         .map(([commodityId, amount]) => ({ commodityId, amount }));
       for (const cost of costs) {
-        if (
-          (inventory.find((item) => item.commodityId === cost.commodityId)
-            ?.amount ?? 0) < cost.amount
-        )
+        const available =
+          inventory.find((item) => item.commodityId === cost.commodityId)
+            ?.amount ?? 0;
+        if (available < cost.amount) {
+          const name =
+            this.gameData.getCommodity(cost.commodityId)?.name ??
+            `Ware #${cost.commodityId}`;
           throw new BadRequestException(
-            `Nicht genügend Waren für Ware #${cost.commodityId}`,
+            `Nicht genug ${name}: benötigt ${cost.amount}, vorhanden ${available}`,
           );
+        }
       }
       const signature = this.signature(hull.id, build.moduleSelections);
       const plan =
