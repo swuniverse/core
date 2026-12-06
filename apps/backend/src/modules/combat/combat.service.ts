@@ -24,6 +24,8 @@ import {
   SpacecraftKind,
 } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
+import { SpacecraftTorpedoStorage } from '../spacecraft/entities/spacecraft-torpedo-storage.entity';
+import { SpacecraftDamage, type DamageRandom } from '../spacecraft/spacecraft-damage';
 import { canFire, type CombatResult, type CombatRoundResult } from './combat.engine';
 import { BattleResolverService } from './battle-resolver.service';
 import { GameEventService } from '../events/game-event.service';
@@ -100,7 +102,14 @@ export class CombatService {
     @InjectRepository(ColonyOrbitAssignment)
     private readonly orbitAssignmentRepo: Repository<ColonyOrbitAssignment>,
     @Optional() private readonly hangar?: ShipHangarService,
+    @Optional() private readonly random: DamageRandom = {
+      integer: (min, max) => min + Math.floor(Math.random() * (max - min + 1)),
+    },
   ) {}
+
+  private readonly phalanxDamage = new SpacecraftDamage({
+    integer: (min, max) => this.random.integer(min, max),
+  });
 
   async attackTracked(
     attackerId: number,
@@ -385,53 +394,36 @@ export class CombatService {
     const changeable = getColonyChangeable(colony);
     const log: Array<{ action: any; source: 'defender' | 'attacker'; value: number }> = [];
 
-    // STU ORBITAL DEFENSE: the phalanxes fire before the attackers shoot.
-    const phalanxHit = (weapon: string, damage: number) => {
-      const target = fighting.find((ship) => ship.hull > 0);
-      if (!target) return;
-      target.hull = Math.max(0, target.hull - damage);
-      lines.push(
-        `${weapon} auf die ${target.name}`,
-        ...(target.hull > 0
-          ? [`- Hüllenschaden: ${damage} - Status: ${target.hull}`]
-          : [`- Hüllenschaden: ${damage}`, '-- Das Schiff wurde zerstört!']),
-      );
+    // STU ORBITAL DEFENSE: each active phalanx fires once at a random ship before the attackers shoot.
+    const phalanxHit = (weapon: string, damage: number, factors: { shieldDamageFactor: number; hullDamageFactor: number }) => {
+      const targets = fighting.filter((ship) => ship.hull > 0);
+      const target = targets[this.random.integer(0, targets.length - 1)];
+      lines.push(`${weapon} auf die ${target.name}`);
+      this.phalanxDamage.apply(target, { netDamage: damage, isCrit: false, targetSystems: null, ...factors }, lines);
     };
-    if (
-      fighting.length &&
-      this.colonyDefenseService.hasEnergyPhalanx(functionIds) &&
-      changeable.energy >=
-        this.colonyDefenseService.constants.phalanx.energy.energyCost
-    ) {
-      deductColonyEnergy(
-        colony,
-        this.colonyDefenseService.constants.phalanx.energy.energyCost,
-      );
-      const damage = this.colonyDefenseService.constants.phalanx.energy.damage;
-      phalanxHit('Die Orbitale Ionenkanonen-Batterie feuert', damage);
-      log.push({ action: 'ENERGY_PHALANX_HIT', source: 'defender', value: damage });
+    const defeated = () => !fighting.some((ship) => ship.hull > 0);
+    const { phalanx } = this.colonyDefenseService.constants;
+    for (let shot = this.colonyDefenseService.energyPhalanxCount(functionIds); shot > 0; shot--) {
+      if (defeated() || changeable.energy < phalanx.energy.energyCost) break;
+      deductColonyEnergy(colony, phalanx.energy.energyCost);
+      // STU `EnergyPhalanx`: shield damage factor 200, hull damage factor 100.
+      phalanxHit('Die Orbitale Ionenkanonen-Batterie feuert', phalanx.energy.damage, { shieldDamageFactor: 200, hullDamageFactor: 100 });
+      log.push({ action: 'ENERGY_PHALANX_HIT', source: 'defender', value: phalanx.energy.damage });
     }
 
-    if (fighting.length && this.colonyDefenseService.hasParticlePhalanx(functionIds)) {
-      const torpedoType = colony.stats.torpedoTypeId
-        ? this.gameData.getTorpedoType(colony.stats.torpedoTypeId)
-        : null;
-      const consumed =
-        await this.colonyDefenseService.consumeParticlePhalanxTorpedo(colony);
-      if (
-        torpedoType &&
-        consumed &&
-        changeable.energy >=
-          this.colonyDefenseService.constants.phalanx.particle.energyCost
-      ) {
-        deductColonyEnergy(
-          colony,
-          this.colonyDefenseService.constants.phalanx.particle.energyCost,
-        );
-        const damage = torpedoType.baseDamage;
-        phalanxHit(`Das Orbitale Torpedogeschütz feuert einen ${torpedoType.name}`, damage);
-        log.push({ action: 'PARTICLE_PHALANX_HIT', source: 'defender', value: damage });
-      }
+    const torpedoType = colony.stats.torpedoTypeId
+      ? this.gameData.getTorpedoType(colony.stats.torpedoTypeId)
+      : null;
+    for (let shot = this.colonyDefenseService.particlePhalanxCount(functionIds); shot > 0; shot--) {
+      if (defeated()) break;
+      const consumed = await this.colonyDefenseService.consumeParticlePhalanxTorpedo(colony);
+      if (!torpedoType || !consumed || changeable.energy < phalanx.particle.energyCost) break;
+      deductColonyEnergy(colony, phalanx.particle.energyCost);
+      phalanxHit(`Das Orbitale Torpedogeschütz feuert einen ${torpedoType.name}`, torpedoType.baseDamage, {
+        shieldDamageFactor: torpedoType.shieldDamageFactor ?? 100,
+        hullDamageFactor: torpedoType.hullDamageFactor ?? 100,
+      });
+      log.push({ action: 'PARTICLE_PHALANX_HIT', source: 'defender', value: torpedoType.baseDamage });
     }
 
     // STU OFFENSE OF ATTACKING SHIPS: one after another until the building falls.
@@ -466,7 +458,7 @@ export class CombatService {
             100,
         );
       }
-      lines.push(`Die ${ship.name} feuert auf das Gebäude ${building} auf Feld ${targetField.fieldIndex}`);
+      lines.push(`Die ${ship.name} ${await this.buildingFireVerb(ship, modules)} auf das Gebäude ${building} auf Feld ${targetField.fieldIndex}`);
       const shieldsBefore = colony.stats.shields ?? 0;
       const shotAbsorbed = Math.min(shieldsBefore, outgoingDamage);
       colony.stats.shields = shieldsBefore - shotAbsorbed;
@@ -598,6 +590,18 @@ export class CombatService {
       .flatMap((field) =>
         this.gameData.getBuildingFunctions(field.buildingId!),
       );
+  }
+
+  /** STU `fireAtBuilding`: the active energy weapon, else the loaded torpedo names the shot. */
+  private async buildingFireVerb(ship: Spacecraft, modules: SpacecraftModule[]): Promise<string> {
+    const ready = (category: string) =>
+      modules.find((module) => module.isActive !== false && module.integrity > 0 && module.category === category);
+    const energy = ready('WEAPONS');
+    if (energy?.moduleType) return `feuert mit einem ${energy.moduleType}`;
+    if (!ready('PROJECTILE')) return 'feuert';
+    const storage = await this.moduleRepo.manager.findOneBy(SpacecraftTorpedoStorage, { spacecraftId: ship.id, isActive: true });
+    const torpedo = storage ? this.gameData.getTorpedoType(storage.torpedoTypeId) : null;
+    return torpedo ? `feuert einen ${torpedo.name}` : 'feuert';
   }
 
   private calculateShipAttackDamage(modules: SpacecraftModule[]): number {

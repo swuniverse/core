@@ -114,6 +114,14 @@ export class ColonyDefenseService {
     return functionIds.includes(27);
   }
 
+  energyPhalanxCount(functionIds: number[]): number {
+    return functionIds.filter((id) => id === 26).length;
+  }
+
+  particlePhalanxCount(functionIds: number[]): number {
+    return functionIds.filter((id) => id === 27).length;
+  }
+
   hasAntiParticle(functionIds: number[]): boolean {
     return functionIds.includes(28);
   }

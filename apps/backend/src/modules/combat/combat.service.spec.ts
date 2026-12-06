@@ -42,6 +42,7 @@ function createService() {
   const moduleRepo = {
     find: jest.fn<Promise<any[]>, any[]>(async () => []),
     save: jest.fn(async (value) => value),
+    manager: { findOneBy: jest.fn<Promise<any>, any[]>(async () => null) },
   };
   const colonyRepo = {
     findOne: jest.fn(),
@@ -143,6 +144,7 @@ function createService() {
     { prepare: jest.fn(async () => []) } as any,
   );
   const orbitAssignmentRepo = { find: jest.fn<Promise<any[]>, any[]>(async () => []) };
+  const random = { integer: jest.fn((min: number, _max: number) => min) };
   const service = new CombatService(
     shipRepo as any,
     moduleRepo as any,
@@ -162,8 +164,12 @@ function createService() {
     gameEvents as any,
     messaging as any,
     orbitAssignmentRepo as any,
+    undefined,
+    random,
   );
   return {
+    random,
+    gameData,
     orbitAssignmentRepo,
     gameEvents,
     messaging,
@@ -299,7 +305,9 @@ describe('CombatService attackColony', () => {
       systemField: { starSystemId: 10, sx: 4, sy: 6, celestialObjectId: 20 },
     },
     hull: 500,
+    hullMax: 500,
     shields: 0,
+    runtimeSystems: {},
   });
 
   const colony = (
@@ -547,6 +555,115 @@ describe('CombatService attackColony', () => {
     expect(result.rounds[0].log).toContainEqual(
       expect.objectContaining({ action: 'PARTICLE_PHALANX_HIT', value: 90 }),
     );
+  });
+
+  describe('orbital defense like STU AttackBuilding', () => {
+    const phalanxColony = (buildingId: number, count: number) => {
+      const target = colony(
+        Array.from({ length: count }, (_, index) => ({
+          fieldIndex: index === 0 ? 2 : 10 + index,
+          buildingId,
+          isActive: true,
+          isBuilding: false,
+          integrity: 100,
+        })),
+      );
+      target.stats.shields = 0;
+      return target;
+    };
+    const fleet = () => {
+      const leader = { ...attacker(), fleetId: 70, fleet: { id: 70, leaderId: 7 }, operatingMode: 'NORMAL' };
+      const wingman = {
+        ...attacker(),
+        id: 8,
+        name: 'Habicht',
+        fleetId: 70,
+        operatingMode: 'NORMAL',
+        shields: 100,
+        runtimeSystems: { SHIELDS: { active: true, integrity: 100 } },
+      };
+      return { leader, wingman };
+    };
+    const texts = (result: any) => result.rounds[0].lines.map(({ text }: any) => text);
+
+    it('fires once per active energy phalanx at a random ship, shields first', async () => {
+      const { service, shipRepo, colonyRepo, random } = createService();
+      const { leader, wingman } = fleet();
+      const target = phalanxColony(100030100, 2);
+      shipRepo.findOne.mockResolvedValue(leader);
+      shipRepo.find.mockResolvedValue([leader, wingman]);
+      colonyRepo.findOne.mockResolvedValue(target);
+      random.integer.mockImplementation((_min: number, max: number) => max);
+
+      const result = await service.attackColony(7, 5, 2, 1);
+
+      expect(target.energy).toBe(50);
+      expect(leader.hull).toBe(500);
+      expect(wingman.shields).toBe(0);
+      expect(wingman.hull).toBe(50);
+      const lines = texts(result);
+      expect(lines.filter((line: string) => line === 'Die Orbitale Ionenkanonen-Batterie feuert auf die Habicht')).toHaveLength(2);
+      expect(lines).toEqual(expect.arrayContaining([
+        '- Schildschaden: 100',
+        '-- Schilde brechen zusammen!',
+        '- Hüllenschaden: 200 - Status: 300',
+        '- Hüllenschaden: 250 - Status: 50',
+      ]));
+    });
+
+    it('stops firing once the attackers are defeated', async () => {
+      const { service, shipRepo, colonyRepo, destructionService } = createService();
+      const ship = attacker();
+      const target = phalanxColony(100030100, 3);
+      shipRepo.findOne.mockResolvedValue(ship);
+      colonyRepo.findOne.mockResolvedValue(target);
+
+      const result = await service.attackColony(7, 5, 2, 1);
+
+      expect(target.energy).toBe(50);
+      expect(texts(result)).toEqual(expect.arrayContaining(['- Hüllenschaden: 250', '-- Das Schiff wurde zerstört!']));
+      expect(destructionService.destroyFromCombat).toHaveBeenCalledWith(7, { userId: 2, name: 'Neu-Hoth' });
+    });
+
+    it('fires once per active particle phalanx, each with a torpedo', async () => {
+      const { service, shipRepo, colonyRepo, storageService } = createService();
+      const ship = attacker();
+      const target = phalanxColony(100040100, 2);
+      target.stats.torpedoTypeId = 81;
+      shipRepo.findOne.mockResolvedValue(ship);
+      colonyRepo.findOne.mockResolvedValue(target);
+
+      await service.attackColony(7, 5, 2, 1);
+
+      expect(storageService.lowerStorage).toHaveBeenCalledTimes(2);
+      expect(target.energy).toBe(70);
+      expect(ship.hull).toBe(320);
+    });
+  });
+
+  it('names the weapon a ship fires at the building like STU fireAtBuilding', async () => {
+    const { service, shipRepo, colonyRepo, moduleRepo, gameData } = createService();
+    const target = colony();
+    target.stats.shields = 0;
+    const torpedoShip = { ...attacker(), id: 8, name: 'Habicht', fleetId: 70, operatingMode: 'NORMAL', energy: 10, runtimeSystems: { SHORT_RANGE_SENSORS: { active: true, integrity: 100 }, TORPEDO_BANK: { active: true, integrity: 100 } } };
+    const leader = { ...attacker(), fleetId: 70, fleet: { id: 70, leaderId: 7 }, operatingMode: 'NORMAL' };
+    shipRepo.findOne.mockResolvedValue(leader);
+    shipRepo.find.mockResolvedValue([leader, torpedoShip]);
+    colonyRepo.findOne.mockResolvedValue(target);
+    moduleRepo.find.mockImplementation(async ({ where }: any) =>
+      where.spacecraftId === 7
+        ? [{ spacecraftId: 7, category: 'WEAPONS', moduleType: 'Turbolaser', level: 1, integrity: 100, isActive: true }]
+        : [{ spacecraftId: 8, category: 'PROJECTILE', moduleType: 'Torpedorampe', level: 1, integrity: 100, isActive: true, cooldown: 0 }],
+    );
+    moduleRepo.manager.findOneBy.mockResolvedValue({ torpedoTypeId: 81, amount: 3, isActive: true });
+
+    const result = await service.attackColony(7, 5, 2, 1);
+
+    expect(result.rounds[0].lines.map(({ text }: any) => text)).toEqual(expect.arrayContaining([
+      'Die Falke feuert mit einem Turbolaser auf das Gebäude Schildgenerator auf Feld 2',
+      'Die Habicht feuert einen Micro auf das Gebäude Schildgenerator auf Feld 2',
+    ]));
+    expect(gameData.getTorpedoType).toHaveBeenCalledWith(81);
   });
 
   it('reduces projectile damage with anti-particle defense', async () => {
