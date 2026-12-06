@@ -656,7 +656,7 @@ describe('CombatService attackColony', () => {
       1,
       2,
       'Kampf in Sektor 4|6 (?-System), Kolonie Neu-Hoth\n' +
-        'Die Orbitale Phaserphalanx feuert auf die Falke\n' +
+        'Die Orbitale Ionenkanonen-Batterie feuert auf die Falke\n' +
         '- Hüllenschaden: 250 - Status: 250\n' +
         'Die Falke feuert auf das Gebäude Schildgenerator auf Feld 2\n' +
         '- Gebäudeschaden: 10 - Status: 90',
@@ -731,7 +731,7 @@ describe('CombatService attackColony', () => {
         2,
         expect.stringContaining(
           'Kolonie Neu-Hoth\n[b][color=orange]Kolonie-Verteidigung[/color][/b] fremder Schiffe auf Feld 4|6, Angriff durchgeführt\n' +
-            'Die Wache feuert mit einem Phaser auf die Falke\nDie Orbitale Phaserphalanx feuert auf die Falke',
+            'Die Wache feuert mit einem Phaser auf die Falke\nDie Orbitale Ionenkanonen-Batterie feuert auf die Falke',
         ),
         'COLONY',
       );

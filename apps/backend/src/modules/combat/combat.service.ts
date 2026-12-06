@@ -391,7 +391,7 @@ export class CombatService {
       if (!target) return;
       target.hull = Math.max(0, target.hull - damage);
       lines.push(
-        `Die ${weapon} auf die ${target.name}`,
+        `${weapon} auf die ${target.name}`,
         ...(target.hull > 0
           ? [`- Hüllenschaden: ${damage} - Status: ${target.hull}`]
           : [`- Hüllenschaden: ${damage}`, '-- Das Schiff wurde zerstört!']),
@@ -408,7 +408,7 @@ export class CombatService {
         this.colonyDefenseService.constants.phalanx.energy.energyCost,
       );
       const damage = this.colonyDefenseService.constants.phalanx.energy.damage;
-      phalanxHit('Orbitale Phaserphalanx feuert', damage);
+      phalanxHit('Die Orbitale Ionenkanonen-Batterie feuert', damage);
       log.push({ action: 'ENERGY_PHALANX_HIT', source: 'defender', value: damage });
     }
 
@@ -429,7 +429,7 @@ export class CombatService {
           this.colonyDefenseService.constants.phalanx.particle.energyCost,
         );
         const damage = torpedoType.baseDamage;
-        phalanxHit(`Orbitale Torpedophalanx feuert einen ${torpedoType.name}`, damage);
+        phalanxHit(`Das Orbitale Torpedogeschütz feuert einen ${torpedoType.name}`, damage);
         log.push({ action: 'PARTICLE_PHALANX_HIT', source: 'defender', value: damage });
       }
     }
