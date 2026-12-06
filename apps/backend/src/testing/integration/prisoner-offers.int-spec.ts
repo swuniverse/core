@@ -3,6 +3,7 @@ import { Faction } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { NpcKey } from '../../modules/auth/npc-account.service';
 import { PrestigeService } from '../../modules/prestige/prestige.service';
+import { registerHuttenPointsGranter } from '../../modules/trade/prisoner-offer.hook';
 import { PrisonerOfferService, PRISONER_HUTT_ORDER, prisonerFactionOrder } from '../../modules/trade/prisoner-offer.service';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
@@ -15,12 +16,13 @@ describe('Prisoner offers (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
   beforeEach(async () => resetDatabase(source));
-  afterAll(async () => source?.destroy());
+  afterAll(async () => { registerHuttenPointsGranter(null); await source?.destroy(); });
 
   let player: User;
   let huttPostId: number;
   let supplyPostId: number;
   let orders: Array<{ message: string; userId: number | null; npcKey: string | null }>;
+  let granted: Array<{ userId: number; count: number }>;
   let messages: Array<{ userId: number; body: string }>;
   let service: PrisonerOfferService;
 
@@ -42,6 +44,8 @@ describe('Prisoner offers (PostgreSQL)', () => {
   beforeEach(async () => {
     orders = [];
     messages = [];
+    granted = [];
+    registerHuttenPointsGranter(async (userId, count) => { granted.push({ userId, count }); });
     const rebels = await factionId(source, Faction.REBEL_ALLIANCE);
     const hutts = await createUser(source, { isNpc: true, npcKey: NpcKey.HUTT_CARTEL });
     const supply = await createUser(source, { isNpc: true, npcKey: NpcKey.REBEL_SUPPLY, faction: Faction.REBEL_ALLIANCE, factionId: rebels });
@@ -77,7 +81,7 @@ describe('Prisoner offers (PostgreSQL)', () => {
     ]);
     expect(prisonerFactionOrder('REBEL_ALLIANCE')).toContain('der Allianz');
     expect((await service.list(player.id, now)).offers).toMatchObject([
-      { tradePostId: huttPostId, recipient: 'HUTT', rewardLabel: '100 Credits', hasLicense: true, inAccount: 1 },
+      { tradePostId: huttPostId, recipient: 'HUTT', rewardLabel: '100 Credits und 10 Hutten-Punkte', hasLicense: true, inAccount: 1 },
       { tradePostId: supplyPostId, recipient: 'FACTION', rewardLabel: '1000 Ansehen', hasLicense: true, inAccount: 0 },
     ]);
   });
@@ -119,6 +123,7 @@ describe('Prisoner offers (PostgreSQL)', () => {
     expect(await amountOf(huttPostId, PRISONER)).toBe(1);
     expect(await amountOf(huttPostId, CREDITS)).toBe(105);
     expect(messages[0].body).toMatch(/^Gefangener wurde an die Hutten übergeben\./);
+    expect(granted).toEqual([{ userId: player.id, count: 10 }]);
     expect((await service.list(player.id, now)).offers).toHaveLength(2);
   });
 

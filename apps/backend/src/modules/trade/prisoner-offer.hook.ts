@@ -15,3 +15,15 @@ export function notifyPrisonerGranted(userId: number): void {
     .then(() => listener?.(userId))
     .catch(() => undefined);
 }
+
+/** Hutt points live in the Hutt daily module, which depends on trade; it registers its granter here. */
+type PointsGranter = (userId: number, count: number) => Promise<void>;
+let pointsGranter: PointsGranter | null = null;
+
+export function registerHuttenPointsGranter(next: PointsGranter | null): void {
+  pointsGranter = next;
+}
+
+export async function grantHuttenPoints(userId: number, count: number): Promise<void> {
+  await pointsGranter?.(userId, count);
+}

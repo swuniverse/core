@@ -11,11 +11,12 @@ import { PrisonerOfferState } from './entities/prisoner-offer-state.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradePost } from './entities/trade-post.entity';
 import type { MaintenanceHandler } from '../tick/maintenance.service';
-import { registerPrisonerListener } from './prisoner-offer.hook';
+import { grantHuttenPoints, registerPrisonerListener } from './prisoner-offer.hook';
 import { hasLicense, huttPost } from './trade-deal.service';
 
 export const PRISONER_PRESTIGE_REWARD = 1000;
 export const PRISONER_HUTT_CREDITS = 100;
+export const PRISONER_HUTT_POINTS = 10;
 
 const SUPPLY_FACTION: Record<string, 'REBEL_ALLIANCE' | 'GALACTIC_EMPIRE'> = {
   [NpcKey.REBEL_SUPPLY]: 'REBEL_ALLIANCE',
@@ -73,7 +74,7 @@ export class PrisonerOfferService implements OnModuleInit, MaintenanceHandler {
         tradePostName: post.name,
         recipient: faction ? 'FACTION' : 'HUTT',
         recipientName: faction ? FACTION_TEXT[faction].name : 'Hutten-Kartell',
-        rewardLabel: faction ? `${PRISONER_PRESTIGE_REWARD} Ansehen` : `${PRISONER_HUTT_CREDITS} Credits`,
+        rewardLabel: faction ? `${PRISONER_PRESTIGE_REWARD} Ansehen` : `${PRISONER_HUTT_CREDITS} Credits und ${PRISONER_HUTT_POINTS} Hutten-Punkte`,
         hasLicense: await hasLicense(manager, post.id, userId, now),
         inAccount: stock.find((row) => row.tradePostId === post.id)?.amount ?? 0,
       });
@@ -111,7 +112,8 @@ export class PrisonerOfferService implements OnModuleInit, MaintenanceHandler {
           })) ?? manager.create(TradeAccountStorage, { tradePostId: post.id, userId, commodityId: AURODIUM_COMMODITY_ID, amount: 0 });
         credits.amount += PRISONER_HUTT_CREDITS;
         await manager.save(credits);
-        text = `Gefangener wurde an die Hutten übergeben.\nDie ${PRISONER_HUTT_CREDITS} Credits warten auf dich am Handelsposten '${post.name}'.`;
+        text = `Gefangener wurde an die Hutten übergeben.\nDie ${PRISONER_HUTT_CREDITS} Credits warten auf dich am Handelsposten '${post.name}'. Dazu erhältst du ${PRISONER_HUTT_POINTS} Hutten-Punkte.`;
+        afterCommit.push(() => grantHuttenPoints(userId, PRISONER_HUTT_POINTS));
       }
       afterCommit.push(async () => {
         await this.messaging.sendSystem(userId, text);

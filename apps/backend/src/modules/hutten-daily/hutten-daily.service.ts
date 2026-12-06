@@ -5,7 +5,9 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  type OnModuleInit,
 } from '@nestjs/common';
+import { registerHuttenPointsGranter } from '../trade/prisoner-offer.hook';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, Repository } from 'typeorm';
@@ -90,7 +92,11 @@ function missionByKey(key: string): HuttenMissionDef | undefined {
 }
 
 @Injectable()
-export class HuttenDailyService {
+export class HuttenDailyService implements OnModuleInit {
+  onModuleInit(): void {
+    registerHuttenPointsGranter((userId, count) => this.grantHuttenPoints(userId, count));
+  }
+
   constructor(
     @InjectRepository(HuttenDailyDraw)
     private readonly draws: Repository<HuttenDailyDraw>,
@@ -221,21 +227,28 @@ export class HuttenDailyService {
   }
 
   /** Ein Hutten-Punkt; jeder zehnte Punkt schreibt ein freies Sabacc-Los des laufenden Monats gut. */
-  private async awardHuttenPoint(userId: number, now: Date): Promise<void> {
+  private awardHuttenPoint(userId: number, now: Date): Promise<void> {
+    return this.grantHuttenPoints(userId, 1, now);
+  }
+
+  /** Hutten-Punkte aus beliebiger Quelle (auch Gefangenen-Übergabe); je volle 10 Punkte ein freies Sabacc-Los. */
+  async grantHuttenPoints(userId: number, count: number, now: Date = this.clock.now()): Promise<void> {
     const row =
       (await this.points.findOneBy({ userId })) ??
       this.points.create({ userId, points: 0, freePlays: 0 });
-    row.points += 1;
-    if (row.points % POINTS_PER_FREE_PLAY === 0) {
-      row.freePlays += 1;
+    const freePlays =
+      Math.floor((row.points + count) / POINTS_PER_FREE_PLAY) -
+      Math.floor(row.points / POINTS_PER_FREE_PLAY);
+    row.points += count;
+    row.freePlays += freePlays;
+    for (let i = 0; i < freePlays; i += 1)
       await this.tickets.insert({
         userId,
         period: lotteryPeriod(now),
         isWinner: null,
       });
-    }
     await this.points.save(row);
-    if (row.points % POINTS_PER_FREE_PLAY === 0)
+    if (freePlays > 0)
       await this.orders.send(FREE_PLAY_MESSAGE, userId, null, HUTT_CARTEL_NPC_KEY);
   }
 
