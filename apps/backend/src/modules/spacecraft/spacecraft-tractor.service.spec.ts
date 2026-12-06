@@ -61,7 +61,7 @@ function setup() {
     ),
     save: jest.fn(async (value) => value),
   };
-  const dataSource = { transaction: jest.fn(async (work) => work(manager)) };
+  const dataSource = { transaction: jest.fn(async (work) => work(manager)), manager };
   const runtime = { initialize: jest.fn((ship) => ship.runtimeSystems) };
   const messaging = {
     sendSystem: jest.fn(async () => undefined),
@@ -309,6 +309,20 @@ describe('SpacecraftTractorService', () => {
     const result = await service.escape(target.id, target.userId, () => 1);
 
     expect(result.combatReports).toEqual([report]);
+  });
+
+  it('returns the energy left after the alert fight of an escape', async () => {
+    const { service, source, target, transitions } = setup();
+    source.tractoredShipId = target.id;
+    source.runtimeSystems.WARPDRIVE.active = true;
+    transitions.reactInPlace.mockImplementationOnce(async () => {
+      target.energy = 12;
+      return [{ rounds: [] }] as never;
+    });
+
+    const result = await service.escape(target.id, target.userId, () => 1);
+
+    expect(result.energy).toBe(12);
   });
 
   it('reports a successful escape like STU EscapeTractorBeam', async () => {
