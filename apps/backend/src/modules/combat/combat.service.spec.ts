@@ -42,7 +42,10 @@ function createService() {
   const moduleRepo = {
     find: jest.fn<Promise<any[]>, any[]>(async () => []),
     save: jest.fn(async (value) => value),
-    manager: { findOneBy: jest.fn<Promise<any>, any[]>(async () => null) },
+    manager: {
+      findOneBy: jest.fn<Promise<any>, any[]>(async () => null),
+      find: jest.fn<Promise<any[]>, any[]>(async () => []),
+    },
   };
   const colonyRepo = {
     findOne: jest.fn(),

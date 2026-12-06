@@ -11,6 +11,7 @@ import {
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { SpacecraftDestructionService } from '../spacecraft/spacecraft-destruction.service';
+import { escapePodClassIds } from '../spacecraft/escape-pod.service';
 import { SpacecraftDestructionCause } from '../spacecraft/spacecraft-destruction-cause';
 import { GameGateway } from '../websocket/game.gateway';
 import {
@@ -158,7 +159,11 @@ export class BattleResolverService {
       await this.destructionService.saveCombatSurvivor(ship);
     }
     await this.moduleRepo.save(modules);
-    await this.countCombat(destroyedIds.size);
+    // Pods belong to Niemand and are no player ships (like `PLAYER_SHIPS`).
+    const podClassIds = await escapePodClassIds(this.moduleRepo.manager);
+    await this.countCombat(
+      participants.filter((ship) => destroyedIds.has(ship.id) && !podClassIds.has(ship.shipClassId)).length,
+    );
     // Destruction and survivor saves commit in their own transactions, so clients may refetch now.
     for (const ownerId of new Set(participants.map((ship) => ship.userId))) {
       this.gateway.emitToUser(ownerId, WsEventType.COMBAT_FINISHED, {

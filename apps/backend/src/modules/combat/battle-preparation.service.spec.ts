@@ -144,9 +144,7 @@ function fixture(members = [member(1), member(2)]) {
     }),
   };
   const db = {
-    getRepository: (entity: any) => ({
-      find: (options: any) => manager.find(entity, options),
-    }),
+    manager,
     transaction: async (work: any) => {
       const before = structuredClone(rows);
       try {

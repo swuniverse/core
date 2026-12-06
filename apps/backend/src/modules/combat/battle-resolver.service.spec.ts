@@ -40,6 +40,7 @@ function createResolver(destroyedShipIds: number[]) {
   const moduleRepo = {
     find: jest.fn(async () => modules),
     save: jest.fn(async (value) => value),
+    manager: { find: jest.fn(async () => [{ id: 99 }]) },
   };
   const engine = {
     resolveBattle: jest.fn(async () => ({
@@ -81,6 +82,18 @@ function createResolver(destroyedShipIds: number[]) {
 }
 
 describe('BattleResolverService', () => {
+  it('leaves destroyed escape pods out of the destroyed ships statistic', async () => {
+    const t = createResolver([2, 3]);
+    await t.resolver.resolve({
+      attackers: [ship(1, 10)],
+      defenders: [ship(2, 20), { ...ship(3, 30), shipClassId: 99 }],
+      initiatorShipId: 1,
+      targetShipId: 2,
+      attackerUserId: 10,
+      defenderUserId: 20,
+    });
+    expect(t.statistics.countEvent).toHaveBeenCalledWith(DESTROYED_SHIPS_EVENT, 1);
+  });
   it('finishes preparation before the engine and prepends readiness failures to the report', async () => {
     const t = createResolver([]);
     const log = {

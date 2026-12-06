@@ -53,6 +53,12 @@ export { ESCAPE_POD_CATEGORY, isEscapePod };
 /** Ship counts for statistics: escape pods belong to "Niemand", not to the players. */
 export const PLAYER_SHIPS = { where: { shipClass: { category: Not(ESCAPE_POD_CATEGORY) } } };
 
+/** Class ids of the escape pods, for ships loaded without their ship class relation. */
+export async function escapePodClassIds(manager: EntityManager): Promise<Set<number>> {
+  const classes = await manager.find(ShipClassDef, { where: { category: ESCAPE_POD_CATEGORY }, select: { id: true } });
+  return new Set(classes.map((shipClass) => shipClass.id));
+}
+
 /**
  * After crew left the given ships: pods among them get their crew count back in step, empty ones go
  * (STU `SpacecraftRemover`); other ships are left alone. Returns how many pods went.
