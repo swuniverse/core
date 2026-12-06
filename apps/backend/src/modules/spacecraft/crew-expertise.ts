@@ -69,6 +69,18 @@ export const CREW_ENHANCEMENT_AMOUNTS: Record<
   [CrewEnhancementEvent.MAINTENANCE_TICK]: { [CrewType.TECHNICAL]: 1 },
 };
 
+/** STU `stu_skill_enhancement.cooldown` (seconds per crew and event); events without an entry have none. */
+export const CREW_ENHANCEMENT_COOLDOWNS: Partial<Record<CrewEnhancementEvent, number>> = {
+  [CrewEnhancementEvent.FOREIGN_SPACECRAFT_SCAN]: 3600,
+  [CrewEnhancementEvent.FOREIGN_COLONY_SCAN]: 3600,
+  [CrewEnhancementEvent.SET_ALERT_YELLOW_OR_RED]: 3600,
+  [CrewEnhancementEvent.ACTIVATE_TRACTOR_BEAM]: 3600,
+  [CrewEnhancementEvent.DECLOAK_FOREIGN_SPACECRAFT]: 3600,
+  [CrewEnhancementEvent.START_FOREIGN_SUBSPACE_ANALYSIS]: 3600,
+  [CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE]: 3600,
+  [CrewEnhancementEvent.BEAM_COMMODITIES]: 3600,
+};
+
 export function crewRankDefinition(rank: CrewRank) {
   return CREW_RANKS.find((definition) => definition.rank === rank)!;
 }

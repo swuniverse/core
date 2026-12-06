@@ -14,12 +14,13 @@ import { GalaxyFieldType } from '../starmap/entities/galaxy-field-type.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewEnhancementEvent } from './crew-expertise';
 import { CrewRank } from './crew-rank';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
 
-describe('CrewEnhancementService.promote (PostgreSQL, sc-WP-CREW-5a)', () => {
+describe('CrewEnhancementService (PostgreSQL, sc-WP-CREW-5a/5b)', () => {
   let dataSource: DataSource;
   let service: CrewEnhancementService;
   let me: User;
@@ -107,5 +108,44 @@ describe('CrewEnhancementService.promote (PostgreSQL, sc-WP-CREW-5a)', () => {
 
     await service.promote(me.id, elsewhere.id, member.id);
     expect(await rankCount(CrewRank.COMMANDER)).toBe(1);
+  });
+  describe('XP cooldown (sc-WP-CREW-5b)', () => {
+    const expertise = async (crewId: number) =>
+      (await dataSource.getRepository(CrewSkill).findOneBy({ crewId, position: CrewType.COMMAND }))?.expertise ?? 0;
+
+    it('grants a cooldown event once per crew within the cooldown', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.CADET);
+
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+      expect(await expertise(member.id)).toBe(5);
+
+      await dataSource.query(`UPDATE crew_enhancement_cooldowns SET "grantedAt" = now() - interval '3601 seconds'`);
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+      expect(await expertise(member.id)).toBe(10);
+    });
+
+    it('grants a cooldown event once when two triggers race', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.CADET);
+
+      await Promise.all([
+        service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE),
+        service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE),
+      ]);
+      expect(await expertise(member.id)).toBe(5);
+    });
+
+    it('keeps granting events without cooldown', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.CADET);
+      await dataSource.getRepository(CrewAssignment).update({ crewId: member.id }, { slot: CrewType.TECHNICAL });
+
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.REPAIR_COMPLETED);
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.REPAIR_COMPLETED);
+      const skill = await dataSource.getRepository(CrewSkill).findOneBy({ crewId: member.id, position: CrewType.TECHNICAL });
+      expect(skill?.expertise).toBe(20);
+    });
   });
 });

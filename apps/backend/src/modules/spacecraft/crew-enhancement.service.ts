@@ -7,6 +7,7 @@ import { Spacecraft } from './entities/spacecraft.entity';
 import {
   automaticCrewRank,
   CREW_ENHANCEMENT_AMOUNTS,
+  CREW_ENHANCEMENT_COOLDOWNS,
   CrewEnhancementEvent,
   crewRankDefinition,
   CrewRank,
@@ -34,10 +35,12 @@ export class CrewEnhancementService {
         where: { crewId: In(assignments.map((assignment) => assignment.crewId)) },
       }) : [];
       const amounts = CREW_ENHANCEMENT_AMOUNTS[event];
+      const cooldown = CREW_ENHANCEMENT_COOLDOWNS[event];
       for (const assignment of assignments) {
         if (!assignment.slot) continue;
         const amount = Math.ceil(((amounts[assignment.slot] ?? 0) * percentage) / 100);
         if (amount <= 0) continue;
+        if (cooldown && !(await this.claimCooldown(entityManager, assignment.crewId, event, cooldown))) continue;
         const skill =
           skills.find((value) => value.crewId === assignment.crewId && value.position === assignment.slot) ??
           entityManager.create(CrewSkill, {
@@ -59,6 +62,26 @@ export class CrewEnhancementService {
     };
     if (manager) return run(manager);
     await this.dataSource.transaction(run);
+  }
+
+  /**
+   * STU `SkillEnhancementLogRepository::hasCrewExperienceSince`, as one atomic upsert: the row lock makes a
+   * concurrent grant for the same crew and event wait and then see the fresh timestamp.
+   */
+  private async claimCooldown(
+    manager: EntityManager,
+    crewId: number,
+    event: CrewEnhancementEvent,
+    seconds: number,
+  ): Promise<boolean> {
+    const claimed: unknown[] = await manager.query(
+      `INSERT INTO crew_enhancement_cooldowns ("crewId", event, "grantedAt") VALUES ($1, $2, now())
+       ON CONFLICT ("crewId", event) DO UPDATE SET "grantedAt" = now()
+        WHERE crew_enhancement_cooldowns."grantedAt" <= now() - make_interval(secs => $3)
+       RETURNING "crewId"`,
+      [crewId, event, seconds],
+    );
+    return claimed.length > 0;
   }
 
   async promote(userId: number, spacecraftId: number, crewId: number): Promise<void> {
