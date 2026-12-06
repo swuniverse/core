@@ -642,7 +642,7 @@ describe('SpacecraftService movement resources', () => {
 
     expect(locationRepo.findOne).toHaveBeenCalledWith({
       where: { systemFieldId: 31 },
-      relations: ['systemField', 'systemField.celestialObject'],
+      relations: ['systemField', 'systemField.celestialObject', 'systemField.starSystem'],
     });
     expect(ship).toEqual(
       expect.objectContaining({

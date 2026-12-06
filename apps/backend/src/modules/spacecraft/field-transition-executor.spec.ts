@@ -270,6 +270,29 @@ describe('FieldTransitionExecutor', () => {
     });
   });
 
+  it.each([
+    [[1], 'Beim Einflug in Sektor 2|1 wurde die Falke zerstört'],
+    [[1, 2], 'Beim Einflug in Sektor 2|1 wurde die gesamte Flotte zerstört'],
+  ])('reports where everybody of %j was destroyed like STU reachedDestinationDestroyed', async (ids, line) => {
+    const participants = ids.map((id) => participant(id));
+    const destroyer: MovementReaction = {
+      afterTransition: () => {
+        for (const member of participants) member.destroyed = true;
+        return { changedParticipants: true };
+      },
+    };
+    const leader = { id: 1, name: 'Falke', location: { galaxyField: { cx: 2, cy: 1 } } } as unknown as Spacecraft;
+
+    const result = await new FieldTransitionExecutor([destroyer]).execute(
+      plan({
+        participants,
+        reactionContext: (next, coordinate) => ({ scope: 'GALAXY', fieldId: 1, coordinate, leader, participants: [] }),
+      }),
+    );
+
+    expect(result).toMatchObject({ stopReason: 'DESTROYED', information: [line] });
+  });
+
   it('stops on the intermediate field when a reaction explicitly requests it', async () => {
     const later = { afterTransition: jest.fn() };
     const blocker: MovementReaction = {

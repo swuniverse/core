@@ -4045,7 +4045,7 @@ export class SpacecraftService {
   ): Promise<SpaceLocation | null> {
     return this.dataSource.getRepository(SpaceLocation).findOne({
       where: { systemFieldId },
-      relations: ['systemField', 'systemField.celestialObject'],
+      relations: ['systemField', 'systemField.celestialObject', 'systemField.starSystem'],
     });
   }
 

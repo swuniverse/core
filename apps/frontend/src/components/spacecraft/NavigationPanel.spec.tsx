@@ -174,13 +174,15 @@ describe('NavigationPanel', () => {
         movedShipIds: [],
         destroyedShipIds: [2],
         combatReports: [{ parties: { attacker: [], defender: [] }, rounds: [{ number: 1, lines: [{ kind: 'X', text: 'Treffer', emphasis: 'neutral' }] }], outcome: { winner: 'attacker', destroyedShipIds: [2] } }],
+        // The backend names the field the ship really reached.
+        information: ['Beim Einflug in Sektor 7|5 (Hoth-System) wurde die Falke zerstört'],
       },
     });
     render(<NavigationPanel onActionResult={onActionResult} ship={ship} onShipUpdate={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /Feld 6,5/ }));
 
     await waitFor(() =>
-      expect(onActionResult).toHaveBeenCalledWith(['Treffer', 'Beim Einflug in Sektor 6|5 wurde die Falke zerstört']),
+      expect(onActionResult).toHaveBeenCalledWith(['Treffer', 'Beim Einflug in Sektor 7|5 (Hoth-System) wurde die Falke zerstört']),
     );
   });
 

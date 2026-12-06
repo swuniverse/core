@@ -45,4 +45,6 @@ export interface MovementResultDto {
   destroyedShipIds: number[];
   /** Every battle fought on the way, in order. */
   combatReports: CombatReportDto[];
+  /** STU flight information, e.g. where every moving ship was destroyed. */
+  information?: string[];
 }

@@ -181,17 +181,7 @@ export function NavigationPanel({
       const movement = response?.movement;
       await tutorialEvent('spacecraft.flight.started');
       const stop = STOP_MESSAGES[movement?.stopReason ?? 'ARRIVED'];
-      const lines = combatReportsLines(movement?.combatReports);
-      if (movement?.stopReason === 'DESTROYED') {
-        // STU `reachedDestinationDestroyed` on the last reached field.
-        const startX = localMap?.shipX ?? shipX;
-        const startY = localMap?.shipY ?? shipY;
-        const x = startX + Math.sign(targetX - startX) * movement.completedSteps;
-        const y = startY + Math.sign(targetY - startY) * movement.completedSteps;
-        const system = localMap?.mode === 'system' && localMap.systemName ? ` (${localMap.systemName}-System)` : '';
-        const name = movement.destroyedShipIds.length > 1 ? 'gesamte Flotte' : ship.name;
-        lines.push(`Beim Einflug in Sektor ${x}|${y}${system} wurde die ${name} zerstört`);
-      }
+      const lines = [...combatReportsLines(movement?.combatReports), ...(movement?.information ?? [])];
       if (lines.length) onActionResult(lines);
       if (!lines.length || movement?.stopReason !== 'ARRIVED') setNavMessage(stop);
       await onShipUpdate();

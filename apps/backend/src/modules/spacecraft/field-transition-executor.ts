@@ -10,7 +10,7 @@ import {
   type MovementReactionContext,
 } from './movement-reaction.port';
 import type { Spacecraft } from './entities/spacecraft.entity';
-import { resolveSpacecraftLocation } from './spacecraft-field';
+import { resolveSpacecraftLocation, spacecraftSectorString } from './spacecraft-field';
 
 export interface FieldCoordinate {
   x: number;
@@ -80,21 +80,33 @@ export class FieldTransitionExecutor {
   ): Promise<MovementResultDto> {
     const route = this.route(plan.start, plan.target);
     let completedSteps = 0;
+    let reached: { field: TField; coordinate: FieldCoordinate } | null = null;
     const combatReports: CombatReportDto[] = [];
     const active = () => plan.participants.filter((participant) => !participant.isDestroyed());
     const lost = () =>
       active().length === 0 ||
       plan.participants.some((participant) => participant.required && participant.isDestroyed());
-    const result = (stopReason: MovementStopReason): MovementResultDto => ({
-      plannedSteps: route.length,
-      completedSteps,
-      stopReason,
-      movedShipIds: completedSteps === 0 ? [] : active().map((participant) => participant.id),
-      destroyedShipIds: plan.participants
-        .filter((participant) => participant.isDestroyed())
-        .map((participant) => participant.id),
-      combatReports,
-    });
+    // STU `reachedDestinationDestroyed`: where everybody was lost.
+    const destroyedLine = () => {
+      if (!reached || active().length > 0) return null;
+      const { leader } = plan.reactionContext(reached.field, reached.coordinate);
+      const name = plan.participants.length > 1 ? 'gesamte Flotte' : leader.name;
+      return `Beim Einflug in Sektor ${spacecraftSectorString(leader)} wurde die ${name} zerstört`;
+    };
+    const result = (stopReason: MovementStopReason): MovementResultDto => {
+      const destroyed = stopReason === 'DESTROYED' ? destroyedLine() : null;
+      return {
+        plannedSteps: route.length,
+        completedSteps,
+        stopReason,
+        movedShipIds: completedSteps === 0 ? [] : active().map((participant) => participant.id),
+        destroyedShipIds: plan.participants
+          .filter((participant) => participant.isDestroyed())
+          .map((participant) => participant.id),
+        combatReports,
+        ...(destroyed ? { information: [destroyed] } : {}),
+      };
+    };
 
     for (const coordinate of route) {
       const field = await plan.resolveField(coordinate.x, coordinate.y);
@@ -110,6 +122,7 @@ export class FieldTransitionExecutor {
       }
       await Promise.all(moving.map((participant) => participant.pay()));
       await plan.enter(field, coordinate);
+      reached = { field, coordinate };
       completedSteps += 1;
       if (lost()) return result('DESTROYED');
       // A field consequence destroyed someone: hand over before reacting.
