@@ -99,6 +99,7 @@ export interface ColonyTickResult {
   researchPoints: number;
   productionDelta: Map<number, number>;
   events: ColonyTickEvent[];
+  pendingMessageEvents: ColonyTickEvent[];
 }
 
 @Injectable()
@@ -1894,17 +1895,19 @@ export class ColonyService {
     return this.colonyShipyardService.processShipBuildQueue(colony);
   }
 
-  async processTick(colony: Colony): Promise<ColonyTickResult> {
-    return this.colonyTickProcessorService.processTick(colony);
+  async processTick(colony: Colony, tickId?: number): Promise<ColonyTickResult> {
+    return this.colonyTickProcessorService.processTick(colony, tickId);
   }
 
   async checkBuildingCompletions(
     colony: Colony,
     events: ColonyTickEvent[] = [],
+    tickId?: number,
   ): Promise<void> {
     return this.colonyTickProcessorService.checkBuildingCompletions(
       colony,
       events,
+      tickId,
     );
   }
 

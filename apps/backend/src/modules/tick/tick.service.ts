@@ -354,15 +354,13 @@ export class TickService {
       for (const colony of colonies) {
         if (colony.userId == null || colony.isAbandoned) continue;
         const events: ColonyTickEvent[] = [];
-        await this.colonyService.checkBuildingCompletions(colony, events);
-        if (events.length === 0) continue;
-
-        await this.colonyEventService.createTickEvents(
-          colony.id,
-          colony.userId,
+        await this.colonyService.checkBuildingCompletions(
+          colony,
           events,
           tickNumber,
         );
+        if (events.length === 0) continue;
+
         this.gateway.emitToUser(colony.userId, WsEventType.COLONY_UPDATED, {
           colonyId: colony.id,
         });
@@ -422,7 +420,7 @@ export class TickService {
   }
 
   private async processColonyTick(colony: Colony, userId: number, tickNumber: number) {
-    const tickResult = await this.colonyService.processTick(colony);
+    const tickResult = await this.colonyService.processTick(colony, tickNumber);
     this.gateway.emitToUser(userId, WsEventType.COLONY_UPDATED, { colonyId: colony.id });
     if (tickResult.events.length > 0) {
       const storageNotifications =
@@ -430,8 +428,20 @@ export class TickService {
       const visibleEvents = storageNotifications
         ? tickResult.events
         : tickResult.events.filter((event) => event.type !== 'STORAGE_FULL');
+      const pendingMessages = storageNotifications
+        ? tickResult.pendingMessageEvents
+        : tickResult.pendingMessageEvents.filter(
+            (event) => event.type !== 'STORAGE_FULL',
+          );
+      if (pendingMessages.length > 0) {
+        await this.colonyEventService.createTickEvents(
+          colony.id,
+          userId,
+          pendingMessages,
+          tickNumber,
+        );
+      }
       if (visibleEvents.length > 0) {
-        await this.colonyEventService.createTickEvents(colony.id, userId, visibleEvents, tickNumber);
         this.gateway.emitToUser(userId, WsEventType.COLONY_TICK_REPORT, {
           colonyId: colony.id,
           tick: tickNumber,

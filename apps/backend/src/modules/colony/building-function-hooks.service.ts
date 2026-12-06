@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { GameDataService } from '../game-data/game-data.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import {
@@ -49,6 +49,7 @@ export class BuildingFunctionHooksService {
     colony: Colony,
     field: ColonyField,
     functionIds: number[],
+    manager?: EntityManager,
   ): Promise<void> {
     if (
       functionIds.includes(COLONY_FUNCTION_IDS.SHIELD_GENERATOR) ||
@@ -56,8 +57,8 @@ export class BuildingFunctionHooksService {
     ) {
       this.syncShields(colony);
     }
-    const jobs = await this.getOpenJobs(colony.id);
-    const shipClasses = await this.getShipClasses(jobs);
+    const jobs = await this.getOpenJobs(colony.id, manager);
+    const shipClasses = await this.getShipClasses(jobs, manager);
     const now = new Date();
 
     for (const job of jobs) {
@@ -82,7 +83,9 @@ export class BuildingFunctionHooksService {
       }
       job.stoppedAt = null;
       job.status = ColonyShipBuildQueueStatus.QUEUED;
-      await this.queueRepo.save(job);
+      await (
+        manager?.getRepository(ColonyShipBuildQueue) ?? this.queueRepo
+      ).save(job);
     }
   }
 
@@ -227,8 +230,11 @@ export class BuildingFunctionHooksService {
     this.defenseService.syncShieldCapacity(colony, maxShields);
   }
 
-  private getOpenJobs(colonyId: number): Promise<ColonyShipBuildQueue[]> {
-    return this.queueRepo.find({
+  private getOpenJobs(
+    colonyId: number,
+    manager?: EntityManager,
+  ): Promise<ColonyShipBuildQueue[]> {
+    return (manager?.getRepository(ColonyShipBuildQueue) ?? this.queueRepo).find({
       where: {
         colonyId,
         status: In([
@@ -239,10 +245,15 @@ export class BuildingFunctionHooksService {
     });
   }
 
-  private async getShipClasses(jobs: ColonyShipBuildQueue[]) {
+  private async getShipClasses(
+    jobs: ColonyShipBuildQueue[],
+    manager?: EntityManager,
+  ) {
     const ids = [...new Set(jobs.map((job) => job.shipClassId))];
     const shipClasses = ids.length
-      ? await this.shipClassRepo.findBy({ id: In(ids) })
+      ? await (manager?.getRepository(ShipClassDef) ?? this.shipClassRepo).findBy({
+          id: In(ids),
+        })
       : [];
     return new Map(shipClasses.map((shipClass) => [shipClass.id, shipClass]));
   }

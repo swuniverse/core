@@ -1181,6 +1181,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     },
   );
   const colonyEventService = {
+    createTickEvents: jest.fn(async () => []),
     createActionEvent: jest.fn(async (value) => value),
     listForColony: jest.fn(async () => []),
     markRead: jest.fn(async (value) => value),
@@ -1484,7 +1485,6 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const tickProcessorService = new ColonyTickProcessorService(
     colonyRepo as any,
     statsRepo as any,
-    fieldRepo as any,
     storageRepo as any,
     depositMiningRepo as any,
     crewTrainingQueueRepo as any,
@@ -1498,6 +1498,44 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     colonyEventService as any,
     colonyDefenseService as any,
     fabricationService as any,
+    { run: async (_id: number, work: () => Promise<unknown>) => work() } as never,
+  );
+  const completeFields = tickProcessorService.checkBuildingCompletions.bind(
+    tickProcessorService,
+  );
+  const prepareCompletionTransaction = (
+    colony: Parameters<typeof completeFields>[0],
+  ) => {
+    const completionRepo = {
+      ...colonyRepo,
+      findOne: jest.fn(async () => ({ ...colony, userId: colony.userId ?? 1 })),
+      findOneOrFail: jest.fn(async () => colony),
+    };
+    const manager = {
+      getRepository: (entity: { name: string }) => {
+        switch (entity.name) {
+          case 'Colony': return completionRepo;
+          case 'ColonyField': return fieldRepo;
+          case 'ColonyChangeable': return statsRepo;
+          case 'ColonyStorage': return storageRepo;
+          default: throw new Error(`Unexpected completion repository ${entity.name}`);
+        }
+      },
+    };
+    colonyRepo.manager.transaction.mockImplementationOnce(async (work) => work(manager));
+  };
+  const processTick = tickProcessorService.processTick.bind(tickProcessorService);
+  jest.spyOn(tickProcessorService, 'processTick').mockImplementation(
+    async (colony, tickId) => {
+      prepareCompletionTransaction(colony);
+      return processTick(colony, tickId);
+    },
+  );
+  jest.spyOn(tickProcessorService, 'checkBuildingCompletions').mockImplementation(
+    async (colony, events, tickId) => {
+      prepareCompletionTransaction(colony);
+      await completeFields(colony, events, tickId);
+    },
   );
 
   const flightSignatures = {
@@ -7599,6 +7637,10 @@ describe('main tick idempotency', () => {
         processTick: jest.fn(async () => ({
           researchPoints: 0,
           productionDelta: new Map(),
+          pendingMessageEvents: [
+            { type: 'STORAGE_FULL' },
+            { type: 'BUILDING_DEACTIVATED', buildingName: 'Mine' },
+          ],
           events: [
             { type: 'STORAGE_FULL' },
             { type: 'BUILDING_DEACTIVATED', buildingName: 'Mine' },
@@ -8148,6 +8190,7 @@ describe('main tick idempotency', () => {
       researchPoints: 1,
       productionDelta: new Map<number, number>(),
       events: [tickEvent],
+      pendingMessageEvents: [tickEvent],
     };
     let signalProcessingStarted!: () => void;
     const processingStarted = new Promise<void>((resolve) => {
@@ -8233,7 +8276,7 @@ describe('main tick idempotency', () => {
     );
   });
 
-  it('persists and emits minute completion events only for the owning colony with a real completion', async () => {
+  it('emits committed minute completions without persisting their messages again', async () => {
     const colonies = [
       { id: 1, userId: 7 },
       { id: 2, userId: 8, isAbandoned: true },
@@ -8258,13 +8301,6 @@ describe('main tick idempotency', () => {
       buildingId: 101,
       buildingName: 'Habitat',
     };
-    const colonyService = {
-      checkBuildingCompletions: jest.fn(
-        async (colony: { id: number }, events: ColonyTickEvent[]) => {
-          if (colony.id !== 2) events.push(completionEvent);
-        },
-      ),
-    };
     let resolvePersistenceGate!: () => void;
     const persistenceGate = new Promise<void>((resolve) => {
       resolvePersistenceGate = resolve;
@@ -8273,12 +8309,14 @@ describe('main tick idempotency', () => {
     const persistenceStarted = new Promise<void>((resolve) => {
       resolvePersistenceStarted = resolve;
     });
-    const colonyEventService = {
-      createTickEvents: jest.fn(() => {
+    const colonyService = {
+      checkBuildingCompletions: jest.fn(async (_colony: { id: number }, events: ColonyTickEvent[], _tickId: number) => {
         resolvePersistenceStarted();
-        return persistenceGate;
+        await persistenceGate;
+        events.push(completionEvent);
       }),
     };
+    const colonyEventService = { createTickEvents: jest.fn() };
     const gateway = { emitToAll: jest.fn(), emitToUser: jest.fn() };
     const service = new TickService(
       colonyRepo as any,
@@ -8298,6 +8336,7 @@ describe('main tick idempotency', () => {
 
     const handling = service.checkBuildingCompletions();
     await persistenceStarted;
+    expect(gateway.emitToUser).not.toHaveBeenCalled();
     resolvePersistenceGate();
     await handling;
 
@@ -8305,10 +8344,9 @@ describe('main tick idempotency', () => {
     expect(
       colonyService.checkBuildingCompletions.mock.calls.map((call) => call[0]),
     ).toEqual([expect.objectContaining({ id: 1, userId: 7 })]);
-    expect(colonyEventService.createTickEvents).toHaveBeenCalledTimes(1);
-    expect(colonyEventService.createTickEvents).toHaveBeenCalledWith(
-      1,
-      7,
+    expect(colonyEventService.createTickEvents).not.toHaveBeenCalled();
+    expect(colonyService.checkBuildingCompletions).toHaveBeenCalledWith(
+      colonies[0],
       [completionEvent],
       expect.any(Number),
     );

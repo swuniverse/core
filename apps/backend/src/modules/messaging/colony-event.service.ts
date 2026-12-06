@@ -25,16 +25,20 @@ export class ColonyEventService {
     userId: number,
     events: ColonyTickEvent[],
     tickId?: number | null,
+    manager?: EntityManager,
   ): Promise<Message[]> {
     const created: Message[] = [];
     for (const event of events) {
       created.push(
-        await this.createActionEvent({
-          colonyId,
-          userId,
-          tickId: tickId ?? null,
-          ...this.formatTickEvent(event),
-        }),
+        await this.createActionEvent(
+          {
+            colonyId,
+            userId,
+            tickId: tickId ?? null,
+            ...this.formatTickEvent(event),
+          },
+          manager,
+        ),
       );
     }
     return created;

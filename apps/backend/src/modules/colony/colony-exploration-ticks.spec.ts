@@ -3,9 +3,10 @@ import { ColonyTickProcessorService } from './colony-tick-processor.service';
 function processor(exploration: { discoverSystem: jest.Mock }) {
   const colonyRepo = { increment: jest.fn(async () => ({ affected: 1 })) };
   const service = new ColonyTickProcessorService(
-    colonyRepo as never, {} as never, {} as never, {} as never, {} as never,
+    colonyRepo as never, {} as never, {} as never, {} as never,
     {} as never, {} as never, {} as never, {} as never, {} as never, {} as never,
     {} as never, {} as never, {} as never, {} as never, {} as never,
+    {} as never,
     exploration as never,
   );
   return { service, colonyRepo };

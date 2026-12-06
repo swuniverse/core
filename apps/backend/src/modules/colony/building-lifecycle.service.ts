@@ -55,7 +55,9 @@ export class BuildingLifecycleService {
     field: ColonyField,
     definition: BuildingDef,
     activateAfterBuild = true,
+    manager?: EntityManager,
   ): Promise<BuildingCompletionResult> {
+    const fieldRepo = manager?.getRepository(ColonyField) ?? this.fieldRepo;
     field.isBuilding = false;
     field.buildProgress = 100;
     field.buildFinishesAt = null;
@@ -68,10 +70,10 @@ export class BuildingLifecycleService {
       ? this.getActivationBlockReason(colony, field, definition)
       : 'Automatische Aktivierung deaktiviert';
     if (!activationReason) {
-      await this.activateBuilding(colony, field, definition);
+      await this.activateBuilding(colony, field, definition, manager);
     }
 
-    const saved = await this.fieldRepo.save(field);
+    const saved = await fieldRepo.save(field);
     let reactivatedCount = 0;
     for (const dependent of (colony.fields ?? [])
       .filter(
@@ -91,11 +93,16 @@ export class BuildingLifecycleService {
         dependentDefinition &&
         !this.getActivationBlockReason(colony, dependent, dependentDefinition)
       ) {
-        await this.activateBuilding(colony, dependent, dependentDefinition);
+        await this.activateBuilding(
+          colony,
+          dependent,
+          dependentDefinition,
+          manager,
+        );
         reactivatedCount += 1;
       }
       dependent.reactivateAfterUpgrade = null;
-      await this.fieldRepo.save(dependent);
+      await fieldRepo.save(dependent);
     }
     return { field: saved, activationReason, reactivatedCount };
   }
@@ -133,17 +140,21 @@ export class BuildingLifecycleService {
     colony: Colony,
     field: ColonyField,
     definition: BuildingDef,
+    manager?: EntityManager,
   ): Promise<ColonyField> {
     if (this.hasHighDamage(field)) {
       throw new BadRequestException('Building is too damaged to activate');
     }
-    await this.activateBuildingStats(colony, definition, field);
+    await this.activateBuildingStats(colony, definition, field, manager);
     field.isActive = true;
-    const saved = await this.fieldRepo.save(field);
+    const saved = await (
+      manager?.getRepository(ColonyField) ?? this.fieldRepo
+    ).save(field);
     await this.functionHooks?.activate(
       colony,
       field,
       this.getBuildingFunctionIds(definition),
+      manager,
     );
     return saved;
   }
@@ -173,6 +184,7 @@ export class BuildingLifecycleService {
     colony: Colony,
     definition: BuildingDef,
     field?: ColonyField,
+    manager?: EntityManager,
   ): Promise<void> {
     const changeable = getColonyChangeable(colony);
     const workerAmount = definition.bevUse || 0;
@@ -182,7 +194,9 @@ export class BuildingLifecycleService {
       colony,
       (changeable.maxPopulation ?? colony.populationMax ?? 0) + housingAmount,
     );
-    await this.changeableRepo.save(changeable);
+    await (
+      manager?.getRepository(ColonyChangeable) ?? this.changeableRepo
+    ).save(changeable);
   }
 
   async deactivateBuildingStats(

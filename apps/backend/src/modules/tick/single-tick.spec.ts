@@ -9,9 +9,11 @@ function fixture(colonyOverride: Record<string, unknown> | null = {}, ship: Reco
     colonyOverride === null ? null : { id: 10, userId: 1, isAbandoned: false, name: 'Hoth', ...colonyOverride };
   const spacecraft = ship ?? { id: 20, userId: 1, name: 'Falke', location: null };
   const production = new Map([[5, 12]]);
-  const events = [{ type: 'STORAGE_FULL' }, { type: 'BUILDING_COMPLETED' }];
+  const completionEvent = { type: 'BUILDING_FINISHED', fieldIndex: 43 };
+  const pendingMessageEvents = [{ type: 'STORAGE_FULL' }, { type: 'BUILDING_DEACTIVATED' }];
+  const events = [completionEvent, ...pendingMessageEvents];
   const colonyService = {
-    processTick: jest.fn(async () => ({ researchPoints: 3, productionDelta: production, events })),
+    processTick: jest.fn(async () => ({ researchPoints: 3, productionDelta: production, events, pendingMessageEvents })),
   };
   const spacecraftService = { processTick: jest.fn() };
   const research = { processTick: jest.fn() };
@@ -41,10 +43,14 @@ describe('single ticks (STU ManualColonyTick, DoManualSpacecraftTick)', () => {
     await expect(single.service.runColonyTick(10)).resolves.toEqual({ message: 'Kolonie-Tick für Hoth (10) ausgeführt' });
 
     for (const f of [main, single]) {
-      expect(f.colonyService.processTick).toHaveBeenCalledWith(f.colony);
+      expect(f.colonyService.processTick).toHaveBeenCalledWith(f.colony, expect.any(Number));
       expect(f.gateway.emitToUser).toHaveBeenCalledWith(1, WsEventType.COLONY_UPDATED, { colonyId: 10 });
       // storage_notification off: the storage warning is filtered in both paths.
-      expect(f.colonyEvents.createTickEvents).toHaveBeenCalledWith(10, 1, [{ type: 'BUILDING_COMPLETED' }], expect.any(Number));
+      expect(f.colonyEvents.createTickEvents).toHaveBeenCalledWith(10, 1, [{ type: 'BUILDING_DEACTIVATED' }], expect.any(Number));
+      expect(f.gateway.emitToUser).toHaveBeenCalledWith(1, WsEventType.COLONY_TICK_REPORT, {
+        colonyId: 10, tick: expect.any(Number),
+        events: [{ type: 'BUILDING_FINISHED', fieldIndex: 43 }, { type: 'BUILDING_DEACTIVATED' }],
+      });
       expect(f.research.processTick).toHaveBeenCalledWith(1, 3, f.production, 'REBEL_ALLIANCE');
     }
     expect(single.colonyRepo.findOne).toHaveBeenCalledWith({

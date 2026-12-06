@@ -5,7 +5,7 @@ import {
   WRECK_SALVAGED_TILE_ID,
   type ColonyTickEvent,
 } from '@swuniverse/shared';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { BuildingDef, GameDataService } from '../game-data/game-data.service';
 import { rollDepositAmount } from './colony-seed.service';
@@ -30,6 +30,7 @@ import {
   syncLegacyColonySnapshot,
 } from './colony-stats.service';
 import { ColonyStorageService } from './colony-storage.service';
+import { ColonyTickLockService } from './colony-tick-lock.service';
 import {
   ColonyCrewTrainingQueue,
   ColonyCrewTrainingQueueStatus,
@@ -58,8 +59,6 @@ export class ColonyTickProcessorService {
     private readonly colonyRepo: Repository<Colony>,
     @InjectRepository(ColonyStats)
     _statsRepo: Repository<ColonyStats>,
-    @InjectRepository(ColonyField)
-    private readonly fieldRepo: Repository<ColonyField>,
     @InjectRepository(ColonyStorage)
     private readonly storageRepo: Repository<ColonyStorage>,
     @InjectRepository(ColonyDepositMining)
@@ -77,6 +76,7 @@ export class ColonyTickProcessorService {
     private readonly colonyEventService: ColonyEventService,
     private readonly colonyDefenseService: ColonyDefenseService,
     private readonly colonyFabricationService: ColonyFabricationService,
+    private readonly tickLock: ColonyTickLockService,
     @Optional() private readonly exploration?: ExplorationService,
   ) {}
 
@@ -190,22 +190,26 @@ export class ColonyTickProcessorService {
     );
   }
 
-  async processTick(colony: Colony): Promise<ColonyTickResult> {
-    const events: ColonyTickEvent[] = [];
-    await this.countActiveTick(colony);
-    await this.checkBuildingCompletions(colony, events);
-    this.syncDefenseStats(colony);
-    await this.balanceAndProduce(colony, events);
-    await this.growPopulation(colony);
-    await this.processFabricationQueue(colony);
-    await this.processCrewTrainingQueue(colony);
-    await this.enforceLocalCrewLimit(colony, events);
-    const summary = this.colonyStatsService.calculateSummary(colony);
-    return {
-      researchPoints: summary.researchPoints,
-      productionDelta: summary.productionDelta,
-      events,
-    };
+  async processTick(colony: Colony, tickId?: number): Promise<ColonyTickResult> {
+    return this.tickLock.run(colony.id, async () => {
+      const events: ColonyTickEvent[] = [];
+      const pendingMessageEvents: ColonyTickEvent[] = [];
+      await this.completeBuildingCompletions(colony, events, tickId);
+      await this.countActiveTick(colony);
+      this.syncDefenseStats(colony);
+      await this.balanceAndProduce(colony, pendingMessageEvents);
+      await this.growPopulation(colony);
+      await this.processFabricationQueue(colony);
+      await this.processCrewTrainingQueue(colony);
+      await this.enforceLocalCrewLimit(colony, pendingMessageEvents);
+      const summary = this.colonyStatsService.calculateSummary(colony);
+      return {
+        researchPoints: summary.researchPoints,
+        productionDelta: summary.productionDelta,
+        events: [...events, ...pendingMessageEvents],
+        pendingMessageEvents,
+      };
+    });
   }
 
   /** A system counts as explored once an own colony has been active there for 35 ticks. */
@@ -237,7 +241,52 @@ export class ColonyTickProcessorService {
   async checkBuildingCompletions(
     colony: Colony,
     events: ColonyTickEvent[] = [],
+    tickId?: number,
   ): Promise<void> {
+    await this.tickLock.run(colony.id, () =>
+      this.completeBuildingCompletions(colony, events, tickId),
+    );
+  }
+
+  private async completeBuildingCompletions(
+    colony: Colony,
+    events: ColonyTickEvent[],
+    tickId?: number,
+  ): Promise<void> {
+    const completed = await this.colonyRepo.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(Colony);
+      const locked = await repository.findOne({
+        where: { id: colony.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!locked || locked.userId == null || locked.isAbandoned) return;
+      const current = await repository.findOneOrFail({
+        where: { id: colony.id },
+        relations: ['fields', 'stats', 'changeable', 'storage', 'celestialObject'],
+        order: { fields: { fieldIndex: 'ASC' } },
+      });
+      const completedEvents: ColonyTickEvent[] = [];
+      await this.completeFields(current, completedEvents, manager);
+      await this.colonyEventService.createTickEvents(
+        current.id,
+        locked.userId,
+        completedEvents,
+        tickId,
+        manager,
+      );
+      return { colony: current, events: completedEvents };
+    });
+    if (!completed) return;
+    Object.assign(colony, completed.colony);
+    events.push(...completed.events);
+  }
+
+  private async completeFields(
+    colony: Colony,
+    events: ColonyTickEvent[],
+    manager: EntityManager,
+  ): Promise<void> {
+    const fieldRepo = manager.getRepository(ColonyField);
     const now = new Date();
     for (const field of colony.fields) {
       if (
@@ -274,7 +323,7 @@ export class ColonyTickProcessorService {
         }
         field.terraformingId = null;
         field.terraformingFinishesAt = null;
-        await this.fieldRepo.save(field);
+        await fieldRepo.save(field);
         events.push({
           type: 'TERRAFORMING_FINISHED',
           fieldIndex: field.fieldIndex,
@@ -295,12 +344,13 @@ export class ColonyTickProcessorService {
             hangarDef.hangarCommodityId,
             1,
             maxStorage,
+            manager,
           );
           if (stored > 0) {
             field.wreckRepaired = true;
             field.wreckRepairFinishesAt = null;
             field.terrainTileId = WRECK_SALVAGED_TILE_ID;
-            await this.fieldRepo.save(field);
+            await fieldRepo.save(field);
             events.push({
               type: 'WRECK_REPAIRED',
               fieldIndex: field.fieldIndex,
@@ -314,7 +364,7 @@ export class ColonyTickProcessorService {
       if (field.domeFinishesAt && field.domeFinishesAt <= now) {
         field.hasDome = true;
         field.domeFinishesAt = null;
-        await this.fieldRepo.save(field);
+        await fieldRepo.save(field);
         events.push({
           type: 'DOME_FINISHED',
           fieldIndex: field.fieldIndex,
@@ -334,6 +384,7 @@ export class ColonyTickProcessorService {
             field,
             definition,
             field.activateAfterBuild,
+            manager,
           );
         events.push({
           type: 'BUILDING_FINISHED',

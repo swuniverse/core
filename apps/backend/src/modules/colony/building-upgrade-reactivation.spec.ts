@@ -142,10 +142,16 @@ function setup(producesMaintenance = true, sourceActive = true) {
   };
   const fieldRepo = { save: jest.fn(async (value) => value) };
   const changeableRepo = { save: jest.fn(async (value) => value) };
+  const messageRepo = {
+    create: jest.fn((value) => value),
+    save: jest.fn(async (value) => value),
+  };
   const colonyRepo = {
     save: jest.fn(async (value) => value),
     increment: jest.fn(async () => ({ affected: 1 })),
     find: jest.fn(async () => [colony]),
+    findOne: jest.fn(async () => colony),
+    findOneOrFail: jest.fn(async () => colony),
   };
   const storageRepo = {
     findOne: jest.fn(async ({ where }) =>
@@ -168,6 +174,20 @@ function setup(producesMaintenance = true, sourceActive = true) {
     deactivate: jest.fn(),
     destruct: jest.fn(),
   };
+  const manager = {
+    getRepository: (entity: { name: string }) => {
+      switch (entity.name) {
+        case 'Colony': return colonyRepo;
+        case 'ColonyField': return fieldRepo;
+        case 'ColonyChangeable': return changeableRepo;
+        case 'Message': return messageRepo;
+        default: throw new Error(`Unexpected completion repository ${entity.name}`);
+      }
+    },
+  };
+  Object.assign(colonyRepo, {
+    manager: { transaction: async (work: (value: typeof manager) => unknown) => work(manager) },
+  });
   const effects = new ColonyBuildingEffectsService(
     gameData as never,
     {} as never,
@@ -182,7 +202,11 @@ function setup(producesMaintenance = true, sourceActive = true) {
     effects,
   );
   const storage = new ColonyStorageService(storageRepo as never);
-  const eventService = { createActionEvent: jest.fn() };
+  const messages = new ColonyEventService(messageRepo as never);
+  const eventService = {
+    createActionEvent: jest.fn(),
+    createTickEvents: messages.createTickEvents.bind(messages),
+  };
   const construction = new ColonyConstructionService(
     colonyRepo as never,
     fieldRepo as never,
@@ -209,7 +233,6 @@ function setup(producesMaintenance = true, sourceActive = true) {
   const processor = new ColonyTickProcessorService(
     colonyRepo as never,
     changeableRepo as never,
-    fieldRepo as never,
     storageRepo as never,
     {} as never,
     {} as never,
@@ -223,6 +246,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
     eventService as never,
     {} as never,
     {} as never,
+    { run: async (_id: number, work: () => Promise<unknown>) => work() } as never,
   );
   const upgrade = () =>
     construction.upgradeBuilding(1, 7, source.fieldIndex, 100101);
@@ -234,6 +258,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
       source.activateAfterBuild,
     );
   return {
+    messageRepo,
     colony,
     source,
     consumers,
@@ -437,13 +462,9 @@ describe('orbital maintenance upgrade reactivation', () => {
   });
 
   it('persists and delivers reactivation from the actual minute completion runner', async () => {
-    const { upgrade, colony, source, processor, colonyRepo } = setup();
+    const { upgrade, colony, source, processor, colonyRepo, messageRepo } = setup();
     await upgrade();
     source.buildFinishesAt = new Date(0);
-    const messageRepo = {
-      create: jest.fn((value) => value),
-      save: jest.fn(async (value) => value),
-    };
     const events = new ColonyEventService(messageRepo as never);
     const gateway = { emitToUser: jest.fn() };
     const minute = new TickService(
