@@ -2121,6 +2121,27 @@ export function PanelShipyard({
               </div>
             </div>
           ) : (
+            <>
+              {(() => {
+                const moduleCommodityIds = new Set(
+                  availableModules.map((module) => module.commodityId),
+                );
+                const rawCosts = (selectedLayout.hullBuildCosts ?? []).filter(
+                  (cost) => !moduleCommodityIds.has(cost.commodityId),
+                );
+                if (rawCosts.length === 0) return null;
+                return (
+                  <div className="rounded border border-swu-border bg-swu-surface px-3 py-2 text-[10px] text-swu-muted">
+                    Basisrohstoffe zusätzlich zu den Modulen:{' '}
+                    {rawCosts
+                      .map(
+                        (cost) =>
+                          `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `Ware #${cost.commodityId}`}`,
+                      )
+                      .join(', ')}
+                  </div>
+                );
+              })()}
             <ShipHullDesigner
               layout={selectedLayout}
               shipClassKey={selectedClass.key}
@@ -2138,6 +2159,7 @@ export function PanelShipyard({
               }
               onChange={isFixedLayout ? () => undefined : setModuleSelections}
             />
+            </>
           )}
         </div>
       )}

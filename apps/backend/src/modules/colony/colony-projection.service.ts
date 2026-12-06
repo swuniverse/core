@@ -1681,6 +1681,16 @@ export class ColonyProjectionService {
                       hangarDef && !isDesignFighter
                         ? this.getHangarBuildCosts(hangarDef, 1)
                         : null,
+                    // Raw resources the hull needs besides its modules (the client drops the module commodities).
+                    hullBuildCosts: (
+                      this.gameData.getShipClassDefByKey(shipClass.key)
+                        ?.buildCosts ?? []
+                    )
+                      .filter((cost) => cost.amount > 0)
+                      .map((cost) => ({
+                        commodityId: cost.commodityId,
+                        amount: cost.amount,
+                      })),
                     stuRumpId:
                       this.gameData.getShipClassDefByKey(shipClass.key)
                         ?.stuRumpId ?? null,

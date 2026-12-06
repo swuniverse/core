@@ -740,6 +740,7 @@ export interface ColonyDetailV2 {
       /** Base modules are taken this many times, the same module each time (special slots stay single). */
       baseModuleCount?: number;
       fixedBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
+      hullBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
       stuRumpId?: number | null;
       baseStats: {
         moduleLevel: number;
