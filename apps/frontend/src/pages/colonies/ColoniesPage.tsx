@@ -1381,7 +1381,6 @@ export function ColonyDetail({
             slotRules={detail.shipyard.slotRules ?? []}
             availableCrew={detail.crew?.available ?? 0}
             availableEnergy={detail.energy?.current}
-            storageAmounts={storageAmounts}
             commodityMap={commodityMap}
             orbitShips={detail.orbitShips}
             buildplans={detail.buildplans ?? []}
