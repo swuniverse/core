@@ -29,8 +29,9 @@ export class TradeDealController {
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
     @Body('amount') amount: number,
+    @Body('payWith') payWith?: string,
   ) {
-    return this.deals.take(id, req.user.sub, amount);
+    return this.deals.take(id, req.user.sub, amount, new Date(), payWith === 'CREDITS' ? 'CREDITS' : 'PRESTIGE');
   }
 
   @Post(':id/bid')

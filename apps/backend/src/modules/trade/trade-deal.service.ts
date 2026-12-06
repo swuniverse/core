@@ -22,6 +22,8 @@ import type { TradeDealFulfillment } from './trade-deal-fulfillment.port';
 import { TradeStorageService } from './trade-storage.service';
 
 export const HUTT_LICENSE_REQUIRED = 'Handelslizenz beim Hutten-Kartell erforderlich';
+/** 1 Credit (aurodium) = 10 Ansehen. */
+const PRESTIGE_PER_CREDIT = 10;
 const NOT_AVAILABLE = 'Das Angebot ist nicht mehr verfügbar';
 const NO_SPACE = 'Es steht für diese Transaktion nicht genügend Platz in deinem Warenkonto zur Verfügung';
 const ACCOUNT_FULL = 'Dein Warenkonto auf diesem Handelsposten ist voll';
@@ -145,7 +147,7 @@ export class TradeDealService {
     };
   }
 
-  async take(dealId: number, userId: number, requested: number, now = new Date()): Promise<{ message: string; amount: number }> {
+  async take(dealId: number, userId: number, requested: number, now = new Date(), payWith: 'PRESTIGE' | 'CREDITS' = 'PRESTIGE'): Promise<{ message: string; amount: number }> {
     if (!Number.isSafeInteger(requested) || requested < 1) throw new BadRequestException('Zu geringe Anzahl ausgewählt');
     let takenPrivateDealId: number | null = null;
     const amount = await this.dataSource.transaction(async (manager) => {
@@ -161,24 +163,29 @@ export class TradeDealService {
       if (!(await hasLicense(manager, post.id, userId, now))) throw new ForbiddenException(HUTT_LICENSE_REQUIRED);
 
       let amount = requested;
-      if (deal.wantPrestige !== null && user.prestige < deal.wantPrestige) {
+      // Ansehen-Deals can also be paid in credits (aurodium on the account): 10 Ansehen = 1 Credit, rounded up per take.
+      const payCredits = deal.wantPrestige !== null && payWith === 'CREDITS';
+      const payPrestige = deal.wantPrestige !== null && !payCredits;
+      const wantCommodityId = payCredits ? AURODIUM_COMMODITY_ID : deal.wantCommodityId;
+      const wantAmount = payCredits ? Math.ceil((deal.wantPrestige as number) / PRESTIGE_PER_CREDIT) : deal.wantCommodityAmount;
+      if (payPrestige && user.prestige < (deal.wantPrestige as number)) {
         throw new BadRequestException('Du hast nicht genügend Ansehen');
       }
-      const wantStorage = deal.wantCommodityId === null
+      const wantStorage = wantCommodityId === null
         ? null
         : await manager.findOne(TradeAccountStorage, {
-            where: { tradePostId: post.id, userId, commodityId: deal.wantCommodityId },
+            where: { tradePostId: post.id, userId, commodityId: wantCommodityId },
             lock: { mode: 'pessimistic_write' },
           });
-      if (deal.wantCommodityId !== null && (wantStorage?.amount ?? 0) < (deal.wantCommodityAmount as number)) {
-        throw new BadRequestException(`Nicht genügend ${this.commodityName(deal.wantCommodityId)} auf diesem Handelsposten vorhanden`);
+      if (wantCommodityId !== null && (wantStorage?.amount ?? 0) < (wantAmount as number)) {
+        throw new BadRequestException(`Nicht genügend ${this.commodityName(wantCommodityId)} auf diesem Handelsposten vorhanden`);
       }
 
       if (deal.giveCommodityId !== null) {
         const give = deal.giveCommodityAmount as number;
         const { free } = await this.storage.capacityIn(manager, post.id, userId, post);
-        if (deal.wantCommodityId !== null) {
-          const want = deal.wantCommodityAmount as number;
+        if (wantCommodityId !== null) {
+          const want = wantAmount as number;
           if (free <= 0 && give > want) throw new BadRequestException(ACCOUNT_FULL);
           amount = Math.min(amount, Math.floor((wantStorage?.amount ?? 0) / want));
           if (give > want && amount * (give - want) > free) amount = Math.floor(free / (give - want));
@@ -201,12 +208,12 @@ export class TradeDealService {
 
       await this.deliver(manager, deal, userId, post, amount);
       if (wantStorage) {
-        wantStorage.amount -= (deal.wantCommodityAmount as number) * amount;
+        wantStorage.amount -= (wantAmount as number) * amount;
         if (wantStorage.amount === 0) await manager.remove(wantStorage);
         else await manager.save(wantStorage);
       }
-      if (deal.wantPrestige !== null) {
-        const price = deal.wantPrestige * amount;
+      if (payPrestige) {
+        const price = (deal.wantPrestige as number) * amount;
         await this.prestige.change(userId, -price, `-${price} Ansehen: Eingebüßt beim Deal des Hutten-Kartells`, manager);
       }
       if (deal.forUserId != null) takenPrivateDealId = deal.id;
