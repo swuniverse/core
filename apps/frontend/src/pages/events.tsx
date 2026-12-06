@@ -7,6 +7,7 @@ import {
 } from '@swuniverse/shared';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 const EVENT_TYPES = GAME_EVENT_TYPES;
 
@@ -144,12 +145,11 @@ export function EventsPage() {
 
   return (
     <main className="space-y-4 p-3 md:p-6">
-      <header>
-        <h1 className="text-lg font-bold text-swu-primary">Ereignishistory</h1>
-        <p className="mt-1 text-sm text-swu-muted">
+      <PageHeader segments={[{ label: 'Ereignisse' }]}>
+        <p className="text-sm text-swu-muted">
           Globale Ereignisse aus der bekannten Galaxis.
         </p>
-      </header>
+      </PageHeader>
 
       <section
         aria-label="Ereignisfilter"

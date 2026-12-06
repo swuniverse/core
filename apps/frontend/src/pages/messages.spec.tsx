@@ -33,6 +33,10 @@ function renderPage(initialEntry = '/messages?folder=personal') {
   );
 }
 
+async function actionResultText() {
+  return (await screen.findByRole('heading', { name: 'Meldung' })).closest('section')?.textContent ?? '';
+}
+
 describe('MessagesPage folders', () => {
   beforeEach(() => {
     api.get.mockReset();
@@ -78,6 +82,14 @@ describe('MessagesPage folders', () => {
       }
       return Promise.resolve({ data: [], total: 0, page: 1, limit: 20 });
     });
+  });
+
+  it('renders the page header with breadcrumb and title', async () => {
+    renderPage();
+
+    const header = (await screen.findByText('Nachrichten', { selector: 'header *' })).closest('header') as HTMLElement;
+    expect(header.textContent).toContain('/ Nachrichten');
+    expect(document.title).toBe('Nachrichten · Star Wars Universe');
   });
 
   it('shows all folders including empty counters and requests the selected folder from the server', async () => {
@@ -318,6 +330,7 @@ describe('MessagesPage folders', () => {
         {},
       ),
     );
+    expect(await actionResultText()).toContain('1 Nachricht als gelesen markiert');
   });
 
   it('does not offer received-message bulk actions in the outbox', async () => {
@@ -357,8 +370,11 @@ describe('MessagesPage folders', () => {
     expect(screen.queryByRole('button', { name: 'Ordner leeren' })).toBeNull();
   });
 
-  it('deletes multiple selected messages only after confirmation', async () => {
-    api.post.mockResolvedValue({ affected: 2 });
+  it.each([
+    [2, ['2 Nachrichten gelöscht']],
+    [1, ['1 Nachricht gelöscht', '1 Nachricht konnte nicht gelöscht werden']],
+  ])('deletes multiple selected messages only after confirmation (%i deleted)', async (affected, lines) => {
+    api.post.mockResolvedValue({ affected });
     api.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(folders);
       if (url === '/contacts') return Promise.resolve([]);
@@ -412,6 +428,8 @@ describe('MessagesPage folders', () => {
         ids: [11, 12],
       }),
     );
+    const result = await actionResultText();
+    for (const line of lines) expect(result).toContain(line);
   });
 
   it('confirms before emptying the active incoming folder', async () => {
@@ -426,6 +444,7 @@ describe('MessagesPage folders', () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/messages/folders/personal/empty', {}),
     );
+    expect(await actionResultText()).toContain('Ordner geleert: 1 Nachricht gelöscht');
   });
 
   it('focuses and dismisses a confirmation dialog with Escape', async () => {
@@ -710,6 +729,7 @@ describe('MessagesPage folders', () => {
       method: 'DELETE',
       body: JSON.stringify({ ids: [8] }),
     }));
+    expect(await actionResultText()).toContain('1 Eintrag von der Ignorierliste gelöscht');
   });
 
   it('shows a send error and keeps the draft', async () => {

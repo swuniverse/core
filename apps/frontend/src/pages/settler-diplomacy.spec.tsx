@@ -175,6 +175,8 @@ describe('SettlerDiplomacyPage', () => {
     expect(
       screen.getAllByRole('button', { name: 'Zurückziehen' }),
     ).toHaveLength(1);
+    expect(await screen.findByText('/ Allianzen / Siedler-Diplomatie')).toBeTruthy();
+    expect(document.title).toBe('Siedler-Diplomatie · Star Wars Universe');
   });
 
   it('keeps negotiation available without the war capability', async () => {

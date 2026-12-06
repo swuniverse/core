@@ -104,5 +104,7 @@ describe('AdminShipsPage', () => {
         await screen.findByRole('link', { name: 'Schiff #42 öffnen' })
       ).getAttribute('href'),
     ).toBe('/spacecraft/42');
+    expect(await screen.findByText('/ Admin / Ship Spawn')).toBeTruthy();
+    expect(document.title).toBe('Ship Spawn · Star Wars Universe');
   });
 });

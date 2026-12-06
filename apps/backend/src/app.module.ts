@@ -28,6 +28,10 @@ import { EventsModule } from './modules/events/events.module';
 import { OrderBroadcastModule } from './modules/order-broadcast/order-broadcast.module';
 import { OrderBroadcast } from './modules/order-broadcast/entities/order-broadcast.entity';
 import { OrderBroadcastAck } from './modules/order-broadcast/entities/order-broadcast-ack.entity';
+import { HuttenDailyModule } from './modules/hutten-daily/hutten-daily.module';
+import { HuttenDailyDraw } from './modules/hutten-daily/entities/hutten-daily-draw.entity';
+import { HuttenDailyPoints } from './modules/hutten-daily/entities/hutten-daily-points.entity';
+import { HuttenDailyAssignment } from './modules/hutten-daily/entities/hutten-daily-assignment.entity';
 import { GameStatusModule } from './modules/game-status/game-status.module';
 import { User } from './modules/auth/user.entity';
 import { UserLock } from './modules/auth/user-lock.entity';
@@ -297,6 +301,9 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           GameStatus,
           OrderBroadcast,
           OrderBroadcastAck,
+          HuttenDailyDraw,
+          HuttenDailyAssignment,
+          HuttenDailyPoints,
           PrestigeHistoryEntry,
           DashboardSnapshot,
           StatisticSnapshot,
@@ -354,6 +361,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     NewsModule,
     AccountDeletionModule,
     OrderBroadcastModule,
+    HuttenDailyModule,
     ShipGiftModule,
     NpcFleetModule,
     AuthModule,

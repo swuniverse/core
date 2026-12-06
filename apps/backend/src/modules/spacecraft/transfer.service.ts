@@ -684,6 +684,17 @@ export class TransferService {
     });
   }
 
+  private wreckRecoveryListeners: Array<
+    (info: { userId: number; wreckId: number; commodityId: number; amount: number; shipId: number }) => Promise<void>
+  > = [];
+
+  /** Wird nach dem Bergen aus einem privaten Trümmerfeld (`ownerUserId`) aufgerufen, z. B. vom Auftrag des Hutten. */
+  registerWreckRecoveryListener(
+    listener: (info: { userId: number; wreckId: number; commodityId: number; amount: number; shipId: number }) => Promise<void>,
+  ): void {
+    this.wreckRecoveryListeners.push(listener);
+  }
+
   async recoverWreckCargo(
     shipId: number,
     userId: number,
@@ -694,6 +705,7 @@ export class TransferService {
     if (!Number.isInteger(amount) || amount < 1) {
       throw new BadRequestException('Ungültige Bergungsmenge');
     }
+    let recoveredFromPrivateWreck = false;
     await this.dataSource.transaction(async (manager) => {
       const ship = await manager.findOne(Spacecraft, {
         where: { id: shipId, userId },
@@ -710,6 +722,9 @@ export class TransferService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft_wrecks'] },
       });
       if (!ship || !wreck)
+        throw new BadRequestException('Schiff oder Wrack nicht gefunden');
+      // Private Trümmerfelder (Hutten-Auftrag) kann nur ihr Besitzer bergen.
+      if (wreck.ownerUserId != null && wreck.ownerUserId !== userId)
         throw new BadRequestException('Schiff oder Wrack nicht gefunden');
       const context = buildNearbyInteractionContext(
         ship,
@@ -762,7 +777,12 @@ export class TransferService {
       ) {
         await manager.remove(wreck);
       }
+      recoveredFromPrivateWreck = wreck.ownerUserId != null;
     });
+    if (recoveredFromPrivateWreck) {
+      for (const listener of this.wreckRecoveryListeners)
+        await listener({ userId, wreckId, commodityId, amount, shipId });
+    }
   }
 
   private withCommodityNames(items: CargoItem[]) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 interface AdminUserOption {
   id: number;
@@ -305,25 +306,12 @@ export function AdminShipsPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-swu-muted">
-            <Link to="/admin" className="hover:text-swu-accent">
-              Admin
-            </Link>
-            <span>/</span>
-            <span>Ship Spawn</span>
-          </div>
-          <h1
-            className="mt-2 text-2xl font-bold text-swu-accent"
-            style={{ fontFamily: 'var(--font-swu-display)' }}
-          >
-            Ship Spawn
-          </h1>
-          <p className="mt-1 text-sm text-swu-muted">
+        <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Ship Spawn' }]}>
+          <p className="text-sm text-swu-muted">
             Testschiffe direkt fuer Spieler erzeugen, ohne Shipyard- oder
             Onboarding-Flow.
           </p>
-        </div>
+        </PageHeader>
         <button
           onClick={() => void loadData()}
           className="rounded border border-swu-border px-3 py-2 text-sm text-swu-text hover:border-swu-accent hover:text-swu-accent"

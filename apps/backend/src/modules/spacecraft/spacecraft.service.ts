@@ -4543,6 +4543,11 @@ export class SpacecraftService {
           y: location.y,
         });
     }
+    // Private Trümmerfelder (Hutten-Aufträge) sieht nur ihr Besitzer.
+    wreckQuery.andWhere(
+      '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+      { viewerId: userId },
+    );
     const [ships, wrecks, takeovers] = await Promise.all([
       shipQuery.getMany(),
       wreckQuery.getMany(),
@@ -4755,8 +4760,17 @@ export class SpacecraftService {
       wrecks: wrecks.map((wreck) => ({
         id: wreck.id,
         hull: wreck.hull,
-        cargo: wreck.cargo,
+        cargo: wreck.cargo.map((item) => this.withWreckItemName(item)),
+        // Das Bergen-Fenster liest auch die Module (SpacecraftNearbyDto.wrecks).
+        modules: wreck.modules.map((item) => this.withWreckItemName(item)),
       })),
+    };
+  }
+
+  private withWreckItemName(item: { commodityId: number; amount: number }) {
+    return {
+      ...item,
+      name: this.gameData.getCommodity(item.commodityId)?.name ?? null,
     };
   }
 
@@ -4849,6 +4863,10 @@ export class SpacecraftService {
             .where('wsf.starSystemId = :sid', { sid: location.systemId })
             .andWhere('wsf.sx BETWEEN :minX AND :maxX', bounds)
             .andWhere('wsf.sy BETWEEN :minY AND :maxY', bounds)
+            .andWhere(
+              '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+              { viewerId: userId },
+            )
             .getMany(),
           findShieldedColonyObjectIds(
             this.dataSource.getRepository(Colony),
@@ -5036,6 +5054,10 @@ export class SpacecraftService {
         .where('wgf.layerId = :lid', { lid: location.layerId })
         .andWhere('wgf.cx BETWEEN :minX AND :maxX', bounds)
         .andWhere('wgf.cy BETWEEN :minY AND :maxY', bounds)
+        .andWhere(
+          '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+          { viewerId: userId },
+        )
         .getMany(),
     ]);
     const flightSignatures =
@@ -5214,6 +5236,8 @@ export class SpacecraftService {
     ship: Spacecraft,
     viewer: { userId: number; faction: Faction | null },
   ): LssSignatureFaction {
+    // Private Schiffe (Hutten-Auftrag) zeigen eine weiße Ziffer: eine Signatur ohne bekannte Fraktion.
+    if (ship.privateToUserId != null) return 'UNKNOWN';
     const faction =
       ship.userId === viewer.userId ? viewer.faction : ship.user?.faction;
     if (faction === Faction.GALACTIC_EMPIRE) return 'EMPIRE';

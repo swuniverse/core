@@ -9,6 +9,7 @@ import type {
   SaveRpgPlotDto,
 } from '@swuniverse/shared';
 import { BbCodeText } from '../components/BbCodeText';
+import { PageHeader } from '../components/PageHeader';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { HolonetPage } from './holonet';
@@ -45,9 +46,9 @@ export function RpgPlotListPage() {
 
   return (
     <div className="space-y-3 p-2 text-swu-muted md:p-4">
+      <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'RPG-Plots' }]} />
       <PlotNavigation />
       <section className={panel}>
-        <h1 className={heading}>/ HoloNet / RPG-Plots</h1>
         <div className="flex gap-2 border-b border-swu-border p-2">
           <button className={!mine ? primary : button} onClick={() => { setMine(false); setPage(1); }}>Alle Plots</button>
           <button className={mine ? primary : button} onClick={() => { setMine(true); setPage(1); }}>Meine Plots</button>
@@ -104,9 +105,9 @@ export function RpgPlotCreatePage() {
 
   return (
     <div className="space-y-3 p-2 text-swu-muted md:p-4">
+      <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'RPG-Plots', to: '/holonet/plots' }, { label: 'Plot anlegen' }]} />
       <PlotNavigation />
       <form className={panel} onSubmit={(event) => void submit(event)}>
-        <h1 className={heading}>RPG-Plot anlegen</h1>
         <div className="space-y-3 p-3">
           {error && <p className="text-xs text-red-300">{error}</p>}
           <label className="block text-xs">Titel<input className={`${input} mt-1`} value={title} minLength={6} maxLength={80} required onChange={(event) => setTitle(event.target.value)} /></label>
@@ -179,9 +180,9 @@ export function RpgPlotDetailPage() {
 
   return (
     <div className="space-y-3 p-2 text-swu-muted md:p-4">
+      <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'RPG-Plots', to: '/holonet/plots' }, { label: plot.title }]} />
       <PlotNavigation />
       <section className={panel}>
-        <h1 className={heading}>/ HoloNet / Plots / {plot.title}</h1>
         <div className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <main className="space-y-3">
             <section className={panel}>

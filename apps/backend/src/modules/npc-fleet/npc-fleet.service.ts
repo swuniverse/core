@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
-import { NpcAccountService } from '../auth/npc-account.service';
+import { NpcAccountService, type NpcKey } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
@@ -537,6 +537,86 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       ship.crew += missing;
       await manager.getRepository(Spacecraft).save(ship);
     }
+  }
+
+  /**
+   * Ein NPC-Schiff, das nur `visibleTo` sieht (Auftrag des Hutten, z. B. Kurierschiff). Bemannt, einsatzbereit,
+   * Alarmstufe Grün. Bei Zerstörung entsteht ein privates Wrack.
+   */
+  async spawnPrivateShip(input: {
+    owner: NpcKey;
+    hullKey: string;
+    name: string;
+    locationId: number;
+    /** Nur dieser Spieler sieht das Schiff; `null` = für alle sichtbar (z. B. Jäger-Wellen). */
+    visibleTo: number | null;
+    cargo?: Array<{ commodityId: number; amount: number }>;
+    /** Standardmäßig die Module des Standard-Bauplans der Klasse; `false` = ohne Module. */
+    standardPlan?: boolean;
+    /** Hülle, deren Standard-Bauplan die Module liefert, wenn die Klasse selbst keinen hat (Rumpfkopien). */
+    planHullKey?: string;
+    /** Alarmstufe; Standard Grün. */
+    alert?: AlertState;
+  }): Promise<Spacecraft> {
+    const owner = await this.npcAccounts.get(input.owner);
+    return this.dataSource.transaction(async (manager) => {
+      const hull = await manager.getRepository(ShipClassDef).findOneByOrFail({ key: input.hullKey });
+      const location = await manager.getRepository(SpaceLocation).findOneByOrFail({ id: input.locationId });
+      const planRepo = manager.getRepository(AdminShipBuildplan);
+      let plan =
+        input.standardPlan === false
+          ? null
+          : await planRepo.findOneBy({ shipClassId: hull.id, isStandard: true });
+      if (!plan && input.standardPlan !== false && input.planHullKey) {
+        const planHull = await manager.getRepository(ShipClassDef).findOneBy({ key: input.planHullKey });
+        plan = planHull ? await planRepo.findOneBy({ shipClassId: planHull.id, isStandard: true }) : null;
+      }
+      const ship = await createSmallCraft(
+        manager,
+        hull,
+        { name: input.name, userId: owner.id, locationId: location.id, location },
+        this.gameData,
+        plan?.moduleSelections.map((selection) => selection.commodityId),
+      );
+      await this.crew(manager, ship, owner.id);
+      await this.bringOnline(manager, ship);
+      ship.alertState = input.alert ?? AlertState.GREEN;
+      ship.privateToUserId = input.visibleTo;
+      let used = 0;
+      for (const item of input.cargo ?? []) {
+        await manager.getRepository(CargoItem).save(
+          manager.getRepository(CargoItem).create({ spacecraftId: ship.id, commodityId: item.commodityId, amount: item.amount }),
+        );
+        used += item.amount;
+      }
+      ship.cargoUsed = used;
+      return manager.getRepository(Spacecraft).save(ship);
+    });
+  }
+
+  /** Entfernt ein mit `spawnPrivateShip` angelegtes Schiff samt Besatzung (Fracht und Module fallen per Cascade). */
+  async removePrivateShip(shipId: number, visibleTo: number): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const ship = await manager.getRepository(Spacecraft).findOneBy({ id: shipId, privateToUserId: visibleTo });
+      if (ship) await this.deleteShip(manager, ship);
+    });
+  }
+
+  /** Entfernt ein öffentliches, mit `spawnPrivateShip({ visibleTo: null })` angelegtes Schiff des NPC (z. B. Jäger-Wellen). */
+  async removePublicNpcShip(shipId: number, owner: NpcKey): Promise<void> {
+    const account = await this.npcAccounts.get(owner);
+    await this.dataSource.transaction(async (manager) => {
+      const ship = await manager.getRepository(Spacecraft).findOneBy({ id: shipId, userId: account.id });
+      if (ship && ship.privateToUserId == null) await this.deleteShip(manager, ship);
+    });
+  }
+
+  private async deleteShip(manager: EntityManager, ship: Spacecraft): Promise<void> {
+    const assignments = await manager.getRepository(CrewAssignment).find({ where: { spacecraftId: ship.id } });
+    await manager.getRepository(CrewAssignment).delete({ spacecraftId: ship.id });
+    const crewIds = assignments.map((assignment) => assignment.crewId);
+    if (crewIds.length) await manager.getRepository(Crew).delete(crewIds);
+    await manager.getRepository(Spacecraft).delete({ id: ship.id });
   }
 
   /** Ready to fly: full shields, every installed system running, reactor full. */

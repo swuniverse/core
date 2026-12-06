@@ -8,6 +8,7 @@ import {
   ShuttleLandRequest,
 } from './shuttle.controller';
 import { ShuttleService } from './shuttle.service';
+import { ShipHangarService } from './ship-hangar.service';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.service';
@@ -40,6 +41,7 @@ describe('Shuttle API and system', () => {
     };
     const controller = new ShuttleController(
       service as unknown as ShuttleService,
+      {} as ShipHangarService,
     );
     const req = { user: { sub: 7 } };
     controller.get(9, req);

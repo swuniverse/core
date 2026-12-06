@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
@@ -45,6 +45,8 @@ type StartedTick = { tickState: GameTickState; shouldRun: boolean };
 type MainTickSchedule = '*' | number[];
 
 const TICK_BATCH_SIZE = 50;
+const COLONY_TICK_RELATIONS = ['fields', 'stats', 'changeable', 'celestialObject'];
+const SPACECRAFT_TICK_RELATIONS = ['location', 'location.galaxyField', 'location.systemField'];
 const DEFAULT_MAIN_TICK_SCHEDULE_HOURS = '0,12,15,18,21';
 const DEFAULT_MAIN_TICK_HOURS = [0, 12, 15, 18, 21];
 
@@ -185,7 +187,7 @@ export class TickService {
         const colonies = await this.colonyRepo.find({
           where: { id: In(idChunk) },
           order: { id: 'ASC' },
-          relations: ['fields', 'stats', 'changeable', 'celestialObject'],
+          relations: COLONY_TICK_RELATIONS,
         });
         for (const colony of colonies) {
           if (
@@ -196,7 +198,7 @@ export class TickService {
           // Shipyard jobs of vacationers finish in the minute runner (STU process tick).
           if (vacationUsers.has(colony.userId)) continue;
           const colonyUserId = colony.userId;
-          const tickResult = await this.colonyService.processTick(colony);
+          const tickResult = await this.processColonyTick(colony, colonyUserId, tickNumber);
           researchByUser.set(
             colonyUserId,
             (researchByUser.get(colonyUserId) || 0) + tickResult.researchPoints,
@@ -213,36 +215,6 @@ export class TickService {
               );
             }
           }
-          this.gateway.emitToUser(colonyUserId, WsEventType.COLONY_UPDATED, {
-            colonyId: colony.id,
-          });
-          if (tickResult.events.length > 0) {
-            const storageNotifications =
-              (await this.userSettings?.getBoolean(
-                colonyUserId,
-                'storage_notification',
-              )) ?? true;
-            const visibleEvents = storageNotifications
-              ? tickResult.events
-              : tickResult.events.filter((event) => event.type !== 'STORAGE_FULL');
-            if (visibleEvents.length > 0) {
-              await this.colonyEventService.createTickEvents(
-                colony.id,
-                colonyUserId,
-                visibleEvents,
-                tickNumber,
-              );
-              this.gateway.emitToUser(
-                colonyUserId,
-                WsEventType.COLONY_TICK_REPORT,
-                {
-                  colonyId: colony.id,
-                  tick: tickNumber,
-                  events: visibleEvents,
-                },
-              );
-            }
-          }
         }
       }
 
@@ -252,20 +224,9 @@ export class TickService {
         const ships = await this.shipRepo.find({
           where: { id: In(idChunk) },
           order: { id: 'ASC' },
-          relations: [
-            'location',
-            'location.galaxyField',
-            'location.systemField',
-          ],
+          relations: SPACECRAFT_TICK_RELATIONS,
         });
-        for (const ship of ships) {
-          await this.spacecraftService.processTick(ship);
-          this.gateway.emitToUser(ship.userId, WsEventType.SHIP_MOVED, {
-            shipId: ship.id,
-            locationId: ship.location?.id ?? null,
-            location: resolveSpaceLocation(ship.location),
-          });
-        }
+        for (const ship of ships) await this.processSpacecraftTick(ship);
       }
 
       processedUserCount = users.length;
@@ -429,6 +390,65 @@ export class TickService {
     const manualTickNumber = Date.now();
     this.logger.log(`Manual tick triggered by admin (#${manualTickNumber})`);
     return this.handleTick(manualTickNumber);
+  }
+
+  /** STU `ManualColonyTick`: the main tick's colony step for one colony, including its research. */
+  async runColonyTick(colonyId: number): Promise<{ message: string }> {
+    const colony = await this.colonyRepo.findOne({
+      where: { id: colonyId },
+      relations: COLONY_TICK_RELATIONS,
+    });
+    if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
+    if (colony.userId == null || colony.isAbandoned)
+      throw new BadRequestException('Die Kolonie gehört keinem Spieler');
+    const userId = colony.userId;
+    const result = await this.processColonyTick(colony, userId, Date.now());
+    const user = await this.userRepo.findOne({ where: { id: userId }, select: ['id', 'faction'] });
+    await this.researchService.processTick(userId, result.researchPoints, result.productionDelta, user?.faction);
+    this.logger.log(`Manual colony tick for colony ${colonyId} by admin`);
+    return { message: `Kolonie-Tick für ${colony.name} (${colonyId}) ausgeführt` };
+  }
+
+  /** STU `DoManualSpacecraftTick`: the main tick's spacecraft step for one spacecraft. */
+  async runSpacecraftTick(spacecraftId: number): Promise<{ message: string }> {
+    const ship = await this.shipRepo.findOne({
+      where: { id: spacecraftId },
+      relations: SPACECRAFT_TICK_RELATIONS,
+    });
+    if (!ship) throw new NotFoundException('Spacecraft nicht gefunden');
+    await this.processSpacecraftTick(ship);
+    this.logger.log(`Manual spacecraft tick for spacecraft ${spacecraftId} by admin`);
+    return { message: `Schiffstick für ${ship.name} (${spacecraftId}) ausgeführt` };
+  }
+
+  private async processColonyTick(colony: Colony, userId: number, tickNumber: number) {
+    const tickResult = await this.colonyService.processTick(colony);
+    this.gateway.emitToUser(userId, WsEventType.COLONY_UPDATED, { colonyId: colony.id });
+    if (tickResult.events.length > 0) {
+      const storageNotifications =
+        (await this.userSettings?.getBoolean(userId, 'storage_notification')) ?? true;
+      const visibleEvents = storageNotifications
+        ? tickResult.events
+        : tickResult.events.filter((event) => event.type !== 'STORAGE_FULL');
+      if (visibleEvents.length > 0) {
+        await this.colonyEventService.createTickEvents(colony.id, userId, visibleEvents, tickNumber);
+        this.gateway.emitToUser(userId, WsEventType.COLONY_TICK_REPORT, {
+          colonyId: colony.id,
+          tick: tickNumber,
+          events: visibleEvents,
+        });
+      }
+    }
+    return tickResult;
+  }
+
+  private async processSpacecraftTick(ship: Spacecraft): Promise<void> {
+    await this.spacecraftService.processTick(ship);
+    this.gateway.emitToUser(ship.userId, WsEventType.SHIP_MOVED, {
+      shipId: ship.id,
+      locationId: ship.location?.id ?? null,
+      location: resolveSpaceLocation(ship.location),
+    });
   }
 
   async completeAllBuilds(): Promise<{ completed: string }> {

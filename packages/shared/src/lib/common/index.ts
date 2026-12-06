@@ -1,3 +1,5 @@
+export * from './admin-scripts.js';
+
 export interface SendMessageDto {
   recipientId: number;
   body: string;
@@ -66,6 +68,8 @@ export enum WsEventType {
   DISTRESS_CHANGED = 'DISTRESS_CHANGED',
   MESSAGE_RECEIVED = 'MESSAGE_RECEIVED',
   ORDER_BROADCAST = 'ORDER_BROADCAST',
+  /** Neue Tagesziehung oder beendeter Auftrag des Hutten: Header und Popup neu laden. */
+  HUTTEN_DAILY_UPDATED = 'HUTTEN_DAILY_UPDATED',
 }
 
 export interface ShipMovedPayload {

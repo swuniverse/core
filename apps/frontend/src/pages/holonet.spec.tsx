@@ -144,6 +144,8 @@ describe('HolonetPage routing', () => {
         'href',
       ),
     ).toBe('/players/8');
+    expect(await screen.findByText('/ HoloNet / Archiv')).toBeTruthy();
+    expect(document.title).toBe('Archiv · Star Wars Universe');
   });
 
   it('shows tagged characters and their details in a popup', async () => {
@@ -696,6 +698,8 @@ describe('HolonetPage routing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vorschau' }));
 
     expect(await screen.findByRole('heading', { name: 'Vorschau-Titel' })).toBeTruthy();
+    expect(screen.getByText('/ HoloNet / Beitrag schreiben')).toBeTruthy();
+    expect(document.title).toBe('Beitrag schreiben · Star Wars Universe');
     expect(screen.getByText('Starke Übertragung').tagName).toBe('STRONG');
     expect(apiMocks.post).not.toHaveBeenCalled();
   });

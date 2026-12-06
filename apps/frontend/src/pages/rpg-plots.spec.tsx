@@ -122,6 +122,8 @@ it('shows the end date of ended plots', async () => {
 
   expect(await screen.findByText('Beendet am 30.11.2026')).toBeTruthy();
   expect(screen.getByText(/0 Beiträg\(e\) von 2 Spieler\(n\)/)).toBeTruthy();
+  expect(await screen.findByText('/ HoloNet / RPG-Plots')).toBeTruthy();
+  expect(document.title).toBe('RPG-Plots · Star Wars Universe');
 });
 
 it('creates a plot from the dedicated form', async () => {
@@ -137,6 +139,8 @@ it('creates a plot from the dedicated form', async () => {
   );
 
   fireEvent.change(screen.getByLabelText('Titel'), { target: { value: plot.title } });
+  expect(screen.getByText('/ HoloNet / RPG-Plots / Plot anlegen')).toBeTruthy();
+  expect(document.title).toBe('Plot anlegen · Star Wars Universe');
   fireEvent.change(screen.getByLabelText('Beschreibung'), {
     target: { value: plot.description },
   });
@@ -202,6 +206,8 @@ it('shows plot details and lets the creator manage writers', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Han entfernen' }));
   await waitFor(() => expect(apiMocks.delete).toHaveBeenCalledWith('/rpg/plots/11/members/8'));
+  expect(await screen.findByText('/ HoloNet / RPG-Plots / Echo Base Rescue')).toBeTruthy();
+  expect(document.title).toBe('Echo Base Rescue · Star Wars Universe');
 });
 
 it('offers a quick PM to other writers but not to the own account', async () => {

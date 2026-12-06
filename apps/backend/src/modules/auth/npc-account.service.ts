@@ -9,6 +9,7 @@ export enum NpcKey {
   HUTT_CARTEL = 'HUTT_CARTEL',
   EMPIRE_SUPPLY = 'EMPIRE_SUPPLY',
   REBEL_SUPPLY = 'REBEL_SUPPLY',
+  PIRATES = 'PIRATES',
 }
 
 const NPC_DEFINITIONS = [
@@ -29,6 +30,12 @@ const NPC_DEFINITIONS = [
     username: 'Rebellen-Nachschub',
     faction: Faction.REBEL_ALLIANCE,
     description: 'Betreiber des Basishandelsnetzes der Rebellenallianz.',
+  },
+  {
+    key: NpcKey.PIRATES,
+    username: 'Piraten',
+    faction: null,
+    description: 'Freibeuter und Schmuggler, Gegner in den Aufträgen des Hutten.',
   },
 ] as const;
 

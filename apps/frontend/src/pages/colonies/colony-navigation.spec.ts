@@ -30,7 +30,12 @@ describe('colony navigation', () => {
 
   it('shows the telescope context action only for function 31', () => {
     expect(getBuildingContextActions([31], false)).toEqual([
-      { view: 'telescope', label: 'Subraumteleskop', enabled: true },
+      {
+        view: 'telescope',
+        label: 'Subraumteleskop',
+        enabled: true,
+        functionId: 31,
+      },
     ]);
     expect(getBuildingContextActions([30], true)).not.toContainEqual(
       expect.objectContaining({ view: 'telescope' }),
@@ -43,6 +48,7 @@ describe('colony navigation', () => {
         view: 'hangar',
         label: 'Hangar öffnen',
         enabled: false,
+        functionId: 4,
         reason: 'Gebäude ist deaktiviert',
       },
     ]);
@@ -50,7 +56,7 @@ describe('colony navigation', () => {
 
   it('opens a deactivated shipyard like STU, for disassembly', () => {
     expect(getBuildingContextActions([6], false)).toEqual([
-      { view: 'shipyard', label: 'Werft öffnen', enabled: true },
+      { view: 'shipyard', label: 'Werft öffnen', enabled: true, functionId: 6 },
     ]);
   });
 
@@ -59,12 +65,26 @@ describe('colony navigation', () => {
       getBuildingContextActions([23], true, {
         waste: { enabled: true },
       }),
-    ).toEqual([{ view: 'waste', label: 'Müllverbrennung', enabled: true }]);
+    ).toEqual([
+      {
+        view: 'waste',
+        label: 'Müllverbrennung',
+        enabled: true,
+        functionId: 23,
+      },
+    ]);
     expect(
       getBuildingContextActions([23], false, {
         waste: { enabled: true },
       }),
-    ).toEqual([{ view: 'waste', label: 'Müllverbrennung', enabled: true }]);
+    ).toEqual([
+      {
+        view: 'waste',
+        label: 'Müllverbrennung',
+        enabled: true,
+        functionId: 23,
+      },
+    ]);
     expect(
       getBuildingContextActions([23], true, {
         waste: { enabled: false, reason: 'Lager blockiert' },
@@ -74,6 +94,7 @@ describe('colony navigation', () => {
         view: 'waste',
         label: 'Müllverbrennung',
         enabled: false,
+        functionId: 23,
         reason: 'Lager blockiert',
       },
     ]);
@@ -86,12 +107,45 @@ describe('colony navigation', () => {
         [5, 6, 7, 8, 21, 9, 18, 29, 30, 24, 28],
         true,
       ).map((action) => action.view),
-    ).toEqual(['shipyard', 'fabrication', 'defense']);
+    ).toEqual([
+      'shipyard',
+      'fabrication',
+      'fabrication',
+      'fabrication',
+      'defense',
+    ]);
+  });
+
+  it('opens module, component and torpedo fabs as separate STU menus with the clicked function', () => {
+    expect(getBuildingContextActions([11], true)).toEqual([
+      {
+        view: 'fabrication',
+        label: 'Modulherstellung',
+        enabled: true,
+        functionId: 11,
+      },
+    ]);
+    expect(getBuildingContextActions([29], true)).toEqual([
+      {
+        view: 'fabrication',
+        label: 'Komponentenherstellung',
+        enabled: true,
+        functionId: 29,
+      },
+    ]);
+    expect(getBuildingContextActions([9], true)).toEqual([
+      {
+        view: 'fabrication',
+        label: 'Torpedoherstellung',
+        enabled: true,
+        functionId: 9,
+      },
+    ]);
   });
 
   it('deduplicates functions belonging to the same context view', () => {
     expect(
-      getBuildingContextActions([5, 6, 9, 10, 24, 25], true).map(
+      getBuildingContextActions([5, 6, 10, 11, 24, 25], true).map(
         (action) => action.view,
       ),
     ).toEqual(['shipyard', 'fabrication', 'defense']);

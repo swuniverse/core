@@ -21,6 +21,10 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { tutorialEvent } from '../components/tutorial/useTutorial';
 import { messagePreview } from '../components/messaging/message-preview';
 import { MessageCard, PageNumbers, type FolderMessage } from '../components/messaging/MessageCard';
+import { PageHeader } from '../components/PageHeader';
+import { ActionResult, useActionResult } from '../components/ActionResult';
+
+const messageCount = (count: number) => `${count} ${count === 1 ? 'Nachricht' : 'Nachrichten'}`;
 
 type OriginSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
@@ -400,6 +404,7 @@ const CONTACT_MODE_STYLES: Record<ContactMode, string> = {
 
 export function MessagesPage() {
   const toast = useToast();
+  const actionResult = useActionResult();
   const [searchParams, setSearchParams] = useSearchParams();
   const customParam = Number(searchParams.get('userFolder'));
   const customId = Number.isInteger(customParam) && customParam > 0 ? customParam : null;
@@ -599,8 +604,16 @@ export function MessagesPage() {
     }
     setActionError(null);
     try {
-      await api.post('/messages/bulk-delete', { ids });
+      const { affected } = await api.post<{ affected: number }>('/messages/bulk-delete', { ids });
       setConfirmation(null);
+      actionResult.show(
+        affected < ids.length
+          ? [
+              `${messageCount(affected)} gelöscht`,
+              `${messageCount(ids.length - affected)} ${ids.length - affected === 1 ? 'konnte' : 'konnten'} nicht gelöscht werden`,
+            ]
+          : [`${messageCount(affected)} gelöscht`],
+      );
       await refreshCurrentFolder();
     } catch {
       setActionError('Nachrichten konnten nicht gelöscht werden.');
@@ -611,7 +624,8 @@ export function MessagesPage() {
     if (folder === 'OUTBOX') return;
     setActionError(null);
     try {
-      await api.post(customId !== null ? `/messages/user-folders/${customId}/mark-read` : `/messages/folders/${folder.toLowerCase()}/mark-read`, {});
+      const { affected } = await api.post<{ affected: number }>(customId !== null ? `/messages/user-folders/${customId}/mark-read` : `/messages/folders/${folder.toLowerCase()}/mark-read`, {});
+      actionResult.show([`${messageCount(affected)} als gelesen markiert`]);
       await refreshCurrentFolder();
     } catch {
       setActionError('Der Ordner konnte nicht als gelesen markiert werden.');
@@ -626,8 +640,9 @@ export function MessagesPage() {
     }
     setActionError(null);
     try {
-      await api.post(customId !== null ? `/messages/user-folders/${customId}/empty` : `/messages/folders/${folder.toLowerCase()}/empty`, {});
+      const { affected } = await api.post<{ affected: number }>(customId !== null ? `/messages/user-folders/${customId}/empty` : `/messages/folders/${folder.toLowerCase()}/empty`, {});
       setConfirmation(null);
+      actionResult.show([`Ordner geleert: ${messageCount(affected)} gelöscht`]);
       setSelectedIds(new Set());
       setPage(1);
       await refreshCurrentFolder(1);
@@ -764,6 +779,7 @@ export function MessagesPage() {
     });
     const removed = all ? new Set(contacts.map((entry) => entry.id)) : selectedContactIds;
     setContacts((current) => current.filter((entry) => !removed.has(entry.id)));
+    actionResult.show([`${removed.size} ${removed.size === 1 ? 'Kontakt' : 'Kontakte'} gelöscht`]);
     setSelectedContactIds(new Set());
     setConfirmation(null);
   };
@@ -791,6 +807,7 @@ export function MessagesPage() {
       ? new Set(ignoredPlayers.map((entry) => entry.id))
       : selectedIgnoreIds;
     setIgnoredPlayers((current) => current.filter((entry) => !removed.has(entry.id)));
+    actionResult.show([`${removed.size} ${removed.size === 1 ? 'Eintrag' : 'Einträge'} von der Ignorierliste gelöscht`]);
     setSelectedIgnoreIds(new Set());
     setConfirmation(null);
   };
@@ -838,12 +855,10 @@ export function MessagesPage() {
 
   return (
     <div className="p-3 md:p-6">
-      <h1
-        className="text-2xl font-bold text-swu-accent mb-4"
-        style={{ fontFamily: 'var(--font-swu-display)' }}
-      >
-        Nachrichten
-      </h1>
+      <div className="mb-4 space-y-3">
+        <PageHeader segments={[{ label: 'Nachrichten' }]} />
+        <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
+      </div>
 
       <button
         type="button"
@@ -882,7 +897,10 @@ export function MessagesPage() {
             onSelect={id => setSearchParams(id === null ? { folder: 'personal' } : { folder: 'personal', userFolder: String(id) })}
             onRefresh={refreshUserFolders}
             moveIds={tab === 'folders' && folder === 'PERSONAL' ? [...selectedIds] : []}
-            onMoved={refreshCurrentFolder} />
+            onMoved={async (affected, folderName) => {
+              actionResult.show([`${messageCount(affected)} nach „${folderName}“ verschoben`]);
+              await refreshCurrentFolder();
+            }} />
         </aside>
 
         <div className="min-w-0 flex-1">

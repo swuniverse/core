@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BbCodeText } from '../../../components/BbCodeText';
-import type {
-  ColonyDetailV2,
-  ColonyEffectiveFunction,
-  CommodityDef,
-} from '../types';
+import { commodityImage } from '../../../lib/assets';
+import { getFabricationMenuKind } from '../colony-navigation';
+import type { ColonyDetailV2, CommodityDef } from '../types';
 
 // ─── Panel: Fabrikation ──────────────────────────────────────
 
@@ -12,28 +10,10 @@ type FabricationCatalogItem = NonNullable<
   ColonyDetailV2['fabricationCatalog']
 >[number];
 
-type ShipyardGroupKey = NonNullable<FabricationCatalogItem['shipyardGroup']>;
 type ShipyardTypeKey = NonNullable<FabricationCatalogItem['shipyardType']>;
-type FabricationGroupKey = ShipyardGroupKey | 'TORPEDO' | 'OTHER';
-type FabricationTypeKey = ShipyardTypeKey | FabricationGroupKey;
+type FabricationTypeKey = ShipyardTypeKey | 'TORPEDO' | 'OTHER';
 
-const GROUP_ORDER: FabricationGroupKey[] = [
-  'CORE_SYSTEMS',
-  'DEFENSE_SYSTEMS',
-  'OFFENSE_SYSTEMS',
-  'TORPEDO',
-  'OTHER',
-];
-
-const GROUP_LABELS: Record<FabricationGroupKey, string> = {
-  CORE_SYSTEMS: 'Hauptsysteme',
-  DEFENSE_SYSTEMS: 'Defensivsysteme',
-  OFFENSE_SYSTEMS: 'Offensivsysteme',
-  TORPEDO: 'Torpedos',
-  OTHER: 'Komponenten',
-};
-
-const TYPE_ORDER: ShipyardTypeKey[] = [
+const TYPE_ORDER: FabricationTypeKey[] = [
   'HULL',
   'SHIELDS',
   'COMPUTER',
@@ -45,9 +25,11 @@ const TYPE_ORDER: ShipyardTypeKey[] = [
   'ENERGY_WEAPON',
   'TORPEDO_BANK',
   'SPECIAL',
+  'TORPEDO',
+  'OTHER',
 ];
 
-const TYPE_LABELS: Record<ShipyardTypeKey, string> = {
+const TYPE_LABELS: Record<FabricationTypeKey, string> = {
   HULL: 'Hülle',
   SHIELDS: 'Schilde',
   COMPUTER: 'Computer',
@@ -57,8 +39,10 @@ const TYPE_LABELS: Record<ShipyardTypeKey, string> = {
   REACTOR: 'Reaktor',
   EPS: 'EPS-Leistung',
   ENERGY_WEAPON: 'Energiewaffe',
-  TORPEDO_BANK: 'Torpedobank',
+  TORPEDO_BANK: 'Torpedorampe',
   SPECIAL: 'Spezial',
+  TORPEDO: 'Torpedos',
+  OTHER: 'Komponenten',
 };
 
 const TIER_LABELS: Record<number, string> = {
@@ -68,9 +52,9 @@ const TIER_LABELS: Record<number, string> = {
   4: 'Stufe IV',
 };
 
-function getGroupKey(item: FabricationCatalogItem): FabricationGroupKey {
+function getTypeKey(item: FabricationCatalogItem): FabricationTypeKey {
   if (item.queueType === 'TORPEDO') return 'TORPEDO';
-  return item.shipyardGroup ?? 'OTHER';
+  return item.shipyardType ?? 'OTHER';
 }
 
 function getTierSort(item: FabricationCatalogItem): number {
@@ -108,7 +92,7 @@ export function PanelFabrication({
   catalog,
   queue,
   activeFunctionIds,
-  presentFunctions = [],
+  functionId = null,
   commodityMap,
   storageAmounts = {},
   energy,
@@ -124,7 +108,8 @@ export function PanelFabrication({
   catalog: NonNullable<ColonyDetailV2['fabricationCatalog']>;
   queue: NonNullable<ColonyDetailV2['fabricationQueue']>;
   activeFunctionIds: number[];
-  presentFunctions?: ColonyEffectiveFunction[];
+  /** Building function of the opened fab; its menu lists only that fab's items. */
+  functionId?: number | null;
   commodityMap: Record<number, CommodityDef>;
   storageAmounts?: Record<number, number>;
   /** Current colony energy, for the batch preview. */
@@ -155,12 +140,9 @@ export function PanelFabrication({
     amount?: number,
   ) => Promise<void> | void;
 }) {
+  const menuKind = getFabricationMenuKind(functionId);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [openGroups, setOpenGroups] = useState<Set<FabricationGroupKey>>(
-    new Set(),
-  );
   const [openTypes, setOpenTypes] = useState<Set<string>>(new Set());
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [cancelAmounts, setCancelAmounts] = useState<Record<number, string>>(
@@ -172,18 +154,36 @@ export function PanelFabrication({
   const [batchResult, setBatchResult] = useState<FabricationBatchResult | null>(
     null,
   );
+
+  const scopedCatalog = useMemo(
+    () =>
+      functionId == null
+        ? catalog
+        : catalog.filter((item) =>
+            item.buildingFunctionIds.includes(functionId),
+          ),
+    [catalog, functionId],
+  );
+  const scopedQueue = useMemo(
+    () =>
+      functionId == null
+        ? queue
+        : queue.filter((job) => job.buildingFunctionId === functionId),
+    [queue, functionId],
+  );
+
   const outputIdsKey = useMemo(
     () =>
       [
         ...new Set(
-          catalog
+          scopedCatalog
             .filter((item) => item.queueType === 'MODULE')
             .map((item) => item.outputCommodityId),
         ),
       ]
         .sort((a, b) => a - b)
         .join(','),
-    [catalog],
+    [scopedCatalog],
   );
   useEffect(() => {
     if (!loadTotals || !outputIdsKey) return;
@@ -200,16 +200,21 @@ export function PanelFabrication({
     };
   }, [loadTotals, outputIdsKey]);
 
+  const planCounts = useMemo(() => {
+    if (!planId) return null;
+    const plan = buildplans.find((p) => String(p.id) === planId);
+    const counts = new Map<number, number>();
+    for (const sel of plan?.moduleSelections ?? []) {
+      counts.set(sel.commodityId, (counts.get(sel.commodityId) ?? 0) + 1);
+    }
+    return counts;
+  }, [planId, buildplans]);
+
   /** "(Benötigt: n)" per output commodity for the chosen plan, or per module type for a hull. */
   const requirement = useMemo(() => {
-    if (planId) {
-      const plan = buildplans.find((p) => String(p.id) === planId);
-      const counts = new Map<number, number>();
-      for (const sel of plan?.moduleSelections ?? []) {
-        counts.set(sel.commodityId, (counts.get(sel.commodityId) ?? 0) + 1);
-      }
+    if (planCounts) {
       return (item: FabricationCatalogItem) =>
-        counts.get(item.outputCommodityId) ?? 0;
+        planCounts.get(item.outputCommodityId) ?? 0;
     }
     if (hullId) {
       const layout = shipClassLayouts.find(
@@ -226,34 +231,49 @@ export function PanelFabrication({
         item.shipyardType ? (counts.get(item.shipyardType) ?? 0) : 0;
     }
     return null;
-  }, [planId, hullId, buildplans, shipClassLayouts]);
+  }, [planCounts, hullId, shipClassLayouts]);
 
+  // STU: a hull shows only modules that fit it; a plan shows exactly its modules.
   const visibleCatalog = useMemo(
     () =>
-      requirement
-        ? catalog.filter(
-            (item) => item.queueType === 'MODULE' && requirement(item) > 0,
-          )
-        : catalog,
-    [catalog, requirement],
+      scopedCatalog.filter(
+        (item) =>
+          (!hullId ||
+            (item.compatibleShipClassIds ?? []).includes(Number(hullId))) &&
+          (!planCounts || (planCounts.get(item.outputCommodityId) ?? 0) > 0),
+      ),
+    [scopedCatalog, hullId, planCounts],
+  );
+  const isFiltering = hullId !== '' || planId !== '';
+
+  const planOptions = useMemo(
+    () =>
+      hullId
+        ? buildplans.filter((plan) => String(plan.shipClassId) === hullId)
+        : buildplans,
+    [buildplans, hullId],
   );
 
   const queuedByItem = useMemo(() => {
     const map = new Map<string, number>();
-    for (const job of queue) {
+    for (const job of scopedQueue) {
       map.set(job.itemKey, (map.get(job.itemKey) ?? 0) + job.amount);
     }
     return map;
-  }, [queue]);
+  }, [scopedQueue]);
   const activeFunctionSet = useMemo(
     () => new Set(activeFunctionIds),
     [activeFunctionIds],
   );
+  const functionFor = (item: FabricationCatalogItem) =>
+    functionId != null
+      ? activeFunctionSet.has(functionId)
+        ? functionId
+        : undefined
+      : item.buildingFunctionIds.find((id) => activeFunctionSet.has(id));
 
   const startItem = async (item: FabricationCatalogItem) => {
-    const buildingFunctionId = item.buildingFunctionIds.find((functionId) =>
-      activeFunctionSet.has(functionId),
-    );
+    const buildingFunctionId = functionFor(item);
     if (!buildingFunctionId) return;
     const amount = Math.floor(Number(amounts[item.itemKey] || 1));
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -283,18 +303,25 @@ export function PanelFabrication({
 
   const batchEntries = useMemo(
     () =>
-      catalog
+      scopedCatalog
         .filter((item) => item.queueType === 'MODULE')
         .map((item) => ({
           item,
           amount: Math.floor(Number(amounts[item.itemKey] ?? 0)),
+          fn:
+            functionId != null
+              ? activeFunctionSet.has(functionId)
+                ? functionId
+                : undefined
+              : item.buildingFunctionIds.find((id) =>
+                  activeFunctionSet.has(id),
+                ),
         }))
         .filter(
-          ({ item, amount }) =>
-            amount > 0 &&
-            item.buildingFunctionIds.some((id) => activeFunctionSet.has(id)),
+          (entry): entry is typeof entry & { fn: number } =>
+            entry.amount > 0 && entry.fn != null,
         ),
-    [catalog, amounts, activeFunctionSet],
+    [scopedCatalog, amounts, activeFunctionSet, functionId],
   );
   const preview = useMemo(() => {
     const need = new Map<number, number>();
@@ -327,10 +354,7 @@ export function PanelFabrication({
       number,
       Array<{ itemKey: string; amount: number }>
     >();
-    for (const { item, amount } of batchEntries) {
-      const fn = item.buildingFunctionIds.find((id) =>
-        activeFunctionSet.has(id),
-      )!;
+    for (const { item, amount, fn } of batchEntries) {
       byFunction.set(fn, [
         ...(byFunction.get(fn) ?? []),
         { itemKey: item.itemKey, amount },
@@ -394,99 +418,42 @@ export function PanelFabrication({
     }
   };
 
-  const presentFunctionMap = useMemo(
-    () => new Map(presentFunctions.map((fn) => [fn.id, fn])),
-    [presentFunctions],
-  );
-
-  const groupedCatalog = useMemo(() => {
-    const groups = new Map<
-      FabricationGroupKey,
-      Map<FabricationTypeKey, Map<string, FabricationCatalogItem[]>>
+  const groupedTypes = useMemo(() => {
+    const types = new Map<
+      FabricationTypeKey,
+      Map<string, FabricationCatalogItem[]>
     >();
-
     for (const item of visibleCatalog) {
-      const groupKey = getGroupKey(item);
-      const typeKey = item.shipyardType ?? groupKey;
+      const typeKey = getTypeKey(item);
       const tierLabel = getTierLabel(item);
-      if (!groups.has(groupKey)) {
-        groups.set(groupKey, new Map());
-      }
-      const typeGroups = groups.get(groupKey)!;
-      if (!typeGroups.has(typeKey)) {
-        typeGroups.set(typeKey, new Map());
-      }
-      const tierGroups = typeGroups.get(typeKey)!;
+      if (!types.has(typeKey)) types.set(typeKey, new Map());
+      const tierGroups = types.get(typeKey)!;
       tierGroups.set(tierLabel, [...(tierGroups.get(tierLabel) ?? []), item]);
     }
-
-    return GROUP_ORDER.map((groupKey) => {
-      const typeGroups = groups.get(groupKey);
-      if (!typeGroups) return null;
-      return {
-        groupKey,
-        types: Array.from(typeGroups.entries())
-          .map(([typeKey, tierGroups]) => ({
-            typeKey,
-            tiers: Array.from(tierGroups.entries())
-              .map(([tierLabel, items]) => ({
-                tierLabel,
-                tierSort: Math.min(...items.map(getTierSort)),
-                items: items.sort(
-                  (a, b) =>
-                    (a.moduleClass ?? a.moduleLevel ?? 0) -
-                      (b.moduleClass ?? b.moduleLevel ?? 0) ||
-                    a.displayName.localeCompare(b.displayName, 'de'),
-                ),
-              }))
-              .sort(
-                (a, b) =>
-                  a.tierSort - b.tierSort ||
-                  a.tierLabel.localeCompare(b.tierLabel, 'de'),
-              ),
+    return Array.from(types.entries())
+      .map(([typeKey, tierGroups]) => ({
+        typeKey,
+        tiers: Array.from(tierGroups.entries())
+          .map(([tierLabel, items]) => ({
+            tierLabel,
+            tierSort: Math.min(...items.map(getTierSort)),
+            items: items.sort(
+              (a, b) =>
+                (a.moduleClass ?? a.moduleLevel ?? 0) -
+                  (b.moduleClass ?? b.moduleLevel ?? 0) ||
+                a.displayName.localeCompare(b.displayName, 'de'),
+            ),
           }))
           .sort(
             (a, b) =>
-              TYPE_ORDER.indexOf(a.typeKey as ShipyardTypeKey) -
-              TYPE_ORDER.indexOf(b.typeKey as ShipyardTypeKey),
+              a.tierSort - b.tierSort ||
+              a.tierLabel.localeCompare(b.tierLabel, 'de'),
           ),
-      };
-    }).filter((group): group is NonNullable<typeof group> => group !== null);
-  }, [visibleCatalog]);
-
-  const searchLower = search.toLowerCase();
-  const isSearching = searchLower.length > 0 || requirement != null;
-
-  const filteredCatalog = useMemo(() => {
-    if (searchLower.length === 0) return groupedCatalog;
-    return groupedCatalog
-      .map((group) => ({
-        ...group,
-        types: group.types
-          .map((type) => ({
-            ...type,
-            tiers: type.tiers
-              .map((tier) => ({
-                ...tier,
-                items: tier.items.filter((item) =>
-                  item.displayName.toLowerCase().includes(searchLower),
-                ),
-              }))
-              .filter((tier) => tier.items.length > 0),
-          }))
-          .filter((type) => type.tiers.length > 0),
       }))
-      .filter((group) => group.types.length > 0);
-  }, [groupedCatalog, searchLower]);
-
-  const toggleGroup = (key: FabricationGroupKey) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
+      .sort(
+        (a, b) => TYPE_ORDER.indexOf(a.typeKey) - TYPE_ORDER.indexOf(b.typeKey),
+      );
+  }, [visibleCatalog]);
 
   const toggleType = (key: string) => {
     setOpenTypes((prev) => {
@@ -497,20 +464,13 @@ export function PanelFabrication({
     });
   };
 
-  const getFunctionLabel = (item: FabricationCatalogItem) => {
-    const presentFunctionId =
-      item.buildingFunctionIds.find((id) => presentFunctionMap.has(id)) ??
-      item.buildingFunctionIds[0];
-    const name =
-      presentFunctionMap.get(presentFunctionId)?.name ??
-      `Funktion #${presentFunctionId}`;
-    const status = item.buildingFunctionIds.some((functionId) =>
-      activeFunctionSet.has(functionId),
-    )
-      ? 'aktiv'
-      : 'inaktiv';
-    return `${name} · ${status}`;
-  };
+  const showFilters =
+    menuKind === 'module' &&
+    (buildplans.length > 0 || shipClassLayouts.length > 0);
+  const batchLabel =
+    menuKind === 'component' ? 'Komponentenherstellung' : 'Modulherstellung';
+  const selectClass =
+    'min-w-0 flex-1 bg-swu-bg/60 border border-swu-border/40 rounded px-2 py-1 text-xs text-swu-primary';
 
   return (
     <div className="space-y-2">
@@ -520,308 +480,140 @@ export function PanelFabrication({
         </div>
       )}
 
-      <div className="bg-swu-surface border border-swu-border rounded px-3 py-2">
-        <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-          Aktive Fertigung
-        </div>
-        {queue.length === 0 ? (
-          <div className="text-xs text-swu-muted">Keine aktiven Jobs.</div>
-        ) : (
-          <div className="space-y-1 text-xs">
-            {queue.map((job) => (
-              <div
-                key={job.id}
-                className="flex items-center justify-between gap-2 border-b border-swu-border/20 pb-1 last:border-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <div className="font-bold text-swu-primary truncate">
-                    {job.amount}× {job.displayName}
-                  </div>
-                  <div className="text-[10px] text-swu-muted">
-                    {job.functionName} · fertig im nächsten Kolonie-Tick
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    max={job.amount}
-                    value={cancelAmounts[job.id] ?? String(job.amount)}
-                    onChange={(e) =>
-                      setCancelAmounts((prev) => ({
-                        ...prev,
-                        [job.id]: e.target.value,
-                      }))
-                    }
-                    aria-label={`Abbruchmenge ${job.displayName}`}
-                    className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
-                  />
-                  <button
-                    onClick={() => cancelJob(job.id, job.amount)}
-                    disabled={busyKey === `queue-${job.id}`}
-                    className="px-2 py-1 rounded bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-50"
-                  >
-                    Abbrechen
-                  </button>
-                </div>
-              </div>
-            ))}
+      <div className="bg-swu-surface border border-swu-border rounded overflow-hidden">
+        {showFilters && (
+          <div className="flex flex-wrap gap-2 px-3 py-2 border-b border-swu-border/30">
+            <select
+              aria-label="Rumpf"
+              value={hullId}
+              onChange={(e) => {
+                setHullId(e.target.value);
+                setPlanId('');
+              }}
+              className={selectClass}
+            >
+              <option value="">Alle Rümpfe</option>
+              {shipClassLayouts
+                .filter((layout) => layout.unlocked !== false)
+                .map((layout) => (
+                  <option key={layout.shipClassId} value={layout.shipClassId}>
+                    {shipClasses.find((c) => c.id === layout.shipClassId)
+                      ?.name ?? `Rumpf #${layout.shipClassId}`}
+                  </option>
+                ))}
+            </select>
+            <select
+              aria-label="Bauplan"
+              value={planId}
+              onChange={(e) => setPlanId(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Alle Baupläne</option>
+              {planOptions.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.name}
+                </option>
+              ))}
+            </select>
           </div>
         )}
-      </div>
-
-      <div className="bg-swu-surface border border-swu-border rounded overflow-hidden">
-        <div className="px-3 py-2 border-b border-swu-border/30">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Modul suchen…"
-            className="w-full bg-swu-bg/60 border border-swu-border/40 rounded px-2 py-1.5 text-xs text-swu-primary placeholder:text-swu-muted/60 focus:outline-none focus:border-swu-accent/50"
-          />
-          {(buildplans.length > 0 || shipClassLayouts.length > 0) && (
-            <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <label className="flex items-center gap-1 text-swu-muted">
-                Rumpf
-                <select
-                  value={hullId}
-                  onChange={(e) => {
-                    setHullId(e.target.value);
-                    setPlanId('');
-                  }}
-                  className="bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-swu-primary"
-                >
-                  <option value="">Alle</option>
-                  {shipClassLayouts
-                    .filter((layout) => layout.unlocked !== false)
-                    .map((layout) => (
-                      <option
-                        key={layout.shipClassId}
-                        value={layout.shipClassId}
-                      >
-                        {shipClasses.find((c) => c.id === layout.shipClassId)
-                          ?.name ?? `Rumpf #${layout.shipClassId}`}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-1 text-swu-muted">
-                Bauplan
-                <select
-                  value={planId}
-                  onChange={(e) => {
-                    setPlanId(e.target.value);
-                    setHullId('');
-                  }}
-                  className="bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-swu-primary"
-                >
-                  <option value="">Alle</option>
-                  {buildplans.map((plan) => (
-                    <option key={plan.id} value={plan.id}>
-                      {plan.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
-        </div>
-        {filteredCatalog.length === 0 ? (
+        {groupedTypes.length === 0 ? (
           <div className="px-3 py-4 text-xs text-swu-muted">
-            {isSearching
-              ? 'Keine Treffer.'
+            {isFiltering
+              ? 'Keine passenden Module.'
               : 'Keine herstellbaren Einträge. Benötigt eine passende Fabrik und Forschung.'}
           </div>
         ) : (
-          <div className="divide-y divide-swu-border/30">
-            {filteredCatalog.map(({ groupKey, types }) => {
-              const groupOpen = isSearching || openGroups.has(groupKey);
+          <div className="space-y-1 p-2">
+            {groupedTypes.map(({ typeKey, tiers }) => {
+              const typeOpen =
+                isFiltering ||
+                groupedTypes.length === 1 ||
+                openTypes.has(typeKey);
+              const iconId = tiers[0]?.items[0]?.outputCommodityId;
               return (
-                <section key={groupKey}>
+                <div
+                  key={typeKey}
+                  className="overflow-hidden rounded border border-swu-border/50"
+                >
                   <button
                     type="button"
-                    onClick={() => toggleGroup(groupKey)}
-                    className="w-full px-3 py-2 bg-swu-bg/60 text-xs font-bold text-swu-accent uppercase tracking-wide flex items-center justify-between"
+                    onClick={() => toggleType(typeKey)}
+                    aria-expanded={typeOpen}
+                    className="w-full px-2 py-1 bg-swu-bg/40 text-xs text-swu-primary flex items-center gap-2 hover:bg-swu-bg/70"
                   >
-                    <span>{GROUP_LABELS[groupKey]}</span>
-                    <span
-                      className={`text-swu-muted transition-transform ${groupOpen ? 'rotate-90' : ''}`}
-                    >
-                      ▸
-                    </span>
+                    {iconId != null && (
+                      <img
+                        src={commodityImage(iconId)}
+                        alt=""
+                        className="h-4 w-4 shrink-0 object-contain"
+                        loading="lazy"
+                      />
+                    )}
+                    <span>{TYPE_LABELS[typeKey]}</span>
                   </button>
-                  {groupOpen && (
-                    <div className="space-y-3 bg-swu-bg/20 p-3">
-                      {types.map(({ typeKey, tiers }) => {
-                        const typeCompositeKey = `${groupKey}-${typeKey}`;
-                        const typeOpen =
-                          isSearching || openTypes.has(typeCompositeKey);
-                        return (
-                          <div
-                            key={typeCompositeKey}
-                            className="overflow-hidden rounded border border-swu-accent/25 bg-swu-surface shadow-[0_0_0_1px_rgba(113,216,255,0.05)]"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => toggleType(typeCompositeKey)}
-                              className="w-full border-b border-swu-accent/25 bg-swu-accent/10 px-3 py-2 text-xs font-bold uppercase tracking-wide text-swu-accent flex items-center justify-between"
-                            >
-                              <span>
-                                {TYPE_LABELS[typeKey as ShipyardTypeKey] ??
-                                  GROUP_LABELS[typeKey as FabricationGroupKey]}
-                              </span>
-                              <span
-                                className={`text-swu-muted transition-transform ${typeOpen ? 'rotate-90' : ''}`}
-                              >
-                                ▸
-                              </span>
-                            </button>
-                            {typeOpen &&
-                              tiers.map(({ tierLabel, items }) => (
-                                <div key={`${typeCompositeKey}-${tierLabel}`}>
-                                  <div className="px-3 py-1 text-[10px] font-bold text-swu-muted uppercase bg-swu-bg/35">
-                                    {tierLabel}
-                                  </div>
-                                  <div className="divide-y divide-swu-border/10">
-                                    {items.map((item) => {
-                                      const output =
-                                        commodityMap[item.outputCommodityId];
-                                      const canStart =
-                                        item.buildingFunctionIds.some(
-                                          (functionId) =>
-                                            activeFunctionSet.has(functionId),
-                                        );
-                                      return (
-                                        <div
-                                          key={item.itemKey}
-                                          className="px-3 py-2 text-xs space-y-1.5"
-                                        >
-                                          <div className="flex items-start justify-between gap-2">
-                                            <div className="min-w-0">
-                                              <div className="font-bold text-swu-primary truncate">
-                                                {item.displayName}
-                                                {requirement && (
-                                                  <span className="ml-1 font-normal text-swu-muted">
-                                                    {`(Benötigt: ${requirement(item)})`}
-                                                  </span>
-                                                )}
-                                              </div>
-                                              <div className="text-[10px] text-swu-muted">
-                                                Output: {item.outputAmount}×{' '}
-                                                {output?.name ??
-                                                  `Ware #${item.outputCommodityId}`}{' '}
-                                                · {getFunctionLabel(item)}
-                                              </div>
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                              <input
-                                                type="number"
-                                                min={1}
-                                                value={
-                                                  amounts[item.itemKey] ?? ''
-                                                }
-                                                placeholder="1"
-                                                onChange={(e) =>
-                                                  setAmounts((prev) => ({
-                                                    ...prev,
-                                                    [item.itemKey]:
-                                                      e.target.value,
-                                                  }))
-                                                }
-                                                aria-label={`Menge ${item.displayName}`}
-                                                className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
-                                              />
-                                              <button
-                                                onClick={() => startItem(item)}
-                                                disabled={
-                                                  !canStart ||
-                                                  busyKey === item.itemKey
-                                                }
-                                                className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent hover:bg-swu-accent/25 disabled:opacity-40 disabled:cursor-not-allowed"
-                                              >
-                                                {item.queueType === 'TORPEDO'
-                                                  ? 'Herstellen'
-                                                  : 'Starten'}
-                                              </button>
-                                            </div>
-                                          </div>
-                                          <div className="flex flex-wrap gap-2 text-[10px] text-swu-muted">
-                                            {(() => {
-                                              const local =
-                                                storageAmounts[
-                                                  item.outputCommodityId
-                                                ] ?? 0;
-                                              const total =
-                                                item.queueType === 'MODULE'
-                                                  ? totals?.[
-                                                      item.outputCommodityId
-                                                    ]
-                                                  : undefined;
-                                              if (total == null) {
-                                                return (
-                                                  <span>{`Lagernd: ${local}`}</span>
-                                                );
-                                              }
-                                              return (
-                                                <span>
-                                                  {onOpenCommodityLocations ? (
-                                                    <button
-                                                      type="button"
-                                                      className="underline"
-                                                      aria-label={`Lagerorte ${item.displayName}`}
-                                                      onClick={(e) =>
-                                                        onOpenCommodityLocations(
-                                                          item.outputCommodityId,
-                                                          e.currentTarget,
-                                                        )
-                                                      }
-                                                    >
-                                                      {`Lagernd: ${total}`}
-                                                    </button>
-                                                  ) : (
-                                                    `Lagernd: ${total}`
-                                                  )}
-                                                  {` (lokal ${local})`}
-                                                </span>
-                                              );
-                                            })()}
-                                            {item.queueType === 'MODULE' && (
-                                              <span>
-                                                In Bau:{' '}
-                                                {queuedByItem.get(
-                                                  item.itemKey,
-                                                ) ?? 0}
-                                              </span>
-                                            )}
-                                            <span>
-                                              Energie: {item.energyCost ?? 0}
-                                            </span>
-                                            {item.costs.map((cost) => (
-                                              <span key={cost.commodityId}>
-                                                {cost.amount}{' '}
-                                                {commodityMap[cost.commodityId]
-                                                  ?.name ?? cost.commodityId}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
+                  {typeOpen &&
+                    tiers.map(({ tierLabel, items }) => (
+                      <div key={`${typeKey}-${tierLabel}`}>
+                        <div className="px-3 py-1 text-[10px] font-bold text-swu-muted uppercase bg-swu-bg/35">
+                          {tierLabel}
+                        </div>
+                        <div className="divide-y divide-swu-border/10">
+                          {items.map((item) => (
+                            <FabricationRow
+                              key={item.itemKey}
+                              item={item}
+                              amount={amounts[item.itemKey] ?? ''}
+                              onAmountChange={(value) =>
+                                setAmounts((prev) => ({
+                                  ...prev,
+                                  [item.itemKey]: value,
+                                }))
+                              }
+                              required={requirement?.(item)}
+                              queued={queuedByItem.get(item.itemKey) ?? 0}
+                              local={
+                                storageAmounts[item.outputCommodityId] ?? 0
+                              }
+                              total={
+                                item.queueType === 'MODULE'
+                                  ? totals?.[item.outputCommodityId]
+                                  : undefined
+                              }
+                              commodityMap={commodityMap}
+                              onOpenCommodityLocations={
+                                onOpenCommodityLocations
+                              }
+                              onStart={
+                                item.queueType === 'TORPEDO'
+                                  ? {
+                                      run: () => startItem(item),
+                                      disabled:
+                                        functionFor(item) == null ||
+                                        busyKey === item.itemKey,
+                                    }
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                </div>
               );
             })}
           </div>
         )}
-        {onStartFabricationBatch && (
-          <div className="border-t border-swu-border/30 px-3 py-2 text-xs space-y-1">
+        {onStartFabricationBatch && menuKind !== 'torpedo' && (
+          <div className="px-2 pb-2 text-xs space-y-1">
+            <button
+              type="button"
+              onClick={startBatch}
+              disabled={batchEntries.length === 0 || busyKey === 'batch'}
+              className="w-full px-2 py-2 rounded border border-swu-border/60 bg-swu-bg/40 text-swu-muted enabled:text-swu-primary enabled:hover:bg-swu-bg/70 disabled:cursor-not-allowed"
+            >
+              {batchLabel}
+            </button>
             {batchEntries.length > 0 && (
               <div
                 data-testid="batch-preview"
@@ -870,16 +662,163 @@ export function PanelFabrication({
                 ))}
               </div>
             )}
-            <button
-              type="button"
-              onClick={startBatch}
-              disabled={batchEntries.length === 0 || busyKey === 'batch'}
-              className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent hover:bg-swu-accent/25 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Modulherstellung
-            </button>
           </div>
         )}
+      </div>
+
+      <div className="bg-swu-surface border border-swu-border rounded px-3 py-2">
+        <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
+          In Bau
+        </div>
+        {scopedQueue.length === 0 ? (
+          <div className="text-xs text-swu-muted">Keine aktiven Jobs.</div>
+        ) : (
+          <div className="space-y-1 text-xs">
+            {scopedQueue.map((job) => (
+              <div
+                key={job.id}
+                className="flex items-center justify-between gap-2 border-b border-swu-border/20 pb-1 last:border-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-swu-primary truncate">
+                    {job.amount}× {job.displayName}
+                  </div>
+                  <div className="text-[10px] text-swu-muted">
+                    {job.functionName} · fertig im nächsten Kolonie-Tick
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={1}
+                    max={job.amount}
+                    value={cancelAmounts[job.id] ?? String(job.amount)}
+                    onChange={(e) =>
+                      setCancelAmounts((prev) => ({
+                        ...prev,
+                        [job.id]: e.target.value,
+                      }))
+                    }
+                    aria-label={`Abbruchmenge ${job.displayName}`}
+                    className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
+                  />
+                  <button
+                    onClick={() => cancelJob(job.id, job.amount)}
+                    disabled={busyKey === `queue-${job.id}`}
+                    className="px-2 py-1 rounded bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+                  >
+                    Abbrechen
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FabricationRow({
+  item,
+  amount,
+  onAmountChange,
+  required,
+  queued,
+  local,
+  total,
+  commodityMap,
+  onOpenCommodityLocations,
+  onStart,
+}: {
+  item: FabricationCatalogItem;
+  amount: string;
+  onAmountChange: (value: string) => void;
+  required?: number;
+  queued: number;
+  local: number;
+  total?: number;
+  commodityMap: Record<number, CommodityDef>;
+  onOpenCommodityLocations?: (
+    commodityId: number,
+    trigger: HTMLElement,
+  ) => void;
+  /** Torpedoes are built per row and instantly; modules go through the batch button. */
+  onStart?: { run: () => void; disabled: boolean };
+}) {
+  return (
+    <div className="px-3 py-2 text-xs space-y-1.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex items-center gap-2">
+          <img
+            src={commodityImage(item.outputCommodityId)}
+            alt=""
+            className="h-5 w-5 shrink-0 object-contain"
+            loading="lazy"
+          />
+          <div className="font-bold text-swu-primary truncate">
+            {item.displayName}
+            {required != null && (
+              <span className="ml-1 font-normal text-swu-muted">
+                {`(Benötigt: ${required})`}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          <input
+            type="number"
+            min={1}
+            value={amount}
+            placeholder={onStart ? '1' : '0'}
+            onChange={(e) => onAmountChange(e.target.value)}
+            aria-label={`Menge ${item.displayName}`}
+            className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
+          />
+          {onStart && (
+            <button
+              onClick={onStart.run}
+              disabled={onStart.disabled}
+              className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent hover:bg-swu-accent/25 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Herstellen
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 text-[10px] text-swu-muted">
+        {total == null ? (
+          <span>{`Lagernd: ${local}`}</span>
+        ) : (
+          <span>
+            {onOpenCommodityLocations ? (
+              <button
+                type="button"
+                className="underline"
+                aria-label={`Lagerorte ${item.displayName}`}
+                onClick={(e) =>
+                  onOpenCommodityLocations(
+                    item.outputCommodityId,
+                    e.currentTarget,
+                  )
+                }
+              >
+                {`Lagernd: ${total}`}
+              </button>
+            ) : (
+              `Lagernd: ${total}`
+            )}
+            {` (lokal ${local})`}
+          </span>
+        )}
+        {item.queueType === 'MODULE' && <span>In Bau: {queued}</span>}
+        <span>Energie: {item.energyCost ?? 0}</span>
+        {item.costs.map((cost) => (
+          <span key={cost.commodityId}>
+            {cost.amount}{' '}
+            {commodityMap[cost.commodityId]?.name ?? cost.commodityId}
+          </span>
+        ))}
       </div>
     </div>
   );

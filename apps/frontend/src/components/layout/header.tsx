@@ -6,6 +6,7 @@ import { useAuthStore } from '../../stores/auth.store';
 import { api } from '../../services/api';
 import { PlanetImg } from '../PlanetImg';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { HuttenDailyBadge } from '../HuttenDailyBadge';
 import { Tooltip } from '../Tooltip';
 import { useSocket } from '../../hooks/use-socket';
 import { formatNumber } from '../../lib/format';
@@ -313,6 +314,8 @@ export function Header() {
             </div>
           )}
         </Link>
+
+        <HuttenDailyBadge />
 
         <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto border-r border-swu-border px-2 xl:flex">
           {(status?.colonies ?? []).map((colony) => {
