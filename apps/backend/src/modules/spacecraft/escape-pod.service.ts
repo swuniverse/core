@@ -1,3 +1,4 @@
+import { ESCAPE_POD_CATEGORY, isEscapePod } from './escape-pod-category';
 import { closestCrewTradePost, CREW_LOCATION_RELATIONS } from './crew-trade-post';
 import { Crew } from '../colony/entities/crew.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
@@ -47,15 +48,10 @@ const DIRECTION_DELTA: Record<FlightDirection, [number, number]> = {
   LEFT: [-1, 0],
 };
 
-/** STU `SpacecraftRumpCategoryEnum::ESCAPE_PODS`: the ship class category of escape pods. */
-export const ESCAPE_POD_CATEGORY = 'ESCAPE_POD';
+export { ESCAPE_POD_CATEGORY, isEscapePod };
 
 /** Ship counts for statistics: escape pods belong to "Niemand", not to the players. */
 export const PLAYER_SHIPS = { where: { shipClass: { category: Not(ESCAPE_POD_CATEGORY) } } };
-
-/** STU `SpacecraftRump::isEscapePods`; needs the ship class relation. */
-export const isEscapePod = (ship: { shipClass?: { category?: string } | null }): boolean =>
-  ship.shipClass?.category === ESCAPE_POD_CATEGORY;
 
 /**
  * After crew left the given ships: pods among them get their crew count back in step, empty ones go

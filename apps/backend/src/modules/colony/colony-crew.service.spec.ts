@@ -37,6 +37,7 @@ function createService() {
   };
   const shipRepo = {
     findOneBy: jest.fn<Promise<any>, any[]>(async () => null),
+    findOne: jest.fn<Promise<any>, any[]>(async () => null),
     save: jest.fn<Promise<any>, any[]>(async (value) => value),
   };
   const colonyStatsService = {
@@ -130,7 +131,7 @@ describe('ColonyCrewService', () => {
     const { service, colonyRepo, crewAssignmentRepo, crewRepo, shipRepo } =
       createService();
     colonyRepo.find.mockResolvedValue([]);
-    crewAssignmentRepo.count.mockResolvedValue(3);
+    crewAssignmentRepo.count.mockResolvedValueOnce(3).mockResolvedValueOnce(0);
     crewAssignmentRepo.find
       .mockResolvedValueOnce([
         { crewId: 1, colonyId: 10, spacecraftId: null },
@@ -141,7 +142,7 @@ describe('ColonyCrewService', () => {
         { crewId: 2, colonyId: null, spacecraftId: 20 },
         { crewId: 3, colonyId: null, spacecraftId: 20 },
       ]);
-    shipRepo.findOneBy.mockResolvedValue({ id: 20, userId: 5, crew: 2 });
+    shipRepo.findOne.mockResolvedValue({ id: 20, userId: 5, crew: 2 });
 
     await expect(service.enforceGlobalCrewLimit(5)).resolves.toBe(3);
 
@@ -152,6 +153,37 @@ describe('ColonyCrewService', () => {
     ]);
     expect(crewRepo.delete).toHaveBeenCalledTimes(3);
     expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({ crew: 0 }));
+  });
+
+  it('spares crew in escape pods and recounts hosts that keep foreign crew', async () => {
+    const { service, colonyRepo, crewAssignmentRepo, crewRepo, shipRepo } =
+      createService();
+    colonyRepo.find.mockResolvedValue([]);
+    crewAssignmentRepo.count
+      .mockResolvedValueOnce(3) // assigned to the user
+      .mockResolvedValueOnce(4); // left on the foreign host
+    crewAssignmentRepo.find
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { crewId: 1, colonyId: null, spacecraftId: 30 },
+        { crewId: 2, colonyId: null, spacecraftId: 31 },
+        { crewId: 3, colonyId: null, spacecraftId: 31 },
+      ]);
+    shipRepo.findOne.mockImplementation(async ({ where: { id } }) =>
+      id === 30
+        ? { id: 30, crew: 1, shipClass: { category: 'ESCAPE_POD' } }
+        : { id: 31, crew: 6, shipClass: { category: 'FRIGATE' } },
+    );
+
+    await expect(service.enforceGlobalCrewLimit(5)).resolves.toBe(2);
+
+    expect(crewAssignmentRepo.delete.mock.calls.map(([where]) => where)).toEqual([
+      { crewId: 2 },
+      { crewId: 3 },
+    ]);
+    expect(crewRepo.delete).toHaveBeenCalledTimes(2);
+    expect(shipRepo.save).toHaveBeenCalledTimes(1);
+    expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({ id: 31, crew: 4 }));
   });
 
   it('creates crew and colony assignments on training completion', async () => {

@@ -20,6 +20,7 @@ import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
 import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
+import { isEscapePod } from '../spacecraft/escape-pod-category';
 import { MessagingService } from '../messaging/messaging.service';
 
 @Injectable()
@@ -372,14 +373,19 @@ export class ColonyCrewService {
       }
       for (const [spacecraftId, assignments] of assignmentsByShip) {
         if (excess === 0) break;
+        const ship = await this.shipRepo.findOne({
+          where: { id: spacecraftId },
+          relations: ['shipClass'],
+        });
+        // Pod crew is stranded, not serving; it waits for salvage or landing.
+        if (ship && isEscapePod(ship)) continue;
         for (const assignment of assignments) {
           removedCrewIds.push(assignment.crewId);
           await this.crewAssignmentRepo.delete({ crewId: assignment.crewId });
           await this.crewRepo.delete({ id: assignment.crewId });
         }
-        const ship = await this.shipRepo.findOneBy({ id: spacecraftId });
         if (ship) {
-          ship.crew = 0;
+          ship.crew = await this.getAssignedToShipCount(spacecraftId);
           await this.shipRepo.save(ship);
         }
         excess = Math.max(0, excess - assignments.length);
