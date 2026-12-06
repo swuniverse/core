@@ -165,7 +165,7 @@ export function SpacecraftDetailPage() {
   });
 
   // Only the owners of the battle's ships get it, e.g. an alert reaction on someone else's flight.
-  useSocket(WsEventType.COMBAT_STARTED, () => void refreshShipAndStorage());
+  useSocket(WsEventType.COMBAT_FINISHED, () => void refreshShipAndStorage());
 
   if (loading)
     return (

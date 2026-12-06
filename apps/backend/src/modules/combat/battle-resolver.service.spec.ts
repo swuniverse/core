@@ -151,10 +151,14 @@ describe('BattleResolverService', () => {
     for (const owner of [10, 20, 30]) {
       expect(t.gateway.emitToUser).toHaveBeenCalledWith(
         owner,
-        WsEventType.COMBAT_STARTED,
+        WsEventType.COMBAT_FINISHED,
         { attackerId: 1, defenderId: 2 },
       );
     }
+    // Clients refetch on the signal, so it must follow the persisted outcome.
+    expect(
+      (t.gateway.emitToUser as jest.Mock).mock.invocationCallOrder[0],
+    ).toBeGreaterThan((t.moduleRepo.save as jest.Mock).mock.invocationCallOrder[0]);
     // Without a logged hit the opposing initiator/target stands in as destroyer.
     expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(1, { userId: 20, name: 'Schiff 2' }, 'SHIP_FIGHT');
     expect(t.destructionService.destroyFromCombat).toHaveBeenCalledWith(3, { userId: 10, name: 'Schiff 1' }, 'SHIP_FIGHT');

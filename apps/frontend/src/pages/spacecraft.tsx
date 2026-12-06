@@ -88,7 +88,7 @@ export function SpacecraftPage() {
     if (event.type !== 'SHIELDS_REGENERATED' && event.type !== 'DESTROYED') return;
     void loadShips();
   });
-  useSocket(WsEventType.COMBAT_STARTED, () => void loadShips());
+  useSocket(WsEventType.COMBAT_FINISHED, () => void loadShips());
 
   const fleets = useMemo(() => {
     const grouped = new Map<number, SpacecraftListDto[]>();

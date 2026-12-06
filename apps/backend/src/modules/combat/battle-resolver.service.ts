@@ -102,12 +102,6 @@ export class BattleResolverService {
       defenderParty,
       cause,
     );
-    for (const ownerId of new Set(participants.map((ship) => ship.userId))) {
-      this.gateway.emitToUser(ownerId, WsEventType.COMBAT_STARTED, {
-        attackerId: input.initiatorShipId,
-        defenderId: input.targetShipId,
-      });
-    }
 
     const result = await this.engine.resolveBattle(
       attackerParty,
@@ -165,6 +159,13 @@ export class BattleResolverService {
     }
     await this.moduleRepo.save(modules);
     await this.countCombat(destroyedIds.size);
+    // Destruction and survivor saves commit in their own transactions, so clients may refetch now.
+    for (const ownerId of new Set(participants.map((ship) => ship.userId))) {
+      this.gateway.emitToUser(ownerId, WsEventType.COMBAT_FINISHED, {
+        attackerId: input.initiatorShipId,
+        defenderId: input.targetShipId,
+      });
+    }
     // STU `LogTypeEnum::BATTLE`: one line per resolved battle.
     this.logger.log(
       `Battle resolved: cause=${cause} attackers=${attackers.map(({ id }) => id).join(',')} defenders=${defenders.map(({ id }) => id).join(',')} destroyed=${[...destroyedIds].join(',') || '-'}`,

@@ -90,7 +90,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         WsEventType.SPACECRAFT_EVENT,
         WsEventType.SHIP_MOVED,
         WsEventType.DISTRESS_CHANGED,
-        WsEventType.COMBAT_STARTED,
+        WsEventType.COMBAT_FINISHED,
       ].includes(event)
     ) {
       emit();

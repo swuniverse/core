@@ -107,7 +107,7 @@ describe('SpacecraftPage', () => {
     });
     expect(screen.getByRole('status').textContent).toBe('Die Falke wurde zerstört');
     await act(async () => {
-      handlers.get(WsEventType.COMBAT_STARTED)?.({ attackerId: 9, defenderId: ship.id });
+      handlers.get(WsEventType.COMBAT_FINISHED)?.({ attackerId: 9, defenderId: ship.id });
     });
     await waitFor(() =>
       expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft')).toHaveLength(2),
