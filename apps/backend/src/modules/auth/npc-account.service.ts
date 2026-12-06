@@ -9,6 +9,8 @@ export enum NpcKey {
   HUTT_CARTEL = 'HUTT_CARTEL',
   EMPIRE_SUPPLY = 'EMPIRE_SUPPLY',
   REBEL_SUPPLY = 'REBEL_SUPPLY',
+  /** STU `USER_NOONE`: owner of the escape pods; PMs to it are dropped. */
+  NOONE = 'NOONE',
 }
 
 const NPC_DEFINITIONS = [
@@ -29,6 +31,12 @@ const NPC_DEFINITIONS = [
     username: 'Rebellen-Nachschub',
     faction: Faction.REBEL_ALLIANCE,
     description: 'Betreiber des Basishandelsnetzes der Rebellenallianz.',
+  },
+  {
+    key: NpcKey.NOONE,
+    username: 'Niemand',
+    faction: null,
+    description: 'Besitzer der Rettungskapseln.',
   },
 ] as const;
 
