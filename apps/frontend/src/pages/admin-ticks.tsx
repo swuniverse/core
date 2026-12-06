@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { TickRunDto, TickRunType } from '@swuniverse/shared';
 import { TICK_RUN_TYPES } from '@swuniverse/shared';
 import { ActionResult, useActionResult } from '../components/ActionResult';
+import { HuttenDailyTestControl } from '../components/admin/HuttenDailyTestControl';
 import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
@@ -70,6 +71,7 @@ export function AdminTicksPage() {
     <main className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: 'Admin', to: '/admin' }, { label: 'Ticks' }]} />
       <ActionResult messages={result.messages} onClose={result.clear} />
+      <HuttenDailyTestControl />
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
           Einzeljobs

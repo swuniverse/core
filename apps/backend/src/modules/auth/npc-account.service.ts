@@ -11,6 +11,7 @@ export enum NpcKey {
   REBEL_SUPPLY = 'REBEL_SUPPLY',
   /** STU `USER_NOONE`: owner of the escape pods; PMs to it are dropped. */
   NOONE = 'NOONE',
+  PIRATES = 'PIRATES',
 }
 
 const NPC_DEFINITIONS = [
@@ -40,6 +41,12 @@ const NPC_DEFINITIONS = [
     displayName: 'Niemand',
     faction: null,
     description: 'Besitzer der Rettungskapseln.',
+  },
+  {
+    key: NpcKey.PIRATES,
+    username: 'Piraten',
+    faction: null,
+    description: 'Freibeuter und Schmuggler, Gegner in den Aufträgen des Hutten.',
   },
 ] as const;
 

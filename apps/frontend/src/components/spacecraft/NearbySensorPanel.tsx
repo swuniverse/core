@@ -13,7 +13,7 @@ import type {
   SpacecraftTakeoverDto,
   ShipHangarDto,
 } from '@swuniverse/shared';
-import { shipImage } from '../../lib/assets';
+import { WRECK_IMAGE, commodityImage, shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useSocket } from '../../hooks/use-socket';
 import { WsEventType, stripShipNameBbCode } from '@swuniverse/shared';
@@ -51,8 +51,8 @@ export function NearbySensorPanel({
   const [wreck, setWreck] = useState<{
     id: number;
     hull: number;
-    cargo: Array<{ commodityId: number; amount: number }>;
-    modules: Array<{ commodityId: number; amount: number }>;
+    cargo: Array<{ commodityId: number; amount: number; name?: string | null }>;
+    modules: Array<{ commodityId: number; amount: number; name?: string | null }>;
   } | null>(null);
   const [messageTarget, setMessageTarget] =
     useState<SpacecraftNearbyTargetDto | null>(null);
@@ -813,7 +813,13 @@ export function NearbySensorPanel({
                       </button>
                     )}
                   </td>
-                  <td className="border border-swu-border p-1">✹</td>
+                  <td className="border border-swu-border p-1">
+                    <img
+                      src={WRECK_IMAGE}
+                      alt="Trümmerfeld"
+                      className="h-[75px] w-auto max-w-none object-contain"
+                    />
+                  </td>
                   <td className="border border-swu-border p-1" />
                   <td className="border border-swu-border p-1">Trümmerfeld</td>
                   <td className="border border-swu-border p-1">{wreck.hull}</td>
@@ -881,8 +887,8 @@ function WreckSalvageDialog({
   shipId: number;
   wreck: {
     id: number;
-    cargo: Array<{ commodityId: number; amount: number }>;
-    modules: Array<{ commodityId: number; amount: number }>;
+    cargo: Array<{ commodityId: number; amount: number; name?: string | null }>;
+    modules: Array<{ commodityId: number; amount: number; name?: string | null }>;
   };
   onClose: () => void;
   onUpdate: () => void;
@@ -927,8 +933,13 @@ function WreckSalvageDialog({
               key={`${item.kind}-${item.commodityId}`}
               className="flex items-center gap-2 border-b border-swu-border py-2"
             >
+              <img
+                src={commodityImage(item.commodityId)}
+                alt=""
+                className="size-6 object-contain"
+              />
               <span className="flex-1">
-                {item.kind} #{item.commodityId}: {item.amount}
+                {item.kind} {item.name ?? `#${item.commodityId}`}: {item.amount}
               </span>
               <input
                 aria-label={`Menge Ware ${item.commodityId}`}

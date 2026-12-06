@@ -282,6 +282,7 @@ type PanelShipyardProps = {
   availableCrew: number;
   /** Current colony energy, shown against the hull's EPS cost. */
   availableEnergy?: number;
+  storageAmounts?: Record<number, number>;
   commodityMap: Record<number, CommodityDef>;
   orbitShips: ColonyDetailV2['orbitShips'];
   buildplans: NonNullable<ColonyDetailV2['buildplans']>;
@@ -931,6 +932,7 @@ export function PanelShipyard({
   slotRules,
   availableCrew,
   availableEnergy,
+  storageAmounts,
   commodityMap,
   orbitShips,
   buildplans,
@@ -1013,6 +1015,22 @@ export function PanelShipyard({
   const designerModuleSelections = isFixedLayout
     ? fixedModuleSelections
     : moduleSelections;
+
+  const hullCosts = new Map<number, { name: string; amount: number }>();
+  if (designerMode === 'build') {
+    // Selected modules are paid separately; do not count their recipe entries twice.
+    const moduleIds = new Set(
+      designerModuleSelections.length > 0
+        ? designerModuleSelections.map(({ commodityId }) => commodityId)
+        : selectedLayout?.fixedModuleCommodityIds,
+    );
+    for (const cost of selectedClass?.buildCosts ?? []) {
+      if (moduleIds.has(cost.commodityId)) continue;
+      const amount =
+        (hullCosts.get(cost.commodityId)?.amount ?? 0) + cost.amount;
+      hullCosts.set(cost.commodityId, { name: cost.name, amount });
+    }
+  }
 
   const activeShipyardIds = [
     ...(shipyard?.fighterActiveFunctionIds ?? []),
@@ -1710,9 +1728,9 @@ export function PanelShipyard({
                 return (
                   <div
                     key={plan.id}
-                    className="flex flex-col gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0 md:flex-row md:items-center"
+                    className="flex flex-col gap-2 border-b border-swu-border/20 pb-3 last:border-0 last:pb-0"
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0">
                       {renamingBuildplanId === plan.id ? (
                         renderRenameForm(plan.id)
                       ) : (
@@ -1742,19 +1760,23 @@ export function PanelShipyard({
                           ` · Crew ${plan.crewRequired}`}
                       </div>
                       {(plan.moduleSelections ?? []).length > 0 && (
-                        <div className="text-[10px] text-swu-muted/80">
-                          {(plan.moduleSelections ?? [])
-                            .map(
-                              (selection, index) =>
-                                `${selection.slotId}: ${
-                                  plan.moduleNames?.[index] ??
-                                  `Modul #${selection.commodityId}`
-                                }`,
-                            )
-                            .join(' · ')}
-                        </div>
+                        <ul className="mt-1 grid gap-x-4 gap-y-0.5 text-[10px] text-swu-muted/80 sm:grid-cols-2 xl:grid-cols-3">
+                          {(plan.moduleSelections ?? []).map(
+                            (selection, index) => (
+                              <li
+                                key={selection.slotId}
+                                title={selection.slotId}
+                                className="truncate"
+                              >
+                                {plan.moduleNames?.[index] ??
+                                  `Modul #${selection.commodityId}`}
+                              </li>
+                            ),
+                          )}
+                        </ul>
                       )}
                     </div>
+                    <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={buildplanShipNames[plan.id] ?? ''}
@@ -1765,7 +1787,7 @@ export function PanelShipyard({
                         }))
                       }
                       placeholder="Schiffsname"
-                      className="md:w-40 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
+                      className="w-40 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                     />
                     <button
                       onClick={() => startBuildFromPlan(plan.id)}
@@ -1814,6 +1836,7 @@ export function PanelShipyard({
                     >
                       Sofort bauen
                     </button>
+                    </div>
                   </div>
                 );
               })}
@@ -2035,6 +2058,30 @@ export function PanelShipyard({
                 </button>
               )}
             </div>
+            {storageAmounts && hullCosts.size > 0 && (
+              <div className="mt-2 border-t border-swu-border pt-2">
+                <div className="font-semibold text-swu-primary">
+                  Rumpfkosten · Lager dieser Kolonie
+                </div>
+                <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {[...hullCosts].map(([commodityId, cost]) => {
+                    const available = storageAmounts[commodityId] ?? 0;
+                    const missing = cost.amount - available;
+                    return (
+                      <li
+                        key={commodityId}
+                        className={
+                          missing > 0 ? 'text-red-400' : 'text-swu-muted'
+                        }
+                      >
+                        {cost.name}: benötigt {cost.amount}, vorhanden {available}
+                        {missing > 0 && ` (fehlen ${missing})`}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
             {designerMode === 'retrofit' && selectedShip && (
               <div className="mt-2 text-[10px] text-swu-muted">
                 Retrofit für{' '}
@@ -2110,17 +2157,29 @@ export function PanelShipyard({
                 Workbees oder erste unbemannte Kolonieschiffe: Bau nur über
                 Ressourcen, ohne frei wählbare Module.
               </div>
-              <div className="text-[10px] text-swu-muted">
-                Benötigte Ressourcen:{' '}
-                {(selectedLayout.fixedBuildCosts ?? [])
-                  .map(
-                    (cost) =>
-                      `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
-                  )
-                  .join(', ') || 'keine'}
-              </div>
             </div>
           ) : (
+            <>
+              {(() => {
+                const moduleCommodityIds = new Set(
+                  availableModules.map((module) => module.commodityId),
+                );
+                const rawCosts = (selectedLayout.hullBuildCosts ?? []).filter(
+                  (cost) => !moduleCommodityIds.has(cost.commodityId),
+                );
+                if (rawCosts.length === 0) return null;
+                return (
+                  <div className="rounded border border-swu-border bg-swu-surface px-3 py-2 text-[10px] text-swu-muted">
+                    Basisrohstoffe zusätzlich zu den Modulen:{' '}
+                    {rawCosts
+                      .map(
+                        (cost) =>
+                          `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `Ware #${cost.commodityId}`}`,
+                      )
+                      .join(', ')}
+                  </div>
+                );
+              })()}
             <ShipHullDesigner
               layout={selectedLayout}
               shipClassKey={selectedClass.key}
@@ -2138,6 +2197,7 @@ export function PanelShipyard({
               }
               onChange={isFixedLayout ? () => undefined : setModuleSelections}
             />
+            </>
           )}
         </div>
       )}

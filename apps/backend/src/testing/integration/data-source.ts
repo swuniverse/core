@@ -105,6 +105,7 @@ import { TradeTransaction } from '../../modules/trade/entities/trade-transaction
 import { TradeShoutboxEntry } from '../../modules/trade/entities/trade-shoutbox-entry.entity';
 import { LotteryTicket } from '../../modules/trade/entities/lottery-ticket.entity';
 import { LotteryFreePlay } from '../../modules/trade/entities/lottery-free-play.entity';
+import { PrisonerOfferState } from '../../modules/trade/entities/prisoner-offer-state.entity';
 import { LotteryWinnerBuildplan } from '../../modules/trade/entities/lottery-winner-buildplan.entity';
 import { TradeAuctionBid } from '../../modules/trade/entities/trade-auction-bid.entity';
 import { TradeDeal } from '../../modules/trade/entities/trade-deal.entity';
@@ -225,6 +226,7 @@ export const INTEGRATION_ENTITIES = [
   TradeAuctionBid,
   LotteryTicket,
   LotteryFreePlay,
+  PrisonerOfferState,
   LotteryWinnerBuildplan,
   TradeShoutboxEntry,
   AdminShipBuildplan,

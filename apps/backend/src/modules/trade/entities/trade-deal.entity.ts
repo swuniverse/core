@@ -50,6 +50,10 @@ export class TradeDeal {
   @Column({ type: 'int', nullable: true })
   factionId: number | null;
 
+  /** Privates Angebot (Auftrag des Hutten): nur dieser Spieler sieht und nimmt es an. Null = für alle. */
+  @Column({ type: 'int', nullable: true })
+  forUserId: number | null;
+
   @Column({ type: 'timestamp' })
   startsAt: Date;
 

@@ -1717,7 +1717,7 @@ export class SpacecraftService {
     shipClass: ShipClassDef,
   ): Array<{ commodityId: number; amount: number; name: string }> {
     const definition = this.gameData.getShipClassDefByKey(shipClass.key);
-    return (definition?.buildCosts ?? this.calculateShipBuildCosts(shipClass))
+    return (definition?.buildCosts ?? [])
       .filter((cost) => cost.amount > 0)
       .map((cost) => ({
         ...cost,
@@ -1725,32 +1725,6 @@ export class SpacecraftService {
           this.gameData.getCommodity(cost.commodityId)?.name ??
           `Ware #${cost.commodityId}`,
       }));
-  }
-
-  private calculateShipBuildCosts(
-    shipClass: ShipClassDef,
-  ): Array<{ commodityId: number; amount: number }> {
-    return [
-      {
-        commodityId: 2,
-        amount: Math.max(50, Math.round(shipClass.hullBase * 1.5)),
-      },
-      {
-        // Kunststoff: shield share (formerly Tibanna-Gas) plus EPS share
-        commodityId: 4,
-        amount:
-          Math.max(20, Math.round(shipClass.shieldBase * 0.5)) +
-          Math.max(0, Math.round(shipClass.epsBase * 0.1)),
-      },
-      {
-        commodityId: 6,
-        amount: Math.max(20, Math.round(shipClass.cargoCapacity * 0.25)),
-      },
-      {
-        commodityId: 7,
-        amount: Math.max(20, Math.round(shipClass.epsBase * 0.4)),
-      },
-    ];
   }
 
   private async shieldRegenerationFor(ship: Spacecraft, crew: number, crewRequired: number): Promise<number> {
@@ -4576,6 +4550,11 @@ export class SpacecraftService {
           y: location.y,
         });
     }
+    // Private Trümmerfelder (Hutten-Aufträge) sieht nur ihr Besitzer.
+    wreckQuery.andWhere(
+      '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+      { viewerId: userId },
+    );
     const [ships, wrecks, takeovers] = await Promise.all([
       shipQuery.getMany(),
       wreckQuery.getMany(),
@@ -4785,8 +4764,17 @@ export class SpacecraftService {
       wrecks: wrecks.map((wreck) => ({
         id: wreck.id,
         hull: wreck.hull,
-        cargo: wreck.cargo,
+        cargo: wreck.cargo.map((item) => this.withWreckItemName(item)),
+        // Das Bergen-Fenster liest auch die Module (SpacecraftNearbyDto.wrecks).
+        modules: wreck.modules.map((item) => this.withWreckItemName(item)),
       })),
+    };
+  }
+
+  private withWreckItemName(item: { commodityId: number; amount: number }) {
+    return {
+      ...item,
+      name: this.gameData.getCommodity(item.commodityId)?.name ?? null,
     };
   }
 
@@ -4879,6 +4867,10 @@ export class SpacecraftService {
             .where('wsf.starSystemId = :sid', { sid: location.systemId })
             .andWhere('wsf.sx BETWEEN :minX AND :maxX', bounds)
             .andWhere('wsf.sy BETWEEN :minY AND :maxY', bounds)
+            .andWhere(
+              '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+              { viewerId: userId },
+            )
             .getMany(),
           findShieldedColonyObjectIds(
             this.dataSource.getRepository(Colony),
@@ -5066,6 +5058,10 @@ export class SpacecraftService {
         .where('wgf.layerId = :lid', { lid: location.layerId })
         .andWhere('wgf.cx BETWEEN :minX AND :maxX', bounds)
         .andWhere('wgf.cy BETWEEN :minY AND :maxY', bounds)
+        .andWhere(
+          '(wreck.ownerUserId IS NULL OR wreck.ownerUserId = :viewerId)',
+          { viewerId: userId },
+        )
         .getMany(),
     ]);
     const flightSignatures =
@@ -5244,6 +5240,8 @@ export class SpacecraftService {
     ship: Spacecraft,
     viewer: { userId: number; faction: Faction | null },
   ): LssSignatureFaction {
+    // Private Schiffe (Hutten-Auftrag) zeigen eine weiße Ziffer: eine Signatur ohne bekannte Fraktion.
+    if (ship.privateToUserId != null) return 'UNKNOWN';
     const faction =
       ship.userId === viewer.userId ? viewer.faction : ship.user?.faction;
     if (faction === Faction.GALACTIC_EMPIRE) return 'EMPIRE';

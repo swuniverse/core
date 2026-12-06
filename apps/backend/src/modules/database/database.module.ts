@@ -70,10 +70,12 @@ import { TradeTransaction } from '../trade/entities/trade-transaction.entity';
 import { SettingsModule } from '../settings/settings.module';
 import { RpgModule } from '../rpg/rpg.module';
 import { StarmapModule } from '../starmap/starmap.module';
+import { HuttenDailyPoints } from '../hutten-daily/entities/hutten-daily-points.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      HuttenDailyPoints,
       User,
       Colony,
       Spacecraft,

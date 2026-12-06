@@ -51,7 +51,7 @@ describe('PanelShipyard passive repair', () => {
   });
 });
 
-describe('PanelShipyard EPS cost and function occupation', () => {
+describe('PanelShipyard build costs and function occupation', () => {
   const shipClass = {
     id: 1,
     key: 'TEST_CORVETTE',
@@ -64,6 +64,11 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     shieldBase: 5,
     cargoCapacity: 1,
     allowedBuildingFunctionIds: [6],
+    buildCosts: [
+      { commodityId: 2, amount: 2350, name: 'Doonium' },
+      { commodityId: 21, amount: 1400, name: 'Durastahl-Legierung' },
+      { commodityId: 4, amount: 900, name: 'Kunststoff' },
+    ],
   };
   const shipyard = {
     unlocked: true,
@@ -131,6 +136,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         slotRules={[]}
         availableCrew={0}
         availableEnergy={availableEnergy}
+        storageAmounts={{ 2: 2000, 4: 900 }}
         commodityMap={{}}
         orbitShips={orbitShips as never}
         buildplans={[]}
@@ -253,6 +259,25 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       expect.anything(),
       6,
     );
+  });
+
+  it('shows hull material costs against local stock before submitting the build', () => {
+    const onBuildShip = vi.fn();
+    renderPanel([], onBuildShip);
+
+    openDesigner();
+
+    expect(screen.getByText('Rumpfkosten · Lager dieser Kolonie')).toBeTruthy();
+    expect(
+      screen.getByText('Doonium: benötigt 2350, vorhanden 2000 (fehlen 350)'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Durastahl-Legierung: benötigt 1400, vorhanden 0 (fehlen 1400)'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Kunststoff: benötigt 900, vorhanden 900'),
+    ).toBeTruthy();
+    expect(onBuildShip).not.toHaveBeenCalled();
   });
 
   it('shows hull image, German type, counters and German labels on the hull tile', () => {

@@ -6,7 +6,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { DataSource, EntityManager } from 'typeorm';
-import { FieldEffect } from '@swuniverse/shared';
+import { FieldEffect, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
+import { notifyPrisonerGranted } from '../trade/prisoner-offer.hook';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
@@ -275,7 +276,7 @@ export class SeasonalAnomalyService {
   async open(userId: number, shipId: number, anomalyId: number) {
     if (!this.enabled())
       throw new BadRequestException('Saisonale Anomalien sind deaktiviert');
-    return this.db.transaction(async (manager) => {
+    const result = await this.db.transaction(async (manager) => {
       await this.lock(manager);
       const ship = await manager.findOne(Spacecraft, {
         where: { id: shipId, userId },
@@ -379,5 +380,8 @@ export class SeasonalAnomalyService {
           : `${prestigeAwarded} Ansehen erhalten. Der Kopfgeldjäger ist entkommen.`,
       };
     });
+    // A prisoner just entered the game: open the prisoner offers of the trade posts for this player.
+    if (result.commodityId === PRISONER_COMMODITY_ID) notifyPrisonerGranted(userId);
+    return result;
   }
 }

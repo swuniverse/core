@@ -179,7 +179,10 @@ function gameDataFixtures() {
     getBuilding: () => undefined,
     getColonyClass: () => undefined,
     getBuildingFunction: () => undefined,
-    getCommodity: (id: number) => ({ id, name: `Commodity ${id}` }),
+    getCommodity: (id: number) => ({
+      id,
+      name: id === 2 ? 'Doonium' : `Commodity ${id}`,
+    }),
     getAllModules: () => [
       {
         name: 'Durasteel hull',
@@ -602,11 +605,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
   });
 
   it.each([
-    ['insufficient hull material', 1, 9],
-    ['missing selected module', 102, null],
+    ['insufficient hull material', 1, 9, 10],
+    ['missing selected module', 102, null, 1],
   ])(
     'reserves nothing when station inventory has %s',
-    async (_description, commodityId, amount) => {
+    async (_description, commodityId, amount, needed) => {
       const cargoRepo = database.getRepository(CargoItem);
       if (amount == null)
         await cargoRepo.delete({ spacecraftId: station.id, commodityId });
@@ -625,7 +628,9 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
           buildPlanName: 'Must not survive',
           moduleSelections: selections,
         }),
-      ).rejects.toThrow(`Nicht genügend Waren für Ware #${commodityId}`);
+      ).rejects.toThrow(
+        `Nicht genug Commodity ${commodityId}: benötigt ${needed}, vorhanden ${amount ?? 0}`,
+      );
 
       const overview = await stationShipyard.overview(station.id, user.id);
       expect(overview.buildplans).toEqual([]);
@@ -635,6 +640,36 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       expect(await database.getRepository(Spacecraft).count()).toBe(1);
     },
   );
+
+  it('reports the local hull material shortage even with enough modules and station stock', async () => {
+    const colony = await createColony();
+    await database.getRepository(ColonyStorage).update(
+      { colonyId: colony.id, commodityId: 2 },
+      { amount: 4 },
+    );
+    const before = await storageAmounts(colony.id);
+
+    await expect(
+      colonyShipyard.buildShip(
+        colony.id,
+        user.id,
+        hull.id,
+        'Cannot build',
+        selections,
+        undefined,
+        undefined,
+        6,
+      ),
+    ).rejects.toThrow('Nicht genug Doonium: benötigt 5, vorhanden 4');
+
+    expect(await storageAmounts(colony.id)).toEqual(before);
+    expect(await database.getRepository(ColonyShipBuildplan).count()).toBe(0);
+    expect(await database.getRepository(ColonyShipBuildQueue).count()).toBe(0);
+    const colonyState = await database
+      .getRepository(ColonyChangeable)
+      .findOneByOrFail({ colonyId: colony.id });
+    expect(colonyState.energy).toBe(50);
+  });
 
   it('rolls back a new blueprint, inventory deductions and cargo accounting when saving the queue fails late', async () => {
     // PostgreSQL rejects this varchar(255) after blueprint creation and cargo

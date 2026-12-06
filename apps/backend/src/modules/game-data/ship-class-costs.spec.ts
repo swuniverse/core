@@ -62,8 +62,8 @@ function standardFitUnits(level: number, size = level): number {
 const COMBAT_CATEGORIES = ['CORVETTE', 'FRIGATE', 'DESTROYER', 'CRUISER'];
 const isCombat = (def: ClassRow) =>
   COMBAT_CATEGORIES.includes(def.category) || (def.category === 'FIGHTER' && !['SHUTTLE', 'COLONIZER', 'WORKBEE'].includes(def.role));
-/** The gunboats LAAT/I and ST-70 are size 1 but fly with level 2 modules. */
-const LEVEL_EXCEPTIONS = new Set(['SALVAGE_CORVETTE_LAAT_I', 'SALVAGE_CORVETTE_ST_70', 'SALVAGE_FIGHTER_LAAT_I', 'SALVAGE_FIGHTER_ST_70']);
+/** The gunboats LAAT/I, ST-70 and the Hutten pirates' K-52 (a copy of the ST-70) are size 1 but fly with level 2 modules. */
+const LEVEL_EXCEPTIONS = new Set(['SALVAGE_CORVETTE_LAAT_I', 'SALVAGE_CORVETTE_ST_70', 'NEUTRAL_CORVETTE_K52', 'SALVAGE_FIGHTER_LAAT_I', 'SALVAGE_FIGHTER_ST_70']);
 const playerModuleHulls = classes.filter(
   (def) => ['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'].includes(def.factionKey ?? '') && def.buildMode === 'MODULE' && COMBAT_CATEGORIES.includes(def.category) && (def.sizeClass ?? 0) >= 2 && (def.sizeClass ?? 0) <= 5,
 );

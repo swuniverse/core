@@ -16,7 +16,9 @@ import {
   type ProfileFriendDto,
   type ProfileLogbookDto,
   RpgBehavior,
+  prestigeRankFor,
 } from '@swuniverse/shared';
+import { rankPinImage } from '../lib/assets';
 import { ApiError, api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { useAuthStore } from '../stores/auth.store';
@@ -39,6 +41,7 @@ interface PlayerProfile {
   factionName: string;
   prestige: number;
   lifetimePrestige?: number;
+  huttenPoints?: number;
   colonies: number;
   ships: number;
   completedResearch: number;
@@ -176,6 +179,16 @@ export function PlayerProfilePage() {
   }
 
   const name = player.displayName || player.username;
+  const rankFaction =
+    player.faction === 'REBEL_ALLIANCE'
+      ? Faction.REBEL_ALLIANCE
+      : player.faction === 'GALACTIC_EMPIRE'
+        ? Faction.GALACTIC_EMPIRE
+        : null;
+  const rank =
+    rankFaction && player.lifetimePrestige !== undefined
+      ? prestigeRankFor(rankFaction, player.lifetimePrestige)
+      : null;
 
   async function addContact() {
     setContact(await api.post<ContactDto>('/contacts', {
@@ -223,6 +236,23 @@ export function PlayerProfilePage() {
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          {rank && (
+            <div
+              className="flex w-32 shrink-0 flex-col items-center gap-1 text-center"
+              title={
+                rank.nextThreshold === null
+                  ? `${rank.name} (Höchstrang)`
+                  : `${rank.name}, nächster Rang ab ${rank.nextThreshold} Ansehen`
+              }
+            >
+              <img
+                src={rankPinImage(rank.image)}
+                alt={`Rang ${rank.name}`}
+                className="max-h-[73px] max-w-full object-contain"
+              />
+              <span className="text-xs font-bold text-swu-primary">{rank.name}</span>
+            </div>
+          )}
           <PlayerAvatar
             name={name}
             avatar={player.avatar}
@@ -320,7 +350,7 @@ export function PlayerProfilePage() {
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <ProfileMetric
           label="Ansehen"
           value={player.prestige}
@@ -329,6 +359,7 @@ export function PlayerProfilePage() {
         <ProfileMetric label="Kolonien" value={player.colonies} />
         <ProfileMetric label="Schiffe" value={player.ships} />
         <ProfileMetric label="Forschung" value={player.completedResearch} />
+        <ProfileMetric label="Hutten-Punkte" value={player.huttenPoints ?? 0} />
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">

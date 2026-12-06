@@ -8,6 +8,7 @@ import { TradeDealService } from './trade-deal.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { TradeAuctionService } from './trade-auction.service';
 import { TradeFactionShopService } from './trade-faction-shop.service';
+import { PrisonerOfferService } from './prisoner-offer.service';
 
 @Controller('trade/deals')
 @RequiresGameAccess()
@@ -28,8 +29,9 @@ export class TradeDealController {
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
     @Body('amount') amount: number,
+    @Body('payWith') payWith?: string,
   ) {
-    return this.deals.take(id, req.user.sub, amount);
+    return this.deals.take(id, req.user.sub, amount, new Date(), payWith === 'CREDITS' ? 'CREDITS' : 'PRESTIGE');
   }
 
   @Post(':id/bid')
@@ -111,6 +113,23 @@ export class AdminTradeLotteryController {
   }
 }
 
+@Controller('trade/prisoner-offers')
+@RequiresGameAccess()
+@UseGuards(AuthGuard('jwt'))
+export class PrisonerOfferController {
+  constructor(private readonly offers: PrisonerOfferService) {}
+
+  @Get()
+  list(@Request() req: { user: { sub: number } }) {
+    return this.offers.list(req.user.sub);
+  }
+
+  @Post(':postId/redeem')
+  redeem(@Param('postId', ParseIntPipe) postId: number, @Request() req: { user: { sub: number } }) {
+    return this.offers.redeem(req.user.sub, postId);
+  }
+}
+
 @Controller('trade/faction-shop')
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
@@ -127,7 +146,8 @@ export class TradeFactionShopController {
     @Param('postId', ParseIntPipe) postId: number,
     @Param('key') key: string,
     @Request() req: { user: { sub: number } },
+    @Body('payWith') payWith?: string,
   ) {
-    return this.shop.buy(req.user.sub, postId, key);
+    return this.shop.buy(req.user.sub, postId, key, new Date(), payWith === 'CREDITS' ? 'CREDITS' : 'PRESTIGE');
   }
 }

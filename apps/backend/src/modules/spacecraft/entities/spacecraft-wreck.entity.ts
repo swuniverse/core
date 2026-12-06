@@ -44,6 +44,13 @@ export class SpacecraftWreck {
     amount: number;
   }>;
 
+  /**
+   * Gesetzt = privates Trümmerfeld (Auftrag des Hutten): nur dieser Spieler sieht und birgt es, es zerfällt
+   * nicht. Null = normales Wrack.
+   */
+  @Column({ type: 'int', nullable: true })
+  ownerUserId: number | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

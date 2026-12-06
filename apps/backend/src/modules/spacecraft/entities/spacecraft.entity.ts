@@ -76,6 +76,12 @@ export class Spacecraft {
   /** STU `condition.disabled`: an RPG ship at 10 % hull; reset with the transponder by the DB trigger. */
   @Column({ default: false })
   disabled: boolean;
+  /**
+   * Gesetzt = Schiff nur für diesen Spieler sichtbar (Hutten-Auftrag, z. B. Kurierschiff): für alle anderen
+   * unsichtbar. Wird es zerstört, ist auch das Wrack privat.
+   */
+  @Column({ type: 'int', nullable: true })
+  privateToUserId: number | null;
 
   @Column({ length: 255 })
   name: string;

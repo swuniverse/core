@@ -21,5 +21,6 @@ import { ThreatReactionService } from './threat-reaction.service';
     AllianceModule,
   ],
   providers: [AlertReactionService, ThreatReactionService],
+  exports: [AlertReactionService],
 })
 export class AlertReactionModule {}

@@ -1,15 +1,16 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In, type EntityManager } from 'typeorm';
-import type { TradeFactionShopDto } from '@swuniverse/shared';
+import { AURODIUM_COMMODITY_ID, type TradeFactionShopDto } from '@swuniverse/shared';
 import { NpcKey } from '../auth/npc-account.service';
 import { User } from '../auth/user.entity';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
+import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradePost } from './entities/trade-post.entity';
 import type { TradeDealFulfillment } from './trade-deal-fulfillment.port';
-import { hasLicense, TradeDealService } from './trade-deal.service';
+import { hasLicense, PRESTIGE_PER_CREDIT, TradeDealService } from './trade-deal.service';
 import {
   FACTION_SHOP_CATALOG,
   NEUTRAL_SHOP_CATALOG,
@@ -92,7 +93,7 @@ export class TradeFactionShopService {
     return { prestige: user.prestige, posts: result };
   }
 
-  async buy(userId: number, tradePostId: number, shipClassKey: string, now = new Date()): Promise<{ message: string }> {
+  async buy(userId: number, tradePostId: number, shipClassKey: string, now = new Date(), payWith: 'PRESTIGE' | 'CREDITS' = 'PRESTIGE'): Promise<{ message: string }> {
     if (!this.fulfillment) throw new Error('Trade deal fulfillment is not registered');
     const fulfillment = this.fulfillment;
     const name = await this.dataSource.transaction(async (manager) => {
@@ -112,12 +113,31 @@ export class TradeFactionShopService {
       if (!(await hasLicense(manager, post.id, userId, now))) throw new ForbiddenException('Handelslizenz für diesen Handelsposten erforderlich');
       const item = offer.entry;
       const price = offer.price;
-      if (user.prestige < price) throw new BadRequestException('Du hast nicht genügend Ansehen');
+      // The Hutt post also takes credits (aurodium on the account): 10 Ansehen = 1 Credit, rounded up.
+      const payCredits = payWith === 'CREDITS' && entry.foreign;
+      const creditPrice = Math.ceil(price / PRESTIGE_PER_CREDIT);
+      const credits = payCredits
+        ? await manager.findOne(TradeAccountStorage, {
+            where: { tradePostId: post.id, userId, commodityId: AURODIUM_COMMODITY_ID },
+            lock: { mode: 'pessimistic_write' },
+          })
+        : null;
+      if (payCredits) {
+        if ((credits?.amount ?? 0) < creditPrice) throw new BadRequestException('Du hast nicht genügend Credits auf diesem Handelsposten');
+      } else if (user.prestige < price) {
+        throw new BadRequestException('Du hast nicht genügend Ansehen');
+      }
       const shipClass = await manager.findOneBy(ShipClassDef, { key: item.key });
       const plan = shipClass && (await this.plans(manager, [shipClass])).get(planKey(shipClass.id, item.variant));
       if (!shipClass || !plan) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
       await fulfillment.createShip(manager, { userId, buildplanId: plan.id, locationId: post.locationId, ignoreFactionLock: entry.foreign });
-      await this.prestige.change(userId, -price, `-${price} Ansehen: ${shipClass.name} am Handelsposten ${post.name} gekauft`, manager);
+      if (credits) {
+        credits.amount -= creditPrice;
+        if (credits.amount === 0) await manager.remove(credits);
+        else await manager.save(credits);
+      } else {
+        await this.prestige.change(userId, -price, `-${price} Ansehen: ${shipClass.name} am Handelsposten ${post.name} gekauft`, manager);
+      }
       return item.variant ? `${shipClass.name} „Kartograf“` : shipClass.name;
     });
     return { message: `${name} wurde am Handelsposten bereitgestellt` };

@@ -9,6 +9,11 @@ export function navigationIcon(name: string, hover = false): string {
   return `${ASSET_BASE}/navigation/menu_${name}${hover ? 1 : 0}.png`;
 }
 
+/** Rang-Pin, `file` ist z. B. `I05.png` (siehe `prestigeRankFor`). */
+export function rankPinImage(file: string): string {
+  return `${ASSET_BASE}/ranks/${file}`;
+}
+
 export function buttonImage(name: string): string {
   return `${ASSET_BASE}/buttons/${name}.png`;
 }
@@ -139,6 +144,7 @@ export function isSwuTestClassId(classId: number): boolean {
 }
 
 const SHIP_CLASS_KEY_FILES: Record<string, string> = {
+  NEUTRAL_CORVETTE_K52: 'k52-strongarm.png',
   REBEL_FREIGHTER_HAWK: 'hawk-freighter.png',
   // Placeholder graphics of the escape pods until dedicated artwork exists.
   REBEL_ESCAPE_PODS: 'buoy/1.png',
@@ -718,6 +724,9 @@ const ORE_COMMODITY_FILES: Record<number, string> = {
   15: 'SED1', 25: 'SED2', 31: 'SED3',
   16: 'SEE1', 26: 'SEE2', 36: 'SEE3',
 };
+
+/** Trümmerfeld (Wrack) auf Karte und Sensor. */
+export const WRECK_IMAGE = `${ASSET_BASE}/ships/debris.png`;
 
 export function commodityImage(commodityId: number): string {
   const oreFile = ORE_COMMODITY_FILES[commodityId];

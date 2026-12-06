@@ -94,8 +94,17 @@ function Bidder({ bidder }: { bidder: TradeDealPlayerDto | null }) {
   );
 }
 
-function priceLabel(deal: TradeDealDto): string {
-  return deal.want ? `${formatNumber(deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(deal.wantPrestige ?? 0)} Ansehen`;
+/** 1 Credit = 10 Ansehen; Credits werden aufgerundet. */
+const PRESTIGE_PER_CREDIT = 10;
+
+function prestigeLabel(prestige: number, credits: boolean): string {
+  return credits
+    ? `${formatNumber(Math.ceil(prestige / PRESTIGE_PER_CREDIT))} Credits`
+    : `${formatNumber(prestige)} Ansehen`;
+}
+
+function priceLabel(deal: TradeDealDto, credits = false): string {
+  return deal.want ? `${formatNumber(deal.want.amount)} ${deal.want.commodityName}` : prestigeLabel(deal.wantPrestige ?? 0, credits);
 }
 
 const WELCOME_TEXT = `Wer hat euch verraten, wie Ihr uns findet? Sprich, oder mach dich bereit Banthafutter zu werden - Zappel nicht so, ja — das ist ein Blaster an deiner Kehle.
@@ -109,6 +118,7 @@ export function TradeDealsTab() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [taking, setTaking] = useState<TradeDealDto | null>(null);
+  const [showCredits, setShowCredits] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -178,7 +188,12 @@ export function TradeDealsTab() {
                         {deal.factionName && <span className="ml-2 text-swu-muted">nur {deal.factionName}</span>}
                       </DealOffer>
                     </td>
-                    <td className="px-2 py-1">{priceLabel(deal)}</td>
+                    <td className="px-2 py-1">
+                      <span className="flex items-center gap-1.5">
+                        {deal.want && <img src={commodityImage(deal.want.commodityId)} alt="" className="size-5 object-contain" />}
+                        {priceLabel(deal, showCredits)}
+                      </span>
+                    </td>
                     <td className="px-2 py-1">{deal.amount === null ? 'unbegrenzt' : `noch ${formatNumber(deal.amount)}`}</td>
                     <td className="px-2 py-1">{formatDateTime(deal.endsAt)}</td>
                     <td className="px-2 py-1">
@@ -284,10 +299,11 @@ export function TradeDealsTab() {
           </div>
         </section>
       )}
-      <TradeFactionShop foreign />
+      <TradeFactionShop foreign credits={showCredits} onToggleCredits={() => setShowCredits((value) => !value)} creditBalance={aurodium} onBought={() => void load()} />
       {taking && (
         <TakeDealDialog
           deal={taking}
+          credits={showCredits}
           onClose={() => setTaking(null)}
           onTaken={async (message) => {
             setTaking(null);
@@ -302,10 +318,12 @@ export function TradeDealsTab() {
 
 function TakeDealDialog({
   deal,
+  credits,
   onClose,
   onTaken,
 }: {
   deal: TradeDealDto;
+  credits: boolean;
   onClose: () => void;
   onTaken: (message: string) => Promise<void>;
 }) {
@@ -319,7 +337,7 @@ function TakeDealDialog({
     setPending(true);
     setError(null);
     try {
-      const result = await api.post<{ message: string }>(`/trade/deals/${deal.id}/take`, { amount: repeatable ? amount : 1 });
+      const result = await api.post<{ message: string }>(`/trade/deals/${deal.id}/take`, { amount: repeatable ? amount : 1, ...(credits && deal.wantPrestige !== null ? { payWith: 'CREDITS' } : {}) });
       await onTaken(result.message);
     } catch (err) {
       setError(errorText(err, 'Deal konnte nicht angenommen werden'));
@@ -335,7 +353,7 @@ function TakeDealDialog({
           <h2 className="text-sm font-bold text-swu-primary">Deal annehmen</h2>
           <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">Schließen</button>
         </header>
-        <p>{giftLabel(deal)} für {priceLabel(deal)} je Annahme.</p>
+        <p>{giftLabel(deal)} für {priceLabel(deal, credits)} je Annahme.</p>
         {repeatable ? (
           <>
             <label className="flex items-center gap-1">
@@ -351,7 +369,7 @@ function TakeDealDialog({
             </label>
             {valid && deal.give && (
               <p>
-                Du gibst {deal.want ? `${formatNumber(amount * deal.want.amount)} ${deal.want.commodityName}` : `${formatNumber(amount * (deal.wantPrestige ?? 0))} Ansehen`}{' '}
+                Du gibst {deal.want ? `${formatNumber(amount * deal.want.amount)} ${deal.want.commodityName}` : (credits ? `${formatNumber(amount * Math.ceil((deal.wantPrestige ?? 0) / PRESTIGE_PER_CREDIT))} Credits` : `${formatNumber(amount * (deal.wantPrestige ?? 0))} Ansehen`)}{' '}
                 und erhältst {formatNumber(amount * deal.give.amount)} {deal.give.commodityName}.
               </p>
             )}

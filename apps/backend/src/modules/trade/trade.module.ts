@@ -20,7 +20,9 @@ import { TradeAuctionBid } from './entities/trade-auction-bid.entity';
 import { TradeDealService } from './trade-deal.service';
 import { TradeDealAdminService } from './trade-deal-admin.service';
 import { TradeDealNotificationService } from './trade-deal-notification.service';
-import { AdminTradeDealController, AdminTradeLotteryController, TradeDealController, TradeFactionShopController, TradeLotteryController } from './trade-deal.controller';
+import { AdminTradeDealController, AdminTradeLotteryController, PrisonerOfferController, TradeDealController, TradeFactionShopController, TradeLotteryController } from './trade-deal.controller';
+import { PrisonerOfferService } from './prisoner-offer.service';
+import { PrisonerOfferState } from './entities/prisoner-offer-state.entity';
 import { TradeFactionShopService } from './trade-faction-shop.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { LotteryAwardListener } from './lottery-award.listener';
@@ -84,6 +86,7 @@ import { TradeQueryService } from './trade-query.service';
       CargoItem,
       BasicTradeRate,
       TradeDeal,
+      PrisonerOfferState,
       TradeAuctionBid,
       TradeShoutboxEntry,
       LotteryTicket,
@@ -96,6 +99,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeShipController,
     TradeDealController,
     TradeFactionShopController,
+    PrisonerOfferController,
     AdminTradeDealController,
     TradeLotteryController,
     AdminTradeLotteryController,
@@ -119,6 +123,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeDeletionHandler,
     TradeDealService,
     TradeFactionShopService,
+    PrisonerOfferService,
     TradeDealAdminService,
     TradeDealNotificationService,
     TradeNetworkTransferService,
@@ -137,6 +142,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeDealNotificationService,
     TradeLicenseMaintenanceService,
     TradeOfferMaintenanceService,
+    PrisonerOfferService,
     TradeStorageService,
     TradeQueryService,
     TradeLicenseService,
