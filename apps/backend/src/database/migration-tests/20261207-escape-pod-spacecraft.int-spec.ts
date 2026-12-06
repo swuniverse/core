@@ -44,6 +44,7 @@ describe('escape pod spacecraft migration (PostgreSQL)', () => {
 
   it('turns old pods into pod spacecraft of Niemand and back', async () => {
     const owner = await createUser(source, { username: 'kapitaen' });
+    const player = await createUser(source, { username: 'Niemand' });
     const locationId = await location();
     await run('down');
     try {
@@ -64,19 +65,21 @@ describe('escape pod spacecraft migration (PostgreSQL)', () => {
     }
 
     const [pod] = await source.query(
-      `SELECT s.*, c.key AS "classKey", u."npcKey", u.username FROM spacecraft s
+      `SELECT s.*, c.key AS "classKey", u."npcKey", u.username, u."displayName" FROM spacecraft s
          JOIN ship_class_defs c ON c.id = s."shipClassId" JOIN users u ON u.id = s."userId"`,
     );
     expect(pod).toMatchObject({
       name: 'Rettungskapseln von (42)',
       classKey: 'IMPERIAL_ESCAPE_PODS',
       npcKey: 'NOONE',
-      username: 'Niemand',
+      username: '~0',
+      displayName: 'Niemand',
       locationId,
       hull: 1,
       hullMax: 1,
       crew: 2,
     });
+    expect(pod.userId).not.toBe(player.id);
     const crew = await source.query(`SELECT "spacecraftId", "userId" FROM crew_assignments`);
     expect(crew).toEqual([
       { spacecraftId: pod.id, userId: owner.id },

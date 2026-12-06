@@ -48,5 +48,10 @@ describe('NpcAccountService', () => {
       factionId: 20,
     });
     expect((await service.get(NpcKey.REBEL_SUPPLY)).username.length).toBeLessThanOrEqual(32);
+    // Shorter than registration allows, so no player can already hold it.
+    await expect(service.get(NpcKey.NOONE)).resolves.toMatchObject({
+      username: '~0',
+      displayName: 'Niemand',
+    });
   });
 });

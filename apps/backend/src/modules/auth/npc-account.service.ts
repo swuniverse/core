@@ -29,12 +29,15 @@ const NPC_DEFINITIONS = [
   {
     key: NpcKey.REBEL_SUPPLY,
     username: 'Rebellen-Nachschub',
+    displayName: 'Nachschubkommando der Rebellenallianz',
     faction: Faction.REBEL_ALLIANCE,
     description: 'Betreiber des Basishandelsnetzes der Rebellenallianz.',
   },
   {
     key: NpcKey.NOONE,
-    username: 'Niemand',
+    // Below RegisterRequestDto's MinLength(3): no player can hold it. Keep in sync with migration 20261207100000.
+    username: '~0',
+    displayName: 'Niemand',
     faction: null,
     description: 'Besitzer der Rettungskapseln.',
   },
@@ -62,8 +65,8 @@ export class NpcAccountService implements OnModuleInit {
           ...existing,
           username: definition.username,
           displayName:
-            definition.key === NpcKey.REBEL_SUPPLY
-              ? 'Nachschubkommando der Rebellenallianz'
+            'displayName' in definition
+              ? definition.displayName
               : definition.username,
           email: `npc-${definition.key.toLowerCase()}@invalid.local`,
           passwordHash: '',

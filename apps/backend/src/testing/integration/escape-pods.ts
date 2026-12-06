@@ -18,7 +18,7 @@ export async function seedEscapePodSupport(source: DataSource) {
   const noone =
     (await users.findOneBy({ npcKey: NpcKey.NOONE })) ??
     (await users.save(
-      users.create({ username: 'Niemand', email: 'npc-noone@invalid.local', passwordHash: '', isNpc: true, npcKey: NpcKey.NOONE }),
+      users.create({ username: '~0', displayName: 'Niemand', email: 'npc-noone@invalid.local', passwordHash: '', isNpc: true, npcKey: NpcKey.NOONE }),
     ));
   const classes = source.getRepository(ShipClassDef);
   const classIds = {} as Record<Faction, number>;

@@ -8,16 +8,23 @@ const POD_CLASSES = [
 
 /**
  * STU `LaunchEscapePods`: escape pods are spacecraft of the pod class of the owner's faction, owned by the
- * placeholder player "Niemand". Existing `escape_pods` become such spacecraft, their crew moves to `spacecraftId`.
+ * placeholder player "Niemand" (username '~0', below registration's minimum length, so no player can hold it;
+ * same as NpcAccountService). Existing `escape_pods` become such spacecraft, their crew moves to `spacecraftId`.
  * Millisecond class timestamp: TypeORM orders by the last 13 digits, this must follow RpgDisabledSpacecraft1796551200000.
  */
 export class EscapePodSpacecraft1796637600000 implements MigrationInterface {
   name = 'EscapePodSpacecraft1796637600000';
 
   async up(runner: QueryRunner): Promise<void> {
+    // A player may already be called "Niemand": visible names stay unique among players only. NPC names are fixed,
+    // and registration and renaming still check against NPC names in code.
+    await runner.query(`DROP INDEX IF EXISTS "UQ_users_visible_player_name"`);
+    await runner.query(
+      `CREATE UNIQUE INDEX "UQ_users_visible_player_name" ON users (lower(coalesce(nullif("displayName", ''), username))) WHERE NOT "isNpc"`,
+    );
     await runner.query(
       `INSERT INTO users (username, "displayName", email, "passwordHash", description, "isNpc", "npcKey", "onboardingCompleted", "emailVerifiedAt", permissions)
-       SELECT 'Niemand', 'Niemand', 'npc-noone@invalid.local', '', 'Besitzer der Rettungskapseln.', true, 'NOONE', true, now(), '[]'
+       SELECT '~0', 'Niemand', 'npc-noone@invalid.local', '', 'Besitzer der Rettungskapseln.', true, 'NOONE', true, now(), '[]'
         WHERE NOT EXISTS (SELECT 1 FROM users WHERE "npcKey" = 'NOONE')`,
     );
     for (const pod of POD_CLASSES) {
@@ -56,7 +63,7 @@ export class EscapePodSpacecraft1796637600000 implements MigrationInterface {
     await runner.query(`DROP TABLE escape_pods`);
   }
 
-  /** Pod spacecraft go back to `escape_pods`; "Niemand" and the pod classes stay (unused, harmless NPC data). */
+  /** Pod spacecraft go back to `escape_pods`; "Niemand", the pod classes and the player-only name index stay. */
   async down(runner: QueryRunner): Promise<void> {
     await runner.query(
       `CREATE TABLE "escape_pods" (
