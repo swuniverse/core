@@ -40,10 +40,14 @@ export function combatReportsLines(reports: CombatReport[] = []): string[] {
   return reports.flatMap((report) => [...(report.information ?? []), ...combatReportLines(report)]);
 }
 
-/** STU `AttackSpacecraft`: a fleet fight (more than two ships) shows only "Angriff durchgeführt", its log behind "Kampflog einsehen". */
-export function combatActionResult(report: CombatReport): [string[], CombatReport?] {
+/**
+ * STU `AttackSpacecraft`: a fleet fight (more than two ships) shows only "Angriff durchgeführt", its log behind
+ * "Kampflog einsehen"; a destroyed attacking ship gets the whole log in the Meldungsbox.
+ */
+export function combatActionResult(report: CombatReport, attackerId: number): [string[], CombatReport?] {
   const ships = (report.parties?.attacker.length ?? 0) + (report.parties?.defender.length ?? 0);
-  return ships > 2 ? [['Angriff durchgeführt'], report] : [combatReportLines(report)];
+  const attackerDestroyed = report.outcome.attackerDestroyed || report.outcome.destroyedShipIds?.includes(attackerId);
+  return ships > 2 && !attackerDestroyed ? [['Angriff durchgeführt'], report] : [combatReportLines(report)];
 }
 
 export function CombatReportDialog({

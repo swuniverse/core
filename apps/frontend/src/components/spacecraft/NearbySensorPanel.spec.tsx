@@ -97,6 +97,22 @@ describe('NearbySensorPanel', () => {
     await waitFor(() => expect(onActionResult).toHaveBeenLastCalledWith(['Die A feuert auf die Ziel']));
   });
 
+  it('shows the whole fleet fight log when the attacking ship was destroyed (STU AttackSpacecraft)', async () => {
+    apiMocks.get.mockResolvedValue(nearby);
+    const line = { kind: 'HIT', text: 'Die Ziel feuert auf die S2', emphasis: 'neutral' };
+    const member = (id: number) => ({ id, name: `S${id}`, destroyed: id === 2 });
+    apiMocks.post.mockResolvedValueOnce({
+      parties: { attacker: [member(2), member(4)], defender: [member(3)] },
+      rounds: [{ number: 1, lines: [line] }],
+      outcome: { winner: 'defender', destroyedShipIds: [2] },
+    });
+    render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
+
+    fireEvent.click(await screen.findByTitle('Ziel angreifen'));
+
+    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Die Ziel feuert auf die S2']));
+  });
+
   it('labels a detected cloak and attacks it through the regular combat API', async () => {
     apiMocks.get.mockResolvedValue({ ...nearby, ships: [{ ...nearby.ships[0], cloaked: true }] });
     apiMocks.post.mockResolvedValue({ rounds: [], outcome: { winner: 'draw' } });

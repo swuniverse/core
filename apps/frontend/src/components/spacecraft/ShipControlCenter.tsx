@@ -204,7 +204,7 @@ export function ShipControlCenter({
         attackerId: shipId,
         targetId: tracker.targetId,
       });
-      onActionResult?.(...combatActionResult(report));
+      onActionResult?.(...combatActionResult(report, shipId));
       onUpdate();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');

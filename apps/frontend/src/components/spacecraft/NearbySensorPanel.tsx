@@ -182,6 +182,7 @@ export function NearbySensorPanel({
             attackerId: shipId,
             targetId: target.id,
           }),
+          shipId,
         ),
       );
       await refreshNearby();
