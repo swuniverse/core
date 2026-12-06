@@ -73,6 +73,10 @@ export class Spacecraft {
   @Column({ default: false, update: false, insert: false })
   rpgHidden: boolean;
 
+  /** STU `condition.disabled`: an RPG ship at 10 % hull; reset with the transponder by the DB trigger. */
+  @Column({ default: false })
+  disabled: boolean;
+
   @Column({ length: 255 })
   name: string;
 

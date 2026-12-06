@@ -137,6 +137,7 @@ export class CombatService {
     if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
     if (attacker.carriedById != null) throw new BadRequestException('Ein Schiff im Hangar kann nicht angreifen');
+    if (attacker.disabled) throw new BadRequestException('Das Schiff ist kampfunfähig');
 
     const defender = await this.shipRepo.findOne({
       where: { id: targetId },
@@ -185,6 +186,7 @@ export class CombatService {
     });
     const operational = (ship: Spacecraft) =>
       !isRpgHidden(ship) &&
+      !ship.disabled &&
       ship.status === SpacecraftStatus.IDLE &&
       ship.operatingMode !== SpacecraftOperatingMode.STANDBY;
     // Hangar: carriers launch their ships (largest first, while energy and hypermatter last). Ships that carry
@@ -280,6 +282,7 @@ export class CombatService {
     });
     if (!attacker || isRpgHidden(attacker)) throw new NotFoundException('Angreifendes Schiff nicht gefunden');
     assertSpacecraftNotInStandby(attacker, 'einem Angriff');
+    if (attacker.disabled) throw new BadRequestException('Das Schiff ist kampfunfähig');
     const colony = await this.colonyRepo.findOne({
       where: { id: colonyId },
       relations: ['fields', 'stats', 'changeable', 'systemField'],
@@ -327,6 +330,7 @@ export class CombatService {
     ).filter(
       (ship) =>
         !isRpgHidden(ship) &&
+        !ship.disabled &&
         ship.status === SpacecraftStatus.IDLE &&
         ship.operatingMode !== SpacecraftOperatingMode.STANDBY,
     );
@@ -339,6 +343,8 @@ export class CombatService {
     const initiator = party[0];
     const isFleetAttack = party.length > 1;
     const alive = () => party.filter((ship) => ship.status !== SpacecraftStatus.DESTROYED);
+    // STU `getActiveMembers`: disabled RPG ships neither fire nor get shot.
+    const fights = (ship: Spacecraft) => ship.hull > 0 && !ship.disabled;
     const lines: string[] = [];
     const sector = spacecraftSectorString(initiator);
 
@@ -396,12 +402,12 @@ export class CombatService {
 
     // STU ORBITAL DEFENSE: each active phalanx fires once at a random ship before the attackers shoot.
     const phalanxHit = (weapon: string, damage: number, factors: { shieldDamageFactor: number; hullDamageFactor: number }) => {
-      const targets = fighting.filter((ship) => ship.hull > 0);
+      const targets = fighting.filter(fights);
       const target = targets[this.random.integer(0, targets.length - 1)];
       lines.push(`${weapon} auf die ${target.name}`);
       this.phalanxDamage.apply(target, { netDamage: damage, isCrit: false, targetSystems: null, ...factors }, lines);
     };
-    const defeated = () => !fighting.some((ship) => ship.hull > 0);
+    const defeated = () => !fighting.some(fights);
     const { phalanx } = this.colonyDefenseService.constants;
     for (let shot = this.colonyDefenseService.energyPhalanxCount(functionIds); shot > 0; shot--) {
       if (defeated() || changeable.energy < phalanx.energy.energyCost) break;
@@ -433,7 +439,7 @@ export class CombatService {
     const damagedFields: DamagedColonyFieldResult[] = [];
     let absorbed = 0;
     let remainingDamage = 0;
-    for (const ship of fighting.filter((candidate) => candidate.hull > 0)) {
+    for (const ship of fighting.filter(fights)) {
       const modules = await this.moduleRepo.find({
         where: { spacecraftId: ship.id },
       });

@@ -103,9 +103,17 @@ export class SpacecraftDamage {
     }
     if (damage.netDamage <= 0) return { destroyed: false };
 
-    const hullDamage = Math.round((damage.netDamage / 100) * damage.hullDamageFactor);
+    let hullDamage = Math.round((damage.netDamage / 100) * damage.hullDamageFactor);
+    // STU RPG module: the hull stops at 10 % and the ship is disabled.
+    const disabledHull = Math.round((ship.hullMax / 100) * 10);
+    const disables = ship.rpgPlotId != null && ship.hull - hullDamage < disabledHull;
+    if (disables) {
+      hullDamage = ship.hull - disabledHull;
+      ship.disabled = true;
+    }
     if (ship.hull > hullDamage) {
       this.damageHull(ship, systems, damage, hullDamage, info);
+      if (disables) info.push('-- Das Schiff wurde kampfunfähig gemacht');
       return { destroyed: false };
     }
     if (damage.isCrit) info.push('- Kritischer Hüllen-Treffer');

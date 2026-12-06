@@ -424,6 +424,20 @@ describe('CombatEngine STU matchups', () => {
     }
   });
 
+  it('leaves disabled RPG ships out of the fight, also once disabled mid-fight (STU getActiveMembers)', async () => {
+    const { engine } = fixture(() => 0.1);
+    const attacker = member(1, ['WEAPONS', 'WEAPONS']);
+    const disabledAttacker = member(4, ['WEAPONS']);
+    disabledAttacker.ship.disabled = true;
+    const rpg = member(2, ['WEAPONS']);
+    Object.assign(rpg.ship, { rpgPlotId: 7, hull: 12, hullMax: 100 });
+    const other = member(3, []);
+    const result = await engine.resolveBattle([attacker, disabledAttacker], [rpg, other]);
+    expect(shots(result).map((shot) => [shot.sourceId, shot.targetId])).toEqual([[1, 2], [1, 3]]);
+    expect(rpg.ship).toMatchObject({ hull: 10, disabled: true, status: 'IDLE' });
+    expect(result.destroyedShipIds).toEqual([]);
+  });
+
   it('supports canonical shipyard weapon categories and never reuses a destroyed shooter', async () => {
     const { engine } = fixture(() => 0.1);
     const defender = member(2, ['ENERGY_WEAPON', 'TORPEDO_BANK']);

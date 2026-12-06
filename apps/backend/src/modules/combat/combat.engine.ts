@@ -111,6 +111,11 @@ function isActive(combatant: Pick<BattleParticipant, 'ship'>): boolean {
   );
 }
 
+/** STU `getActiveMembers`: alive and not disabled, so it fires and can be targeted. */
+function fights(combatant: Pick<BattleParticipant, 'ship'>): boolean {
+  return isActive(combatant) && !combatant.ship.disabled;
+}
+
 function systemActive(combatant: Pick<BattleParticipant, 'ship'>, key: string): boolean {
   const system = (
     combatant.ship.runtimeSystems as Record<
@@ -141,7 +146,7 @@ function readyWeapons(
 /** STU `SpacecraftWrapper::canFire`: alive, short range sensors, energy and a ready weapon. */
 export function canFire(combatant: Pick<BattleParticipant, 'ship' | 'modules'>): boolean {
   return (
-    isActive(combatant) &&
+    fights(combatant) &&
     systemActive(combatant, 'SHORT_RANGE_SENSORS') &&
     combatant.ship.energy > 0 &&
     ((systemActive(combatant, 'WEAPONS') &&
@@ -224,7 +229,7 @@ export class CombatEngine {
         availableDefenders.length === 0 ||
         (availableAttackers.length > 0 && this.random.next() < 0.5);
       const targets = attackersFire ? defenderParty : attackerParty;
-      if (!targets.some((member) => isActive(member))) break;
+      if (!targets.some((member) => fights(member))) break;
       const shooter = this.pick(
         attackersFire ? availableAttackers : availableDefenders,
       );
@@ -322,11 +327,11 @@ export class CombatEngine {
     for (const weapon of weapons) {
       if (!canFire(shooter) || !systemActive(shooter, systemKey))
         break;
-      const activeTargets = targets.filter((member) => isActive(member));
+      const activeTargets = targets.filter((member) => fights(member));
       if (activeTargets.length === 0) break;
       if (
         !target ||
-        !isActive(target) ||
+        !fights(target) ||
         weaponCategory === 'PROJECTILE' ||
         shooter.energyFiringMode === 'RANDOM'
       ) {
@@ -538,10 +543,10 @@ export class CombatEngine {
       };
     });
     // SWU armor sits between the shield and the hull lines.
-    const shieldLines = entries.filter(
-      (entry) => entry.action === CombatAction.SHIELD_ABSORB,
-    ).length;
-    if (armor) entries.splice(shieldLines, 0, armor);
+    const shieldLines = entries.findIndex(
+      (entry) => entry.action !== CombatAction.SHIELD_ABSORB,
+    );
+    if (armor) entries.splice(shieldLines < 0 ? entries.length : shieldLines, 0, armor);
     log.push(...entries);
   }
 

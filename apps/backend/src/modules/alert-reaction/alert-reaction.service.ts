@@ -77,6 +77,7 @@ function shuffled<T>(items: T[]): T[] {
 
 export const operational = (ship: Spacecraft) =>
   !isRpgHidden(ship) &&
+  !ship.disabled &&
   ship.status === SpacecraftStatus.IDLE &&
   ship.operatingMode !== SpacecraftOperatingMode.STANDBY;
 

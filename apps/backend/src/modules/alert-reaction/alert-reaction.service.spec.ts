@@ -201,6 +201,19 @@ describe('AlertReactionService', () => {
     expect(battle).not.toHaveBeenCalled();
   });
 
+  it('leaves disabled RPG ships out on both sides (STU getActiveMembers)', async () => {
+    const disabled = { rpgPlotId: 7, disabled: true } as Partial<Spacecraft>;
+    const mover = incoming();
+    const alerted = createService({ ships: [mover, ship(20, 2, { alertState: AlertState.RED, ...disabled })] });
+    await alerted.service.afterTransition(context([mover]));
+    expect(alerted.battle).not.toHaveBeenCalled();
+
+    const disabledMover = ship(10, INCOMING, disabled);
+    const moving = createService({ ships: [disabledMover, ship(20, 2, { alertState: AlertState.RED })] });
+    await moving.service.afterTransition(context([disabledMover]));
+    expect(moving.battle).not.toHaveBeenCalled();
+  });
+
   it('uses the central cloak rule for alerted and incoming ships', async () => {
     const cloak = { CLOAK: { active: true } } as never;
     const mover = incoming();

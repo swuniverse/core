@@ -365,6 +365,14 @@ describe('CombatService attackColony', () => {
     }
   });
 
+  it('rejects a disabled RPG ship (STU AttackBuilding)', async () => {
+    const { service, shipRepo, colonyRepo } = createService();
+    shipRepo.findOne.mockResolvedValue({ ...attacker(), rpgPlotId: 7, disabled: true });
+    colonyRepo.findOne.mockResolvedValue(colony());
+
+    await expect(service.attackColony(7, 5, 2, 1)).rejects.toThrow('Das Schiff ist kampfunfähig');
+  });
+
   it('absorbs incoming damage with colony shields', async () => {
     const {
       service,
@@ -609,6 +617,23 @@ describe('CombatService attackColony', () => {
         '- Hüllenschaden: 200 - Status: 300',
         '- Hüllenschaden: 250 - Status: 50',
       ]));
+    });
+
+    it('spares a disabled RPG ship, which does not fire either (STU getActiveMembers)', async () => {
+      const { service, shipRepo, colonyRepo, random } = createService();
+      const { leader, wingman } = fleet();
+      Object.assign(wingman, { rpgPlotId: 7, disabled: true });
+      const target = phalanxColony(100030100, 2);
+      shipRepo.findOne.mockResolvedValue(leader);
+      shipRepo.find.mockResolvedValue([leader, wingman]);
+      colonyRepo.findOne.mockResolvedValue(target);
+      random.integer.mockImplementation((_min: number, max: number) => max);
+
+      const result = await service.attackColony(7, 5, 2, 1);
+
+      expect(wingman).toMatchObject({ shields: 100, hull: 500 });
+      expect(texts(result).filter((line: string) => line.endsWith('auf die Falke'))).toHaveLength(2);
+      expect(texts(result).some((line: string) => line.startsWith('Die Habicht'))).toBe(false);
     });
 
     it('stops firing once the attackers are defeated', async () => {
@@ -952,6 +977,25 @@ describe('CombatService attack', () => {
     expect(engine.resolveBattle).not.toHaveBeenCalled();
   });
 
+  it('rejects a disabled RPG ship (STU AttackTrackedShip)', async () => {
+    const { service, shipRepo, engine } = createService();
+    const ship = (id: number, userId: number) => ({
+      id,
+      userId,
+      status: SpacecraftStatus.IDLE,
+      operatingMode: 'NORMAL',
+      fleetId: null,
+      locationId: 42,
+      location: { id: 42, kind: 'GALAXY_FIELD' },
+    });
+    shipRepo.findOne
+      .mockResolvedValueOnce({ ...ship(1, 1), rpgPlotId: 7, disabled: true })
+      .mockResolvedValueOnce(ship(2, 2));
+
+    await expect(service.attack(1, 2, 1)).rejects.toThrow('Das Schiff ist kampfunfähig');
+    expect(engine.resolveBattle).not.toHaveBeenCalled();
+  });
+
   describe('party formation (STU AttackingBattleParty/AttackedBattleParty)', () => {
     const ship = (id: number, userId: number, overrides = {}) => ({
       id,
@@ -987,6 +1031,16 @@ describe('CombatService attack', () => {
         ship(2, 1, { fleetId: 10 }),
       ]);
       expect(result.attackers).toEqual([1, 2]);
+    });
+
+    it('leaves disabled RPG fleet members out of both parties', async () => {
+      const leader = ship(1, 1, { fleetId: 10, fleet: { id: 10, leaderId: 1 } });
+      const target = ship(3, 2, { fleetId: 20 });
+      const result = await parties(leader, target, [
+        ship(2, 1, { fleetId: 10, rpgPlotId: 7, disabled: true }),
+        ship(4, 2, { fleetId: 20, rpgPlotId: 7, disabled: true }),
+      ]);
+      expect(result).toEqual({ attackers: [1], defenders: [3] });
     });
 
     it('lets a plain fleet member attack alone', async () => {

@@ -56,6 +56,17 @@ describe('SpacecraftDamage (STU ApplyDamage)', () => {
     expect(target).toMatchObject({ shields: 50, hull: 90 });
     expect(info).toEqual(['- Projektil hat Schilde durchdrungen!', '- Hüllenschaden: 10 - Status: 90']);
   });
+  it('disables an RPG ship at 10 % hull instead of destroying it (STU ApplyDamage)', () => {
+    const target = ship({ rpgPlotId: 7, disabled: false });
+    const info: string[] = [];
+    expect(new SpacecraftDamage(scripted([]).random).apply(target, request({ netDamage: 150 }), info)).toEqual({ destroyed: false });
+    expect(target).toMatchObject({ hull: 10, disabled: true });
+    expect(info).toEqual(['- Hüllenschaden: 90 - Status: 10', '-- Das Schiff wurde kampfunfähig gemacht']);
+
+    const plain = ship();
+    expect(new SpacecraftDamage(scripted([]).random).apply(plain, request({ netDamage: 150 }), [])).toEqual({ destroyed: true });
+    expect(plain.disabled).toBeUndefined();
+  });
   it('shares factor-based net damage splitting with combat, without fixed leakage', () => {
     const target = ship({ shields: 10, runtimeSystems: { SHIELDS: { active: true } } });
     expect(splitSpacecraftDamage(target, request({ netDamage: 40, shieldDamageFactor: 50, hullDamageFactor: 200 }))).toEqual({ shieldDamage: 10, remainingNetDamage: 20, hullDamage: 40 });
