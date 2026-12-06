@@ -33,7 +33,9 @@ export function TradeFactionShop({
   foreign = false,
   credits = false,
   onToggleCredits,
-}: { foreign?: boolean; credits?: boolean; onToggleCredits?: () => void } = {}) {
+  creditBalance = 0,
+  onBought,
+}: { foreign?: boolean; credits?: boolean; onToggleCredits?: () => void; creditBalance?: number; onBought?: () => void } = {}) {
   const payCredits = foreign && credits;
   const [shop, setShop] = useState<TradeFactionShopDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +63,7 @@ export function TradeFactionShop({
       setNotice((await api.post<{ message: string }>(`/trade/faction-shop/${postId}/ships/${key}/buy`, payCredits ? { payWith: 'CREDITS' } : {})).message);
       setError(null);
       await load();
+      onBought?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kauf fehlgeschlagen');
     } finally {
@@ -134,7 +137,7 @@ export function TradeFactionShop({
                         type="button"
                         className={ship.available ? buttonClass : lockedButtonClass}
                         title={ship.available ? undefined : 'Noch nicht erhältlich'}
-                        disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || (!payCredits && shop.prestige < ship.price)}
+                        disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || (payCredits ? creditBalance < creditPrice(ship.price) : shop.prestige < ship.price)}
                         onClick={() => void buy(post.tradePostId, ship.shipClassKey)}
                       >
                         Kaufen

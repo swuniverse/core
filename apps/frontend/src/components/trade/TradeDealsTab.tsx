@@ -299,7 +299,7 @@ export function TradeDealsTab() {
           </div>
         </section>
       )}
-      <TradeFactionShop foreign credits={showCredits} onToggleCredits={() => setShowCredits((value) => !value)} />
+      <TradeFactionShop foreign credits={showCredits} onToggleCredits={() => setShowCredits((value) => !value)} creditBalance={aurodium} onBought={() => void load()} />
       {taking && (
         <TakeDealDialog
           deal={taking}
