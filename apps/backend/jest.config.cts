@@ -31,6 +31,7 @@ module.exports = {
   },
   // CPU-heavy specs (bcrypt, nebula rendering) take 1-2 s alone but exceed 5 s
   // when nx run-many runs jest, vitest and tsc side by side.
+  globalSetup: '<rootDir>/jest.global-setup.cjs',
   testTimeout: 15_000,
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: 'test-output/jest/coverage',

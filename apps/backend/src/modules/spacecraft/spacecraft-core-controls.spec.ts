@@ -757,7 +757,7 @@ describe('spacecraft core detail controls', () => {
       (service as any).shipRepo.createQueryBuilder = jest.fn(() => query);
       (service as any).dataSource = {
         getRepository: jest.fn(() => ({
-          createQueryBuilder: () => query,
+          createQueryBuilder: () => ({ ...query, getMany: async () => [] }),
           find: jest.fn(async () => []),
         })),
       };
