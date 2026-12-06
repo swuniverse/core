@@ -47,6 +47,8 @@ import { ShipHangarService } from './ship-hangar.service';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
 import { SpacecraftDestructionCause, type SpacecraftDestroyer } from './spacecraft-destruction-cause';
 import { spacecraftSectorString } from './spacecraft-field';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { MessageFolder } from '../messaging/message-folder';
 
 /** STU `SpacecraftDestructionCauseEnum::getHistoryEntryText`. */
 function destructionHistoryText(
@@ -255,6 +257,16 @@ export class SpacecraftDestructionService {
           manager,
         );
       }
+      // STU `PrestigeGain`: a system message only for negative prestige.
+      // Empty escape pods (x5 in STU) are no spacecraft in SWU and cannot be destroyed.
+      if (destroyer && prestige < 0) {
+        const notifyBefore = afterCommit;
+        const text = `[b][color=red]${prestige}[/color][/b] Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`;
+        afterCommit = async () => {
+          await notifyBefore();
+          await this.messagingService.sendSystem(destroyer.userId, text);
+        };
+      }
       await this.gameEvents.recordSpacecraft(
         destructionHistoryText(cause, ship, destroyer?.name),
         ship,
@@ -439,6 +451,17 @@ export class SpacecraftDestructionService {
       where: { tractoredShipId: ship.id },
       lock: { mode: 'pessimistic_write' },
     });
+    // STU `ClearTractoringBeam`.
+    const pullerNotify = puller
+      ? () =>
+          this.messagingService.sendSystem(
+            puller.userId,
+            `Die im Traktorstrahl der ${puller.name} befindliche ${ship.name} wurde zerstört`,
+            undefined,
+            puller.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+            spacecraftMessageTarget(puller),
+          )
+      : async () => undefined;
     if (puller) {
       puller.tractoredShipId = null;
       puller.tractoredShip = null;
@@ -473,6 +496,7 @@ export class SpacecraftDestructionService {
       evacuatedCrew: evacuation?.crewCount ?? 0,
       notifyAfterCommit: async () => {
         await orbitOrderNotify();
+        await pullerNotify();
         for (const notify of lostWithCarrier) await notify();
       },
     };

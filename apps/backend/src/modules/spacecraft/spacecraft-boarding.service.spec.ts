@@ -39,10 +39,11 @@ const ship = (id: number, userId: number, overrides = {}) => ({
   crew: 1,
   modules: [shipModule()],
   locationId: 7,
-  location: { id: 7 },
+  location: { id: 7, kind: 'GALAXY_FIELD', galaxyField: { cx: 4, cy: 5 } },
   runtimeSystems: {},
   user: {
     id: userId,
+    username: userId === 10 ? 'Pirat' : 'Verteidiger',
     prestige: 100,
     isNpc: false,
     vacationMode: false,
@@ -74,8 +75,8 @@ describe('SpacecraftBoardingService', () => {
 
   function setup(attacker = ship(1, 10), target = ship(2, 20), roll = 0) {
     const assignments = [
-      { spacecraftId: 1, crewId: 101, crew: { id: 101, type: CrewType.SECURITY } },
-      { spacecraftId: 2, crewId: 201, crew: { id: 201, type: CrewType.CREWMAN } },
+      { spacecraftId: 1, crewId: 101, crew: { id: 101, type: CrewType.SECURITY, name: 'Kiro' } },
+      { spacecraftId: 2, crewId: 201, crew: { id: 201, type: CrewType.CREWMAN, name: 'Rex' } },
     ];
     const ships = [attacker, target];
     const manager = {
@@ -92,7 +93,10 @@ describe('SpacecraftBoardingService', () => {
     const enhancement = {
       enhanceSpacecraft: jest.fn().mockResolvedValue(undefined),
     };
-    const messaging = { sendSystem: jest.fn().mockResolvedValue(undefined) };
+    const messaging = {
+      sendSystem: jest.fn().mockResolvedValue(undefined),
+      sendFromPlayer: jest.fn().mockResolvedValue(undefined),
+    };
     const reaction = { reactToThreat: jest.fn(async (): Promise<unknown> => null) };
     let randomCall = 0;
     const service = new SpacecraftBoardingService(
@@ -191,6 +195,40 @@ describe('SpacecraftBoardingService', () => {
       outcome: 'DEFENDER_VICTORY',
       attackerCrewLost: 1,
       attackerCrewAfter: 0,
+    });
+  });
+
+  describe('boarding message (STU BoardShip)', () => {
+    it('sends the defender the header, the boarding party, its own losses and the takeover line', async () => {
+      const { service, messaging } = setup();
+
+      await service.board(1, 2, 10);
+
+      expect(messaging.sendFromPlayer).toHaveBeenCalledTimes(1);
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        10,
+        20,
+        'Enterversuch in Sektor 4|5\n\n' +
+          'Die Angreifer entsendet ein Enterkommando auf die Ziel\n' +
+          'Crewman Rex des Spielers Verteidiger von der Ziel wurde im Kampf getötet.\n' +
+          'Die Crew der Ziel wurde getötet. Übernahme kann nun erfolgen.',
+        'SHIP',
+      );
+      expect(messaging.sendSystem).not.toHaveBeenCalled();
+    });
+
+    it('leaves the attacker losses out of the defender message', async () => {
+      const { service, messaging } = setup(ship(1, 10), ship(2, 20), Number.MAX_SAFE_INTEGER);
+
+      const result = await service.board(1, 2, 10);
+
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        10,
+        20,
+        'Enterversuch in Sektor 4|5\n\nDie Angreifer entsendet ein Enterkommando auf die Ziel\nDer Enterversuch ist gescheitert',
+        'SHIP',
+      );
+      expect(result.message).toBe('Der Enterversuch ist gescheitert');
     });
   });
 });

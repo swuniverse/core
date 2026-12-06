@@ -137,7 +137,7 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     await crew(other, { spacecraftId: target.id });
     await dataSource.getRepository(Spacecraft).update(attacker.id, { crew: 1 });
     await dataSource.getRepository(Spacecraft).update(target.id, { crew: 1 });
-    const stub = { sendSystem: jest.fn(async () => undefined), change: jest.fn(async () => undefined), enhanceSpacecraft: jest.fn(async () => undefined) };
+    const stub = { sendFromPlayer: jest.fn(async () => undefined), change: jest.fn(async () => undefined), enhanceSpacecraft: jest.fn(async () => undefined) };
     // Roll 0 always hits the defenders.
     const service = new SpacecraftBoardingService(dataSource, new SpacecraftRuntimeStateService(), stub as never, stub as never, stub as never, { integer: () => 0 }, []);
 

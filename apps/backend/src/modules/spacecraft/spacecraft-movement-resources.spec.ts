@@ -128,6 +128,7 @@ function createService() {
     }),
   };
   const statistics = { countEvent: jest.fn(async () => undefined) };
+  const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
   const flightConsequencePipeline = { onEnterField: jest.fn(async () => []) };
   const flightSignatureService = {
     createMovement: jest.fn(async () => undefined),
@@ -249,7 +250,7 @@ function createService() {
     cartographyPlanService as unknown as ConstructorParameters<
       typeof SpacecraftService
     >[26],
-    {} as ConstructorParameters<typeof SpacecraftService>[27],
+    messaging as unknown as ConstructorParameters<typeof SpacecraftService>[27],
     {} as ConstructorParameters<typeof SpacecraftService>[28],
     statistics as unknown as ConstructorParameters<
       typeof SpacecraftService
@@ -287,6 +288,7 @@ function createService() {
 
   return {
     service,
+    messaging,
     shipRepo,
     systemRepo,
     objectRepo,
@@ -802,7 +804,7 @@ describe('SpacecraftService movement resources', () => {
       };
 
     it('tows a foreign ship on galaxy flight', async () => {
-      const { service, shipRepo, galaxyFieldRepo } = createService();
+      const { service, shipRepo, galaxyFieldRepo, locationRepo, messaging } = createService();
       const ship = {
         id: 7,
         userId: 1,
@@ -818,15 +820,28 @@ describe('SpacecraftService movement resources', () => {
       const target = towed(2, galaxyLocation());
       shipRepo.findOne.mockImplementation(lookup(ship, target));
       galaxyFieldRepo.findOne.mockResolvedValue({ id: 41, isPassable: true });
+      locationRepo.findOne.mockResolvedValue({
+        id: 91,
+        kind: 'GALAXY_FIELD',
+        galaxyFieldId: 41,
+        galaxyField: { id: 41, layerId: 1, cx: 2, cy: 1 },
+      });
 
       await service.flyGalaxy(ship.id, ship.userId, 2, 1);
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
+      // STU `ShipMovementInformationAdder::pulledTractoredShip`.
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        1,
+        2,
+        'Die Hammer 1 wurde via Traktorstrahl bis 2|1 mitgezogen',
+        'SHIP',
+      );
     });
 
     it('tows the held ship into a star system', async () => {
-      const { service, shipRepo, galaxyFieldRepo, systemRepo, systemFieldRepo } =
+      const { service, shipRepo, galaxyFieldRepo, systemRepo, systemFieldRepo, messaging } =
         createService();
       const ship = {
         id: 7,
@@ -839,7 +854,7 @@ describe('SpacecraftService movement resources', () => {
         ...galaxyLocation(),
         modules: [],
       };
-      const target = towed(1, galaxyLocation());
+      const target = towed(2, galaxyLocation());
       shipRepo.findOne.mockImplementation(lookup(ship, target));
       galaxyFieldRepo.findOne.mockResolvedValue({ id: 30, starSystemId: 3 });
       systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
@@ -851,10 +866,11 @@ describe('SpacecraftService movement resources', () => {
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(1, 2, 'Die Hammer 1 wurde mit in das System gezogen', 'SHIP');
     });
 
     it('tows the held ship out of a star system', async () => {
-      const { service, shipRepo, galaxyFieldRepo, systemRepo, runtimeState } =
+      const { service, shipRepo, galaxyFieldRepo, systemRepo, runtimeState, messaging } =
         createService();
       const ship = {
         id: 7,
@@ -867,7 +883,7 @@ describe('SpacecraftService movement resources', () => {
         runtimeSystems: { WARPDRIVE: { active: false, cooldown: 0, integrity: 100 } },
         modules: [],
       };
-      const target = towed(1, systemLocation(3, 5, 5));
+      const target = towed(2, systemLocation(3, 5, 5));
       runtimeState.initialize.mockImplementation(
         (value: { runtimeSystems?: object }) => value.runtimeSystems ?? {},
       );
@@ -879,6 +895,7 @@ describe('SpacecraftService movement resources', () => {
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(1, 2, 'Die Hammer 1 wurde mit aus dem System gezogen', 'SHIP');
     });
   });
 

@@ -171,6 +171,7 @@ import {
   resolveSpacecraftField,
   resolveSpacecraftLocation,
   sameSpacecraftLocation,
+  spacecraftSectorString,
 } from './spacecraft-field';
 import { FLOWN_FIELDS_EVENT } from '../statistics/statistic-events';
 
@@ -2490,7 +2491,9 @@ export class SpacecraftService {
     await this.repairService.cancelForFlight(
       participants.map((member) => member.id),
     );
-    return { ship: await this.findOne(flight.leader.id, userId), movement: result };
+    const leader = await this.findOne(flight.leader.id, userId);
+    if (result.completedSteps > 0) await this.reportTowedFlight(leader, tractoredShip);
+    return { ship: leader, movement: result };
   }
 
   private async processCartographyArrival(
@@ -2598,6 +2601,24 @@ export class SpacecraftService {
     const towed = await this.loadShip({ id: ship.tractoredShipId });
     originals.set(towed, captureMovementState(towed));
     return [towed];
+  }
+
+  private reportTowedFlight(puller: Spacecraft, towed: Spacecraft | null) {
+    return this.reportTowedShip(
+      puller,
+      towed,
+      (name) => `Die ${name} wurde via Traktorstrahl bis ${spacecraftSectorString(puller)} mitgezogen`,
+    );
+  }
+
+  /** STU `ShipMovementInformationAdder::pulledTractoredShip` for a beam that still holds the ship. */
+  private async reportTowedShip(
+    puller: Spacecraft,
+    towed: Spacecraft | null | undefined,
+    text: (name: string) => string,
+  ): Promise<void> {
+    if (!towed || puller.tractoredShipId !== towed.id || isSpacecraftDestroyed(towed)) return;
+    await this.messagingService.sendFromPlayer(puller.userId, towed.userId, text(towed.name), MessageFolder.SHIP);
   }
 
   /**
@@ -2786,7 +2807,9 @@ export class SpacecraftService {
     await this.repairService.cancelForFlight(
       participants.map((member) => member.id),
     );
-    return { ship: await this.findOne(flight.leader.id, userId), movement: result };
+    const leader = await this.findOne(flight.leader.id, userId);
+    if (result.completedSteps > 0) await this.reportTowedFlight(leader, tractoredShip);
+    return { ship: leader, movement: result };
   }
 
   /**
@@ -3202,6 +3225,7 @@ export class SpacecraftService {
       ship.id,
       ...fleetMembers.map((member) => member.id),
     ]);
+    await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit in das System gezogen`);
 
     return ship;
   }
@@ -3360,6 +3384,7 @@ export class SpacecraftService {
       ship.id,
       ...fleetMembers.map((member) => member.id),
     ]);
+    await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit aus dem System gezogen`);
     return ship;
   }
 

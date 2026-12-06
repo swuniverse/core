@@ -59,8 +59,8 @@ function setup(
   };
   const distress = { id: 5, spacecraftId: 2, active: true, stoppedAt: null };
   const manager = {
-    findOne: jest.fn(async (entity) => {
-      if (entity.name === 'Spacecraft') return ship;
+    findOne: jest.fn(async (entity, options) => {
+      if (entity.name === 'Spacecraft') return options?.where?.tractoredShipId != null ? null : ship;
       if (entity.name === 'SpaceLocation') return ship.location ?? null;
       if (entity.name === 'ShipDistressSignal') return distress;
       if (entity.name === 'User') return destroyer;
@@ -274,7 +274,7 @@ describe('SpacecraftDestructionService', () => {
 
   it('releases tractor beams involving a destroyed ship', async () => {
     const { service, ship, manager } = setup({ tractoredShipId: 3 });
-    const puller = { id: 4, tractoredShipId: ship.id, runtimeSystems: {} };
+    const puller = { id: 4, userId: 5, name: 'Zieher', status: 'IDLE', tractoredShipId: ship.id, runtimeSystems: {} };
     (manager.findOne as jest.Mock).mockImplementation(async (entity, options) => {
       if (entity.name === 'Spacecraft' && options.where.id === ship.id) return ship;
       if (entity.name === 'Spacecraft' && options.where.tractoredShipId === ship.id)
@@ -289,6 +289,54 @@ describe('SpacecraftDestructionService', () => {
     expect((ship as typeof ship & { tractoredShipId: number | null }).tractoredShipId).toBeNull();
     expect(puller.tractoredShipId).toBeNull();
     expect(manager.save).toHaveBeenCalledWith(puller);
+  });
+
+  it('tells the tractoring owner that the held ship was destroyed (STU ClearTractoringBeam)', async () => {
+    const { service, ship, manager, messaging } = setup();
+    const puller = { id: 4, userId: 5, name: 'Zieher', status: 'IDLE', tractoredShipId: ship.id, runtimeSystems: {} };
+    (manager.findOne as jest.Mock).mockImplementation(async (entity, options) => {
+      if (entity.name === 'Spacecraft' && options.where.id === ship.id) return ship;
+      if (entity.name === 'Spacecraft' && options.where.tractoredShipId === ship.id) return puller;
+      if (entity.name === 'SpaceLocation') return ship.location;
+      return null;
+    });
+
+    await service.destroyFromCombat(ship.id, { userId: 9, name: 'Rächer' });
+
+    expect(messaging.sendSystem).toHaveBeenCalledWith(
+      5,
+      'Die im Traktorstrahl der Zieher befindliche Opfer wurde zerstört',
+      undefined,
+      'SHIP',
+      { kind: 'SPACECRAFT', id: 4 },
+    );
+  });
+
+  it('sends the destroyer a system message with the red value only for negative prestige (STU PrestigeGain)', async () => {
+    const { service, manager, prestige, messaging } = setup({
+      shipClass: { name: 'Frachter', prestige: -3 },
+    });
+
+    await service.destroyFromCombat(2, { userId: 9, name: 'Rächer' });
+
+    expect(prestige.change).toHaveBeenCalledWith(
+      9,
+      -3,
+      '-3 Ansehen erhalten für die Zerstörung von: Frachter',
+      manager,
+    );
+    expect(messaging.sendSystem).toHaveBeenCalledWith(
+      9,
+      '[b][color=red]-3[/color][/b] Ansehen erhalten für die Zerstörung von: Frachter',
+    );
+  });
+
+  it('sends no prestige message for a positive gain', async () => {
+    const { service, messaging } = setup();
+
+    await service.destroyFromCombat(2, { userId: 9, name: 'Rächer' });
+
+    expect(messaging.sendSystem).not.toHaveBeenCalled();
   });
 
   it('awards combat prestige and stores half of the intact modules', async () => {

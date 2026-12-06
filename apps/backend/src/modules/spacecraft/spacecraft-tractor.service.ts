@@ -1,16 +1,26 @@
 import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { isVacationEffective, type SpacecraftTractorResultDto } from '@swuniverse/shared';
 import { DataSource, EntityManager } from 'typeorm';
+import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
+import { getRuntimeSystemsForModule, SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { Spacecraft, SpacecraftKind, SpacecraftStatus } from './entities/spacecraft.entity';
-import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { reactToThreat, THREAT_REACTIONS, type ThreatReaction } from './threat-reaction.port';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
+import { spacecraftSectorString } from './spacecraft-field';
 
 const TRACTOR_ACTIVATION_EPS = 2;
 const TRACTOR_ESCAPE_EPS = 20;
+const LOCK_RELATIONS = [
+  'modules',
+  'user',
+  'location',
+  'location.galaxyField',
+  'location.systemField',
+  'location.systemField.starSystem',
+];
 
 type TractorEscapeOutcome = 'ESCAPED' | 'SHIELD_DAMAGE' | 'HULL_DAMAGE';
 
@@ -45,11 +55,11 @@ export class SpacecraftTractorService {
         tractor.active = true;
         source.runtimeSystems = systems;
         await manager.save(source);
-        await this.messaging.sendSystem(
+        await this.messaging.sendFromPlayer(
+          source.userId,
           target.userId,
-          `${target.name} wurde vom Traktorstrahl der ${source.name} erfasst.`,
-          undefined,
-          undefined,
+          `Die ${target.name} wurde in Sektor ${spacecraftSectorString(source)} vom Traktorstrahl der ${source.name} erfasst`,
+          MessageFolder.SHIP,
           spacecraftMessageTarget(target),
         );
         return { message: `Der Traktorstrahl wurde auf die ${target.name} gerichtet`, threatReport };
@@ -148,7 +158,7 @@ export class SpacecraftTractorService {
       }
       const source = await manager.findOne(Spacecraft, {
         where: { tractoredShipId: target.id },
-        relations: ['modules', 'user'],
+        relations: LOCK_RELATIONS,
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
       if (!source) throw new BadRequestException('Das Schiff wird nicht festgehalten');
@@ -169,12 +179,18 @@ export class SpacecraftTractorService {
       if (chance < 11) {
         outcome = 'ESCAPED';
         message = 'Der Fluchtversuch ist gelungen';
-        source.tractoredShipId = null;
-        source.tractoredShip = null;
+        // STU `EscapeTractorBeam::escape`: the beam system is destroyed (status 0).
         const sourceSystems = this.runtimeState.initialize(source);
-        if (sourceSystems.TRACTOR_BEAM) sourceSystems.TRACTOR_BEAM.active = false;
-        source.runtimeSystems = sourceSystems;
-        await manager.save(source);
+        if (sourceSystems.TRACTOR_BEAM) sourceSystems.TRACTOR_BEAM.integrity = 0;
+        const beamModules = (source.modules ?? []).filter((module) =>
+          getRuntimeSystemsForModule(module).includes('TRACTOR_BEAM'),
+        );
+        for (const module of beamModules) {
+          module.integrity = 0;
+          module.isActive = false;
+        }
+        if (beamModules.length) await manager.save(beamModules);
+        await this.release(manager, source);
       } else if (chance < 55) {
         outcome = 'SHIELD_DAMAGE';
         const damage = roll(5, 25);
@@ -202,39 +218,61 @@ export class SpacecraftTractorService {
         SpacecraftDestructionCause.ESCAPE_TRACTOR,
       );
     }
-    await this.messaging.sendSystem(
+    const folder = source.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP;
+    if (result.outcome === 'ESCAPED') await this.reportRelease(source, target);
+    // STU `EscapeTractorBeam`: every outcome is reported in the escaping owner's name.
+    await this.messaging.sendFromPlayer(
+      target.userId,
       source.userId,
       result.outcome === 'ESCAPED'
-        ? `${target.name} ist dem Traktorstrahl der ${source.name} entkommen.`
+        ? `Bei dem Fluchtversuch der ${target.name} wurde der Traktorstrahl der ${source.name} in Sektor ${spacecraftSectorString(target)} zerstört`
         : destroyed
           ? `Die ${target.name} wurde beim Fluchtversuch zerstört`
-          : `Der Fluchtversuch der ${target.name} ist gescheitert.`,
-      undefined,
-      undefined,
-      spacecraftMessageTarget(source),
+          : `Der Fluchtversuch der ${target.name} ist gescheitert`,
+      folder,
+      destroyed ? undefined : spacecraftMessageTarget(source),
     );
     return result;
   }
 
-  deactivate(sourceId: number, userId: number) {
-    return this.dataSource.transaction(async (manager) => {
+  async deactivate(sourceId: number, userId: number) {
+    const { source, target } = await this.dataSource.transaction(async (manager) => {
       const source = await this.lock(manager, sourceId);
       if (!source || source.userId !== userId) {
         throw new NotFoundException('Schiff nicht gefunden');
       }
-      source.tractoredShipId = null;
-      source.tractoredShip = null;
-      const systems = this.runtimeState.initialize(source);
-      if (systems.TRACTOR_BEAM) systems.TRACTOR_BEAM.active = false;
-      source.runtimeSystems = systems;
-      return manager.save(source);
+      const target = source.tractoredShipId
+        ? await manager.findOne(Spacecraft, { where: { id: source.tractoredShipId } })
+        : null;
+      return { source: await this.release(manager, source), target };
     });
+    if (target) await this.reportRelease(source, target);
+    return source;
+  }
+
+  private release(manager: EntityManager, source: Spacecraft) {
+    source.tractoredShipId = null;
+    source.tractoredShip = null;
+    const systems = this.runtimeState.initialize(source);
+    if (systems.TRACTOR_BEAM) systems.TRACTOR_BEAM.active = false;
+    source.runtimeSystems = systems;
+    return manager.save(source);
+  }
+
+  /** STU `TractorBeamShipSystem::deactivate` with a held ship. */
+  private reportRelease(source: Spacecraft, target: Spacecraft) {
+    return this.messaging.sendFromPlayer(
+      source.userId,
+      target.userId,
+      `Der auf die ${target.name} gerichtete Traktorstrahl wurde in Sektor ${spacecraftSectorString(source)} deaktiviert`,
+      MessageFolder.SHIP,
+    );
   }
 
   private lock(manager: EntityManager, id: number) {
     return manager.findOne(Spacecraft, {
       where: { id },
-      relations: ['modules', 'user'],
+      relations: LOCK_RELATIONS,
       // Postgres rejects FOR UPDATE on the nullable side of the relation joins.
       lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
     });

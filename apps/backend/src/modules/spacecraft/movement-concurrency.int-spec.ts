@@ -160,7 +160,7 @@ async function movementService(dataSource: DataSource) {
     gameData,
   );
   const gateway = { emitToUser: jest.fn(), emitToAll: jest.fn() };
-  const messaging = { sendSystem: jest.fn(async () => undefined) };
+  const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
   const effect = new FieldEffectConsequence(
     messaging as unknown as MessagingService,
     gateway as unknown as GameGateway,

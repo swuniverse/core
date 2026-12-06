@@ -59,7 +59,7 @@ describe('tractor beam activation (PostgreSQL)', () => {
     };
     const puller = await ship('Hammer 1', false);
     const target = await ship('Hammer 2', targetShields);
-    const messaging = { sendSystem: jest.fn(async () => undefined) };
+    const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
     const service = new SpacecraftTractorService(
       source,
       new SpacecraftRuntimeStateService(),

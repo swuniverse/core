@@ -13,11 +13,12 @@ function setup() {
     userId: 7,
     name: 'Falcon',
     locationId: 9,
+    location: { kind: 'GALAXY_FIELD', galaxyField: { cx: 2, cy: 3 } },
     status: 'IDLE',
     energy: 10,
     tractoredShipId: null as number | null,
     tractoredShip: null as unknown,
-    modules: [{ category: 'TRACTOR_BEAM', moduleType: 'Standard-Traktorstrahl' }],
+    modules: [{ category: 'TRACTOR_BEAM', moduleType: 'Standard-Traktorstrahl', integrity: 100, isActive: true }],
     runtimeSystems: {
       TRACTOR_BEAM: { active: false, cooldown: 0, integrity: 100 },
       SHIELDS: { active: false, cooldown: 0, integrity: 100 },
@@ -29,6 +30,7 @@ function setup() {
     userId: 7,
     name: 'Ghost',
     locationId: 9,
+    location: { kind: 'GALAXY_FIELD', galaxyField: { cx: 2, cy: 3 } },
     status: 'IDLE',
     energy: 50,
     hull: 100,
@@ -61,7 +63,10 @@ function setup() {
   };
   const dataSource = { transaction: jest.fn(async (work) => work(manager)) };
   const runtime = { initialize: jest.fn((ship) => ship.runtimeSystems) };
-  const messaging = { sendSystem: jest.fn(async () => undefined) };
+  const messaging = {
+    sendSystem: jest.fn(async () => undefined),
+    sendFromPlayer: jest.fn(async () => undefined),
+  };
   const reaction = { reactToThreat: jest.fn(async (): Promise<unknown> => null) };
   const destruction = { destroyFromCombat: jest.fn(async () => [] as string[]) };
   return {
@@ -229,20 +234,21 @@ describe('SpacecraftTractorService', () => {
     );
   });
 
-  it('notifies the foreign target owner when captured', async () => {
+  it('notifies the foreign target owner in the name of the source owner with the sector (STU ActivateTractorBeam)', async () => {
     const { service, source, target, messaging } = setup();
     target.userId = 8;
     target.user.id = 8;
 
     await service.activate(source.id, source.userId, target.id);
 
-    expect(messaging.sendSystem).toHaveBeenCalledWith(
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      7,
       8,
-      'Ghost wurde vom Traktorstrahl der Falcon erfasst.',
-      undefined,
-      undefined,
+      'Die Ghost wurde in Sektor 2|3 vom Traktorstrahl der Falcon erfasst',
+      'SHIP',
       { kind: MessageTargetKind.SPACECRAFT, id: 2 },
     );
+    expect(messaging.sendSystem).not.toHaveBeenCalled();
   });
 
   it('captures an own ship at the same field for 2 EPS', async () => {
@@ -256,16 +262,58 @@ describe('SpacecraftTractorService', () => {
     expect(manager.save).toHaveBeenCalledWith(source);
   });
 
-  it('escapes on a successful STU roll for 20 EPS', async () => {
+  it('escapes on a successful STU roll for 20 EPS and destroys the beam', async () => {
     const { service, source, target } = setup();
     source.tractoredShipId = target.id;
     source.tractoredShip = target;
+    source.runtimeSystems.TRACTOR_BEAM.active = true;
 
     const result = await service.escape(target.id, target.userId, () => 1);
 
     expect(result.outcome).toBe('ESCAPED');
     expect(target.energy).toBe(30);
     expect(source.tractoredShipId).toBeNull();
+    expect(source.runtimeSystems.TRACTOR_BEAM).toMatchObject({ active: false, integrity: 0 });
+    expect(source.modules[0]).toMatchObject({ integrity: 0, isActive: false });
+  });
+
+  it('reports a successful escape like STU EscapeTractorBeam', async () => {
+    const { service, source, target, messaging } = setup();
+    target.userId = 8;
+    source.tractoredShipId = target.id;
+    source.tractoredShip = target;
+
+    await service.escape(target.id, target.userId, () => 1);
+
+    expect(messaging.sendFromPlayer.mock.calls).toEqual([
+      [7, 8, 'Der auf die Ghost gerichtete Traktorstrahl wurde in Sektor 2|3 deaktiviert', 'SHIP'],
+      [
+        8,
+        7,
+        'Bei dem Fluchtversuch der Ghost wurde der Traktorstrahl der Falcon in Sektor 2|3 zerstört',
+        'SHIP',
+        { kind: MessageTargetKind.SPACECRAFT, id: 1 },
+      ],
+    ]);
+    expect(messaging.sendSystem).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed escape in the name of the escaping owner', async () => {
+    const { service, source, target, messaging } = setup();
+    target.userId = 8;
+    source.tractoredShipId = target.id;
+    source.tractoredShip = target;
+
+    const rolls = [40, 10];
+    await service.escape(target.id, target.userId, () => rolls.shift()!);
+
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      8,
+      7,
+      'Der Fluchtversuch der Ghost ist gescheitert',
+      'SHIP',
+      { kind: MessageTargetKind.SPACECRAFT, id: 1 },
+    );
   });
 
   it('damages shields after a failed STU roll below 55', async () => {
@@ -307,12 +355,12 @@ describe('SpacecraftTractorService', () => {
       { userId: source.userId, name: 'Falcon' },
       'ESCAPE_TRACTOR',
     );
-    expect(messaging.sendSystem).toHaveBeenCalledWith(
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      target.userId,
       source.userId,
       'Die Ghost wurde beim Fluchtversuch zerstört',
+      'SHIP',
       undefined,
-      undefined,
-      expect.anything(),
     );
   });
 
@@ -327,6 +375,29 @@ describe('SpacecraftTractorService', () => {
     expect(source.energy).toBe(10);
     expect(source.tractoredShipId).toBeNull();
     expect(source.runtimeSystems.TRACTOR_BEAM.active).toBe(false);
+  });
+
+  it('tells the held ship owner that the beam was deactivated (STU TractorBeamShipSystem)', async () => {
+    const { service, source, target, messaging } = setup();
+    target.userId = 8;
+    source.tractoredShipId = target.id;
+
+    await service.deactivate(source.id, source.userId);
+
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      7,
+      8,
+      'Der auf die Ghost gerichtete Traktorstrahl wurde in Sektor 2|3 deaktiviert',
+      'SHIP',
+    );
+  });
+
+  it('sends nothing when no ship was held', async () => {
+    const { service, source, messaging } = setup();
+
+    await service.deactivate(source.id, source.userId);
+
+    expect(messaging.sendFromPlayer).not.toHaveBeenCalled();
   });
 
   it('does not let another player release the beam', async () => {

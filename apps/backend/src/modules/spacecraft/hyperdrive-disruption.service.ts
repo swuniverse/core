@@ -15,6 +15,9 @@ import {
   sameSpacecraftLocation,
 } from './spacecraft-field';
 import { InteractionContextService } from './interaction-context.service';
+import { MessagingService } from '../messaging/messaging.service';
+import { MessageFolder } from '../messaging/message-folder';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 
 export type HyperdriveDisruptionCause =
   'MANUAL_INTERCEPT' | 'INTERDICTION_FIELD';
@@ -28,12 +31,13 @@ export class HyperdriveDisruptionService {
     private readonly gameGateway: GameGateway,
     private readonly gameEvents: GameEventService,
     private readonly interactionContext: InteractionContextService,
+    private readonly messaging: MessagingService,
   ) {}
 
   async intercept(interceptor: Spacecraft, targetId: number) {
     const target = await this.shipRepo.findOne({
       where: { id: targetId },
-      relations: ['location', 'location.galaxyField', 'location.systemField'],
+      relations: ['location', 'location.galaxyField', 'location.systemField', 'fleet'],
     });
     if (!target || target.status === SpacecraftStatus.DESTROYED) {
       throw new BadRequestException('Zielschiff nicht gefunden');
@@ -83,6 +87,9 @@ export class HyperdriveDisruptionService {
         decision.reason ?? 'Ziel ist nicht auf diesem Feld',
       );
     }
+    // STU `InterceptShipCore::deactivateCloak`.
+    const decloaked = interceptorSystems.CLOAK?.active === true;
+    if (interceptorSystems.CLOAK) interceptorSystems.CLOAK.active = false;
     const targetFleet = target.fleetId
       ? await this.shipRepo.find({
           where: { fleetId: target.fleetId },
@@ -130,7 +137,19 @@ export class HyperdriveDisruptionService {
       if (drive) drive.active = false;
       await this.shipRepo.save(member);
     }
-    return results[0];
+    await this.messaging.sendFromPlayer(
+      interceptor.userId,
+      target.userId,
+      target.fleet
+        ? `Die Flotte ${target.fleet.name} wurde von der ${interceptor.name} abgefangen`
+        : `Die ${target.name} wurde von der ${interceptor.name} abgefangen`,
+      MessageFolder.SHIP,
+      spacecraftMessageTarget(target),
+    );
+    const [result] = results;
+    return decloaked
+      ? { ...result, message: `${interceptor.name}: System Tarnung deaktiviert\n${result.message}` }
+      : result;
   }
 
   async disrupt(

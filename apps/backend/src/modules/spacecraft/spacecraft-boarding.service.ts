@@ -3,9 +3,8 @@ import { DataSource, EntityManager, In } from 'typeorm';
 import {
   isVacationEffective,
   type SpacecraftBoardingResultDto,
-  MessageTargetKind,
 } from '@swuniverse/shared';
-import { Crew } from '../colony/entities/crew.entity';
+import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { MessageFolder } from '../messaging/message-folder';
@@ -20,9 +19,21 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { buildNearbyInteractionContext, decideNearbyInteraction } from './nearby-interaction';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { reactToThreat, THREAT_REACTIONS, type ThreatReaction } from './threat-reaction.port';
+import { spacecraftSectorString } from './spacecraft-field';
 
 export const TROOP_QUARTERS_MODULE_TYPE = 'Truppenquartiere';
 export const BOARDING_RANDOM_TOKEN = 'BOARDING_RANDOM';
+
+/** STU `CrewTypeEnum::getDescription`. */
+const CREW_TYPE_DESCRIPTION: Record<CrewType, string> = {
+  [CrewType.CAPTAIN]: 'Kommandierender Offizier',
+  [CrewType.COMMAND]: '1. Offizier',
+  [CrewType.SECURITY]: 'Taktik',
+  [CrewType.SCIENCE]: 'Wissenschaftler',
+  [CrewType.TECHNICAL]: 'Ingenieur',
+  [CrewType.NAVIGATION]: 'Navigator',
+  [CrewType.CREWMAN]: 'Crewman',
+};
 
 @Injectable()
 export class SpacecraftBoardingService {
@@ -73,23 +84,11 @@ export class SpacecraftBoardingService {
         threatReport,
       };
     }
-    await Promise.all([
-      this.messaging.sendSystem(
-        result.attackerUserId,
-        result.message,
-        undefined,
-        MessageFolder.SHIP,
-        { kind: MessageTargetKind.SPACECRAFT, id: result.attackerId },
-      ),
-      this.messaging.sendSystem(
-        result.targetUserId,
-        result.message,
-        undefined,
-        MessageFolder.SHIP,
-        { kind: MessageTargetKind.SPACECRAFT, id: result.targetId },
-      ),
-    ]);
-    return { ...result, threatReport };
+    // STU `BoardShip::sendPms`: only the defender gets the lines meant for them.
+    // SWU boards ships only, so the STU station folder never applies.
+    const { attackerUserId, targetUserId, defenderMessage, ...dto } = result;
+    await this.messaging.sendFromPlayer(attackerUserId, targetUserId, defenderMessage, MessageFolder.SHIP);
+    return { ...dto, threatReport };
   }
 
   private async validate(
@@ -106,7 +105,7 @@ export class SpacecraftBoardingService {
       relations: {
         user: true,
         modules: true,
-        location: { galaxyField: true, systemField: true },
+        location: { galaxyField: true, systemField: { starSystem: true } },
       },
       // Postgres rejects FOR UPDATE on the nullable side of the relation joins.
       lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
@@ -181,7 +180,9 @@ export class SpacecraftBoardingService {
     attackerId: number,
     targetId: number,
     userId: number,
-  ): Promise<SpacecraftBoardingResultDto & { attackerUserId: number; targetUserId: number }> {
+  ): Promise<
+    SpacecraftBoardingResultDto & { attackerUserId: number; targetUserId: number; defenderMessage: string }
+  > {
     const { attacker, target, attackerCrew, defenderCrew, prestigeCost } = await this.validate(
       manager,
       attackerId,
@@ -216,15 +217,28 @@ export class SpacecraftBoardingService {
 
     const message =
       combat.winner === 'DEFENDER'
-        ? 'Der Enterversuch ist gescheitert.'
+        ? 'Der Enterversuch ist gescheitert'
         : target.crew === 0
-          ? `Die Crew der ${target.name} wurde getötet.`
-          : `Es leben noch ${target.crew} Crewmitglieder auf der ${target.name}.`;
+          ? `Die Crew der ${target.name} wurde getötet. Übernahme kann nun erfolgen.`
+          : `Es leben noch ${target.crew} Crewman auf der ${target.name}.`;
+    const targetPlayer = target.user?.displayName ?? target.user?.username;
+    // STU `BoardShipUtil::cycleKillRound`; the defender sees only its own losses.
+    const defenderLosses = combat.defenderLossIds.map((id) => {
+      const { crew } = defenderCrew.find((entry) => entry.crewId === id)!;
+      return `${CREW_TYPE_DESCRIPTION[crew.type]} ${crew.name} des Spielers ${targetPlayer} von der ${target.name} wurde im Kampf getötet.`;
+    });
+    const defenderMessage = [
+      `Enterversuch in Sektor ${spacecraftSectorString(attacker)}\n`,
+      `Die ${attacker.name} entsendet ein Enterkommando auf die ${target.name}`,
+      ...defenderLosses,
+      message,
+    ].join('\n');
     return {
       attackerId,
       targetId,
       attackerUserId: attacker.userId,
       targetUserId: target.userId,
+      defenderMessage,
       outcome: combat.winner === 'ATTACKER' ? 'ATTACKER_VICTORY' : 'DEFENDER_VICTORY',
       attackerCrewBefore: attackerCrew.length,
       attackerCrewLost: combat.attackerLossIds.length,

@@ -45,6 +45,7 @@ function setup(target: any = galaxyField(2)) {
   const interactionContext = {
     load: jest.fn(async () => ({ targetOnVacation: false })),
   };
+  const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
   return {
     service: new HyperdriveDisruptionService(
       shipRepo as never,
@@ -52,9 +53,11 @@ function setup(target: any = galaxyField(2)) {
       gateway as never,
       gameEvents as never,
       interactionContext as never,
+      messaging as never,
     ),
     shipRepo,
     interactionContext,
+    messaging,
   };
 }
 
@@ -72,7 +75,51 @@ describe('HyperdriveDisruptionService', () => {
     });
     expect(shipRepo.findOne).toHaveBeenCalledWith({
       where: { id: 2 },
-      relations: ['location', 'location.galaxyField', 'location.systemField'],
+      relations: ['location', 'location.galaxyField', 'location.systemField', 'fleet'],
+    });
+  });
+
+  describe('interception message (STU InterceptShipCore)', () => {
+    it('tells the target owner in the name of the interceptor owner', async () => {
+      const { service, messaging } = setup(galaxyField(2));
+
+      await service.intercept(galaxyField(1) as never, 2);
+
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        1,
+        2,
+        'Die Ship 2 wurde von der Ship 1 abgefangen',
+        'SHIP',
+        { kind: 'SPACECRAFT', id: 2 },
+      );
+    });
+
+    it('names the intercepted fleet', async () => {
+      const target = { ...galaxyField(2), fleetId: 7, fleet: { name: 'Rotte Blau' } };
+      const { service, shipRepo, messaging } = setup(target);
+      shipRepo.find.mockResolvedValueOnce([target] as never);
+
+      await service.intercept(galaxyField(1) as never, 2);
+
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+        1,
+        2,
+        'Die Flotte Rotte Blau wurde von der Ship 1 abgefangen',
+        'SHIP',
+        { kind: 'SPACECRAFT', id: 2 },
+      );
+    });
+
+    it('decloaks the interceptor and reports it', async () => {
+      const interceptor = galaxyField(1);
+      (interceptor.runtimeSystems as Record<string, unknown>).CLOAK = { active: true, cooldown: 0, integrity: 100 };
+      const { service, shipRepo } = setup(galaxyField(2));
+
+      const result = await service.intercept(interceptor as never, 2);
+
+      expect((interceptor.runtimeSystems as Record<string, { active: boolean }>).CLOAK.active).toBe(false);
+      expect(shipRepo.save).toHaveBeenCalledWith(interceptor);
+      expect(result.message).toContain('Ship 1: System Tarnung deaktiviert');
     });
   });
 
