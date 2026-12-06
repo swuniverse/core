@@ -568,6 +568,24 @@ describe('CombatService attackColony', () => {
     );
   });
 
+  it('keeps the torpedo when the particle phalanx lacks energy', async () => {
+    const { service, shipRepo, colonyRepo, storageService } = createService();
+    const ship = attacker();
+    const target = colony([
+      { fieldIndex: 2, buildingId: 100040100, isActive: true, isBuilding: false },
+    ]);
+    target.stats.shields = 0;
+    target.stats.torpedoTypeId = 81;
+    target.energy = 1;
+    shipRepo.findOne.mockResolvedValue(ship);
+    colonyRepo.findOne.mockResolvedValue(target);
+
+    await service.attackColony(7, 5, 2, 1);
+
+    expect(storageService.lowerStorage).not.toHaveBeenCalled();
+    expect(target.energy).toBe(1);
+  });
+
   describe('orbital defense like STU AttackBuilding', () => {
     const phalanxColony = (buildingId: number, count: number) => {
       const target = colony(

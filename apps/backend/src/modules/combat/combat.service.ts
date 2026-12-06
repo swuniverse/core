@@ -421,9 +421,8 @@ export class CombatService {
       ? this.gameData.getTorpedoType(colony.stats.torpedoTypeId)
       : null;
     for (let shot = this.colonyDefenseService.particlePhalanxCount(functionIds); shot > 0; shot--) {
-      if (defeated()) break;
-      const consumed = await this.colonyDefenseService.consumeParticlePhalanxTorpedo(colony);
-      if (!torpedoType || !consumed || changeable.energy < phalanx.particle.energyCost) break;
+      if (defeated() || !torpedoType || changeable.energy < phalanx.particle.energyCost) break;
+      if (!(await this.colonyDefenseService.consumeParticlePhalanxTorpedo(colony))) break;
       deductColonyEnergy(colony, phalanx.particle.energyCost);
       phalanxHit(`Das Orbitale Torpedogeschütz feuert einen ${torpedoType.name}`, torpedoType.baseDamage, {
         shieldDamageFactor: torpedoType.shieldDamageFactor ?? 100,
