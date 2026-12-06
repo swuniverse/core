@@ -8,7 +8,9 @@ import {
   OneToOne,
   CreateDateColumn,
   Index,
+  VirtualColumn,
 } from 'typeorm';
+import type { Faction } from '@swuniverse/shared';
 import { User } from '../../auth/user.entity';
 import { StarSystem } from '../../starmap/entities/star-system.entity';
 import { CelestialObject } from '../../starmap/entities/celestial-object.entity';
@@ -35,6 +37,13 @@ export class Colony {
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'userId' })
   user: User | null;
+
+  /** Faction of the owner, always selected (no relation load needed). */
+  @VirtualColumn({
+    query: (alias) =>
+      `SELECT "faction" FROM "users" WHERE "id" = ${alias}."userId"`,
+  })
+  ownerFaction?: Faction | null;
 
   @Column({ type: 'int', nullable: true })
   starSystemId: number | null;

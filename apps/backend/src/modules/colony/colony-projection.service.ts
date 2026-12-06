@@ -1472,7 +1472,7 @@ export class ColonyProjectionService {
           availableCrewOnColony: assignedToColony,
           inTraining,
           trainableRemaining: remainingGlobal,
-        }),
+        }, userFaction ?? undefined),
         crew: {
           available: assignedToColony,
           assignedToColony,

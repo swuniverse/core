@@ -48,7 +48,11 @@ export class ColonyCrewService {
 
   getLocalCrewLimit(colony: Colony): number {
     const summary = this.colonyStatsService.calculateSummary(colony);
-    return this.colonySocialService.calculateLocalCrewLimit(colony, summary);
+    return this.colonySocialService.calculateLocalCrewLimit(
+      colony,
+      summary,
+      colony.ownerFaction ?? colony.user?.faction ?? undefined,
+    );
   }
 
   async getGlobalCrewLimit(userId: number): Promise<number> {
