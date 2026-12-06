@@ -46,3 +46,54 @@ describe('PrestigeService', () => {
     );
   });
 });
+
+describe('PrestigeService rank promotion', () => {
+  function setup(lifetimeAfter: number, faction: string | null = 'GALACTIC_EMPIRE') {
+    const repository = {
+      create: jest.fn().mockReturnValue({}),
+      save: jest.fn().mockResolvedValue({}),
+      findOneBy: jest.fn().mockResolvedValue({ id: 7, isNpc: false, faction }),
+      createQueryBuilder: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue({ total: String(lifetimeAfter) }),
+      }),
+    };
+    const manager = {
+      getRepository: jest.fn().mockReturnValue(repository),
+      increment: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new PrestigeService({ manager } as never);
+    const listener = jest.fn().mockResolvedValue(undefined);
+    service.registerPromotionListener(listener);
+    return { service, manager, listener };
+  }
+
+  it('notifies when the gain crosses a rank threshold', async () => {
+    const { service, manager, listener } = setup(910);
+    await service.change(7, 20, 'Entdeckung', manager as never);
+    expect(listener).toHaveBeenCalledWith({
+      userId: 7,
+      rank: expect.objectContaining({ level: 2, name: 'Jr. Lieutenant' }),
+    });
+  });
+
+  it('stays silent inside the same rank, for losses and without faction', async () => {
+    const same = setup(500);
+    await same.service.change(7, 20, 'x', same.manager as never);
+    const loss = setup(2000);
+    await loss.service.change(7, -50, 'x', loss.manager as never);
+    const none = setup(2000, null);
+    await none.service.change(7, 50, 'x', none.manager as never);
+    expect(same.listener).not.toHaveBeenCalled();
+    expect(loss.listener).not.toHaveBeenCalled();
+    expect(none.listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps the booking when a listener fails', async () => {
+    const { service, manager, listener } = setup(910);
+    listener.mockRejectedValue(new Error('boom'));
+    await expect(service.change(7, 20, 'x', manager as never)).resolves.toBeUndefined();
+    expect(manager.increment).toHaveBeenCalled();
+  });
+});
