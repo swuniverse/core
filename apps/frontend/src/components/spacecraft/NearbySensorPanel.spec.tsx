@@ -9,7 +9,11 @@ const apiMocks = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
-vi.mock('../../lib/assets', () => ({ shipImage: () => '/ship.png' }));
+vi.mock('../../lib/assets', () => ({
+  shipImage: () => '/ship.png',
+  commodityImage: (id: number) => `/commodity-${id}.png`,
+  WRECK_IMAGE: '/wreck.png',
+}));
 
 const nearby = {
   actionsAvailable: true,
