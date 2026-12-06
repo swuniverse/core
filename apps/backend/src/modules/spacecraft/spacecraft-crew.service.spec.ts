@@ -78,11 +78,11 @@ describe('SpacecraftCrewService', () => {
         crewId: 4,
         userId: 7,
         slot: 'COMMAND',
-        crew: { name: 'Leia', type: 'CAPTAIN' },
+        crew: { name: 'Leia', type: 'CAPTAIN', rank: 'COMMANDER' },
       },
     ] as never);
     await expect(service.getAssignedCrew(10)).resolves.toEqual([
-      { id: 4, name: 'Leia', position: 'COMMAND', rank: 'CAPTAIN' },
+      { id: 4, name: 'Leia', position: 'COMMAND', rank: 'COMMANDER' },
     ]);
   });
 

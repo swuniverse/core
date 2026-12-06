@@ -1,0 +1,111 @@
+import 'reflect-metadata';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import {
+  connectIntegrationDatabase,
+  createUser,
+  resetDatabase,
+} from '../../testing/integration/database';
+import { User } from '../auth/user.entity';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { Crew, CrewType } from '../colony/entities/crew.entity';
+import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
+import { GalaxyFieldType } from '../starmap/entities/galaxy-field-type.entity';
+import { Layer } from '../starmap/entities/layer.entity';
+import { SpaceLocation } from '../starmap/entities/space-location.entity';
+import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewRank } from './crew-rank';
+import { CrewSkill } from './entities/crew-skill.entity';
+import { ShipClassDef } from './entities/ship-class-def.entity';
+import { Spacecraft } from './entities/spacecraft.entity';
+
+describe('CrewEnhancementService.promote (PostgreSQL, sc-WP-CREW-5a)', () => {
+  let dataSource: DataSource;
+  let service: CrewEnhancementService;
+  let me: User;
+  let other: User;
+  let shipClassId: number;
+  let locationId: number;
+
+  beforeAll(async () => {
+    dataSource = await connectIntegrationDatabase();
+    service = new CrewEnhancementService(dataSource);
+  });
+  afterAll(async () => {
+    if (dataSource?.isInitialized) await dataSource.destroy();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(dataSource);
+    me = await createUser(dataSource, { username: 'me' });
+    other = await createUser(dataSource, { username: 'other' });
+    const layer = await dataSource.getRepository(Layer).save({ name: 'Kern', width: 5, height: 5, isHidden: false });
+    const fieldTypeId = (await dataSource.getRepository(GalaxyFieldType).findOneByOrFail({})).id;
+    const field = await dataSource.getRepository(GalaxyField).save({ layerId: layer.id, cx: 2, cy: 3, fieldTypeId });
+    locationId = (await dataSource.getRepository(SpaceLocation).findOneByOrFail({ galaxyFieldId: field.id })).id;
+    shipClassId = (
+      await dataSource.getRepository(ShipClassDef).save({ key: 'TEST_FRIGATE', name: 'Fregatte', category: 'FRIGATE', role: 'ESCORT' })
+    ).id;
+  });
+
+  const ship = (user: User) =>
+    dataSource.getRepository(Spacecraft).save({
+      name: 'Schiff', userId: user.id, shipClassId, locationId, hullMax: 100,
+    } as Partial<Spacecraft> as Spacecraft);
+  const crew = async (owner: User, spacecraftId: number, rank: CrewRank, expertise = 0) => {
+    const member = await dataSource.getRepository(Crew).save({ userId: owner.id, name: `Crew ${Math.random()}`, rank } as Crew);
+    await dataSource.getRepository(CrewAssignment).save({ crewId: member.id, userId: owner.id, spacecraftId, slot: CrewType.COMMAND } as CrewAssignment);
+    if (expertise) await dataSource.getRepository(CrewSkill).save({ crewId: member.id, position: CrewType.COMMAND, expertise });
+    return member;
+  };
+  const rankCount = (rank: CrewRank) => dataSource.getRepository(Crew).count({ where: { userId: me.id, rank } });
+
+  it('keeps the admiral limit when two promotions race for the last slot', async () => {
+    const own = await ship(me);
+    await crew(me, own.id, CrewRank.ADMIRAL);
+    await crew(me, own.id, CrewRank.ADMIRAL);
+    const first = await crew(me, own.id, CrewRank.COMMODORE, 100_000);
+    const second = await crew(me, own.id, CrewRank.COMMODORE, 100_000);
+
+    // Holds each promotion before its rank count until both arrive (or 300 ms pass, when the lock serializes them).
+    const count = EntityManager.prototype.count;
+    let arrived = 0;
+    let release = () => undefined as void;
+    const bothArrived = new Promise<void>((resolve) => (release = resolve));
+    const spy = jest.spyOn(EntityManager.prototype, 'count').mockImplementation(async function (
+      this: EntityManager,
+      ...args: Parameters<EntityManager['count']>
+    ) {
+      if (args[0] === Crew && (args[1]?.where as { rank?: unknown })?.rank) {
+        if (++arrived === 2) release();
+        await Promise.race([bothArrived, new Promise((resolve) => setTimeout(resolve, 300))]);
+      }
+      return count.apply(this, args);
+    });
+
+    const results = await Promise.allSettled([
+      service.promote(me.id, own.id, first.id),
+      service.promote(me.id, own.id, second.id),
+    ]);
+    spy.mockRestore();
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+    expect(rejected?.reason).toBeInstanceOf(BadRequestException);
+    expect(await rankCount(CrewRank.ADMIRAL)).toBe(3);
+  });
+
+  it('refuses crew that is not on the given ship of the player', async () => {
+    const own = await ship(me);
+    const elsewhere = await ship(me);
+    const foreign = await ship(other);
+    const member = await crew(me, elsewhere.id, CrewRank.LIEUTENANT_COMMANDER, 10_000);
+
+    await expect(service.promote(me.id, own.id, member.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.promote(me.id, foreign.id, member.id)).rejects.toBeInstanceOf(NotFoundException);
+    expect(await rankCount(CrewRank.COMMANDER)).toBe(0);
+
+    await service.promote(me.id, elsewhere.id, member.id);
+    expect(await rankCount(CrewRank.COMMANDER)).toBe(1);
+  });
+});

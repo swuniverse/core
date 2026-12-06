@@ -898,7 +898,7 @@ export class SpacecraftController {
     @Param('crewId', ParseIntPipe) crewId: number,
     @Request() req: { user: { sub: number } },
   ) {
-    await this.crewEnhancementService.promote(req.user.sub, crewId);
+    await this.crewEnhancementService.promote(req.user.sub, id, crewId);
     return this.crewService.getCrewManagement(id, req.user.sub);
   }
 

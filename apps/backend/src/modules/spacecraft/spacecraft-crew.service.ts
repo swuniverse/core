@@ -60,7 +60,7 @@ export class SpacecraftCrewService {
       id: assignment.crewId,
       name: assignment.crew?.name ?? `Crew ${assignment.crewId}`,
       position: assignment.slot ?? assignment.crew?.type ?? 'CREWMAN',
-      rank: assignment.crew?.type ?? 'CREWMAN',
+      rank: assignment.crew?.rank ?? CrewRank.CADET,
     }));
   }
 

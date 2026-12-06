@@ -525,7 +525,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
           CrewType.TECHNICAL
         ] ?? 0),
     );
-    await app.get(CrewEnhancementService).promote(owner.id, technician.crewId);
+    await app.get(CrewEnhancementService).promote(owner.id, station.id, technician.crewId);
     expect(
       (await db.manager.findOneByOrFail(Crew, { id: technician.crewId })).rank,
     ).toBe(CrewRank.COMMANDER);

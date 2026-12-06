@@ -3,6 +3,7 @@ import { DataSource, EntityManager, In } from 'typeorm';
 import { Crew } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CrewSkill } from './entities/crew-skill.entity';
+import { Spacecraft } from './entities/spacecraft.entity';
 import {
   automaticCrewRank,
   CREW_ENHANCEMENT_AMOUNTS,
@@ -60,12 +61,20 @@ export class CrewEnhancementService {
     await this.dataSource.transaction(run);
   }
 
-  async promote(userId: number, crewId: number): Promise<void> {
+  async promote(userId: number, spacecraftId: number, crewId: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const crew = await manager.findOne(Crew, {
-        where: { id: crewId, userId },
-        lock: { mode: 'pessimistic_write' },
-      });
+      // Serializes all promotions of one player so the per-rank limit cannot be exceeded concurrently.
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`crew-promote:${userId}`]);
+      // STU PromoteCrew loads the crew through the player's ship.
+      const onShip =
+        (await manager.count(Spacecraft, { where: { id: spacecraftId, userId } })) > 0 &&
+        (await manager.count(CrewAssignment, { where: { crewId, userId, spacecraftId } })) > 0;
+      const crew = onShip
+        ? await manager.findOne(Crew, {
+            where: { id: crewId, userId },
+            lock: { mode: 'pessimistic_write' },
+          })
+        : null;
       if (!crew) throw new NotFoundException('Crewmitglied nicht gefunden');
       const skills = await manager.find(CrewSkill, { where: { crewId } });
       const highestExpertise = Math.max(0, ...skills.map((skill) => skill.expertise));
