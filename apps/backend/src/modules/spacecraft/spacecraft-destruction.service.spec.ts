@@ -105,6 +105,8 @@ function setup(
     destroyForStation: jest.fn(async () => [{ commodityId: 5, amount: 3 }, { commodityId: 9, amount: 4 }]),
   };
   const gameData = {
+    // 999 stands for a non-beamable commodity such as a stored shuttle.
+    getCommodity: jest.fn((id: number) => ({ id, isBeamable: id !== 999 })),
     getAllFabricationItems: jest.fn(() => [
       {
         queueType: 'MODULE',
@@ -120,6 +122,13 @@ function setup(
         moduleLevel: 1,
         outputCommodityId: 10_201,
       },
+      ...['SENSOR', 'REACTOR'].map((moduleType, index) => ({
+        queueType: 'MODULE',
+        moduleType,
+        shipyardType: moduleType,
+        moduleLevel: 1,
+        outputCommodityId: 10_301 + index,
+      })),
     ]),
   };
   return {
@@ -154,6 +163,9 @@ function setup(
     crewEnhancement,
   };
 }
+
+const wreckOf = (manager: { save: jest.Mock }) =>
+  manager.save.mock.calls.map(([value]) => value).find((value) => Array.isArray(value?.modules));
 
 describe('SpacecraftDestructionService', () => {
   it('destroys through an anomaly inside the caller transaction and notifies after commit', async () => {
@@ -428,15 +440,84 @@ describe('SpacecraftDestructionService', () => {
         ],
       }),
     );
-    const wreck = (manager.save as jest.Mock).mock.calls
-      .map(([value]) => value)
-      .find((value) => Array.isArray(value.modules));
-    expect([10_101, 10_201]).toContain(wreck.modules[0].commodityId);
+    // STU `LeaveIntactModules`: only fully intact modules count, so the damaged shield never drops.
+    expect(wreckOf(manager).modules).toEqual([{ commodityId: 10_101, amount: 1 }]);
     expect(prestige.change).toHaveBeenCalledWith(
       9,
       6,
       '6 Ansehen erhalten für die Zerstörung von: X-Wing Jäger',
       manager,
+    );
+  });
+
+  const laser = { moduleType: 'LASER_CANNON', category: 'ENERGY_WEAPON', level: 1, integrity: 100 };
+  const shield = { moduleType: 'SHIELD_GENERATOR', category: 'SHIELD', level: 1, integrity: 100 };
+  const withRows = (manager: { find: jest.Mock }, rows: Record<string, unknown[]>) =>
+    manager.find.mockImplementation(async (entity: { name: string }) => rows[entity.name] ?? []);
+
+  it('leaves only beamable cargo and no torpedoes on the wreck (STU TransformToTrumfield, ClearTorpedo)', async () => {
+    const { service, ship, manager } = setup();
+    withRows(manager as never, {
+      CargoItem: [{ commodityId: 5, amount: 2 }, { commodityId: 999, amount: 1 }],
+      SpacecraftTorpedoStorage: [{ torpedoTypeId: 1, commodityId: 30, amount: 4 }],
+    });
+
+    await service.selfDestruct(ship.id, ship.userId);
+
+    expect(wreckOf(manager)).toMatchObject({ cargo: [{ commodityId: 5, amount: 2 }], torpedoes: [] });
+  });
+
+  it('counts the same module once', async () => {
+    const { service, ship, manager } = setup();
+    withRows(manager as never, { SpacecraftModule: [laser, { ...laser }] });
+
+    await service.selfDestruct(ship.id, ship.userId);
+
+    expect(wreckOf(manager).modules).toEqual([{ commodityId: 10_101, amount: 1 }]);
+  });
+
+  it('leaves no modules for a shuttle', async () => {
+    const { service, ship, manager } = setup({ shipClass: { name: 'Shuttle', prestige: 0, role: 'SHUTTLE' } });
+    withRows(manager as never, { SpacecraftModule: [laser, shield] });
+
+    await service.selfDestruct(ship.id, ship.userId);
+
+    expect(wreckOf(manager).modules).toEqual([]);
+  });
+
+  it('leaves at most one module for a pirate ship', async () => {
+    const fourModules = [laser, shield, ...['SENSOR', 'REACTOR'].map((type) => ({ ...laser, moduleType: type, category: type }))];
+    const { service, ship, manager } = setup();
+    withRows(manager as never, { SpacecraftModule: fourModules });
+    const findOne = manager.findOne.getMockImplementation()!;
+    (manager.findOne as jest.Mock).mockImplementation(async (entity, options) =>
+      entity.name === 'User' ? { id: ship.userId, npcKey: 'PIRATES' } : findOne(entity, options),
+    );
+    await service.destroyFromCombat(ship.id, { userId: 9, name: 'Rächer' });
+    expect(wreckOf(manager).modules).toHaveLength(1);
+
+    const regular = setup();
+    withRows(regular.manager as never, { SpacecraftModule: fourModules });
+    await regular.service.destroyFromCombat(regular.ship.id, { userId: 9, name: 'Rächer' });
+    expect(wreckOf(regular.manager).modules).toHaveLength(2);
+  });
+
+  it('tells owners of ships docked at a destroyed station that they were undocked (STU ShipUndocking)', async () => {
+    const { service, ship, manager, messaging } = setup({ kind: 'STATION', name: 'Basis' });
+    withRows(manager as never, {
+      CrewAssignment: [{ crewId: 9 }],
+      Spacecraft: [{ id: 30, userId: 8, name: 'Gast', kind: 'SHIP' }],
+    });
+
+    await service.selfDestruct(ship.id, ship.userId);
+
+    expect(manager.find).toHaveBeenCalledWith(expect.anything(), { where: { dockedAtId: ship.id } });
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      1,
+      8,
+      'Die Gast wurde von der Basis abgedockt',
+      'SHIP',
+      { kind: 'SPACECRAFT', id: 30 },
     );
   });
 

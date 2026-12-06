@@ -17,7 +17,9 @@ import {
 import { GameGateway } from '../websocket/game.gateway';
 import { ShipDistressSignal } from './entities/ship-distress-signal.entity';
 import { CargoItem } from './entities/cargo-item.entity';
-import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
+import { ShipClassDef } from './entities/ship-class-def.entity';
+import { User } from '../auth/user.entity';
+import { NpcKey } from '../auth/npc-account.service';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import {
   Spacecraft,
@@ -408,33 +410,44 @@ export class SpacecraftDestructionService {
       this.orbitOrders?.lifecycle,
     );
     await this.trackerService.clearTrackingTarget(manager, ship.id);
-    const [cargo, torpedoes, installedModules] = await Promise.all([
+    // STU `TransformToTrumfield`: only beamable storage reaches the wreck; torpedoes are cleared (`ClearTorpedo`).
+    const beamable = (commodityId: number) => this.gameData.getCommodity(commodityId)?.isBeamable === true;
+    const [cargo, installedModules] = await Promise.all([
       manager.find(CargoItem, { where: { spacecraftId: ship.id } }),
-      manager.find(SpacecraftTorpedoStorage, {
-        where: { spacecraftId: ship.id },
-      }),
       manager.find(SpacecraftModule, { where: { spacecraftId: ship.id } }),
     ]);
-    const intactModules = installedModules.filter(
-      (module) => module.integrity > 0,
-    );
-    const modules = intactModules
-      .map((module) => ({ module, order: Math.random() }))
+    // STU `LeaveIntactModules`: half of the distinct fully intact modules, none for shuttles, at most one for pirates.
+    const shipClass = ship.shipClass ?? (await manager.findOneBy(ShipClassDef, { id: ship.shipClassId }));
+    const intactCommodities = ['SHUTTLE', 'WORKBEE'].includes(shipClass?.role ?? '')
+      ? []
+      : [
+          ...new Set(
+            installedModules
+              .filter((module) => module.integrity >= 100)
+              .flatMap((module) => {
+                const item = this.gameData
+                  .getAllFabricationItems()
+                  .find(
+                    (candidate) =>
+                      candidate.queueType === ColonyFabricationQueueType.MODULE &&
+                      candidate.moduleType === module.moduleType &&
+                      (candidate.shipyardType ?? module.category) === module.category &&
+                      (candidate.moduleLevel ?? module.level) === module.level,
+                  );
+                return item ? [item.outputCommodityId] : [];
+              }),
+          ),
+        ];
+    const owner = intactCommodities.length
+      ? await manager.findOne(User, { where: { id: ship.userId } })
+      : null;
+    const leaveCount = Math.ceil(intactCommodities.length / 2);
+    const modules = intactCommodities
+      .map((commodityId) => ({ commodityId, order: Math.random() }))
       .sort((left, right) => left.order - right.order)
-      .slice(0, Math.ceil(intactModules.length / 2))
-      .map(({ module }) => module)
-      .flatMap((module) => {
-        const item = this.gameData
-          .getAllFabricationItems()
-          .find(
-            (candidate) =>
-              candidate.queueType === ColonyFabricationQueueType.MODULE &&
-              candidate.moduleType === module.moduleType &&
-              (candidate.shipyardType ?? module.category) === module.category &&
-              (candidate.moduleLevel ?? module.level) === module.level,
-          );
-        return item ? [{ commodityId: item.outputCommodityId, amount: 1 }] : [];
-      });
+      .slice(0, owner?.npcKey === NpcKey.PIRATES ? Math.min(1, leaveCount) : leaveCount)
+      .filter(({ commodityId }) => beamable(commodityId))
+      .map(({ commodityId }) => ({ commodityId, amount: 1 }));
     const location = ship.location ?? (await this.loadLocation(ship, manager));
     // STU `TradepostDestruction`: part of the post's stock joins the wreck.
     // Its messages are stored here; their live notice is skipped like on deletion.
@@ -447,6 +460,7 @@ export class SpacecraftDestructionService {
         : [];
     const wreckCargo = new Map<number, number>();
     for (const item of [...cargo, ...salvage]) {
+      if (!beamable(item.commodityId)) continue;
       wreckCargo.set(
         item.commodityId,
         (wreckCargo.get(item.commodityId) ?? 0) + item.amount,
@@ -468,11 +482,7 @@ export class SpacecraftDestructionService {
           amount,
         })),
         modules,
-        torpedoes: torpedoes.map((item) => ({
-          torpedoTypeId: item.torpedoTypeId,
-          commodityId: item.commodityId,
-          amount: item.amount,
-        })),
+        torpedoes: [],
       }),
     );
     const puller = await manager.findOne(Spacecraft, {
@@ -520,6 +530,11 @@ export class SpacecraftDestructionService {
       distress.stoppedAt = new Date();
       await manager.save(distress);
     }
+    // STU `ShipUndocking::undockShip`: every docked ship hears it was undocked; the FK clears `dockedAtId`.
+    const undocked =
+      ship.kind === SpacecraftKind.STATION
+        ? await manager.find(Spacecraft, { where: { dockedAtId: ship.id } })
+        : [];
     const destroyedInfo = { shipId: ship.id, userId: ship.userId, privateToUserId: ship.privateToUserId ?? null };
     await manager.remove(ship);
     return {
@@ -529,6 +544,14 @@ export class SpacecraftDestructionService {
         await orbitOrderNotify();
         await pullerNotify();
         await sendTractorReleaseNotices(this.messagingService, releaseNotices);
+        for (const docked of undocked)
+          await this.messagingService.sendFromPlayer(
+            ship.userId,
+            docked.userId,
+            `Die ${docked.name} wurde von der ${ship.name} abgedockt`,
+            MessageFolder.SHIP,
+            spacecraftMessageTarget(docked),
+          );
         for (const notify of lostWithCarrier) await notify();
         if (destroyedInfo.privateToUserId != null)
           for (const listener of this.destructionListeners) await listener(destroyedInfo);
