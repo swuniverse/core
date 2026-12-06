@@ -196,9 +196,9 @@ export function TradeDealsTab() {
                             type="button"
                             onClick={() => setShowCredits((value) => !value)}
                             title={showCredits ? 'Klicken, um mit Ansehen zu zahlen' : 'Klicken, um mit Credits zu zahlen (1 Credit = 10 Ansehen, aufgerundet)'}
-                            className="underline decoration-dotted underline-offset-2 hover:text-swu-accent"
+                            className={`${buttonClass} font-mono`}
                           >
-                            {priceLabel(deal, showCredits)}
+                            {priceLabel(deal, showCredits)} ⇄
                           </button>
                         )}
                       </span>
@@ -308,7 +308,7 @@ export function TradeDealsTab() {
           </div>
         </section>
       )}
-      <TradeFactionShop foreign />
+      <TradeFactionShop foreign credits={showCredits} onToggleCredits={() => setShowCredits((value) => !value)} />
       {taking && (
         <TakeDealDialog
           deal={taking}

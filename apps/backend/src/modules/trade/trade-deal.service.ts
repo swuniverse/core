@@ -23,7 +23,7 @@ import { TradeStorageService } from './trade-storage.service';
 
 export const HUTT_LICENSE_REQUIRED = 'Handelslizenz beim Hutten-Kartell erforderlich';
 /** 1 Credit (aurodium) = 10 Ansehen. */
-const PRESTIGE_PER_CREDIT = 10;
+export const PRESTIGE_PER_CREDIT = 10;
 const NOT_AVAILABLE = 'Das Angebot ist nicht mehr verfügbar';
 const NO_SPACE = 'Es steht für diese Transaktion nicht genügend Platz in deinem Warenkonto zur Verfügung';
 const ACCOUNT_FULL = 'Dein Warenkonto auf diesem Handelsposten ist voll';

@@ -146,7 +146,8 @@ export class TradeFactionShopController {
     @Param('postId', ParseIntPipe) postId: number,
     @Param('key') key: string,
     @Request() req: { user: { sub: number } },
+    @Body('payWith') payWith?: string,
   ) {
-    return this.shop.buy(req.user.sub, postId, key);
+    return this.shop.buy(req.user.sub, postId, key, new Date(), payWith === 'CREDITS' ? 'CREDITS' : 'PRESTIGE');
   }
 }

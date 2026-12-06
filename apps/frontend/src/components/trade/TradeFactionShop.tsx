@@ -26,7 +26,15 @@ const sectionIndex = (category: string) => {
   return index === -1 ? SECTIONS.length : index;
 };
 
-export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}) {
+/** 1 Credit = 10 Ansehen; Credits werden aufgerundet. */
+const creditPrice = (prestige: number) => Math.ceil(prestige / 10);
+
+export function TradeFactionShop({
+  foreign = false,
+  credits = false,
+  onToggleCredits,
+}: { foreign?: boolean; credits?: boolean; onToggleCredits?: () => void } = {}) {
+  const payCredits = foreign && credits;
   const [shop, setShop] = useState<TradeFactionShopDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,7 +58,7 @@ export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}
     setBusy(true);
     setNotice(null);
     try {
-      setNotice((await api.post<{ message: string }>(`/trade/faction-shop/${postId}/ships/${key}/buy`, {})).message);
+      setNotice((await api.post<{ message: string }>(`/trade/faction-shop/${postId}/ships/${key}/buy`, payCredits ? { payWith: 'CREDITS' } : {})).message);
       setError(null);
       await load();
     } catch (err) {
@@ -109,13 +117,26 @@ export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}
                       </button>
                     </td>
                     <td>{ship.category}</td>
-                    <td>{formatNumber(ship.price)} Ansehen</td>
+                    <td>
+                      {foreign && onToggleCredits ? (
+                        <button
+                          type="button"
+                          onClick={onToggleCredits}
+                          title={credits ? 'Klicken, um mit Ansehen zu zahlen' : 'Klicken, um mit Credits zu zahlen (1 Credit = 10 Ansehen, aufgerundet)'}
+                          className={`${buttonClass} font-mono`}
+                        >
+                          {payCredits ? `${formatNumber(creditPrice(ship.price))} Credits` : `${formatNumber(ship.price)} Ansehen`} ⇄
+                        </button>
+                      ) : (
+                        `${formatNumber(ship.price)} Ansehen`
+                      )}
+                    </td>
                     <td>
                       <button
                         type="button"
                         className={ship.available ? buttonClass : lockedButtonClass}
                         title={ship.available ? undefined : 'Noch nicht erhältlich'}
-                        disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || shop.prestige < ship.price}
+                        disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || (!payCredits && shop.prestige < ship.price)}
                         onClick={() => void buy(post.tradePostId, ship.shipClassKey)}
                       >
                         Kaufen
