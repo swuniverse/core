@@ -15,7 +15,7 @@ describe('MessagingService', () => {
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => ({ id: 1, ...value })),
   };
-  const userRepo = { findOneBy: jest.fn(), findByIds: jest.fn() };
+  const userRepo = { findOneBy: jest.fn(), findByIds: jest.fn(), existsBy: jest.fn(async () => false) };
   const statisticsService = { countEvent: jest.fn() };
   const gateway = { emitToUser: jest.fn() };
   const settingsReader = { getManyBoolean: jest.fn() };

@@ -1,3 +1,4 @@
+import { PLAYER_SHIPS } from '../spacecraft/escape-pod.service';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository, In, Not, IsNull, MoreThanOrEqual } from 'typeorm';
@@ -385,7 +386,7 @@ export class DatabaseService {
     const [settlers, colonies, ships] = await Promise.all([
       this.userRepo.count({ where: { emailVerifiedAt: Not(IsNull()) } }),
       this.colonyRepo.count(),
-      this.shipRepo.count(),
+      this.shipRepo.count(PLAYER_SHIPS),
     ]);
 
     const totalTechs = Math.floor(this.gameData.getTechTree().length / 2);

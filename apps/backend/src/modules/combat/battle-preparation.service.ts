@@ -1,3 +1,4 @@
+import { isEscapePod } from '../spacecraft/escape-pod.service';
 import {
   Injectable,
   NotFoundException,
@@ -58,9 +59,11 @@ export class BattlePreparationService {
             role: 'defender' as const,
           }))),
     ].filter(({ ship }) => {
+      // STU `FightLib::ready` skips escape pods.
       if (
         ship.hull <= 0 ||
         ship.status === SpacecraftStatus.DESTROYED ||
+        isEscapePod(ship) ||
         seen.has(ship.id)
       )
         return false;

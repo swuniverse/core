@@ -1,3 +1,4 @@
+import { PLAYER_SHIPS } from '../spacecraft/escape-pod.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
@@ -211,7 +212,7 @@ export class DashboardService {
     ] = await Promise.all([
       this.userRepo.count(),
       this.colonyRepo.count({ where: { isAbandoned: false } }),
-      this.shipRepo.count(),
+      this.shipRepo.count(PLAYER_SHIPS),
       this.postRepo.count({ where: { deletedAt: IsNull() } }),
     ]);
     const snapshot = this.snapshotRepo.create({
@@ -272,7 +273,7 @@ export class DashboardService {
       Promise.all([
         this.userRepo.count(),
         this.colonyRepo.count({ where: { isAbandoned: false } }),
-        this.shipRepo.count(),
+        this.shipRepo.count(PLAYER_SHIPS),
       ]),
       this.snapshotRepo.find({ order: { recordedAt: 'DESC' }, take: 1 }),
     ]);

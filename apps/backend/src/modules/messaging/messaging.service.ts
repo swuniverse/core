@@ -1,3 +1,4 @@
+import { NpcKey } from '../auth/npc-account.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -293,7 +294,7 @@ export class MessagingService {
       throw new BadRequestException('Du kannst Dir keine Nachricht schicken');
     }
     const recipient = await this.userRepo.findOneBy({ id: recipientId });
-    if (!recipient) {
+    if (!recipient || recipient.npcKey === NpcKey.NOONE) {
       throw new NotFoundException('Dieser Siedler existiert nicht');
     }
     if (await this.ignoreCheck(recipientId, senderId)) {
@@ -348,6 +349,8 @@ export class MessagingService {
     target?: MessageTarget,
   ): Promise<void> {
     if (senderId === recipientId) return;
+    // STU sends such PMs to USER_NOONE into the void: "Niemand" owns the escape pods.
+    if (await this.userRepo.existsBy({ id: recipientId, npcKey: NpcKey.NOONE })) return;
     await this.messageRepo.save(
       this.messageRepo.create({
         senderId,
