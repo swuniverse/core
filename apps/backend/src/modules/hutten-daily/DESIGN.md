@@ -79,8 +79,9 @@ Im Admin-Center (Quick Actions, Karte „Auftrag des Hutten: Testdatum") lässt 
 Hutten-Auftrag** setzen. `HuttenDailyClock` springt auf 03:00:10 Berlin des Tages und läuft mit der echten
 Zeit weiter; so lassen sich Weihnachten und Ostern (Vorrang, Soft Finish), Fristablauf und Scheitern prüfen.
 „Echte Zeit" setzt zurück, „Tick-Lauf" wickelt ab und zieht zur simulierten Zeit. Der Wartungstick nutzt bei
-gesetztem Datum ebenfalls die simulierte Zeit. Nur im Speicher (Neustart = echte Zeit), in Produktion
-(`NODE_ENV=production`) gesperrt. Endpunkte: `GET/POST /hutten-daily/admin/clock`,
+gesetztem Datum ebenfalls die simulierte Zeit. Nur im Speicher (Neustart = echte Zeit). **In Produktion
+(`NODE_ENV=production`) gibt es die Konsole nicht:** `GET admin/clock` meldet `enabled: false`, das Admin-Center blendet die Karte aus,
+und alle Testendpunkte (`admin/clock` setzen, `admin/draw`, `admin/run-daily`, `admin/chase-tick`) antworten mit 403. Endpunkte: `GET/POST /hutten-daily/admin/clock`,
 `POST /hutten-daily/admin/run-daily`, `POST /hutten-daily/admin/draw`. Der Countdown im Header folgt der
 Serverzeit (`serverNow`), nicht der Browseruhr.
 

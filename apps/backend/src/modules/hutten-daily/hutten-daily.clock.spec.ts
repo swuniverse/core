@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { HuttenDailyClock } from './hutten-daily.clock';
+import { HuttenDailyClock, huttenTestToolsEnabled } from './hutten-daily.clock';
 import { activePrimaryEvent } from './hutten-daily.events';
 
 const REAL = new Date('2026-12-05T10:00:00Z');
@@ -50,5 +50,17 @@ describe('HuttenDailyClock', () => {
     expect(() => clock.setDate('12.11.2026', true)).toThrow(BadRequestException);
     expect(() => clock.setDate('2026-13-45', true)).toThrow(BadRequestException);
     expect(() => clock.setDate('2026-11-12', false)).toThrow(ForbiddenException);
+  });
+});
+
+describe('Testwerkzeuge', () => {
+  it('sind nur außerhalb der Produktion verfügbar', () => {
+    expect(huttenTestToolsEnabled('production')).toBe(false);
+    expect(huttenTestToolsEnabled('development')).toBe(true);
+    expect(huttenTestToolsEnabled(undefined)).toBe(true);
+  });
+
+  it('der Zustand meldet, ob die Konsole angezeigt werden soll', () => {
+    expect(new HuttenDailyClock(() => REAL).state().enabled).toBe(huttenTestToolsEnabled());
   });
 });

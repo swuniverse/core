@@ -9,6 +9,11 @@ import { nextDrawAfter } from './hutten-daily.logic';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Testwerkzeuge des Hutten-Auftrags (Testdatum, Ziehung erzwingen, Läufe auslösen) gibt es nur außerhalb der Produktion. */
+export function huttenTestToolsEnabled(nodeEnv: string | undefined = process.env.NODE_ENV): boolean {
+  return nodeEnv !== 'production';
+}
+
 /** Optionaler Provider für die echte Zeit (Tests); sonst `new Date()`. */
 export const HUTTEN_REAL_NOW = 'HUTTEN_REAL_NOW';
 
@@ -34,7 +39,7 @@ export class HuttenDailyClock {
   }
 
   /** Gesetztes Datum (`YYYY-MM-DD`) oder `null` für die echte Zeit. */
-  setDate(day: string | null, allowed = process.env.NODE_ENV !== 'production'): void {
+  setDate(day: string | null, allowed = huttenTestToolsEnabled()): void {
     if (!allowed)
       throw new ForbiddenException('Datum setzen ist in Produktion gesperrt');
     if (day == null) {
@@ -55,8 +60,9 @@ export class HuttenDailyClock {
     return this.simulatedDay != null;
   }
 
-  state(): { simulated: boolean; day: string | null; now: string; realNow: string } {
+  state(): { simulated: boolean; day: string | null; now: string; realNow: string; enabled: boolean } {
     return {
+      enabled: huttenTestToolsEnabled(),
       simulated: this.simulatedDay != null,
       day: this.simulatedDay,
       now: this.now().toISOString(),

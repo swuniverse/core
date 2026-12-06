@@ -289,9 +289,9 @@ function TickTrigger() {
   );
 }
 
-type HuttenClock = { simulated: boolean; day: string | null; now: string; realNow: string };
+type HuttenClock = { simulated: boolean; day: string | null; now: string; realNow: string; enabled: boolean };
 
-/** Nur zum Testen (lokal): Datum für den Auftrag des Hutten setzen und den Tick-Lauf dafür starten. */
+/** Nur zum Testen (lokal): Datum für den Auftrag des Hutten setzen und den Tick-Lauf dafür starten. In Produktion blendet sich die Konsole aus. */
 function HuttenDailyTestControl() {
   const [clock, setClock] = useState<HuttenClock | null>(null);
   const [date, setDate] = useState('');
@@ -327,6 +327,8 @@ function HuttenDailyTestControl() {
       setClock(res);
       setMessage(res.result);
     });
+
+  if (!clock?.enabled) return null;
 
   return (
     <div className="rounded-lg border border-swu-border bg-swu-surface p-5">
