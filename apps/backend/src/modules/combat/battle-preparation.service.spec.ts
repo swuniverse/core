@@ -116,6 +116,7 @@ function fixture(members = [member(1), member(2)]) {
     ColonyShipBuildQueue: [],
     ColonyStorage: [],
     CargoItem: [],
+    ShipClassDef: [{ id: 99, category: 'ESCAPE_POD' }],
   };
   const manager: any = {
     find: jest.fn(async (entity, options) =>
@@ -143,6 +144,9 @@ function fixture(members = [member(1), member(2)]) {
     }),
   };
   const db = {
+    getRepository: (entity: any) => ({
+      find: (options: any) => manager.find(entity, options),
+    }),
     transaction: async (work: any) => {
       const before = structuredClone(rows);
       try {
@@ -167,6 +171,18 @@ function fixture(members = [member(1), member(2)]) {
 }
 
 describe('BattlePreparationService FightLib ready', () => {
+  it('skips escape pods known only by their ship class id (STU FightLib::ready)', async () => {
+    const pod = member(2);
+    pod.ship.shipClassId = 99;
+    const f = fixture([member(1), pod]);
+    await f.service.prepare([f.members[0]], [pod], CombatCause.SHIP_FIGHT);
+    const locked = f.manager.find.mock.calls.find(
+      ([entity]: any[]) => entity.name === 'Spacecraft',
+    );
+    expect(locked[1].where.id.value).toEqual([1]);
+    expect(pod.ship.runtimeSystems.WARPDRIVE.active).toBe(true);
+    expect(pod.ship.dockedAtId).toBe(9);
+  });
   it('prepares both parties before any fire, cancels/refunds tasks and retains red alert after combat', async () => {
     const f = fixture([member(1, 'YELLOW'), member(2, 'RED')]);
     f.repairs.cancelTasks.mockResolvedValue([

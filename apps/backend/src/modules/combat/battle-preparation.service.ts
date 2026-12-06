@@ -1,4 +1,5 @@
-import { isEscapePod } from '../spacecraft/escape-pod.service';
+import { ESCAPE_POD_CATEGORY, isEscapePod } from '../spacecraft/escape-pod.service';
+import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import {
   Injectable,
   NotFoundException,
@@ -50,6 +51,14 @@ export class BattlePreparationService {
     cause: CombatCause,
   ): Promise<CombatLogEntry[]> {
     const seen = new Set<number>();
+    // Combat paths rarely load the ship class relation, so also know pods by class id.
+    const podClassIds = new Set(
+      (
+        await this.db
+          .getRepository(ShipClassDef)
+          .find({ where: { category: ESCAPE_POD_CATEGORY }, select: { id: true } })
+      ).map((shipClass) => shipClass.id),
+    );
     const selected = [
       ...attackers.map((member) => ({ ...member, role: 'attacker' as const })),
       ...(isOneWayCombat(cause)
@@ -64,6 +73,7 @@ export class BattlePreparationService {
         ship.hull <= 0 ||
         ship.status === SpacecraftStatus.DESTROYED ||
         isEscapePod(ship) ||
+        podClassIds.has(ship.shipClassId) ||
         seen.has(ship.id)
       )
         return false;
