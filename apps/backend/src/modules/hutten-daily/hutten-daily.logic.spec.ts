@@ -179,6 +179,7 @@ describe('nextDrawAfter', () => {
   it('rechnet die Restzeit', () => {
     expect(remainingMs(new Date('2026-12-06T01:00:00Z'))).toBe(60 * 60 * 1000);
   });
+});
 
 describe('Aufträge ohne Signatur', () => {
   it('zahlen doppelt: Bergung, Droid und Notsignal', () => {
