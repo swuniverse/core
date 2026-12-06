@@ -9,6 +9,11 @@ export function navigationIcon(name: string, hover = false): string {
   return `${ASSET_BASE}/navigation/menu_${name}${hover ? 1 : 0}.png`;
 }
 
+/** Rang-Pin, `file` ist z. B. `I05.png` (siehe `prestigeRankFor`). */
+export function rankPinImage(file: string): string {
+  return `${ASSET_BASE}/ranks/${file}`;
+}
+
 export function buttonImage(name: string): string {
   return `${ASSET_BASE}/buttons/${name}.png`;
 }

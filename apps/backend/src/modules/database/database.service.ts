@@ -69,6 +69,7 @@ import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonySocialService } from '../colony/colony-social.service';
 import { ColonyScanProjectionService } from '../spacecraft/colony-scan-projection.service';
 import { UserAward } from '../awards/entities/user-award.entity';
+import { HuttenDailyPoints } from '../hutten-daily/entities/hutten-daily-points.entity';
 import { ProfileVisitorService } from '../profile-visitor/profile-visitor.service';
 import { HolonetRating } from '../holonet/entities/holonet-rating.entity';
 import { HolonetPost } from '../holonet/entities/holonet-post.entity';
@@ -265,6 +266,9 @@ export class DatabaseService {
     @InjectRepository(RpgShipDatabaseDiscovery)
     private readonly rpgShipDiscoveryRepo: Repository<RpgShipDatabaseDiscovery> =
       { find: async () => [] } as unknown as Repository<RpgShipDatabaseDiscovery>,
+    @InjectRepository(HuttenDailyPoints)
+    private readonly huttenPointsRepo: Repository<HuttenDailyPoints> =
+      { findOne: async () => null } as unknown as Repository<HuttenDailyPoints>,
   ) {}
 
   /** STU database category 2: every RPG ship entry ever made; only discovered ones show their text. */
@@ -663,7 +667,7 @@ export class DatabaseService {
     user: User,
     factionById: Map<number, { name: string }>,
   ) {
-    const [colonies, ships, completedResearch, lifetime] = await Promise.all([
+    const [colonies, ships, completedResearch, lifetime, hutten] = await Promise.all([
       this.colonyRepo.count({ where: { userId: user.id } }),
       this.shipRepo.count({ where: { userId: user.id } }),
       this.researchRepo.count({
@@ -674,6 +678,7 @@ export class DatabaseService {
         .select('COALESCE(SUM(entry.amount), 0)', 'total')
         .where('entry.userId = :userId AND entry.amount > 0', { userId: user.id })
         .getRawOne<{ total: string }>(),
+      this.huttenPointsRepo.findOne({ where: { userId: user.id } }),
     ]);
 
     const faction = user.factionId ? factionById.get(user.factionId) : null;
@@ -688,6 +693,7 @@ export class DatabaseService {
       prestige: user.prestige,
       /** Everything ever earned: the sum of all positive history entries. */
       lifetimePrestige: Number(lifetime?.total ?? 0),
+      huttenPoints: hutten?.points ?? 0,
       colonies,
       ships,
       completedResearch,
