@@ -785,7 +785,8 @@ describe('GameDataService ship class slot rules', () => {
     expect(definitions.length).toBeGreaterThanOrEqual(44);
 
     for (const definition of definitions.filter(
-      (entry) => entry.role !== 'CONSTRUCTION' && entry.category !== 'STATION',
+      // Escape pods have no rump stats of their own (STU sets hull 1 at launch).
+      (entry) => entry.role !== 'CONSTRUCTION' && entry.category !== 'STATION' && entry.category !== 'ESCAPE_POD',
     )) {
       // SWU hulls carry their own balanced stats and crew; the STU rump only supplies module rules.
       expect(definition.stuRumpId).toBeDefined();
