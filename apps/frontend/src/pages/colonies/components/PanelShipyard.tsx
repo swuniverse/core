@@ -1710,9 +1710,9 @@ export function PanelShipyard({
                 return (
                   <div
                     key={plan.id}
-                    className="flex flex-col gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0 md:flex-row md:items-center"
+                    className="flex flex-col gap-2 border-b border-swu-border/20 pb-3 last:border-0 last:pb-0"
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0">
                       {renamingBuildplanId === plan.id ? (
                         renderRenameForm(plan.id)
                       ) : (
@@ -1742,19 +1742,23 @@ export function PanelShipyard({
                           ` · Crew ${plan.crewRequired}`}
                       </div>
                       {(plan.moduleSelections ?? []).length > 0 && (
-                        <div className="text-[10px] text-swu-muted/80">
-                          {(plan.moduleSelections ?? [])
-                            .map(
-                              (selection, index) =>
-                                `${selection.slotId}: ${
-                                  plan.moduleNames?.[index] ??
-                                  `Modul #${selection.commodityId}`
-                                }`,
-                            )
-                            .join(' · ')}
-                        </div>
+                        <ul className="mt-1 grid gap-x-4 gap-y-0.5 text-[10px] text-swu-muted/80 sm:grid-cols-2 xl:grid-cols-3">
+                          {(plan.moduleSelections ?? []).map(
+                            (selection, index) => (
+                              <li
+                                key={selection.slotId}
+                                title={selection.slotId}
+                                className="truncate"
+                              >
+                                {plan.moduleNames?.[index] ??
+                                  `Modul #${selection.commodityId}`}
+                              </li>
+                            ),
+                          )}
+                        </ul>
                       )}
                     </div>
+                    <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={buildplanShipNames[plan.id] ?? ''}
@@ -1765,7 +1769,7 @@ export function PanelShipyard({
                         }))
                       }
                       placeholder="Schiffsname"
-                      className="md:w-40 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
+                      className="w-40 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                     />
                     <button
                       onClick={() => startBuildFromPlan(plan.id)}
@@ -1814,6 +1818,7 @@ export function PanelShipyard({
                     >
                       Sofort bauen
                     </button>
+                    </div>
                   </div>
                 );
               })}
