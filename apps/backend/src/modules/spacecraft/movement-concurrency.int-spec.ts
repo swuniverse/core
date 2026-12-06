@@ -2543,7 +2543,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         new SpacecraftRuntimeStateService(),
         fixture.gateway as unknown as GameGateway,
         messaging,
-        {} as ConstructorParameters<typeof SpacecraftDestructionService>[4],
+        { recordSpacecraft: async () => undefined } as unknown as ConstructorParameters<typeof SpacecraftDestructionService>[4],
         {} as ConstructorParameters<typeof SpacecraftDestructionService>[5],
         new GameDataService(),
       );
