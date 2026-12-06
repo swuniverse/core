@@ -15,7 +15,7 @@ import {
   ModuleDef,
 } from '../game-data/game-data.service';
 import { SpacecraftTorpedoService } from '../spacecraft/spacecraft-torpedo.service';
-import { FieldEffect } from '@swuniverse/shared';
+import { FieldEffect, type SpacecraftRuntimeSystemKey } from '@swuniverse/shared';
 import {
   SpacecraftDamage,
   splitSpacecraftDamage,
@@ -503,12 +503,17 @@ export class CombatEngine {
 
     const hullBefore = target.ship.hull;
     const info: string[] = [];
+    const integrityBefore = Object.fromEntries(
+      Object.entries((target.ship.runtimeSystems ?? {}) as Record<string, { integrity?: number }>).map(
+        ([key, system]) => [key, system.integrity ?? 100],
+      ),
+    );
     this.damage.apply(
       target.ship,
       { netDamage: damage, isCrit, shieldDamageFactor, hullDamageFactor, targetSystems: null },
       info,
     );
-    this.syncDamagedModules(target);
+    this.syncDamagedModules(target, integrityBefore);
     const entries = info.map((detail): CombatLogEntry => {
       const action =
         DAMAGE_LINE_ACTIONS.find(([prefix]) => detail.startsWith(prefix))?.[1] ??
@@ -531,21 +536,18 @@ export class CombatEngine {
     log.push(...entries);
   }
 
-  /** Runtime system damage carries over to the backing modules (repair, stats). */
-  private syncDamagedModules(target: Combatant): void {
-    const systems = target.ship.runtimeSystems as Record<
-      string,
-      { integrity?: number }
-    > | null;
-    for (const module of target.modules) {
-      const keys = getRuntimeSystemsForModule(module).filter((key) => systems?.[key]);
-      if (!keys.length) continue;
-      const integrity = Math.max(
-        ...keys.map((key) => systems![key].integrity ?? 100),
-      );
-      if (integrity >= module.integrity) continue;
-      module.integrity = integrity;
-      if (integrity === 0) module.isActive = false;
+  /** This hit's runtime system damage carries over to the most intact backing module (repair, stats). */
+  private syncDamagedModules(target: Combatant, integrityBefore: Record<string, number>): void {
+    const systems = (target.ship.runtimeSystems ?? {}) as Record<string, { integrity?: number }>;
+    for (const [key, before] of Object.entries(integrityBefore)) {
+      const loss = before - (systems[key]?.integrity ?? 100);
+      if (loss <= 0) continue;
+      const module = target.modules
+        .filter((candidate) => candidate.integrity > 0 && getRuntimeSystemsForModule(candidate).includes(key as SpacecraftRuntimeSystemKey))
+        .sort((a, b) => b.integrity - a.integrity || a.id - b.id)[0];
+      if (!module) continue;
+      module.integrity = Math.max(0, module.integrity - loss);
+      if (module.integrity === 0) module.isActive = false;
     }
   }
 

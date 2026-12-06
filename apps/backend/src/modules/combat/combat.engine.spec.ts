@@ -433,6 +433,30 @@ describe('CombatEngine STU matchups', () => {
     });
     expect(defender.modules[0].isActive).toBe(false);
   });
+
+  it('carries only this fight\'s system damage over to one backing module', async () => {
+    const { engine } = fixture(() => 0.1);
+    const defender = member(2, []);
+    defender.modules = [
+      { ...module('WEAPONS'), id: 11 },
+      { ...module('WEAPONS'), id: 12 },
+      { ...module('SENSORS'), id: 13 },
+    ];
+    // Sensors broken outside the fight; their module was never synced.
+    defender.ship.runtimeSystems = {
+      WEAPONS: { active: true, integrity: 100 },
+      SHORT_RANGE_SENSORS: { active: false, integrity: 0 },
+      LONG_RANGE_SENSORS: { active: false, integrity: 0 },
+    };
+
+    await engine.resolveBattle([member(1, ['WEAPONS'])], [defender]);
+
+    const systemLoss = 100 - defender.ship.runtimeSystems.WEAPONS.integrity;
+    const [first, second, sensors] = defender.modules;
+    expect(systemLoss).toBeGreaterThan(0);
+    expect(200 - first.integrity - second.integrity).toBe(systemLoss);
+    expect(sensors.integrity).toBe(100);
+  });
 });
 
 describe('CombatEngine battle parties', () => {
