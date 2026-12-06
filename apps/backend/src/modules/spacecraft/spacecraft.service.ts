@@ -4745,11 +4745,13 @@ export class SpacecraftService {
                 targetHyperdriveActive &&
                 ship.status === SpacecraftStatus.IDLE &&
                 (systems.WARPDRIVE?.integrity ?? 0) > 0,
+              // Pods belong to the placeholder "Niemand": nobody to contact or trade with.
               contact:
+                !isEscapePod(target) &&
                 target.userId !== ship.userId &&
                 interactionDecision('CONTACT').allowed,
-              transfer: interactionDecision('TRANSFER').allowed || (hasStationUplink(target) && !targetOnVacation && !hyperdriveActive && !targetHyperdriveActive && systems.CLOAK?.active !== true && targetSystems.CLOAK?.active !== true && systems.SHIELDS?.active !== true && targetSystems.SHIELDS?.active !== true),
-              energyTransfer: interactionDecision('TRANSFER').allowed,
+              transfer: !isEscapePod(target) && (interactionDecision('TRANSFER').allowed || (hasStationUplink(target) && !targetOnVacation && !hyperdriveActive && !targetHyperdriveActive && systems.CLOAK?.active !== true && targetSystems.CLOAK?.active !== true && systems.SHIELDS?.active !== true && targetSystems.SHIELDS?.active !== true)),
+              energyTransfer: !isEscapePod(target) && interactionDecision('TRANSFER').allowed,
               // STU shows the icon by the target only (`isTractorBeamPossible`)
               // plus "not already tractoring"; activation reports the rest.
               tractor:

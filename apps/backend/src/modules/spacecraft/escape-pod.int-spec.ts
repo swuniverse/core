@@ -283,7 +283,7 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
       await expect(pods.salvage(rescuer.id, rebel.id, other.id)).rejects.toThrow('Rettungskapseln nicht gefunden');
     });
 
-    it('marks pods with crew for the salvage action in the short range sensors', async () => {
+    it('marks pods with crew for the salvage action and offers no contact or transfer', async () => {
       const locationId = await galaxyLocation(3, 3);
       const pod = await launchedPod(locationId, 1);
       const viewer = await ship(rebel, locationId, {
@@ -296,7 +296,7 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
       const nearby = await app.get(SpacecraftService).getNearby(viewer.id, rebel.id);
 
       expect(nearby.ships).toEqual([
-        expect.objectContaining({ id: pod.id, username: 'Niemand', shipClassKey: 'REBEL_ESCAPE_PODS', actions: expect.objectContaining({ salvagePods: true }) }),
+        expect.objectContaining({ id: pod.id, username: 'Niemand', shipClassKey: 'REBEL_ESCAPE_PODS', actions: expect.objectContaining({ salvagePods: true, contact: false, transfer: false, energyTransfer: false }) }),
       ]);
     });
   });
