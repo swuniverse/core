@@ -343,7 +343,8 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
     const prestigeMessage = async (userId: number) =>
       (await source.getRepository(Message).findBy({ recipientId: userId })).map((message) => message.body);
 
-    it('dies with its crew when attacked: -20 prestige with a red PM, no message to Niemand', async () => {
+    // STU runs `CrewEvacuation` (the pod crew dies) before `PrestigeGain`, so every pod counts five times.
+    it('dies with its crew when attacked: five times its -20 prestige with a red PM, no message to Niemand', async () => {
       const locationId = await galaxyLocation(3, 3);
       const pod = await launchedPod(locationId, 2);
       const attacker = await gunship(locationId);
@@ -353,15 +354,15 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
       expect(report.outcome.destroyedShipIds).toEqual([pod.id]);
       expect(JSON.stringify(report)).toContain('-- Die Rettungskapseln wurden zerstört, die Crew ist daher verstorben!');
       expect(await source.getRepository(Crew).countBy({ userId: rebel.id })).toBe(0);
-      expect(await source.getRepository(User).findOneByOrFail({ id: imperial.id })).toMatchObject({ prestige: -20 });
+      expect(await source.getRepository(User).findOneByOrFail({ id: imperial.id })).toMatchObject({ prestige: -100 });
       expect(await prestigeMessage(imperial.id)).toContain(
-        '[b][color=red]-20[/color][/b] Ansehen erhalten für die Zerstörung von: Rettungskapseln der Rebellenallianz',
+        '[b][color=red]-100[/color][/b] Ansehen erhalten für die Zerstörung von: Rettungskapseln der Rebellenallianz',
       );
       expect(await source.getRepository(Message).countBy({ recipientId: (await noone()).id })).toBe(0);
       expect(await source.query(`SELECT count(*)::int AS n FROM game_events WHERE text LIKE '%Rettungskapseln von%'`)).toEqual([{ n: 1 }]);
     });
 
-    it('costs five times the prestige when the pod is empty', async () => {
+    it('costs five times the prestige when the pod is empty as well', async () => {
       const locationId = await galaxyLocation(3, 3);
       const pod = await launchedPod(locationId, 0);
       const attacker = await gunship(locationId);

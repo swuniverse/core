@@ -259,14 +259,14 @@ export class SpacecraftDestructionService {
     });
     if (!ship || ship.status === SpacecraftStatus.DESTROYED) return { lines: [], afterCommit: async () => undefined };
     ship.location = await this.loadLocation(ship, manager);
-    const { evacuatedCrew, evacuationLine, notifyAfterCommit } = await this.finalizeInManager(
+    const { evacuationLine, notifyAfterCommit } = await this.finalizeInManager(
       manager,
       ship,
       'COMBAT',
     );
     afterCommit = notifyAfterCommit;
-    // STU `PrestigeGain`: empty escape pods count five times.
-    const prestige = ship.shipClass.prestige * (isEscapePod(ship) && evacuatedCrew === 0 ? 5 : 1);
+    // STU `PrestigeGain` counts empty pods five times, but runs after `CrewEvacuation` emptied every pod.
+    const prestige = ship.shipClass.prestige * (isEscapePod(ship) ? 5 : 1);
     // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
     if (destroyer?.shipId != null && ship.shipClass.prestige !== 0) {
       await this.crewEnhancement.enhanceSpacecraft(
