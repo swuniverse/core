@@ -67,6 +67,18 @@ describe('SpacecraftDamage (STU ApplyDamage)', () => {
     expect(new SpacecraftDamage(scripted([]).random).apply(plain, request({ netDamage: 150 }), [])).toEqual({ destroyed: true });
     expect(plain.disabled).toBeUndefined();
   });
+  it('never heals an RPG ship already below 10 % hull and skips system damage (deliberate deviation from STU)', () => {
+    const target = ship({ rpgPlotId: 7, hull: 5, disabled: false, runtimeSystems: { WARPDRIVE: { active: true, integrity: 100 } } });
+    const info: string[] = [];
+    expect(new SpacecraftDamage(scripted([]).random).apply(target, request({ netDamage: 30, isCrit: true }), info)).toEqual({ destroyed: false });
+    expect(target).toMatchObject({ hull: 5, disabled: true, runtimeSystems: { WARPDRIVE: { integrity: 100 } } });
+    expect(info).toEqual(['-- Das Schiff wurde kampfunfähig gemacht']);
+  });
+  it('destroys a tiny RPG ship whose 10 % rounds to zero without disabling it', () => {
+    const target = ship({ rpgPlotId: 7, hull: 4, hullMax: 4, disabled: false });
+    expect(new SpacecraftDamage(scripted([]).random).apply(target, request({ netDamage: 10 }), [])).toEqual({ destroyed: true });
+    expect(target).toMatchObject({ hull: 0, disabled: false });
+  });
   it('shares factor-based net damage splitting with combat, without fixed leakage', () => {
     const target = ship({ shields: 10, runtimeSystems: { SHIELDS: { active: true } } });
     expect(splitSpacecraftDamage(target, request({ netDamage: 40, shieldDamageFactor: 50, hullDamageFactor: 200 }))).toEqual({ shieldDamage: 10, remainingNetDamage: 20, hullDamage: 40 });

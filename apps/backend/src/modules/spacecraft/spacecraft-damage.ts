@@ -105,15 +105,16 @@ export class SpacecraftDamage {
 
     let hullDamage = Math.round((damage.netDamage / 100) * damage.hullDamageFactor);
     // STU RPG module: the hull stops at 10 % and the ship is disabled.
+    // Deliberate deviation: STU heals ships already below 10 %, we never do.
     const disabledHull = Math.round((ship.hullMax / 100) * 10);
     const disables = ship.rpgPlotId != null && ship.hull - hullDamage < disabledHull;
-    if (disables) {
-      hullDamage = ship.hull - disabledHull;
-      ship.disabled = true;
-    }
+    if (disables) hullDamage = Math.max(0, ship.hull - disabledHull);
     if (ship.hull > hullDamage) {
-      this.damageHull(ship, systems, damage, hullDamage, info);
-      if (disables) info.push('-- Das Schiff wurde kampfunfähig gemacht');
+      if (hullDamage > 0) this.damageHull(ship, systems, damage, hullDamage, info);
+      if (disables) {
+        ship.disabled = true;
+        info.push('-- Das Schiff wurde kampfunfähig gemacht');
+      }
       return { destroyed: false };
     }
     if (damage.isCrit) info.push('- Kritischer Hüllen-Treffer');
