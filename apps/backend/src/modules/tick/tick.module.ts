@@ -39,6 +39,7 @@ import { LayerMapCycleService } from '../starmap/layer-map-cycle.service';
 import { AnomalyModule } from '../anomaly/anomaly.module';
 import { TradeModule } from '../trade/trade.module';
 import { TradeLicenseMaintenanceService } from '../trade/trade-license-maintenance.service';
+import { PrisonerOfferService } from '../trade/prisoner-offer.service';
 import { TradeOfferMaintenanceService } from '../trade/trade-offer-maintenance.service';
 import { TradeLotteryService } from '../trade/trade-lottery.service';
 import { AccountDeletionModule } from '../account-deletion/account-deletion.module';
@@ -129,6 +130,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         layerMapCycle: LayerMapCycleService,
         tradeLicenses: TradeLicenseMaintenanceService,
         tradeOffers: TradeOfferMaintenanceService,
+        prisonerOffers: PrisonerOfferService,
         tradeLottery: TradeLotteryService,
         idleUsers: IdleUserMaintenanceService,
         locationMining: LocationMiningRegenerationService,
@@ -140,13 +142,14 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         spacecraftCorrector: SpacecraftCorrectorMaintenanceService,
         corruptFleets: CorruptFleetMaintenanceService,
         userInformation: NoobzoneInformationMaintenanceService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation],
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, prisonerOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
         LayerMapCycleService,
         TradeLicenseMaintenanceService,
         TradeOfferMaintenanceService,
+        PrisonerOfferService,
         TradeLotteryService,
         IdleUserMaintenanceService,
         LocationMiningRegenerationService,

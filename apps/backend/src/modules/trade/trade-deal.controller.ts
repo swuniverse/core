@@ -8,6 +8,7 @@ import { TradeDealService } from './trade-deal.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { TradeAuctionService } from './trade-auction.service';
 import { TradeFactionShopService } from './trade-faction-shop.service';
+import { PrisonerOfferService } from './prisoner-offer.service';
 
 @Controller('trade/deals')
 @RequiresGameAccess()
@@ -108,6 +109,23 @@ export class AdminTradeLotteryController {
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.lottery.removeWinnerBuildplan(id);
+  }
+}
+
+@Controller('trade/prisoner-offers')
+@RequiresGameAccess()
+@UseGuards(AuthGuard('jwt'))
+export class PrisonerOfferController {
+  constructor(private readonly offers: PrisonerOfferService) {}
+
+  @Get()
+  list(@Request() req: { user: { sub: number } }) {
+    return this.offers.list(req.user.sub);
+  }
+
+  @Post(':postId/redeem')
+  redeem(@Param('postId', ParseIntPipe) postId: number, @Request() req: { user: { sub: number } }) {
+    return this.offers.redeem(req.user.sub, postId);
   }
 }
 

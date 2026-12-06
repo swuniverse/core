@@ -168,6 +168,7 @@ import { LotteryFreePlay } from './modules/trade/entities/lottery-free-play.enti
 import { LotteryWinnerBuildplan } from './modules/trade/entities/lottery-winner-buildplan.entity';
 import { TradeAuctionBid } from './modules/trade/entities/trade-auction-bid.entity';
 import { TradeDeal } from './modules/trade/entities/trade-deal.entity';
+import { PrisonerOfferState } from './modules/trade/entities/prisoner-offer-state.entity';
 import { BasicTradeRate } from './modules/trade/entities/basic-trade-rate.entity';
 import { TutorialModule } from './modules/tutorial/tutorial.module';
 import { UserTutorialProgress } from './modules/tutorial/entities/user-tutorial-progress.entity';
@@ -330,6 +331,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           TradeTransaction,
           BasicTradeRate,
           TradeDeal,
+          PrisonerOfferState,
           TradeAuctionBid,
           LotteryTicket,
           LotteryFreePlay,

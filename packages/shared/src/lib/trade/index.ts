@@ -571,3 +571,24 @@ export interface TradeFactionShopDto {
   prestige: number;
   posts: TradeFactionShopPostDto[];
 }
+
+/** Commodity "Gefangener": handed in at a faction supply post or the Hutt post. */
+export const PRISONER_COMMODITY_ID = 76;
+
+/** A standing offer for the commodity "Gefangener", shown while the player owns one anywhere. */
+export interface TradePrisonerOfferDto {
+  tradePostId: number;
+  tradePostName: string;
+  /** Who takes the prisoner: the faction supply post (prestige) or the Hutt Cartel (credits). */
+  recipient: 'FACTION' | 'HUTT';
+  recipientName: string;
+  /** Short description of the reward, e.g. "1.000 Ansehen". */
+  rewardLabel: string;
+  hasLicense: boolean;
+  /** Prisoners in the player's account at this post; one is needed to accept. */
+  inAccount: number;
+}
+
+export interface TradePrisonerOffersDto {
+  offers: TradePrisonerOfferDto[];
+}

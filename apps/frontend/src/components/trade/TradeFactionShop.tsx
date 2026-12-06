@@ -4,6 +4,7 @@ import type { TradeFactionShopDto } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { TradePrisonerOffers } from './TradePrisonerOffers';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -63,6 +64,7 @@ export function TradeFactionShop({ foreign = false }: { foreign?: boolean } = {}
   if (!shop) return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Schiffsangebote werden geladen...</p>;
   return (
     <section aria-label="Fraktionsschiffe" className="space-y-3">
+      <TradePrisonerOffers foreign={foreign} />
       <h2 className="text-sm font-bold">{foreign ? 'Herrenlose Schiffe' : 'Fraktionsschiffe'}</h2>
       {foreign ? (
         <p className="text-swu-primary">Wir haben ein paar prächtige Schiffe bergen können, wie wärs - schau dich einmal um, vielleicht gefällt dir ja eines davon</p>
