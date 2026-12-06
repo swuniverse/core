@@ -13,6 +13,7 @@ jest.mock('./spacecraft-runtime-state.service', () => ({
     ship.runtimeSystems ?? {},
 }));
 jest.mock('./spacecraft-field', () => ({
+  ...jest.requireActual('./spacecraft-field'),
   sameSpacecraftLocation: (a: { locationId: number }, b: { locationId: number }) =>
     a.locationId === b.locationId,
   resolveSpacecraftLocation: () => ({ scope: 'SYSTEM' }),
@@ -98,7 +99,7 @@ function setup(
     ),
     notifyForeignDocking: jest.fn(async () => undefined),
   };
-  const messaging = { sendSystem: jest.fn(async () => undefined) };
+  const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
   const service = new SpacecraftDockingService(
     dataSource as any,
     crew as any,
@@ -379,6 +380,7 @@ describe('SpacecraftDockingService', () => {
       station({
         energy: 3,
         tractoredShipId: 1,
+        location: { galaxyField: { cx: 4, cy: 9 } },
         runtimeSystems: { TRACTOR_BEAM: { active: true, integrity: 100 } },
         ...overrides,
       });
@@ -397,6 +399,7 @@ describe('SpacecraftDockingService', () => {
       expect(st.tractoredShipId).toBeNull();
       expect(st.runtimeSystems.TRACTOR_BEAM.active).toBe(false);
       expect(messaging.sendSystem).toHaveBeenCalledWith(2, 'Die Beute wurde per Traktorstrahl an der Station Station angedockt', undefined, undefined, { kind: MessageTargetKind.SPACECRAFT, id: 1 });
+      expect(messaging.sendFromPlayer).toHaveBeenCalledWith(1, 2, 'Der auf die Beute gerichtete Traktorstrahl wurde in Sektor 4|9 deaktiviert', 'SHIP');
     });
 
     it.each([

@@ -11,6 +11,7 @@ import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 import { spacecraftSectorString } from './spacecraft-field';
 import { FieldTransitionExecutor } from './field-transition-executor';
+import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice } from './tractor-beam-release';
 
 const TRACTOR_ACTIVATION_EPS = 2;
 const TRACTOR_ESCAPE_EPS = 20;
@@ -175,6 +176,8 @@ export class SpacecraftTractorService {
       }
       target.energy -= TRACTOR_ESCAPE_EPS;
 
+      // STU `EscapeTractorBeam::escape`: read before the beam breaks.
+      const sourceWarped = this.runtimeState.initialize(source).WARPDRIVE?.active === true;
       let outcome: TractorEscapeOutcome;
       let message: string;
       const chance = roll(1, 100);
@@ -208,8 +211,6 @@ export class SpacecraftTractorService {
         message = `Der Fluchtversuch ist fehlgeschlagen: Hülle ${damage} beschädigt`;
       }
       await manager.save(target);
-      // STU `EscapeTractorBeam::escape`: read before the beam breaks.
-      const sourceWarped = this.runtimeState.initialize(source).WARPDRIVE?.active === true;
       // STU `EscapeTractorBeam::escapeFailed`: a broken hull runs the destruction pipeline in the same transaction.
       const destruction =
         target.hull === 0
@@ -260,22 +261,12 @@ export class SpacecraftTractorService {
   }
 
   private release(manager: EntityManager, source: Spacecraft) {
-    source.tractoredShipId = null;
-    source.tractoredShip = null;
-    const systems = this.runtimeState.initialize(source);
-    if (systems.TRACTOR_BEAM) systems.TRACTOR_BEAM.active = false;
-    source.runtimeSystems = systems;
+    releaseTractorBeam(source);
     return manager.save(source);
   }
 
-  /** STU `TractorBeamShipSystem::deactivate` with a held ship. */
   private reportRelease(source: Spacecraft, target: Spacecraft) {
-    return this.messaging.sendFromPlayer(
-      source.userId,
-      target.userId,
-      `Der auf die ${target.name} gerichtete Traktorstrahl wurde in Sektor ${spacecraftSectorString(source)} deaktiviert`,
-      MessageFolder.SHIP,
-    );
+    return sendTractorReleaseNotices(this.messaging, [tractorReleaseNotice(source, target)]);
   }
 
   private lock(manager: EntityManager, id: number) {

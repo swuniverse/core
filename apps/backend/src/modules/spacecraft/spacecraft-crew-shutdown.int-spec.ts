@@ -80,8 +80,11 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     const own = await ship(me, { tractoredShipId: target.id });
     await crew(me, { spacecraftId: own.id });
 
-    await run([own.id]);
+    const notices = await run([own.id]);
 
+    expect(notices).toEqual([
+      { senderId: me.id, recipientId: other.id, body: 'Der auf die Ziel gerichtete Traktorstrahl wurde in Sektor 2|3 deaktiviert' },
+    ]);
     const after = await reload(own.id);
     expect(after.runtimeSystems).toMatchObject({
       LIFE_SUPPORT: { active: true },
@@ -118,14 +121,19 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
   });
 
   it('runs on the dismiss path: releasing crew below minimum switches the ship down', async () => {
-    const own = await ship(me);
+    const target = await ship(other, { name: 'Ziel' });
+    const own = await ship(me, { tractoredShipId: target.id });
     const keep = await crew(me, { spacecraftId: own.id });
     const dismissed = await crew(me, { spacecraftId: own.id });
     expect(keep.id).not.toBe(dismissed.id);
+    const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
 
-    await new DatabaseCrewService(dataSource).dismiss(me.id, [dismissed.id]);
+    await new DatabaseCrewService(dataSource, messaging as never).dismiss(me.id, [dismissed.id]);
 
     expect((await reload(own.id)).runtimeSystems).toMatchObject({ SHIELDS: { active: false }, LIFE_SUPPORT: { active: true } });
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      me.id, other.id, 'Der auf die Ziel gerichtete Traktorstrahl wurde in Sektor 2|3 deaktiviert', 'SHIP',
+    );
   });
 
   it('runs on the boarding path: a defender that loses its crew switches down', async () => {

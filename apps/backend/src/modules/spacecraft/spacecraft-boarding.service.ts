@@ -7,6 +7,7 @@ import {
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
+import { sendTractorReleaseNotices, type TractorReleaseNotice } from './tractor-beam-release';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { PrestigeService } from '../prestige/prestige.service';
@@ -86,8 +87,9 @@ export class SpacecraftBoardingService {
     }
     // STU `BoardShip::sendPms`: only the defender gets the lines meant for them.
     // SWU boards ships only, so the STU station folder never applies.
-    const { attackerUserId, targetUserId, defenderMessage, ...dto } = result;
+    const { attackerUserId, targetUserId, defenderMessage, releaseNotices, ...dto } = result;
     await this.messaging.sendFromPlayer(attackerUserId, targetUserId, defenderMessage, MessageFolder.SHIP);
+    await sendTractorReleaseNotices(this.messaging, releaseNotices);
     return { ...dto, threatReport };
   }
 
@@ -181,7 +183,12 @@ export class SpacecraftBoardingService {
     targetId: number,
     userId: number,
   ): Promise<
-    SpacecraftBoardingResultDto & { attackerUserId: number; targetUserId: number; defenderMessage: string }
+    SpacecraftBoardingResultDto & {
+      attackerUserId: number;
+      targetUserId: number;
+      defenderMessage: string;
+      releaseNotices: TractorReleaseNotice[];
+    }
   > {
     const { attacker, target, attackerCrew, defenderCrew, prestigeCost } = await this.validate(
       manager,
@@ -200,7 +207,7 @@ export class SpacecraftBoardingService {
     attacker.crew = attackerCrew.length - combat.attackerLossIds.length;
     target.crew = defenderCrew.length - combat.defenderLossIds.length;
     await manager.save([attacker, target]);
-    await shutdownSystemsBelowMinimumCrew(manager, [attacker.id, target.id]);
+    const releaseNotices = await shutdownSystemsBelowMinimumCrew(manager, [attacker.id, target.id]);
     await this.prestige.change(
       userId,
       -prestigeCost,
@@ -239,6 +246,7 @@ export class SpacecraftBoardingService {
       attackerUserId: attacker.userId,
       targetUserId: target.userId,
       defenderMessage,
+      releaseNotices,
       outcome: combat.winner === 'ATTACKER' ? 'ATTACKER_VICTORY' : 'DEFENDER_VICTORY',
       attackerCrewBefore: attackerCrew.length,
       attackerCrewLost: combat.attackerLossIds.length,

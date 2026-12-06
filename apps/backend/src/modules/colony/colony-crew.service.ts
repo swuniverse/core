@@ -19,6 +19,8 @@ import { assertOwnedColony } from './colony-owner.util';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
+import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
+import { MessagingService } from '../messaging/messaging.service';
 
 @Injectable()
 export class ColonyCrewService {
@@ -38,6 +40,7 @@ export class ColonyCrewService {
     private readonly colonyStatsService: ColonyStatsService,
     private readonly colonySocialService: ColonySocialService,
     private readonly dataSource?: DataSource,
+    private readonly messaging?: MessagingService,
   ) {
     void this.shipRepo;
   }
@@ -237,7 +240,7 @@ export class ColonyCrewService {
     if (!this.dataSource) {
       return this.transferCrewFromShipToColonyLegacy(colony, ship, amount);
     }
-    await this.dataSource.transaction(async (manager) => {
+    const releaseNotices = await this.dataSource.transaction(async (manager) => {
       const assignments = await manager.find(CrewAssignment, {
         where: { userId: colony.userId!, spacecraftId: ship.id },
         order: { crewId: 'ASC' },
@@ -262,11 +265,13 @@ export class ColonyCrewService {
       await manager.save(assignments.slice(0, amount));
       ship.crew = assignments.length - amount;
       await manager.save(ship);
-      await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
+      const notices = await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
       const changeable = getColonyChangeable(colony);
       changeable.trainedCrew = colonyAssigned + amount;
       await manager.save(changeable);
+      return notices;
     });
+    if (this.messaging) await sendTractorReleaseNotices(this.messaging, releaseNotices);
   }
 
   async landCrewWithShip(colony: Colony, ship: Spacecraft): Promise<void> {

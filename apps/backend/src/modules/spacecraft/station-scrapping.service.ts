@@ -28,6 +28,7 @@ import {
   recycleScrappingModules,
   scrappingCode,
 } from './station-scrapping-rules';
+import { sendTractorReleaseNotices, TRACTOR_RELEASE_LOCATION_RELATIONS, tractorReleaseNotice } from './tractor-beam-release';
 
 @Injectable()
 export class StationScrappingService {
@@ -142,6 +143,13 @@ export class StationScrappingService {
       station.shieldsMax = 0;
       station.passiveRepair = false;
       station.crew = 0;
+      const held = station.tractoredShipId
+        ? await manager.findOne(Spacecraft, { where: { id: station.tractoredShipId } })
+        : null;
+      if (held) {
+        const notice = tractorReleaseNotice(station, held);
+        transaction.afterCommit.push(() => void sendTractorReleaseNotices(this.messaging, [notice]));
+      }
       station.tractoredShipId = null;
       station.dockCapacity = 50;
       await manager.save(station);
@@ -301,7 +309,8 @@ export class StationScrappingService {
   ): Promise<Spacecraft> {
     const station = await manager.findOne(Spacecraft, {
       where: { id, userId, kind: SpacecraftKind.STATION },
-      ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+      relations: TRACTOR_RELEASE_LOCATION_RELATIONS,
+      ...(lock ? { lock: { mode: 'pessimistic_write' as const, tables: ['spacecraft'] } } : {}),
     });
     if (!station) throw new NotFoundException('Station nicht gefunden');
     return station;

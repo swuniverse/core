@@ -22,6 +22,8 @@ import { StationUplinkService, hasStationUplink } from './station-uplink.service
 import { CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
+import { sendTractorReleaseNotices } from './tractor-beam-release';
+import { MessagingService } from '../messaging/messaging.service';
 import {
   RelationshipResolverService,
   type ResolvedStance,
@@ -81,6 +83,7 @@ export class TransferService {
     private readonly interactionContext: InteractionContextService,
     @Optional() private readonly anomalyQuery?: AnomalyQueryService,
     @Optional() private readonly prestige?: PrestigeService,
+    @Optional() private readonly messaging?: MessagingService,
   ) {}
 
   async getUplinkOverview(id: number, userId: number) {
@@ -518,7 +521,7 @@ export class TransferService {
     amount: number,
     direction: ShipTransferDirection,
   ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+    const releaseNotices = await this.dataSource.transaction(async (manager) => {
       const ships = await manager.getRepository(Spacecraft).find({
         where: [{ id: shipId, userId }, { id: targetShipId }],
         order: { id: 'ASC' },
@@ -564,8 +567,9 @@ export class TransferService {
         await manager.update(Spacecraft, from.id, { crew: from.crew });
         await manager.update(Spacecraft, to.id, { crew: to.crew });
       } else await manager.save([from, to]);
-      await shutdownSystemsBelowMinimumCrew(manager, [from.id]);
+      return shutdownSystemsBelowMinimumCrew(manager, [from.id]);
     });
+    if (this.messaging) await sendTractorReleaseNotices(this.messaging, releaseNotices);
   }
 
   async transferShipTorpedoes(

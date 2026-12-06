@@ -453,7 +453,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('releases the tractor beam when towing EPS are insufficient', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
+    const { service, messaging, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
       createService();
     const ship = {
       id: 7,
@@ -463,7 +463,12 @@ describe('SpacecraftService movement resources', () => {
       status: SpacecraftStatus.IDLE,
       energy: 1,
       tractoredShipId: 8,
-      ...systemLocation(),
+      locationId: 90,
+      location: {
+        id: 90,
+        kind: 'SYSTEM_FIELD',
+        systemField: { id: 30, starSystemId: 3, sx: 1, sy: 1, starSystem: { name: 'Hoth' } },
+      },
       modules: [],
       runtimeSystems: {
         SUBLIGHT_DRIVE: { active: true, cooldown: 0, integrity: 100 },
@@ -472,7 +477,7 @@ describe('SpacecraftService movement resources', () => {
     };
     const target = {
       id: 8,
-      userId: 1,
+      userId: 2,
       name: 'Ghost',
       shipClassId: 2,
       status: SpacecraftStatus.IDLE,
@@ -497,6 +502,12 @@ describe('SpacecraftService movement resources', () => {
     expect(ship.runtimeSystems.TRACTOR_BEAM.active).toBe(false);
     expect(target.locationId).toBe(90);
     expect(ship.locationId).toBe(91);
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      1,
+      2,
+      'Der auf die Ghost gerichtete Traktorstrahl wurde in Sektor 1|1 (Hoth-System) deaktiviert',
+      'SHIP',
+    );
   });
 
   it('uses EPS for in-system navigation and syncs runtime systems', async () => {

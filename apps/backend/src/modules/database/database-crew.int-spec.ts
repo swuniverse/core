@@ -33,7 +33,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    service = new DatabaseCrewService(dataSource);
+    service = new DatabaseCrewService(dataSource, { sendFromPlayer: jest.fn(async () => undefined) } as never);
   });
   afterAll(async () => {
     if (dataSource?.isInitialized) await dataSource.destroy();

@@ -28,14 +28,13 @@ describe('SpacecraftTakeoverService', () => {
       update: jest.fn(),
     };
     const prestige = { change: jest.fn() };
-    const messaging = { sendSystem: jest.fn() };
+    const messaging = { sendSystem: jest.fn(), sendFromPlayer: jest.fn() };
     const service = new SpacecraftTakeoverService(
       { transaction: (fn: any) => fn(manager) } as any,
       prestige as any,
       messaging as any,
       { recordSpacecraft: jest.fn() } as any,
       { enhanceSpacecraft: jest.fn() } as any,
-      { initialize: (ship: any) => ship.runtimeSystems } as any,
     );
     return { service, manager, prestige, messaging, setTakeover: (value: any) => { takeover = value; } };
   }
@@ -51,5 +50,24 @@ describe('SpacecraftTakeoverService', () => {
     setTakeover({ attackerId: 1, targetId: 2, attackerUserId: 10, targetUserId: 20, ticksRemaining: 8, prestigeCost: 14 });
     await service.cancelForShip(2);
     expect(prestige.change).toHaveBeenCalledWith(10, 14, expect.any(String), expect.anything());
+  });
+  it('reports every tractor beam the takeover releases (STU TractorBeamShipSystem::deactivate)', async () => {
+    const { service, manager, messaging, setTakeover } = setup();
+    const taken = { ...target, modules: undefined, tractoredShipId: 4, location: { galaxyField: { cx: 5, cy: 6 } } };
+    const puller = { id: 3, userId: 30, name: 'Zieher', tractoredShipId: 2, runtimeSystems: {}, location: { galaxyField: { cx: 5, cy: 6 } } };
+    const held = { id: 4, userId: 40, name: 'Beute' };
+    manager.findOne.mockImplementation(async (entity: any, options: any) => {
+      if (entity.name === 'SpacecraftTakeover') return { attackerId: 1, targetId: 2, attackerUserId: 10, targetUserId: 20, ticksRemaining: 1, prestigeCost: 14 };
+      if (options.where?.tractoredShipId === 2) return puller;
+      if (options.where?.id === 2) return taken;
+      if (options.where?.id === 4) return held;
+      return attacker;
+    });
+    setTakeover(null);
+
+    await service.processTick(1);
+
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(30, 10, 'Der auf die Ziel gerichtete Traktorstrahl wurde in Sektor 5|6 deaktiviert', 'SHIP');
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(10, 40, 'Der auf die Beute gerichtete Traktorstrahl wurde in Sektor 5|6 deaktiviert', 'SHIP');
   });
 });

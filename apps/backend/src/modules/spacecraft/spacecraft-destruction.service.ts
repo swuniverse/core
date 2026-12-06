@@ -47,6 +47,7 @@ import { ShipHangarService } from './ship-hangar.service';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
 import { SpacecraftDestructionCause, type SpacecraftDestroyer } from './spacecraft-destruction-cause';
 import { spacecraftSectorString } from './spacecraft-field';
+import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice } from './tractor-beam-release';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { MessageFolder } from '../messaging/message-folder';
 import { FieldTransitionExecutor } from './field-transition-executor';
@@ -489,13 +490,14 @@ export class SpacecraftDestructionService {
           )
       : async () => undefined;
     if (puller) {
-      puller.tractoredShipId = null;
-      puller.tractoredShip = null;
-      const pullerSystems = this.runtimeState.initialize(puller);
-      if (pullerSystems.TRACTOR_BEAM) pullerSystems.TRACTOR_BEAM.active = false;
-      puller.runtimeSystems = pullerSystems;
+      releaseTractorBeam(puller);
       await manager.save(puller);
     }
+    // STU `TractorBeamShipSystem::handleDestruction`.
+    const held = ship.tractoredShipId
+      ? await manager.findOne(Spacecraft, { where: { id: ship.tractoredShipId } })
+      : null;
+    const releaseNotices = held ? [tractorReleaseNotice({ userId: ship.userId, location }, held)] : [];
     ship.tractoredShipId = null;
     ship.tractoredShip = null;
     ship.hull = 0;
@@ -523,6 +525,7 @@ export class SpacecraftDestructionService {
       notifyAfterCommit: async () => {
         await orbitOrderNotify();
         await pullerNotify();
+        await sendTractorReleaseNotices(this.messagingService, releaseNotices);
         for (const notify of lostWithCarrier) await notify();
       },
     };

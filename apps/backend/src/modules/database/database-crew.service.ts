@@ -21,6 +21,8 @@ import { CREW_LOCATION_RELATIONS } from '../spacecraft/crew-trade-post';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
+import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
+import { MessagingService } from '../messaging/messaging.service';
 
 const MAX_DISMISS_IDS = 500;
 
@@ -48,7 +50,10 @@ const SECTOR_RELATIONS = CREW_LOCATION_RELATIONS.map((relation) => `location.${r
 /** STU `ShowCrewManagement` and `DismissCrew`: the player's whole crew in one list. */
 @Injectable()
 export class DatabaseCrewService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly messaging: MessagingService,
+  ) {}
 
   async list(userId: number): Promise<DatabaseCrewDto> {
     const manager = this.dataSource.manager;
@@ -193,7 +198,7 @@ export class DatabaseCrewService {
     if (requested.length > MAX_DISMISS_IDS) {
       throw new BadRequestException(`Es können höchstens ${MAX_DISMISS_IDS} Crewmitglieder auf einmal entlassen werden`);
     }
-    return this.dataSource.transaction(async (manager) => {
+    const { releaseNotices, ...result } = await this.dataSource.transaction(async (manager) => {
       // Lock order matches EscapePodService.landPod (pod, then crew) and syncs ship counts
       // under the ship lock, so a concurrent transfer cannot be overwritten with a stale count.
       const preview = await manager.find(CrewAssignment, { where: { crewId: In(requested), userId } });
@@ -231,7 +236,7 @@ export class DatabaseCrewService {
         await manager.delete(Crew, { id: In(dismissedIds) });
       }
       await this.refreshShipCrew(manager, shipIds);
-      await shutdownSystemsBelowMinimumCrew(manager, shipIds);
+      const releaseNotices = await shutdownSystemsBelowMinimumCrew(manager, shipIds);
       await this.refreshColonyCrew(manager, colonyIds);
       const removedEscapePods = await this.removeEmptyPods(manager, podIds);
       const owns = new Set(dismissedIds);
@@ -239,8 +244,11 @@ export class DatabaseCrewService {
         dismissed: dismissedIds.length,
         skippedIds: requested.filter((id) => !owns.has(id)),
         removedEscapePods,
+        releaseNotices,
       };
     });
+    await sendTractorReleaseNotices(this.messaging, releaseNotices);
+    return result;
   }
 
   private async refreshShipCrew(manager: EntityManager, shipIds: number[]) {

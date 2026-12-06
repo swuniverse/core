@@ -85,7 +85,7 @@ function setup(
   const transitions = { reactInPlace: jest.fn(async () => []) };
   const runtime = { initialize: jest.fn((value) => value.runtimeSystems) };
   const gateway = { emitToUser: jest.fn(), emitToAll: jest.fn() };
-  const messaging = { sendSystem: jest.fn(async () => undefined) };
+  const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
   const gameEvents = { recordSpacecraft: jest.fn(async () => undefined) };
   const destroyer = { id: 9, username: 'Sieger' };
   const prestige = { change: jest.fn(async () => undefined) };
@@ -312,6 +312,26 @@ describe('SpacecraftDestructionService', () => {
     expect((ship as typeof ship & { tractoredShipId: number | null }).tractoredShipId).toBeNull();
     expect(puller.tractoredShipId).toBeNull();
     expect(manager.save).toHaveBeenCalledWith(puller);
+  });
+
+  it('tells the held ship owner that the destroyed puller let go (STU TractorBeamShipSystem::handleDestruction)', async () => {
+    const { service, ship, manager, messaging } = setup({ tractoredShipId: 3 });
+    const held = { id: 3, userId: 8, name: 'Beute' };
+    (manager.findOne as jest.Mock).mockImplementation(async (entity, options) => {
+      if (entity.name === 'Spacecraft' && options.where.id === ship.id) return ship;
+      if (entity.name === 'Spacecraft' && options.where.id === held.id) return held;
+      if (entity.name === 'SpaceLocation') return ship.location;
+      return null;
+    });
+
+    await service.selfDestruct(ship.id, ship.userId);
+
+    expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
+      1,
+      8,
+      'Der auf die Beute gerichtete Traktorstrahl wurde in Sektor 5|6 deaktiviert',
+      'SHIP',
+    );
   });
 
   it('tells the tractoring owner that the held ship was destroyed (STU ClearTractoringBeam)', async () => {

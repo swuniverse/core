@@ -45,6 +45,7 @@ describe('Station scrapping (PostgreSQL)', () => {
       delivered(args[1]),
     );
   });
+  const sendFromPlayer = jest.fn(async () => undefined);
   const trade = { destroyForStation: jest.fn(async () => []) };
   const gameData = {
     getShipClassDefByKey: () => ({ station: { requiredWorkbees: 2 } }),
@@ -148,7 +149,7 @@ describe('Station scrapping (PostgreSQL)', () => {
     service = new StationScrappingService(
       db,
       gameData,
-      { sendSystem: send } as unknown as MessagingService,
+      { sendSystem: send, sendFromPlayer } as unknown as MessagingService,
       trade as unknown as PlayerTradePostService,
     );
   });
@@ -193,6 +194,22 @@ describe('Station scrapping (PostgreSQL)', () => {
         .countBy({ spacecraftId: station.id }),
     ).toBe(1);
     expect(await db.getRepository(StationScrapping).count()).toBe(0);
+  });
+  it('reports the released tractor beam to the held ship owner after the commit', async () => {
+    const owner = await createUser(db);
+    const held = await db.getRepository(Spacecraft).save({
+      name: 'Beute', userId: owner.id, shipClassId: carrier.shipClassId, locationId: station.locationId, hull: 100,
+    });
+    await db.getRepository(Spacecraft).update(station.id, { tractoredShipId: held.id });
+
+    await start();
+
+    expect(sendFromPlayer).toHaveBeenCalledWith(
+      station.userId,
+      owner.id,
+      'Der auf die Beute gerichtete Traktorstrahl wurde in Sektor 1|1 (Test-System) deaktiviert',
+      'SHIP',
+    );
   });
   it('rejects assigned crew even when the cached crew count is zero', async () => {
     await addCrew(station.id);

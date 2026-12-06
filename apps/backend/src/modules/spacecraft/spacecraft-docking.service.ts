@@ -27,11 +27,12 @@ import { isRpgHidden } from './rpg-visibility';
 import { cancelShipyardJobs } from './shipyard-job-cancel';
 import { ColonyShipBuildQueueMode } from '../colony/entities/colony-ship-build-queue.entity';
 import { MessageTargetKind } from '@swuniverse/shared';
+import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice, type TractorReleaseNotice } from './tractor-beam-release';
 
 
 const SHIP_RELATIONS = {
   modules: true,
-  location: { galaxyField: true, systemField: true },
+  location: { galaxyField: true, systemField: { starSystem: true } },
 } as const;
 
 type Outcome = {
@@ -45,6 +46,7 @@ type Outcome = {
   };
   /** System message to send after the commit. */
   notice?: { userId: number; body: string; spacecraftId: number };
+  releaseNotices?: TractorReleaseNotice[];
   /** Per-ship result of a fleet action. */
   results?: SpacecraftDockShipResultDto[];
 };
@@ -168,14 +170,8 @@ export class SpacecraftDockingService {
         throw new BadRequestException('Aktion nicht möglich. Das Ziel ist nicht auf Alarm Grün.');
       }
 
-      const stationSystems = initializeSpacecraftRuntimeSystems(station);
-      if (stationSystems.TRACTOR_BEAM) {
-        stationSystems.TRACTOR_BEAM = { ...stationSystems.TRACTOR_BEAM, active: false };
-      }
-      station.runtimeSystems = stationSystems;
+      releaseTractorBeam(station);
       station.energy -= DOCK_EPS_COST;
-      station.tractoredShipId = null;
-      station.tractoredShip = null;
       // Same docked-state invariant as a regular dock.
       const targetSystems = initializeSpacecraftRuntimeSystems(target);
       if (targetSystems.SHIELDS) targetSystems.SHIELDS = { ...targetSystems.SHIELDS, active: false };
@@ -192,6 +188,7 @@ export class SpacecraftDockingService {
           body: `Die ${target.name} wurde per Traktorstrahl an der Station ${station.name} angedockt`,
           spacecraftId: target.id,
         },
+        releaseNotices: [tractorReleaseNotice(station, target)],
       };
     });
   }
@@ -216,6 +213,7 @@ export class SpacecraftDockingService {
         { kind: MessageTargetKind.SPACECRAFT, id: outcome.notice.spacecraftId },
       );
     }
+    await sendTractorReleaseNotices(this.messaging, outcome.releaseNotices ?? []);
     return {
       message: outcome.message,
       shipIds: outcome.shipIds,

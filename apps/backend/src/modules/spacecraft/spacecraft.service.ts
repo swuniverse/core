@@ -174,6 +174,7 @@ import {
   sameSpacecraftLocation,
   spacecraftSectorString,
 } from './spacecraft-field';
+import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice, type TractorReleaseNotice } from './tractor-beam-release';
 import { FLOWN_FIELDS_EVENT } from '../statistics/statistic-events';
 
 import { StatisticsService } from '../statistics/statistics.service';
@@ -2416,7 +2417,7 @@ export class SpacecraftService {
       },
       originals,
     );
-    const { tractoredShip, flightCost } = await this.prepareTowing(
+    const { tractoredShip, flightCost, releaseNotice } = await this.prepareTowing(
       ship,
       shipClass,
       originals,
@@ -2501,6 +2502,8 @@ export class SpacecraftService {
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
       throw new BadRequestException('Nicht genügend EPS für die Navigation');
     }
+    // The broken beam is persisted with the first entered field.
+    if (releaseNotice && result.completedSteps > 0) await sendTractorReleaseNotices(this.messagingService, [releaseNotice]);
     // Every participant may have been destroyed and removed.
     if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
     await this.emitOrbitUpdates(currentLocation, resolveSpacecraftField(flight.leader));
@@ -2648,6 +2651,7 @@ export class SpacecraftService {
     resource: 'energy' | 'warpdrive' = 'energy',
   ) {
     const [tractoredShip = null] = await this.loadTowedShip(ship, originals);
+    let releaseNotice: TractorReleaseNotice | null = null;
     const tractoredShipClass = tractoredShip
       ? await this.shipClassService.findById(tractoredShip.shipClassId)
       : null;
@@ -2660,18 +2664,15 @@ export class SpacecraftService {
       tractoredShipClass &&
       ship[resource] < classCost(shipClass) + classCost(tractoredShipClass)
     ) {
-      ship.tractoredShipId = null;
-      ship.tractoredShip = null;
-      const systems = this.spacecraftRuntimeStateService.initialize(ship);
-      if (systems.TRACTOR_BEAM) systems.TRACTOR_BEAM.active = false;
-      ship.runtimeSystems = systems;
+      releaseTractorBeam(ship);
+      releaseNotice = tractorReleaseNotice(ship, tractoredShip);
     }
     const flightCost = (member: Spacecraft) =>
       classCost(shipClass) +
       (member === ship && ship.tractoredShipId && tractoredShipClass
         ? classCost(tractoredShipClass)
         : 0);
-    return { tractoredShip, flightCost };
+    return { tractoredShip, flightCost, releaseNotice };
   }
 
   async flyGalaxy(
@@ -2724,7 +2725,7 @@ export class SpacecraftService {
       },
       originals,
     );
-    const { tractoredShip, flightCost } = await this.prepareTowing(
+    const { tractoredShip, flightCost, releaseNotice } = await this.prepareTowing(
       ship,
       shipClass,
       originals,
@@ -2821,6 +2822,8 @@ export class SpacecraftService {
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
       throw new BadRequestException('Nicht genügend Hyperantriebsladung für den Galaxieflug');
     }
+    // The broken beam is persisted with the first entered field.
+    if (releaseNotice && result.completedSteps > 0) await sendTractorReleaseNotices(this.messagingService, [releaseNotice]);
     // Every participant may have been destroyed and removed.
     if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
     await this.repairService.cancelForFlight(

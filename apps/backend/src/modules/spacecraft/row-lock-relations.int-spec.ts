@@ -82,7 +82,6 @@ describe('row locks with loaded relations (PostgreSQL)', () => {
       s as never,
       s as never,
       s as never,
-      new SpacecraftRuntimeStateService(),
     );
 
     await expectDomainOutcome(service.start(attacker.id, target.id, owner.id));
@@ -105,7 +104,6 @@ describe('row locks with loaded relations (PostgreSQL)', () => {
       s as never,
       s as never,
       s as never,
-      new SpacecraftRuntimeStateService(),
     );
 
     await expectDomainOutcome(service.processTick(attacker.id));

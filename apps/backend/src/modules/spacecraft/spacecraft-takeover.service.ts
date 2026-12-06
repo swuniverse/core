@@ -10,7 +10,7 @@ import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { Spacecraft, SpacecraftKind, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftTakeover } from './entities/spacecraft-takeover.entity';
-import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
+import { releaseTractorBeam, sendTractorReleaseNotices, TRACTOR_RELEASE_LOCATION_RELATIONS, tractorReleaseNotice, type TractorReleaseNotice } from './tractor-beam-release';
 
 const TAKEOVER_TICKS = 10;
 const BASE_PRESTIGE = 5;
@@ -24,7 +24,6 @@ export class SpacecraftTakeoverService {
     private readonly messaging: MessagingService,
     private readonly gameEvents: GameEventService,
     private readonly crewEnhancement: CrewEnhancementService,
-    private readonly runtimeState: SpacecraftRuntimeStateService,
   ) {}
 
   async start(attackerId: number, targetId: number, userId: number): Promise<SpacecraftTakeoverDto> {
@@ -103,32 +102,32 @@ export class SpacecraftTakeoverService {
       const takeover = await manager.findOne(SpacecraftTakeover, { where: { attackerId: shipId }, lock: { mode: 'pessimistic_write' } });
       if (!takeover) return null;
       takeover.ticksRemaining -= 1;
-      if (takeover.ticksRemaining > 0) { await manager.save(takeover); return { takeover, completed: false, target: null as Spacecraft | null }; }
-      const target = await manager.findOne(Spacecraft, { where: { id: takeover.targetId }, relations: { location: true }, lock: { mode: 'pessimistic_write', tables: ['spacecraft'] } });
+      const releaseNotices: TractorReleaseNotice[] = [];
+      if (takeover.ticksRemaining > 0) { await manager.save(takeover); return { takeover, completed: false, target: null as Spacecraft | null, releaseNotices }; }
+      const target = await manager.findOne(Spacecraft, { where: { id: takeover.targetId }, relations: TRACTOR_RELEASE_LOCATION_RELATIONS, lock: { mode: 'pessimistic_write', tables: ['spacecraft'] } });
       const attacker = await manager.findOne(Spacecraft, { where: { id: takeover.attackerId }, lock: { mode: 'pessimistic_write' } });
-      if (!target || !attacker) { await this.cancelInManager(manager, takeover); return { takeover, completed: false, target: null }; }
+      if (!target || !attacker) { await this.cancelInManager(manager, takeover); return { takeover, completed: false, target: null, releaseNotices }; }
       target.userId = takeover.attackerUserId;
       target.user = attacker.user;
       target.fleetId = null;
       target.fleet = null;
-      const puller = await manager.findOne(Spacecraft, { where: { tractoredShipId: target.id }, lock: { mode: 'pessimistic_write' } });
+      const puller = await manager.findOne(Spacecraft, { where: { tractoredShipId: target.id }, relations: TRACTOR_RELEASE_LOCATION_RELATIONS, lock: { mode: 'pessimistic_write', tables: ['spacecraft'] } });
       if (puller) {
-        puller.tractoredShipId = null;
-        puller.tractoredShip = null;
-        const systems = this.runtimeState.initialize(puller);
-        if (systems.TRACTOR_BEAM) systems.TRACTOR_BEAM.active = false;
-        puller.runtimeSystems = systems;
+        releaseTractorBeam(puller);
         await manager.save(puller);
+        releaseNotices.push(tractorReleaseNotice(puller, target));
       }
-      target.tractoredShipId = null;
-      target.tractoredShip = null;
+      const held = target.tractoredShipId ? await manager.findOne(Spacecraft, { where: { id: target.tractoredShipId } }) : null;
+      if (held) releaseNotices.push(tractorReleaseNotice(target, held));
+      releaseTractorBeam(target);
       await manager.update(CrewAssignment, { spacecraftId: attacker.id }, { userId: takeover.attackerUserId });
       await manager.save(target);
       await this.crewEnhancement.enhanceSpacecraft(attacker.id, CrewEnhancementEvent.SPACECRAFT_TAKEOVER, manager);
       await manager.remove(takeover);
-      return { takeover, completed: true, target };
+      return { takeover, completed: true, target, releaseNotices };
     });
     if (!outcome) return null;
+    await sendTractorReleaseNotices(this.messaging, outcome.releaseNotices);
     if (outcome.completed && outcome.target) {
       await this.gameEvents.recordSpacecraft(`${outcome.target.name} wurde übernommen.`, outcome.target);
       await this.notify(outcome.takeover, `${outcome.target.name} wurde erfolgreich übernommen.`);
