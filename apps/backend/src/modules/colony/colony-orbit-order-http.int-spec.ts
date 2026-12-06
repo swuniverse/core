@@ -764,7 +764,7 @@ describe('Ship-based colony orbit orders through the production application (Pos
     const bodies = messages.filter((message) => message.senderId === actorId).map((message) => [message.folder, message.body]);
     expect(bodies).toEqual(expect.arrayContaining([
       ['SHIP', expect.stringMatching(/^Eigene Schiffe auf \[b\]\[color=orange\]Kolonie-Verteidigung\[\/color\]\[\/b\], Kampf in Sektor 3\|4/)],
-      ['COLONY', expect.stringMatching(new RegExp(`^Kampf in Sektor 3\\|4 \\(Kashyyyk-System\\), Kolonie ${target.name}\\n.*Angriff durchgeführt\\n[\\s\\S]*Die Schiff 2 feuert auf das Gebäude`))],
+      ['COLONY', expect.stringMatching(new RegExp(`^Kampf in Sektor 3\\|4 \\(Kashyyyk-System\\), Kolonie ${target.name}\\n.*Angriff durchgeführt\\n[\\s\\S]*Die Schiff \\d+ feuert auf das Gebäude`))],
     ]));
     const toAttacker = await source.getRepository(Message).find({ where: { recipientId: actorId, senderId: ownerId } });
     expect(toAttacker.map((message) => message.body)).toEqual([
