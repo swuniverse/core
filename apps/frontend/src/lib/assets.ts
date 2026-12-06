@@ -140,6 +140,9 @@ export function isSwuTestClassId(classId: number): boolean {
 
 const SHIP_CLASS_KEY_FILES: Record<string, string> = {
   REBEL_FREIGHTER_HAWK: 'hawk-freighter.png',
+  // Placeholder graphics of the escape pods until dedicated artwork exists.
+  REBEL_ESCAPE_PODS: 'buoy/1.png',
+  IMPERIAL_ESCAPE_PODS: 'buoy/2.png',
   REBEL_FREIGHTER_GR75: 'gr75-medium-transport.png',
   REBEL_FREIGHTER_BFF1: 'bff1-bulk-freighter.png',
   EMPIRE_FREIGHTER_ZETA: 'zeta-freighter.png',

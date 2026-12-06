@@ -447,6 +447,20 @@ export function NearbySensorPanel({
                 <HoverIcon src="/assets/buttons/boa1.png" hoverSrc="/assets/buttons/boa2.png" />
               </button>
             )}
+            {target.actions.salvagePods && nearby?.actionsAvailable && (
+              <button
+                type="button"
+                onClick={() => void salvagePod(target.id)}
+                title="Rettungskapseln bergen"
+                aria-label="Rettungskapseln bergen"
+              >
+                <img
+                  src="/assets/buttons/b_up1.png"
+                  alt="Rettungskapseln bergen"
+                  className="inline size-5"
+                />
+              </button>
+            )}
             {target.takeover && target.takeover.attackerId === shipId && (
               <span
                 className="inline-flex items-center gap-1"
@@ -772,44 +786,6 @@ export function NearbySensorPanel({
                     </td>
                   </tr>
                 )}
-              {nearby?.escapePods?.map((pod) => (
-                <tr key={`pod-${pod.id}`} data-target-type={pod.targetType}>
-                  <td className="border border-swu-border p-1">
-                    {pod.canSalvage && nearby.actionsAvailable && (
-                      <button
-                        type="button"
-                        title="Rettungskapseln bergen"
-                        onClick={() => salvagePod(pod.id)}
-                      >
-                        <img
-                          src="/assets/buttons/b_up1.png"
-                          alt="Rettungskapseln bergen"
-                          className="inline size-5"
-                        />
-                      </button>
-                    )}
-                  </td>
-                  <td className="border border-swu-border p-1">
-                    {pod.icon ? (
-                      <img
-                        src={`${import.meta.env.VITE_ASSET_BASE_URL || '/assets'}/${pod.icon}`}
-                        alt={pod.displayName}
-                        className="inline size-5"
-                      />
-                    ) : (
-                      '◌'
-                    )}
-                  </td>
-                  <td className="border border-swu-border p-1" />
-                  <td className="border border-swu-border p-1">
-                    {pod.displayName} von <ShipName name={pod.originShipName} />
-                  </td>
-                  <td className="border border-swu-border p-1">
-                    {pod.occupantCount} Insassen
-                  </td>
-                  <td className="border border-swu-border p-1">Niemand</td>
-                </tr>
-              ))}
               {(nearby?.wrecks.length ?? 0) > 0 && (
                 <tr>
                   <td

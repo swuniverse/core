@@ -10,10 +10,9 @@ describe('LostCrewSection', () => {
     apiMocks.get.mockImplementation((path: string) => Promise.resolve(path === '/spacecraft/lost-crew' ? [
       {
         podId: 5,
-        originShipName: 'Falcon',
+        name: 'Rettungskapseln von (42)',
         crewCount: 3,
-        displayName: 'Rettungskapseln',
-        icon: null,
+        displayName: 'Rettungskapseln der Rebellenallianz',
         location: { scope: 'GALAXY', layerId: 1, x: 4, y: 7 },
       },
     ] : []));
@@ -21,7 +20,7 @@ describe('LostCrewSection', () => {
 
     fireEvent.click(screen.getByText('Verschollene Crew'));
 
-    expect(await screen.findByText('Falcon')).toBeTruthy();
+    expect(await screen.findByText('Rettungskapseln von (42)')).toBeTruthy();
     expect(screen.getByText('4|7')).toBeTruthy();
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/lost-crew');
   });

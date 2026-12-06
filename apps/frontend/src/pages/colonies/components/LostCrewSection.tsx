@@ -83,7 +83,7 @@ export function LostCrewSection() {
           <thead>
             <tr className="text-left text-swu-muted">
               <th>Kapsel</th>
-              <th>Herkunft</th>
+              <th>Name</th>
               <th>Crew</th>
               <th>Position</th>
             </tr>
@@ -92,7 +92,7 @@ export function LostCrewSection() {
             {pods.map((pod) => (
               <tr key={pod.podId}>
                 <td>{pod.displayName}</td>
-                <td><ShipName name={pod.originShipName} /></td>
+                <td><ShipName name={pod.name} /></td>
                 <td className="font-mono">{pod.crewCount}</td>
                 <td className="font-mono">
                   {pod.location

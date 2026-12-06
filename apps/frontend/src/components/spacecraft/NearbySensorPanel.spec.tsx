@@ -39,7 +39,6 @@ const nearby = {
       },
     },
   ],
-  escapePods: [],
   wrecks: [],
 };
 
@@ -362,43 +361,6 @@ describe('NearbySensorPanel', () => {
     expect(onUpdate).toHaveBeenCalled();
   });
 
-  it('lists escape pods as passive targets without ship actions', async () => {
-    apiMocks.get.mockResolvedValue({
-      ...nearby,
-      ships: [],
-      escapePods: [
-        {
-          id: 5,
-          targetType: 'ESCAPE_POD',
-          originShipName: 'Falcon',
-          occupantCount: 4,
-          presentationKey: 'REBEL_ESCAPE_PODS',
-          displayName: 'Rettungskapseln der Rebellenallianz',
-          icon: 'ships/buoy/1.png',
-        },
-      ],
-    });
-    render(
-      <NearbySensorPanel onActionResult={onActionResult}
-        shipId={2}
-        locationKey="system:1:5:5"
-        systems={{ SHORT_RANGE_SENSORS: { active: true } }}
-        onUpdate={vi.fn()}
-      />,
-    );
-
-    expect(
-      // The origin ship name renders in its own <ShipName> element, so match the whole cell.
-      await screen.findByText(
-        (_, el) =>
-          el?.tagName === 'TD' &&
-          el.textContent === 'Rettungskapseln der Rebellenallianz von Falcon',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText('4 Insassen')).toBeTruthy();
-    expect(screen.queryByTitle(/angreifen|übergeben|transferieren/)).toBeNull();
-  });
-
   it('opens the EPS transfer dialog and posts the amount', async () => {
     apiMocks.get.mockResolvedValue({
       ...nearby,
@@ -642,17 +604,15 @@ describe('NearbySensorPanel', () => {
   it('salvages own crew from an escape pod with the NBS action', async () => {
     apiMocks.get.mockResolvedValue({
       ...nearby,
-      ships: [],
-      escapePods: [
+      ships: [
         {
+          ...nearby.ships[0],
           id: 5,
-          targetType: 'ESCAPE_POD',
-          originShipName: 'Falcon',
-          occupantCount: 2,
-          presentationKey: 'REBEL_ESCAPE_PODS',
-          displayName: 'Rettungskapseln',
-          icon: null,
-          canSalvage: true,
+          name: 'Rettungskapseln von (12)',
+          shipClassKey: 'REBEL_ESCAPE_PODS',
+          username: 'Niemand',
+          isOwn: false,
+          actions: { ...nearby.ships[0].actions, salvagePods: true },
         },
       ],
     });
@@ -692,17 +652,15 @@ describe('NearbySensorPanel', () => {
   it('offers no salvage for pods without own crew', async () => {
     apiMocks.get.mockResolvedValue({
       ...nearby,
-      ships: [],
-      escapePods: [
+      ships: [
         {
+          ...nearby.ships[0],
           id: 6,
-          targetType: 'ESCAPE_POD',
-          originShipName: 'Fremd',
-          occupantCount: 1,
-          presentationKey: 'REBEL_ESCAPE_PODS',
-          displayName: 'Rettungskapseln',
-          icon: null,
-          canSalvage: false,
+          name: 'Rettungskapseln von (13)',
+          shipClassKey: 'REBEL_ESCAPE_PODS',
+          username: 'Niemand',
+          isOwn: false,
+          actions: { ...nearby.ships[0].actions, salvagePods: false },
         },
       ],
     });
@@ -714,9 +672,7 @@ describe('NearbySensorPanel', () => {
         onUpdate={vi.fn()}
       />,
     );
-    await screen.findByText(
-      (_, el) => el?.tagName === 'TD' && /von Fremd$/.test(el.textContent ?? ''),
-    );
+    await screen.findByText('Rettungskapseln von (13)');
     expect(screen.queryByTitle('Rettungskapseln bergen')).toBeNull();
   });
   it('docks at an own station from the NBS list', async () => {
