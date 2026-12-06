@@ -283,4 +283,37 @@ describe('FieldTransitionExecutor', () => {
     expect(result).toMatchObject({ completedSteps: 2, stopReason: 'ALERT_COMBAT', movedShipIds: [1] });
     expect(later.afterTransition).toHaveBeenCalledTimes(1);
   });
+
+  describe('reactInPlace (alert triggers outside a flight step)', () => {
+    it('runs the movement reactions on the field the ship is on and returns their battles', async () => {
+      const contexts: MovementReactionContext[] = [];
+      const reaction: MovementReaction = {
+        afterTransition: (context) => {
+          contexts.push(context);
+          return { reports: [battleReport('Alarm')] };
+        },
+      };
+      const leader = {
+        id: 1,
+        location: { kind: 'SYSTEM_FIELD', systemFieldId: 77, systemField: { starSystemId: 5, sx: 3, sy: 4 } },
+      } as unknown as Spacecraft;
+      const wingman = { id: 2 } as Spacecraft;
+
+      const reports = await new FieldTransitionExecutor([reaction]).reactInPlace(leader, [leader, wingman]);
+
+      expect(reports).toEqual([battleReport('Alarm')]);
+      expect(contexts).toEqual([
+        { scope: 'SYSTEM', fieldId: 77, coordinate: { x: 3, y: 4 }, leader, participants: [leader, wingman] },
+      ]);
+    });
+
+    it('skips a ship that is on no field', async () => {
+      const reaction = { afterTransition: jest.fn() };
+
+      const reports = await new FieldTransitionExecutor([reaction]).reactInPlace({ id: 1 } as Spacecraft);
+
+      expect(reports).toEqual([]);
+      expect(reaction.afterTransition).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -1257,6 +1257,10 @@ export class SpacecraftService {
   ): Promise<SpacecraftOperatingModeResultDto> {
     const ship = await this.findOne(shipId, userId);
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
+    // STU `StandBy`: leaving hyperspace or cloak triggers the alert check.
+    const exposed =
+      operatingMode === SpacecraftOperatingMode.STANDBY &&
+      (systems.WARPDRIVE?.active === true || systems.CLOAK?.active === true);
     if (operatingMode === SpacecraftOperatingMode.STANDBY) {
       for (const [key, state] of Object.entries(systems)) {
         if (state && key !== 'LIFE_SUPPORT' && key !== 'BEAM_BLOCKER') state.active = false;
@@ -1272,6 +1276,7 @@ export class SpacecraftService {
       await this.cartographyPlanService.resetFinishingForSpacecraft(ship.id);
     }
     await this.shipRepo.save(ship);
+    if (exposed) await this.fieldTransitionExecutor.reactInPlace(ship);
     return { operatingMode, systems };
   }
 
@@ -1329,6 +1334,8 @@ export class SpacecraftService {
     userId: number,
     systemKey: SpacecraftRuntimeSystemKey,
     active: boolean,
+    /** The fleet switch runs the alert check once for the whole fleet. */
+    alertCheck = true,
   ): Promise<{ systems: unknown }> {
     if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Der Schiffshangar ist ein passives System');
     if (systemKey === 'UPLINK') {
@@ -1475,6 +1482,8 @@ export class SpacecraftService {
         'Nahbereichssensoren können bei Alarmstufe Rot nicht deaktiviert werden',
       );
     }
+    // STU `DeactivateSystem`: dropping out of hyperspace or cloak exposes the ship.
+    const exposed = !active && system.active && (systemKey === 'WARPDRIVE' || systemKey === 'CLOAK');
     systems[systemKey] = { ...system, active };
     ship.runtimeSystems = systems;
     if (
@@ -1497,6 +1506,7 @@ export class SpacecraftService {
       type: 'SYSTEM_TOGGLED',
       detail: `${SYSTEM_NAMES[systemKey]} ${active ? 'aktiviert' : 'deaktiviert'}`,
     });
+    if (exposed && alertCheck) await this.fieldTransitionExecutor.reactInPlace(ship);
     return { systems };
   }
 
@@ -2444,7 +2454,10 @@ export class SpacecraftService {
           member.status = SpacecraftStatus.IDLE;
         }
         const carried =
-          tractoredShip && ship.tractoredShipId && !isSpacecraftDestroyed(ship)
+          tractoredShip &&
+          ship.tractoredShipId &&
+          !isSpacecraftDestroyed(ship) &&
+          !isSpacecraftDestroyed(tractoredShip)
             ? [tractoredShip]
             : [];
         for (const target of carried)
@@ -2480,7 +2493,7 @@ export class SpacecraftService {
         participants: participants.filter((member) => !isSpacecraftDestroyed(member)),
       }),
       refreshParticipants: () =>
-        this.refreshMovementParticipants(participants, originals, flight),
+        this.refreshMovementParticipants(participants, originals, flight, tractoredShip),
     });
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
       throw new BadRequestException('Nicht genügend EPS für die Navigation');
@@ -2752,7 +2765,10 @@ export class SpacecraftService {
           member.status = SpacecraftStatus.IDLE;
         }
         const carried =
-          tractoredShip && ship.tractoredShipId && !isSpacecraftDestroyed(ship)
+          tractoredShip &&
+          ship.tractoredShipId &&
+          !isSpacecraftDestroyed(ship) &&
+          !isSpacecraftDestroyed(tractoredShip)
             ? [tractoredShip]
             : [];
         for (const target of carried)
@@ -2797,7 +2813,7 @@ export class SpacecraftService {
         participants: participants.filter((member) => !isSpacecraftDestroyed(member)),
       }),
       refreshParticipants: () =>
-        this.refreshMovementParticipants(participants, originals, flight),
+        this.refreshMovementParticipants(participants, originals, flight, tractoredShip),
     });
     if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
       throw new BadRequestException('Nicht genügend Hyperantriebsladung für den Galaxieflug');
@@ -2880,7 +2896,10 @@ export class SpacecraftService {
     participants: Spacecraft[],
     originals: MovementOriginals,
     flight: { leader: Spacecraft },
+    towed?: Spacecraft | null,
   ): Promise<void> {
+    // The alert reaction attacks a towed ship on its own (STU ShipMover).
+    if (towed) await this.refreshMovementParticipants([towed], originals, { leader: towed });
     const rows = await this.shipRepo.findBy({
       id: In(participants.map((member) => member.id)),
     });
@@ -3226,6 +3245,8 @@ export class SpacecraftService {
       ...fleetMembers.map((member) => member.id),
     ]);
     await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit in das System gezogen`);
+    // STU enters on a flight route: ShipMover's alert check on the entry field.
+    await this.fieldTransitionExecutor.reactInPlace(ship, [ship, ...fleetMembers]);
 
     return ship;
   }
@@ -3385,6 +3406,7 @@ export class SpacecraftService {
       ...fleetMembers.map((member) => member.id),
     ]);
     await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit aus dem System gezogen`);
+    await this.fieldTransitionExecutor.reactInPlace(ship, [ship, ...fleetMembers]);
     return ship;
   }
 
@@ -3870,7 +3892,7 @@ export class SpacecraftService {
     if (typeof active !== 'boolean') {
       throw new BadRequestException('active muss ein boolescher Wert sein');
     }
-    await this.requireFleet(userId, fleetId);
+    const fleet = await this.requireFleet(userId, fleetId);
     const members = await this.shipRepo.find({
       where: { fleetId, userId },
       order: { id: 'ASC' },
@@ -3881,10 +3903,13 @@ export class SpacecraftService {
       applied: [],
       failed: [],
     };
+    let exposed = false;
     for (const member of members) {
       try {
-        await this.toggleSystem(member.id, userId, systemKey, active);
+        await this.toggleSystem(member.id, userId, systemKey, active, false);
         result.applied.push({ shipId: member.id, shipName: member.name });
+        exposed ||= !active && (systemKey === 'WARPDRIVE' || systemKey === 'CLOAK') &&
+          this.spacecraftRuntimeStateService.initialize(member)[systemKey]?.active === true;
       } catch (error: unknown) {
         result.failed.push({
           shipId: member.id,
@@ -3896,6 +3921,7 @@ export class SpacecraftService {
         });
       }
     }
+    if (exposed) await this.fieldTransitionExecutor.reactInPlace(await this.findOne(fleet.leaderId, userId), members);
     return result;
   }
 

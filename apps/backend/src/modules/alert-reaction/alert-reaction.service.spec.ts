@@ -36,12 +36,16 @@ function ship(id: number, userId: number, overrides: Partial<Spacecraft> = {}): 
 function createService(options: {
   ships: Spacecraft[];
   stances?: Record<number, Stance>;
+  /** Stance of an alerted owner towards any other player than INCOMING, e.g. a towed ship's owner. */
+  otherStances?: Record<number, Stance>;
   fleets?: Array<{ id: number; leaderId: number }>;
   destroyed?: number[] | ((call: number) => number[]);
   neutralPort?: boolean;
   lines?: Array<{ text: string; sourceId?: number; targetId?: number }>;
 }) {
-  const resolve = jest.fn(async (alertOwner: number) => stance(options.stances?.[alertOwner] ?? 'NEUTRAL'));
+  const resolve = jest.fn(async (alertOwner: number, other: number) =>
+    stance((other === INCOMING ? options.stances : options.otherStances)?.[alertOwner] ?? 'NEUTRAL'),
+  );
   let calls = 0;
   const battle = jest.fn(async (input: { attackers: Spacecraft[]; defenders: Spacecraft[] }) => ({
     parties: {
@@ -56,6 +60,7 @@ function createService(options: {
     },
   }));
   const sendFromPlayer = jest.fn(async () => undefined);
+  const sendSystem = jest.fn(async () => undefined);
   const registry: MovementReaction[] = [];
   const service = new AlertReactionService(
     registry,
@@ -64,9 +69,9 @@ function createService(options: {
     { existsBy: jest.fn(async () => options.neutralPort ?? false) } as never,
     { resolve } as never,
     { resolve: battle } as never,
-    { sendFromPlayer } as never,
+    { sendFromPlayer, sendSystem } as never,
   );
-  return { service, resolve, battle, registry, sendFromPlayer };
+  return { service, resolve, battle, registry, sendFromPlayer, sendSystem };
 }
 
 function context(participants: Spacecraft[]): MovementReactionContext {
@@ -412,5 +417,63 @@ describe('AlertReactionService', () => {
 
     expect(mover.status).toBe(SpacecraftStatus.IDLE);
     expect(wingman.status).toBe(SpacecraftStatus.DESTROYED);
+  });
+
+  describe('towed ships (STU ShipMover alert check with tractoring ship)', () => {
+    const TOWED_OWNER = 3;
+    const sector = { kind: 'GALAXY_FIELD', galaxyField: { cx: 4, cy: 5 } };
+    const tower = (overrides: Partial<Spacecraft> = {}) =>
+      ship(10, INCOMING, {
+        name: 'Zieher',
+        tractoredShipId: 30,
+        location: sector,
+        user: { id: INCOMING, username: 'Pilot', vacationMode: false, vacationStartedAt: null },
+        ...overrides,
+      } as never);
+    const towed = () =>
+      ship(30, TOWED_OWNER, {
+        name: 'Beute',
+        location: sector,
+        user: { id: TOWED_OWNER, username: 'Opfer', vacationMode: false, vacationStartedAt: null },
+      } as never);
+
+    it('lets alerted ships attack the towed ship on its own after the puller', async () => {
+      const puller = tower();
+      const { service, battle } = createService({
+        ships: [puller, towed(), ship(20, 2, { alertState: AlertState.RED })],
+      });
+
+      const outcome = await service.afterTransition(context([puller]));
+
+      expect(battle.mock.calls.map(([input]) => input.defenders.map((member) => member.id))).toEqual([[10], [30]]);
+      expect(outcome?.reports).toHaveLength(2);
+    });
+
+    it('treats the towed ship as warped while its puller is in hyperspace (STU Ship::isWarped)', async () => {
+      const puller = tower({ runtimeSystems: { WARPDRIVE: { active: true } } } as never);
+      const { service, battle } = createService({
+        ships: [puller, towed(), ship(20, 2, { alertState: AlertState.RED })],
+      });
+
+      await expect(service.afterTransition(context([puller]))).resolves.toBeUndefined();
+      expect(battle).not.toHaveBeenCalled();
+    });
+
+    it('spares the towed ship from friends of the puller and tells them (STU TrojanHorseNotifier)', async () => {
+      const puller = tower();
+      const { service, battle, sendSystem } = createService({
+        ships: [puller, towed(), ship(20, 2, { alertState: AlertState.RED })],
+        stances: { 2: 'FRIEND' },
+      });
+
+      await service.afterTransition(context([puller]));
+
+      expect(battle).not.toHaveBeenCalled();
+      expect(sendSystem).toHaveBeenCalledTimes(1);
+      expect(sendSystem).toHaveBeenCalledWith(
+        2,
+        'Die Zieher von Spieler Pilot ist in Sektor 4|5 eingeflogen und hat dabei die Beute von Spieler Opfer gezogen',
+      );
+    });
   });
 });

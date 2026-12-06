@@ -18,6 +18,7 @@ import { InteractionContextService } from './interaction-context.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { FieldTransitionExecutor } from './field-transition-executor';
 
 export type HyperdriveDisruptionCause =
   'MANUAL_INTERCEPT' | 'INTERDICTION_FIELD';
@@ -32,6 +33,7 @@ export class HyperdriveDisruptionService {
     private readonly gameEvents: GameEventService,
     private readonly interactionContext: InteractionContextService,
     private readonly messaging: MessagingService,
+    private readonly transitions: FieldTransitionExecutor = new FieldTransitionExecutor(),
   ) {}
 
   async intercept(interceptor: Spacecraft, targetId: number) {
@@ -53,6 +55,7 @@ export class HyperdriveDisruptionService {
     }
     const interceptorSystems = this.runtimeState.initialize(interceptor);
     const drive = interceptorSystems.WARPDRIVE;
+    const interceptorWasWarped = drive?.active === true;
     if (!drive || drive.integrity <= 0) {
       throw new BadRequestException(
         'Hyperantrieb des Abfängers nicht einsatzbereit',
@@ -111,6 +114,8 @@ export class HyperdriveDisruptionService {
         })
       : [interceptor];
     const results = [];
+    const targetParty: Spacecraft[] = [];
+    const interceptorParty: Spacecraft[] = [interceptor];
     for (const member of targetFleet) {
       if (
         member.status === SpacecraftStatus.DESTROYED ||
@@ -118,6 +123,7 @@ export class HyperdriveDisruptionService {
       ) {
         continue;
       }
+      targetParty.push(member);
       results.push(
         await this.disrupt(member, {
           cause: 'MANUAL_INTERCEPT',
@@ -136,6 +142,7 @@ export class HyperdriveDisruptionService {
       const drive = this.runtimeState.initialize(member).WARPDRIVE;
       if (drive) drive.active = false;
       await this.shipRepo.save(member);
+      interceptorParty.push(member);
     }
     await this.messaging.sendFromPlayer(
       interceptor.userId,
@@ -146,6 +153,13 @@ export class HyperdriveDisruptionService {
       MessageFolder.SHIP,
       spacecraftMessageTarget(target),
     );
+    // STU: both parties now outside hyperspace face the alerts in shuffled order.
+    const exposed = [
+      { leader: target, party: targetParty },
+      ...(interceptorWasWarped ? [{ leader: interceptor, party: interceptorParty }] : []),
+    ];
+    if (Math.random() < 0.5) exposed.reverse();
+    for (const { leader, party } of exposed) await this.transitions.reactInPlace(leader, party);
     const [result] = results;
     return decloaked
       ? { ...result, message: `${interceptor.name}: System Tarnung deaktiviert\n${result.message}` }

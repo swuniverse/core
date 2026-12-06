@@ -9,6 +9,8 @@ import {
   type MovementReaction,
   type MovementReactionContext,
 } from './movement-reaction.port';
+import type { Spacecraft } from './entities/spacecraft.entity';
+import { resolveSpacecraftLocation } from './spacecraft-field';
 
 export interface FieldCoordinate {
   x: number;
@@ -54,6 +56,23 @@ export class FieldTransitionExecutor {
   ): Promise<void> {
     if (!isPassable(field)) throw new BadRequestException('Das Zielfeld ist nicht passierbar');
     await enter(field);
+  }
+
+  /**
+   * Alert reaction for ships that become attackable on their current field
+   * without a flight step (system or wormhole entry, hyperdrive/cloak off,
+   * standby, interception, escape): STU `AlertReactionFacade::doItAll`.
+   */
+  async reactInPlace(leader: Spacecraft, participants: Spacecraft[] = [leader]): Promise<CombatReportDto[]> {
+    const field = resolveSpacecraftLocation(leader);
+    const fieldId = leader.location?.systemFieldId ?? leader.location?.galaxyFieldId;
+    if (!field || fieldId == null) return [];
+    const reports: CombatReportDto[] = [];
+    await this.react(
+      { scope: field.scope, fieldId, coordinate: { x: field.x, y: field.y }, leader, participants },
+      reports,
+    );
+    return reports;
   }
 
   async execute<TField>(

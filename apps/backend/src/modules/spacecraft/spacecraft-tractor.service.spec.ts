@@ -69,6 +69,7 @@ function setup() {
   };
   const reaction = { reactToThreat: jest.fn(async (): Promise<unknown> => null) };
   const destruction = { destroyFromCombat: jest.fn(async () => [] as string[]) };
+  const transitions = { reactInPlace: jest.fn(async () => []) };
   return {
     service: new SpacecraftTractorService(
       dataSource as any,
@@ -76,7 +77,9 @@ function setup() {
       messaging as any,
       destruction as any,
       [reaction as any],
+      transitions as any,
     ),
+    transitions,
     messaging,
     destruction,
     reaction,
@@ -275,6 +278,20 @@ describe('SpacecraftTractorService', () => {
     expect(source.tractoredShipId).toBeNull();
     expect(source.runtimeSystems.TRACTOR_BEAM).toMatchObject({ active: false, integrity: 0 });
     expect(source.modules[0]).toMatchObject({ integrity: 0, isActive: false });
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('runs the alert check after escaping a puller in hyperspace (%s) like STU', async (warped, checks) => {
+    const { service, source, target, transitions } = setup();
+    source.tractoredShipId = target.id;
+    source.runtimeSystems.WARPDRIVE.active = warped;
+
+    await service.escape(target.id, target.userId, () => 1);
+
+    expect(transitions.reactInPlace).toHaveBeenCalledTimes(checks);
+    if (checks) expect(transitions.reactInPlace).toHaveBeenCalledWith(target);
   });
 
   it('reports a successful escape like STU EscapeTractorBeam', async () => {

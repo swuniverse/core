@@ -118,6 +118,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
   let navigation: SpacecraftService;
   let knowledge: LayerKnowledgeService;
   let close: () => Promise<void>;
+  let transitions: FieldTransitionExecutor;
   const gateway = { emitToUser: jest.fn() };
   let ship: Spacecraft;
   let origin: SpaceLocation;
@@ -186,6 +187,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     service = module.get(WormholePassageService);
     navigation = module.get(SpacecraftService);
     knowledge = module.get(LayerKnowledgeService);
+    transitions = module.get(FieldTransitionExecutor);
     close = () => module.close();
   });
   afterAll(async () => {
@@ -1975,5 +1977,20 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       integrity: 100,
       cooldown: 0,
     });
+  });
+
+  it('runs the alert check for the arrived ships at the exit after the commit (STU ShipMover)', async () => {
+    const react = jest.spyOn(transitions, 'reactInPlace');
+    try {
+      await service.enter(ship.id, ship.userId, wormhole.id);
+
+      expect(react).toHaveBeenCalledTimes(1);
+      expect(react).toHaveBeenCalledWith(
+        expect.objectContaining({ id: ship.id, locationId: destination.id }),
+        [expect.objectContaining({ id: ship.id })],
+      );
+    } finally {
+      react.mockRestore();
+    }
   });
 });

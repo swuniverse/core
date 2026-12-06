@@ -10,6 +10,7 @@ import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 import { spacecraftSectorString } from './spacecraft-field';
+import { FieldTransitionExecutor } from './field-transition-executor';
 
 const TRACTOR_ACTIVATION_EPS = 2;
 const TRACTOR_ESCAPE_EPS = 20;
@@ -33,6 +34,7 @@ export class SpacecraftTractorService {
     private readonly destruction: SpacecraftDestructionService,
     @Inject(THREAT_REACTIONS)
     private readonly threatReactions: ThreatReaction[] = [],
+    private readonly transitions: FieldTransitionExecutor = new FieldTransitionExecutor(),
   ) {}
 
   /**
@@ -206,9 +208,11 @@ export class SpacecraftTractorService {
         message = `Der Fluchtversuch ist fehlgeschlagen: Hülle ${damage} beschädigt`;
       }
       await manager.save(target);
-      return { outcome, message, energy: target.energy, source, target };
+      // STU `EscapeTractorBeam::escape`: read before the beam breaks.
+      const sourceWarped = this.runtimeState.initialize(source).WARPDRIVE?.active === true;
+      return { outcome, message, energy: target.energy, source, target, sourceWarped };
     });
-    const { source, target, ...result } = escape;
+    const { source, target, sourceWarped, ...result } = escape;
     const destroyed = target.hull === 0;
     // STU `EscapeTractorBeam::escapeFailed`: a broken hull runs the destruction pipeline.
     if (destroyed) {
@@ -232,6 +236,8 @@ export class SpacecraftTractorService {
       folder,
       destroyed ? undefined : spacecraftMessageTarget(source),
     );
+    // STU: a ship that leaves a puller in hyperspace is out of it now.
+    if (result.outcome === 'ESCAPED' && sourceWarped) await this.transitions.reactInPlace(target);
     return result;
   }
 

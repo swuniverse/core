@@ -46,6 +46,7 @@ function setup(target: any = galaxyField(2)) {
     load: jest.fn(async () => ({ targetOnVacation: false })),
   };
   const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
+  const transitions = { reactInPlace: jest.fn(async () => []) };
   return {
     service: new HyperdriveDisruptionService(
       shipRepo as never,
@@ -54,10 +55,12 @@ function setup(target: any = galaxyField(2)) {
       gameEvents as never,
       interactionContext as never,
       messaging as never,
+      transitions as never,
     ),
     shipRepo,
     interactionContext,
     messaging,
+    transitions,
   };
 }
 
@@ -142,6 +145,37 @@ describe('HyperdriveDisruptionService', () => {
     } else {
       await expect(action).resolves.toMatchObject({ intercepted: true });
     }
+  });
+
+  describe('alert check (STU InterceptShipCore::intercept)', () => {
+    it('exposes the target fleet and the interceptor fleet that left hyperspace', async () => {
+      const target = { ...galaxyField(2), fleetId: 7 };
+      const targetWing = { ...galaxyField(3), fleetId: 7 };
+      const interceptor = { ...galaxyField(1), fleetId: 8 };
+      const interceptorWing = { ...galaxyField(4), fleetId: 8 };
+      const { service, shipRepo, transitions } = setup(target);
+      shipRepo.find
+        .mockResolvedValueOnce([target, targetWing] as never)
+        .mockResolvedValueOnce([interceptor, interceptorWing] as never);
+
+      await service.intercept(interceptor as never, 2);
+
+      expect(transitions.reactInPlace).toHaveBeenCalledTimes(2);
+      expect(transitions.reactInPlace).toHaveBeenCalledWith(target, [target, targetWing]);
+      expect(transitions.reactInPlace).toHaveBeenCalledWith(interceptor, [interceptor, interceptorWing]);
+    });
+
+    it('leaves out an interceptor that waited outside hyperspace', async () => {
+      const target = galaxyField(2);
+      const interceptor = galaxyField(1);
+      interceptor.runtimeSystems.WARPDRIVE.active = false;
+      const { service, transitions } = setup(target);
+
+      await service.intercept(interceptor as never, 2);
+
+      expect(transitions.reactInPlace).toHaveBeenCalledTimes(1);
+      expect(transitions.reactInPlace).toHaveBeenCalledWith(target, [target]);
+    });
   });
 
   it('pulls both co-located fleets out of hyperspace', async () => {

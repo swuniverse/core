@@ -18,8 +18,8 @@ export interface MovementReactionContext {
   /** Leader and fleet members that entered the field. */
   participants: Spacecraft[];
   /**
-   * Ship towing the moving party, if any. Not set by flights yet; reserved
-   * for the tractor rules of sc-WP-TRACT-1a.
+   * Puller of a towed incoming ship (STU `doItAll` with tractoring ship): the
+   * alert reaction sets it when it attacks the ships towed by a party on its own.
    */
   tractoringShip?: Spacecraft | null;
 }

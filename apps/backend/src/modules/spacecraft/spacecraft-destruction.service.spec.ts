@@ -73,13 +73,16 @@ function setup(
     remove: jest.fn(async () => undefined),
     create: jest.fn((_entity, value) => value),
   };
+  const towed = { id: 5, name: 'Beute' };
   const dataSource = {
     transaction: jest.fn(async (work) => work(manager)),
     manager,
     getRepository: jest.fn(() => ({
       findOneBy: jest.fn().mockResolvedValue(ship),
+      findOne: jest.fn(async ({ where }) => (where.id === towed.id ? towed : null)),
     })),
   };
+  const transitions = { reactInPlace: jest.fn(async () => []) };
   const runtime = { initialize: jest.fn((value) => value.runtimeSystems) };
   const gateway = { emitToUser: jest.fn(), emitToAll: jest.fn() };
   const messaging = { sendSystem: jest.fn(async () => undefined) };
@@ -130,7 +133,12 @@ function setup(
       undefined,
       trackerService as any,
       playerTradePosts as never,
+      undefined,
+      undefined,
+      transitions as never,
     ),
+    transitions,
+    towed,
     escapePods,
     playerTradePosts,
     ship,
@@ -193,6 +201,21 @@ describe('SpacecraftDestructionService', () => {
         manager.remove.mock.invocationCallOrder[removal],
       );
     }
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('runs the alert check for a ship released from a puller in hyperspace (%s) like STU SelfDestruct', async (warped, checks) => {
+    const { service, transitions, towed } = setup({
+      tractoredShipId: 5,
+      runtimeSystems: { WARPDRIVE: { active: warped, cooldown: 0, integrity: 100 } },
+    });
+
+    await service.selfDestruct(2, 1);
+
+    expect(transitions.reactInPlace).toHaveBeenCalledTimes(checks);
+    if (checks) expect(transitions.reactInPlace).toHaveBeenCalledWith(towed);
   });
 
   it('replaces a crewed ship with a wreck at its current field', async () => {

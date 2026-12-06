@@ -49,6 +49,7 @@ import { SpacecraftDestructionCause, type SpacecraftDestroyer } from './spacecra
 import { spacecraftSectorString } from './spacecraft-field';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { MessageFolder } from '../messaging/message-folder';
+import { FieldTransitionExecutor } from './field-transition-executor';
 
 /** STU `SpacecraftDestructionCauseEnum::getHistoryEntryText`. */
 function destructionHistoryText(
@@ -109,6 +110,7 @@ export class SpacecraftDestructionService {
     @Inject(ORBIT_ORDER_LIFECYCLE)
     private readonly orbitOrders?: OrbitOrderLifecyclePort,
     @Optional() private readonly hangar?: ShipHangarService,
+    @Optional() private readonly transitions?: FieldTransitionExecutor,
   ) {}
 
   async selfDestruct(
@@ -117,6 +119,7 @@ export class SpacecraftDestructionService {
   ): Promise<SpacecraftSelfDestructResultDto> {
     let prestigeNote = '';
     let afterCommit: () => Promise<void> = async () => undefined;
+    let releasedTowedId: number | null = null;
     const result = await this.dataSource.transaction(async (manager) => {
       const ship = await manager.findOne(Spacecraft, {
         where: { id: shipId, userId },
@@ -142,6 +145,8 @@ export class SpacecraftDestructionService {
         );
       }
       ship.location = await this.loadLocation(ship, manager);
+      // STU `SelfDestruct`: a ship towed through hyperspace is dropped out of it.
+      if (this.runtimeState.initialize(ship).WARPDRIVE?.active) releasedTowedId = ship.tractoredShipId;
       const finalized = await this.finalizeInManager(manager, ship, 'SELF_DESTRUCT');
       await this.gameEvents.recordSpacecraft(
         destructionHistoryText(SpacecraftDestructionCause.SELF_DESTRUCTION, ship),
@@ -173,6 +178,14 @@ export class SpacecraftDestructionService {
       // STU `SelfDestruct::sendSystemMessage`.
       await this.messagingService.sendSystem(userId, prestigeNote);
     }
+    const released =
+      releasedTowedId == null
+        ? null
+        : await this.dataSource.getRepository(Spacecraft).findOne({
+            where: { id: releasedTowedId },
+            relations: ['location', 'location.galaxyField', 'location.systemField'],
+          });
+    if (released) await this.transitions?.reactInPlace(released);
     return result;
   }
 

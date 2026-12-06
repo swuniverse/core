@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
 import { isDeepStrictEqual, types } from 'node:util';
-import { DataSource, In, QueryFailedError } from 'typeorm';
+import { DataSource, In, Not, QueryFailedError } from 'typeorm';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { Wormhole } from '../starmap/entities/wormhole.entity';
@@ -24,7 +24,7 @@ import { MessageFolder } from '../messaging/message-folder';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
 import { SpacecraftRepairService } from './spacecraft-repair.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { Spacecraft } from './entities/spacecraft.entity';
+import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
 import { Fleet } from './entities/fleet.entity';
 import { CartographyPlanService } from './cartography-plan.service';
@@ -448,6 +448,19 @@ export class WormholePassageService {
         throw error;
       });
     for (const notify of afterCommit) notify();
+    // STU passes wormholes on a flight route: ShipMover's alert check at the exit.
+    const arrived = await this.dataSource.getRepository(Spacecraft).find({
+      where: { id: In(result.shipIds), status: Not(SpacecraftStatus.DESTROYED) },
+      relations: ['location', 'location.galaxyField', 'location.systemField'],
+      order: { id: 'ASC' },
+    });
+    const leader = arrived.find((ship) => ship.id === shipId);
+    if (leader) {
+      await this.transitions.reactInPlace(
+        leader,
+        arrived.filter((ship) => ship === leader || (leader.fleetId != null && ship.fleetId === leader.fleetId)),
+      );
+    }
     return result;
   }
 

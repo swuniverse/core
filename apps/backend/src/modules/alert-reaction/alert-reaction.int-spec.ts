@@ -34,7 +34,12 @@ import { FlightSignature } from '../spacecraft/entities/flight-signature.entity'
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
-import { AlertState, Spacecraft, SpacecraftStatus } from '../spacecraft/entities/spacecraft.entity';
+import {
+  AlertState,
+  Spacecraft,
+  SpacecraftOperatingMode,
+  SpacecraftStatus,
+} from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { FieldTransitionExecutor } from '../spacecraft/field-transition-executor';
 import { FlightConsequencePipeline } from '../spacecraft/flight-consequence-pipeline';
@@ -112,9 +117,11 @@ async function flightWithAlerts(dataSource: DataSource) {
 
   const battles: BattleResolutionInput[] = [];
   let destroy: number[] = [];
+  let damage: number[] = [];
   const battleResolver = {
     resolve: async (input: BattleResolutionInput): Promise<CombatReportDto> => {
       battles.push(input);
+      for (const id of damage) await dataSource.getRepository(Spacecraft).decrement({ id }, 'hull', 1);
       for (const id of destroy) {
         await dataSource.transaction(async (manager) => {
           const ship = await manager.findOneByOrFail(Spacecraft, { id });
@@ -160,6 +167,9 @@ async function flightWithAlerts(dataSource: DataSource) {
     destroyOnBattle: (ids: number[]) => {
       destroy = ids;
     },
+    damageOnBattle: (ids: number[]) => {
+      damage = ids;
+    },
     close: () => module.close(),
   };
 }
@@ -187,6 +197,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     fixture.battles.length = 0;
     fixture.messages.sendFromPlayer.mockClear();
     fixture.destroyOnBattle([]);
+    fixture.damageOnBattle([]);
     rebels = await factionId(dataSource, Faction.REBEL_ALLIANCE);
     empire = await factionId(dataSource, Faction.GALACTIC_EMPIRE);
     pilot = await createUser(dataSource, { faction: Faction.REBEL_ALLIANCE, factionId: rebels });
@@ -431,6 +442,132 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: wingman.id })).toMatchObject({
       locationId: locations[2].id,
       fleetId: fleet.id,
+    });
+  });
+
+  describe('triggers outside a flight step (STU AlertReactionFacade callers)', () => {
+    const imperialGuard = async (locationId: number) =>
+      alertedShip(
+        await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire }),
+        locationId,
+        AlertState.RED,
+      );
+
+    it('lets a red alert attack a ship that drops out of hyperspace (STU DeactivateSystem)', async () => {
+      const ship = await flyingShip(galaxy[1].id, 'HYPERDRIVE');
+      await dataSource.getRepository(Spacecraft).update(ship.id, {
+        runtimeSystems: { WARPDRIVE: { active: true, integrity: 100, cooldown: 0 } },
+      });
+      const guard = await imperialGuard(galaxy[1].id);
+
+      await fixture.service.toggleSystem(ship.id, pilot.id, 'WARPDRIVE', false);
+
+      expect(fixture.battles.map((battle) => [battle.initiatorShipId, battle.defenders.map(({ id }) => id)])).toEqual([
+        [guard.id, [ship.id]],
+      ]);
+    });
+
+    it('keeps quiet when the hyperdrive was already off', async () => {
+      const ship = await flyingShip(galaxy[1].id, 'HYPERDRIVE');
+      await imperialGuard(galaxy[1].id);
+
+      await fixture.service.toggleSystem(ship.id, pilot.id, 'WARPDRIVE', false);
+
+      expect(fixture.battles).toHaveLength(0);
+    });
+
+    it('lets a red alert attack a ship entering the system on the entry field', async () => {
+      const layer = await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Alert layer' });
+      const system = await dataSource.getRepository(StarSystem).save({
+        name: 'Einflug',
+        layerId: layer.id,
+        cx: 1,
+        cy: 1,
+        maxX: 1,
+        maxY: 1,
+        systemTypeId: 1,
+      });
+      await dataSource.getRepository(GalaxyField).update({ id: galaxy[0].galaxyFieldId! }, { starSystemId: system.id });
+      const entry = await dataSource
+        .getRepository(SystemField)
+        .save({ starSystemId: system.id, sx: 1, sy: 1, fieldTypeId: 1, isPassable: true });
+      const entryLocation = await dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: entry.id });
+      const ship = await flyingShip(galaxy[0].id, 'SUBLIGHT_DRIVE');
+      const guard = await imperialGuard(entryLocation.id);
+
+      await fixture.service.enterSystem(ship.id, pilot.id);
+
+      expect(fixture.battles.map((battle) => [battle.initiatorShipId, battle.defenders.map(({ id }) => id)])).toEqual([
+        [guard.id, [ship.id]],
+      ]);
+    });
+  });
+
+  describe('towed ships (STU ShipMover with tractoring ship)', () => {
+    async function towing(locationId: number, drive: 'HYPERDRIVE' | 'SUBLIGHT_DRIVE' = 'SUBLIGHT_DRIVE') {
+      const tower = await flyingShip(locationId, drive);
+      const towed = await dataSource.getRepository(Spacecraft).save({
+        name: 'Beute',
+        userId: (await rebel()).id,
+        shipClassId,
+        locationId,
+        energy: 50,
+        runtimeSystems: {},
+      });
+      await dataSource.getRepository(Spacecraft).update(tower.id, { tractoredShipId: towed.id });
+      return { tower, towed };
+    }
+
+    it('attacks the towed ship after its puller and tows it on to the target', async () => {
+      const locations = await systemRow();
+      const { tower, towed } = await towing(locations[0].id);
+      const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
+      await alertedShip(imperial, locations[1].id, AlertState.RED);
+      fixture.damageOnBattle([towed.id]);
+
+      const { movement } = await fixture.service.navigate(tower.id, pilot.id, 3, 1);
+
+      expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED' });
+      expect(fixture.battles.map((battle) => battle.defenders.map(({ id }) => id))).toEqual([[tower.id], [towed.id]]);
+      expect(movement.combatReports).toHaveLength(2);
+      expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id })).toMatchObject({
+        locationId: locations[2].id,
+      });
+    });
+
+    it('exposes a ship towed through hyperspace when its puller goes to standby (STU StandBy)', async () => {
+      const { tower, towed } = await towing(galaxy[1].id, 'HYPERDRIVE');
+      await dataSource.getRepository(Spacecraft).update(tower.id, {
+        runtimeSystems: { WARPDRIVE: { active: true, integrity: 100, cooldown: 0 } },
+      });
+      const guard = await alertedShip(
+        await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire }),
+        galaxy[1].id,
+        AlertState.RED,
+      );
+
+      await fixture.service.setOperatingMode(tower.id, pilot.id, SpacecraftOperatingMode.STANDBY);
+
+      // SWU never attacks ships in standby; the towed ship left hyperspace with its puller.
+      expect(fixture.battles.map((battle) => [battle.initiatorShipId, battle.defenders.map(({ id }) => id)])).toEqual([
+        [guard.id, [towed.id]],
+      ]);
+    });
+
+    it('flies on without a towed ship destroyed by the alert', async () => {
+      const locations = await systemRow();
+      const { tower, towed } = await towing(locations[0].id);
+      const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
+      await alertedShip(imperial, locations[1].id, AlertState.RED);
+      fixture.destroyOnBattle([towed.id]);
+
+      const { movement } = await fixture.service.navigate(tower.id, pilot.id, 3, 1);
+
+      expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED', movedShipIds: [tower.id] });
+      expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id })).toMatchObject({
+        locationId: locations[1].id,
+        status: SpacecraftStatus.DESTROYED,
+      });
     });
   });
 });

@@ -44,7 +44,7 @@ export const COMBAT_RELATIONS = [
 ];
 
 /** STU `SkipDetection`: yellow fires on enemies only, red on everyone but friends. */
-export function reactsToIncoming(alertState: AlertState, stance: ResolvedStance): boolean {
+export function reactsToIncoming(alertState: AlertState, stance: Pick<ResolvedStance, 'isFriend' | 'isEnemy'>): boolean {
   if (alertState === AlertState.YELLOW) return stance.isEnemy;
   if (alertState === AlertState.RED) return !stance.isFriend;
   return false;
@@ -82,8 +82,8 @@ const isWarped = (ship: Spacecraft) =>
   (ship.runtimeSystems?.WARPDRIVE as { active?: boolean } | undefined)?.active === true;
 
 /** STU `AlertStateBattleParty::initMembers`: not warped and alerted at least like the leader. */
-const joinsAlertParty = (ship: Spacecraft, leader: Spacecraft) =>
-  !isWarped(ship) && ALERT_LEVEL[ship.alertState] >= ALERT_LEVEL[leader.alertState];
+const joinsAlertParty = (ship: Spacecraft, leader: Spacecraft, warped: (ship: Spacecraft) => boolean) =>
+  !warped(ship) && ALERT_LEVEL[ship.alertState] >= ALERT_LEVEL[leader.alertState];
 
 /**
  * Alert reaction on a reached field (STU `AlertReactionFacade`): every
@@ -111,22 +111,51 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     if (!this.reactions.includes(this)) this.reactions.push(this);
   }
 
-  async afterTransition({
-    leader,
-    participants,
-  }: MovementReactionContext): Promise<MovementReactionOutcome | void> {
+  async afterTransition(context: MovementReactionContext): Promise<MovementReactionOutcome | void> {
+    const { leader, participants, tractoringShip } = context;
     if (await isNeutralPortLocation(this.tradePostRepo, leader.locationId)) return;
-    const incomingUserId = leader.userId;
-    const participantIds = new Set(participants.map((ship) => ship.id));
     const ships = await this.shipRepo.find({
       where: { locationId: leader.locationId, carriedById: IsNull() },
       relations: COMBAT_RELATIONS,
       order: { id: 'ASC' },
     });
+    const participantIds = new Set(participants.map((ship) => ship.id));
+    // STU `ShipMover::alertReactionCheck`: ships towed by the incoming party
+    // get their own reaction afterwards, collected before the fight.
+    const tows = tractoringShip
+      ? []
+      : ships.flatMap((tower) => {
+          const towed = ships.find((ship) => ship.id === tower.tractoredShipId);
+          return participantIds.has(tower.id) && towed ? [{ tower, towed }] : [];
+        });
+    const reports = await this.fight(context, ships);
+    for (const { tower, towed } of tows) {
+      if (towed.status === SpacecraftStatus.DESTROYED) continue;
+      const outcome = await this.afterTransition({
+        ...context,
+        leader: towed,
+        participants: [towed],
+        tractoringShip: tower,
+      });
+      reports.push(...(outcome?.reports ?? []));
+    }
+    if (!reports.length) return;
+    return { reports, changedParticipants: true };
+  }
+
+  private async fight(
+    { leader, participants, tractoringShip }: MovementReactionContext,
+    ships: Spacecraft[],
+  ): Promise<CombatReportDto[]> {
+    const incomingUserId = leader.userId;
+    const participantIds = new Set(participants.map((ship) => ship.id));
+    const towers = new Map(ships.map((ship) => [ship.tractoredShipId, ship]));
+    // STU `Ship::isWarped`: a towed ship shares its puller's hyperspace state.
+    const warped = (ship: Spacecraft) => isWarped(towers.get(ship.id) ?? ship);
     // STU `IncomingBattleParty`: ships in hyperspace are not attacked.
-    let incoming = ships.filter((ship) => participantIds.has(ship.id) && operational(ship) && !isWarped(ship));
+    let incoming = ships.filter((ship) => participantIds.has(ship.id) && operational(ship) && !warped(ship));
     const incomingUser = ships.find((ship) => ship.id === leader.id)?.user;
-    if (!incoming.length || !incomingUser || isVacationEffective(incomingUser)) return;
+    if (!incoming.length || !incomingUser || isVacationEffective(incomingUser)) return [];
 
     const foreign = ships.filter(
       (ship) =>
@@ -145,20 +174,32 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
     const candidates = foreign.filter(
       (ship) =>
         ship.alertState !== AlertState.GREEN &&
-        !isWarped(ship) &&
+        !warped(ship) &&
         (ship.fleetId == null || fleetLeaders.get(ship.fleetId) === ship.id),
     );
-    if (!candidates.length) return;
+    if (!candidates.length) return [];
 
-    const stances = new Map<number, ResolvedStance>();
+    const stance = async (userId: number, otherId: number) =>
+      userId === otherId ? { isFriend: true, isEnemy: false } : this.relationships.resolve(userId, otherId);
     const eligible: Spacecraft[] = [];
+    const trojanHorseWitnesses = new Set<number>();
     for (const candidate of candidates) {
-      let stance = stances.get(candidate.userId);
-      if (!stance) {
-        stance = await this.relationships.resolve(candidate.userId, incomingUserId);
-        stances.set(candidate.userId, stance);
+      const towardsIncoming = await stance(candidate.userId, incomingUserId);
+      // STU `SkipDetection`: friends of the puller hold fire and learn about the trojan horse.
+      if (
+        tractoringShip &&
+        (candidate.alertState !== AlertState.YELLOW || towardsIncoming.isEnemy) &&
+        (await stance(candidate.userId, tractoringShip.userId)).isFriend
+      ) {
+        if (!towardsIncoming.isFriend) trojanHorseWitnesses.add(candidate.userId);
+        continue;
       }
-      if (reactsToIncoming(candidate.alertState, stance)) eligible.push(candidate);
+      if (reactsToIncoming(candidate.alertState, towardsIncoming)) eligible.push(candidate);
+    }
+    if (tractoringShip) {
+      // STU `TrojanHorseNotifier`.
+      const text = `Die ${tractoringShip.name} von Spieler ${tractoringShip.user?.username} ist in Sektor ${spacecraftSectorString(tractoringShip)} eingeflogen und hat dabei die ${leader.name} von Spieler ${incomingUser.username} gezogen`;
+      for (const userId of trojanHorseWitnesses) await this.messaging.sendSystem(userId, text);
     }
 
     const reports: CombatReportDto[] = [];
@@ -169,7 +210,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
         candidate,
         candidate.fleetId == null ? null : fleetLeaders.get(candidate.fleetId),
         foreign.filter(
-          (ship) => ship.status !== SpacecraftStatus.DESTROYED && joinsAlertParty(ship, candidate),
+          (ship) => ship.status !== SpacecraftStatus.DESTROYED && joinsAlertParty(ship, candidate, warped),
         ),
       );
       const defenders = incoming.filter((ship) => !isHiddenFromViewer(ship, candidate.userId));
@@ -201,8 +242,7 @@ export class AlertReactionService implements MovementReaction, OnModuleInit {
         report,
       );
     }
-    if (!reports.length) return;
-    return { reports, changedParticipants: true };
+    return reports;
   }
 
   /** STU `performAttackCycle` messages: each side gets the fight log in the other player's name. */

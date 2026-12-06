@@ -1,3 +1,4 @@
+import type { FieldTransitionExecutor } from './field-transition-executor';
 jest.mock('./entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
   SpacecraftStatus: {
@@ -649,8 +650,30 @@ describe('SpacecraftService fleet management', () => {
       applied: [{ shipId: 2, shipName: 'Falke' }],
       failed: [{ shipId: 3, shipName: 'Kestrel', reason: 'Nicht genug EPS' }],
     });
-    expect(service.toggleSystem).toHaveBeenNthCalledWith(1, 2, 5, 'CLOAK', true);
-    expect(service.toggleSystem).toHaveBeenNthCalledWith(2, 3, 5, 'CLOAK', true);
+    expect(service.toggleSystem).toHaveBeenNthCalledWith(1, 2, 5, 'CLOAK', true, false);
+    expect(service.toggleSystem).toHaveBeenNthCalledWith(2, 3, 5, 'CLOAK', true, false);
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('runs one alert check for the fleet leaving hyperspace (%s) like STU DeactivateSystem', async (warped, checks) => {
+    const { service, shipRepo, fleetRepo } = createService();
+    const drive = { WARPDRIVE: { active: warped, cooldown: 0, integrity: 100 } };
+    const leader = ship({ id: 2, fleetId: 7, runtimeSystems: structuredClone(drive) });
+    const wing = ship({ id: 3, fleetId: 7, runtimeSystems: structuredClone(drive) });
+    fleetRepo.findOne.mockResolvedValue({ id: 7, userId: 5, leaderId: 2 });
+    shipRepo.find.mockResolvedValue([leader, wing]);
+    jest.spyOn(service, 'toggleSystem').mockResolvedValue({ systems: {} });
+    jest.spyOn(service, 'findOne').mockResolvedValue(leader);
+    const react = jest
+      .spyOn((service as unknown as { fieldTransitionExecutor: FieldTransitionExecutor }).fieldTransitionExecutor, 'reactInPlace')
+      .mockResolvedValue([]);
+
+    await service.toggleFleetSystem(5, 7, 'WARPDRIVE', false);
+
+    expect(react).toHaveBeenCalledTimes(checks);
+    if (checks) expect(react).toHaveBeenCalledWith(leader, [leader, wing]);
   });
 
   it('denies fleet system commands for foreign fleets and other systems', async () => {
