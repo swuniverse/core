@@ -43,7 +43,7 @@ describe('nebula preview and atomic application (Postgres)', () => {
       CREATE TABLE colonies (id int PRIMARY KEY, "starSystemId" int, "systemFieldId" int, "posX" int, "posY" int);
       CREATE TABLE onboarding_selections (id int PRIMARY KEY, "selectedSystemId" int);
       CREATE TABLE space_locations (id int PRIMARY KEY, "galaxyFieldId" int, "systemFieldId" int);
-      CREATE TABLE spacecraft (id int PRIMARY KEY, "locationId" int);
+      CREATE TABLE spacecraft (id int PRIMARY KEY, "locationId" int, "carriedById" int);
       CREATE TABLE wormholes (id int PRIMARY KEY, "entryLayerId" int, "exitLayerId" int, "entryCx" int, "entryCy" int, "exitCx" int, "exitCy" int);
       CREATE TABLE hyperspace_routes (id int PRIMARY KEY, "layerId" int);
       CREATE TABLE hyperspace_route_segments (id int PRIMARY KEY, "routeId" int, "fromSystemId" int, "toSystemId" int, "controlPointJson" jsonb);

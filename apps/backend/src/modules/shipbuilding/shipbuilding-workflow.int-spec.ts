@@ -551,6 +551,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         crewRequired: 7,
         crewMax: 10,
         hullMax: 130,
+        energy: 100,
         energyMax: 110,
         cargoMax: 100,
         modules: [
@@ -576,8 +577,6 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
             active: true,
             cooldown: 0,
             integrity: 100,
-            current: 100,
-            max: 110,
           }),
         }),
       }),
