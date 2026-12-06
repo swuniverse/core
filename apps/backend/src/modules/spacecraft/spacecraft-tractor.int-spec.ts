@@ -64,7 +64,7 @@ describe('tractor beam activation (PostgreSQL)', () => {
       source,
       new SpacecraftRuntimeStateService(),
       messaging as never,
-      { destroyFromCombat: jest.fn(async () => []) } as never,
+      { destroyFromCombatInManager: jest.fn(async () => ({ lines: [], afterCommit: async () => undefined })) } as never,
       [],
     );
     return { owner, puller, target, service };

@@ -236,64 +236,77 @@ export class SpacecraftDestructionService {
     destroyer?: SpacecraftDestroyer,
     cause = SpacecraftDestructionCause.SHIP_FIGHT,
   ): Promise<string[]> {
-    let afterCommit: () => Promise<void> = async () => undefined;
-    const result = await this.dataSource.transaction(async (manager) => {
-      const ship = await manager.findOne(Spacecraft, {
-        where: { id: shipId },
-        relations: ['shipClass'],
-        // Lock the ship row only; Postgres refuses FOR UPDATE on the outer join.
-        lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
-      });
-      if (!ship || ship.status === SpacecraftStatus.DESTROYED) return null;
-      ship.location = await this.loadLocation(ship, manager);
-      const { evacuatedCrew, notifyAfterCommit } = await this.finalizeInManager(
-        manager,
-        ship,
-        'COMBAT',
-      );
-      afterCommit = notifyAfterCommit;
-      const prestige = ship.shipClass.prestige;
-      // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
-      if (destroyer?.shipId != null && prestige !== 0) {
-        await this.crewEnhancement.enhanceSpacecraft(
-          destroyer.shipId,
-          CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
-          manager,
-          prestige * 100,
-        );
-      }
-      if (destroyer && prestige !== 0) {
-        await this.prestige.change(
-          destroyer.userId,
-          prestige,
-          `${prestige} Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`,
-          manager,
-        );
-      }
-      // STU `PrestigeGain`: a system message only for negative prestige.
-      // Empty escape pods (x5 in STU) are no spacecraft in SWU and cannot be destroyed.
-      if (destroyer && prestige < 0) {
-        const notifyBefore = afterCommit;
-        const text = `[b][color=red]${prestige}[/color][/b] Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`;
-        afterCommit = async () => {
-          await notifyBefore();
-          await this.messagingService.sendSystem(destroyer.userId, text);
-        };
-      }
-      await this.gameEvents.recordSpacecraft(
-        destructionHistoryText(cause, ship, destroyer?.name),
-        ship,
-        manager,
-      );
-      return { ownerId: ship.userId, ship, evacuatedCrew };
-    });
+    const { lines, afterCommit } = await this.dataSource.transaction((manager) =>
+      this.destroyFromCombatInManager(manager, shipId, destroyer, cause),
+    );
     await afterCommit();
-    if (!result) return [];
-    if (!result.ship.rpgHidden) this.emitDestroyed(result.ownerId, shipId, 'Im Kampf zerstört');
-    // STU `SpacecraftLeaver::evacuate`; pods always launch for a crewed ship here.
-    return result.evacuatedCrew > 0
-      ? ['-- Die Crew hat das Schiff in den Rettungskapseln verlassen!']
-      : [];
+    return lines;
+  }
+
+  /** `destroyFromCombat` inside the caller's transaction; run `afterCommit` once it committed. */
+  async destroyFromCombatInManager(
+    manager: EntityManager,
+    shipId: number,
+    destroyer?: SpacecraftDestroyer,
+    cause = SpacecraftDestructionCause.SHIP_FIGHT,
+  ): Promise<{ lines: string[]; afterCommit: () => Promise<void> }> {
+    let afterCommit: () => Promise<void> = async () => undefined;
+    const ship = await manager.findOne(Spacecraft, {
+      where: { id: shipId },
+      relations: ['shipClass'],
+      // Lock the ship row only; Postgres refuses FOR UPDATE on the outer join.
+      lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
+    });
+    if (!ship || ship.status === SpacecraftStatus.DESTROYED) return { lines: [], afterCommit: async () => undefined };
+    ship.location = await this.loadLocation(ship, manager);
+    const { evacuatedCrew, notifyAfterCommit } = await this.finalizeInManager(
+      manager,
+      ship,
+      'COMBAT',
+    );
+    afterCommit = notifyAfterCommit;
+    const prestige = ship.shipClass.prestige;
+    // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
+    if (destroyer?.shipId != null && prestige !== 0) {
+      await this.crewEnhancement.enhanceSpacecraft(
+        destroyer.shipId,
+        CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
+        manager,
+        prestige * 100,
+      );
+    }
+    if (destroyer && prestige !== 0) {
+      await this.prestige.change(
+        destroyer.userId,
+        prestige,
+        `${prestige} Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`,
+        manager,
+      );
+    }
+    // STU `PrestigeGain`: a system message only for negative prestige.
+    // Empty escape pods (x5 in STU) are no spacecraft in SWU and cannot be destroyed.
+    if (destroyer && prestige < 0) {
+      const notifyBefore = afterCommit;
+      const text = `[b][color=red]${prestige}[/color][/b] Ansehen erhalten für die Zerstörung von: ${ship.shipClass.name}`;
+      afterCommit = async () => {
+        await notifyBefore();
+        await this.messagingService.sendSystem(destroyer.userId, text);
+      };
+    }
+    await this.gameEvents.recordSpacecraft(
+      destructionHistoryText(cause, ship, destroyer?.name),
+      ship,
+      manager,
+    );
+    const notify = afterCommit;
+    return {
+      // STU `SpacecraftLeaver::evacuate`; pods always launch for a crewed ship here.
+      lines: evacuatedCrew > 0 ? ['-- Die Crew hat das Schiff in den Rettungskapseln verlassen!'] : [],
+      afterCommit: async () => {
+        await notify();
+        if (!ship.rpgHidden) this.emitDestroyed(ship.userId, shipId, 'Im Kampf zerstört');
+      },
+    };
   }
 
   /**

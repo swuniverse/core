@@ -210,18 +210,21 @@ export class SpacecraftTractorService {
       await manager.save(target);
       // STU `EscapeTractorBeam::escape`: read before the beam breaks.
       const sourceWarped = this.runtimeState.initialize(source).WARPDRIVE?.active === true;
-      return { outcome, message, energy: target.energy, source, target, sourceWarped };
+      // STU `EscapeTractorBeam::escapeFailed`: a broken hull runs the destruction pipeline in the same transaction.
+      const destruction =
+        target.hull === 0
+          ? await this.destruction.destroyFromCombatInManager(
+              manager,
+              target.id,
+              { userId: source.userId, name: source.name },
+              SpacecraftDestructionCause.ESCAPE_TRACTOR,
+            )
+          : null;
+      return { outcome, message, energy: target.energy, source, target, sourceWarped, destruction };
     });
-    const { source, target, sourceWarped, ...result } = escape;
-    const destroyed = target.hull === 0;
-    // STU `EscapeTractorBeam::escapeFailed`: a broken hull runs the destruction pipeline.
-    if (destroyed) {
-      await this.destruction.destroyFromCombat(
-        target.id,
-        { userId: source.userId, name: source.name },
-        SpacecraftDestructionCause.ESCAPE_TRACTOR,
-      );
-    }
+    const { source, target, sourceWarped, destruction, ...result } = escape;
+    const destroyed = destruction !== null;
+    await destruction?.afterCommit();
     const folder = source.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP;
     if (result.outcome === 'ESCAPED') await this.reportRelease(source, target);
     // STU `EscapeTractorBeam`: every outcome is reported in the escaping owner's name.

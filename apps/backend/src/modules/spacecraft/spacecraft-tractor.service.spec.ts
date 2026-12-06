@@ -68,7 +68,10 @@ function setup() {
     sendFromPlayer: jest.fn(async () => undefined),
   };
   const reaction = { reactToThreat: jest.fn(async (): Promise<unknown> => null) };
-  const destruction = { destroyFromCombat: jest.fn(async () => [] as string[]) };
+  const destroyed = { afterCommit: jest.fn(async () => undefined) };
+  const destruction = {
+    destroyFromCombatInManager: jest.fn(async () => ({ lines: [] as string[], afterCommit: destroyed.afterCommit })),
+  };
   const transitions = { reactInPlace: jest.fn(async () => []) };
   return {
     service: new SpacecraftTractorService(
@@ -82,6 +85,8 @@ function setup() {
     transitions,
     messaging,
     destruction,
+    destroyed,
+    dataSource,
     reaction,
     ships,
     source,
@@ -370,7 +375,7 @@ describe('SpacecraftTractorService', () => {
   });
 
   it('destroys a ship whose escape attempt breaks its hull through the destruction pipeline', async () => {
-    const { service, source, target, destruction, messaging } = setup();
+    const { service, source, target, destruction, destroyed, dataSource, manager, messaging } = setup();
     source.tractoredShipId = target.id;
     source.tractoredShip = target;
     target.hull = 10;
@@ -379,11 +384,15 @@ describe('SpacecraftTractorService', () => {
     const result = await service.escape(target.id, target.userId, () => rolls.shift()!);
 
     expect(result.outcome).toBe('HULL_DAMAGE');
-    expect(destruction.destroyFromCombat).toHaveBeenCalledWith(
+    // Same transaction as the hull damage: no ship is left IDLE at hull 0.
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    expect(destruction.destroyFromCombatInManager).toHaveBeenCalledWith(
+      manager,
       target.id,
       { userId: source.userId, name: 'Falcon' },
       'ESCAPE_TRACTOR',
     );
+    expect(destroyed.afterCommit).toHaveBeenCalled();
     expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
       target.userId,
       source.userId,
