@@ -21,6 +21,7 @@ import {
   splitSpacecraftDamage,
 } from '../spacecraft/spacecraft-damage';
 import { getRuntimeSystemsForModule } from '../spacecraft/spacecraft-runtime-state.service';
+import { moduleValue } from '../spacecraft/module-value';
 import { CombatRandom } from './combat-random';
 import { CombatCause, isOneWayCombat } from './combat-cause';
 
@@ -92,6 +93,7 @@ export interface BattleParticipant {
 interface Combatant extends BattleParticipant {
   role: 'attacker' | 'defender';
   shipClass: string;
+  shipClassKey?: string;
 }
 
 export interface BattleResult {
@@ -164,9 +166,9 @@ export class CombatEngine {
     private readonly shipClassRepo?: Repository<ShipClassDef>,
   ) {}
 
-  /** Ship class id -> category for ships without a loaded class relation (one lookup per battle). */
-  private async loadCategories(ships: Spacecraft[]): Promise<Map<number, string>> {
-    const categories = new Map<number, string>();
+  /** Ship class id -> class for ships without a loaded class relation (one lookup per battle). */
+  private async loadCategories(ships: Spacecraft[]): Promise<Map<number, ShipClassDef>> {
+    const categories = new Map<number, ShipClassDef>();
     const missing = [
       ...new Set(
         ships.filter((ship) => !ship.shipClass?.category).map((s) => s.shipClassId),
@@ -176,8 +178,7 @@ export class CombatEngine {
     const classes = await this.shipClassRepo.find({
       where: { id: In(missing) },
     });
-    for (const shipClass of classes)
-      categories.set(shipClass.id, shipClass.category);
+    for (const shipClass of classes) categories.set(shipClass.id, shipClass);
     return categories;
   }
 
@@ -291,12 +292,13 @@ export class CombatEngine {
   private combatant(
     participant: BattleParticipant,
     role: 'attacker' | 'defender',
-    categories: Map<number, string>,
+    categories: Map<number, ShipClassDef>,
   ): Combatant {
     return {
       ...participant,
       role,
       shipClass: this.getShipClass(participant.ship, categories),
+      shipClassKey: participant.ship.shipClass?.key ?? categories.get(participant.ship.shipClassId)?.key,
     };
   }
 
@@ -455,7 +457,13 @@ export class CombatEngine {
         value: damage,
       });
 
-      this.applyDamage(target, damage, log, isCrit, torpedo, shieldModifier);
+      // STU SpacecraftAttacker::isShieldPenetration: rand(1, 10000) <= launcher value.
+      const shieldPenetration =
+        !!torpedo &&
+        systemActive(target, 'SHIELDS') &&
+        target.ship.shields > 0 &&
+        Math.floor(this.random.next() * 10000) + 1 <= this.shieldPenetration(shooter, weapon);
+      this.applyDamage(target, damage, log, isCrit, torpedo, shieldModifier, shieldPenetration);
 
       // Ion weapon system disable
       const isIon = weapon.moduleType.toLowerCase().includes('ion');
@@ -472,6 +480,7 @@ export class CombatEngine {
     isCrit: boolean,
     torpedo?: TorpedoTypeDef | null,
     shieldModifier = 100,
+    shieldPenetration = false,
   ): void {
     const factor = (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? value : 100;
@@ -483,7 +492,7 @@ export class CombatEngine {
       : null;
     let armor: CombatLogEntry | null = null;
     if (resistance) {
-      const { hullDamage } = splitSpacecraftDamage(target.ship, {
+      const { hullDamage } = splitSpacecraftDamage(shieldPenetration ? { shields: 0, runtimeSystems: {} } : target.ship, {
         netDamage: damage,
         shieldDamageFactor,
         hullDamageFactor,
@@ -510,7 +519,7 @@ export class CombatEngine {
     );
     this.damage.apply(
       target.ship,
-      { netDamage: damage, isCrit, shieldDamageFactor, hullDamageFactor, targetSystems: null },
+      { netDamage: damage, isCrit, shieldDamageFactor, hullDamageFactor, targetSystems: null, shieldPenetration },
       info,
     );
     this.syncDamagedModules(target, integrityBefore);
@@ -534,6 +543,18 @@ export class CombatEngine {
     ).length;
     if (armor) entries.splice(shieldLines, 0, armor);
     log.push(...entries);
+  }
+
+  /** STU `ModuleRumpWrapperProjectileWeapon`: launcher module value on base 200; 0 without game data. */
+  private shieldPenetration(shooter: Combatant, weapon: SpacecraftModule): number {
+    const stats = this.gameData
+      .getAllFabricationItems()
+      .find((item) => item.moduleType === weapon.moduleType && item.moduleLevel === weapon.level)
+      ?.shipyardModuleStats;
+    const shipClassModuleLevel = this.gameData.getShipyardRumpStats(
+      shooter.shipClassKey ? this.gameData.getShipClassDefByKey(shooter.shipClassKey)?.stuRumpId : undefined,
+    )?.moduleLevel;
+    return stats && shipClassModuleLevel != null ? moduleValue(shipClassModuleLevel, stats, 200) : 0;
   }
 
   /** This hit's runtime system damage carries over to the most intact backing module (repair, stats). */
@@ -781,11 +802,11 @@ export class CombatEngine {
   /** Combat class of a ship: the category of its hull class (unknown hulls fight as corvettes). */
   private getShipClass(
     ship: Spacecraft,
-    categories: Map<number, string>,
+    categories: Map<number, ShipClassDef>,
   ): string {
     return (
       ship.shipClass?.category ??
-      categories.get(ship.shipClassId) ??
+      categories.get(ship.shipClassId)?.category ??
       'CORVETTE'
     );
   }

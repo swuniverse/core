@@ -11,6 +11,8 @@ export interface DamageRequest {
   shieldDamageFactor: number;
   /** Runtime systems that may be hit; `null` allows every system. */
   targetSystems: readonly string[] | null;
+  /** STU `DamageWrapper::isShieldPenetration`: the projectile ignores the shields. */
+  shieldPenetration?: boolean;
 }
 
 export interface DamageRandom {
@@ -95,7 +97,10 @@ export class SpacecraftDamage {
     const damage = { ...request };
     if (damage.netDamage <= 0) return { destroyed: false };
     const systems = this.systems(ship);
-    if (systems.SHIELDS?.active && ship.shields > 0) this.damageShields(ship, systems, damage, info);
+    if (systems.SHIELDS?.active && ship.shields > 0) {
+      if (damage.shieldPenetration) info.push('- Projektil hat Schilde durchdrungen!');
+      else this.damageShields(ship, systems, damage, info);
+    }
     if (damage.netDamage <= 0) return { destroyed: false };
 
     const hullDamage = Math.round((damage.netDamage / 100) * damage.hullDamageFactor);

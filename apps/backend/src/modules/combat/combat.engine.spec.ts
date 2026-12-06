@@ -152,6 +152,15 @@ describe('CombatEngine STU matchups', () => {
         { name: 'Torpedorampe', secret: {}, public: {} },
       ],
       getWeaponShieldModifier: () => 100,
+      getAllFabricationItems: () => [
+        {
+          moduleType: 'Torpedorampe',
+          moduleLevel: 1,
+          shipyardModuleStats: { level: 1, upgradeFactor: 150, downgradeFactor: 100, defaultFactor: 0 },
+        },
+      ],
+      getShipClassDefByKey: (key: string) => (key === 'corvette' ? { stuRumpId: 6501 } : undefined),
+      getShipyardRumpStats: (id?: number) => (id === 6501 ? { moduleLevel: 1 } : undefined),
     };
     return {
       engine: new CombatEngine(gameData as any, torpedoes as any, { next }),
@@ -398,6 +407,20 @@ describe('CombatEngine STU matchups', () => {
       expect(target.ship.shields).toBe(active ? 0 : 6);
       expect(target.ship.hull).toBe(active ? 4996 : 4990);
       expect(target.ship.runtimeSystems.SHIELDS.active).toBe(false);
+    }
+  });
+
+  it('lets a torpedo penetrate the shields with the launcher module value of 200 in 10000 (STU)', async () => {
+    for (const [roll, penetrates] of [[0.0199, true], [0.02, false]] as const) {
+      const { engine } = fixture(() => roll);
+      const attacker = member(1, ['PROJECTILE']);
+      attacker.ship.shipClass = { key: 'corvette', category: 'CORVETTE' };
+      const target = member(2, []);
+      target.ship.shields = 50;
+      const result = await engine.resolveBattle([attacker], [target]);
+      const lines = result.rounds[0].log.map((entry) => entry.detail).filter(Boolean);
+      expect(target.ship.shields).toBe(penetrates ? 50 : 40);
+      expect(lines[0]).toBe(penetrates ? '- Projektil hat Schilde durchdrungen!' : '- Schildschaden: 10 - Status: 40');
     }
   });
 

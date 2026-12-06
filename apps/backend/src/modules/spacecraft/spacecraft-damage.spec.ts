@@ -49,6 +49,13 @@ describe('SpacecraftDamage (STU ApplyDamage)', () => {
       expect(target.runtimeSystems!.SHIELDS).toMatchObject({ regenerationStartedAt: 2000 });
     } finally { clock.mockRestore(); }
   });
+  it('lets a penetrating projectile skip active shields and hit the hull in full (STU ApplyDamage)', () => {
+    const target = ship({ shields: 50, runtimeSystems: { SHIELDS: { active: true } } });
+    const info: string[] = [];
+    new SpacecraftDamage(scripted([1]).random).apply(target, request({ netDamage: 10, shieldPenetration: true }), info);
+    expect(target).toMatchObject({ shields: 50, hull: 90 });
+    expect(info).toEqual(['- Projektil hat Schilde durchdrungen!', '- Hüllenschaden: 10 - Status: 90']);
+  });
   it('shares factor-based net damage splitting with combat, without fixed leakage', () => {
     const target = ship({ shields: 10, runtimeSystems: { SHIELDS: { active: true } } });
     expect(splitSpacecraftDamage(target, request({ netDamage: 40, shieldDamageFactor: 50, hullDamageFactor: 200 }))).toEqual({ shieldDamage: 10, remainingNetDamage: 20, hullDamage: 40 });
