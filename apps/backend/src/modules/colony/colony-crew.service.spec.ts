@@ -1,3 +1,4 @@
+jest.mock('../spacecraft/crew-positions', () => ({ ...jest.requireActual('../spacecraft/crew-positions'), staffCrewPositions: jest.fn() }));
 // Species rolling is covered by crew-species.int-spec.ts against PostgreSQL.
 jest.mock('../spacecraft/crew-species', () => ({
   loadCrewSpeciesRoller: async () => () => ({ speciesId: 1, gender: 'MALE' }),
@@ -15,6 +16,7 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
 }));
 
 import { ColonyCrewService } from './colony-crew.service';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { ColonySocialService } from './colony-social.service';
 
 function createService() {
@@ -303,5 +305,8 @@ describe('ColonyCrewService', () => {
     await expect(
       service.transferCrewFromColonyToShip(colony, ship, 1),
     ).resolves.toBeUndefined();
+    // WP-CREW-5c: arrivals lose their colony slot and get staffed aboard.
+    expect(crewAssignmentRepo.save).toHaveBeenCalledWith(expect.objectContaining({ crewId: 1, spacecraftId: 9, slot: null }));
+    expect(jest.mocked(staffCrewPositions).mock.calls[0][2]).toEqual([9]);
   });
 });

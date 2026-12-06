@@ -212,6 +212,7 @@ import {
   type LssSignatureGroup,
 } from './lss-sensor-effects';
 import { loadCrewSpeciesRoller } from './crew-species';
+import { staffCrewPositions } from './crew-positions';
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -2132,12 +2133,13 @@ export class SpacecraftService {
             userId: user.id,
             colonyId: null,
             spacecraftId: savedShip.id,
-            slot: CrewType.CREWMAN,
+            slot: null,
           }),
         );
       }
       savedShip.crew = crewCount;
       await manager.getRepository(Spacecraft).save(savedShip);
+      await staffCrewPositions(manager, this.gameData, [savedShip.id]);
       if (dto.fillTorpedoes) {
         if (!dto.torpedoTypeId) {
           throw new BadRequestException('Kompatiblen Torpedotyp wählen');

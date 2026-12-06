@@ -36,6 +36,7 @@ import {
   type NpcPatrolDef,
 } from './npc-fleet.definitions';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 
 /**
  * Reactor fuel (Hypermaterie, Antimaterie, Kyber-Kristalle) kept in each
@@ -529,13 +530,14 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
           userId,
           colonyId: null,
           spacecraftId: ship.id,
-          slot: CrewType.CREWMAN,
+          slot: null,
         }),
       );
     }
     if (missing > 0) {
       ship.crew += missing;
       await manager.getRepository(Spacecraft).save(ship);
+      await staffCrewPositions(manager, this.gameData, [ship.id]);
     }
   }
 

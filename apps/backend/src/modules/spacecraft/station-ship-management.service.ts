@@ -11,6 +11,7 @@ import { assertStationCanManageShips } from './station-ship-management.policy';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { ShuttleService } from './shuttle.service';
 import { GameDataService } from '../game-data/game-data.service';
+import { staffCrewPositions } from './crew-positions';
 import {
   ShipManagementRequest,
   ShipManagementResult,
@@ -229,6 +230,7 @@ export class StationShipManagementService {
           member.slot = null;
         }
         await crewRepo.save(members);
+        await staffCrewPositions(manager, this.gameData, [shipId]);
         station.crew -= amount;
       },
       moveCrewFromShip: async (shipId, amount) => {
@@ -242,6 +244,7 @@ export class StationShipManagementService {
           member.slot = null;
         }
         await crewRepo.save(members);
+        await staffCrewPositions(manager, this.gameData, [station.id]);
         station.crew += members.length;
       },
       getStock: (commodityId) => stock.get(commodityId)?.amount ?? 0,

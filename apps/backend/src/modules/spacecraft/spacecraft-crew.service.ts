@@ -19,19 +19,10 @@ import {
 } from './crew-expertise';
 import { loadCrewRankNames } from './crew-rank-names';
 import { crewPortraitUrl } from './crew-species';
+import { CREW_POSITION_ORDER, crewPositionTargets } from './crew-positions';
 
 @Injectable()
 export class SpacecraftCrewService {
-  private static readonly positionOrder = [
-    CrewType.CAPTAIN,
-    CrewType.COMMAND,
-    CrewType.SECURITY,
-    CrewType.SCIENCE,
-    CrewType.TECHNICAL,
-    CrewType.NAVIGATION,
-    CrewType.CREWMAN,
-  ];
-
   constructor(
     @InjectRepository(CrewAssignment)
     private readonly crewAssignmentRepo: Repository<CrewAssignment>,
@@ -114,7 +105,7 @@ export class SpacecraftCrewService {
     };
     return {
       foreignCrew,
-      positions: SpacecraftCrewService.positionOrder.map((slot) => ({
+      positions: CREW_POSITION_ORDER.map((slot) => ({
         slot,
         target: slot === CrewType.CREWMAN ? null : (targets[slot] ?? 0),
         crew: ownAssignments
@@ -144,7 +135,7 @@ export class SpacecraftCrewService {
       loadCrewRankNames(this.shipRepo.manager, ownerIds),
     ]);
     const ownerName = new Map(owners.map((owner) => [owner.id, owner.username]));
-    return SpacecraftCrewService.positionOrder.map((slot) => ({
+    return CREW_POSITION_ORDER.map((slot) => ({
       slot,
       target: slot === CrewType.CREWMAN ? null : (targets[slot] ?? 0),
       crew: assignments
@@ -171,7 +162,7 @@ export class SpacecraftCrewService {
       relations: ['crew'],
     });
     if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
-    if (slot != null && !SpacecraftCrewService.positionOrder.includes(slot)) {
+    if (slot != null && !(CREW_POSITION_ORDER as readonly CrewType[]).includes(slot)) {
       throw new BadRequestException('Unbekannte Crewposition');
     }
     if (slot && slot !== CrewType.CREWMAN) {
@@ -290,12 +281,7 @@ export class SpacecraftCrewService {
 
   private async getPositionTargets(ship: Spacecraft) {
     const shipClass = await this.shipClassRepo.findOneBy({ id: ship.shipClassId });
-    const definition = shipClass
-      ? this.gameData.getShipClassDefByKey?.(shipClass.key)
-      : undefined;
-    return (
-      this.gameData.getShipyardRumpCrew?.(definition?.stuRumpId)?.positions ?? {}
-    );
+    return crewPositionTargets(this.gameData, shipClass);
   }
 
   private validateName(name: string) {

@@ -1,4 +1,5 @@
 import type { EntityManager } from 'typeorm';
+import { staffCrewPositions } from './crew-positions';
 import type { GameDataService } from '../game-data/game-data.service';
 import { isDroidClass } from '../game-data/ship-class-rules';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
@@ -116,6 +117,7 @@ export async function assignSmallCraftCrew(
   manager: EntityManager,
   assignments: CrewAssignment[],
   ships: Spacecraft[],
+  gameData: GameDataService | undefined,
 ): Promise<void> {
   let offset = 0;
   for (const ship of ships) {
@@ -136,5 +138,6 @@ export async function assignSmallCraftCrew(
       .getRepository(CrewAssignment)
       .save(assignments.slice(0, offset));
     await manager.getRepository(Spacecraft).save(ships);
+    await staffCrewPositions(manager, gameData, ships.map((ship) => ship.id));
   }
 }

@@ -1,3 +1,4 @@
+jest.mock('./crew-positions', () => ({ ...jest.requireActual('./crew-positions'), staffCrewPositions: jest.fn() }));
 import { MessageTargetKind } from '@swuniverse/shared';
 import { BadRequestException } from '@nestjs/common';
 import { ShipManagementService } from './ship-management.service';

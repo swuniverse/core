@@ -22,6 +22,8 @@ import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-s
 import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
 import { isEscapePod } from '../spacecraft/escape-pod-category';
 import { MessagingService } from '../messaging/messaging.service';
+import { GameDataService } from '../game-data/game-data.service';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 
 @Injectable()
 export class ColonyCrewService {
@@ -42,6 +44,7 @@ export class ColonyCrewService {
     private readonly colonySocialService: ColonySocialService,
     private readonly dataSource?: DataSource,
     private readonly messaging?: MessagingService,
+    private readonly gameData?: GameDataService,
   ) {
     void this.shipRepo;
   }
@@ -157,7 +160,7 @@ export class ColonyCrewService {
           userId: colony.userId,
           colonyId: colony.id,
           spacecraftId: null,
-          slot: CrewType.CREWMAN,
+          slot: null,
         }),
       );
       created.push(assignment);
@@ -201,8 +204,10 @@ export class ColonyCrewService {
       for (const assignment of assignments.slice(0, amount)) {
         assignment.colonyId = null;
         assignment.spacecraftId = ship.id;
+        assignment.slot = null;
       }
       await manager.save(assignments.slice(0, amount));
+      await staffCrewPositions(manager, this.gameData, [ship.id]);
       ship.crew = shipCrew + amount;
       await manager.save(ship);
       const changeable = getColonyChangeable(colony);
@@ -227,8 +232,10 @@ export class ColonyCrewService {
     for (const assignment of available.slice(0, amount)) {
       assignment.colonyId = null;
       assignment.spacecraftId = ship.id;
+      assignment.slot = null;
       await this.crewAssignmentRepo.save(assignment);
     }
+    await staffCrewPositions(this.crewAssignmentRepo.manager, this.gameData, [ship.id]);
     await this.refreshColonyCrewCache(colony);
     ship.crew = shipCrew + amount;
     await this.shipRepo.save(ship);
@@ -266,6 +273,7 @@ export class ColonyCrewService {
       for (const assignment of assignments.slice(0, amount)) {
         assignment.spacecraftId = null;
         assignment.colonyId = colony.id;
+        assignment.slot = null;
       }
       await manager.save(assignments.slice(0, amount));
       ship.crew = assignments.length - amount;
@@ -293,6 +301,7 @@ export class ColonyCrewService {
     for (const assignment of assignments) {
       assignment.spacecraftId = null;
       assignment.colonyId = colony.id;
+      assignment.slot = null;
     }
     if (assignments.length > 0) {
       await this.crewAssignmentRepo.save(assignments);
@@ -319,6 +328,7 @@ export class ColonyCrewService {
     for (const assignment of assignments.slice(0, amount)) {
       assignment.spacecraftId = null;
       assignment.colonyId = colony.id;
+      assignment.slot = null;
       await this.crewAssignmentRepo.save(assignment);
     }
     await this.refreshColonyCrewCache(colony);

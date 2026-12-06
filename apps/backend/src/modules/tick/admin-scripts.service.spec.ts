@@ -1,3 +1,4 @@
+jest.mock('../spacecraft/crew-positions', () => ({ ...jest.requireActual('../spacecraft/crew-positions'), staffCrewPositions: jest.fn() }));
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { plainToInstance } from 'class-transformer';

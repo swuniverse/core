@@ -1,3 +1,4 @@
+jest.mock('./crew-positions', () => ({ ...jest.requireActual('./crew-positions'), staffCrewPositions: jest.fn() }));
 jest.mock('./spacecraft-crew-shutdown', () => ({ shutdownSystemsBelowMinimumCrew: jest.fn() }));
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../faction/entities/faction.entity', () => ({

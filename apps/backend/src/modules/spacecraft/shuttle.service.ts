@@ -1,3 +1,4 @@
+import { staffCrewPositions } from './crew-positions';
 import {
   BadRequestException,
   Injectable,
@@ -380,6 +381,7 @@ export class ShuttleService {
         manager,
         plan.crewRequired ? own.slice(-plan.crewRequired) : [],
         [shuttle],
+        this.gameData,
       );
       carrier.energy -= plan.energyCost;
       carrier.crew = roster.length - plan.crewRequired;
@@ -438,6 +440,7 @@ export class ShuttleService {
         assignment.slot = null;
       }
       if (targetCrew.length) await manager.save(targetCrew);
+      await staffCrewPositions(manager, this.gameData, [id]);
       carrier.crew = roster.length + targetCrew.length;
       carrier.cargoUsed = this.cargoUsed(cargo);
       await manager.save(carrier);

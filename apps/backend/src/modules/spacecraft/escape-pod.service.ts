@@ -31,6 +31,8 @@ import { resolveSpaceLocation } from './spacecraft-field';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { releaseTractorBeam, sendTractorReleaseNotices } from './tractor-beam-release';
+import { GameDataService } from '../game-data/game-data.service';
+import { staffCrewPositions } from './crew-positions';
 
 type FlightDirection = 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
 
@@ -223,6 +225,7 @@ export class EscapePodService {
     private readonly runtimeState: SpacecraftRuntimeStateService = {
       initialize: () => ({}),
     } as unknown as SpacecraftRuntimeStateService,
+    private readonly gameData?: GameDataService,
   ) {}
 
   /**
@@ -403,6 +406,7 @@ export class EscapePodService {
         member.slot = null;
       }
       await manager.save([...boarding, ...foreignCrew]);
+      await staffCrewPositions(manager, this.gameData, [ship.id]);
       // settleEscapePods releases pullers on its own copies; keep this one in step before saving it.
       if ((await settleEscapePods(manager, [pod.id])) && ship.tractoredShipId === pod.id) releaseTractorBeam(ship);
       for (const [ownerId, destination] of destinations) {

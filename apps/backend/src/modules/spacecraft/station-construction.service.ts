@@ -206,6 +206,7 @@ export class StationConstructionService {
         manager,
         requiredCrew ? assignedCrew.slice(-requiredCrew) : [],
         workbees,
+        this.gameData,
       );
       initializeSpacecraftRuntimeSystems(ship);
       ship.crew = assignedCrew.length - requiredCrew;

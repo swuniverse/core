@@ -20,6 +20,7 @@ import type {
   SpacecraftOrbitOrderViewDto,
 } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { CrewAssignment } from './entities/crew-assignment.entity';
 import { SpacecraftTorpedoStorage } from '../spacecraft/entities/spacecraft-torpedo-storage.entity';
@@ -412,8 +413,10 @@ export class ColonyOrbitService implements OnModuleInit {
         for (const entry of available) {
           entry.colonyId = null;
           entry.spacecraftId = shipId;
+          entry.slot = null;
         }
         await this.crewRepo.save(available);
+        await staffCrewPositions(this.crewRepo.manager, this.gameData, [shipId]);
       },
       moveCrewFromShip: async (shipId, amount) => {
         const assigned = await this.crewRepo.find({
@@ -424,6 +427,7 @@ export class ColonyOrbitService implements OnModuleInit {
         for (const entry of assigned) {
           entry.spacecraftId = null;
           entry.colonyId = colony.id;
+          entry.slot = null;
         }
         await this.crewRepo.save(assigned);
       },

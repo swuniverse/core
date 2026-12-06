@@ -21,6 +21,7 @@ import {
   type ShipGiftDef,
 } from './ship-gifts';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 
 export type ShipGiftResult = 'granted' | 'already-granted' | 'no-colony';
 
@@ -255,12 +256,13 @@ export class ShipGiftService implements OnApplicationBootstrap {
           userId,
           colonyId: null,
           spacecraftId: ship.id,
-          slot: CrewType.CREWMAN,
+          slot: null,
         }),
       );
     }
     ship.crew += missing;
     await manager.getRepository(Spacecraft).save(ship);
+    await staffCrewPositions(manager, this.gameData, [ship.id]);
   }
 
   /** Gift ships arrive ready to fly: full shields, every installed system running. */

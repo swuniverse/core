@@ -1,3 +1,4 @@
+jest.mock('./crew-positions', () => ({ ...jest.requireActual('./crew-positions'), staffCrewPositions: jest.fn() }));
 // Species rolling is covered by crew-species.int-spec.ts against PostgreSQL.
 jest.mock('./crew-species', () => ({
   loadCrewSpeciesRoller: async () => () => ({ speciesId: 1, gender: 'MALE' }),

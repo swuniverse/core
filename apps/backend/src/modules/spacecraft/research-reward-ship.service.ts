@@ -19,6 +19,7 @@ import { ShipClassDiscoveryService } from './ship-class-discovery.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 import { loadCrewSpeciesRoller } from './crew-species';
+import { staffCrewPositions } from './crew-positions';
 
 export type ResearchRewardShipResult =
   | { outcome: 'no-mapping' | 'already-granted' | 'no-colony' }
@@ -236,11 +237,13 @@ export class ResearchRewardShipService {
           userId,
           colonyId: null,
           spacecraftId: ship.id,
-          slot: CrewType.CREWMAN,
+          slot: null,
         }),
       );
     }
     ship.crew = crewCount;
-    return shipRepo.save(ship);
+    const saved = await shipRepo.save(ship);
+    await staffCrewPositions(manager, this.gameData, [ship.id]);
+    return saved;
   }
 }

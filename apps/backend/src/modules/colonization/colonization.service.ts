@@ -846,6 +846,7 @@ export class ColonizationService {
     for (const assignment of crewAssignments) {
       assignment.spacecraftId = null;
       assignment.colonyId = colony.id;
+      assignment.slot = null;
     }
     if (crewAssignments.length)
       await this.crewAssignmentRepo.save(crewAssignments);

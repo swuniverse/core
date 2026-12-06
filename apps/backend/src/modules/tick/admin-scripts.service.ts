@@ -30,6 +30,7 @@ import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { ColonyCorrectorMaintenanceService } from './colony-corrector-maintenance.service';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
+import { staffCrewPositions } from '../spacecraft/crew-positions';
 
 const BATCH_SIZE = 200;
 const writeLock = { mode: 'pessimistic_write' as const };
@@ -217,11 +218,12 @@ export class AdminScriptsService {
             userId: ship.userId,
             colonyId: null,
             spacecraftId: id,
-            slot: CrewType.CREWMAN,
+            slot: null,
           }),
         );
       }
       await manager.update(Spacecraft, id, { crew: assigned + created });
+      await staffCrewPositions(manager, this.gameData, [id]);
       return { ship, created };
     });
     const capped = created < amount ? ` (von ${amount}, Quartiere voll)` : '';

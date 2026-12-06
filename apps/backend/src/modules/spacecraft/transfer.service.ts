@@ -1,4 +1,5 @@
 import { InteractionContextService } from './interaction-context.service';
+import { staffCrewPositions } from './crew-positions';
 import { checkInteraction, InteractionRule } from './interaction-policy';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
@@ -558,9 +559,10 @@ export class TransferService {
         throw new BadRequestException('Nicht genug Crewkapazität');
       for (const assignment of crew.slice(0, amount)) {
         assignment.spacecraftId = to.id;
-        assignment.slot = to.userId === userId ? assignment.slot : CrewType.CREWMAN;
+        assignment.slot = to.userId === userId ? null : CrewType.CREWMAN;
       }
       await crewRepo.save(crew.slice(0, amount));
+      await staffCrewPositions(manager, this.gameData, [to.id]);
       from.crew = stationTransfer ? await crewRepo.count({ where: { spacecraftId: from.id } }) : crew.length - amount;
       to.crew = targetCrew + amount;
       if (stationTransfer) {
