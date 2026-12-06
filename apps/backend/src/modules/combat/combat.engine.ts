@@ -102,6 +102,53 @@ export interface BattleResult {
   defenderShipIds: number[];
 }
 
+function isActive(combatant: Pick<BattleParticipant, 'ship'>): boolean {
+  return (
+    combatant.ship.hull > 0 &&
+    combatant.ship.status !== SpacecraftStatus.DESTROYED
+  );
+}
+
+function systemActive(combatant: Pick<BattleParticipant, 'ship'>, key: string): boolean {
+  const system = (
+    combatant.ship.runtimeSystems as Record<
+      string,
+      { active?: boolean; integrity?: number }
+    > | null
+  )?.[key];
+  return system?.active === true && (system.integrity ?? 100) > 0;
+}
+
+function readyWeapons(
+  combatant: Pick<BattleParticipant, 'modules'>,
+  category: 'WEAPONS' | 'PROJECTILE',
+): SpacecraftModule[] {
+  const categories =
+    category === 'WEAPONS'
+      ? ['WEAPONS', 'ENERGY_WEAPON']
+      : ['PROJECTILE', 'TORPEDO_BANK'];
+  return combatant.modules.filter(
+    (module) =>
+      categories.includes(module.category) &&
+      module.isActive &&
+      module.cooldown === 0 &&
+      module.integrity > 0,
+  );
+}
+
+/** STU `SpacecraftWrapper::canFire`: alive, short range sensors, energy and a ready weapon. */
+export function canFire(combatant: Pick<BattleParticipant, 'ship' | 'modules'>): boolean {
+  return (
+    isActive(combatant) &&
+    systemActive(combatant, 'SHORT_RANGE_SENSORS') &&
+    combatant.ship.energy > 0 &&
+    ((systemActive(combatant, 'WEAPONS') &&
+      readyWeapons(combatant, 'WEAPONS').length > 0) ||
+      (systemActive(combatant, 'TORPEDO_BANK') &&
+        readyWeapons(combatant, 'PROJECTILE').length > 0))
+  );
+}
+
 @Injectable()
 export class CombatEngine {
   private readonly damage = new SpacecraftDamage({
@@ -153,7 +200,7 @@ export class CombatEngine {
     this.logFieldEffects([...attackerParty, ...defenderParty], log);
 
     for (const combatant of [...attackerParty, ...defenderParty]) {
-      if (!this.isActive(combatant)) continue;
+      if (!isActive(combatant)) continue;
       combatant.ship.status = SpacecraftStatus.IN_COMBAT;
     }
 
@@ -163,7 +210,7 @@ export class CombatEngine {
     while (true) {
       const unused = (party: Combatant[]) =>
         party.filter(
-          (member) => !used.has(member.ship.id) && this.canFire(member),
+          (member) => !used.has(member.ship.id) && canFire(member),
         );
       const availableAttackers = unused(attackerParty);
       const availableDefenders = oneWay ? [] : unused(defenderParty);
@@ -176,7 +223,7 @@ export class CombatEngine {
         availableDefenders.length === 0 ||
         (availableAttackers.length > 0 && this.random.next() < 0.5);
       const targets = attackersFire ? defenderParty : attackerParty;
-      if (!targets.some((member) => this.isActive(member))) break;
+      if (!targets.some((member) => isActive(member))) break;
       const shooter = this.pick(
         attackersFire ? availableAttackers : availableDefenders,
       );
@@ -195,14 +242,14 @@ export class CombatEngine {
     const all = [...attackerParty, ...defenderParty];
     for (const combatant of all) {
       this.tickModuleCooldowns(combatant);
-      if (!this.isActive(combatant)) {
+      if (!isActive(combatant)) {
         combatant.ship.status = SpacecraftStatus.DESTROYED;
       } else {
         combatant.ship.status = SpacecraftStatus.IDLE;
       }
     }
-    const attackerAlive = attackerParty.some((member) => this.isActive(member));
-    const defenderAlive = defenderParty.some((member) => this.isActive(member));
+    const attackerAlive = attackerParty.some((member) => isActive(member));
+    const defenderAlive = defenderParty.some((member) => isActive(member));
     const winner =
       attackerAlive && !defenderAlive
         ? 'attacker'
@@ -214,7 +261,7 @@ export class CombatEngine {
       rounds: [{ round: 1, log }],
       winner,
       destroyedShipIds: all
-        .filter((member) => !this.isActive(member))
+        .filter((member) => !isActive(member))
         .map(({ ship }) => ship.id),
       attackerShipIds: attackerParty.map(({ ship }) => ship.id),
       defenderShipIds: defenderParty.map(({ ship }) => ship.id),
@@ -253,52 +300,6 @@ export class CombatEngine {
     };
   }
 
-  private isActive(combatant: Combatant): boolean {
-    return (
-      combatant.ship.hull > 0 &&
-      combatant.ship.status !== SpacecraftStatus.DESTROYED
-    );
-  }
-
-  private systemActive(combatant: Combatant, key: string): boolean {
-    const system = (
-      combatant.ship.runtimeSystems as Record<
-        string,
-        { active?: boolean; integrity?: number }
-      > | null
-    )?.[key];
-    return system?.active === true && (system.integrity ?? 100) > 0;
-  }
-
-  private weapons(
-    combatant: Combatant,
-    category: 'WEAPONS' | 'PROJECTILE',
-  ): SpacecraftModule[] {
-    const categories =
-      category === 'WEAPONS'
-        ? ['WEAPONS', 'ENERGY_WEAPON']
-        : ['PROJECTILE', 'TORPEDO_BANK'];
-    return combatant.modules.filter(
-      (module) =>
-        categories.includes(module.category) &&
-        module.isActive &&
-        module.cooldown === 0 &&
-        module.integrity > 0,
-    );
-  }
-
-  private canFire(combatant: Combatant): boolean {
-    return (
-      this.isActive(combatant) &&
-      this.systemActive(combatant, 'SHORT_RANGE_SENSORS') &&
-      combatant.ship.energy > 0 &&
-      ((this.systemActive(combatant, 'WEAPONS') &&
-        this.weapons(combatant, 'WEAPONS').length > 0) ||
-        (this.systemActive(combatant, 'TORPEDO_BANK') &&
-          this.weapons(combatant, 'PROJECTILE').length > 0))
-    );
-  }
-
   private pick<T>(members: T[]): T {
     return members.length === 1
       ? members[0]
@@ -313,17 +314,17 @@ export class CombatEngine {
     log: CombatLogEntry[],
   ): Promise<void> {
     const systemKey = weaponCategory === 'WEAPONS' ? 'WEAPONS' : 'TORPEDO_BANK';
-    const weapons = this.weapons(shooter, weaponCategory);
+    const weapons = readyWeapons(shooter, weaponCategory);
     let target: Combatant | undefined;
 
     for (const weapon of weapons) {
-      if (!this.canFire(shooter) || !this.systemActive(shooter, systemKey))
+      if (!canFire(shooter) || !systemActive(shooter, systemKey))
         break;
-      const activeTargets = targets.filter((member) => this.isActive(member));
+      const activeTargets = targets.filter((member) => isActive(member));
       if (activeTargets.length === 0) break;
       if (
         !target ||
-        !this.isActive(target) ||
+        !isActive(target) ||
         weaponCategory === 'PROJECTILE' ||
         shooter.energyFiringMode === 'RANDOM'
       ) {
@@ -415,7 +416,7 @@ export class CombatEngine {
       // Energy weapon modifiers affect shields only, not hull overflow.
       let shieldModifier = 100;
       if (
-        this.systemActive(target, 'SHIELDS') &&
+        systemActive(target, 'SHIELDS') &&
         target.ship.shields > 0 &&
         !torpedo
       ) {

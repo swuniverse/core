@@ -749,21 +749,54 @@ describe('CombatService attackColony', () => {
     });
   });
 
+  const ready = {
+    energy: 10,
+    runtimeSystems: {
+      SHORT_RANGE_SENSORS: { active: true, integrity: 100 },
+      WEAPONS: { active: true, integrity: 100 },
+    },
+  };
+  const phaser = { category: 'WEAPONS', isActive: true, cooldown: 0, integrity: 100, level: 1 };
+
   it('attacks with the whole fleet behind its leader', async () => {
-    const { service, shipRepo, colonyRepo, colonyDamageService } = createService();
+    const { service, shipRepo, colonyRepo, colonyDamageService, moduleRepo } = createService();
     const leader = { ...attacker(), fleetId: 70, fleet: { id: 70, leaderId: 7 }, operatingMode: 'NORMAL' };
-    const wingman = { ...attacker(), id: 8, name: 'Habicht', fleetId: 70, operatingMode: 'NORMAL' };
+    const wingman = { ...attacker(), ...ready, id: 8, name: 'Habicht', fleetId: 70, operatingMode: 'NORMAL' };
     const target = colony();
     target.stats.shields = 0;
     shipRepo.findOne.mockResolvedValue(leader);
     shipRepo.find.mockResolvedValue([leader, wingman]);
     colonyRepo.findOne.mockResolvedValue(target);
+    moduleRepo.find.mockResolvedValue([{ ...phaser, spacecraftId: 8 }]);
 
     const result = await service.attackColony(7, 5, 2, 1);
 
     expect(colonyDamageService.damageField).toHaveBeenCalledTimes(2);
     expect(result.summary).toBe('Angriff durchgeführt');
     expect(result.rounds[0].lines.map(({ text }: any) => text)).toContain(
+      'Die Habicht feuert auf das Gebäude Schildgenerator auf Feld 2',
+    );
+  });
+
+  it.each([
+    ['without enough crew', { ...ready }, false],
+    ['that cannot fire', { energy: 0, runtimeSystems: ready.runtimeSystems }, true],
+  ])('leaves a fleet member %s out of the attack like STU getActiveMembers(true, true)', async (_label, state, crew) => {
+    const { service, shipRepo, colonyRepo, colonyDamageService, moduleRepo, spacecraftCrewService } = createService();
+    const leader = { ...attacker(), fleetId: 70, fleet: { id: 70, leaderId: 7 }, operatingMode: 'NORMAL' };
+    const wingman = { ...attacker(), ...state, id: 8, name: 'Habicht', fleetId: 70, operatingMode: 'NORMAL' };
+    const target = colony();
+    target.stats.shields = 0;
+    shipRepo.findOne.mockResolvedValue(leader);
+    shipRepo.find.mockResolvedValue([leader, wingman]);
+    colonyRepo.findOne.mockResolvedValue(target);
+    moduleRepo.find.mockResolvedValue([{ ...phaser, spacecraftId: 8 }]);
+    (spacecraftCrewService.hasEnoughCrew as jest.Mock).mockImplementation(async (ship: any) => ship.id !== 8 || crew);
+
+    const result = await service.attackColony(7, 5, 2, 1);
+
+    expect(colonyDamageService.damageField).toHaveBeenCalledTimes(1);
+    expect(result.rounds[0].lines.map(({ text }: any) => text)).not.toContain(
       'Die Habicht feuert auf das Gebäude Schildgenerator auf Feld 2',
     );
   });

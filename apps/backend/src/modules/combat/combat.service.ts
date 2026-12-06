@@ -24,7 +24,7 @@ import {
   SpacecraftKind,
 } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
-import type { CombatResult, CombatRoundResult } from './combat.engine';
+import { canFire, type CombatResult, type CombatRoundResult } from './combat.engine';
 import { BattleResolverService } from './battle-resolver.service';
 import { GameEventService } from '../events/game-event.service';
 import { attackedParty, attackingParty } from './battle-parties';
@@ -445,6 +445,8 @@ export class CombatService {
       const modules = await this.moduleRepo.find({
         where: { spacecraftId: ship.id },
       });
+      // STU `getActiveMembers(true, true)`: fleet members fire only when ready and manned; the initiator passed the action checks.
+      if (ship !== initiator && !(canFire({ ship, modules }) && (await this.spacecraftCrewService.hasEnoughCrew(ship)))) continue;
       let outgoingDamage = this.calculateShipAttackDamage(modules);
       const hasProjectileAttack = modules.some(
         (module) =>
