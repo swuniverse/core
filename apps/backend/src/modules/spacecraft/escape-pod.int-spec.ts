@@ -253,6 +253,25 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
       expect(await source.getRepository(Spacecraft).existsBy({ id: pod.id })).toBe(false);
     });
 
+    it('releases its own tractor beam when the towed pod is emptied', async () => {
+      const locationId = await galaxyLocation(3, 3);
+      const pod = await launchedPod(locationId, 1);
+      const rescuer = await ship(rebel, locationId, {
+        energy: 5,
+        crewMax: 10,
+        crew: 0,
+        tractoredShipId: pod.id,
+        runtimeSystems: { TRACTOR_BEAM: { active: true, cooldown: 0, integrity: 100 } },
+      });
+
+      await expect(pods.salvage(rescuer.id, rebel.id, pod.id)).resolves.toMatchObject({ salvaged: 1 });
+
+      const saved = await source.getRepository(Spacecraft).findOneByOrFail({ id: rescuer.id });
+      expect(saved).toMatchObject({ tractoredShipId: null, crew: 1, energy: 4 });
+      expect(saved.runtimeSystems.TRACTOR_BEAM).toMatchObject({ active: false });
+      expect(await source.getRepository(Spacecraft).existsBy({ id: pod.id })).toBe(false);
+    });
+
     it('keeps the rest in the pod at full capacity and rejects ships that are no pods', async () => {
       const locationId = await galaxyLocation(3, 3);
       const pod = await launchedPod(locationId, 3);

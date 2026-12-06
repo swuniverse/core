@@ -401,7 +401,8 @@ export class EscapePodService {
         member.slot = null;
       }
       await manager.save([...boarding, ...foreignCrew]);
-      await settleEscapePods(manager, [pod.id]);
+      // settleEscapePods releases pullers on its own copies; keep this one in step before saving it.
+      if ((await settleEscapePods(manager, [pod.id])) && ship.tractoredShipId === pod.id) releaseTractorBeam(ship);
       for (const [ownerId, destination] of destinations) {
         const count = foreignCrew.filter(
           (member) => member.userId === ownerId,
