@@ -455,13 +455,13 @@ export class WormholePassageService {
       order: { id: 'ASC' },
     });
     const leader = arrived.find((ship) => ship.id === shipId);
-    if (leader) {
-      await this.transitions.reactInPlace(
-        leader,
-        arrived.filter((ship) => ship === leader || (leader.fleetId != null && ship.fleetId === leader.fleetId)),
-      );
-    }
-    return result;
+    const combatReports = leader
+      ? await this.transitions.reactInPlace(
+          leader,
+          arrived.filter((ship) => ship === leader || (leader.fleetId != null && ship.fleetId === leader.fleetId)),
+        )
+      : [];
+    return { ...result, combatReports: combatReports.length ? combatReports : undefined };
   }
 
   private sensorRange(ship: Spacecraft): number {

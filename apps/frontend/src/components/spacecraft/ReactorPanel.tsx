@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { SignatureMaskRow } from './SignatureMaskRow';
 import { ShipName } from '../ShipName';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { useToastSetter } from '../Toast';
 
 interface ReactorPanelProps {
@@ -31,6 +32,8 @@ interface ReactorPanelProps {
   /** Set for a fleet leader: STU "Flotte" checkboxes send the command to every member. */
   fleetMembers?: Array<{ id: number; name: string }>;
   onUpdate: () => void;
+  /** Alert fight after switching the hyperdrive off. */
+  onActionResult?: (lines: string[]) => void;
 }
 
 type FleetCommand = 'reactor' | 'split' | 'battery';
@@ -58,6 +61,7 @@ export function ReactorPanel({
   hasWarpdrive = true,
   fleetMembers,
   onUpdate,
+  onActionResult,
 }: ReactorPanelProps) {
   const [fleetFlags, setFleetFlags] = useState<Record<FleetCommand, boolean>>({
     reactor: false,
@@ -275,9 +279,11 @@ export function ReactorPanel({
   async function toggleHyperdrive() {
     setError(null);
     try {
-      await api.patch(`/spacecraft/${shipId}/systems/WARPDRIVE`, {
+      const result = await api.patch<{ combatReports?: CombatReport[] }>(`/spacecraft/${shipId}/systems/WARPDRIVE`, {
         active: !hyperdriveActive,
       });
+      const lines = combatReportsLines(result?.combatReports);
+      if (lines.length) onActionResult?.(lines);
       onUpdate();
     } catch (err: unknown) {
       setError(

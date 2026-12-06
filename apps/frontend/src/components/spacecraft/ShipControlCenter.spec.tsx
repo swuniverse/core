@@ -244,6 +244,27 @@ describe('ShipControlCenter', () => {
     );
   });
 
+  it('shows the alert fight after decloaking', async () => {
+    apiMocks.patch.mockResolvedValue({ systems: {}, combatReports: [{
+      information: ['Alarm Rot'],
+      rounds: [{ number: 1, lines: [{ kind: 'HIT', text: 'Treffer', emphasis: '' }] }],
+      outcome: { winner: 'DEFENDER' },
+    }] });
+    const onActionResult = vi.fn();
+    render(
+      <ShipControlCenter
+        shipId={baseProps.shipId}
+        onUpdate={baseProps.onUpdate}
+        onActionResult={onActionResult}
+        systems={{ CLOAK: { active: true, cooldown: 0, integrity: 100 } }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tarnung deaktivieren' }));
+
+    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Alarm Rot', 'Treffer']));
+  });
+
   it('offers deactivation with the active cloak icon', () => {
     render(
       <ShipControlCenter

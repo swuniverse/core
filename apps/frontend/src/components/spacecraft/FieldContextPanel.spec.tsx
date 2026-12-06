@@ -24,6 +24,42 @@ describe('FieldContextPanel', () => {
     apiMocks.get.mockResolvedValue(null);
   });
 
+  it('shows the alert fight after entering a star system', async () => {
+    const onUpdate = vi.fn();
+    apiMocks.post.mockResolvedValue({
+      id: 7,
+      combatReports: [
+        {
+          information: ['Alarm Rot'],
+          rounds: [{ number: 1, lines: [{ kind: 'HIT', text: 'Treffer', emphasis: '' }] }],
+          outcome: { winner: 'DEFENDER' },
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <FieldContextPanel
+          onActionResult={onActionResult}
+          shipId={7}
+          runtimeSystems={{ WARPDRIVE: { active: true, cooldown: 0, integrity: 100 } } as never}
+          context={{
+            wormholePassages: [],
+            coordinates: { x: 1, y: 2 },
+            starSystem: null,
+            colony: null,
+            information: { canSectorScan: false, cartographyKnown: false, entrySystem: { id: 3, name: 'Endor', systemTypeId: null } },
+          } as never}
+          onUpdate={onUpdate}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'einfliegen' }));
+
+    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Alarm Rot', 'Treffer']));
+    expect(onUpdate).toHaveBeenCalled();
+  });
+
   describe('orbit order', () => {
     const base = {
       wormholePassages: [],

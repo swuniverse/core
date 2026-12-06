@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { GameGateway } from '../websocket/game.gateway';
-import { WsEventType } from '@swuniverse/shared';
+import { WsEventType, type CombatReportDto } from '@swuniverse/shared';
 import { GameEventService } from '../events/game-event.service';
 import {
   buildNearbyInteractionContext,
@@ -159,11 +159,14 @@ export class HyperdriveDisruptionService {
       ...(interceptorWasWarped ? [{ leader: interceptor, party: interceptorParty }] : []),
     ];
     if (Math.random() < 0.5) exposed.reverse();
-    for (const { leader, party } of exposed) await this.transitions.reactInPlace(leader, party);
+    const combatReports: CombatReportDto[] = [];
+    for (const { leader, party } of exposed) combatReports.push(...(await this.transitions.reactInPlace(leader, party)));
     const [result] = results;
-    return decloaked
-      ? { ...result, message: `${interceptor.name}: System Tarnung deaktiviert\n${result.message}` }
-      : result;
+    return {
+      ...result,
+      ...(decloaked && { message: `${interceptor.name}: System Tarnung deaktiviert\n${result.message}` }),
+      combatReports: combatReports.length ? combatReports : undefined,
+    };
   }
 
   async disrupt(

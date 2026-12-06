@@ -39,6 +39,7 @@ import {
 import { useToastSetter } from '../components/Toast';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
+import { combatReportsLines, type CombatReport } from '../components/spacecraft/CombatReportDialog';
 
 type Spacecraft = SpacecraftDetailDto;
 
@@ -80,10 +81,11 @@ export function SpacecraftDetailPage() {
   }, [fetchShip]);
 
   const runTractorAction = async (
-    action: () => Promise<{ message: string }>,
+    action: () => Promise<{ message: string; combatReports?: CombatReport[] }>,
   ) => {
     try {
-      actionResult.show((await action()).message.split('\n'));
+      const result = await action();
+      actionResult.show([...result.message.split('\n'), ...combatReportsLines(result.combatReports)]);
     } catch (err: unknown) {
       setActionError(
         err instanceof Error ? err.message : 'Aktion fehlgeschlagen',
@@ -222,6 +224,7 @@ export function SpacecraftDetailPage() {
         onInfo={() => setShipInfoOpen(true)}
         onEnergy={() => setEnergyFlowOpen(true)}
         standby={ship.operatingMode === 'STANDBY'}
+        onActionResult={actionResult.show}
         alertState={ship.alertState}
         onNavigation={() => setNavigationOpen(true)}
         onSensors={() => setSensorsOpen(true)}
@@ -317,6 +320,7 @@ export function SpacecraftDetailPage() {
                   : undefined
               }
               onUpdate={refreshShipAndStorage}
+              onActionResult={actionResult.show}
             />
           </div>
           <div className="mt-2">
@@ -343,7 +347,7 @@ export function SpacecraftDetailPage() {
               }
               onEscape={() =>
                 void runTractorAction(() =>
-                  api.post<{ message: string }>(
+                  api.post<{ message: string; combatReports?: CombatReport[] }>(
                     `/spacecraft/${ship.id}/tractor/escape`,
                     {},
                   ),

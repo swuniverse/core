@@ -676,6 +676,23 @@ describe('SpacecraftService fleet management', () => {
     if (checks) expect(react).toHaveBeenCalledWith(leader, [leader, wing]);
   });
 
+  it('returns the alert fight of a fleet leaving hyperspace', async () => {
+    const { service, shipRepo, fleetRepo } = createService();
+    const leader = ship({ id: 2, fleetId: 7, runtimeSystems: { WARPDRIVE: { active: true, cooldown: 0, integrity: 100 } } });
+    fleetRepo.findOne.mockResolvedValue({ id: 7, userId: 5, leaderId: 2 });
+    shipRepo.find.mockResolvedValue([leader]);
+    jest.spyOn(service, 'toggleSystem').mockResolvedValue({ systems: {} });
+    jest.spyOn(service, 'findOne').mockResolvedValue(leader);
+    const report = { rounds: [] } as any;
+    jest
+      .spyOn((service as unknown as { fieldTransitionExecutor: FieldTransitionExecutor }).fieldTransitionExecutor, 'reactInPlace')
+      .mockResolvedValue([report]);
+
+    const result = await service.toggleFleetSystem(5, 7, 'WARPDRIVE', false);
+
+    expect(result.combatReports).toEqual([report]);
+  });
+
   it('denies fleet system commands for foreign fleets and other systems', async () => {
     const { service, fleetRepo } = createService();
     fleetRepo.findOne.mockResolvedValue(null);

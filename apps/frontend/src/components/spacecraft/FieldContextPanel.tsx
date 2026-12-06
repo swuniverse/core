@@ -24,7 +24,7 @@ import { api } from '../../services/api';
 import { ColonizationDialog } from './ColonizationDialog';
 import { TransferDialog } from './TransferDialog';
 import { ColonyScanDialog, type ColonyScan } from './ColonyScanDialog';
-import { combatReportLines } from './CombatReportDialog';
+import { combatReportLines, combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
 import { useToastSetter } from '../Toast';
 
@@ -532,6 +532,14 @@ export function FieldContextPanel({
     }
     for (const left of result.leftFleet ?? [])
       setWarning(`${left.name} hat die Flotte verlassen: ${left.reason}`);
+    const fight = combatReportsLines(result.combatReports);
+    if (fight.length) {
+      // Stay on the ship so the alert fight at the exit can be read.
+      onActionResult(fight);
+      await onUpdate();
+      setEnteringWormhole(false);
+      return;
+    }
     try {
       await onUpdate();
       const ship = await api.get<SpacecraftDetailDto>(`/spacecraft/${shipId}`, {
@@ -563,7 +571,9 @@ export function FieldContextPanel({
     setLeaving(true);
     setError(null);
     try {
-      await api.post(`/spacecraft/${shipId}/enter-system`, {});
+      const result = await api.post<{ combatReports?: CombatReport[] }>(`/spacecraft/${shipId}/enter-system`, {});
+      const lines = combatReportsLines(result?.combatReports);
+      if (lines.length) onActionResult(lines);
       await onUpdate();
     } catch (err: unknown) {
       setError(
@@ -580,7 +590,9 @@ export function FieldContextPanel({
     setLeaving(true);
     setError(null);
     try {
-      await api.post(`/spacecraft/${shipId}/leave-system`, {});
+      const result = await api.post<{ combatReports?: CombatReport[] }>(`/spacecraft/${shipId}/leave-system`, {});
+      const lines = combatReportsLines(result?.combatReports);
+      if (lines.length) onActionResult(lines);
       await onUpdate();
     } catch (err: unknown) {
       setError(

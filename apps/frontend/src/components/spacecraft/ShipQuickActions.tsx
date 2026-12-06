@@ -3,6 +3,7 @@ import { api } from '../../services/api';
 import { CommunicationDrawer } from './CommunicationDrawer';
 import { RepairDialog } from './RepairDialog';
 import { LastCombatReportButton } from './LastCombatReportButton';
+import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 
 interface ShipQuickActionsProps {
   hasLastCombatReport?: boolean;
@@ -18,6 +19,8 @@ interface ShipQuickActionsProps {
   repairAvailable?: boolean;
   /** STU `IS_MAP_BUTTON_VISIBLE`: the ship's layer is known. */
   mapAvailable?: boolean;
+  /** Alert fight after standby drops hyperdrive or cloak. */
+  onActionResult?: (lines: string[]) => void;
 }
 
 type QuickAction = {
@@ -64,6 +67,7 @@ export function ShipQuickActions({
   sensorsAvailable = true,
   repairAvailable = true,
   mapAvailable = true,
+  onActionResult,
 }: ShipQuickActionsProps) {
   const [dialog, setDialog] = useState<'communication' | 'repair' | null>(null);
 
@@ -75,10 +79,14 @@ export function ShipQuickActions({
     if (action.action === 'sensors') return onSensors();
     if (action.action === 'standby') {
       void api
-        .patch(`/spacecraft/${shipId}/operating-mode`, {
+        .patch<{ combatReports?: CombatReport[] }>(`/spacecraft/${shipId}/operating-mode`, {
           operatingMode: standby ? 'NORMAL' : 'STANDBY',
         })
-        .then(onRefresh);
+        .then((result) => {
+          const lines = combatReportsLines(result?.combatReports);
+          if (lines.length) onActionResult?.(lines);
+          onRefresh();
+        });
       return;
     }
     if (action.action === 'communication' || action.action === 'repair') {

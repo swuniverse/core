@@ -252,6 +252,41 @@ describe('spacecraft core detail controls', () => {
     expect(ship.operatingMode).toBe('STANDBY');
   });
 
+  it('returns the alert fight of a standby out of hyperspace with the systems it left', async () => {
+    const { service, ship } = createService();
+    ship.runtimeSystems = { WARPDRIVE: { active: true, cooldown: 0, integrity: 100 } };
+    const report = { rounds: [] } as any;
+    const damaged = { ...ship, runtimeSystems: { SHIELDS: { active: false, cooldown: 0, integrity: 40 } } };
+    jest
+      .spyOn((service as any).fieldTransitionExecutor, 'reactInPlace')
+      .mockImplementation(async () => {
+        (service.findOne as jest.Mock).mockResolvedValue(damaged);
+        return [report];
+      });
+
+    const result = await service.setOperatingMode(2, 1, SpacecraftOperatingMode.STANDBY);
+
+    expect(result.combatReports).toEqual([report]);
+    expect(result.systems).toEqual(damaged.runtimeSystems);
+  });
+
+  it('returns the alert fight of a hyperdrive switched off with the systems it left', async () => {
+    const { service, ship } = createService();
+    ship.runtimeSystems = { WARPDRIVE: { active: true, cooldown: 0, integrity: 100 } };
+    const report = { rounds: [] } as any;
+    const damaged = { ...ship, runtimeSystems: { WARPDRIVE: { active: false, cooldown: 0, integrity: 10 } } };
+    jest
+      .spyOn((service as any).fieldTransitionExecutor, 'reactInPlace')
+      .mockImplementation(async () => {
+        (service.findOne as jest.Mock).mockResolvedValue(damaged);
+        return [report];
+      });
+
+    const result = await service.toggleSystem(2, 1, 'WARPDRIVE', false);
+
+    expect(result).toEqual({ systems: damaged.runtimeSystems, combatReports: [report] });
+  });
+
   it('resets a running cartography finalization when standby powers down its laboratory', async () => {
     const { service, ship } = createService();
     ship.runtimeSystems = {

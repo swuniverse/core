@@ -18,6 +18,8 @@ export type CombatReport = {
     defenderDestroyed?: boolean;
     destroyedShipIds?: number[];
   };
+  /** STU information lines above the log, e.g. the alert reaction header. */
+  information?: string[];
 };
 
 const EMPHASIS_COLORS: Record<string, string> = { critical: '#fca5a5', warning: '#fcd34d' };
@@ -31,6 +33,11 @@ export function combatReportLines(report: CombatReport): string[] {
     }),
   );
   return lines.length > 0 ? lines : ['Angriff durchgeführt'];
+}
+
+/** Alert fights an action ran into (flight, system entry, hyperdrive off), each under its header. */
+export function combatReportsLines(reports: CombatReport[] = []): string[] {
+  return reports.flatMap((report) => [...(report.information ?? []), ...combatReportLines(report)]);
 }
 
 /** STU `AttackSpacecraft`: a fleet fight (more than two ships) shows only "Angriff durchgeführt", its log behind "Kampflog einsehen". */

@@ -97,6 +97,21 @@ describe('FleetControlPanel', () => {
     );
   });
 
+  it('shows the alert fight of a fleet leaving hyperspace', async () => {
+    apiMocks.patch.mockResolvedValue({ applied: [], failed: [], combatReports: [{
+      information: ['Alarm Rot'],
+      rounds: [{ number: 1, lines: [{ kind: 'HIT', text: 'Treffer', emphasis: '' }] }],
+      outcome: { winner: 'DEFENDER' },
+    }] });
+    renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Strahlenwaffen deaktivieren' }));
+
+    await waitFor(() =>
+      expect(onActionResult).toHaveBeenCalledWith(['Flottenaktion ausgeführt', 'Alarm Rot', 'Treffer']),
+    );
+  });
+
   it('sets the fleet alert level', async () => {
     renderPanel();
     fireEvent.click(

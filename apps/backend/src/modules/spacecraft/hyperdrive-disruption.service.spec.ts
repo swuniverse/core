@@ -165,6 +165,18 @@ describe('HyperdriveDisruptionService', () => {
       expect(transitions.reactInPlace).toHaveBeenCalledWith(interceptor, [interceptor, interceptorWing]);
     });
 
+    it('returns the alert fights of the interception', async () => {
+      const target = galaxyField(2);
+      const interceptor = galaxyField(1);
+      const { service, transitions } = setup(target);
+      const report = { rounds: [] };
+      transitions.reactInPlace.mockResolvedValueOnce([report] as never);
+
+      const result = await service.intercept(interceptor as never, 2);
+
+      expect(result.combatReports).toEqual([report]);
+    });
+
     it('leaves out an interceptor that waited outside hyperspace', async () => {
       const target = galaxyField(2);
       const interceptor = galaxyField(1);

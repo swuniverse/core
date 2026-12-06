@@ -10,7 +10,7 @@ import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { type RuntimeSystemState } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
-import { combatActionResult, type CombatReport } from './CombatReportDialog';
+import { combatActionResult, combatReportsLines, type CombatReport } from './CombatReportDialog';
 
 interface ShipControlCenterProps {
   shipId: number;
@@ -117,8 +117,12 @@ export function ShipControlCenter({
     setPending(key);
     setError(null);
     try {
-      await api.patch(`/spacecraft/${requestShipId}/systems/${key}`, { active });
-      if (currentShipId.current === requestShipId && toggleSequence.current === requestId) onUpdate();
+      const result = await api.patch<{ combatReports?: CombatReport[] }>(`/spacecraft/${requestShipId}/systems/${key}`, { active });
+      if (currentShipId.current === requestShipId && toggleSequence.current === requestId) {
+        const lines = combatReportsLines(result?.combatReports);
+        if (lines.length) onActionResult?.(lines);
+        onUpdate();
+      }
     } catch (err: unknown) {
       if (currentShipId.current === requestShipId && toggleSequence.current === requestId) {
         setError(

@@ -1979,6 +1979,18 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     });
   });
 
+  it('returns the alert fights at the exit', async () => {
+    const report = { rounds: [] } as never;
+    const react = jest.spyOn(transitions, 'reactInPlace').mockResolvedValue([report]);
+    try {
+      const result = await service.enter(ship.id, ship.userId, wormhole.id);
+
+      expect(result.combatReports).toEqual([report]);
+    } finally {
+      react.mockRestore();
+    }
+  });
+
   it('runs the alert check for the arrived ships at the exit after the commit (STU ShipMover)', async () => {
     const react = jest.spyOn(transitions, 'reactInPlace');
     try {

@@ -53,6 +53,7 @@ interface ShipHeaderTableProps {
   onInfo: () => void;
   onEnergy: () => void;
   standby: boolean;
+  onActionResult?: (lines: string[]) => void;
   alertState: 'GREEN' | 'YELLOW' | 'RED';
   onNavigation: () => void;
   onSensors: () => void;
@@ -67,6 +68,7 @@ export function ShipHeaderTable({
   onInfo,
   onEnergy,
   standby,
+  onActionResult,
   alertState,
   onNavigation,
   onSensors,
@@ -306,6 +308,7 @@ export function ShipHeaderTable({
                           hasLastCombatReport={ship.hasLastCombatReport}
                           shipId={ship.id}
                           onRefresh={() => onUpdate?.()}
+                          onActionResult={onActionResult}
                           onInfo={onInfo}
                           standby={standby}
                           onNavigation={onNavigation}
@@ -413,6 +416,7 @@ export function ShipHeaderTable({
           hasLastCombatReport={ship.hasLastCombatReport}
           shipId={ship.id}
           onRefresh={() => onUpdate?.()}
+          onActionResult={onActionResult}
           onInfo={onInfo}
           standby={standby}
           onNavigation={onNavigation}

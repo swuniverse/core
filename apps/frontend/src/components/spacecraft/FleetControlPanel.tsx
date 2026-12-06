@@ -7,6 +7,7 @@ import type {
 import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { useToastSetter } from '../Toast';
+import { combatReportsLines } from './CombatReportDialog';
 
 const SYSTEMS: Array<[FleetSwitchableSystemKey, string, string, string]> = [
   ['SHORT_RANGE_SENSORS', 'kss1', 'kss2', 'Nahbereichssensoren'],
@@ -47,16 +48,17 @@ export function FleetControlPanel({
   if (fleetId == null || fleetLeaderId !== shipId) return null;
 
   async function run(
-    request: () => Promise<Pick<FleetSystemToggleResultDto, 'failed'>>,
+    request: () => Promise<Pick<FleetSystemToggleResultDto, 'failed' | 'combatReports'>>,
   ) {
     setBusy(true);
     try {
-      const { failed } = await request();
+      const { failed, combatReports } = await request();
       onActionResult([
         failed.length > 0
           ? `Flottenaktion: ${failed.length} ${failed.length === 1 ? 'Schiff' : 'Schiffe'} fehlgeschlagen`
           : 'Flottenaktion ausgeführt',
         ...failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`),
+        ...combatReportsLines(combatReports),
       ]);
       onUpdate();
     } catch (err: unknown) {

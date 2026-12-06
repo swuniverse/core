@@ -237,8 +237,8 @@ export class SpacecraftTractorService {
       destroyed ? undefined : spacecraftMessageTarget(source),
     );
     // STU: a ship that leaves a puller in hyperspace is out of it now.
-    if (result.outcome === 'ESCAPED' && sourceWarped) await this.transitions.reactInPlace(target);
-    return result;
+    const combatReports = result.outcome === 'ESCAPED' && sourceWarped ? await this.transitions.reactInPlace(target) : [];
+    return { ...result, combatReports: combatReports.length ? combatReports : undefined };
   }
 
   async deactivate(sourceId: number, userId: number) {

@@ -21,7 +21,7 @@ import { TransferDialog } from './TransferDialog';
 import { EpsTransferDialog } from './EpsTransferDialog';
 import { TargetScanDialog } from './TargetScanDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
-import { combatActionResult, combatReportLines, type CombatReport } from './CombatReportDialog';
+import { combatActionResult, combatReportLines, combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { dockResultText } from './DockResult';
 import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
@@ -250,7 +250,9 @@ export function NearbySensorPanel({
 
   async function intercept(target: SpacecraftNearbyTargetDto) {
     try {
-      await api.post(`/spacecraft/${shipId}/nearby/${target.id}/intercept`, {});
+      const result = await api.post<{ combatReports?: CombatReport[] }>(`/spacecraft/${shipId}/nearby/${target.id}/intercept`, {});
+      const lines = combatReportsLines(result?.combatReports);
+      if (lines.length) onActionResult(lines);
       await refreshNearby();
       await onUpdate();
     } catch (err: unknown) {

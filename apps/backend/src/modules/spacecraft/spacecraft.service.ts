@@ -128,6 +128,7 @@ import {
   validateShipName,
   Faction,
   MessageTargetKind,
+  type CombatReportDto,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
 import {
@@ -1276,8 +1277,9 @@ export class SpacecraftService {
       await this.cartographyPlanService.resetFinishingForSpacecraft(ship.id);
     }
     await this.shipRepo.save(ship);
-    if (exposed) await this.fieldTransitionExecutor.reactInPlace(ship);
-    return { operatingMode, systems };
+    if (!exposed) return { operatingMode, systems };
+    const current = await this.reactInPlace(ship);
+    return { operatingMode, systems: current.runtimeSystems, combatReports: current.combatReports };
   }
 
   async setAlertState(
@@ -1336,7 +1338,7 @@ export class SpacecraftService {
     active: boolean,
     /** The fleet switch runs the alert check once for the whole fleet. */
     alertCheck = true,
-  ): Promise<{ systems: unknown }> {
+  ): Promise<{ systems: unknown; combatReports?: CombatReportDto[] }> {
     if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Der Schiffshangar ist ein passives System');
     if (systemKey === 'UPLINK') {
       const result = await new StationUplinkService(this.dataSource).toggle(shipId, userId, active);
@@ -1506,8 +1508,9 @@ export class SpacecraftService {
       type: 'SYSTEM_TOGGLED',
       detail: `${SYSTEM_NAMES[systemKey]} ${active ? 'aktiviert' : 'deaktiviert'}`,
     });
-    if (exposed && alertCheck) await this.fieldTransitionExecutor.reactInPlace(ship);
-    return { systems };
+    if (!exposed || !alertCheck) return { systems };
+    const current = await this.reactInPlace(ship);
+    return { systems: current.runtimeSystems, combatReports: current.combatReports };
   }
 
   /** STU `CloakShipSystem::checkActivationConditions`, reason as a clause. */
@@ -3136,7 +3139,7 @@ export class SpacecraftService {
   }
 
   // Enter a star system from the galaxy map
-  async enterSystem(shipId: number, userId: number): Promise<Spacecraft> {
+  async enterSystem(shipId: number, userId: number): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
     await this.assertNoOrbitOrderFlightLock(shipId);
     await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
     const ship = await this.findOne(shipId, userId);
@@ -3246,9 +3249,7 @@ export class SpacecraftService {
     ]);
     await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit in das System gezogen`);
     // STU enters on a flight route: ShipMover's alert check on the entry field.
-    await this.fieldTransitionExecutor.reactInPlace(ship, [ship, ...fleetMembers]);
-
-    return ship;
+    return this.reactInPlace(ship, [ship, ...fleetMembers]);
   }
 
   private directionFromMove(
@@ -3308,7 +3309,7 @@ export class SpacecraftService {
   }
 
   // Leave a star system back to the galaxy map
-  async leaveSystem(shipId: number, userId: number): Promise<Spacecraft> {
+  async leaveSystem(shipId: number, userId: number): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
     await this.assertNoOrbitOrderFlightLock(shipId);
     const ship = await this.findOne(shipId, userId);
     const originals = captureMovementOriginals(ship);
@@ -3406,8 +3407,7 @@ export class SpacecraftService {
       ...fleetMembers.map((member) => member.id),
     ]);
     await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit aus dem System gezogen`);
-    await this.fieldTransitionExecutor.reactInPlace(ship, [ship, ...fleetMembers]);
-    return ship;
+    return this.reactInPlace(ship, [ship, ...fleetMembers]);
   }
 
   private assertSystemsForFlight(
@@ -3921,8 +3921,19 @@ export class SpacecraftService {
         });
       }
     }
-    if (exposed) await this.fieldTransitionExecutor.reactInPlace(await this.findOne(fleet.leaderId, userId), members);
-    return result;
+    if (!exposed) return result;
+    const reports = await this.fieldTransitionExecutor.reactInPlace(await this.findOne(fleet.leaderId, userId), members);
+    return reports.length ? { ...result, combatReports: reports } : result;
+  }
+
+  /** STU alert check after an exposure in place; the ship comes back as the fights left it. */
+  private async reactInPlace(
+    ship: Spacecraft,
+    participants?: Spacecraft[],
+  ): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
+    const reports = await this.fieldTransitionExecutor.reactInPlace(ship, participants);
+    const current = await this.findOne(ship.id, ship.userId);
+    return reports.length ? Object.assign(current, { combatReports: reports }) : current;
   }
 
   /** Hangs the class on ships loaded without it (row locks do not mix with a join); needed for fleet points. */

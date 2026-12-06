@@ -809,6 +809,8 @@ export interface SpacecraftAlertMutationResultDto {
 export interface SpacecraftOperatingModeResultDto {
   operatingMode: SpacecraftOperatingMode;
   systems: SpacecraftRuntimeSystemsDto;
+  /** Alert fights after leaving hyperspace or cloak, like MovementResultDto. */
+  combatReports?: CombatReportDto[];
 }
 
 export interface SpacecraftScanResultDto {
@@ -1049,6 +1051,7 @@ export interface SpacecraftWormholePassageResultDto {
   locationId: number;
   /** STU `ShipMover::leaveFleet`: members that stayed behind and why. */
   leftFleet: { shipId: number; name: string; reason: string }[];
+  combatReports?: CombatReportDto[];
 }
 
 /** STU `GameEnum::CREW_PER_FLEET`: summed buildplan crew of all members. */
@@ -1073,6 +1076,7 @@ export interface FleetSystemToggleResultDto {
   active: boolean;
   applied: Array<{ shipId: number; shipName: string }>;
   failed: Array<{ shipId: number; shipName: string; reason: string }>;
+  combatReports?: CombatReportDto[];
 }
 
 /** Fleet-wide colony orbit order (STU defend/block colony). */

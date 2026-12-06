@@ -8,7 +8,7 @@ import {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { shipCursorImage } from '../../lib/assets';
-import { combatReportLines } from './CombatReportDialog';
+import { combatReportsLines } from './CombatReportDialog';
 import { tutorialEvent } from '../tutorial/useTutorial';
 import { DirectionalControls, HUNTER_SIGNAL_STYLE } from './DirectionalControls';
 import { LssMap } from './LssMap';
@@ -180,9 +180,8 @@ export function NavigationPanel({
       });
       const movement = response?.movement;
       await tutorialEvent('spacecraft.flight.started');
-      const reports = movement?.combatReports ?? [];
       const stop = STOP_MESSAGES[movement?.stopReason ?? 'ARRIVED'];
-      const lines = reports.flatMap((report) => [...(report.information ?? []), ...combatReportLines(report)]);
+      const lines = combatReportsLines(movement?.combatReports);
       if (movement?.stopReason === 'DESTROYED') {
         // STU `reachedDestinationDestroyed` on the last reached field.
         const startX = localMap?.shipX ?? shipX;

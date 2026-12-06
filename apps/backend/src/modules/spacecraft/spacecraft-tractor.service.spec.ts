@@ -294,6 +294,18 @@ describe('SpacecraftTractorService', () => {
     if (checks) expect(transitions.reactInPlace).toHaveBeenCalledWith(target);
   });
 
+  it('returns the alert fight after escaping a puller in hyperspace', async () => {
+    const { service, source, target, transitions } = setup();
+    source.tractoredShipId = target.id;
+    source.runtimeSystems.WARPDRIVE.active = true;
+    const report = { rounds: [] };
+    transitions.reactInPlace.mockResolvedValueOnce([report] as never);
+
+    const result = await service.escape(target.id, target.userId, () => 1);
+
+    expect(result.combatReports).toEqual([report]);
+  });
+
   it('reports a successful escape like STU EscapeTractorBeam', async () => {
     const { service, source, target, messaging } = setup();
     target.userId = 8;
