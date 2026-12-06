@@ -191,16 +191,7 @@ export function TradeDealsTab() {
                     <td className="px-2 py-1">
                       <span className="flex items-center gap-1.5">
                         {deal.want && <img src={commodityImage(deal.want.commodityId)} alt="" className="size-5 object-contain" />}
-                        {deal.want ? priceLabel(deal) : (
-                          <button
-                            type="button"
-                            onClick={() => setShowCredits((value) => !value)}
-                            title={showCredits ? 'Klicken, um mit Ansehen zu zahlen' : 'Klicken, um mit Credits zu zahlen (1 Credit = 10 Ansehen, aufgerundet)'}
-                            className={`${buttonClass} font-mono`}
-                          >
-                            {priceLabel(deal, showCredits)} ⇄
-                          </button>
-                        )}
+                        {priceLabel(deal, showCredits)}
                       </span>
                     </td>
                     <td className="px-2 py-1">{deal.amount === null ? 'unbegrenzt' : `noch ${formatNumber(deal.amount)}`}</td>

@@ -87,7 +87,18 @@ export function TradeFactionShop({
           {!post.hasLicense && <p className="text-amber-200">Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.</p>}
           <table className="w-full">
             <thead>
-              <tr className="text-left text-swu-muted"><th>Schiff</th><th>Klasse</th><th>Preis</th><th /></tr>
+              <tr className="text-left text-swu-muted"><th>Schiff</th><th>Klasse</th><th>
+                {foreign && onToggleCredits ? (
+                  <button
+                    type="button"
+                    onClick={onToggleCredits}
+                    title="Klicken, um die Währung zu wechseln (1 Credit = 10 Ansehen, aufgerundet)"
+                    className="font-bold hover:text-swu-accent"
+                  >
+                    Preis | {credits ? 'Credits' : 'Ansehen'}
+                  </button>
+                ) : 'Preis'}
+              </th><th /></tr>
             </thead>
             <tbody>
               {[...post.ships].sort((a, b) => sectionIndex(a.category) - sectionIndex(b.category)).flatMap((ship, shipIndex, ordered) => {
@@ -117,20 +128,7 @@ export function TradeFactionShop({
                       </button>
                     </td>
                     <td>{ship.category}</td>
-                    <td>
-                      {foreign && onToggleCredits ? (
-                        <button
-                          type="button"
-                          onClick={onToggleCredits}
-                          title={credits ? 'Klicken, um mit Ansehen zu zahlen' : 'Klicken, um mit Credits zu zahlen (1 Credit = 10 Ansehen, aufgerundet)'}
-                          className={`${buttonClass} font-mono`}
-                        >
-                          {payCredits ? `${formatNumber(creditPrice(ship.price))} Credits` : `${formatNumber(ship.price)} Ansehen`} ⇄
-                        </button>
-                      ) : (
-                        `${formatNumber(ship.price)} Ansehen`
-                      )}
-                    </td>
+                    <td>{payCredits ? `${formatNumber(creditPrice(ship.price))} Credits` : `${formatNumber(ship.price)} Ansehen`}</td>
                     <td>
                       <button
                         type="button"
