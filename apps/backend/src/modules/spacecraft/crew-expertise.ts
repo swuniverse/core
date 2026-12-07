@@ -81,6 +81,42 @@ export const CREW_ENHANCEMENT_COOLDOWNS: Partial<Record<CrewEnhancementEvent, nu
   [CrewEnhancementEvent.BEAM_COMMODITIES]: 3600,
 };
 
+/** STU `stu_skill_enhancement.description` (DB data, empty locally), completing "… Expertise für %s". */
+export const CREW_ENHANCEMENT_DESCRIPTIONS: Record<CrewEnhancementEvent, string> = {
+  [CrewEnhancementEvent.REACH_ASTRO_WAYPOINT]: 'das Erreichen eines Kartographie-Wegpunkts',
+  [CrewEnhancementEvent.FINISH_ASTRO_MAPPING]: 'eine abgeschlossene Kartographierung',
+  [CrewEnhancementEvent.SPACECRAFT_DESTRUCTION]: 'die Zerstörung eines Schiffs',
+  [CrewEnhancementEvent.SPACECRAFT_TAKEOVER]: 'die Übernahme eines Schiffs',
+  [CrewEnhancementEvent.SALVAGE_EMERGENCY_PODS]: 'die Bergung von Rettungskapseln',
+  [CrewEnhancementEvent.REPAIR_COMPLETED]: 'eine abgeschlossene Reparatur',
+  [CrewEnhancementEvent.FOREIGN_SPACECRAFT_SCAN]: 'den Scan eines fremden Schiffs',
+  [CrewEnhancementEvent.EVADE_ATTACK]: 'einen ausgewichenen Angriff',
+  [CrewEnhancementEvent.ESCAPE_TRACTOR_BEAM]: 'die Flucht aus einem Traktorstrahl',
+  [CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE]: 'eine Nachricht an einen fremden Kontakt',
+  [CrewEnhancementEvent.ACTIVATE_TRACTOR_BEAM]: 'das Erfassen mit dem Traktorstrahl',
+  [CrewEnhancementEvent.SET_ALERT_YELLOW_OR_RED]: 'das Ausrufen der Alarmstufe Gelb oder Rot',
+  [CrewEnhancementEvent.DECLOAK_FOREIGN_SPACECRAFT]: 'das Enttarnen eines fremden Schiffs',
+  [CrewEnhancementEvent.ION_STORM_FLIGHT]: 'einen Flug durch einen Ionensturm',
+  [CrewEnhancementEvent.FOREIGN_COLONY_SCAN]: 'den Scan einer fremden Kolonie',
+  [CrewEnhancementEvent.START_FOREIGN_SUBSPACE_ANALYSIS]: 'eine Subraumanalyse eines fremden Schiffs',
+  [CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK]: 'den Aufenthalt in einer Subraumellipse',
+  [CrewEnhancementEvent.ATTACK_FOREIGN_COLONY]: 'den Angriff auf eine fremde Kolonie',
+  [CrewEnhancementEvent.CONSTRUCTION_CREATED]: 'die Errichtung eines Konstrukts',
+  [CrewEnhancementEvent.BEAM_COMMODITIES]: 'das Beamen von Waren',
+  [CrewEnhancementEvent.WARP_FLIGHT_WITHOUT_DEFLECTOR_ENERGY]: 'einen Warpflug ohne Deflektorenergie',
+  [CrewEnhancementEvent.MAINTENANCE_TICK]: 'die Wartung des Schiffs',
+};
+
+/** STU `CrewSkillLevelEnum::getForExpertise`: a skill's level, uncapped unlike {@link automaticCrewRank}. */
+export function skillRank(expertise: number): CrewRank {
+  return [...CREW_RANKS].reverse().find((definition) => definition.expertise <= expertise)!.rank;
+}
+
+/** The rank after `rank`, or null at the top. */
+export function followingCrewRank(rank: CrewRank) {
+  return CREW_RANKS[CREW_RANKS.findIndex((definition) => definition.rank === rank) + 1] ?? null;
+}
+
 export function crewRankDefinition(rank: CrewRank) {
   return CREW_RANKS.find((definition) => definition.rank === rank)!;
 }

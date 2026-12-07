@@ -20,6 +20,9 @@ import { CrewRank } from './crew-rank';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
+import { UserCrewRank } from './entities/user-crew-rank.entity';
+import { SpacecraftCrewService } from './spacecraft-crew.service';
+import { GameDataService } from '../game-data/game-data.service';
 
 describe('CrewEnhancementService (PostgreSQL, sc-WP-CREW-5a/5b)', () => {
   let dataSource: DataSource;
@@ -203,6 +206,70 @@ describe('CrewEnhancementService (PostgreSQL, sc-WP-CREW-5a/5b)', () => {
 
       await foreign.grant(own, other.id, CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK);
       expect(await expertise()).toBe(5);
+    });
+  });
+
+  describe('experience log and crewman details (sc-WP-CREW-5f)', () => {
+    const logRows = (crewId: number): Promise<Array<{ event: string | null; amount: number; expertiseSum: number; shipName: string; promotion: string | null }>> =>
+      dataSource.query(`SELECT event, amount, "expertiseSum", "shipName", promotion FROM crew_enhancement_log WHERE "crewId" = $1 ORDER BY id`, [crewId]);
+    const crewService = () =>
+      new SpacecraftCrewService(
+        dataSource.getRepository(CrewAssignment),
+        dataSource.getRepository(Crew),
+        dataSource.getRepository(Spacecraft),
+        dataSource.getRepository(CrewSkill),
+        dataSource.getRepository(ShipClassDef),
+        {} as GameDataService,
+      );
+
+    it('logs every grant with ship and sum, the automatic promotion text, and nothing on cooldown', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.CADET, 98);
+      await dataSource.getRepository(UserCrewRank).save({ userId: me.id, rank: CrewRank.CREWMAN, name: 'Matrose' });
+
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+
+      expect(await logRows(member.id)).toEqual([
+        { event: 'FOREIGN_CONTACT_MESSAGE', amount: 5, expertiseSum: 103, shipName: 'Schiff', promotion: 'Beförderung Kadett -> Matrose' },
+      ]);
+    });
+
+    it('logs a manual promotion', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.LIEUTENANT_COMMANDER, 10_000);
+
+      await service.promote(me.id, own.id, member.id);
+
+      expect(await logRows(member.id)).toEqual([
+        { event: null, amount: 0, expertiseSum: 10_000, shipName: 'Schiff', promotion: 'Beförderung Oberleutnant -> Commander' },
+      ]);
+    });
+
+    it('shows skills, the next rank with missing expertise and the latest entries for own crew only', async () => {
+      const own = await ship(me);
+      const member = await crew(me, own.id, CrewRank.CADET, 40);
+      for (let i = 0; i < 3; i++) await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+      await dataSource.query(`UPDATE crew_enhancement_cooldowns SET "grantedAt" = now() - interval '3601 seconds'`);
+      await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE);
+
+      const details = await crewService().getCrewmanDetails(own.id, member.id, me.id, 1);
+
+      expect(details.nextRank).toEqual({ label: 'Crewmitglied', missingExpertise: 50 });
+      expect(details.skills).toEqual([
+        { position: CrewType.COMMAND, rankLabel: 'Kadett', expertise: 50, next: { label: 'Crewmitglied', missingExpertise: 50 } },
+      ]);
+      expect(details.log).toHaveLength(1);
+      expect(details.log[0]).toMatchObject({
+        position: CrewType.COMMAND,
+        promotion: null,
+        description: `${member.name} von der Schiff hat nun 50 (+5) Expertise (Rang Kadett) für eine Nachricht an einen fremden Kontakt`,
+      });
+      expect((await crewService().getCrewmanDetails(own.id, member.id, me.id, 5)).log).toHaveLength(2);
+
+      await expect(crewService().getCrewmanDetails(own.id, member.id, other.id)).rejects.toBeInstanceOf(NotFoundException);
+      const foreignShip = await ship(other);
+      await expect(crewService().getCrewmanDetails(foreignShip.id, member.id, me.id)).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

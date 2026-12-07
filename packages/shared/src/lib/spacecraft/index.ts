@@ -288,6 +288,29 @@ export interface SpacecraftCrewManagementMemberDto {
   promotion: { rank: string; label: string } | null;
 }
 
+/** STU `ShowCrewmanDetails`: one own crew member with skills, next rank and experience log. */
+export interface SpacecraftCrewmanDetailsDto {
+  member: SpacecraftCrewManagementMemberDto;
+  shipName: string;
+  /** Next crew rank and the expertise still missing in the best skill; null at the top rank. */
+  nextRank: { label: string; missingExpertise: number } | null;
+  skills: Array<{
+    position: SpacecraftCrewPosition;
+    rankLabel: string;
+    expertise: number;
+    /** Null = Maximalrang erreicht. */
+    next: { label: string; missingExpertise: number } | null;
+  }>;
+  log: Array<{
+    id: number;
+    position: SpacecraftCrewPosition | null;
+    promotion: string | null;
+    /** Null for a manual promotion without XP. */
+    description: string | null;
+    createdAt: string;
+  }>;
+}
+
 /** Settings „Crew-Ränge“: default label and the player's own name (null = default). */
 export interface CrewRankNameDto {
   rank: string;

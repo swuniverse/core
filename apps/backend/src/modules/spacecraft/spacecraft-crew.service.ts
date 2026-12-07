@@ -14,10 +14,26 @@ import { GameDataService } from '../game-data/game-data.service';
 import type { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CrewSkill } from './entities/crew-skill.entity';
 import {
+  CREW_ENHANCEMENT_DESCRIPTIONS,
+  CrewEnhancementEvent,
   CrewRank,
+  followingCrewRank,
   nextPromotableRank,
+  skillRank,
 } from './crew-expertise';
-import { loadCrewRankNames } from './crew-rank-names';
+import { CrewRankName, loadCrewRankNames } from './crew-rank-names';
+
+interface CrewEnhancementLogRow {
+  id: number;
+  event: CrewEnhancementEvent | null;
+  position: CrewType | null;
+  amount: number;
+  expertiseSum: number;
+  crewName: string;
+  shipName: string;
+  promotion: string | null;
+  createdAt: Date;
+}
 import { crewPortraitUrl } from './crew-species';
 import { CREW_POSITION_ORDER, crewPositionTargets } from './crew-positions';
 
@@ -76,33 +92,7 @@ export class SpacecraftCrewService {
     for (const assignment of assignments) {
       assignment.crew.skills = skills.filter((skill) => skill.crewId === assignment.crewId);
     }
-    const member = (assignment: CrewAssignment) => {
-      const rank = assignment.crew.rank ?? CrewRank.CADET;
-      const expertise = (assignment.crew.skills ?? []).map((skill) => ({
-        position: skill.position,
-        amount: skill.expertise,
-      }));
-      const promotion = nextPromotableRank(
-        rank,
-        Math.max(0, ...expertise.map((skill) => skill.amount)),
-      );
-      return {
-        id: assignment.crewId,
-        name: assignment.crew.name,
-        type: assignment.crew.type,
-        gender: assignment.crew.gender,
-        originColony: null,
-        position: assignment.slot,
-        rank,
-        rankLabel: rankName(userId, rank),
-        speciesLabel: assignment.crew.species?.name ?? '',
-        portraitUrl: crewPortraitUrl(assignment.crew, assignment.slot),
-        expertise,
-        promotion: promotion
-          ? { rank: promotion.rank, label: rankName(userId, promotion.rank) }
-          : null,
-      };
-    };
+    const member = (assignment: CrewAssignment) => this.toMember(assignment, rankName, userId);
     return {
       foreignCrew,
       positions: CREW_POSITION_ORDER.map((slot) => ({
@@ -115,6 +105,59 @@ export class SpacecraftCrewService {
       unassignedCrew: ownAssignments
         .filter((assignment) => assignment.slot == null)
         .map(member),
+    };
+  }
+
+  /** STU `ShowCrewmanDetails`: an own crew member on this ship with skills, next rank and the latest log entries. */
+  async getCrewmanDetails(spacecraftId: number, crewId: number, userId: number, count = 5) {
+    const ship = await this.findOwnedShip(spacecraftId, userId);
+    const assignment = await this.crewAssignmentRepo.findOne({
+      where: { crewId, spacecraftId, userId },
+      relations: ['crew', 'crew.species'],
+    });
+    if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
+    const limit = Math.min(100, Math.max(1, Math.trunc(count) || 5));
+    const [skills, rankName, rows] = await Promise.all([
+      this.crewSkillRepo.find({ where: { crewId } }),
+      loadCrewRankNames(this.shipRepo.manager, [userId]),
+      this.shipRepo.manager.query(
+        `SELECT id, event, position, amount, "expertiseSum", "crewName", "shipName", promotion, "createdAt"
+           FROM crew_enhancement_log WHERE "crewId" = $1 ORDER BY id DESC LIMIT $2`,
+        [crewId, limit],
+      ) as Promise<CrewEnhancementLogRow[]>,
+    ]);
+    assignment.crew.skills = skills;
+    const member = this.toMember(assignment, rankName, userId);
+    const nextStep = (rank: CrewRank, expertise: number) => {
+      const next = followingCrewRank(rank);
+      return next ? { label: rankName(userId, next.rank), missingExpertise: Math.max(0, next.expertise - expertise) } : null;
+    };
+    const highest = Math.max(0, ...skills.map((skill) => skill.expertise));
+    return {
+      member,
+      shipName: ship.name,
+      nextRank: nextStep(member.rank, highest),
+      skills: CREW_POSITION_ORDER.flatMap((position) =>
+        skills
+          .filter((skill) => skill.position === position)
+          .map((skill) => ({
+            position,
+            rankLabel: rankName(userId, skillRank(skill.expertise)),
+            expertise: skill.expertise,
+            next: nextStep(skillRank(skill.expertise), skill.expertise),
+          })),
+      ),
+      log: rows.map((row) => ({
+        id: row.id,
+        position: row.position,
+        promotion: row.promotion,
+        // STU SkillEnhancementLog::getDescription
+        description: row.event
+          ? `${row.crewName} von der ${row.shipName} hat nun ${row.expertiseSum} (${row.amount >= 0 ? '+' : ''}${row.amount}) Expertise` +
+            `${row.promotion ? '' : ` (Rang ${rankName(userId, skillRank(row.expertiseSum))})`} für ${CREW_ENHANCEMENT_DESCRIPTIONS[row.event]}`
+          : null,
+        createdAt: new Date(row.createdAt).toISOString(),
+      })),
     };
   }
 
@@ -265,6 +308,34 @@ export class SpacecraftCrewService {
     if (!(await this.hasEnoughCrew(ship))) {
       throw new Error('Not enough crew');
     }
+  }
+
+  private toMember(assignment: CrewAssignment, rankName: CrewRankName, userId: number) {
+    const rank = assignment.crew.rank ?? CrewRank.CADET;
+    const expertise = (assignment.crew.skills ?? []).map((skill) => ({
+      position: skill.position,
+      amount: skill.expertise,
+    }));
+    const promotion = nextPromotableRank(
+      rank,
+      Math.max(0, ...expertise.map((skill) => skill.amount)),
+    );
+    return {
+      id: assignment.crewId,
+      name: assignment.crew.name,
+      type: assignment.crew.type,
+      gender: assignment.crew.gender,
+      originColony: null,
+      position: assignment.slot,
+      rank,
+      rankLabel: rankName(userId, rank),
+      speciesLabel: assignment.crew.species?.name ?? '',
+      portraitUrl: crewPortraitUrl(assignment.crew, assignment.slot),
+      expertise,
+      promotion: promotion
+        ? { rank: promotion.rank, label: rankName(userId, promotion.rank) }
+        : null,
+    };
   }
 
   private async findOwnedShip(spacecraftId: number, userId: number) {

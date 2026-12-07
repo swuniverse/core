@@ -10,6 +10,7 @@ import { api } from '../../services/api';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
+import { CrewmanDetails } from './CrewmanDetails';
 
 interface Props {
   shipId: number;
@@ -307,6 +308,7 @@ export function ShipOperationsPanel({
                   {position.crew.map((member) => (
                     <CrewMemberRow
                       key={member.id}
+                      shipId={shipId}
                       member={member}
                       positions={crew.positions}
                       name={crewNames[member.id] ?? member.name}
@@ -345,6 +347,7 @@ export function ShipOperationsPanel({
             {crew.unassignedCrew.map((member) => (
               <CrewMemberRow
                 key={member.id}
+                shipId={shipId}
                 member={member}
                 positions={crew.positions}
                 name={crewNames[member.id] ?? member.name}
@@ -417,6 +420,7 @@ export function ShipOperationsPanel({
 }
 
 function CrewMemberRow({
+  shipId,
   member,
   positions,
   name,
@@ -425,6 +429,7 @@ function CrewMemberRow({
   onPromote,
   onSlotChange,
 }: {
+  shipId: number;
   member: SpacecraftCrewManagementMemberDto;
   positions: SpacecraftCrewManagementDto['positions'];
   name: string;
@@ -433,6 +438,7 @@ function CrewMemberRow({
   onPromote: () => void;
   onSlotChange: (slot: SpacecraftCrewPosition | null) => void;
 }) {
+  const [showDetails, setShowDetails] = useState(false);
   return (
     <div className="mt-2 grid gap-1 border-t border-swu-border pt-2">
       {member.portraitUrl && <img src={member.portraitUrl} width={51} height={52} alt={`${member.speciesLabel} ${member.name}`} />}
@@ -453,6 +459,22 @@ function CrewMemberRow({
         >
           Zum {member.promotion.label} befördern
         </button>
+      )}
+      <button
+        type="button"
+        aria-expanded={showDetails}
+        aria-label={`Details zu ${member.name}`}
+        onClick={() => setShowDetails((open) => !open)}
+        className="w-fit border border-swu-border px-2"
+      >
+        Details
+      </button>
+      {showDetails && (
+        <CrewmanDetails
+          shipId={shipId}
+          crewId={member.id}
+          version={`${member.rank}:${member.expertise.map((skill) => skill.amount).join(',')}`}
+        />
       )}
       <label>
         Position

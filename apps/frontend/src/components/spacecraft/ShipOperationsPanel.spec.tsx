@@ -158,6 +158,49 @@ describe('ShipOperationsPanel', () => {
     );
   });
 
+  it('shows skills, the next rank and the experience log of a crew member', async () => {
+    const leia = {
+      id: 1, name: 'Leia', type: 'CAPTAIN', gender: 'FEMALE', originColony: null, position: 'CAPTAIN',
+      rank: 'CADET', rankLabel: 'Kadett', speciesLabel: 'Mensch', portraitUrl: null,
+      expertise: [{ position: 'CAPTAIN', amount: 40 }], promotion: null,
+    };
+    const crew = { positions: [{ slot: 'CAPTAIN', target: 1, crew: [leia] }], unassignedCrew: [] };
+    const crewman = (count: number) => ({
+      member: leia,
+      shipName: 'Falke',
+      nextRank: { label: 'Crewmitglied', missingExpertise: 60 },
+      skills: [{ position: 'CAPTAIN', rankLabel: 'Kadett', expertise: 40, next: { label: 'Crewmitglied', missingExpertise: 60 } }],
+      log: Array.from({ length: count === 5 ? 1 : 0 }, () => ({
+        id: 7,
+        position: 'CAPTAIN',
+        promotion: 'Beförderung Kadett -> Crewmitglied',
+        description: 'Leia von der Falke hat nun 40 (+5) Expertise für das Ausrufen der Alarmstufe Gelb oder Rot',
+        createdAt: '2026-12-07T10:00:00.000Z',
+      })),
+    });
+    apiMocks.get.mockImplementation((path: string) => {
+      const match = /\/crew\/1\/details\?count=(\d+)$/.exec(path);
+      if (match) return Promise.resolve(crewman(Number(match[1])));
+      return Promise.resolve(path.endsWith('/crew') ? crew : details);
+    });
+    render(
+      <ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crew verwalten' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Details zu Leia' }));
+
+    expect(await screen.findByText(/Noch 60 Expertise bis Crewmitglied/)).toBeTruthy();
+    expect(screen.getByText('Noch 60 XP bis Crewmitglied')).toBeTruthy();
+    expect(screen.getByText('Beförderung Kadett -> Crewmitglied')).toBeTruthy();
+    expect(screen.getByText(/hat nun 40 \(\+5\) Expertise/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Anzahl Einträge'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
+    expect(await screen.findByText('Keine Einträge vorhanden')).toBeTruthy();
+    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/crew/1/details?count=3');
+  });
+
   it('shows EPS consumption in a modal when requested', async () => {
     apiMocks.get.mockResolvedValue({
       energy: { current: 8, max: 12 },

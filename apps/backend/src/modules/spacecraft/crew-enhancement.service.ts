@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
-import { Crew } from '../colony/entities/crew.entity';
+import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
@@ -13,7 +13,12 @@ import {
   CrewRank,
   nextPromotableRank,
 } from './crew-expertise';
-import { loadCrewRankNames } from './crew-rank-names';
+import { CrewRankName, loadCrewRankNames } from './crew-rank-names';
+
+/** STU `CreateEnhancementLog::getPromotion`. */
+function promotionText(rankName: CrewRankName, userId: number, from: CrewRank, to: CrewRank): string {
+  return `Beförderung ${rankName(userId, from)} -> ${rankName(userId, to)}`;
+}
 
 @Injectable()
 export class CrewEnhancementService {
@@ -36,6 +41,8 @@ export class CrewEnhancementService {
       }) : [];
       const amounts = CREW_ENHANCEMENT_AMOUNTS[event];
       const cooldown = CREW_ENHANCEMENT_COOLDOWNS[event];
+      let shipName: string | undefined;
+      let rankName: CrewRankName | undefined;
       for (const assignment of assignments) {
         if (!assignment.slot) continue;
         const amount = Math.ceil(((amounts[assignment.slot] ?? 0) * percentage) / 100);
@@ -50,14 +57,24 @@ export class CrewEnhancementService {
           });
         skill.expertise += amount;
         await entityManager.save(skill);
+        const oldRank = assignment.crew.rank ?? CrewRank.CADET;
         const automaticRank = automaticCrewRank(skill.expertise);
-        if (
-          crewRankDefinition(automaticRank).expertise >
-          crewRankDefinition(assignment.crew.rank ?? CrewRank.CADET).expertise
-        ) {
+        const promoted = crewRankDefinition(automaticRank).expertise > crewRankDefinition(oldRank).expertise;
+        if (promoted) {
           assignment.crew.rank = automaticRank;
           await entityManager.save(assignment.crew);
         }
+        shipName ??= (await entityManager.findOne(Spacecraft, { where: { id: spacecraftId }, select: ['id', 'name'] }))?.name ?? '';
+        rankName ??= await loadCrewRankNames(entityManager, assignments.map((value) => value.userId));
+        await this.log(entityManager, {
+          crew: assignment.crew,
+          event,
+          position: assignment.slot,
+          amount,
+          expertiseSum: skill.expertise,
+          shipName,
+          promotion: promoted ? promotionText(rankName, assignment.crew.userId, oldRank, automaticRank) : null,
+        });
       }
     };
     if (manager) return run(manager);
@@ -82,6 +99,26 @@ export class CrewEnhancementService {
       [crewId, event, seconds],
     );
     return claimed.length > 0;
+  }
+
+  /** STU `CreateEnhancementLog::createEnhancementLog`. */
+  private async log(
+    manager: EntityManager,
+    entry: {
+      crew: Crew;
+      event: CrewEnhancementEvent | null;
+      position: CrewType | null;
+      amount: number;
+      expertiseSum: number;
+      shipName: string;
+      promotion: string | null;
+    },
+  ): Promise<void> {
+    await manager.query(
+      `INSERT INTO crew_enhancement_log ("crewId", event, position, amount, "expertiseSum", "crewName", "shipName", promotion)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [entry.crew.id, entry.event, entry.position, entry.amount, entry.expertiseSum, entry.crew.name, entry.shipName, entry.promotion],
+    );
   }
 
   async promote(userId: number, spacecraftId: number, crewId: number): Promise<void> {
@@ -110,8 +147,19 @@ export class CrewEnhancementService {
         const rankName = await loadCrewRankNames(manager, [userId]);
         throw new BadRequestException(`Das Limit für den Rang ${rankName(userId, next.rank)} ist erreicht`);
       }
+      const oldRank = crew.rank ?? CrewRank.CADET;
       crew.rank = next.rank;
       await manager.save(crew);
+      const ship = await manager.findOneOrFail(Spacecraft, { where: { id: spacecraftId }, select: ['id', 'name'] });
+      await this.log(manager, {
+        crew,
+        event: null,
+        position: null,
+        amount: 0,
+        expertiseSum: highestExpertise,
+        shipName: ship.name,
+        promotion: promotionText(await loadCrewRankNames(manager, [userId]), userId, oldRank, next.rank),
+      });
     });
   }
 }

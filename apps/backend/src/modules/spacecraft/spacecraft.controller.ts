@@ -882,6 +882,16 @@ export class SpacecraftController {
     return this.crewService.getCrewManagement(id, req.user.sub);
   }
 
+  @Get(':id/crew/:crewId/details')
+  getCrewmanDetails(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('crewId', ParseIntPipe) crewId: number,
+    @Request() req: { user: { sub: number } },
+    @Query('count') count?: string,
+  ) {
+    return this.crewService.getCrewmanDetails(id, crewId, req.user.sub, Number(count ?? 5));
+  }
+
   @Patch(':id/crew/:crewId/slot')
   assignCrewSlot(
     @Param('id', ParseIntPipe) id: number,
