@@ -524,7 +524,7 @@ export function ColonyFieldDialog({
                 <img
                   src={buildingImage(building.id)}
                   alt=""
-                  className="h-12 w-12 object-contain"
+                  className="h-16 w-16 shrink-0 object-contain"
                   loading="lazy"
                 />
                 <div className="min-w-0">

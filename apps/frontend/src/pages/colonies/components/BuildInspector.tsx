@@ -93,7 +93,7 @@ export function BuildInspector({
         <img
           src={buildingImage(detailBuilding.id)}
           alt=""
-          className="h-14 w-14 object-contain"
+          className="h-16 w-16 shrink-0 object-contain"
           loading="lazy"
         />
         <div className="min-w-0 flex-1 text-sm">
