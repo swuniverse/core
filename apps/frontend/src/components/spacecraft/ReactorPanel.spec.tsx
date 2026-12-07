@@ -232,13 +232,10 @@ describe('ReactorPanel', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Reaktor offline',
     );
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'aufladen',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(false);
+    // The toast appears in catch, the pending state clears in finally with a later render.
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'aufladen' }) as HTMLButtonElement).disabled).toBe(false),
+    );
   });
 
   it('shows only the STU blocks the ship has: reactor, warp drive, battery', () => {

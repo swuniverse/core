@@ -21,6 +21,14 @@ const renderPanel = (ship = station) =>
     </MemoryRouter>,
   );
 
+async function enabledButton(name: string) {
+  return waitFor(() => {
+    const button = screen.getByRole('button', { name }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    return button;
+  });
+}
+
 describe('StationRepairPanel', () => {
   beforeEach(() => {
     apiMocks.get.mockReset().mockResolvedValue(overview);
@@ -46,9 +54,10 @@ describe('StationRepairPanel', () => {
     renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: 'Reparatur von Adler abbrechen' }));
     await waitFor(() => expect(apiMocks.delete).toHaveBeenCalledWith('/spacecraft/2/station-repair/5'));
-    fireEvent.click(screen.getByRole('button', { name: 'Warteschlange reaktivieren' }));
+    // Every action keeps all buttons disabled until the reload finishes; a click before that is ignored.
+    fireEvent.click(await enabledButton('Warteschlange reaktivieren'));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/station-repair/reactivate', {}));
-    fireEvent.click(screen.getByRole('button', { name: 'Station reparieren' }));
+    fireEvent.click(await enabledButton('Station reparieren'));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/station-repair/self', {}));
   });
 });

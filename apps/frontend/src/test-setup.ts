@@ -1,4 +1,8 @@
+import { configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// findBy*/waitFor default to 1 s; the full parallel suite starves slow renders past that.
+configure({ asyncUtilTimeout: 5000 });
 
 // Components report through toasts; outside a ToastProvider the test DOM gets the
 // same role="alert"/"status" nodes so specs assert on what the player reads.
