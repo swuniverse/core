@@ -5,7 +5,7 @@
  *   FERTILE(_WATER)  -> positive Nahrungsproduktion
  *   ENERGY           -> positive Energieproduktion
  *   ATTRACTIVE       -> Wohnraum (bevPro)
- * KYBER wirkt nicht pro Gebaeude (+1 Kyber-Grundproduktion der Kolonie).
+ * KYBER wirkt nicht pro Gebaeude (eine zusaetzliche Kyber-Quelle: +1 Kyber-Vorkommen pro Tick).
  * Gemeinsame Quelle fuer Backend-Rechnung und Frontend-Anzeige.
  */
 export const BONUS_MARKER_YIELD_FACTOR = 2;
