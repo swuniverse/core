@@ -383,7 +383,8 @@ export class ColonyBuildingManagementService {
     }
     const energyAfter =
       (summaryWithoutField.effectiveState?.energy.delta ??
-        summaryWithoutField.energyDelta) + (definition.epsProc || 0);
+        summaryWithoutField.energyDelta) +
+      this.statsService.getFieldEpsProc(colony, field, definition);
     if (energyAfter < 0 && getColonyChangeable(colony).energy + energyAfter < 0) {
       throw new BadRequestException({
         code: 'NOT_ENOUGH_ENERGY',

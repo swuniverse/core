@@ -8,6 +8,7 @@ import {
 import {
   DOME_BUILD_SECONDS,
   DOME_COSTS,
+  applyBonusMarkerYield,
   isDomeTerrainTile,
 } from '@swuniverse/shared';
 import {
@@ -74,7 +75,7 @@ export function ColonyFieldDialog({
   field,
   sandboxMode = false,
   children,
-  building,
+  building: catalogBuilding,
   buildingMap,
   commodityMap,
   terraformingDefs,
@@ -215,6 +216,14 @@ export function ColonyFieldDialog({
   const isBonus = Number(field.terrainTileId ?? field.fieldType) >= 10000;
   const bonusMarker = field.bonusMarker
     ? BONUS_MARKER_META[field.bonusMarker]
+    : undefined;
+  // Ertrag auf diesem Feld: ein nutzbarer Bonus-Marker verdoppelt ihn (wie im Backend).
+  const activeBonusMarker =
+    field.bonusMarker && field.bonusMarkerActive !== false
+      ? field.bonusMarker
+      : null;
+  const building = catalogBuilding
+    ? applyBonusMarkerYield(catalogBuilding, activeBonusMarker)
     : undefined;
   const isHQ =
     field.buildingId != null &&
@@ -717,7 +726,12 @@ export function ColonyFieldDialog({
                             <div className="space-y-1">
                               {renderUpgradeCosts(upgrade)}
                             </div>
-                            {renderUpgradeTarget(targetBuilding)}
+                            {renderUpgradeTarget(
+                              applyBonusMarkerYield(
+                                targetBuilding,
+                                activeBonusMarker,
+                              ),
+                            )}
                           </div>
                         );
                       })}

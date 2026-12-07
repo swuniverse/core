@@ -7,6 +7,7 @@ export * from './wreck.js';
 export * from './solar-buildings.js';
 export * from './telescope.js';
 export * from './production-boost.js';
+export * from './bonus-marker-yield.js';
 
 export type ColonyTickEventType =
   | 'BUILDING_DEACTIVATED'

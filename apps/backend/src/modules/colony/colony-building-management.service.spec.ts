@@ -75,6 +75,10 @@ function createService() {
       effectiveStorageMax: 100,
       maxHousing: 50,
     })),
+    getFieldEpsProc: jest.fn(
+      (_colony: unknown, _field: unknown, definition: { epsProc?: number }) =>
+        definition.epsProc || 0,
+    ),
   };
   const storageService = {
     lowerStorage: jest.fn(
