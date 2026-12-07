@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { LandingPage } from './landing';
@@ -44,6 +44,9 @@ describe('LandingPage', () => {
   });
 
   afterEach(() => {
+    // Unmount before unstubbing: this hook runs before Testing Library's own cleanup,
+    // and a late API response would otherwise mount a counter without IntersectionObserver.
+    cleanup();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     if (localStorageDescriptor) {

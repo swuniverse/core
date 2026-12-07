@@ -43,10 +43,13 @@ export function AdminRpgShipsPage() {
   const ship = ships.find((item) => String(item.id) === shipId);
   const [entryName, setEntryName] = useState('');
   const [entryDescription, setEntryDescription] = useState('');
-  useEffect(() => {
+  // Reset during render, not in an effect: a passive effect could run after the first keystroke and wipe it.
+  const [entrySource, setEntrySource] = useState<{ id?: number; entry?: RpgSceneSpacecraftDto['databaseEntry'] }>({});
+  if (entrySource.id !== ship?.id || entrySource.entry !== ship?.databaseEntry) {
+    setEntrySource({ id: ship?.id, entry: ship?.databaseEntry });
     setEntryName(ship?.databaseEntry?.name ?? '');
     setEntryDescription(ship?.databaseEntry?.description ?? '');
-  }, [ship?.id, ship?.databaseEntry]);
+  }
   async function change(
     action: 'assign' | 'remove' | 'toggle' | 'save-entry' | 'remove-entry',
   ) {
