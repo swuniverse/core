@@ -6,7 +6,7 @@ export const BONUS_MARKER_META: Record<
   KYBER: {
     emoji: '💎',
     label: 'Kyber-Vorkommen',
-    effect: '+1 Kyber-Grundproduktion der Kolonie, auch ohne Gebäude',
+    effect: 'eine zusätzliche Kyber-Quelle',
   },
   PHRIK: {
     emoji: '⛏️',
