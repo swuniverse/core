@@ -55,7 +55,9 @@ jobs:
 
       - run: npx nx run-many --target=lint --all
 
-      - run: npx nx run-many --target=test --all
+      # One project at a time: jest (backend) and vitest (frontend) side by side
+      # exhausted the runner's memory and the frontend run was killed without a report.
+      - run: npx nx run-many --target=test --all --parallel=1
         env:
           DATABASE_URL: postgresql://swuniverse:test@localhost:5432/swuniverse_test
           JWT_SECRET: test-secret
