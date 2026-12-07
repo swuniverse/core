@@ -286,6 +286,53 @@ describe('SpacecraftPage', () => {
     expect(screen.getByText('11|12 (4|7)')).toBeTruthy();
   });
 
+  it('marks only finalizing ships next to their names in singles and fleets', async () => {
+    const fleet = { fleetId: 4, fleetName: 'Rote Staffel', fleetLeaderId: 3 };
+    apiMocks.get.mockResolvedValue([
+      {
+        ...ship,
+        name: 'Forscher',
+        specialStatus: 'CARTOGRAPHY_FINALIZATION',
+        location: { ...ship.location, scope: 'SYSTEM', systemId: 8 },
+      },
+      { ...ship, ...fleet, id: 3, name: 'Adler', specialStatus: null },
+      { ...ship, ...fleet, id: 4, name: 'Vermesser', specialStatus: 'CARTOGRAPHY_FINALIZATION' },
+      { ...ship, id: 5, name: 'Falke' },
+    ]);
+    render(<MemoryRouter><SpacecraftPage /></MemoryRouter>);
+
+    const markers = await screen.findAllByText('Kartographie läuft');
+    expect(markers).toHaveLength(2);
+    for (const name of ['Forscher', 'Vermesser']) {
+      const cell = screen.getByRole('cell', { name: `${name} Kartographie läuft` });
+      expect(within(cell).getByText('Kartographie läuft').title).toContain(
+        'Bewegung kann die Finalisierung abbrechen',
+      );
+      expect(cell.querySelector('img')?.getAttribute('src')).toBe('/assets/buttons/map1.png');
+    }
+    expect(screen.getByRole('cell', { name: 'Flottenführer Adler' })).toBeTruthy();
+    expect(screen.getByText('Falke')).toBeTruthy();
+  });
+
+  it('removes the cartography marker when the server clears finalization at a main tick', async () => {
+    const activeShip = { ...ship, specialStatus: 'CARTOGRAPHY_FINALIZATION' };
+    apiMocks.get.mockImplementation(async (path: string) =>
+      path === '/spacecraft' ? [activeShip] : [],
+    );
+    render(<MemoryRouter><SpacecraftPage /></MemoryRouter>);
+    expect(await screen.findByText('Kartographie läuft')).toBeTruthy();
+    apiMocks.get.mockImplementation(async (path: string) =>
+      path === '/spacecraft' ? [ship] : [],
+    );
+
+    await act(async () => handlers.get(WsEventType.TICK)?.({ tick: 1 }));
+    expect(screen.queryByText('Kartographie läuft')).toBeNull();
+    expect(screen.getByText('Falke')).toBeTruthy();
+    apiMocks.get.mockClear();
+    await act(async () => handlers.get(WsEventType.TICK)?.({ tick: 2 }));
+    expect(apiMocks.get).not.toHaveBeenCalled();
+  });
+
   it('shows crew overflow and the defended or blockaded colony in the fleet head like STU', async () => {
     apiMocks.get.mockResolvedValue([
       {

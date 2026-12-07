@@ -49,6 +49,8 @@ const SHIP_COLUMNS: Array<[string, string?]> = [
 
 const cell = 'border border-swu-border px-1.5 py-1';
 const numberCell = `${cell} text-right font-mono whitespace-nowrap`;
+const CARTOGRAPHY_FINALIZATION_WARNING =
+  'Kartographie wird finalisiert. Bewegung kann die Finalisierung abbrechen.';
 const SHIELD_REGENERATION_DESCRIPTION =
   'Kostenlose Schildregeneration alle 15 Minuten, wenn alle Voraussetzungen erfüllt sind: aufgerundet 10 % der maximalen Schilde, begrenzt auf die fehlenden Schilde.';
 
@@ -89,6 +91,10 @@ export function SpacecraftPage() {
     void loadShips();
   });
   useSocket(WsEventType.COMBAT_FINISHED, () => void loadShips());
+  useSocket(WsEventType.TICK, () => {
+    if (ships.some((ship) => ship.specialStatus === 'CARTOGRAPHY_FINALIZATION'))
+      void loadShips();
+  });
 
   const fleets = useMemo(() => {
     const grouped = new Map<number, SpacecraftListDto[]>();
@@ -313,6 +319,7 @@ function ShipTable({
 
 function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftListDto; leader?: boolean; onOpen: () => void; onFleet: () => void }) {
   const alertLabel = ALERT_LABELS[ship.alertState];
+  const finalizingCartography = ship.specialStatus === 'CARTOGRAPHY_FINALIZATION';
   const location = ship.location.scope === 'SYSTEM'
     ? `${ship.location.x}|${ship.location.y} (${ship.location.galaxyX ?? 0}|${ship.location.galaxyY ?? 0})`
     : `(${ship.location.x}|${ship.location.y})`;
@@ -329,7 +336,23 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
           cargoMax={ship.cargoMax}
         />
       </td>
-      <td className={`${cell} font-medium text-swu-primary`}>{ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}{leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}</td>
+      <td className={`${cell} font-medium text-swu-primary`}>
+        {ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}
+        {finalizingCartography && (
+          <img
+            src="/assets/buttons/map1.png"
+            alt=""
+            title={CARTOGRAPHY_FINALIZATION_WARNING}
+            className="mr-1 inline-block size-5 align-middle"
+          />
+        )}
+        {leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}
+        {finalizingCartography && (
+          <span title={CARTOGRAPHY_FINALIZATION_WARNING} className="ml-1.5 inline-block text-[11px] text-amber-300">
+            Kartographie läuft
+          </span>
+        )}
+      </td>
       <td className={`${cell} text-center`}><img src={alertStateImage(ship.alertState)} title={alertLabel} alt={alertLabel} className="inline-block size-4" /></td>
       <td className={`${numberCell} text-center`}>{location}</td>
       <td className={numberCell}><Hull current={ship.hull} max={ship.hullMax} /></td>
