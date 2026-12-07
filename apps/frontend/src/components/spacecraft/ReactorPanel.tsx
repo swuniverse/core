@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type {
-  SpacecraftEnergyFlowDto,
-  SpacecraftReactorTransferTargetDto,
-} from '@swuniverse/shared';
+import type { SpacecraftReactorTransferTargetDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { SignatureMaskRow } from './SignatureMaskRow';
 import { ShipName } from '../ShipName';
@@ -10,19 +7,17 @@ import { stripShipNameBbCode } from '@swuniverse/shared';
 import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import type { ReactorDistributionControls } from './useReactorDistribution';
 
 interface ReactorPanelProps {
   shipId: number;
-  warpdrive: number;
-  warpdriveMax: number;
   battery: number;
   batteryMax: number;
   reactorFuel: number;
   reactorFuelMax: number;
   /** STU getReactorLoadStyle: load below one tick of output turns red. */
   reactorOutput?: number;
-  reactorWarpSplit: number;
-  reactorAutoCarryOver: boolean;
+  distribution: ReactorDistributionControls;
   hyperdriveActive: boolean;
   inSystem: boolean;
   canTransferReactorCharge?: boolean;
@@ -46,15 +41,12 @@ const FLEET_COMMAND_LABELS: Record<FleetCommand, string> = {
 
 export function ReactorPanel({
   shipId,
-  warpdrive,
-  warpdriveMax,
   battery,
   batteryMax,
   reactorFuel,
   reactorFuelMax,
   reactorOutput = 0,
-  reactorWarpSplit,
-  reactorAutoCarryOver,
+  distribution,
   hyperdriveActive,
   inSystem,
   canTransferReactorCharge = false,
@@ -109,14 +101,6 @@ export function ReactorPanel({
         Flotte
       </label>
     );
-  const [split, setSplit] = useState(reactorWarpSplit);
-  const [autoCarryOver, setAutoCarryOver] = useState(reactorAutoCarryOver);
-  const [confirmedDistribution, setConfirmedDistribution] = useState({
-    split: reactorWarpSplit,
-    autoCarryOver: reactorAutoCarryOver,
-  });
-  const [savingSplit, setSavingSplit] = useState(false);
-  const [flow, setFlow] = useState<SpacecraftEnergyFlowDto | null>(null);
   const [engineering, setEngineering] = useState<'reactor' | 'battery' | null>(
     null,
   );
@@ -131,82 +115,69 @@ export function ReactorPanel({
   >({});
   const [transferringCharge, setTransferringCharge] = useState(false);
   const setError = useToastSetter('error');
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { reactorWarpSplit: split, reactorAutoCarryOver: autoCarryOver } =
+    distribution.value;
+  const { flow, preview, commit, cancelPreview } = distribution;
+  const splitFleet = fleetFlags.split ? fleetMembers ?? null : null;
+  const pointer = useRef<number | null>(null);
+  const draftSplit = useRef<number | null>(null);
+  const keyboardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function clearKeyboardTimer() {
+    if (keyboardTimer.current !== null) clearTimeout(keyboardTimer.current);
+    keyboardTimer.current = null;
+  }
+
+  const commitSplit = useCallback(() => {
+    clearKeyboardTimer();
+    if (draftSplit.current === null) return;
+    const nextSplit = draftSplit.current;
+    draftSplit.current = null;
+    commit(
+      { reactorWarpSplit: nextSplit, reactorAutoCarryOver: autoCarryOver },
+      splitFleet,
+    );
+  }, [autoCarryOver, commit, splitFleet]);
 
   useEffect(() => {
-    setSplit(reactorWarpSplit);
-    setAutoCarryOver(reactorAutoCarryOver);
-    setConfirmedDistribution({
-      split: reactorWarpSplit,
-      autoCarryOver: reactorAutoCarryOver,
+    function endDrag(event: PointerEvent) {
+      if (pointer.current === null || event.pointerId !== pointer.current) return;
+      pointer.current = null;
+      commitSplit();
+    }
+    function cancelDrag(event?: PointerEvent) {
+      if (
+        pointer.current === null ||
+        (event && event.pointerId !== pointer.current)
+      ) return;
+      pointer.current = null;
+      draftSplit.current = null;
+      cancelPreview();
+    }
+    const onWindowBlur = () => cancelDrag();
+    // The pointer can be released outside the slider, especially on desktop.
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', cancelDrag);
+    window.addEventListener('blur', onWindowBlur);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', cancelDrag);
+      window.removeEventListener('blur', onWindowBlur);
+    };
+  }, [cancelPreview, commitSplit]);
+
+  useEffect(() => clearKeyboardTimer, []);
+
+  function previewSplit(nextSplit: number) {
+    draftSplit.current = nextSplit;
+    preview({
+      reactorWarpSplit: nextSplit,
+      reactorAutoCarryOver: autoCarryOver,
     });
-  }, [reactorAutoCarryOver, reactorWarpSplit]);
-
-  useEffect(() => {
-    api
-      .get<SpacecraftEnergyFlowDto>(`/spacecraft/${shipId}/energy-flow`)
-      .then(setFlow)
-      .catch(() => setFlow(null));
-  }, [shipId, reactorAutoCarryOver, reactorWarpSplit, warpdrive]);
-
-  useEffect(
-    () => () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    },
-    [],
-  );
-
-  const updateDistribution = useCallback(
-    (nextSplit: number, nextAutoCarryOver: boolean, debounce = true) => {
-      const clamped = Math.max(0, Math.min(100, nextSplit));
-      setSplit(clamped);
-      setAutoCarryOver(nextAutoCarryOver);
-      setError(null);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      const save = async () => {
-        setSavingSplit(true);
-        try {
-          const result = await api.patch<{
-            reactorWarpSplit: number;
-            reactorAutoCarryOver: boolean;
-          }>(`/spacecraft/${shipId}/reactor-distribution`, {
-            warpSplit: clamped,
-            autoCarryOver: nextAutoCarryOver,
-          });
-          setConfirmedDistribution({
-            split: result.reactorWarpSplit,
-            autoCarryOver: result.reactorAutoCarryOver,
-          });
-          const members = forFleet('split');
-          if (members) {
-            await runForFleet(
-              members.filter((member) => member.id !== shipId),
-              `Reaktorleistung geht zu ${100 - clamped} Prozent in den Hyperantrieb (Übertrag ${nextAutoCarryOver ? 'aktiviert' : 'deaktiviert'})`,
-              (id) =>
-                api.patch(`/spacecraft/${id}/reactor-distribution`, {
-                  warpSplit: clamped,
-                  autoCarryOver: nextAutoCarryOver,
-                }),
-            );
-          }
-          onUpdate();
-        } catch (err: unknown) {
-          setSplit(confirmedDistribution.split);
-          setAutoCarryOver(confirmedDistribution.autoCarryOver);
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Reaktorverteilung fehlgeschlagen',
-          );
-        } finally {
-          setSavingSplit(false);
-        }
-      };
-      if (debounce) debounceRef.current = setTimeout(() => void save(), 300);
-      else void save();
-    },
-    [confirmedDistribution, shipId, onUpdate, fleetFlags, fleetMembers, setError],
-  );
+    if (pointer.current !== null) return;
+    clearKeyboardTimer();
+    keyboardTimer.current = setTimeout(commitSplit, 150);
+  }
 
   async function transferEngineering(
     action: 'reactor/load' | 'battery/discharge',
@@ -295,8 +266,8 @@ export function ReactorPanel({
     }
   }
 
-  const warpProduction = flow?.warpProduction ?? 0;
-  const epsProduction = flow?.epsProduction ?? 0;
+  const productionLabel = (value: number | undefined) =>
+    value == null ? '–' : value > 0 ? `+${value}` : String(value);
   // STU FusionCore vs. WarpCore: ships with a hyperdrive carry the warp core.
   const reactorIcon = hasWarpdrive ? 'warpk.png' : 'fusrkt.png';
   // STU ReactorWrapper::getReactorLoadStyle
@@ -408,18 +379,27 @@ export function ReactorPanel({
                 title="Zuwachs zum Hyperantrieb"
                 className="size-5"
               />
-              <span className="font-mono text-swu-primary">{warpProduction}</span>
+              <span className="font-mono text-swu-primary">
+                {productionLabel(flow?.warpProduction)}
+              </span>
               <input
                 aria-label="Reaktorverteilung EPS-Anteil"
                 type="range"
                 min={0}
                 max={100}
                 value={split}
-                disabled={savingSplit}
+                onPointerDown={(event) => {
+                  if (pointer.current !== null || event.button > 0) return;
+                  clearKeyboardTimer();
+                  pointer.current = event.pointerId;
+                }}
+                onBlur={() => {
+                  if (pointer.current === null) commitSplit();
+                }}
                 onChange={(event) =>
-                  updateDistribution(Number(event.target.value), autoCarryOver)
+                  previewSplit(event.currentTarget.valueAsNumber)
                 }
-                className="min-w-20 flex-1 cursor-pointer accent-swu-accent"
+                className="h-5 min-w-20 flex-1 cursor-pointer touch-pan-y accent-swu-accent"
               />
               <img
                 src="/assets/buttons/battp2.png"
@@ -427,7 +407,9 @@ export function ReactorPanel({
                 title="Zuwachs zum EPS"
                 className="size-5"
               />
-              <span className="font-mono text-swu-primary">+{epsProduction}</span>
+              <span className="font-mono text-swu-primary">
+                {productionLabel(flow?.epsProduction)}
+              </span>
               <label
                 title="Überschüssige Energie wird in andere Speicher übertragen"
                 className="ml-4 inline-flex items-center gap-1"
@@ -441,10 +423,17 @@ export function ReactorPanel({
                 <input
                   type="checkbox"
                   checked={autoCarryOver}
-                  disabled={savingSplit}
-                  onChange={(event) =>
-                    updateDistribution(split, event.target.checked, false)
-                  }
+                  onChange={(event) => {
+                    clearKeyboardTimer();
+                    draftSplit.current = null;
+                    commit(
+                      {
+                        reactorWarpSplit: split,
+                        reactorAutoCarryOver: event.target.checked,
+                      },
+                      splitFleet,
+                    );
+                  }}
                   aria-label="Überschüssige Energie übertragen"
                   className="accent-swu-accent"
                 />

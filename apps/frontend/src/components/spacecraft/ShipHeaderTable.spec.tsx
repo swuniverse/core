@@ -130,12 +130,12 @@ describe('ShipHeaderTable', () => {
   });
 
   it('shows shield regeneration, EPS flow, and crew readiness in the compact header', async () => {
-    apiMocks.get.mockResolvedValue({
+    const energyFlow = {
       energy: { current: 70, max: 100 },
       warpdrive: { current: 8, max: 20 },
       battery: { current: 5, max: 10 },
       reactorFuel: { current: 30, max: 50, commodityId: 5 },
-      reactorOutput: 12,
+      reactorOutput: 20,
       reactorWarpSplit: 100,
       reactorAutoCarryOver: false,
       flightCost: 1,
@@ -147,12 +147,13 @@ describe('ShipHeaderTable', () => {
       totalSystemConsumption: 3,
       netEps: 9,
       systems: [],
-    });
+    };
     const onEnergy = vi.fn();
 
     render(
       <ShipHeaderTable
         ship={ship}
+        energyFlow={energyFlow}
         onUpdate={vi.fn()}
         onSelfDestruct={vi.fn()}
         onInfo={vi.fn()}
@@ -180,7 +181,7 @@ describe('ShipHeaderTable', () => {
     fireEvent.mouseEnter(screen.getAllByRole('button', { name: 'Energie' })[0]);
     expect(
       await screen.findByText(
-        'Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorleistung)',
+        'Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorbedarf)',
       ),
     ).toBeTruthy();
 

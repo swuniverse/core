@@ -14,7 +14,8 @@ export function spacecraftEventToast(
   data: Partial<SpacecraftEventPayload>,
   shipId: number,
 ): void {
-  if (data.shipId !== shipId || !data.detail) return;
+  if (data.type === 'REACTOR_ADJUSTED' || data.shipId !== shipId || !data.detail)
+    return;
   if (data.severity === 'WARNING') toast.warning(data.detail);
   else toast.info(data.detail);
 }

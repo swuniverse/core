@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { WsEventType } from '@swuniverse/shared';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { calculateSpacecraftResourceFlow, WsEventType } from '@swuniverse/shared';
 import { SpacecraftDetailPage } from './spacecraft-detail';
 
 const apiMocks = vi.hoisted(() => ({
@@ -164,6 +164,65 @@ describe('SpacecraftDetailPage', () => {
         apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2'),
       ).toHaveLength(2),
     );
+  });
+
+  it('shows a live reactor preview in both header layouts and isolates a ship switch from a late save', async () => {
+    const first = {
+      ...ship,
+      energy: 107, energyMax: 142, warpdrive: 67, warpdriveMax: 71,
+      reactorWarpSplit: 67,
+      runtimeSystems: { ...ship.runtimeSystems, WARPDRIVE: { active: false, cooldown: 0, integrity: 100 } },
+    };
+    const second = { ...first, id: 3, name: 'Sirius', warpdrive: 69, reactorWarpSplit: 100 };
+    const energyFlow = (selected: typeof first) => {
+      const inputs = {
+        reactorWarpSplit: selected.reactorWarpSplit,
+        reactorAutoCarryOver: false,
+        energy: { current: selected.energy, max: selected.energyMax },
+        warpdrive: { current: selected.warpdrive, max: selected.warpdriveMax },
+        reactorOutput: 40, flightCost: 2, totalSystemConsumption: 4,
+      };
+      return { ...inputs, ...calculateSpacecraftResourceFlow(inputs), systems: [] };
+    };
+    apiMocks.get.mockImplementation(async (path: string) => {
+      if (path === '/spacecraft/2') return first;
+      if (path === '/spacecraft/3') return second;
+      if (path === '/spacecraft/2/energy-flow') return energyFlow(first);
+      if (path === '/spacecraft/3/energy-flow') return energyFlow(second);
+      if (path.endsWith('/local-map')) return map;
+      if (path.endsWith('/field-context') || path.endsWith('/torpedoes')) return null;
+      return [];
+    });
+    let acknowledge!: (value: unknown) => void;
+    apiMocks.patch.mockImplementationOnce(() => new Promise(resolve => { acknowledge = resolve; }));
+    render(
+      <MemoryRouter initialEntries={['/spacecraft/2']}>
+        <Link to="/spacecraft/3">Schiff wechseln</Link>
+        <Routes>
+          <Route path="/spacecraft/:id" element={<SpacecraftDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findAllByText('67/71 +4')).toHaveLength(2);
+    expect(screen.getAllByText('107/142 +24 (4/36)')).toHaveLength(2);
+    expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2/energy-flow')).toHaveLength(1);
+    const slider = screen.getByRole<HTMLInputElement>('slider');
+    const pointer = (type: string) => Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1 });
+    fireEvent(slider, pointer('pointerdown'));
+    fireEvent.input(slider, { target: { value: '89' } });
+    expect(screen.getAllByText('67/71 +2')).toHaveLength(2);
+    expect(screen.getAllByText('107/142 +32 (4/40)')).toHaveLength(2);
+    expect(apiMocks.patch).not.toHaveBeenCalled();
+    fireEvent(window, pointer('pointerup'));
+    await waitFor(() => expect(apiMocks.patch).toHaveBeenCalledExactlyOnceWith(
+      '/spacecraft/2/reactor-distribution', { warpSplit: 89, autoCarryOver: false },
+    ));
+    fireEvent.click(screen.getByText('Schiff wechseln'));
+    expect(await screen.findAllByText('69/71 +0')).toHaveLength(2);
+    await act(async () => acknowledge({ reactorWarpSplit: 89, reactorAutoCarryOver: false }));
+    expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('100');
+    expect(screen.getAllByText('107/142 +35 (4/39)')).toHaveLength(2);
+    expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2/energy-flow')).toHaveLength(1);
   });
 
   it('lets a tractored ship attempt to escape', async () => {

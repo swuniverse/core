@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { SpacecraftEnergyFlowDto } from '@swuniverse/shared';
+import {
+  calculateSpacecraftResourceFlow,
+  type SpacecraftEnergyFlowDto,
+} from '@swuniverse/shared';
 import { Spacecraft } from './entities/spacecraft.entity';
 import {
   SpacecraftRuntimeStateService,
@@ -99,49 +102,22 @@ export class SpacecraftResourceFlowService {
       Math.max(0, ship.reactorFuel ?? 0),
     );
     const totalSystemConsumption = this.calculateEpsUsage(systems);
-    const split = Math.max(0, Math.min(100, ship.reactorWarpSplit ?? 100));
-    const maxWarpGain =
-      flightCost > 0
-        ? Math.max(
-            0,
-            Math.floor((reactorOutput - totalSystemConsumption) / flightCost),
-          )
-        : 0;
-    const warpProduction = Math.round((1 - split / 100) * maxWarpGain);
-    const epsProduction = reactorOutput - warpProduction * flightCost;
-    const netEps = epsProduction - totalSystemConsumption;
-    const missingEps = Math.max(0, (ship.epsMax || ship.energyMax) - ship.energy);
-    const missingWarp = Math.max(0, ship.warpdriveMax - ship.warpdrive);
-    let effectiveEpsProduction = Math.min(
-      missingEps,
-      Math.max(0, netEps),
-    );
-    let effectiveWarpProduction = Math.min(missingWarp, warpProduction);
-
-    if (ship.reactorAutoCarryOver && flightCost > 0) {
-      const potential = Math.max(0, reactorOutput - totalSystemConsumption);
-      const excess = Math.max(
-        0,
-        potential - effectiveEpsProduction - effectiveWarpProduction * flightCost,
-      );
-      effectiveEpsProduction = Math.min(
-        missingEps,
-        Math.max(0, netEps + excess),
-      );
-      effectiveWarpProduction = Math.min(
-        missingWarp,
-        warpProduction + Math.floor(excess / flightCost),
-      );
-    }
-
-    const reactorUsage =
-      totalSystemConsumption +
-      effectiveEpsProduction +
-      effectiveWarpProduction * flightCost;
+    const energy = { current: ship.energy, max: ship.epsMax || ship.energyMax };
+    const warpdrive = { current: ship.warpdrive, max: ship.warpdriveMax };
+    const reactorAutoCarryOver = ship.reactorAutoCarryOver ?? false;
+    const production = calculateSpacecraftResourceFlow({
+      energy,
+      warpdrive,
+      reactorOutput,
+      reactorWarpSplit: ship.reactorWarpSplit ?? 100,
+      reactorAutoCarryOver,
+      flightCost,
+      totalSystemConsumption,
+    });
 
     return {
-      energy: { current: ship.energy, max: ship.epsMax || ship.energyMax },
-      warpdrive: { current: ship.warpdrive, max: ship.warpdriveMax },
+      energy,
+      warpdrive,
       battery: { current: ship.battery, max: ship.batteryMax },
       reactorFuel: {
         current: ship.reactorFuel ?? 0,
@@ -149,16 +125,10 @@ export class SpacecraftResourceFlowService {
         commodityId: SPACECRAFT_REACTOR_FUEL_COMMODITY_ID,
       },
       reactorOutput,
-      reactorWarpSplit: split,
-      reactorAutoCarryOver: ship.reactorAutoCarryOver ?? false,
+      reactorAutoCarryOver,
       flightCost,
-      epsProduction,
-      warpProduction,
-      effectiveEpsProduction,
-      effectiveWarpProduction,
-      reactorUsage,
+      ...production,
       totalSystemConsumption,
-      netEps,
       systems: Object.entries(systems).map(([systemKey, state]) => ({
         systemKey: systemKey as SpacecraftRuntimeSystemKey,
         label:

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import type { CartographyPlanDto } from '@swuniverse/shared';
 import type { SpacecraftDetailDto } from '@swuniverse/shared';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -10,6 +16,11 @@ import { StationLssPanel } from '../components/spacecraft/StationLssPanel';
 import { ShipHeaderTable } from '../components/spacecraft/ShipHeaderTable';
 import { ShipControlCenter } from '../components/spacecraft/ShipControlCenter';
 import { ReactorPanel } from '../components/spacecraft/ReactorPanel';
+import {
+  ReactorDistributionContext,
+  useReactorControls,
+  useReactorDistribution,
+} from '../components/spacecraft/useReactorDistribution';
 import { TractorBeamPanel } from '../components/spacecraft/TractorBeamPanel';
 import { FleetStatusPanel } from '../components/spacecraft/FleetStatusPanel';
 import { FleetControlPanel } from '../components/spacecraft/FleetControlPanel';
@@ -43,8 +54,40 @@ import { combatReportsLines, type CombatReport } from '../components/spacecraft/
 
 type Spacecraft = SpacecraftDetailDto;
 
+// Keep live slider updates confined to its two consumers, not the ship's maps.
+function ReactorDistributionScope({
+  ship,
+  children,
+}: {
+  ship: Spacecraft;
+  children: ReactNode;
+}) {
+  const distribution = useReactorDistribution(ship);
+  return (
+    <ReactorDistributionContext.Provider value={distribution}>
+      {children}
+    </ReactorDistributionContext.Provider>
+  );
+}
+
+function HeaderWithEnergy(props: ComponentProps<typeof ShipHeaderTable>) {
+  const { flow } = useReactorControls();
+  return <ShipHeaderTable {...props} energyFlow={flow} />;
+}
+
+function ReactorWithDistribution(
+  props: Omit<ComponentProps<typeof ReactorPanel>, 'distribution'>,
+) {
+  const distribution = useReactorControls();
+  return <ReactorPanel {...props} distribution={distribution} />;
+}
+
 export function SpacecraftDetailPage() {
   const { id } = useParams<{ id: string }>();
+  return <SpacecraftDetail key={id} id={id} />;
+}
+
+function SpacecraftDetail({ id }: { id: string | undefined }) {
   const navigate = useNavigate();
   const [ship, setShip] = useState<Spacecraft | null>(null);
   const [fieldContext, setFieldContext] = useState<
@@ -184,7 +227,7 @@ export function SpacecraftDetailPage() {
       </div>
     );
 
-  return (
+  const content = (
     <div className="p-2 pb-[calc(56px+env(safe-area-inset-bottom,0px)+8px)] md:p-4 md:pb-4">
       <div className="mb-2">
         <PageHeader
@@ -213,7 +256,7 @@ export function SpacecraftDetailPage() {
           <StationConstructionProgressPanel stationId={ship.id} refreshKey={ship} />
         </div>
       )}
-      <ShipHeaderTable
+      <HeaderWithEnergy
         ship={{
           ...ship,
           region: fieldContext?.region ?? ship.region,
@@ -231,7 +274,7 @@ export function SpacecraftDetailPage() {
         systems={ship.runtimeSystems}
       >
         <ShipModulesPanel shipId={ship.id} compact />
-      </ShipHeaderTable>
+      </HeaderWithEnergy>
 
       <div className="mt-2 grid gap-2 xl:grid-cols-[minmax(360px,1.2fr)_minmax(300px,0.9fr)_minmax(250px,0.75fr)] xl:items-start">
         {ship.kind !== 'STATION' ? (
@@ -296,17 +339,13 @@ export function SpacecraftDetailPage() {
             onCloseEnergy={() => setEnergyFlowOpen(false)}
           />
           <div id="ship-reactor">
-            <ReactorPanel
+            <ReactorWithDistribution
               shipId={ship.id}
-              warpdrive={ship.warpdrive}
-              warpdriveMax={ship.warpdriveMax}
               battery={ship.battery}
               batteryMax={ship.batteryMax}
               reactorFuel={ship.reactorFuel ?? 0}
               reactorFuelMax={ship.reactorFuelMax ?? 0}
               reactorOutput={ship.reactorOutput}
-              reactorWarpSplit={ship.reactorWarpSplit}
-              reactorAutoCarryOver={ship.reactorAutoCarryOver ?? false}
               hyperdriveActive={ship.runtimeSystems?.WARPDRIVE?.active === true}
               inSystem={ship.location.scope === 'SYSTEM'}
               canTransferReactorCharge={
@@ -445,6 +484,9 @@ export function SpacecraftDetailPage() {
         </div>
       </div>
     </div>
+  );
+  return (
+    <ReactorDistributionScope ship={ship}>{content}</ReactorDistributionScope>
   );
 }
 

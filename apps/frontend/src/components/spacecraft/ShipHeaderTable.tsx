@@ -48,6 +48,7 @@ interface ShipHeaderTableProps {
     stationRole?: string | null;
     actions?: Record<string, { available: boolean }>;
   };
+  energyFlow?: SpacecraftEnergyFlowDto | null;
   onUpdate?: () => void;
   onSelfDestruct: () => void;
   onInfo: () => void;
@@ -63,6 +64,7 @@ interface ShipHeaderTableProps {
 
 export function ShipHeaderTable({
   ship,
+  energyFlow,
   onUpdate,
   onSelfDestruct,
   onInfo,
@@ -81,31 +83,12 @@ export function ShipHeaderTable({
   const [saving, setSaving] = useState(false);
   const setError = useToastSetter('error');
   const [alertOpen, setAlertOpen] = useState(false);
-  const [energyFlow, setEnergyFlow] = useState<SpacecraftEnergyFlowDto | null>(
-    null,
-  );
   const [regionOpen, setRegionOpen] = useState(false);
 
   useEffect(() => {
     setDraftName(ship.name);
     setError(null);
   }, [ship.id, ship.name, setError]);
-
-  useEffect(() => {
-    let current = true;
-    setEnergyFlow(null);
-    void api
-      .get<SpacecraftEnergyFlowDto>(`/spacecraft/${ship.id}/energy-flow`)
-      .then((flow) => {
-        if (current) setEnergyFlow(flow);
-      })
-      .catch(() => {
-        if (current) setEnergyFlow(null);
-      });
-    return () => {
-      current = false;
-    };
-  }, [ship.id]);
 
   const saveName = async () => {
     const nextName = draftName.trim();
@@ -134,6 +117,14 @@ export function ShipHeaderTable({
       : ship.crew > ship.crewMax
         ? 'text-yellow-400'
         : 'text-green-400';
+  const epsStock = energyFlow?.energy ?? {
+    current: ship.energy,
+    max: ship.energyMax,
+  };
+  const warpStock = energyFlow?.warpdrive ?? {
+    current: ship.warpdrive,
+    max: ship.warpdriveMax,
+  };
   const allRows = [
     {
       label: 'Koordinaten',
@@ -159,18 +150,18 @@ export function ShipHeaderTable({
     {
       label: 'Hyperantrieb',
       value: energyFlow
-        ? `${ship.warpdrive}/${ship.warpdriveMax} +${energyFlow.effectiveWarpProduction}`
-        : `${ship.warpdrive}/${ship.warpdriveMax}`,
+        ? `${warpStock.current}/${warpStock.max} +${energyFlow.effectiveWarpProduction}`
+        : `${warpStock.current}/${warpStock.max}`,
       icon: 'warp1.png',
       tooltip: 'Aktuell/Maximum, +Zuwachs pro Tick',
     },
     {
       label: 'Energie',
       value: energyFlow
-        ? `${ship.energy}/${ship.energyMax} +${energyFlow.effectiveEpsProduction} (${energyFlow.totalSystemConsumption}/${energyFlow.reactorOutput})`
-        : `${ship.energy}/${ship.energyMax}`,
+        ? `${epsStock.current}/${epsStock.max} +${energyFlow.effectiveEpsProduction} (${energyFlow.totalSystemConsumption}/${energyFlow.reactorUsage})`
+        : `${epsStock.current}/${epsStock.max}`,
       icon: 'eps.png',
-      tooltip: 'Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorleistung)',
+      tooltip: 'Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorbedarf)',
     },
     {
       label: 'Batterie',
