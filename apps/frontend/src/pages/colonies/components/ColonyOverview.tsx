@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { BbCodeText } from '../../../components/BbCodeText';
 import { commodityImage } from '../../../lib/assets';
 import { PlanetImg } from '../../../components/PlanetImg';
-import { formatSignedAmount } from '../utils';
+import { formatBoostDate, formatBoostFactor, formatSignedAmount } from '../utils';
 import { isColonyShielded, type Colony, type CommodityDef } from '../types';
 
 const formatJobTime = (iso: string) =>
@@ -69,6 +69,9 @@ export function ColonyOverview({
     [colonies],
   );
 
+  const productionBoost =
+    colonies.find((c) => c.productionBoost?.active)?.productionBoost ?? null;
+
   const statusBar = (current: number, max: number, tone: string) => (
     <span className="inline-flex h-2.5 w-14 overflow-hidden border border-swu-border bg-black/50 align-middle">
       <span
@@ -93,6 +96,38 @@ export function ColonyOverview({
           / Übersicht
         </span>
       </div>
+
+      {productionBoost && (
+        <div
+          className="space-y-0.5 border border-swu-warning/40 bg-swu-warning/10 px-4 py-2 text-sm text-swu-text"
+          data-testid="production-boost"
+        >
+          <div>
+            Für die Aufbauphase bekommst du einen Booster auf die Grundproduktion, der mit der Zeit weniger wird.
+          </div>
+          <div>
+            Dein aktueller Booster beträgt:{' '}
+            <span className="font-bold text-swu-warning">
+              {formatBoostFactor(productionBoost.factor)}
+            </span>
+          </div>
+          {productionBoost.nextStepDate && productionBoost.nextFactor != null && (
+            <div>
+              {productionBoost.nextFactor > 1 ? (
+                <>
+                  Am {formatBoostDate(productionBoost.nextStepDate)} wird der Booster auf{' '}
+                  <span className="font-bold text-swu-warning">
+                    {formatBoostFactor(productionBoost.nextFactor)}
+                  </span>{' '}
+                  reduziert.
+                </>
+              ) : (
+                <>Am {formatBoostDate(productionBoost.nextStepDate)} endet der Booster.</>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="space-y-4">
         <div className="space-y-4">

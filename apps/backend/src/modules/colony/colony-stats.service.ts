@@ -17,7 +17,12 @@ import {
   getSwuZoneLetter,
   getSwuUndergroundMixin,
 } from '../starmap/generator/swu-archetype-registry';
-import { resolveBuildingEpsProc } from '@swuniverse/shared';
+import {
+  applyProductionBoost,
+  isProductionBoostedBuilding,
+  resolveBuildingEpsProc,
+} from '@swuniverse/shared';
+import { getProductionBoostForUser } from './production-boost.registry';
 import {
   resolveSwuInstance,
   type SwuZoneSlot,
@@ -328,6 +333,7 @@ export class ColonyStatsService {
     let storageBonus = 0;
     let energyBonus = 0;
     const activeFunctionBuildingIds = new Map<number, Set<number>>();
+    const productionBoost = getProductionBoostForUser(colony.userId);
 
     for (const field of activeFields) {
       const buildingId = field.buildingId!;
@@ -348,17 +354,26 @@ export class ColonyStatsService {
       researchPoints += definition.researchPoints || 0;
       workersUsed += definition.bevUse || 0;
       housingBonus += (definition.bevPro || 0) * housingYieldFactor(field, this.gameData);
+      const boostFactor =
+        productionBoost && isProductionBoostedBuilding(definition.production)
+          ? productionBoost.factor
+          : 1;
       for (const output of definition.production) {
         const commodity = this.gameData.getCommodity(output.commodityId);
         const targetDelta = commodity?.isDeposit
           ? depositDelta
           : productionDelta;
+        const baseAmount =
+          output.amount > 0
+            ? output.amount * productionYieldFactor(field, output.commodityId, this.gameData)
+            : output.amount;
+        // Start-Produktionsboost: Durchsatz der Kettengebäude, nicht Energie und nicht Vorkommen.
+        const amount = commodity?.isDeposit
+          ? baseAmount
+          : applyProductionBoost(baseAmount, boostFactor);
         targetDelta.set(
           output.commodityId,
-          (targetDelta.get(output.commodityId) || 0) +
-            (output.amount > 0
-              ? output.amount * productionYieldFactor(field, output.commodityId, this.gameData)
-              : output.amount),
+          (targetDelta.get(output.commodityId) || 0) + amount,
         );
         if (commodity?.isDeposit && output.amount < 0) {
           depositConsumption.set(

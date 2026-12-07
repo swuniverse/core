@@ -81,6 +81,7 @@ import {
   COLONY_FUNCTION_IDS,
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
+import { getProductionBoostForUser } from './production-boost.registry';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 
@@ -384,6 +385,7 @@ export class ColonyProjectionService {
     const location = resolveColonyLocation(colony);
     return Object.assign(colony, {
       location,
+      productionBoost: getProductionBoostForUser(colony.userId),
       locationLabel:
         colony.celestialObject?.name || colony.starSystem?.name || 'Unknown',
       ...(colony.starSystem && {

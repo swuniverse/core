@@ -23,6 +23,7 @@ import { Colony } from '../colony/entities/colony.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { User } from '../auth/user.entity';
+import { setProductionBoostAccounts } from '../colony/production-boost.registry';
 import { UserLockService } from '../auth/user-lock.service';
 import { isVacationEffective, WsEventType } from '@swuniverse/shared';
 import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
@@ -174,8 +175,9 @@ export class TickService {
       const researchByUser = new Map<number, number>();
       const commodityProductionByUser = new Map<number, Map<number, number>>();
       const users = await this.userRepo.find({
-        select: ['id', 'vacationMode', 'vacationStartedAt', 'faction'],
+        select: ['id', 'vacationMode', 'vacationStartedAt', 'faction', 'createdAt'],
       });
+      setProductionBoostAccounts(users);
       const vacationNow = new Date();
       const vacationUsers = new Set(
         users.filter((user) => isVacationEffective(user, vacationNow))

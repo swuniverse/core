@@ -10,7 +10,13 @@ import { In, Repository } from 'typeorm';
 import { Research, ResearchStatus } from './entities/research.entity';
 import { ShipGiftService } from '../ship-gift/ship-gift.service';
 import { GameDataService, TechDef } from '../game-data/game-data.service';
-import { Faction, MessageTargetKind, WsEventType } from '@swuniverse/shared';
+import {
+  applyResearchBoostCost,
+  Faction,
+  MessageTargetKind,
+  WsEventType,
+} from '@swuniverse/shared';
+import { getProductionBoostForUser } from '../colony/production-boost.registry';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { GameGateway } from '../websocket/game.gateway';
@@ -164,8 +170,16 @@ export class ResearchService {
         status = ResearchStatus.LOCKED;
       }
 
-      const effort = this.getPointsRequired(tech);
+      const baseEffort = this.getPointsRequired(tech);
       const spentPoints = existing?.spentPoints ?? existing?.progress ?? 0;
+      // Gestartete Forschungen behalten den beim Start festgelegten Aufwand.
+      // Abgeschlossene zeigen den Basisaufwand.
+      const effort =
+        existing?.status === ResearchStatus.COMPLETED
+          ? baseEffort
+          : existing?.remainingPoints != null
+            ? spentPoints + existing.remainingPoints
+            : this.getPointsRequiredForUser(tech, userId);
       const remainingPoints =
         existing?.remainingPoints ?? Math.max(0, effort - spentPoints);
       const commodityId = tech.mappedCommodityId ?? tech.commodityId ?? null;
@@ -173,6 +187,7 @@ export class ResearchService {
         ...tech,
         status,
         effort,
+        baseEffort,
         progress: spentPoints,
         spentPoints,
         remainingPoints,
@@ -341,14 +356,14 @@ export class ResearchService {
       research.queuePosition = queuePosition;
       research.blockedReason = null;
       research.remainingPoints =
-        research.remainingPoints ?? this.getPointsRequired(tech);
+        research.remainingPoints ?? this.getPointsRequiredForUser(tech, userId);
     } else {
       research = this.researchRepo.create({
         userId,
         techId,
         status: targetStatus,
         progress: 0,
-        remainingPoints: this.getPointsRequired(tech),
+        remainingPoints: this.getPointsRequiredForUser(tech, userId),
         spentPoints: 0,
         sourceCommodityId: tech.mappedCommodityId ?? tech.commodityId ?? null,
         blockedReason: null,
@@ -420,14 +435,14 @@ export class ResearchService {
         research.queuePosition = isFirst ? null : i;
         research.targetTechId = targetTechId;
         research.remainingPoints =
-          research.remainingPoints ?? this.getPointsRequired(techDef);
+          research.remainingPoints ?? this.getPointsRequiredForUser(techDef, userId);
       } else {
         research = this.researchRepo.create({
           userId,
           techId,
           status: isFirst ? ResearchStatus.IN_PROGRESS : ResearchStatus.QUEUED,
           progress: 0,
-          remainingPoints: this.getPointsRequired(techDef),
+          remainingPoints: this.getPointsRequiredForUser(techDef, userId),
           spentPoints: 0,
           sourceCommodityId:
             techDef.mappedCommodityId ?? techDef.commodityId ?? null,
@@ -951,6 +966,15 @@ export class ResearchService {
         `Ship reward for tech ${tech.id} failed: ${(error as Error).message}`,
       );
     }
+  }
+
+  /** Aufwand für einen Spieler: während des Start-Produktionsboosts mit Aufschlag auf Rohstoff-Forschungen. */
+  private getPointsRequiredForUser(tech: TechDef, userId: number): number {
+    return applyResearchBoostCost(
+      this.getPointsRequired(tech),
+      tech.mappedCommodityId ?? tech.commodityId ?? null,
+      getProductionBoostForUser(userId),
+    );
   }
 
   private getPointsRequired(tech: TechDef): number {

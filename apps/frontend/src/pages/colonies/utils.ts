@@ -1,3 +1,8 @@
+import {
+  applyProductionBoost,
+  isProductionBoostedBuilding,
+  type ProductionBoostState,
+} from '@swuniverse/shared';
 import type {
   BuildingDef,
   ColonyField,
@@ -87,6 +92,31 @@ export function formatSeconds(total: number): string {
 
 export function formatSignedAmount(value: number): string {
   return value > 0 ? `+${value}` : `${value}`;
+}
+
+/** Faktor des Start-Produktionsboosts, z. B. "×2,4". */
+export function formatBoostFactor(factor: number): string {
+  return `×${factor.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+}
+
+/** Kalendertag YYYY-MM-DD als TT.MM.JJJJ. */
+export function formatBoostDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+/**
+ * Zusatz einer Produktionszeile durch den Start-Produktionsboost (0 ohne Boost).
+ * Energie und Vorkommen werden nie geboostet.
+ */
+export function productionBoostBonus(
+  amount: number,
+  production: ReadonlyArray<{ commodityId: number; amount: number }>,
+  boost: ProductionBoostState | null | undefined,
+  isDeposit = false,
+): number {
+  if (!boost?.active || isDeposit || !isProductionBoostedBuilding(production)) return 0;
+  return applyProductionBoost(amount, boost.factor) - amount;
 }
 
 export function getFieldTypeCandidates(field: ColonyField): number[] {

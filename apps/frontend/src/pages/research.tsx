@@ -75,6 +75,8 @@ export interface TechState {
   finishesAt: string | null;
   completedAt?: string | null;
   effort?: number;
+  /** Aufwand ohne Startboost-Aufschlag. */
+  baseEffort?: number;
   sort?: number;
   spentPoints?: number;
   remainingPoints?: number;
@@ -82,6 +84,29 @@ export interface TechState {
   ticksRemaining?: number | null;
   commodity?: { id: number; name: string } | null;
   blockedReason?: string | null;
+}
+
+
+/** Aufwand; während des Startboosts als Basis plus Aufschlag in Klammern, z. B. "10 (+20)". */
+function ResearchCostAmount({
+  tech,
+  className,
+}: {
+  tech: { pointsRequired: number; baseEffort?: number };
+  className?: string;
+}) {
+  const base = tech.baseEffort ?? tech.pointsRequired;
+  const surcharge = tech.pointsRequired - base;
+  return (
+    <>
+      <span className={className}>{surcharge > 0 ? base : tech.pointsRequired}</span>
+      {surcharge > 0 && (
+        <span className="ml-1 text-swu-warning" title="Aufschlag während des Startboosts">
+          (+{surcharge})
+        </span>
+      )}
+    </>
+  );
 }
 
 export function ResearchPage() {
@@ -415,9 +440,7 @@ function TechCard({ tech, onClick }: { tech: TechState; onClick: () => void }) {
         <div className="text-[11px] text-swu-muted shrink-0 text-right">
           {tech.commodity ? (
             <>
-              <span className="text-swu-accent font-bold">
-                {tech.pointsRequired}
-              </span>{' '}
+              <ResearchCostAmount tech={tech} className="text-swu-accent font-bold" />{' '}
               {tech.commodity.name}
             </>
           ) : (
@@ -629,7 +652,7 @@ export function TechDetailModal({
             </div>
             <div className="grid grid-cols-2 text-xs">
               <div className="px-3 py-2 border-r border-swu-border/50 font-mono text-swu-text">
-                {tech.pointsRequired}
+                <ResearchCostAmount tech={tech} />
               </div>
               <div className="px-3 py-2 text-swu-text">
                 {tech.commodity?.name ?? 'Forschungspunkte'}

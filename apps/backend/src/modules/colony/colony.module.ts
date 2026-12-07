@@ -13,6 +13,7 @@ import { SpacecraftOrbitOrderController } from './spacecraft-orbit-order.control
 import { ColonyService } from './colony.service';
 import { ColonySeedService } from './colony-seed.service';
 import { ColonyStatsService } from './colony-stats.service';
+import { ProductionBoostService } from './production-boost.service';
 import { ColonyEconomyService } from './colony-economy.service';
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import { ColonyBuildingEffectsService } from './colony-building-effects.service';
@@ -125,6 +126,7 @@ import { Layer } from '../starmap/entities/layer.entity';
     ColonyService,
     ColonySeedService,
     ColonyStatsService,
+    ProductionBoostService,
     ColonyEconomyService,
     ColonyFunctionManagerService,
     ColonyBuildingEffectsService,

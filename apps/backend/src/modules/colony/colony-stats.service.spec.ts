@@ -10,6 +10,10 @@ import {
   setColonyPopulationParts,
 } from './colony-stats.service';
 import { Colony } from './entities/colony.entity';
+import {
+  resetProductionBoostAccounts,
+  setProductionBoostAccounts,
+} from './production-boost.registry';
 
 function createColony(): Colony {
   return {
@@ -125,6 +129,75 @@ describe('bonus marker yield', () => {
     expect(summaryFor('FERTILE_WATER', 'S').productionDelta.get(1)).toBe(4);
     expect(summaryFor('ATTRACTIVE', 'W').housingBonus).toBe(5);
     expect(summaryFor('ENERGY', 'S').energyDelta).toBe(10);
+  });
+});
+
+describe('start production boost', () => {
+  const definitions: Record<number, unknown> = {
+    // Doonium-Schmelze
+    10: { epsProc: -5, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 2, amount: 5 }], researchPoints: 0 },
+    // Kunststoffwerk
+    11: { epsProc: -7, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 3, amount: -3 }, { commodityId: 4, amount: 4 }], researchPoints: 0 },
+    // Phrik-Mine: consumes a deposit
+    12: { epsProc: -5, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 11, amount: 4 }, { commodityId: 1511, amount: -1 }], researchPoints: 0 },
+    // Beskar-Anlage: consumes chain goods, produces something else
+    13: { epsProc: -12, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 20, amount: -3 }, { commodityId: 21, amount: -4 }, { commodityId: 29, amount: 1 }], researchPoints: 0 },
+  };
+  const service = new ColonyStatsService({
+    getBuildingFunctions: () => [],
+    getBuilding: (id: number) => definitions[id],
+    getColonyClass: () => undefined,
+    getCategoriesForTerrainTile: () => [],
+    getCommodity: (id: number) => ({ isDeposit: id >= 1500, isSaveable: true }),
+  } as never);
+  const summaryFor = (buildingId: number) =>
+    service.calculateSummary({
+      ...createColony(),
+      userId: 7,
+      fields: [{ id: 1, buildingId, isBuilding: false, isActive: true, bonusMarker: null, terrainTileId: 'S' }],
+    } as unknown as Colony);
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-12T12:00:00Z'));
+    setProductionBoostAccounts([{ id: 7, createdAt: new Date('2027-01-10T10:00:00Z') }]);
+  });
+  afterEach(() => {
+    resetProductionBoostAccounts();
+    jest.useRealTimers();
+  });
+
+  it('triples throughput of chain buildings but not energy', () => {
+    const smelter = summaryFor(10);
+    expect(smelter.productionDelta.get(2)).toBe(15);
+    expect(smelter.energyDelta).toBe(-5);
+    const plastics = summaryFor(11);
+    expect(plastics.productionDelta.get(3)).toBe(-9);
+    expect(plastics.productionDelta.get(4)).toBe(12);
+    expect(plastics.energyDelta).toBe(-7);
+  });
+
+  it('leaves deposits and non-chain consumers alone', () => {
+    const mine = summaryFor(12);
+    expect(mine.productionDelta.get(11)).toBe(12);
+    expect(mine.depositDelta.get(1511)).toBe(-1);
+    const beskar = summaryFor(13);
+    expect(beskar.productionDelta.get(20)).toBe(-3);
+    expect(beskar.productionDelta.get(21)).toBe(-4);
+  });
+
+  it('rounds magnitudes up late in the taper', () => {
+    jest.setSystemTime(new Date('2027-10-20T12:00:00Z')); // day 283: factor 1.1
+    expect(summaryFor(10).productionDelta.get(2)).toBe(6);
+    expect(summaryFor(11).productionDelta.get(3)).toBe(-4);
+    expect(summaryFor(11).productionDelta.get(4)).toBe(5);
+  });
+
+  it('does nothing once the boost has ended or without loaded accounts', () => {
+    jest.setSystemTime(new Date('2027-10-27T12:00:00Z'));
+    expect(summaryFor(10).productionDelta.get(2)).toBe(5);
+    resetProductionBoostAccounts();
+    jest.setSystemTime(new Date('2027-01-12T12:00:00Z'));
+    expect(summaryFor(10).productionDelta.get(2)).toBe(5);
   });
 });
 

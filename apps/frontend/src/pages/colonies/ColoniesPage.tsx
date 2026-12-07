@@ -1695,6 +1695,7 @@ export function ColonyDetail({
         <ColonyFieldDialog
           field={selectedField}
           colonyId={colony.id}
+          productionBoost={colony.productionBoost ?? null}
           energyAvailable={currentEnergy}
           storageAmounts={storageAmounts}
           onFetchRepairPreview={

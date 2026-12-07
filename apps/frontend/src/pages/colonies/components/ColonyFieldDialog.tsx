@@ -26,7 +26,12 @@ import type {
 } from '../types';
 import { getTerraformingOptionsForField } from '../utils';
 import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
-import { formatSignedAmount } from '../utils';
+import {
+  formatBoostFactor,
+  formatSignedAmount,
+  productionBoostBonus,
+} from '../utils';
+import type { ProductionBoostState } from '@swuniverse/shared';
 import {
   BONUS_MARKER_META,
   bonusMarkerDescription,
@@ -85,6 +90,7 @@ export function ColonyFieldDialog({
   onDemolish,
   onToggle,
   colonyId = 0,
+  productionBoost = null,
   energyAvailable = 0,
   storageAmounts = {},
   onFetchRepairPreview,
@@ -114,6 +120,8 @@ export function ColonyFieldDialog({
   onDemolish: (fieldIndex: number) => Promise<void> | void;
   onToggle: (fieldIndex: number) => Promise<void> | void;
   colonyId?: number;
+  /** Start-Produktionsboost; zeigt den Zusatz als Klammerwert. */
+  productionBoost?: ProductionBoostState | null;
   energyAvailable?: number;
   storageAmounts?: Record<number, number>;
   onFetchRepairPreview?: (fieldIndex: number) => Promise<BuildingRepairPreview>;
@@ -641,6 +649,22 @@ export function ColonyFieldDialog({
                           }
                         >
                           {formatSignedAmount(p.amount)}
+                          {(() => {
+                            const bonus = productionBoostBonus(
+                              p.amount,
+                              building.production,
+                              productionBoost,
+                              commodityMap[p.commodityId]?.isDeposit,
+                            );
+                            return bonus !== 0 && productionBoost ? (
+                              <span
+                                className="ml-1 text-swu-warning"
+                                title={`Startboost ${formatBoostFactor(productionBoost.factor)}`}
+                              >
+                                ({formatSignedAmount(bonus)})
+                              </span>
+                            ) : null;
+                          })()}
                         </span>
                       </div>
                     ))}

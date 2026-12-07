@@ -1,4 +1,8 @@
-import type { ShipModuleSelection, SpaceLocationDto } from '@swuniverse/shared';
+import type {
+  ProductionBoostState,
+  ShipModuleSelection,
+  SpaceLocationDto,
+} from '@swuniverse/shared';
 
 export type { ShipModuleSelection };
 
@@ -846,6 +850,8 @@ export interface Colony {
     };
   };
   crewSummary?: { assigned: number; limit: number; inTraining: number };
+  /** Start-Produktionsboost des Besitzers; null ohne Boost. */
+  productionBoost?: ProductionBoostState | null;
   productionDeltas?: Array<{ commodityId: number; amount: number }>;
   /** Negative balances with range in ticks (STU CommodityConsumption). */
   consumption?: Array<{ commodityId: number; amount: number; rounds: number }>;

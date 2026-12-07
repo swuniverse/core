@@ -13,6 +13,10 @@ jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 import { Faction } from '@swuniverse/shared';
 import { ResearchService } from './research.service';
 import { TechDef } from '../game-data/game-data.service';
+import {
+  resetProductionBoostAccounts,
+  setProductionBoostAccounts,
+} from '../colony/production-boost.registry';
 
 function makeTech(
   id: number,
@@ -115,6 +119,42 @@ describe('ResearchService – path resolution', () => {
     setTechs(makeTech(10, 5));
     const path = (service as any).resolvePrerequisitePath(10, new Set([10]));
     expect(path).toEqual([]);
+  });
+});
+
+describe('ResearchService – start production boost surcharge', () => {
+  let service: ResearchService;
+  const techs = [
+    { ...makeTech(10, 10), commodityId: 2 },
+    { ...makeTech(11, 30), commodityId: 5 },
+  ] as TechDef[];
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-12T12:00:00Z'));
+    setProductionBoostAccounts([{ id: 42, createdAt: new Date('2027-01-10T10:00:00Z') }]);
+    service = new ResearchService(
+      {} as any,
+      {
+        getTechTree: () => techs,
+        getTech: (id: number) => techs.find((tech) => tech.id === id) ?? null,
+      } as any,
+      {} as any,
+      {} as any,
+    );
+  });
+  afterEach(() => {
+    resetProductionBoostAccounts();
+    jest.useRealTimers();
+  });
+
+  it('triples resource research but not hypermatter research while the boost runs', () => {
+    expect((service as any).getPointsRequiredForUser(techs[0], 42)).toBe(30);
+    expect((service as any).getPointsRequiredForUser(techs[1], 42)).toBe(30);
+  });
+
+  it('charges the base effort once the boost has ended', () => {
+    jest.setSystemTime(new Date('2027-10-27T12:00:00Z'));
+    expect((service as any).getPointsRequiredForUser(techs[0], 42)).toBe(10);
   });
 });
 
