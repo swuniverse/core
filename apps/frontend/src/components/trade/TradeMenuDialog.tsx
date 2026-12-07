@@ -8,6 +8,7 @@ import { commodityImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { TradeLicensePurchase } from './TradeLicensePurchase';
+import { NumberInput } from '../NumberInput';
 
 type Direction = 'to-account' | 'from-account';
 
@@ -170,12 +171,11 @@ function GoodsColumn({
                 </span>
                 {good.transferable ? (
                   <>
-                    <input
+                    <NumberInput
                       aria-label={`Menge ${good.commodityName} ${action}`}
-                      type="number"
                       min={1}
                       max={good.amount}
-                      value={amounts[key] ?? good.amount}
+                      value={(amounts[key] ?? good.amount) || ''}
                       onChange={(event) =>
                         setAmounts((current) => ({ ...current, [key]: Math.max(1, Number(event.target.value) || 1) }))
                       }

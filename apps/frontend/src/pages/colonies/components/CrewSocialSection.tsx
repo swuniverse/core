@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ColonyDetailV2 } from '../types';
+import { NumberInput as NumberField } from '../../../components/NumberInput';
 
 export function CrewSocialSection({
   social,
@@ -154,8 +155,7 @@ function NumberInput({
       <span className="block text-[10px] font-bold text-swu-muted uppercase">
         {label}
       </span>
-      <input
-        type="number"
+      <NumberField
         value={value}
         onChange={(event) => onChange(Number(event.target.value) || 0)}
         className="w-full px-2 py-1 bg-swu-bg border border-swu-border rounded text-xs text-swu-primary"

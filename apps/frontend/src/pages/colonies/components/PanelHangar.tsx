@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { shipImage } from '../../../lib/assets';
 import type { ColonyDetailV2, CommodityDef, ShipClassDef } from '../types';
+import { NumberInput } from '../../../components/NumberInput';
 
 const HULL_CATEGORY_LABELS: Record<string, string> = {
   FIGHTER: 'Jäger',
@@ -243,11 +244,10 @@ export function PanelHangar({
                     </div>
                   )}
                   <div className="mt-auto flex items-center gap-1 pt-2">
-                    <input
-                      type="number"
+                    <NumberInput
                       min={1}
                       max={50}
-                      value={amount}
+                      value={amount || ''}
                       onChange={(e) =>
                         setAmountByClass((current) => ({
                           ...current,

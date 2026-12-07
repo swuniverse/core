@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BbCodeText } from '../BbCodeText';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 type Torpedo = {
   torpedoTypeId: number;
@@ -123,11 +124,10 @@ export function TorpedoPanel({
                 </option>
               ))}
             </select>
-            <input
+            <NumberInput
               aria-label="Menge"
-              type="number"
               min={1}
-              value={amount}
+              value={amount || ''}
               onChange={(event) =>
                 setAmount(Math.max(1, Number(event.target.value) || 1))
               }

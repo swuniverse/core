@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { TradeNetworkTransferTargetsDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { NumberInput } from '../NumberInput';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -92,10 +93,9 @@ export function TradeNetworkTransferDialog({
             </label>
             <label className="flex items-center gap-1">
               <span>Menge</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
-                value={amount}
+                value={amount || ''}
                 onChange={(event) => setAmount(Number(event.target.value))}
                 className={`${inputClass} w-20 text-center`}
               />

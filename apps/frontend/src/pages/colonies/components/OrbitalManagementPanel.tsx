@@ -3,6 +3,7 @@ import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../../lib/assets';
 import { api } from '../../../services/api';
 import { ShipName } from '../../../components/ShipName';
+import { NumberInput } from '../../../components/NumberInput';
 
 type ManagementSource = {
   energy: number;
@@ -87,21 +88,9 @@ export function OrbitalManagementPanel({
   const [shuttleShip, setShuttleShip] = useState<ManagedShip | null>(null);
   const [data, setData] = useState<ManagementData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [values, setValues] = useState<
-    Record<
-      number,
-      {
-        selected: boolean;
-        targetCrew: number;
-        batteryCharge: number;
-        reactorLoad: number;
-        torpedoLoad: number;
-        torpedoTypeId: number;
-      }
-    >
-  >({});
-  const [results, setResults] = useState<
-    Array<{ shipId: number; applied: string[]; rejected: string[] }>
+  const [values, setValues] = useState<Record<number, ShipValues>>({});
+  const [notices, setNotices] = useState<
+    Array<{ text: string; rejected: boolean }>
   >([]);
   const [pending, setPending] = useState(false);
 
@@ -110,24 +99,7 @@ export function OrbitalManagementPanel({
       .get<ManagementData>(endpoint)
       .then((next) => {
         setData(next);
-        setValues(
-          Object.fromEntries(
-            next.ships.map((ship) => [
-              ship.id,
-              {
-                selected: false,
-                targetCrew: ship.crew?.current ?? 0,
-                batteryCharge: 0,
-                reactorLoad: 0,
-                torpedoLoad: 0,
-                torpedoTypeId:
-                  ship.torpedoes?.torpedoTypeId ??
-                  ship.possibleTorpedoTypes?.[0]?.id ??
-                  0,
-              },
-            ]),
-          ),
-        );
+        setValues(initialValues(next.ships));
       })
       .catch((err: unknown) =>
         setError(
@@ -151,20 +123,13 @@ export function OrbitalManagementPanel({
 
   const updateValue = (
     shipId: number,
-    key:
-      | 'selected'
-      | 'targetCrew'
-      | 'batteryCharge'
-      | 'reactorLoad'
-      | 'torpedoLoad'
-      | 'torpedoTypeId',
-    value: boolean | number,
+    key: keyof ShipValues,
+    value: number,
   ) =>
     setValues((current) => ({
       ...current,
       [shipId]: {
         ...(current[shipId] ?? {
-          selected: false,
           targetCrew: 0,
           batteryCharge: 0,
           reactorLoad: 0,
@@ -174,9 +139,21 @@ export function OrbitalManagementPanel({
         [key]: value,
       },
     }));
+  // STU: every row with an entered change runs, no ship selection needed.
+  const changed = (ship: ManagedShip) => {
+    const value = values[ship.id];
+    if (!value) return false;
+    return (
+      value.batteryCharge > 0 ||
+      value.reactorLoad > 0 ||
+      value.torpedoLoad > 0 ||
+      (ownCrew(ship) && value.targetCrew !== ship.crew.current)
+    );
+  };
   async function execute() {
+    const names = new Map(data!.ships.map((ship) => [ship.id, stripShipNameBbCode(ship.name)]));
     const ships = data!.ships
-      .filter((ship) => values[ship.id]?.selected)
+      .filter(changed)
       .map((ship) => ({
         shipId: ship.id,
         targetCrew: ownCrew(ship) ? values[ship.id].targetCrew : undefined,
@@ -196,11 +173,20 @@ export function OrbitalManagementPanel({
           rejected: string[];
         }>;
       }>(endpoint, { ships });
-      setResults(result.results);
+      setNotices(
+        result.results.flatMap((entry) => {
+          const name = names.get(entry.shipId) ?? `#${entry.shipId}`;
+          return [
+            ...entry.applied.map((text) => ({ text: `${name}: ${text}`, rejected: false })),
+            ...entry.rejected.map((text) => ({ text: `${name}: ${text}`, rejected: true })),
+          ];
+        }),
+      );
       const next = await api.get<ManagementData>(
         endpoint,
       );
       setData(next);
+      setValues(initialValues(next.ships));
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'Versorgung fehlgeschlagen',
@@ -210,7 +196,7 @@ export function OrbitalManagementPanel({
     }
   }
 
-  const columns = onTransferShuttles ? 7 : 6;
+  const columns = onTransferShuttles ? 6 : 5;
 
   return (
     <section className="border border-swu-border bg-swu-surface text-xs">
@@ -221,11 +207,28 @@ export function OrbitalManagementPanel({
           {(data.colony ?? data.station)?.energyMax ?? 0}
         </span>
       </header>
+      {notices.length > 0 && (
+        <div
+          role="status"
+          className="m-2 border border-swu-border bg-black/30"
+        >
+          <div className="border-b border-swu-border px-2 py-1 text-center font-bold text-swu-primary">
+            Meldung
+          </div>
+          {notices.map((notice, index) => (
+            <p
+              key={index}
+              className={`px-2 py-0.5 ${notice.rejected ? 'text-red-300' : ''}`}
+            >
+              {notice.text}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1080px] table-fixed border-collapse">
           <thead className="text-left text-swu-muted">
             <tr>
-              <th className="w-9 border border-swu-border p-1">✓</th>
               <th className="w-[18%] border border-swu-border p-1">Schiff</th>
               <th className="w-[22%] border border-swu-border p-1">Crew</th>
               <th className="w-[14%] border border-swu-border p-1">Batterie</th>
@@ -254,16 +257,6 @@ export function OrbitalManagementPanel({
                 : []),
               ...ships.map((ship) => (
               <tr key={ship.id}>
-                <td className="border border-swu-border p-1">
-                  <input
-                    aria-label={`${stripShipNameBbCode(ship.name)} auswählen`}
-                    type="checkbox"
-                    checked={values[ship.id]?.selected ?? false}
-                    onChange={(event) =>
-                      updateValue(ship.id, 'selected', event.target.checked)
-                    }
-                  />
-                </td>
                 <td className="border border-swu-border p-1 font-bold text-swu-primary">
                   <img
                     src={shipImage(ship.shipClassId, ship.shipClassKey)}
@@ -336,11 +329,10 @@ export function OrbitalManagementPanel({
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <input
+                    <NumberInput
                       aria-label={`${stripShipNameBbCode(ship.name)} Batterie`}
-                      type="number"
                       min={0}
-                      value={values[ship.id]?.batteryCharge ?? 0}
+                      value={values[ship.id]?.batteryCharge || ''}
                       onChange={(event) =>
                         updateValue(
                           ship.id,
@@ -372,11 +364,10 @@ export function OrbitalManagementPanel({
                   <div className="text-[10px] text-swu-muted">
                     {ship.reactor.profile.label} · +
                     {ship.reactor.profile.loadUnits}
-                    <input
+                    <NumberInput
                       aria-label={`${stripShipNameBbCode(ship.name)} Reaktor`}
-                      type="number"
                       min={0}
-                      value={values[ship.id]?.reactorLoad ?? 0}
+                      value={values[ship.id]?.reactorLoad || ''}
                       onChange={(event) =>
                         updateValue(
                           ship.id,
@@ -463,11 +454,10 @@ export function OrbitalManagementPanel({
                         ))}
                       </select>
                       <div className="mt-1 flex items-center">
-                        <input
+                        <NumberInput
                           aria-label={`${stripShipNameBbCode(ship.name)} Torpedomenge`}
-                          type="number"
                           min={0}
-                          value={values[ship.id]?.torpedoLoad ?? 0}
+                          value={values[ship.id]?.torpedoLoad || ''}
                           onChange={(event) =>
                             updateValue(
                               ship.id,
@@ -525,9 +515,7 @@ export function OrbitalManagementPanel({
       <div className="flex items-center gap-2 border-t border-swu-border p-2">
         <button
           type="button"
-          disabled={
-            pending || !data.ships.some((ship) => values[ship.id]?.selected)
-          }
+          disabled={pending || !data.ships.some(changed)}
           onClick={() => void execute()}
           className="border border-swu-accent px-3 py-1 text-swu-accent disabled:opacity-40"
         >
@@ -539,16 +527,6 @@ export function OrbitalManagementPanel({
           </p>
         )}
       </div>
-      {results.map((result) => (
-        <p
-          key={result.shipId}
-          className="border-t border-swu-border px-2 py-1 text-[10px]"
-        >
-          Schiff #{result.shipId}:{' '}
-          <span className="text-green-300">{result.applied.join(', ')}</span>{' '}
-          <span className="text-red-300">{result.rejected.join(', ')}</span>
-        </p>
-      ))}
       {shuttleShip?.shuttles && onTransferShuttles && (
         <ShuttleTransferDialog
           ship={shuttleShip}
@@ -645,9 +623,8 @@ function ShuttleTransferDialog({
                       {item.colony + item.ship - target}
                     </td>
                     <td className="border border-swu-border p-1">
-                      <input
+                      <NumberInput
                         aria-label={`${item.name} auf dem Schiff`}
-                        type="number"
                         min={min}
                         max={item.ship + item.colony}
                         value={target}
@@ -691,6 +668,30 @@ function ShuttleTransferDialog({
 }
 
 type ManagedShip = ManagementData['ships'][number];
+
+type ShipValues = {
+  targetCrew: number;
+  batteryCharge: number;
+  reactorLoad: number;
+  torpedoLoad: number;
+  torpedoTypeId: number;
+};
+
+function initialValues(ships: ManagedShip[]): Record<number, ShipValues> {
+  return Object.fromEntries(
+    ships.map((ship) => [
+      ship.id,
+      {
+        targetCrew: ship.crew?.current ?? 0,
+        batteryCharge: 0,
+        reactorLoad: 0,
+        torpedoLoad: 0,
+        torpedoTypeId:
+          ship.torpedoes?.torpedoTypeId ?? ship.possibleTorpedoTypes?.[0]?.id ?? 0,
+      },
+    ]),
+  );
+}
 
 function torpedoName(ship: ManagedShip, typeId: number): string {
   return ship.possibleTorpedoTypes?.find((type) => type.id === typeId)?.name ?? `Typ ${typeId}`;

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { commodityImage } from '../../../lib/assets';
 import type { ColonyDetailV2 } from '../types';
+import { NumberInput } from '../../../components/NumberInput';
 
 type PanelWasteProps = {
   detail: ColonyDetailV2;
@@ -127,11 +128,10 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
                         )}
                       </span>
                     </span>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={item.amount}
-                      value={amount}
+                      value={amount || ''}
                       onChange={(event) => {
                         const next = event.target.value;
                         setDiscardAmounts((current) => {

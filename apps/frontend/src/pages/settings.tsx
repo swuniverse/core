@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { getErrorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
+import { NumberInput } from '../components/NumberInput';
 
 type Tab =
   | 'profile'
@@ -729,8 +730,7 @@ function CrewSpeciesSection() {
               <td className="py-1 pr-2">
                 {entry.chance !== null && (
                   <span className="flex gap-1">
-                    <input
-                      type="number"
+                    <NumberInput
                       min={1}
                       max={100}
                       aria-label={`Zufallsrate für ${entry.name}`}

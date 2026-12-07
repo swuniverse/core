@@ -161,11 +161,11 @@ describe('ColonyOrbitService orbital management (STU ShowOrbitManagement)', () =
     const charged = await friend.service.executeManagement(1, 1, [
       { shipId: 2, batteryCharge: 5 },
     ]);
-    expect(charged.results[0].applied).toEqual(['Batterie: +5']);
+    expect(charged.results[0].applied).toEqual(['Batterie um 5 Einheiten aufgeladen']);
     expect(friend.colony.changeable.energy).toBe(95);
     expect(friend.messaging.sendSystem).toHaveBeenCalledWith(
       2,
-      expect.stringContaining('Batterie: +5'),
+      expect.stringContaining('Batterie um 5 Einheiten aufgeladen'),
       undefined,
       'SHIP',
       { kind: MessageTargetKind.SPACECRAFT, id: 2 },

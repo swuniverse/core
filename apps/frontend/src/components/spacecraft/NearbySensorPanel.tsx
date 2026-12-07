@@ -26,6 +26,7 @@ import { dockResultText } from './DockResult';
 import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 export function NearbySensorPanel({
   shipId,
@@ -941,12 +942,11 @@ function WreckSalvageDialog({
               <span className="flex-1">
                 {item.kind} {item.name ?? `#${item.commodityId}`}: {item.amount}
               </span>
-              <input
+              <NumberInput
                 aria-label={`Menge Ware ${item.commodityId}`}
-                type="number"
                 min={1}
                 max={item.amount}
-                value={amounts[item.commodityId] ?? 1}
+                value={(amounts[item.commodityId] ?? 1) || ''}
                 onChange={(event) =>
                   setAmounts((current) => ({
                     ...current,

@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
 import { api } from '../services/api';
+import { NumberInput } from '../components/NumberInput';
 
 const LABELS: Record<TickRunType, string> = {
   MAIN: 'Haupttick',
@@ -129,8 +130,7 @@ export function AdminTicksPage() {
             <div key={kind} className="flex items-end gap-2">
               <label className="block text-swu-muted">
                 {label}
-                <input
-                  type="number"
+                <NumberInput
                   min={1}
                   value={single[kind]}
                   onChange={(event) => setSingle({ ...single, [kind]: event.target.value })}

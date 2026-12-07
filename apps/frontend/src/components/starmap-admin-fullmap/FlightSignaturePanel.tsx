@@ -6,6 +6,7 @@ import type {
 import { api } from '../../services/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useAdminSignatureStore } from '../../stores/admin-signature.store';
+import { NumberInput } from '../NumberInput';
 
 const FILTERS: Array<[AdminFlightSignatureFilter, string]> = [
   ['ALL', 'Alle Signaturen'],
@@ -121,8 +122,7 @@ export function FlightSignaturePanel() {
                 : filter === 'USER'
                   ? 'Spieler-ID'
                   : 'Allianz-ID'}
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={2147483647}
                 step={1}

@@ -3,6 +3,7 @@ import { BbCodeText } from '../../../components/BbCodeText';
 import { commodityImage } from '../../../lib/assets';
 import { getFabricationMenuKind } from '../colony-navigation';
 import type { ColonyDetailV2, CommodityDef } from '../types';
+import { NumberInput } from '../../../components/NumberInput';
 
 // ─── Panel: Fabrikation ──────────────────────────────────────
 
@@ -688,8 +689,7 @@ export function PanelFabrication({
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <input
-                    type="number"
+                  <NumberInput
                     min={1}
                     max={job.amount}
                     value={cancelAmounts[job.id] ?? String(job.amount)}
@@ -761,10 +761,9 @@ function FabricationRow({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <input
-            type="number"
+          <NumberInput
             min={1}
-            value={amount}
+            value={amount || ''}
             placeholder={onStart ? '1' : '0'}
             onChange={(e) => onAmountChange(e.target.value)}
             aria-label={`Menge ${item.displayName}`}

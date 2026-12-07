@@ -5,6 +5,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 interface Props {
   shipId: number;
@@ -127,9 +128,8 @@ export function NavicomputerJumpPanel({
         </label>
         <label>
           X{' '}
-          <input
+          <NumberInput
             className="w-20 rounded bg-swu-bg p-1"
-            type="number"
             min={1}
             max={layer?.width}
             required
@@ -140,9 +140,8 @@ export function NavicomputerJumpPanel({
         </label>
         <label>
           Y{' '}
-          <input
+          <NumberInput
             className="w-20 rounded bg-swu-bg p-1"
-            type="number"
             min={1}
             max={layer?.height}
             required

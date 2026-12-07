@@ -3,6 +3,7 @@ import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 interface CargoItemData {
   id: number;
@@ -125,8 +126,7 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
           </label>
           <label className="text-[10px] text-swu-muted">
             Commodity ID
-            <input
-              type="number"
+            <NumberInput
               min={1}
               value={transferCommodity}
               onChange={(event) => setTransferCommodity(Math.max(1, Number(event.target.value) || 1))}
@@ -135,10 +135,9 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
           </label>
           <label className="text-[10px] text-swu-muted">
             Menge
-            <input
-              type="number"
+            <NumberInput
               min={1}
-              value={transferAmount}
+              value={transferAmount || ''}
               onChange={(event) => setTransferAmount(Math.max(1, Number(event.target.value) || 1))}
               className="mt-1 w-full rounded border border-swu-border bg-swu-bg px-2 py-1 text-center text-xs text-swu-primary"
             />

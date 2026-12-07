@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CrewSpeciesSubmissionDto } from '@swuniverse/shared';
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
+import { NumberInput } from '../components/NumberInput';
 
 /** STU crew image types 1–6. */
 const POSITIONS = ['Kommandoposten', 'Taktik', 'Wissenschaft', 'Technik', 'Navigation', 'Crewman'];
@@ -188,9 +189,8 @@ function SubmissionForm({
         </label>
         <label className="text-xs text-swu-muted">
           Männeranteil (%)
-          <input
+          <NumberInput
             name="maleRatio"
-            type="number"
             min={0}
             max={100}
             value={maleRatio}
@@ -200,7 +200,7 @@ function SubmissionForm({
         </label>
         <label className="text-xs text-swu-muted">
           Zufallsrate
-          <input name="chance" type="number" min={1} max={100} defaultValue={initial?.chance ?? 10} className={`${field} block w-20`} />
+          <NumberInput name="chance" min={1} max={100} defaultValue={initial?.chance ?? 10} className={`${field} block w-20`} />
         </label>
         <label className="text-xs text-swu-muted">
           <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Mit anderen Spielern teilen

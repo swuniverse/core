@@ -3,6 +3,7 @@ import type { SpacecraftEpsTransferResultDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 export function EpsTransferDialog({
   shipId,
@@ -61,11 +62,10 @@ export function EpsTransferDialog({
         </p>
         <label className="flex items-center gap-2">
           Menge
-          <input
+          <NumberInput
             aria-label="Energiemenge"
-            type="number"
             min={1}
-            value={amount}
+            value={amount || ''}
             onChange={(event) =>
               setAmount(
                 Math.max(1, Math.floor(Number(event.target.value)) || 1),

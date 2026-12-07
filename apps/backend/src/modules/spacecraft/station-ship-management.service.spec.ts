@@ -122,7 +122,7 @@ describe('StationShipManagementService', () => {
   it('charges the docked ship battery from the station EPS', async () => {
     const { service, station, ship } = setup();
     const { results } = await service.execute(100, 1, [{ shipId: 7, batteryCharge: 20 }]);
-    expect(results[0].applied).toEqual(['Batterie: +20']);
+    expect(results[0].applied).toEqual(['Batterie um 20 Einheiten aufgeladen']);
     expect(ship.battery).toBe(20);
     expect(station.energy).toBe(30);
   });
@@ -130,7 +130,7 @@ describe('StationShipManagementService', () => {
   it('limits the charge by station EPS and free battery', async () => {
     const { service, station, ship } = setup({ energy: 4 });
     const { results } = await service.execute(100, 1, [{ shipId: 7, batteryCharge: 20 }]);
-    expect(results[0].applied).toEqual(['Batterie: +4']);
+    expect(results[0].applied).toEqual(['Batterie um 4 Einheiten aufgeladen']);
     expect(ship.battery).toBe(4);
     expect(station.energy).toBe(0);
   });
@@ -138,7 +138,7 @@ describe('StationShipManagementService', () => {
   it('beams station crew aboard', async () => {
     const { service, station, ship } = setup();
     const { results } = await service.execute(100, 1, [{ shipId: 7, targetCrew: 4 }]);
-    expect(results[0].applied).toEqual(['Crew: +2']);
+    expect(results[0].applied).toEqual(['2 Crewmitglieder hochgebeamt']);
     expect(ship.crew).toBe(4);
     expect(station.crew).toBe(6);
   });
@@ -170,10 +170,10 @@ describe('StationShipManagementService', () => {
 
     const open = setup({}, { userId: 2 });
     const { results } = await open.service.execute(100, 1, [{ shipId: 7, batteryCharge: 5 }]);
-    expect(results[0].applied).toEqual(['Batterie: +5']);
+    expect(results[0].applied).toEqual(['Batterie um 5 Einheiten aufgeladen']);
     expect(open.messaging.sendSystem).toHaveBeenCalledWith(
       2,
-      expect.stringContaining('Batterie: +5'),
+      expect.stringContaining('Batterie um 5 Einheiten aufgeladen'),
       undefined,
       'STATION',
       { kind: MessageTargetKind.SPACECRAFT, id: 7 },

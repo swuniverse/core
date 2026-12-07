@@ -4,6 +4,7 @@ import { getErrorMessage } from '../lib/errors';
 import { formatDateTime } from '../lib/format';
 import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
+import { NumberInput } from '../components/NumberInput';
 
 type Option = { id: number; name: string };
 type GiveKind = 'COMMODITY' | 'SHIP' | 'BUILDPLAN';
@@ -192,7 +193,7 @@ export function AdminTradeDealsPage() {
             </label>
             <label>
               Menge
-              <input aria-label="Angebotene Menge" type="number" min={1} className={fieldClass} value={form.giveCommodityAmount} onChange={(event) => set('giveCommodityAmount', event.target.value)} />
+              <NumberInput aria-label="Angebotene Menge" min={1} className={fieldClass} value={form.giveCommodityAmount} onChange={(event) => set('giveCommodityAmount', event.target.value)} />
             </label>
           </div>
         ) : (
@@ -223,7 +224,7 @@ export function AdminTradeDealsPage() {
             {!form.auction && (
               <label>
                 Menge
-                <input aria-label="Verlangte Menge" type="number" min={1} className={fieldClass} value={form.wantCommodityAmount} onChange={(event) => set('wantCommodityAmount', event.target.value)} />
+                <NumberInput aria-label="Verlangte Menge" min={1} className={fieldClass} value={form.wantCommodityAmount} onChange={(event) => set('wantCommodityAmount', event.target.value)} />
               </label>
             )}
           </div>
@@ -232,13 +233,13 @@ export function AdminTradeDealsPage() {
         ) : (
           <label>
             Ansehen
-            <input aria-label="Ansehenspreis" type="number" min={1} className={fieldClass} value={form.wantPrestige} onChange={(event) => set('wantPrestige', event.target.value)} />
+            <NumberInput aria-label="Ansehenspreis" min={1} className={fieldClass} value={form.wantPrestige} onChange={(event) => set('wantPrestige', event.target.value)} />
           </label>
         )}
         {!form.auction && (
           <label>
             Anzahl (leer = unbegrenzt)
-            <input aria-label="Anzahl" type="number" min={1} className={fieldClass} value={form.amount} onChange={(event) => set('amount', event.target.value)} />
+            <NumberInput aria-label="Anzahl" min={1} className={fieldClass} value={form.amount} onChange={(event) => set('amount', event.target.value)} />
           </label>
         )}
         <label>
@@ -348,7 +349,7 @@ export function AdminTradeDealsPage() {
           </label>
           <label>
             Chance
-            <input aria-label="Chance" type="number" min={1} className={fieldClass} value={prize.chance} onChange={(event) => setPrize({ ...prize, chance: event.target.value })} />
+            <NumberInput aria-label="Chance" min={1} className={fieldClass} value={prize.chance} onChange={(event) => setPrize({ ...prize, chance: event.target.value })} />
           </label>
           <button
             type="button"

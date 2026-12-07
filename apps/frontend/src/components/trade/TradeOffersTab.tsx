@@ -8,6 +8,7 @@ import {
 } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { NumberInput } from '../NumberInput';
 
 const MAX_OFFER_COUNT = 99;
 const ratioFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
@@ -265,7 +266,7 @@ export function NewOfferDialog({
                 </label>
                 <label className="flex flex-col">
                   <span className="text-swu-muted">Angebotene Menge</span>
-                  <input type="number" min={1} value={input.offeredAmount} onChange={(event) => number('offeredAmount')(event.target.value)} className={inputClass} />
+                  <NumberInput min={1} value={input.offeredAmount} onChange={(event) => number('offeredAmount')(event.target.value)} className={inputClass} />
                 </label>
                 <label className="flex flex-col">
                   <span className="text-swu-muted">Verlangte Ware</span>
@@ -282,11 +283,11 @@ export function NewOfferDialog({
                 </label>
                 <label className="flex flex-col">
                   <span className="text-swu-muted">Verlangte Menge</span>
-                  <input type="number" min={1} value={input.wantedAmount} onChange={(event) => number('wantedAmount')(event.target.value)} className={inputClass} />
+                  <NumberInput min={1} value={input.wantedAmount} onChange={(event) => number('wantedAmount')(event.target.value)} className={inputClass} />
                 </label>
                 <label className="flex flex-col">
                   <span className="text-swu-muted">Anzahl</span>
-                  <input type="number" min={1} max={MAX_OFFER_COUNT} value={input.offerCount} onChange={(event) => number('offerCount')(event.target.value)} className={inputClass} />
+                  <NumberInput min={1} max={MAX_OFFER_COUNT} value={input.offerCount} onChange={(event) => number('offerCount')(event.target.value)} className={inputClass} />
                 </label>
               </div>
             )}

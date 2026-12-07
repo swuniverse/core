@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Faction } from '@swuniverse/shared';
 import { api, ApiError } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
+import { NumberInput } from '../components/NumberInput';
 
 interface FactionAdminEntry {
   id: number;
@@ -101,8 +102,7 @@ export function AdminFactionsPage() {
                   {faction.playerCount}
                 </td>
                 <td className="p-3">
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step={1}
                     aria-label={`Spielerlimit ${faction.name}`}

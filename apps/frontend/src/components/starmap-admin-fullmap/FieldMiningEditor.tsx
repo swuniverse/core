@@ -4,6 +4,7 @@ import type {
   StarmapFieldTypeDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { NumberInput } from '../NumberInput';
 
 const DEFAULT_STOCK = 10_000;
 const MAX_STOCK = 1_000_000;
@@ -99,10 +100,9 @@ export function FieldMiningEditor({
               </option>
             ))}
           </select>
-          <input
+          <NumberInput
             aria-label={`Rate ${index + 1}`}
             className="w-16 bg-swu-surface"
-            type="number"
             min={1}
             max={1000}
             value={resource.rate}
@@ -117,10 +117,9 @@ export function FieldMiningEditor({
               )
             }
           />
-          <input
+          <NumberInput
             aria-label={`Vorrat ${index + 1}`}
             className="w-20 bg-swu-surface"
-            type="number"
             min={1}
             max={MAX_STOCK}
             value={resource.maxStock}

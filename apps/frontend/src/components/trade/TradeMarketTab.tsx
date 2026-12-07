@@ -9,6 +9,7 @@ import type {
 import { commodityImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { NumberInput } from '../NumberInput';
 
 const MODES: Array<{ value: TradeOfferSearchMode; label: string }> = [
   { value: 'both', label: 'Angebot und Nachfrage' },
@@ -207,11 +208,10 @@ function TakeOfferDialog({
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1">
             <span>Anzahl</span>
-            <input
-              type="number"
+            <NumberInput
               min={1}
               max={offer.maxTake}
-              value={amount}
+              value={amount || ''}
               onChange={(event) => setAmount(Number(event.target.value))}
               className={`${inputClass} w-16 text-center`}
             />

@@ -9,6 +9,7 @@ import { ShipName } from '../ShipName';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 interface ReactorPanelProps {
   shipId: number;
@@ -367,12 +368,11 @@ export function ReactorPanel({
                   <span className="flex-1">
                     <ShipName name={target.name} /> {target.reactorFuel}/{target.reactorFuelMax}
                   </span>
-                  <input
+                  <NumberInput
                     aria-label={`${stripShipNameBbCode(target.name)} Transfermenge`}
-                    type="number"
                     min={0}
                     max={target.reactorFuelMax - target.reactorFuel}
-                    value={transferAmounts[target.shipId] ?? 0}
+                    value={transferAmounts[target.shipId] || ''}
                     onChange={(event) =>
                       setTransferAmounts((current) => ({
                         ...current,
@@ -531,12 +531,11 @@ function EngineeringControls({
       <label className="sr-only" htmlFor={`${amountLabel}-amount`}>
         Menge
       </label>
-      <input
+      <NumberInput
         id={`${amountLabel}-amount`}
         aria-label={amountLabel}
-        type="number"
         min={1}
-        value={amount}
+        value={amount || ''}
         onChange={(event) =>
           onAmount(Math.max(1, Number(event.target.value) || 1))
         }

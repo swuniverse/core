@@ -8,6 +8,7 @@ import type {
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { NumberInput } from '../NumberInput';
 
 type PaymentChoice = `ship:${number}` | `account:${number}`;
 
@@ -318,8 +319,7 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
         </label>
         <label className="flex flex-col">
           <span className="text-swu-muted">Menge</span>
-          <input
-            type="number"
+          <NumberInput
             min={1}
             value={condition.amount}
             onChange={(event) => number('amount')(event.target.value)}
@@ -328,8 +328,7 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
         </label>
         <label className="flex flex-col">
           <span className="text-swu-muted">Tage</span>
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={365}
             value={condition.durationDays}

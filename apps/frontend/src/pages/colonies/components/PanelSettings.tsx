@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ColonyDetailV2 } from '../types';
 import { COLONY_MESSAGE_BB_TAGS } from '../../../components/BbCodeText';
+import { NumberInput } from '../../../components/NumberInput';
 
 type PanelSettingsProps = {
   colonyName: string;
@@ -93,8 +94,7 @@ export function PanelSettings({
               Bevölkerungslimit
             </span>
             <div className="flex gap-2">
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 value={populationLimit}
                 onChange={(event) =>

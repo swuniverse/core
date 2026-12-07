@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 import { useAuthStore } from '../stores/auth.store';
 import { CrewSpeciesPortraits } from './settings-crew-species-submissions';
+import { NumberInput } from '../components/NumberInput';
 
 const FACTIONS = [
   ['REBEL_ALLIANCE', 'Rebellenallianz'],
@@ -95,11 +96,11 @@ function ModerationEntry({
             <>
               <label className="text-xs text-swu-muted">
                 Männeranteil
-                <input type="number" min={0} max={100} value={maleRatio} onChange={(e) => setMaleRatio(e.target.value)} className={`${field} block w-20`} />
+                <NumberInput min={0} max={100} value={maleRatio} onChange={(e) => setMaleRatio(e.target.value)} className={`${field} block w-20`} />
               </label>
               <label className="text-xs text-swu-muted">
                 Zufallsrate
-                <input type="number" min={1} max={100} value={chance} onChange={(e) => setChance(e.target.value)} className={`${field} block w-20`} />
+                <NumberInput min={1} max={100} value={chance} onChange={(e) => setChance(e.target.value)} className={`${field} block w-20`} />
               </label>
               <label className="text-xs text-swu-muted">
                 <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> geteilt

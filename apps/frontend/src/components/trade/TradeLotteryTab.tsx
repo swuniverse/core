@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { TradeLotteryDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
+import { NumberInput } from '../NumberInput';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -77,11 +78,10 @@ export function TradeLotteryTab() {
             </span>
             <label className="flex items-center gap-1">
               <span>Anzahl Karten</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={lottery.aurodium || undefined}
-                value={amount}
+                value={amount || ''}
                 onChange={(event) => setAmount(Number(event.target.value))}
                 className="w-20 border border-swu-border bg-swu-bg px-1 py-0.5 text-center"
               />

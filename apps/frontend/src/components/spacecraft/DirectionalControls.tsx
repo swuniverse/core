@@ -1,4 +1,5 @@
 import type { BountyHunterSignal } from './LssMap';
+import { NumberInput } from '../NumberInput';
 
 export const HUNTER_SIGNAL_STYLE: Record<
   BountyHunterSignal,
@@ -57,10 +58,9 @@ export function DirectionalControls({
         <label className="sr-only" htmlFor="ship-step-size">
           Felder pro Schritt
         </label>
-        <input
+        <NumberInput
           id="ship-step-size"
           aria-label="Felder pro Schritt"
-          type="number"
           min={1}
           max={9}
           value={stepSize}

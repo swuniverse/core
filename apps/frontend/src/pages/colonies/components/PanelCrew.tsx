@@ -3,6 +3,7 @@ import { ShipName } from '../../../components/ShipName';
 import type { ColonyDetailV2 } from '../types';
 import { CrewSocialSection } from './CrewSocialSection';
 import { LostCrewSection } from './LostCrewSection';
+import { NumberInput } from '../../../components/NumberInput';
 
 // ─── Panel: Crew ─────────────────────────────────────────────
 
@@ -103,11 +104,10 @@ export function PanelCrew({
           </div>
         )}
         <div className="flex gap-2">
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={Math.max(1, crew.trainableNow)}
-            value={amount}
+            value={amount || ''}
             onChange={(e) =>
               setAmount(Math.max(1, Number(e.target.value) || 1))
             }

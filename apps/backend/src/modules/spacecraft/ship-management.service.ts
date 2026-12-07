@@ -109,7 +109,7 @@ export class ShipManagementService {
     }
     await source.moveCrewToShip(ship.id, amount);
     ship.crew += amount;
-    applied.push(`Crew: +${amount}`);
+    applied.push(`${amount} Crewmitglieder hochgebeamt`);
   }
 
   private async shrinkCrew(
@@ -128,7 +128,7 @@ export class ShipManagementService {
     }
     await source.moveCrewFromShip(ship.id, amount);
     ship.crew -= amount;
-    applied.push(`Crew: -${amount}`);
+    applied.push(`${amount} Crewmitglieder runtergebeamt`);
   }
 
   private async chargeBattery(
@@ -153,7 +153,7 @@ export class ShipManagementService {
     }
     await source.lowerEps(amount);
     ship.battery += amount;
-    applied.push(`Batterie: +${amount}`);
+    applied.push(`Batterie um ${amount} Einheiten aufgeladen`);
   }
 
   private async loadReactor(
@@ -188,7 +188,7 @@ export class ShipManagementService {
     }
     const gained = units * profile.loadUnits;
     ship.reactorFuel += gained;
-    applied.push(`Reaktor: +${gained}`);
+    applied.push(`Der Reaktor wurde um ${gained} Einheiten aufgeladen`);
   }
 
   /** STU `getPossibleTorpedoTypes`, limited to types the source stocks or the ship already carries. */
@@ -248,7 +248,7 @@ export class ShipManagementService {
     storage.commodityId = torpedo.commodityId;
     storage.amount += load;
     await repo.save(storage);
-    applied.push(`Torpedos: +${load}`);
+    applied.push(`${load} Torpedos geladen`);
   }
 
   private assertUnshielded(ship: Spacecraft, foreign: boolean, what: string) {

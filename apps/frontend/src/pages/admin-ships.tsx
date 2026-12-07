@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
+import { NumberInput } from '../components/NumberInput';
 
 interface AdminUserOption {
   id: number;
@@ -436,8 +437,7 @@ export function AdminShipsPage() {
               className={`${tab === 'BUILDPLANS' ? 'hidden' : ''} text-xs text-swu-muted`}
             >
               Position X
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={selectedLayer?.width ?? undefined}
                 value={posX}
@@ -450,8 +450,7 @@ export function AdminShipsPage() {
               className={`${tab === 'BUILDPLANS' ? 'hidden' : ''} text-xs text-swu-muted`}
             >
               Position Y
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={selectedLayer?.height ?? undefined}
                 value={posY}

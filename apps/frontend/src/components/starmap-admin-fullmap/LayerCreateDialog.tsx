@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useFullmapEditorStore } from '../../stores/fullmap-editor.store';
+import { NumberInput } from '../NumberInput';
 
 export function LayerCreateDialog({ onClose }: { onClose: () => void }) {
   const createLayer = useFullmapEditorStore((s) => s.createLayer);
@@ -34,8 +35,7 @@ export function LayerCreateDialog({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-3 gap-2">
           <label className="block text-xs text-swu-text">
             Breite
-            <input
-              type="number"
+            <NumberInput
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}
               className="mt-1 w-full rounded border border-swu-border bg-swu-surface px-2 py-1 text-sm text-swu-text"
@@ -43,8 +43,7 @@ export function LayerCreateDialog({ onClose }: { onClose: () => void }) {
           </label>
           <label className="block text-xs text-swu-text">
             Höhe
-            <input
-              type="number"
+            <NumberInput
               value={height}
               onChange={(e) => setHeight(Number(e.target.value))}
               className="mt-1 w-full rounded border border-swu-border bg-swu-surface px-2 py-1 text-sm text-swu-text"
@@ -52,8 +51,7 @@ export function LayerCreateDialog({ onClose }: { onClose: () => void }) {
           </label>
           <label className="block text-xs text-swu-text">
             Sektor
-            <input
-              type="number"
+            <NumberInput
               value={sectorSize}
               onChange={(e) => setSectorSize(Number(e.target.value))}
               className="mt-1 w-full rounded border border-swu-border bg-swu-surface px-2 py-1 text-sm text-swu-text"

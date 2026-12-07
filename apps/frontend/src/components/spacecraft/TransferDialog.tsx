@@ -4,6 +4,7 @@ import type { SpacecraftTransferQuoteDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 type Direction = 'TO_SHIP' | 'TO_COLONY' | 'TO_TARGET' | 'FROM_TARGET';
 
@@ -328,12 +329,11 @@ export function TransferDialog({
             </p>
             <label>
               Siedler{' '}
-              <input
+              <NumberInput
                 aria-label="Siedlermenge"
-                type="number"
                 min={1}
                 max={unload ? quote.settlers.maxUnload : quote.settlers.maxLoad}
-                value={crewAmount}
+                value={crewAmount || ''}
                 onChange={(event) =>
                   setCrewAmount(Math.max(1, Number(event.target.value) || 1))
                 }
@@ -373,9 +373,8 @@ export function TransferDialog({
             </p>
             <label>
               Besatzung{' '}
-              <input
+              <NumberInput
                 aria-label="Crewmenge"
-                type="number"
                 min={1}
                 max={
                   isShipTransfer && shipQuote?.crewTransferMaximum != null ? shipQuote.crewTransferMaximum :
@@ -445,16 +444,15 @@ export function TransferDialog({
             </p>
             <label>
               Menge{' '}
-              <input
+              <NumberInput
                 aria-label="Torpedomenge"
-                type="number"
                 min={1}
                 max={
                   unload
                     ? shipQuote?.sourceTorpedoes?.amount
                     : shipQuote?.targetTorpedoes?.amount
                 }
-                value={crewAmount}
+                value={crewAmount || ''}
                 onChange={(event) =>
                   setCrewAmount(Math.max(1, Number(event.target.value) || 1))
                 }
@@ -494,12 +492,11 @@ export function TransferDialog({
                     {item.commodityName ?? `Ware #${item.commodityId}`} ·{' '}
                     {item.amount}
                   </span>
-                  <input
+                  <NumberInput
                     aria-label={`Menge Ware ${item.commodityId}`}
-                    type="number"
                     min={1}
                     max={Math.min(item.amount, capacity ?? item.amount)}
-                    value={amounts[item.commodityId] ?? 1}
+                    value={(amounts[item.commodityId] ?? 1) || ''}
                     onChange={(event) =>
                       setAmounts((current) => ({
                         ...current,

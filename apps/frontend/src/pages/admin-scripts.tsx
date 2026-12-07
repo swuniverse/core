@@ -11,6 +11,7 @@ import { ActionResult, useActionResult } from '../components/ActionResult';
 import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { api } from '../services/api';
+import { NumberInput } from '../components/NumberInput';
 
 type Option = { id: number; name: string };
 
@@ -201,8 +202,7 @@ export function AdminScriptsPage() {
           </label>
           <label className="block">
             {credit.target === 'COLONY' ? 'Kolonie-ID' : 'Spacecraft-ID'}
-            <input
-              type="number"
+            <NumberInput
               min={1}
               className={inputClass}
               value={credit.targetId}
@@ -226,8 +226,7 @@ export function AdminScriptsPage() {
           </label>
           <label className="block">
             Menge
-            <input
-              type="number"
+            <NumberInput
               min={1}
               max={1000000}
               className={inputClass}
@@ -266,8 +265,7 @@ export function AdminScriptsPage() {
           </label>
           <label className="block">
             {crew.target === 'COLONY' ? 'Kolonie-ID' : 'Spacecraft-ID'}
-            <input
-              type="number"
+            <NumberInput
               min={1}
               className={inputClass}
               value={crew.targetId}
@@ -276,8 +274,7 @@ export function AdminScriptsPage() {
           </label>
           <label className="block">
             Anzahl
-            <input
-              type="number"
+            <NumberInput
               min={1}
               max={1000}
               className={inputClass}

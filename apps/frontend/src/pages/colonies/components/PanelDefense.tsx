@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ColonyDetailV2 } from '../types';
+import { NumberInput } from '../../../components/NumberInput';
 
 // ─── Panel: Verteidigung ─────────────────────────────────────
 
@@ -89,10 +90,9 @@ export function PanelDefense({
           </div>
         )}
         <div className="flex gap-2">
-          <input
-            type="number"
+          <NumberInput
             min={1}
-            value={shieldAmount}
+            value={shieldAmount || ''}
             onChange={(e) =>
               setShieldAmount(Math.max(1, Number(e.target.value) || 1))
             }
@@ -107,8 +107,7 @@ export function PanelDefense({
           </button>
         </div>
         <div className="flex gap-2">
-          <input
-            type="number"
+          <NumberInput
             value={frequency}
             onChange={(e) => setFrequency(Number(e.target.value) || 1)}
             className="w-24 px-2 py-1 bg-swu-bg border border-swu-border rounded text-xs text-swu-primary"

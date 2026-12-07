@@ -66,13 +66,37 @@ describe('OrbitalManagementPanel supply and shuttles (STU management.twig)', () 
 
     fireEvent.change(screen.getByLabelText('Eigen Torpedotyp'), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText('Eigen Torpedomenge'), { target: { value: '3' } });
-    fireEvent.click(screen.getByLabelText('Eigen auswählen'));
     fireEvent.click(screen.getByRole('button', { name: 'Ausführen' }));
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith('/colonies/1/orbital-management', {
         ships: [expect.objectContaining({ shipId: 1, torpedoTypeId: 2, torpedoLoad: 3 })],
       }),
     );
+  });
+
+  it('runs only changed ships without a selection and reports like STU', async () => {
+    const other = { ...own, id: 2, name: 'Zweit', shuttles: null };
+    apiMocks.get.mockResolvedValue({ colony: { energy: 50, energyMax: 100, storage: [] }, ships: [own, other] });
+    apiMocks.post.mockResolvedValue({
+      results: [{ shipId: 1, applied: ['Batterie um 7 Einheiten aufgeladen'], rejected: ['Kein Platz'] }],
+    });
+    render(<OrbitalManagementPanel colonyId={1} />);
+
+    const battery = (await screen.findByLabelText('Eigen Batterie')) as HTMLInputElement;
+    expect(battery.value).toBe('');
+    const run = screen.getByRole('button', { name: 'Ausführen' }) as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+
+    fireEvent.change(battery, { target: { value: '7' } });
+    fireEvent.click(run);
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/colonies/1/orbital-management', {
+        ships: [expect.objectContaining({ shipId: 1, batteryCharge: 7 })],
+      }),
+    );
+    expect(await screen.findByText('Eigen: Batterie um 7 Einheiten aufgeladen')).toBeTruthy();
+    expect(screen.getByText('Eigen: Kein Platz')).toBeTruthy();
+    expect((screen.getByLabelText('Eigen Batterie') as HTMLInputElement).value).toBe('');
   });
 
   it('transfers shuttles between colony and ship within the ramp capacity', async () => {

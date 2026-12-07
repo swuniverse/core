@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { commodityImage } from '../../lib/assets';
 import type { CargoItem } from './ShipStoragePanel';
 import { useToastSetter } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 export function CargoDisposeDialog({
   shipId,
@@ -112,9 +113,8 @@ export function CargoDisposeDialog({
                       <span className="text-red-300"> · −10 Ansehen je Siedler</span>
                     )}
                   </span>
-                  <input
+                  <NumberInput
                     aria-label={`Menge ${name}`}
-                    type="number"
                     min={0}
                     max={item.amount}
                     step={1}

@@ -4,6 +4,7 @@ import type { SpacecraftDetailDto, StationTradePostDto } from '@swuniverse/share
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
+import { NumberInput } from '../NumberInput';
 
 const inputClass = 'border border-swu-border bg-swu-bg px-1 py-0.5';
 const buttonClass = 'border border-swu-border px-2 py-0.5 disabled:opacity-40';
@@ -168,18 +169,16 @@ function ConditionForm({
       </label>
       <label className="flex flex-col">
         <span className="text-swu-muted">Menge</span>
-        <input
-          type="number"
+        <NumberInput
           min={1}
-          value={amount}
+          value={amount || ''}
           onChange={(event) => setAmount(Number(event.target.value))}
           className={`w-20 ${inputClass}`}
         />
       </label>
       <label className="flex flex-col">
         <span className="text-swu-muted">Tage</span>
-        <input
-          type="number"
+        <NumberInput
           min={1}
           max={365}
           value={durationDays}

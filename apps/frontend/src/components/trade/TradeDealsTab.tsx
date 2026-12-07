@@ -13,6 +13,7 @@ import { commodityImage, npcTradeNetworkImage, shipImage } from '../../lib/asset
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { PlayerName } from '../PlayerName';
+import { NumberInput } from '../NumberInput';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -358,11 +359,10 @@ function TakeDealDialog({
           <>
             <label className="flex items-center gap-1">
               <span>Anzahl</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={deal.amount ?? undefined}
-                value={amount}
+                value={amount || ''}
                 onChange={(event) => setAmount(Number(event.target.value))}
                 className={`${inputClass} w-16 text-center`}
               />
@@ -427,9 +427,8 @@ function AuctionRow({ auction, onBid }: { auction: TradeAuctionDto; onBid: (maxA
       </td>
       <td className="px-2 py-1">
         <form onSubmit={(event) => void bid(event)} className="flex items-center gap-1">
-          <input
+          <NumberInput
             aria-label="Maximalgebot"
-            type="number"
             min={1}
             value={maxAmount}
             onChange={(event) => setMaxAmount(Number(event.target.value))}
