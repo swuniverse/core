@@ -1023,7 +1023,7 @@ export class GameDataService implements OnModuleInit {
     if (moduleCategory === 'SENSORS' || haystack.includes('Sensor')) {
       return 'SENSORS';
     }
-    if (moduleCategory === 'COMPUTER' || haystack.includes('Zielcomputer')) {
+    if (moduleCategory === 'COMPUTER' || haystack.includes('Astromechdroide')) {
       return 'COMPUTER';
     }
     if (haystack.includes('Energieverteiler')) return 'EPS';

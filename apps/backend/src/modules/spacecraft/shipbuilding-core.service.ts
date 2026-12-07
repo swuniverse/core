@@ -639,11 +639,11 @@ export class ShipbuildingCoreService {
       );
     }
 
-    // Without sensors a ship is blind and without a target computer its weapons are useless: both are mandatory.
+    // Without sensors a ship is blind and without an astromech droid its weapons are useless: both are mandatory.
     if (!fixed) {
       for (const [category, message] of [
         ['SENSORS', 'Ohne Sensoren ist das Schiff blind: ein Sensormodul ist Pflicht'],
-        ['COMPUTER', 'Ohne Zielcomputer keine Waffen: der Zielcomputer ist Pflicht'],
+        ['COMPUTER', 'Ohne Astromechdroiden keine Waffen: der Astromechdroide ist Pflicht'],
       ] as const) {
         if (layout.slots.some((slot) => slot.moduleCategory === category) && !modules.some((module) => module.category === category)) {
           throw new BadRequestException(message);

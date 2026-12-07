@@ -39,7 +39,7 @@ describe('designer stat deltas', () => {
   });
 
   it('adds 2 crew per computer level below the standard and takes 2 per level above, on top of the standard computer crew', () => {
-    const computers = [1, 2, 3].map((moduleLevel) => ({ commodityId: moduleLevel, moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel, crewRequired: moduleLevel - 1 })) as never;
+    const computers = [1, 2, 3].map((moduleLevel) => ({ commodityId: moduleLevel, moduleType: 'Astromechdroide', shipyardType: 'COMPUTER', moduleLevel, crewRequired: moduleLevel - 1 })) as never;
     const pick = (commodityId: number) => [{ slotId: 'a', commodityId }] as never;
     // The standard computer (level 2) needs 1 crew; the level 1 and 3 modules carry other crew in the data, which is not used.
     expect(getSelectedModuleCrew(computers, pick(2), 2)).toBe(1);

@@ -19,7 +19,7 @@ describe('standard fit generator on the real game data', () => {
     expect(fitFor(defender).map((selection) => selection.commodityId)).toEqual([
       10102, // Matrix-Panzerung L2
       10202, // Standard-Deflektorschild
-      11902, // Zielcomputer
+      11902, // Astromechdroide
       10402, // Ion-Triebwerk
       10602, // Sensor
       10902, // Standard-Hyperantrieb
