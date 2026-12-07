@@ -744,6 +744,8 @@ export function commodityImage(commodityId: number): string {
 const SHIP_MODULE_COMMODITY_IDS = new Set([
   11901, 11902, 11903, 11904, 11905, 11906, // Astromechdroide
   10601, 10602, 10603, 10604, 10605, 10606, // Sensor
+  10501, 10502, 10503, 10504, 10505, 10506, // Hypermaterie-Reaktor
+  10511, 10512, 10513, 10514, 10515, 10516, // Allianz-Hypermaterie-Reaktor
 ]);
 
 export function shipModuleImage(commodityId: number): string {
