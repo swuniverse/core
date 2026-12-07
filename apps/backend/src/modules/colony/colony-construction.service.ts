@@ -726,7 +726,8 @@ export class ColonyConstructionService {
     }
 
     const energyAfter =
-      summaryWithoutField.energyDelta + (_definition.epsProc || 0);
+      summaryWithoutField.energyDelta +
+      this.colonyStatsService.getFieldEpsProc(colony, field, _definition);
     if (
       energyAfter < 0 &&
       getColonyChangeable(colony).energy + energyAfter < 0

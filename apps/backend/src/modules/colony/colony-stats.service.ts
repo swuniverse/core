@@ -345,9 +345,7 @@ export class ColonyStatsService {
       }
       const definition = this.gameData.getBuilding(buildingId);
       if (!definition) continue;
-      const baseEpsProc = this.resolveEpsProc(buildingId, definition, colony);
-      const epsProc =
-        baseEpsProc > 0 ? baseEpsProc * energyYieldFactor(field, this.gameData) : baseEpsProc;
+      const epsProc = this.getFieldEpsProc(colony, field, definition);
       energyDelta += epsProc;
       if (epsProc > 0) energyProduction += epsProc;
       if (epsProc < 0) energyConsumption += Math.abs(epsProc);
@@ -606,10 +604,22 @@ export class ColonyStatsService {
    * Sonst (STU-Kolonie, aeltere SWU-Kolonie ohne gespeicherten Wert, oder ein
    * anderes Gebaeude) bleibt es bei der Katalog-epsProc.
    */
+  /** Energie eines Gebaeudes auf diesem Feld: Solarertrag der Kolonie und Bonus-Marker eingerechnet. */
+  getFieldEpsProc(
+    colony: Pick<Colony, 'solarOutputTJ'>,
+    field: Pick<ColonyField, 'bonusMarker' | 'terrainTileId'>,
+    definition: BuildingDef,
+  ): number {
+    const baseEpsProc = this.resolveEpsProc(definition.id, definition, colony);
+    return baseEpsProc > 0
+      ? baseEpsProc * energyYieldFactor(field, this.gameData)
+      : baseEpsProc;
+  }
+
   private resolveEpsProc(
     buildingId: number,
     definition: BuildingDef,
-    colony: Colony,
+    colony: Pick<Colony, 'solarOutputTJ'>,
   ): number {
     return resolveBuildingEpsProc(
       buildingId,

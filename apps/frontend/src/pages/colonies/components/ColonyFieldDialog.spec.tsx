@@ -939,4 +939,38 @@ describe('ColonyFieldDialog', () => {
       expect(button.getAttribute('type')).toBe('button');
     }
   });
+
+  it('shows the doubled yield of a building on an active bonus marker', () => {
+    const powerPlant: BuildingDef = {
+      ...airfield,
+      id: 31020100,
+      name: 'Gezeitenkraftwerk',
+      epsProc: 16,
+      bevPro: 0,
+      production: [],
+    };
+    const field: ColonyField = {
+      ...builtField,
+      layer: 'SURFACE',
+      buildingId: powerPlant.id,
+      availableUpgrades: [],
+      bonusMarker: 'ENERGY',
+      bonusMarkerActive: true,
+    };
+
+    const { rerender } = render(
+      <ColonyFieldDialog {...defaultProps} field={field} building={powerPlant} />,
+    );
+    expect(screen.getByText('+32')).toBeTruthy();
+
+    rerender(
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={{ ...field, bonusMarkerActive: false }}
+        building={powerPlant}
+      />,
+    );
+    expect(screen.queryByText('+32')).toBeNull();
+    expect(screen.getByText('+16')).toBeTruthy();
+  });
 });
