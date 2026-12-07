@@ -66,19 +66,9 @@ describe('AdminMassMessagePage', () => {
     expect((await screen.findByText('Persönliche Nachricht an 12 Spieler verschickt.')).closest('section')?.textContent).toContain('Meldung');
   });
 
-  it('publishes news and sends Order 66 from the same page', async () => {
+  it('sends Order 66 after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPage();
-    const news = screen.getByRole('region', { name: 'News erstellen' });
-    fireEvent.change(within(news).getByLabelText('Titel'), { target: { value: 'Update' } });
-    fireEvent.change(within(news).getByLabelText('Text mit BBCode'), { target: { value: 'Neu' } });
-    fireEvent.change(within(news).getByLabelText('Links'), { target: { value: 'https://a.example\n\n' } });
-    fireEvent.click(within(news).getByRole('button', { name: 'Veröffentlichen' }));
-    await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/news', { title: 'Update', text: 'Neu', links: ['https://a.example'], isChangelog: false }),
-    );
-    expect(await within(news).findByText('News veröffentlicht.')).toBeTruthy();
-
     const order = screen.getByRole('region', { name: 'Order 66' });
     fireEvent.change(within(order).getByLabelText('Order-66-Nachricht'), { target: { value: 'Jetzt' } });
     fireEvent.change(within(order).getByLabelText('Empfänger'), { target: { value: 'REBEL_ALLIANCE' } });

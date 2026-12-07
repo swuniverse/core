@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateNewsDto } from './dto/create-news.dto';
+import { UpdateNewsDto } from './dto/update-news.dto';
 import { News } from './entities/news.entity';
 
 export type PublicNewsDto = { id: number; title: string; renderedText: string; links: string[]; isChangelog: boolean; createdAt: string };
+export type AdminNewsDto = { id: number; title: string; text: string; links: string[]; isChangelog: boolean; authorName: string | null; createdAt: string; updatedAt: string };
 
 @Injectable()
 export class NewsService {
@@ -18,6 +20,39 @@ export class NewsService {
   async latest(): Promise<PublicNewsDto[]> {
     const news = await this.newsRepo.find({ order: { createdAt: 'DESC', id: 'DESC' }, take: 5 });
     return news.map((item) => this.toPublicDto(item));
+  }
+
+  async listAll(): Promise<AdminNewsDto[]> {
+    const news = await this.newsRepo.find({ relations: { author: true }, order: { createdAt: 'DESC', id: 'DESC' } });
+    return news.map((item) => this.toAdminDto(item));
+  }
+
+  async update(id: number, dto: UpdateNewsDto): Promise<AdminNewsDto> {
+    const news = await this.newsRepo.findOne({ where: { id }, relations: { author: true } });
+    if (!news) throw new NotFoundException('News nicht gefunden');
+    if (dto.title !== undefined) news.title = dto.title;
+    if (dto.text !== undefined) news.text = dto.text;
+    if (dto.links !== undefined) news.links = dto.links.filter(isSafeHttpUrl);
+    if (dto.isChangelog !== undefined) news.isChangelog = dto.isChangelog;
+    return this.toAdminDto(await this.newsRepo.save(news));
+  }
+
+  async remove(id: number): Promise<void> {
+    const result = await this.newsRepo.delete({ id });
+    if (!result.affected) throw new NotFoundException('News nicht gefunden');
+  }
+
+  private toAdminDto(news: News): AdminNewsDto {
+    return {
+      id: news.id,
+      title: news.title,
+      text: news.text,
+      links: news.links,
+      isChangelog: news.isChangelog,
+      authorName: news.author?.username ?? null,
+      createdAt: news.createdAt.toISOString(),
+      updatedAt: news.updatedAt.toISOString(),
+    };
   }
 
   private toPublicDto(news: News): PublicNewsDto {

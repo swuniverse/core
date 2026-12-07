@@ -37,6 +37,7 @@ import { StarmapAdminFullmapPage } from '../pages/starmap-admin-fullmap';
 import { AdminPage } from '../pages/admin';
 import { AdminTicksPage } from '../pages/admin-ticks';
 import { AdminMassMessagePage } from '../pages/admin-mass-message';
+import { AdminNewsPage } from '../pages/admin-news';
 import { AdminScriptsPage } from '../pages/admin-scripts';
 import { AdminRpgShipsPage } from '../pages/admin-rpg-ships';
 import { AdminShipsPage } from '../pages/admin-ships';
@@ -169,6 +170,7 @@ export function App() {
               <Route path="awards" element={<AdminRoute><AdminAwardsPage /></AdminRoute>} />
               <Route path="factions" element={<AdminRoute><AdminFactionsPage /></AdminRoute>} />
               <Route path="messages" element={<AdminRoute><AdminMassMessagePage /></AdminRoute>} />
+              <Route path="news" element={<AdminRoute><AdminNewsPage /></AdminRoute>} />
               <Route path="wormholes" element={<MapEditorRoute><AdminWormholesPage /></MapEditorRoute>} />
               <Route path="ticks" element={<AdminRoute><AdminTicksPage /></AdminRoute>} />
               <Route path="scripts" element={<AdminRoute><AdminScriptsPage /></AdminRoute>} />

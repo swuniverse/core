@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Request, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AdminGuard } from '../auth/admin.guard';
 import { CreateNewsDto } from './dto/create-news.dto';
+import { UpdateNewsDto } from './dto/update-news.dto';
 import { NewsService } from './news.service';
 
 @Controller('news')
@@ -11,9 +12,26 @@ export class NewsController {
   @Get()
   latest() { return this.newsService.latest(); }
 
+  @Get('admin')
+  @UseGuards(AuthGuard('jwt'), AdminGuard)
+  listAll() { return this.newsService.listAll(); }
+
   @Post()
   @UseGuards(AuthGuard('jwt'), AdminGuard)
   create(@Request() request: { user: { sub: number } }, @Body() dto: CreateNewsDto) {
     return this.newsService.create(request.user.sub, dto);
+  }
+
+  @Patch(':id')
+  @UseGuards(AuthGuard('jwt'), AdminGuard)
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateNewsDto) {
+    return this.newsService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @UseGuards(AuthGuard('jwt'), AdminGuard)
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.newsService.remove(id);
   }
 }

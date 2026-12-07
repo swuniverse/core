@@ -82,4 +82,27 @@ describe('system news HTTP access (Postgres, HTTP)', () => {
     expect(result.body[0]).toMatchObject({ renderedText: '<strong>Text 6</strong>', links: ['https://example.com/update'], isChangelog: true });
     expect(result.body[0].authorId).toBeUndefined();
   });
+
+  it('lets only administrators list, edit and delete news', async () => {
+    const created = await call('admin', 'POST', '/news', { title: 'Alt', text: 'Text', links: [], isChangelog: false });
+    const id = created.body.id;
+
+    expect((await call('player', 'GET', '/news/admin')).status).toBe(403);
+    expect((await call('player', 'PATCH', `/news/${id}`, { title: 'Hack' })).status).toBe(403);
+    expect((await call('player', 'DELETE', `/news/${id}`)).status).toBe(403);
+
+    const list = await call('admin', 'GET', '/news/admin');
+    expect(list.status).toBe(200);
+    expect(list.body).toEqual([expect.objectContaining({ id, title: 'Alt', text: 'Text', authorName: 'admin' })]);
+
+    const edited = await call('admin', 'PATCH', `/news/${id}`, { title: 'Neu', links: ['https://example.com', 'javascript:alert(1)'], isChangelog: true });
+    expect(edited.status).toBe(200);
+    expect(edited.body).toMatchObject({ id, title: 'Neu', text: 'Text', links: ['https://example.com'], isChangelog: true });
+    expect((await call('anonymous', 'GET', '/news')).body[0]).toMatchObject({ title: 'Neu', isChangelog: true });
+
+    expect((await call('admin', 'PATCH', `/news/${id + 1000}`, { title: 'X' })).status).toBe(404);
+    expect((await call('admin', 'DELETE', `/news/${id}`)).status).toBe(204);
+    expect((await call('admin', 'DELETE', `/news/${id}`)).status).toBe(404);
+    expect((await call('anonymous', 'GET', '/news')).body).toEqual([]);
+  });
 });

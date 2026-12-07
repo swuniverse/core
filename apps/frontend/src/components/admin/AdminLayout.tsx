@@ -27,7 +27,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     title: 'Nachrichten',
     items: [
-      { label: 'Nachrichten', path: '/admin/messages', description: 'Massennachricht per PN oder E-Mail, News und Order 66.' },
+      { label: 'Nachrichten', path: '/admin/messages', description: 'Massennachricht per PN oder E-Mail und Order 66.' },
+      { label: 'News', path: '/admin/news', description: 'System-News anlegen, bearbeiten und löschen.' },
     ],
   },
   {

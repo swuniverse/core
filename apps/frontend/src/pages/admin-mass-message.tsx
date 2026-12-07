@@ -22,65 +22,6 @@ const inputClass = 'mt-1 w-full border border-swu-border bg-swu-bg p-2 text-swu-
 const buttonClass = 'border border-swu-primary px-3 py-1 text-swu-primary disabled:opacity-50';
 const headingClass = 'text-sm font-bold uppercase tracking-wider text-swu-muted';
 
-function NewsControl() {
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
-  const [links, setLinks] = useState('');
-  const [isChangelog, setIsChangelog] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit() {
-    setBusy(true);
-    setStatus(null);
-    setError(null);
-    try {
-      await api.post('/news', {
-        title,
-        text,
-        links: links.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
-        isChangelog,
-      });
-      setTitle('');
-      setText('');
-      setLinks('');
-      setIsChangelog(false);
-      setStatus('News veröffentlicht.');
-    } catch (reason) {
-      setError(getErrorMessage(reason, 'News konnte nicht veröffentlicht werden.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section aria-label="News erstellen" className="space-y-3 border border-swu-border bg-swu-surface/70 p-4">
-      <h2 className={headingClass}>News erstellen</h2>
-      <label className="block text-xs text-swu-muted">
-        Titel
-        <input aria-label="Titel" className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)} />
-      </label>
-      <label className="block text-xs text-swu-muted">
-        Text mit BBCode
-        <textarea aria-label="Text mit BBCode" className={`${inputClass} min-h-32`} value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
-      <label className="block text-xs text-swu-muted">
-        Links (einer pro Zeile)
-        <textarea aria-label="Links" className={`${inputClass} min-h-20`} value={links} onChange={(event) => setLinks(event.target.value)} />
-      </label>
-      <label className="flex gap-2 text-xs text-swu-muted">
-        <input type="checkbox" checked={isChangelog} onChange={(event) => setIsChangelog(event.target.checked)} /> Changelog
-      </label>
-      <button type="button" className={buttonClass} disabled={busy || !title.trim() || !text.trim()} onClick={() => void submit()}>
-        Veröffentlichen
-      </button>
-      {status && <p className="text-sm text-swu-positive">{status}</p>}
-      {error && <p role="alert" className="text-sm text-swu-negative">{error}</p>}
-    </section>
-  );
-}
-
 function Order66Control() {
   const [message, setMessage] = useState('');
   const [faction, setFaction] = useState('');
@@ -236,10 +177,7 @@ export function AdminMassMessagePage() {
           </div>
         </div>
       </section>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <NewsControl />
-        <Order66Control />
-      </div>
+      <Order66Control />
       {confirming && audience && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 grid place-items-center bg-black/70">
           <div className="w-96 border border-swu-border bg-swu-surface p-4">
