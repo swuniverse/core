@@ -62,7 +62,7 @@ function renderPanel(onStart = vi.fn(), onCancel = vi.fn()) {
 describe('PanelFabrication', () => {
   it('shows EPS cost, queued and stored amounts', () => {
     renderPanel();
-    expect(screen.getByText('Energie: 20')).toBeTruthy();
+    expect(screen.getByText('20 Energie')).toBeTruthy();
     expect(screen.getByText('In Bau: 4')).toBeTruthy();
     expect(screen.getByText('Lagernd: 3')).toBeTruthy();
   });
@@ -241,7 +241,7 @@ describe('PanelFabrication', () => {
       fireEvent.change(screen.getByLabelText('Bauplan'), {
         target: { value: '1' },
       });
-      expect(screen.getByText('(Benötigt: 2)')).toBeTruthy();
+      expect(screen.getByText('Benötigt: 2')).toBeTruthy();
     });
 
     it('shows STU filter defaults', () => {
@@ -284,7 +284,7 @@ describe('PanelFabrication', () => {
       expect((screen.getByLabelText('Rumpf') as HTMLSelectElement).value).toBe(
         '5',
       );
-      expect(screen.getByText('(Benötigt: 2)')).toBeTruthy();
+      expect(screen.getByText('Benötigt: 2')).toBeTruthy();
     });
 
     it('shows account-wide stock next to local stock and opens locations', async () => {

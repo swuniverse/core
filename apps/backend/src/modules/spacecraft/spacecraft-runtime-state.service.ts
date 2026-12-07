@@ -62,6 +62,7 @@ export function getRuntimeSystemsForModule(
     if (name === 'gravitationswellenscanner') return ['TACHYON_SCANNER'];
     if (name === 'molekular-raffinerie') return ['RESOURCE_CONVERTER'];
     if (name === 'shuttlerampe' || name === 'schiffshangar') return ['SHUTTLE_RAMP'];
+    if (name === 'kolonisierungssphäre') return ['COLONY_SPHERE'];
     if (name === 'ressourcen-kollektor') return ['RESOURCE_COLLECTOR'];
     if (name === 'hyperraum-spule') return ['HYPERSPACE_COIL'];
     if (name === 'peilsender') return ['TRACKER'];
@@ -178,6 +179,7 @@ export function initializeSpacecraftRuntimeSystems(
         key === 'RESOURCE_COLLECTOR' ||
         key === 'RESOURCE_CONVERTER' ||
         key === 'SHUTTLE_RAMP' ||
+        key === 'COLONY_SPHERE' ||
         key === 'BEAM_BLOCKER' ||
         key === 'UPLINK'
       )
@@ -251,6 +253,7 @@ function getAvailableSystems(
           'RESOURCE_COLLECTOR',
           'RESOURCE_CONVERTER',
           'SHUTTLE_RAMP',
+          'COLONY_SPHERE',
           'BEAM_BLOCKER',
           'UPLINK',
         ].includes(key)

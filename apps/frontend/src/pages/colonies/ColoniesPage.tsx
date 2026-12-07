@@ -1381,6 +1381,9 @@ export function ColonyDetail({
             slotRules={detail.shipyard.slotRules ?? []}
             availableCrew={detail.crew?.available ?? 0}
             availableEnergy={detail.energy?.current}
+            storageAmounts={Object.fromEntries(
+              storage.map((row) => [row.commodityId, row.amount]),
+            )}
             commodityMap={commodityMap}
             orbitShips={detail.orbitShips}
             buildplans={detail.buildplans ?? []}

@@ -758,11 +758,6 @@ function FabricationRow({
           />
           <div className="font-bold text-swu-primary truncate">
             {item.displayName}
-            {required != null && (
-              <span className="ml-1 font-normal text-swu-muted">
-                {`(Benötigt: ${required})`}
-              </span>
-            )}
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -787,6 +782,11 @@ function FabricationRow({
         </div>
       </div>
       <div className="flex flex-wrap gap-2 text-[10px] text-swu-muted">
+        {required != null && (
+          <span
+            className={(total ?? local) < required ? 'text-amber-300' : undefined}
+          >{`Benötigt: ${required}`}</span>
+        )}
         {total == null ? (
           <span>{`Lagernd: ${local}`}</span>
         ) : (
@@ -812,7 +812,10 @@ function FabricationRow({
           </span>
         )}
         {item.queueType === 'MODULE' && <span>In Bau: {queued}</span>}
-        <span>Energie: {item.energyCost ?? 0}</span>
+      </div>
+      <div className="flex flex-wrap gap-2 text-[10px] text-swu-muted">
+        <span>{item.energyCost ?? 0} Energie</span>
+        {(item.populationCost ?? 0) > 0 && <span>{item.populationCost} Arbeiter</span>}
         {item.costs.map((cost) => (
           <span key={cost.commodityId}>
             {cost.amount}{' '}

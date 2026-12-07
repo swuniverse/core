@@ -65,6 +65,7 @@ export const SYSTEM_ASSETS: Record<string, string> = {
   RESOURCE_COLLECTOR: '31.png',
   RESOURCE_CONVERTER: '32.png',
   SHUTTLE_RAMP: '21.png',
+  COLONY_SPHERE: '35.png',
 };
 
 export function ShipControlCenter({

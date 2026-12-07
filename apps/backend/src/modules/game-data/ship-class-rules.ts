@@ -83,8 +83,9 @@ export const isPlayerBuildable = (buildMode: string | null | undefined): boolean
 /** Size 0 flies with the stats of size 1. */
 export const statsSize = (sizeClass: number): number => Math.max(1, sizeClass);
 
-/** One special slot per size step, one more on scouts. */
-export const specialSlotCount = (sizeClass: number, role: string): number => sizeClass + (role === 'SCOUT' ? 1 : 0);
+/** One special slot per size step, one more on scouts and on multi ships. */
+export const specialSlotCount = (sizeClass: number, role: string): number =>
+  sizeClass + (role === 'SCOUT' || role === 'MULTI' ? 1 : 0);
 
 /**
  * Ship hangar (formerly Shuttlerampe): a module holds 5 hangar points, a ship takes up points by size. Points only
@@ -124,6 +125,17 @@ export const standardHangarCount = (sizeClass: number | null | undefined, role: 
 /** Hangar points a ship provides with this many hangar modules. */
 export const hangarCapacity = (hangarModules: number): number => hangarModules * HANGAR_MODULE_POINTS;
 
+/** Role of the multi-platform carriers (CR25, Gozanti): the only hulls that take a colonization sphere. */
+export const MULTI_ROLE = 'MULTI';
+/** Special module (lower case) that founds a colony from a multi ship; the module is consumed, the ship stays. */
+export const COLONY_SPHERE_MODULE_NAME = 'kolonisierungssphäre';
+export const isColonySphereModule = (moduleType: string | null | undefined): boolean =>
+  moduleType?.toLowerCase() === COLONY_SPHERE_MODULE_NAME;
+
+/** Special modules a multi ship may carry: the ship hangar and the colonization sphere, nothing else for now. */
+export const isMultiSpecialModule = (moduleType: string | null | undefined): boolean =>
+  isColonySphereModule(moduleType) || (!!moduleType && HANGAR_MODULE_NAMES.has(moduleType.toLowerCase()));
+
 export const isDroidClass = (buildMode: string | null | undefined): boolean => buildMode === 'DROID';
 
 /** Droid hulls need a fifth of the crew of a crewed ship of their size, rounded down (fighters and shuttles none). */
@@ -153,11 +165,13 @@ const BLASTER_TYPES: ReadonlySet<string> = new Set(['Leichter Turbolaser', 'Schw
 /** Torpedo launchers by module type: the multi launcher is heavy, the proton and Imperial launchers are light. */
 const LAUNCHER_TYPES: ReadonlySet<string> = new Set(['Protonentorpedo-Werfer', 'Imperiale Torpedorampe', MULTI_TORPEDO_MODULE]);
 
-/** Weapon profile of a role: PULSE heavy blasters, TORPEDO heavy launchers, STANDARD light everything. */
+/** Weapon profile of a role: PULSE heavy blasters, TORPEDO heavy launchers, STANDARD and MULTI light everything. */
 export const ROLE_WEAPON_PROFILES: Readonly<Record<string, { blaster: WeaponWeight; launcher: WeaponWeight }>> = {
   PULSE: { blaster: 'HEAVY', launcher: 'LIGHT' },
   TORPEDO: { blaster: 'LIGHT', launcher: 'HEAVY' },
   STANDARD: { blaster: 'LIGHT', launcher: 'LIGHT' },
+  // Multi ships (CR25, Gozanti) are standard hulls: light weapons only.
+  MULTI: { blaster: 'LIGHT', launcher: 'LIGHT' },
 };
 
 /** Whether a blaster or launcher is a heavy one (heavy blasters, the multi launcher); other modules are not. */
@@ -201,6 +215,16 @@ export function validateFit(
     if (HANGAR_MODULE_NAMES.has(type) || !module.category || module.category !== 'SPECIAL') continue;
     if (specialTypes.has(type)) problems.push(`${def.key}: ${module.moduleType} darf nur einmal im Rumpf verbaut werden`);
     specialTypes.add(type);
+  }
+  if (def.role !== MULTI_ROLE && modules.some((module) => isColonySphereModule(module.moduleType))) {
+    problems.push(`${def.key}: Die Kolonisierungssphäre passt nur in ein Multi-Schiff`);
+  }
+  if (def.role === MULTI_ROLE) {
+    for (const module of modules) {
+      if (module.category === 'SPECIAL' && !isMultiSpecialModule(module.moduleType)) {
+        problems.push(`${def.key}: ${module.moduleType} passt nicht in ein Multi-Schiff (nur Schiffshangar und Kolonisierungssphäre)`);
+      }
+    }
   }
   const hangars = modules.filter((module) => HANGAR_MODULE_NAMES.has(module.moduleType.toLowerCase())).length;
   if (hangars > maxHangarModules(def.sizeClass, def.role)) {

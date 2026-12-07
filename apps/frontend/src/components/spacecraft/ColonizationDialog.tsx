@@ -40,6 +40,7 @@ type SwuColonizationProposal = {
 
 type Check = {
   canColonize: boolean;
+  ship?: { consumesModule?: boolean } | null;
   reasons: string[];
   target: { reclaimed?: boolean } | null;
   surface: {
@@ -343,6 +344,9 @@ export function ColonizationDialog({
   onColonized: (colonyId: number) => void;
 }) {
   const [check, setCheck] = useState<Check | null>(null);
+  const consumed = check?.ship?.consumesModule
+    ? 'Die Kolonisierungssphäre wird verbraucht, das Schiff bleibt erhalten.'
+    : 'Das Kolonieschiff wird verbraucht.';
   const [fieldIndex, setFieldIndex] = useState<number | null>(null);
   const [zoneSlot, setZoneSlot] = useState<SwuZoneSlot | null>(null);
   const setError = useToastSetter('error');
@@ -417,13 +421,13 @@ export function ColonizationDialog({
           <p className="text-swu-muted">
             {isRuins
               ? ruinsNeedHq
-                ? 'Bestehende Gebäude und Lager werden übernommen. Es ist keine Koloniezentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. Das Kolonieschiff wird verbraucht.'
+                ? `Bestehende Gebäude und Lager werden übernommen. Es ist keine Koloniezentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. ${consumed}`
                 : check?.ruins?.replacesForeignHeadquarters
-                  ? 'Bestehende Gebäude und Lager werden übernommen. Die fremde Koloniezentrale wird durch die deiner Fraktion ersetzt. Das Kolonieschiff wird verbraucht.'
-                  : 'Bestehende Gebäude und Lager werden übernommen. Das Kolonieschiff wird verbraucht.'
+                  ? `Bestehende Gebäude und Lager werden übernommen. Die fremde Koloniezentrale wird durch die deiner Fraktion ersetzt. ${consumed}`
+                  : `Bestehende Gebäude und Lager werden übernommen. ${consumed}`
               : isSwu
-                ? 'Wähle eine Zone und das Feld für die Koloniezentrale. Das Kolonieschiff wird verbraucht.'
-                : 'Wähle das Feld für das Startgebäude. Das Kolonieschiff wird verbraucht.'}
+                ? `Wähle eine Zone und das Feld für die Koloniezentrale. ${consumed}`
+                : `Wähle das Feld für das Startgebäude. ${consumed}`}
           </p>
           {check?.reasons.length ? (
             <ul className="list-disc pl-4 text-red-300">

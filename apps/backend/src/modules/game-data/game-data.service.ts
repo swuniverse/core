@@ -1,5 +1,5 @@
 import { applyShipClassCrewRules } from './ship-class-crew-rules';
-import { HANGAR_MODULE_NAMES, maxHangarModules, specialSlotCount, weaponAllowedForRole } from './ship-class-rules';
+import { HANGAR_MODULE_NAMES, MULTI_ROLE, isColonySphereModule, isMultiSpecialModule, maxHangarModules, specialSlotCount, weaponAllowedForRole } from './ship-class-rules';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Faction } from '@swuniverse/shared';
 import * as yaml from 'js-yaml';
@@ -175,6 +175,11 @@ export interface ResearchShipRewardDef {
   moduleSelections: Array<{ slotId: string; commodityId: number }>;
 }
 
+export interface TechColonyLimit {
+  type: 'planet' | 'moon' | 'asteroid';
+  amount: number;
+}
+
 export interface TechDef {
   id: number;
   key?: string;
@@ -196,10 +201,8 @@ export interface TechDef {
   adminOnly?: boolean;
   excludeFromNormalProgression?: boolean;
   dependencies: TechDependency[];
-  colonyLimit?: {
-    type: 'planet' | 'moon' | 'asteroid';
-    amount: number;
-  };
+  /** One increase, or a list when a technology raises several limits (e.g. +1 planet and +1 moon). */
+  colonyLimit?: TechColonyLimit | TechColonyLimit[];
   unlocks?: ResearchUnlocks;
   shipReward?: ResearchShipRewardDef;
   awardKey?: string;
@@ -417,6 +420,8 @@ export interface FabricationItemDef {
   buildingFunctionIds: number[];
   /** EPS per produced unit (STU `ecost` / torpedo energy cost). */
   energyCost?: number;
+  /** Free workers consumed per produced unit (the colony's unemployed move into the product). */
+  populationCost?: number;
   /** Legacy timed-queue field; no longer evaluated. */
   durationSeconds: number;
   source?: string;
@@ -1497,9 +1502,17 @@ export class GameDataService implements OnModuleInit {
       : undefined;
     // The role fixes the weapon profile: only its blasters and launchers can be fitted.
     if (definition && !weaponAllowedForRole(definition.role, item.moduleType)) return false;
+    // Multi ships take only the ship hangar and the colonization sphere as special modules (nothing else for now).
+    if (definition?.role === MULTI_ROLE && item.shipyardType === 'SPECIAL' && !isMultiSpecialModule(item.moduleType)) {
+      return false;
+    }
     // The ship hangar fits corvettes and larger (corvettes and frigates one, destroyers and cruisers several).
     if (item.moduleType && HANGAR_MODULE_NAMES.has(item.moduleType.toLowerCase())) {
       return maxHangarModules(definition?.sizeClass, definition?.role ?? '') > 0 && (this.specialSlotsFor(definition) ?? 0) > 0;
+    }
+    // The colonization sphere fits only multi ships (role MULTI), in one of their special slots.
+    if (isColonySphereModule(item.moduleType)) {
+      return definition?.role === MULTI_ROLE && (this.specialSlotsFor(definition) ?? 0) > 0;
     }
     const stuRumpId = definition?.stuRumpId;
     const moduleRules = this.getShipyardRumpModuleRules(stuRumpId)?.moduleRules;

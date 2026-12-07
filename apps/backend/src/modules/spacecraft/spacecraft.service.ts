@@ -21,6 +21,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   DataSource,
   EntityManager,
+  ILike,
   In,
   QueryFailedError,
   Repository,
@@ -85,7 +86,7 @@ import {
   mayUseCloak,
 } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
-import { fleetPoints, validateFit } from '../game-data/ship-class-rules';
+import { COLONY_SPHERE_MODULE_NAME, MULTI_ROLE, fleetPoints, validateFit } from '../game-data/ship-class-rules';
 import { calculateShipCrewRequired } from './shipbuilding-core.service';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
@@ -1339,6 +1340,7 @@ export class SpacecraftService {
     /** The fleet switch runs the alert check once for the whole fleet. */
     alertCheck = true,
   ): Promise<{ systems: unknown; combatReports?: CombatReportDto[] }> {
+    if (systemKey === 'COLONY_SPHERE') throw new BadRequestException('Die Kolonisierungssphäre ist ein passives System');
     if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Der Schiffshangar ist ein passives System');
     if (systemKey === 'UPLINK') {
       const result = await new StationUplinkService(this.dataSource).toggle(shipId, userId, active);
@@ -1854,6 +1856,11 @@ export class SpacecraftService {
       where: { spacecraftId: ship.id },
     });
 
+    // A multi ship with a colonization sphere can found a colony (the sphere, not the ship, is consumed).
+    const hasColonySphere =
+      shipClass?.role === MULTI_ROLE &&
+      (await this.moduleRepo.exist({ where: { spacecraftId: ship.id, moduleType: ILike(COLONY_SPHERE_MODULE_NAME) } }));
+
     const flagshipClassKey = await this.resolveFlagshipClassKey(
       ship,
       shipClass?.key ?? null,
@@ -1864,7 +1871,7 @@ export class SpacecraftService {
       shipClassName: shipClass?.name || `Class ${ship.shipClassId}`,
       shipClassKey: shipClass?.key || null,
       isShuttle: ['SHUTTLE', 'WORKBEE'].includes(shipClass?.role ?? ''),
-      isColonizer: shipClass?.isColonizer ?? false,
+      isColonizer: (shipClass?.isColonizer ?? false) || hasColonySphere,
       colonizerTier: shipClass?.colonizerTier ?? null,
       colonizationBuildingId: shipClass?.colonizationBuildingId ?? null,
       locationLabel:

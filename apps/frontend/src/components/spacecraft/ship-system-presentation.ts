@@ -145,6 +145,7 @@ export const SHIP_SYSTEMS: ShipSystemPresentation[] = [
   system('TRACKER', 'Peilsender', 'Verfolgt ein markiertes Schiff', '◎', 'border-amber-400/60 bg-amber-500/10 text-amber-100'),
   system('RESOURCE_COLLECTOR', 'Ressourcen-Kollektor', 'Sammelt Ressourcen im Feld', '⛏', 'border-lime-400/60 bg-lime-500/10 text-lime-100'),
   system('RESOURCE_CONVERTER', 'Molekular-Raffinerie', 'Wandelt Ressourcen um', '⚗', 'border-lime-400/60 bg-lime-500/10 text-lime-100'),
+  system('COLONY_SPHERE', 'Kolonisierungssphäre', 'Gründet eine neue Kolonie; die Sphäre wird dabei verbraucht', '◍', 'border-emerald-400/60 bg-emerald-500/10 text-emerald-100'),
   system('SHUTTLE_RAMP', 'Schiffshangar', 'Start und Landung von Kleinschiffen', '▭', 'border-slate-300/60 bg-slate-500/10 text-slate-100'),
 ];
 

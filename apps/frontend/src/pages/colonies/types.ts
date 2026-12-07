@@ -549,6 +549,8 @@ export interface ColonyDetailV2 {
     faction?: 'REBEL_ALLIANCE' | 'GALACTIC_EMPIRE';
     buildingFunctionIds: number[];
     energyCost?: number;
+    /** Free workers consumed per unit (the colony's unemployed move into the product). */
+    populationCost?: number;
     durationSeconds: number;
     source?: string;
     costSource?: string;

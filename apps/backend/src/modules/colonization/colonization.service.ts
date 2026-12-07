@@ -39,6 +39,16 @@ import {
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
+import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
+import { MULTI_ROLE, isColonySphereModule } from '../game-data/ship-class-rules';
+import { ColonyStorageService } from '../colony/colony-storage.service';
+
+/** Supplies a colonization sphere brings along; credited to the new colony's storage when it is founded. */
+const COLONY_SPHERE_PAYLOAD = [
+  { commodityId: 2, amount: 150 }, // Doonium
+  { commodityId: 4, amount: 100 }, // Kunststoff
+  { commodityId: 21, amount: 50 }, // Durastahl-Legierung
+];
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { CelestialClassDiscoveryService } from '../starmap/celestial-class-discovery.service';
 import {
@@ -190,6 +200,8 @@ export interface ColonizationTargetCheckDto {
     isColonizer: boolean;
     colonizerTier: number | null;
     colonizationBuildingId: number | null;
+    /** Multi ship: the colonization sphere is consumed, the ship stays. */
+    consumesModule: boolean;
   } | null;
 }
 /**
@@ -237,6 +249,7 @@ export class ColonizationService {
     private readonly fieldRepo: Repository<ColonyField>,
     private readonly unlockResolver: UnlockResolverService,
     private readonly colonySeedService: ColonySeedService,
+    private readonly colonyStorageService: ColonyStorageService,
     private readonly colonyEventService: ColonyEventService,
     private readonly gameData: GameDataService,
     private readonly celestialClassDiscoveryService: CelestialClassDiscoveryService,
@@ -422,7 +435,7 @@ export class ColonizationService {
     const ship = shipId
       ? await this.shipRepo.findOne({
           where: { id: shipId, userId },
-          relations: ['location', 'location.systemField'],
+          relations: ['location', 'location.systemField', 'modules'],
         })
       : null;
     const shipClass = ship
@@ -623,6 +636,7 @@ export class ColonizationService {
             isColonizer: shipClass?.isColonizer ?? false,
             colonizerTier: shipClass?.colonizerTier ?? null,
             colonizationBuildingId: shipClass?.colonizationBuildingId ?? null,
+            consumesModule: !!(shipClass && this.findColonySphere(ship, shipClass)),
           }
         : undefined,
     };
@@ -638,7 +652,8 @@ export class ColonizationService {
     success: true;
     colonyId: number;
     colonyName: string;
-    consumedShipId: number;
+    consumedShipId: number | null;
+    consumedModuleId?: number;
     transferredCrewCount: number;
   }> {
     const check = await this.explainTarget(userId, celestialObjectId, shipId);
@@ -647,7 +662,7 @@ export class ColonizationService {
     }
     const [user, ship, target] = await Promise.all([
       this.getUser(userId),
-      this.shipRepo.findOne({ where: { id: shipId, userId } }),
+      this.shipRepo.findOne({ where: { id: shipId, userId }, relations: ['modules'] }),
       // starSystem wird fuer computeSwuOrbitDistance (Solarertrag) gebraucht;
       // ohne die Relation faellt die Distanz auf den neutralen Wert 0.5 zurueck.
       this.objectRepo.findOne({
@@ -663,6 +678,7 @@ export class ColonizationService {
     if (!shipClass?.colonizationBuildingId) {
       throw new BadRequestException('Schiff kann keine Kolonie gründen');
     }
+    const sphere = this.findColonySphere(ship, shipClass);
     const abandonedColony = await this.colonyRepo.findOne({
       where: { celestialObjectId, isAbandoned: true },
       relations: ['changeable'],
@@ -804,6 +820,13 @@ export class ColonizationService {
     if (target.objectType === CelestialObjectType.ASTEROID) {
       await this.colonySeedService.ensureAsteroidDepositMining(userId, target);
     }
+    // The sphere carries its own supplies: they are credited to the new colony's storage.
+    if (sphere) {
+      const maxStorage = colony.changeable?.maxStorage ?? colony.storageMax ?? 1500;
+      for (const payload of COLONY_SPHERE_PAYLOAD) {
+        await this.colonyStorageService.upperStorage(colony, payload.commodityId, payload.amount, maxStorage);
+      }
+    }
 
     // STU checkDatabaseItem: Datenbankeintrag der Klasse samt Ansehen, einmalig.
     await this.celestialClassDiscoveryService.discover({
@@ -813,16 +836,30 @@ export class ColonizationService {
       source: 'COLONIZATION',
     });
 
-    const crewAssignments = await this.crewAssignmentRepo.find({
-      where: { spacecraftId: ship.id, userId },
-    });
+    // Mit Kolonisierungssphaere bleibt das Schiff samt Crew; nur das Modul ist verbraucht und der Slot
+    // wieder frei, als waere es nie verbaut gewesen (kein Schaden am System).
+    const crewAssignments = sphere
+      ? []
+      : await this.crewAssignmentRepo.find({
+          where: { spacecraftId: ship.id, userId },
+        });
     for (const assignment of crewAssignments) {
       assignment.spacecraftId = null;
       assignment.colonyId = colony.id;
     }
     if (crewAssignments.length)
       await this.crewAssignmentRepo.save(crewAssignments);
-    await this.shipRepo.delete({ id: ship.id, userId });
+    if (sphere) {
+      await this.shipRepo.manager.delete(SpacecraftModule, { id: sphere.id });
+      const runtimeSystems = { ...(ship.runtimeSystems ?? {}) };
+      delete runtimeSystems.COLONY_SPHERE;
+      await this.shipRepo.update({ id: ship.id }, { runtimeSystems: runtimeSystems as Record<string, never> });
+    } else {
+      await this.shipRepo.delete({ id: ship.id, userId });
+    }
+    const consumedText = sphere
+      ? `Die Kolonisierungssphäre von ${ship.name} wurde verbraucht.`
+      : `Das Kolonieschiff ${ship.name} wurde verbraucht.`;
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,
@@ -831,11 +868,13 @@ export class ColonizationService {
         : ColonyEventType.COLONY_FOUNDED,
       severity: ColonyEventSeverity.INFO,
       message: abandonedColony
-        ? `${colony.name} wurde übernommen. Das Kolonieschiff ${ship.name} wurde verbraucht.`
-        : `${colony.name} wurde gegründet. Das Kolonieschiff ${ship.name} wurde verbraucht.`,
+        ? `${colony.name} wurde übernommen. ${consumedText}`
+        : `${colony.name} wurde gegründet. ${consumedText}`,
       payload: {
         celestialObjectId,
-        consumedShipId: ship.id,
+        consumedShipId: sphere ? null : ship.id,
+        consumedModuleId: sphere?.id ?? null,
+        payload: sphere ? COLONY_SPHERE_PAYLOAD : null,
         shipClassId: ship.shipClassId,
         colonizerTier: shipClass.colonizerTier,
         initialBuildingId: shipClass.colonizationBuildingId,
@@ -851,7 +890,8 @@ export class ColonizationService {
       success: true,
       colonyId: colony.id,
       colonyName: colony.name,
-      consumedShipId: ship.id,
+      consumedShipId: sphere ? null : ship.id,
+      ...(sphere ? { consumedModuleId: sphere.id } : {}),
       transferredCrewCount: crewAssignments.length,
     };
   }
@@ -962,14 +1002,17 @@ export class ColonizationService {
   ): Promise<number> {
     let limit = 0;
     for (const tech of this.gameData.getTechTree()) {
+      const increases = [tech.colonyLimit ?? []]
+        .flat()
+        .filter((increase) => increase.type === type);
       if (
-        tech.colonyLimit?.type !== type ||
+        increases.length === 0 ||
         (tech.faction !== 'SHARED' && tech.faction !== factionKey)
       ) {
         continue;
       }
       if (await this.unlockResolver.hasTech(userId, tech.id)) {
-        limit += tech.colonyLimit.amount;
+        limit += increases.reduce((sum, increase) => sum + increase.amount, 0);
       }
     }
     return limit;
@@ -1096,13 +1139,28 @@ export class ColonizationService {
     return computeSwuOrbitDistance(target, star, target.starSystem);
   }
 
+  /**
+   * Die Kolonisierungssphaere (Spezialmodul) eines Multi-Schiffs: sie gruendet die Kolonie und wird dabei
+   * verbraucht, das Schiff bleibt. Andere Rollen tragen sie nie.
+   */
+  private findColonySphere(ship: Spacecraft, shipClass: ShipClassDef) {
+    if (shipClass.role !== MULTI_ROLE) return undefined;
+    return ship.modules?.find((module) => isColonySphereModule(module.moduleType));
+  }
+
   private collectShipReasons(
     reasons: string[],
     ship: Spacecraft,
     shipClass: ShipClassDef,
     target: CelestialObject,
   ): void {
-    if (!shipClass.isColonizer) reasons.push('Schiff ist kein Kolonieschiff');
+    const sphere = this.findColonySphere(ship, shipClass);
+    if (!shipClass.isColonizer && !sphere) {
+      reasons.push('Schiff ist kein Kolonieschiff und trägt keine Kolonisierungssphäre');
+    }
+    if (sphere && (sphere.integrity ?? 100) <= 0) {
+      reasons.push('Die Kolonisierungssphäre ist zerstört');
+    }
     if (!shipClass.colonizationBuildingId) {
       reasons.push('Kolonieschiff hat kein Startgebäude konfiguriert');
     }

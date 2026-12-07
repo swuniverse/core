@@ -26,6 +26,7 @@ export function AdminTicksPage() {
   const [error, setError] = useState<string | null>(null);
   const [single, setSingle] = useState({ colony: '', spacecraft: '' });
   const [singleRunning, setSingleRunning] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const result = useActionResult();
 
   const load = useCallback(async () => {
@@ -65,6 +66,21 @@ export function AdminTicksPage() {
     }
   }
 
+  async function completeAllBuilds() {
+    if (!window.confirm('Alle laufenden Bauaufträge (Gebäude, Fabrikation, Werft, Crew) in ALLEN Kolonien sofort abschließen?')) return;
+    setCompleting(true);
+    setError(null);
+    try {
+      const response = await api.post<{ completed: string }>('/admin/colony/complete-all-builds', {});
+      result.show([`Bauaufträge abgeschlossen: ${response.completed}`]);
+      await load();
+    } catch (reason) {
+      setError(getErrorMessage(reason, 'Die Bauaufträge konnten nicht abgeschlossen werden.'));
+    } finally {
+      setCompleting(false);
+    }
+  }
+
   const validId = (value: string) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 
   return (
@@ -89,6 +105,14 @@ export function AdminTicksPage() {
               {running === type ? 'Läuft…' : LABELS[type]}
             </button>
           ))}
+          <button
+            type="button"
+            disabled={running !== null || completing}
+            onClick={() => void completeAllBuilds()}
+            className="border border-swu-accent px-2 py-1 text-xs text-swu-accent hover:bg-swu-accent/10 disabled:opacity-40"
+          >
+            {completing ? 'Läuft…' : 'Bauaufträge sofort abschließen'}
+          </button>
         </div>
         {error && <p className="border-t border-swu-border px-3 py-2 text-xs text-swu-negative">{error}</p>}
       </section>

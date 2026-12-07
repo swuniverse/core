@@ -27,6 +27,7 @@ describe('ship class rules', () => {
     expect(specialSlotCount(0, 'COLONIZER')).toBe(0);
     expect(specialSlotCount(2, 'PULSE')).toBe(2);
     expect(specialSlotCount(2, 'SCOUT')).toBe(3);
+    expect(specialSlotCount(3, 'MULTI')).toBe(4);
     expect(specialSlotCount(5, 'STANDARD')).toBe(5);
   });
 

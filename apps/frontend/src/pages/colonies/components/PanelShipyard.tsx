@@ -282,6 +282,8 @@ type PanelShipyardProps = {
   availableCrew: number;
   /** Current colony energy, shown against the hull's EPS cost. */
   availableEnergy?: number;
+  /** Colony stock per commodity, to mark which saved-plan costs are covered. */
+  storageAmounts?: Record<number, number>;
   commodityMap: Record<number, CommodityDef>;
   orbitShips: ColonyDetailV2['orbitShips'];
   buildplans: NonNullable<ColonyDetailV2['buildplans']>;
@@ -448,6 +450,38 @@ function buildModuleInventoryMap(availableModules: ShipModuleOption[]) {
     acc[module.commodityId] = module.amount;
     return acc;
   }, {});
+}
+
+/** Slot categories that take the hull's base module count (same list as the backend). */
+const BASE_MODULE_SLOT_CATEGORIES = new Set([
+  'HULL', 'SHIELDS', 'SUBLIGHT_DRIVE', 'REACTOR', 'COMPUTER', 'SENSORS', 'HYPERDRIVE', 'ENERGY_WEAPON', 'TORPEDO_BANK',
+]);
+
+/** What a saved plan needs against the colony stock: modules, base resources and energy. */
+function checkBuildplanStock(
+  plan: { moduleSelections?: ShipModuleSelection[] | null },
+  layout: NonNullable<ColonyDetailV2['shipyard']['shipClassLayouts']>[number] | undefined,
+  inventory: Record<number, number>,
+  storage: Record<number, number>,
+  energy: number | undefined,
+) {
+  const slotCategory = new Map((layout?.slots ?? []).map((slot) => [slot.slotId, slot.moduleCategory]));
+  const need: Record<number, number> = {};
+  for (const selection of plan.moduleSelections ?? []) {
+    const multiplier = BASE_MODULE_SLOT_CATEGORIES.has(slotCategory.get(selection.slotId) ?? '')
+      ? (layout?.baseModuleCount ?? 1)
+      : 1;
+    need[selection.commodityId] = (need[selection.commodityId] ?? 0) + multiplier;
+  }
+  const moduleIds = new Set(Object.keys(need).map(Number));
+  const rawCosts = (layout?.hullBuildCosts ?? [])
+    .filter((cost) => !moduleIds.has(cost.commodityId))
+    .map((cost) => ({ ...cost, have: storage[cost.commodityId] ?? 0 }));
+  const epsCost = layout?.baseStats?.epsCost ?? 0;
+  const modulesOk = Object.entries(need).every(([id, amount]) => (inventory[Number(id)] ?? 0) >= amount);
+  const rawOk = rawCosts.every((cost) => cost.have >= cost.amount);
+  const energyOk = epsCost <= 0 || (energy ?? 0) >= epsCost;
+  return { need, rawCosts, epsCost, modulesOk, rawOk, energyOk, canBuild: modulesOk && rawOk && energyOk };
 }
 
 function getUsedCommodityCounts(moduleSelections: ShipModuleSelection[]) {
@@ -931,6 +965,7 @@ export function PanelShipyard({
   slotRules,
   availableCrew,
   availableEnergy,
+  storageAmounts = {},
   commodityMap,
   orbitShips,
   buildplans,
@@ -1707,6 +1742,19 @@ export function PanelShipyard({
                 );
                 const defaultShipName =
                   shipClass?.name ?? `Schiff #${plan.shipClassId}`;
+                const stock = checkBuildplanStock(
+                  plan,
+                  shipLayouts.find((layout) => layout.shipClassId === plan.shipClassId),
+                  buildModuleInventoryMap(availableModules),
+                  storageAmounts,
+                  availableEnergy,
+                );
+                const stockClass = (ok: boolean) => (ok ? 'text-green-400' : 'text-red-400');
+                const missingReasons = [
+                  !stock.modulesOk && 'Module fehlen',
+                  !stock.rawOk && 'Rohstoffe fehlen',
+                  !stock.energyOk && 'Energie fehlt',
+                ].filter(Boolean);
                 return (
                   <div
                     key={plan.id}
@@ -1741,14 +1789,34 @@ export function PanelShipyard({
                         {plan.crewRequired != null &&
                           ` · Crew ${plan.crewRequired}`}
                       </div>
+                      {(stock.rawCosts.length > 0 || stock.epsCost > 0) && (
+                        <div className="text-[10px] text-swu-muted">
+                          Basiskosten:{' '}
+                          {stock.rawCosts.map((cost, costIndex) => (
+                            <span key={cost.commodityId} className={stockClass(cost.have >= cost.amount)}>
+                              {costIndex > 0 && ' · '}
+                              {`${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `Ware #${cost.commodityId}`}`}
+                            </span>
+                          ))}
+                          {stock.epsCost > 0 && (
+                            <span className={stockClass(stock.energyOk)}>
+                              {stock.rawCosts.length > 0 && ' · '}
+                              {`${stock.epsCost} Energie`}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {(plan.moduleSelections ?? []).length > 0 && (
                         <ul className="mt-1 grid gap-x-4 gap-y-0.5 text-[10px] text-swu-muted/80 sm:grid-cols-2 xl:grid-cols-3">
                           {(plan.moduleSelections ?? []).map(
                             (selection, index) => (
                               <li
                                 key={selection.slotId}
-                                title={selection.slotId}
-                                className="truncate"
+                                title={`${selection.slotId} · Lager ${buildModuleInventoryMap(availableModules)[selection.commodityId] ?? 0}`}
+                                className={`truncate ${stockClass(
+                                  (buildModuleInventoryMap(availableModules)[selection.commodityId] ?? 0) >=
+                                    (stock.need[selection.commodityId] ?? 1),
+                                )}`}
                               >
                                 {plan.moduleNames?.[index] ??
                                   `Modul #${selection.commodityId}`}
@@ -1813,8 +1881,9 @@ export function PanelShipyard({
                           ),
                         )
                       }
-                      disabled={busyShipyardAction === `use-plan-${plan.id}`}
-                      className="px-2 py-1 rounded bg-swu-accent/20 border border-swu-accent text-[10px] text-swu-accent disabled:opacity-40"
+                      disabled={busyShipyardAction === `use-plan-${plan.id}` || !stock.canBuild}
+                      title={stock.canBuild ? undefined : missingReasons.join(', ')}
+                      className="px-2 py-1 rounded bg-swu-accent/20 border border-swu-accent text-[10px] text-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Sofort bauen
                     </button>

@@ -88,6 +88,7 @@ describe('ColonizationService', () => {
       fieldRepo as never,
       unlockResolver as never,
       colonySeedService as never,
+      { upperStorage: jest.fn() } as never,
       colonyEventService as never,
       {
         getSwuLetterResources: jest.fn(() => []),

@@ -28,7 +28,7 @@ import {
   ModuleDef,
   ShipyardRumpStatsDef,
 } from '../game-data/game-data.service';
-import { isFighterYardClass, moduleCount } from '../game-data/ship-class-rules';
+import { isFighterYardClass, isPlayerBuildable, moduleCount } from '../game-data/ship-class-rules';
 import { User } from '../auth/user.entity';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ColonyCrewService } from './colony-crew.service';
@@ -1653,6 +1653,7 @@ export class ColonyProjectionService {
                     // Oldtimer wrecks are salvage-only: never a buildable hull.
                     // Landefeld hulls (freighters, colony ships) are built as hulls, never module by module; fighters keep the designer.
                     unlocked:
+                      isPlayerBuildable(shipClass.buildMode) &&
                       !(
                         hangarDef &&
                         !hangarDef.salvageOnly &&

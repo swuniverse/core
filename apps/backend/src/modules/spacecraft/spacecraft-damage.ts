@@ -79,6 +79,7 @@ export const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
   RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
   RESOURCE_CONVERTER: 'Molekular-Raffinerie',
   SHUTTLE_RAMP: 'Schiffshangar',
+  COLONY_SPHERE: 'Kolonisierungssphäre',
   LIFE_SUPPORT: 'Lebenserhaltung',
   DEFLECTOR: 'Deflektor',
   BEAM_BLOCKER: 'Beamblocker',

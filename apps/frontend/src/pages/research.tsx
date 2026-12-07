@@ -66,7 +66,7 @@ export interface TechState {
     modules?: UnlockModule[];
   };
   researchMode?: 'commodity' | 'points';
-  colonyLimit?: ColonizationLimitIncrease;
+  colonyLimit?: ColonizationLimitIncrease | ColonizationLimitIncrease[];
   shipReward?: { shipClassKey: string; name: string } | null;
   award?: { key: string; name: string; image: string } | null;
   status: string;
@@ -502,9 +502,8 @@ export function TechDetailModal({
 }) {
   const [queuePreview, setQueuePreview] = useState<TechState[] | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
-  const colonizationLimitIncrease = tech.colonyLimit;
-  const colonizationLimitDisplay = colonizationLimitIncrease
-    ? {
+  const colonizationLimitIncreases = [tech.colonyLimit ?? []].flat();
+  const colonizationLimitDisplayByType = {
         planet: {
           labels: ['Planet', 'Planeten'],
           image: '/assets/planets/201s.png',
@@ -517,8 +516,7 @@ export function TechDetailModal({
           labels: ['Asteroid', 'Asteroiden'],
           image: '/assets/planets/701s.png',
         },
-      }[colonizationLimitIncrease.type]
-    : null;
+  } as const;
 
   const downstreamTechs = techs
     .map((candidate) => {
@@ -644,23 +642,17 @@ export function TechDetailModal({
             </div>
           </div>
 
-          {colonizationLimitIncrease && colonizationLimitDisplay && (
-            <div className="flex items-center gap-2 text-xs text-swu-text">
-              <img
-                src={colonizationLimitDisplay.image}
-                alt={colonizationLimitDisplay.labels[0]}
-                className="size-6 object-contain"
-              />
-              <span>
-                Kolonielimit: +{colonizationLimitIncrease.amount}{' '}
-                {
-                  colonizationLimitDisplay.labels[
-                    colonizationLimitIncrease.amount === 1 ? 0 : 1
-                  ]
-                }
-              </span>
-            </div>
-          )}
+          {colonizationLimitIncreases.map((increase) => {
+            const display = colonizationLimitDisplayByType[increase.type];
+            return (
+              <div key={increase.type} className="flex items-center gap-2 text-xs text-swu-text">
+                <img src={display.image} alt={display.labels[0]} className="size-6 object-contain" />
+                <span>
+                  Kolonielimit: +{increase.amount} {display.labels[increase.amount === 1 ? 0 : 1]}
+                </span>
+              </div>
+            );
+          })}
 
           {tech.shipReward && (
             <p className="text-xs text-swu-text">

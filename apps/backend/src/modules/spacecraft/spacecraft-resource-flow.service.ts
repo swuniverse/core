@@ -55,6 +55,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   BEAM_BLOCKER: 'Beamblocker',
   UPLINK: 'Kooperationsuplink',
   SHUTTLE_RAMP: 'Schiffshangar',
+  COLONY_SPHERE: 'Kolonisierungssphäre',
   HYPERSPACE_COIL: 'Hyperraum-Spule',
   RESOURCE_COLLECTOR: 'Ressourcen-Kollektor',
       RESOURCE_CONVERTER: 'Molekular-Raffinerie',

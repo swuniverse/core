@@ -14,6 +14,7 @@ import {
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import {
   ColonyStatsService,
+  adjustColonyPopulationParts,
   deductColonyEnergy,
   getColonyChangeable,
   setColonyEnergy,
@@ -151,6 +152,11 @@ export class ColonyFabricationService {
       }
       if (energyCost > 0) {
         deductColonyEnergy(colony, energyCost);
+      }
+      const populationCost = (item.populationCost ?? 0) * accepted;
+      if (populationCost > 0) {
+        adjustColonyPopulationParts(colony, 0, -populationCost);
+        await colonyRepo.manager.save(getColonyChangeable(colony));
       }
     } catch (error) {
       // After the clamp a shortage means inconsistent stock; in a batch it must
@@ -357,6 +363,9 @@ export class ColonyFabricationService {
       if (!item) continue;
       const maxStorage =
         this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
+      // A full storage must not swallow the finished goods: the job waits in the queue until there is room.
+      const free = await this.colonyStorageService.getFreeStorage(colony, maxStorage);
+      if (free < item.outputAmount * job.amount) continue;
       await this.colonyStorageService.upperStorage(
         colony,
         item.outputCommodityId,
@@ -379,6 +388,13 @@ export class ColonyFabricationService {
       count = Math.min(
         count,
         Math.floor(getColonyChangeable(colony).energy / energyCost),
+      );
+    }
+    const populationCost = item.populationCost ?? 0;
+    if (populationCost > 0) {
+      count = Math.min(
+        count,
+        Math.floor(getColonyChangeable(colony).workless / populationCost),
       );
     }
     for (const cost of item.costs) {
