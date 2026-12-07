@@ -399,7 +399,7 @@ export function ReactorPanel({
                 onChange={(event) =>
                   previewSplit(event.currentTarget.valueAsNumber)
                 }
-                className="h-5 min-w-20 flex-1 cursor-pointer touch-pan-y accent-swu-accent"
+                className="h-5 min-w-20 max-w-[132px] flex-1 cursor-pointer touch-pan-y accent-swu-accent"
               />
               <img
                 src="/assets/buttons/battp2.png"
