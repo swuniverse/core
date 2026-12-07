@@ -2,6 +2,7 @@ import {
   getSwuPlanetAssetFileName,
   type SwuPlanetAssetInput,
 } from '@swuniverse/shared';
+import { FZ1_BUILDING_ART } from './fz1-building-art';
 
 const ASSET_BASE = import.meta.env.VITE_ASSET_BASE_URL || '/assets';
 
@@ -763,9 +764,20 @@ export function buildingImage(
   buildingId: number,
   timeState: 'day' | 'night' = 'day',
 ): string {
+  const variant = timeState === 'night' ? 'nacht' : 'tag';
+  const spriteBase = `${ASSET_BASE}/generated/swu-fz1-refresh/sprites`;
   const oreFile = oreBuildingFile(buildingId, timeState);
-  if (oreFile) return `${ASSET_BASE}/buildings/ore/${oreFile}`;
+  if (oreFile) return `${spriteBase}/${oreFile.slice(1, -4)}-${variant}.png`;
+
   const generatedFile = GENERATED_BUILDING_FILES[buildingId];
+  const art = FZ1_BUILDING_ART[generatedFile ?? `${buildingId}.png`];
+  if (art) {
+    const base = art.refreshed
+      ? `${ASSET_BASE}/generated/swu-fz1-bestand-refresh/sprites`
+      : spriteBase;
+    return `${base}/${art.sprite}-${variant}.png`;
+  }
+
   return generatedFile
     ? `${ASSET_BASE}/buildings/generated/${generatedFile}`
     : `${ASSET_BASE}/buildings/${buildingId}.png`;
