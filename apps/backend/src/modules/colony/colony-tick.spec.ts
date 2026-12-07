@@ -5201,7 +5201,7 @@ describe('fabrication queues', () => {
     ).rejects.toThrow('Required fabrication building is not active');
   });
 
-  it('completes queued module jobs into storage with cap at the next tick', async () => {
+  const runModuleJob = async (storedTotal: number) => {
     const { service, fabricationQueueRepo, storageRepo } =
       createColonyService();
     const job = {
@@ -5220,7 +5220,7 @@ describe('fabrication queues', () => {
     storageRepo.createQueryBuilder.mockReturnValue({
       select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
-      getRawOne: jest.fn(async () => ({ total: 99 })),
+      getRawOne: jest.fn(async () => ({ total: storedTotal })),
     });
     storageRepo.findOne.mockResolvedValue(null);
 
@@ -5236,14 +5236,27 @@ describe('fabrication queues', () => {
         },
       ],
     });
+    return { job, fabricationQueueRepo, storageRepo };
+  };
+
+  it('completes queued module jobs into storage at the next tick', async () => {
+    const { job, fabricationQueueRepo, storageRepo } = await runModuleJob(50);
 
     expect(storageRepo.create).toHaveBeenCalledWith({
       colonyId: 1,
       commodityId: 10701,
-      amount: 1,
+      amount: 2,
     });
     expect(job.status).toBe('COMPLETED');
     expect(fabricationQueueRepo.save).toHaveBeenCalledWith(job);
+  });
+
+  it('keeps a finished module job queued while the storage has no room for it', async () => {
+    const { job, fabricationQueueRepo, storageRepo } = await runModuleJob(99);
+
+    expect(storageRepo.create).not.toHaveBeenCalled();
+    expect(job.status).toBe('QUEUED');
+    expect(fabricationQueueRepo.save).not.toHaveBeenCalled();
   });
 
   it('keeps queued module jobs while the fabrication function is inactive', async () => {
