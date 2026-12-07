@@ -741,7 +741,10 @@ export function commodityImage(commodityId: number): string {
 }
 
 // Modules with their own ship art (Bauplan, modules on the ship); the plain commodity icon stays for storage and production.
-const SHIP_MODULE_COMMODITY_IDS = new Set([11901, 11902, 11903, 11904, 11905, 11906]);
+const SHIP_MODULE_COMMODITY_IDS = new Set([
+  11901, 11902, 11903, 11904, 11905, 11906, // Astromechdroide
+  10601, 10602, 10603, 10604, 10605, 10606, // Sensor
+]);
 
 export function shipModuleImage(commodityId: number): string {
   if (SHIP_MODULE_COMMODITY_IDS.has(commodityId)) return `${ASSET_BASE}/commodities/ship/${commodityId}.png`;
