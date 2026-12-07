@@ -314,10 +314,9 @@ export function ShipHeaderTable({
                         />
                       </td>
                       <td className="w-[24%] px-2 align-middle">{children}</td>
-                      <td className="w-[36%] px-2 align-middle">
+                      <td className="px-2 align-middle">
                         <HeaderSystemIcons systems={systems} />
                       </td>
-                      <td className="w-[20%]" />
                     </tr>
                   </tbody>
                 </table>
@@ -473,12 +472,30 @@ function systemTooltip(label: string, state: HeaderSystemState, now = Date.now()
   return `${label}: ${state.integrity}%, ${state.active ? 'aktiv' : 'inaktiv'}${cooldownText}`;
 }
 
+// sTU orders this strip by the system type number used in the icon filenames.
+const headerSystemOrder = (file?: string) =>
+  file ? Number.parseInt(file, 10) : Number.MAX_SAFE_INTEGER;
+const HEADER_SYSTEMS = [...SHIP_SYSTEMS].sort(
+  (a, b) =>
+    headerSystemOrder(SYSTEM_ASSETS[a.key]) -
+    headerSystemOrder(SYSTEM_ASSETS[b.key]),
+);
+
+function systemIntegrityBorder(integrity: number): string {
+  // sTU SpacecraftSystem::getCssClass and stu.css (sysStatus0 … sysStatus76to100).
+  if (integrity < 1) return 'border-[#ff0000]';
+  if (integrity < 26) return 'border-[#ffa200]';
+  if (integrity < 51) return 'border-[#ffdd00]';
+  if (integrity < 76) return 'border-[#feff00]';
+  return 'border-[#15ff00]';
+}
+
 function HeaderSystemIcons({
   systems,
 }: {
   systems?: Record<string, HeaderSystemState>;
 }) {
-  const visible = SHIP_SYSTEMS.flatMap((system) => {
+  const visible = HEADER_SYSTEMS.flatMap((system) => {
     const state = systems?.[system.key];
     return state ? [{ system, state }] : [];
   });
@@ -486,22 +503,19 @@ function HeaderSystemIcons({
 
   return (
     <div
-      className="flex flex-wrap justify-start gap-1"
+      role="group"
       aria-label="Systemstatus"
+      className="flex flex-wrap gap-[5px]"
     >
       {visible.map(({ system, state }) => (
-        <span
+        <img
           key={system.key}
+          src={`/assets/system/${SYSTEM_ASSETS[system.key] ?? '1.png'}`}
+          alt={system.label}
           title={systemTooltip(system.label, state)}
           data-active={state.active}
-          className={`inline-flex size-8 items-center justify-center border ${state.integrity >= 75 ? 'border-emerald-400' : state.integrity >= 40 ? 'border-amber-400' : 'border-red-400'} ${state.active ? 'bg-emerald-400/20' : ''}`}
-        >
-          <img
-            src={`/assets/system/${SYSTEM_ASSETS[system.key] ?? '1.png'}`}
-            alt={system.label}
-            className={`size-6 object-contain ${state.active ? '' : 'opacity-40 grayscale'}`}
-          />
-        </span>
+          className={`box-content size-6 shrink-0 border ${systemIntegrityBorder(state.integrity)}`}
+        />
       ))}
     </div>
   );

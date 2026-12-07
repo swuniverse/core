@@ -333,7 +333,8 @@ describe('ShipHeaderTable', () => {
     );
     const systemIcon = screen.getAllByAltText('Schilde')[0];
     expect(systemIcon.className).toContain('size-6');
-    expect(systemIcon.parentElement?.className).toContain('size-8');
+    expect(systemIcon.classList.contains('border')).toBe(true);
+    expect(systemIcon.classList.contains('box-content')).toBe(true);
     expect(container.querySelector('[aria-label="Systemstatus"]')).toBeTruthy();
   });
 
@@ -389,7 +390,7 @@ describe('ShipHeaderTable', () => {
     expect(screen.getAllByTitle('Tarnung: 100%, inaktiv').length).toBeGreaterThan(0);
   });
 
-  it('marks active systems and shows cooldowns in the system bar tooltip', () => {
+  it('keeps state and cooldowns in the tooltip without dimming an inactive icon', () => {
     const deadline = Date.now() + 3_600_000;
     render(
       <ShipHeaderTable
@@ -413,8 +414,54 @@ describe('ShipHeaderTable', () => {
     expect(shields.getAttribute('data-active')).toBe('true');
     const cloak = within(bar).getByTitle(/^Tarnung: 100%, inaktiv, Cooldown bis \d{2}\.\d{2}\./);
     expect(cloak.getAttribute('data-active')).toBe('false');
-    expect(within(cloak).getByAltText('Tarnung').className).toContain('grayscale');
+    expect(cloak.className).toBe(shields.className);
+    expect(cloak.className).not.toMatch(/grayscale|opacity|bg-/);
     expect(within(bar).getByTitle(/, inaktiv, Cooldown noch 3 Ticks$/)).toBeTruthy();
+  });
+
+  it('uses the sTU icon order, spacing and exact integrity boundaries', () => {
+    render(
+      <ShipHeaderTable
+        ship={ship}
+        onSelfDestruct={vi.fn()}
+        onInfo={vi.fn()}
+        onEnergy={vi.fn()}
+        standby={false}
+        alertState="GREEN"
+        onNavigation={vi.fn()}
+        onSensors={vi.fn()}
+        systems={{
+          SHIELDS: { active: true, integrity: 100 },
+          WARPDRIVE: { active: false, integrity: 76 },
+          SHORT_RANGE_SENSORS: { active: true, integrity: 75 },
+          LONG_RANGE_SENSORS: { active: true, integrity: 51 },
+          CLOAK: { active: false, integrity: 50 },
+          TORPEDO_BANK: { active: true, integrity: 26 },
+          WEAPONS: { active: true, integrity: 25 },
+          COMPUTER: { active: true, integrity: 1 },
+          EPS: { active: false, integrity: 0 },
+        }}
+      />,
+    );
+    const bar = screen.getByLabelText('Systemstatus');
+    const icons = Array.from(bar.querySelectorAll('img'));
+    expect(icons.map((icon) => icon.getAttribute('src'))).toEqual(
+      [1, 4, 5, 6, 7, 8, 9, 10, 11].map((id) => `/assets/system/${id}.png`),
+    );
+    expect(
+      icons.map((icon) => icon.className.match(/border-\[(.*?)\]/)?.[1]),
+    ).toEqual([
+      '#ff0000',
+      '#ffa200',
+      '#ffa200',
+      '#ffdd00',
+      '#ffdd00',
+      '#feff00',
+      '#feff00',
+      '#15ff00',
+      '#15ff00',
+    ]);
+    expect(bar.classList.contains('gap-[5px]')).toBe(true);
   });
 
   const renderWith = (extra: object) =>
