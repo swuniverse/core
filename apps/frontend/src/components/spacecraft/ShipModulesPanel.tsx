@@ -14,6 +14,17 @@ const MODULE_ASSETS: Record<string, string> = {
   SPECIAL: 'modul_screen_8.png',
 };
 
+// Commodity art already includes the sTU class color and number. Match its
+// palette only for generic category icons that do not carry a class marker.
+const FALLBACK_CLASS_COLORS: Partial<Record<number, string>> = {
+  1: 'text-white',
+  2: 'text-[#fffc00]',
+  3: 'text-[#86ff83]',
+  4: 'text-[#16d4cd]',
+  5: 'text-[#ff2df8]',
+  6: 'text-[#ff1010]',
+};
+
 function moduleAsset(category: string) {
   return MODULE_ASSETS[category] ?? 'modul_screen_1.png';
 }
@@ -87,7 +98,8 @@ export function ShipModulesPanel({
       className={
         compact ? '' : 'rounded-lg border border-swu-border bg-swu-surface p-3'
       }
-      aria-labelledby="ship-modules-heading"
+      aria-label={compact ? 'Verbaute Module' : undefined}
+      aria-labelledby={compact ? undefined : 'ship-modules-heading'}
     >
       {!compact && (
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -114,9 +126,13 @@ export function ShipModulesPanel({
               key={module.id}
               type="button"
               onClick={() => setSelectedModule(module)}
-              className={`${compact ? 'inline-flex size-8 items-center justify-center p-0' : 'px-2 py-1 text-left text-[11px]'} rounded border transition-colors ${moduleFrame(module)}`}
+              className={
+                compact
+                  ? 'relative inline-flex size-6 shrink-0 items-center justify-center p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swu-accent'
+                  : `rounded border px-2 py-1 text-left text-[11px] transition-colors ${moduleFrame(module)}`
+              }
               aria-label={`${module.moduleType}, Klasse ${module.level}, ${module.integrity}% Integrität, ${module.isActive ? 'aktiv' : 'inaktiv'}`}
-              title={`${module.moduleType} · ${module.integrity}%`}
+              title={`${module.moduleType} · Klasse ${module.level} · ${module.integrity}%`}
             >
               <img
                 src={
@@ -125,8 +141,16 @@ export function ShipModulesPanel({
                     : `/assets/buttons/${moduleAsset(module.category)}`
                 }
                 alt=""
-                className={`${compact ? 'size-6' : 'size-4'} shrink-0 object-contain`}
+                className={`${compact && module.commodityId ? 'size-6' : 'size-4'} shrink-0 object-contain`}
               />
+              {compact && !module.commodityId && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute right-0 bottom-0 bg-swu-surface font-mono text-[9px] leading-none ${FALLBACK_CLASS_COLORS[module.level] ?? 'text-swu-primary'}`}
+                >
+                  {module.level}
+                </span>
+              )}
               {!compact && (
                 <>
                   <span className="ml-1.5 font-medium">
