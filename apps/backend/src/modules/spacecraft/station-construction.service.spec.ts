@@ -67,7 +67,8 @@ describe('StationConstructionService', () => {
       moduleLevel: 3,
     })),
   };
-  const service = new StationConstructionService(dataSource, gameData as any);
+  const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
+  const service = new StationConstructionService(dataSource, gameData as any, undefined, undefined, crewEnhancement as any);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -119,6 +120,14 @@ describe('StationConstructionService', () => {
         expect.objectContaining({ commodityId: 20061, amount: 0 }),
       ]),
     );
+  });
+
+  it('trains the technical crew of the building ship (STU CONSTRUCTION_CREATED)', async () => {
+    crewEnhancement.enhanceSpacecraft.mockClear();
+
+    await service.build(7, 3);
+
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'CONSTRUCTION_CREATED', expect.anything());
   });
 
   it.each([

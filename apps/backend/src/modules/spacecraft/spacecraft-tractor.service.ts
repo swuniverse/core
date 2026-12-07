@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { isVacationEffective, type SpacecraftTractorResultDto } from '@swuniverse/shared';
 import { DataSource, EntityManager } from 'typeorm';
 import { MessageFolder } from '../messaging/message-folder';
@@ -11,6 +11,8 @@ import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 import { spacecraftSectorString } from './spacecraft-field';
 import { FieldTransitionExecutor } from './field-transition-executor';
+import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewEnhancementEvent } from './crew-expertise';
 import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice } from './tractor-beam-release';
 
 const TRACTOR_ACTIVATION_EPS = 2;
@@ -36,6 +38,7 @@ export class SpacecraftTractorService {
     @Inject(THREAT_REACTIONS)
     private readonly threatReactions: ThreatReaction[] = [],
     private readonly transitions: FieldTransitionExecutor = new FieldTransitionExecutor(),
+    @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
   /**
@@ -58,6 +61,7 @@ export class SpacecraftTractorService {
         tractor.active = true;
         source.runtimeSystems = systems;
         await manager.save(source);
+        await this.crewEnhancement?.enhanceSpacecraft(source.id, CrewEnhancementEvent.ACTIVATE_TRACTOR_BEAM, manager);
         await this.messaging.sendFromPlayer(
           source.userId,
           target.userId,
@@ -196,6 +200,7 @@ export class SpacecraftTractorService {
         }
         if (beamModules.length) await manager.save(beamModules);
         await this.release(manager, source);
+        await this.crewEnhancement?.enhanceSpacecraft(target.id, CrewEnhancementEvent.ESCAPE_TRACTOR_BEAM, manager);
       } else if (chance < 55) {
         outcome = 'SHIELD_DAMAGE';
         const damage = roll(5, 25);

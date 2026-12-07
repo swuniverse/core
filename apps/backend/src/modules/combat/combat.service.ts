@@ -11,6 +11,7 @@ import {
 } from '../spacecraft/interaction-policy';
 import {
   Injectable,
+  Logger,
   BadRequestException,
   NotFoundException,
   Optional,
@@ -73,6 +74,8 @@ import {
   sameSpacecraftLocation,
   spacecraftSectorString,
 } from '../spacecraft/spacecraft-field';
+import { ForeignCrewExperience } from '../spacecraft/foreign-crew-experience';
+import { CrewEnhancementEvent } from '../spacecraft/crew-expertise';
 
 @Injectable()
 export class CombatService {
@@ -105,6 +108,7 @@ export class CombatService {
     @Optional() private readonly random: DamageRandom = {
       integer: (min, max) => min + Math.floor(Math.random() * (max - min + 1)),
     },
+    @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
   ) {}
 
   private readonly phalanxDamage = new SpacecraftDamage({
@@ -456,6 +460,7 @@ export class CombatService {
     const damagedFields: DamagedColonyFieldResult[] = [];
     let absorbed = 0;
     let remainingDamage = 0;
+    const fired: Spacecraft[] = [];
     for (const ship of fighting.filter(fights)) {
       const modules = await this.moduleRepo.find({
         where: { spacecraftId: ship.id },
@@ -482,6 +487,7 @@ export class CombatService {
         );
       }
       lines.push(`Die ${ship.name} ${await this.buildingFireVerb(ship, modules)} auf das Gebäude ${building} auf Feld ${targetField.fieldIndex}`);
+      fired.push(ship);
       const shieldsBefore = colony.stats.shields ?? 0;
       const shotAbsorbed = Math.min(shieldsBefore, outgoingDamage);
       colony.stats.shields = shieldsBefore - shotAbsorbed;
@@ -529,6 +535,12 @@ export class CombatService {
     if (damagedFields.length) await this.colonyFieldRepo.save(targetField);
     await this.colonyStatsRepo.save(colony.stats);
     await this.colonyRepo.save(colony);
+    // STU AttackBuilding: every attacker that fired; a destroyed one's crew has already left for a pod.
+    for (const ship of fired.filter((candidate) => candidate.hull > 0)) {
+      await this.foreignCrewExperience
+        ?.grant(ship, colony.userId, CrewEnhancementEvent.ATTACK_FOREIGN_COLONY)
+        .catch((error: unknown) => new Logger(CombatService.name).error('Crew experience for colony attack failed', error));
+    }
 
     const attackerDestroyed = initiator.status === SpacecraftStatus.DESTROYED;
     // STU `AttackBuilding`: the log goes to the colony owner in the attacker's name.

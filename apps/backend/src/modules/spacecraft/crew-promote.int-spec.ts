@@ -14,7 +14,8 @@ import { GalaxyFieldType } from '../starmap/entities/galaxy-field-type.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
-import { CrewEnhancementEvent } from './crew-expertise';
+import { CREW_ENHANCEMENT_AMOUNTS, CrewEnhancementEvent } from './crew-expertise';
+import { ForeignCrewExperience } from './foreign-crew-experience';
 import { CrewRank } from './crew-rank';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
@@ -146,6 +147,62 @@ describe('CrewEnhancementService (PostgreSQL, sc-WP-CREW-5a/5b)', () => {
       await service.enhanceSpacecraft(own.id, CrewEnhancementEvent.REPAIR_COMPLETED);
       const skill = await dataSource.getRepository(CrewSkill).findOneBy({ crewId: member.id, position: CrewType.TECHNICAL });
       expect(skill?.expertise).toBe(20);
+    });
+  });
+
+  // sc-WP-CREW-5d: the events wired to their STU sources raise expertise exactly at their slots.
+  describe('events wired in sc-WP-CREW-5d', () => {
+    const wired = [
+      CrewEnhancementEvent.SALVAGE_EMERGENCY_PODS,
+      CrewEnhancementEvent.FOREIGN_SPACECRAFT_SCAN,
+      CrewEnhancementEvent.FOREIGN_COLONY_SCAN,
+      CrewEnhancementEvent.EVADE_ATTACK,
+      CrewEnhancementEvent.ESCAPE_TRACTOR_BEAM,
+      CrewEnhancementEvent.ACTIVATE_TRACTOR_BEAM,
+      CrewEnhancementEvent.SET_ALERT_YELLOW_OR_RED,
+      CrewEnhancementEvent.DECLOAK_FOREIGN_SPACECRAFT,
+      CrewEnhancementEvent.START_FOREIGN_SUBSPACE_ANALYSIS,
+      CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK,
+      CrewEnhancementEvent.ATTACK_FOREIGN_COLONY,
+      CrewEnhancementEvent.CONSTRUCTION_CREATED,
+      CrewEnhancementEvent.BEAM_COMMODITIES,
+    ];
+
+    it.each(wired)('%s raises expertise only at its slots', async (event) => {
+      const own = await ship(me);
+      const bySlot = new Map<CrewType, number>();
+      for (const slot of Object.values(CrewType).filter((type) => type !== CrewType.CREWMAN)) {
+        const member = await dataSource.getRepository(Crew).save({ userId: me.id, name: `Crew ${slot}` } as Crew);
+        await dataSource.getRepository(CrewAssignment).save({ crewId: member.id, userId: me.id, spacecraftId: own.id, slot } as CrewAssignment);
+        bySlot.set(slot, member.id);
+      }
+
+      await service.enhanceSpacecraft(own.id, event);
+
+      for (const [slot, crewId] of bySlot) {
+        const skill = await dataSource.getRepository(CrewSkill).findOneBy({ crewId, position: slot });
+        expect([slot, skill?.expertise ?? 0]).toEqual([slot, CREW_ENHANCEMENT_AMOUNTS[event][slot] ?? 0]);
+      }
+    });
+
+    it('grants foreign experience only against a non-NPC owner who is no friend', async () => {
+      const own = await ship(me);
+      const member = await dataSource.getRepository(Crew).save({ userId: me.id, name: 'Wissenschaft' } as Crew);
+      await dataSource.getRepository(CrewAssignment).save({ crewId: member.id, userId: me.id, spacecraftId: own.id, slot: CrewType.SCIENCE } as CrewAssignment);
+      const npc = await createUser(dataSource, { username: 'npc', isNpc: true });
+      const friend = await createUser(dataSource, { username: 'friend' });
+      const relationships = { resolve: jest.fn(async (_viewer: number, otherId: number) => ({ isFriend: otherId === friend.id })) };
+      const foreign = new ForeignCrewExperience(dataSource, relationships as never, service);
+      const expertise = async () =>
+        (await dataSource.getRepository(CrewSkill).findOneBy({ crewId: member.id, position: CrewType.SCIENCE }))?.expertise ?? 0;
+
+      for (const owner of [me.id, npc.id, friend.id, null]) {
+        await foreign.grant(own, owner, CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK);
+      }
+      expect(await expertise()).toBe(0);
+
+      await foreign.grant(own, other.id, CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK);
+      expect(await expertise()).toBe(5);
     });
   });
 });

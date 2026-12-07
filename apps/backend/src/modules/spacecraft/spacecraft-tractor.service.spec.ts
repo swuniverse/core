@@ -73,6 +73,7 @@ function setup() {
     destroyFromCombatInManager: jest.fn(async () => ({ lines: [] as string[], afterCommit: destroyed.afterCommit })),
   };
   const transitions = { reactInPlace: jest.fn(async () => []) };
+  const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   return {
     service: new SpacecraftTractorService(
       dataSource as any,
@@ -81,7 +82,9 @@ function setup() {
       destruction as any,
       [reaction as any],
       transitions as any,
+      crewEnhancement as any,
     ),
+    crewEnhancement,
     transitions,
     messaging,
     destruction,
@@ -283,6 +286,30 @@ describe('SpacecraftTractorService', () => {
     expect(source.tractoredShipId).toBeNull();
     expect(source.runtimeSystems.TRACTOR_BEAM).toMatchObject({ active: false, integrity: 0 });
     expect(source.modules[0]).toMatchObject({ integrity: 0, isActive: false });
+  });
+
+  it('trains the technical crew of the source when the beam locks (STU ACTIVATE_TRACTOR_BEAM)', async () => {
+    const { service, source, target, manager, crewEnhancement } = setup();
+
+    await service.activate(source.id, source.userId, target.id);
+
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(source.id, 'ACTIVATE_TRACTOR_BEAM', manager);
+  });
+
+  it('trains the navigators of the escaping ship only when the escape succeeds (STU ESCAPE_TRACTOR_BEAM)', async () => {
+    const escaped = setup();
+    escaped.source.tractoredShipId = escaped.target.id;
+    await escaped.service.escape(escaped.target.id, escaped.target.userId, () => 1);
+    expect(escaped.crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(
+      escaped.target.id,
+      'ESCAPE_TRACTOR_BEAM',
+      escaped.manager,
+    );
+
+    const failed = setup();
+    failed.source.tractoredShipId = failed.target.id;
+    await failed.service.escape(failed.target.id, failed.target.userId, () => 50);
+    expect(failed.crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
   });
 
   it.each([

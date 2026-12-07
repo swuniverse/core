@@ -31,7 +31,7 @@ import {
 import { isCloaked } from './spacecraft-cloak';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
-import { CrewEnhancementService } from './crew-enhancement.service';
+import { ForeignCrewExperience } from './foreign-crew-experience';
 import { CrewEnhancementEvent } from './crew-expertise';
 
 const BROADCAST_COOLDOWN_MS = 30_000;
@@ -53,7 +53,7 @@ export class SpacecraftCommunicationService {
     private readonly gateway: GameGateway,
     private readonly runtimeState: SpacecraftRuntimeStateService,
     private readonly relationships: RelationshipResolverService,
-    private readonly crewEnhancement: CrewEnhancementService,
+    private readonly foreignCrewExperience: ForeignCrewExperience,
   ) {}
 
   private async requireShip(
@@ -202,9 +202,11 @@ export class SpacecraftCommunicationService {
       }),
     );
     // The PM is already delivered; an XP failure must not invite a resend.
-    await this.awardForeignContactExperience(source, target.userId).catch((error: unknown) =>
-      new Logger(SpacecraftCommunicationService.name).error('Crew experience for nearby message failed', error),
-    );
+    await this.foreignCrewExperience
+      .grant(source, target.userId, CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE)
+      .catch((error: unknown) =>
+        new Logger(SpacecraftCommunicationService.name).error('Crew experience for nearby message failed', error),
+      );
     return { delivered: true };
   }
 
@@ -252,22 +254,6 @@ export class SpacecraftCommunicationService {
       throw new BadRequestException('Empfänger befindet sich nicht auf diesem Feld');
     }
     return { userId: colony.userId, name: colony.name, logTag: `COLONY:${colony.id}` };
-  }
-
-  /**
-   * STU `QuickPmCrewExperience`: own ship/station to a non-NPC, non-friend
-   * owner on the same field (checked above). Friend from the sender's view.
-   */
-  private async awardForeignContactExperience(source: Spacecraft, recipientId: number) {
-    const [recipient, stance] = await Promise.all([
-      this.userRepo.findOneBy({ id: recipientId }),
-      this.relationships.resolve(source.userId, recipientId),
-    ]);
-    if (!recipient || recipient.isNpc || stance.isFriend) return;
-    await this.crewEnhancement.enhanceSpacecraft(
-      source.id,
-      CrewEnhancementEvent.FOREIGN_CONTACT_MESSAGE,
-    );
   }
 
   async broadcast(shipId: number, userId: number, body: string) {

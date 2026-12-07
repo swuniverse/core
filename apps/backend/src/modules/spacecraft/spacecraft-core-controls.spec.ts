@@ -52,6 +52,7 @@ jest.mock('./entities/spacecraft.entity', () => ({
     IN_COMBAT: 'IN_COMBAT',
     DESTROYED: 'DESTROYED',
   },
+  SpacecraftKind: { SHIP: 'SHIP', STATION: 'STATION' },
   Spacecraft: class Spacecraft {},
 }));
 
@@ -323,6 +324,49 @@ describe('spacecraft core detail controls', () => {
     expect(result.systems.SHIELDS?.active).toBe(false);
     expect(ship.alertState).toBe('GREEN');
     expect(shipRepo.save).toHaveBeenCalled();
+  });
+
+  it('trains the captain only on an actual change to yellow or red (STU AlertStateManager)', async () => {
+    const { service, ship } = createService();
+    const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
+    (service as any).crewEnhancementService = crewEnhancement;
+    (service as any).dataSource = { getRepository: () => ({ count: async () => 1 }) };
+    (service as any).spacecraftCrewService = { hasEnoughCrew: async () => true };
+    (service as any).spacecraftAlertService.apply = jest.fn((target, state) => {
+      target.alertState = state;
+      return { messages: [], systems: {}, rejections: [] };
+    });
+    ship.alertState = AlertState.GREEN;
+
+    await service.setAlertState(2, 1, AlertState.YELLOW);
+    await service.setAlertState(2, 1, AlertState.YELLOW);
+    await service.setAlertState(2, 1, AlertState.GREEN);
+
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledTimes(1);
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(2, 'SET_ALERT_YELLOW_OR_RED');
+  });
+
+  it('judges a ship scan for crew experience against the target owner (STU ShowScan)', async () => {
+    const { service, ship, shipRepo } = createService();
+    const location = { id: 5, kind: 'GALAXY_FIELD', galaxyField: { id: 5, cx: 1, cy: 1, layerId: 1 } };
+    Object.assign(ship, { locationId: 5, location, status: 'IDLE' });
+    const target = {
+      id: 9, userId: 4, name: 'Ziel', shipClassId: 3, locationId: 5, location, status: 'IDLE',
+      runtimeSystems: {}, modules: [], user: { id: 4, username: 'Han' },
+    };
+    shipRepo.findOne.mockResolvedValue(target as never);
+    const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
+    const query = { where: () => query, andWhere: () => query, orderBy: () => query, addOrderBy: () => query, getMany: async () => [] };
+    Object.assign(service as any, {
+      foreignCrewExperience,
+      shipClassDiscoveryService: { discover: async () => ({ discovered: false, prestigeAwarded: 0, name: null }) },
+      dataSource: { manager: { findOneBy: async () => null, getRepository: () => ({ createQueryBuilder: () => query }) } },
+      spacecraftCrewService: { getScanCrew: async () => [] },
+    });
+
+    await service.scanNearbyTarget(2, 1, 9);
+
+    expect(foreignCrewExperience.grant).toHaveBeenCalledWith(ship, 4, 'FOREIGN_SPACECRAFT_SCAN');
   });
 
   it('persists reactor split and automatic energy transfer together', async () => {

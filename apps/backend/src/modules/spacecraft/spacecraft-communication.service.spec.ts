@@ -9,6 +9,7 @@ jest.mock('./entities/spacecraft.entity', () => ({
 
 import { BadRequestException, Logger } from '@nestjs/common';
 import { SpacecraftCommunicationService } from './spacecraft-communication.service';
+import { ForeignCrewExperience } from './foreign-crew-experience';
 
 function serviceFixture() {
   const shipRepo = { findOne: jest.fn(), find: jest.fn(async () => []) };
@@ -57,7 +58,11 @@ function serviceFixture() {
     gateway as never,
     runtimeState as never,
     relationships as never,
-    crewEnhancement as never,
+    new ForeignCrewExperience(
+      { manager: { findOneBy: () => userRepo.findOneBy() } } as never,
+      relationships as never,
+      crewEnhancement as never,
+    ),
   );
   return {
     service,
@@ -206,7 +211,7 @@ describe('SpacecraftCommunicationService', () => {
       await service.sendNearbyMessage(7, 1, 8, 'Hallo');
 
       expect(relationships.resolve).toHaveBeenCalledWith(1, 2);
-      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'FOREIGN_CONTACT_MESSAGE');
+      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'FOREIGN_CONTACT_MESSAGE', undefined);
     });
 
     it('still reports delivery when awarding experience fails', async () => {
@@ -278,7 +283,7 @@ describe('SpacecraftCommunicationService', () => {
 
       expect(messaging.send).toHaveBeenCalledWith(1, 2, expect.stringContaining('Source sendet an Kolonie in Sektor 3|4'));
       expect(logRepo.create).toHaveBeenCalledWith(expect.objectContaining({ body: '[DIRECT:COLONY:30] Hallo' }));
-      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'FOREIGN_CONTACT_MESSAGE');
+      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'FOREIGN_CONTACT_MESSAGE', undefined);
     });
 
     it('rejects a colony on another field', async () => {

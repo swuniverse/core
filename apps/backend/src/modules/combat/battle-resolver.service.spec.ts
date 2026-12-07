@@ -59,6 +59,7 @@ function createResolver(destroyedShipIds: number[]) {
   const reportFormatter = { formatBattle: jest.fn(() => ({ report: true })) };
   const statistics = { countEvent: jest.fn(async () => undefined) };
   const preparation = { prepare: jest.fn(async () => [] as any[]) };
+  const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   const resolver = new BattleResolverService(
     moduleRepo as any,
     engine as any,
@@ -67,8 +68,11 @@ function createResolver(destroyedShipIds: number[]) {
     reportFormatter as any,
     statistics as any,
     preparation as any,
+    undefined,
+    crewEnhancement as any,
   );
   return {
+    crewEnhancement,
     resolver,
     preparation,
     moduleRepo,
@@ -82,6 +86,42 @@ function createResolver(destroyedShipIds: number[]) {
 }
 
 describe('BattleResolverService', () => {
+  it('trains the navigators of a missed target once per miss, before any destruction (STU EVADE_ATTACK)', async () => {
+    const t = createResolver([2]);
+    t.engine.resolveBattle.mockResolvedValue({
+      rounds: [
+        {
+          round: 1,
+          log: [
+            { action: 'ENERGY_MISS', sourceId: 1, targetId: 2 },
+            { action: 'PROJECTILE_MISS', sourceId: 1, targetId: 2 },
+            { action: 'ENERGY_HIT', sourceId: 2, targetId: 1 },
+            { action: 'ENERGY_MISS', sourceId: 2, targetId: 1 },
+          ],
+        },
+      ],
+      winner: 'attacker',
+      destroyedShipIds: [2],
+      attackerShipIds: [1],
+      defenderShipIds: [2],
+    } as never);
+
+    await t.resolver.resolve({
+      attackers: [ship(1, 10)],
+      defenders: [ship(2, 20)],
+      initiatorShipId: 1,
+      targetShipId: 2,
+      attackerUserId: 10,
+      defenderUserId: 20,
+    });
+
+    expect(t.crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(2, 'EVADE_ATTACK', undefined, 200);
+    expect(t.crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(1, 'EVADE_ATTACK', undefined, 100);
+    expect(t.crewEnhancement.enhanceSpacecraft.mock.invocationCallOrder[0]).toBeLessThan(
+      t.destructionService.destroyFromCombat.mock.invocationCallOrder[0],
+    );
+  });
+
   it('leaves destroyed escape pods out of the destroyed ships statistic', async () => {
     const t = createResolver([2, 3]);
     await t.resolver.resolve({

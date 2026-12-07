@@ -70,8 +70,14 @@ describe('Spacecraft sensor operations', () => {
       findOneBy: jest.fn().mockResolvedValue(ship),
       save: jest.fn(async (v) => v),
     };
-    const manager = { findOne: shipRepo.findOne, save: shipRepo.save };
-    Object.assign(shipRepo, { manager: { transaction: jest.fn(async (run) => run(manager)) } });
+    const manager = { findOne: shipRepo.findOne, save: shipRepo.save, find: jest.fn().mockResolvedValue([]) };
+    Object.assign(shipRepo, {
+      manager: {
+        transaction: jest.fn(async (run) => run(manager)),
+        findOne: jest.fn().mockResolvedValue({ id: 77, userId: 5 }),
+      },
+    });
+    const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
     const crew = { hasEnoughCrew: jest.fn().mockResolvedValue(true) };
     const runtime = new SpacecraftRuntimeStateService();
     const scanRepo = {
@@ -128,8 +134,10 @@ describe('Spacecraft sensor operations', () => {
       { resolve: jest.fn() } as never,
       { find: jest.fn().mockResolvedValue([]) } as never,
       flightSignatures as never,
+      foreignCrewExperience as never,
     );
     return {
+      foreignCrewExperience,
       service,
       ship,
       shipRepo,
@@ -194,6 +202,21 @@ describe('Spacecraft sensor operations', () => {
       if (guard === 'owner') shipRepo.findOne.mockResolvedValue(null);
       await expect(service.tachyonScan(2, 1)).rejects.toThrow();
       expect(shipRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('trains the science crew once per cloaked ship it reveals (STU DECLOAK_FOREIGN_SPACECRAFT)', async () => {
+      const { service, ship, manager, foreignCrewExperience } = scannerSetup();
+      manager.find.mockResolvedValue([
+        ship,
+        { id: 5, userId: 5, runtimeSystems: { CLOAK: { active: true } } },
+        { id: 6, userId: 6, runtimeSystems: {} },
+        { id: 7, userId: 7, rpgHidden: true, runtimeSystems: { CLOAK: { active: true } } },
+      ]);
+
+      await service.tachyonScan(2, 1);
+
+      expect(foreignCrewExperience.grant).toHaveBeenCalledTimes(1);
+      expect(foreignCrewExperience.grant).toHaveBeenCalledWith(ship, 5, 'DECLOAK_FOREIGN_SPACECRAFT', manager);
     });
 
     it('passes cloak detection to sector scans only while fresh', async () => {
@@ -266,7 +289,7 @@ describe('Spacecraft sensor operations', () => {
   });
 
   it('starts targeted subspace analysis from a sector scan for 100 EPS', async () => {
-    const { service, ship, shipRepo } = setup();
+    const { service, ship, shipRepo, foreignCrewExperience } = setup();
     ship.energy = 150;
     (ship.runtimeSystems as Record<string, unknown>).SUBSPACE_SCANNER = {
       active: true,
@@ -286,6 +309,7 @@ describe('Spacecraft sensor operations', () => {
       energy: 50,
     });
     expect(shipRepo.save).toHaveBeenCalledWith(ship);
+    expect(foreignCrewExperience.grant).toHaveBeenCalledWith(ship, 5, 'START_FOREIGN_SUBSPACE_ANALYSIS');
   });
 
   it('rejects scans when the required sensor is inactive', async () => {

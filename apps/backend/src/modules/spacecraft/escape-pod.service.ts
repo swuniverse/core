@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type {
   LostCrewPodDto,
@@ -33,6 +34,8 @@ import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { releaseTractorBeam, sendTractorReleaseNotices } from './tractor-beam-release';
 import { GameDataService } from '../game-data/game-data.service';
 import { staffCrewPositions } from './crew-positions';
+import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewEnhancementEvent } from './crew-expertise';
 
 type FlightDirection = 'TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT';
 
@@ -226,6 +229,7 @@ export class EscapePodService {
       initialize: () => ({}),
     } as unknown as SpacecraftRuntimeStateService,
     private readonly gameData?: GameDataService,
+    @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
   /**
@@ -408,7 +412,8 @@ export class EscapePodService {
       await manager.save([...boarding, ...foreignCrew]);
       await staffCrewPositions(manager, this.gameData, [ship.id]);
       // settleEscapePods releases pullers on its own copies; keep this one in step before saving it.
-      if ((await settleEscapePods(manager, [pod.id])) && ship.tractoredShipId === pod.id) releaseTractorBeam(ship);
+      const podEmptied = (await settleEscapePods(manager, [pod.id])) > 0;
+      if (podEmptied && ship.tractoredShipId === pod.id) releaseTractorBeam(ship);
       for (const [ownerId, destination] of destinations) {
         const count = foreignCrew.filter(
           (member) => member.userId === ownerId,
@@ -426,6 +431,10 @@ export class EscapePodService {
       ship.crew = aboard + boarding.length;
       ship.energy -= SALVAGE_EPS_COST;
       await manager.save(ship);
+      // STU grants only once the pods are emptied and removed.
+      if (podEmptied) {
+        await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.SALVAGE_EMERGENCY_PODS, manager);
+      }
 
       const remaining = own.length - boarding.length;
       return {

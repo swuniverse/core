@@ -1,4 +1,5 @@
 import { DataSource } from 'typeorm';
+import { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
 import { PrestigeModule } from '../prestige/prestige.module';
 import { PrestigeService } from '../prestige/prestige.service';
 import { SeasonalAnomalyService } from './seasonal-anomaly.service';
@@ -59,12 +60,14 @@ import { AnomalyService } from './anomaly.service';
     AnomalyQueryService,
     {
       provide: SubspaceEllipseHandler,
-      useFactory: (messaging: MessagingService) =>
-        new SubspaceEllipseHandler(messaging, {
-          integer: (min: number, max: number) =>
-            min + Math.floor(Math.random() * (max - min + 1)),
-        }),
-      inject: [MessagingService],
+      // SpacecraftModule imports this module, so the crew service is built here instead of injected.
+      useFactory: (messaging: MessagingService, dataSource: DataSource) =>
+        new SubspaceEllipseHandler(
+          messaging,
+          { integer: (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1)) },
+          new CrewEnhancementService(dataSource),
+        ),
+      inject: [MessagingService, DataSource],
     },
     {
       provide: IonStormHandler,

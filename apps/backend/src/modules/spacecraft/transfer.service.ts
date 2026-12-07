@@ -45,6 +45,8 @@ import {
 } from './nearby-interaction';
 import { sameSpacecraftLocation } from './spacecraft-field';
 import type { SpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
+import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewEnhancementEvent } from './crew-expertise';
 
 type ShipTransferDirection = 'TO_TARGET' | 'FROM_TARGET';
 
@@ -85,6 +87,7 @@ export class TransferService {
     @Optional() private readonly anomalyQuery?: AnomalyQueryService,
     @Optional() private readonly prestige?: PrestigeService,
     @Optional() private readonly messaging?: MessagingService,
+    @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
   async getUplinkOverview(id: number, userId: number) {
@@ -156,6 +159,9 @@ export class TransferService {
       await manager.save(ship);
       if (initiator === 'COLONY') {
         await manager.save(getColonyChangeable(colony));
+      } else {
+        // STU: only the ship-side beam logic grants; the colony side does not.
+        await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.BEAM_COMMODITIES, manager);
       }
       return { cargoItem, ship, colony };
     });
@@ -401,6 +407,9 @@ export class TransferService {
       await manager.save(ship);
       if (initiator === 'COLONY') {
         await manager.save(getColonyChangeable(colony));
+      } else {
+        // STU: only the ship-side beam logic grants; the colony side does not.
+        await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.BEAM_COMMODITIES, manager);
       }
       return { ship, colony };
     });
@@ -684,6 +693,9 @@ export class TransferService {
       sourceShip.cargoUsed = await this.getCargoUsed(sourceShip.id, cargoRepo);
       targetShip.cargoUsed = await this.getCargoUsed(targetShip.id, cargoRepo);
       await manager.save([sourceShip, targetShip]);
+      if (!isDockTransfer(sourceShip, targetShip)) {
+        await this.crewEnhancement?.enhanceSpacecraft(sourceShip.id, CrewEnhancementEvent.BEAM_COMMODITIES, manager);
+      }
       const name =
         this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
       return { message: `${amount} ${name} (Energieverbrauch: ${energy})` };

@@ -9,6 +9,8 @@ import { AnomalyType } from './entities/anomaly-type.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { FieldEffect, isVacationEffective } from '@swuniverse/shared';
 import { recordSpacecraftShieldHit } from '../spacecraft/spacecraft-damage';
+import type { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
+import { CrewEnhancementEvent } from '../spacecraft/crew-expertise';
 
 export interface EllipseRandom {
   integer(min: number, max: number): number;
@@ -25,6 +27,7 @@ export class SubspaceEllipseHandler implements AnomalyHandler {
   constructor(
     private readonly messaging: MessagingService,
     private readonly random: EllipseRandom,
+    private readonly crewEnhancement?: Pick<CrewEnhancementService, 'enhanceSpacecraft'>,
   ) {}
 
   async checkForCreation(manager: EntityManager, transaction?: TransactionalNotifications): Promise<void> {
@@ -81,6 +84,8 @@ export class SubspaceEllipseHandler implements AnomalyHandler {
     const reports = new Map<string, { ownerId: number; folder: MessageFolder; lines: string[] }>();
     for (const ship of ships) {
       if (vacationing.has(ship.userId) || ship.status === SpacecraftStatus.DESTROYED) continue;
+      // STU grants every ship present, before and regardless of the shield checks.
+      await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK, manager);
       const systems = ship.runtimeSystems as Record<string, SystemState>;
       const shields = systems.SHIELDS;
       if (!shields) continue;

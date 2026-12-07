@@ -7,8 +7,14 @@ import {
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { ForeignCrewExperience } from './foreign-crew-experience';
+import { CrewEnhancementEvent } from './crew-expertise';
+import { FlightSignature } from './entities/flight-signature.entity';
+import { isCloaked } from './spacecraft-cloak';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
 import type {
@@ -94,7 +100,10 @@ export class SpacecraftScanService {
         fadedSignatures: { uncloaked: 0, cloaked: 0 },
       }),
     } as unknown as FlightSignatureService,
+    @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
   ) {}
+
+  private readonly logger = new Logger(SpacecraftScanService.name);
 
   async tachyonScan(shipId: number, userId: number) {
     return this.shipRepo.manager.transaction(async (manager) => {
@@ -126,6 +135,20 @@ export class SpacecraftScanService {
       scanner.lastScanLocationId = ship.locationId;
       ship.runtimeSystems = systems;
       await manager.save(ship);
+      // STU DoTachyonScan: one grant per cloaked foreign ship here; the cooldown keeps it to one per hour.
+      const cloaked = this.foreignCrewExperience
+        ? (await manager.find(Spacecraft, { where: { locationId: ship.locationId } })).filter(
+            (target) => target.id !== ship.id && isCloaked(target) && !isRpgHidden(target),
+          )
+        : [];
+      for (const target of cloaked) {
+        await this.foreignCrewExperience?.grant(
+          ship,
+          target.userId,
+          CrewEnhancementEvent.DECLOAK_FOREIGN_SPACECRAFT,
+          manager,
+        );
+      }
       return {
         energyCost: TACHYON_SCAN_ENERGY,
         scannedAt,
@@ -447,6 +470,20 @@ export class SpacecraftScanService {
     });
   }
 
+  /** STU DoSubspaceAnalysis: judged against the owner of the analysed signature. */
+  private async grantSubspaceAnalysis(ship: Spacecraft, signatureId: number) {
+    if (!this.foreignCrewExperience) return;
+    const signature = await this.shipRepo.manager.findOne(FlightSignature, {
+      where: { id: signatureId },
+      select: { id: true, userId: true },
+    });
+    await this.foreignCrewExperience.grant(
+      ship,
+      signature?.userId,
+      CrewEnhancementEvent.START_FOREIGN_SUBSPACE_ANALYSIS,
+    );
+  }
+
   async analyzeSubspace(shipId: number, userId: number, signatureId: number) {
     const ship = await this.shipRepo.findOne({
       where: { id: shipId, userId },
@@ -475,6 +512,9 @@ export class SpacecraftScanService {
       signatureId;
     ship.runtimeSystems = systems;
     await this.shipRepo.save(ship);
+    await this.grantSubspaceAnalysis(ship, signatureId).catch((error: unknown) =>
+      this.logger.error('Crew experience for subspace analysis failed', error),
+    );
     return {
       signatureId,
       spacecraftId: signature.spacecraftId,
@@ -875,6 +915,9 @@ export class SpacecraftScanService {
     scan.surfaceHeight = colony.celestialObject?.surfaceHeight ?? null;
     scan.surfaceFields = surfaceFields;
     const savedScan = await this.colonyScanRepo.save(scan);
+    await this.foreignCrewExperience
+      ?.grant(ship, colony.userId, CrewEnhancementEvent.FOREIGN_COLONY_SCAN)
+      .catch((error: unknown) => this.logger.error('Crew experience for colony scan failed', error));
     const systemReference = (await this.explorationService.isSystemExplored(
       userId,
       colonyLocation.systemId,

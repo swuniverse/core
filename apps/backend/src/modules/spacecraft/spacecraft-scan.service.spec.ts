@@ -57,7 +57,11 @@ const activeScanner = {
 };
 
 function createService() {
-  const shipRepo = { findOne: jest.fn(), save: jest.fn(async (ship) => ship) };
+  const shipRepo = {
+    findOne: jest.fn(),
+    save: jest.fn(async (ship) => ship),
+    manager: { findOne: jest.fn().mockResolvedValue(null) },
+  };
   const moduleRepo = { find: jest.fn() };
   const objectRepo = { findOneBy: jest.fn() };
   const colonyRepo = { findOne: jest.fn() };
@@ -112,6 +116,7 @@ function createService() {
   const flightSignatureService = {
     getVisibleAt: jest.fn().mockResolvedValue({ signatures: [], fadedSignatures: { uncloaked: 0, cloaked: 0 } }),
   };
+  const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
   const service = new SpacecraftScanService(
     shipRepo as any,
     moduleRepo as any,
@@ -132,8 +137,10 @@ function createService() {
     colonyScanProjection as any,
     { find: jest.fn().mockResolvedValue([]) } as any,
     flightSignatureService as any,
+    foreignCrewExperience as any,
   );
   return {
+    foreignCrewExperience,
     service,
     flightSignatureService,
     shipRepo,
@@ -231,7 +238,7 @@ describe('SpacecraftScanService systemFieldScan', () => {
 
 describe('SpacecraftScanService colonyScan', () => {
   it('returns redacted foreign colony surface intel without storage, defense, or production', async () => {
-    const { service, shipRepo, colonyRepo, colonyScanRepo } = createService();
+    const { service, shipRepo, colonyRepo, colonyScanRepo, foreignCrewExperience } = createService();
     shipRepo.findOne.mockResolvedValue({
       id: 10,
       userId: 1,
@@ -283,6 +290,12 @@ describe('SpacecraftScanService colonyScan', () => {
 
     const result = await service.colonyScan(10, 1, 20);
 
+    // STU ShowColonyScan: judged against the colony owner.
+    expect(foreignCrewExperience.grant).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 10 }),
+      2,
+      'FOREIGN_COLONY_SCAN',
+    );
     expect(colonyScanRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({
         colonyId: 20,

@@ -58,4 +58,20 @@ describe('anomalies use effective vacation rather than the request flag', () => 
       expect(f.messaging.sendSystem).toHaveBeenCalledTimes(age > VACATION_DELAY_MS ? 0 : 1);
     } finally { jest.useRealTimers(); }
   });
+
+  it('subspace ellipse trains the science crew of every ship present, shields or not (STU SUBSPACE_ELLIPSE_TICK)', async () => {
+    jest.useFakeTimers().setSystemTime(NOW);
+    try {
+      const f = fixture(1);
+      (f.ships[0].runtimeSystems as Record<string, unknown>).SHIELDS = undefined;
+      const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
+      await new SubspaceEllipseHandler(f.messaging as never, { integer: () => 5 }, crewEnhancement).handleTick(
+        { locationId: 5 } as never,
+        f.manager as never,
+      );
+      // Ship 2 belongs to an owner on effective vacation.
+      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledTimes(1);
+      expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(1, 'SUBSPACE_ELLIPSE_TICK', f.manager);
+    } finally { jest.useRealTimers(); }
+  });
 });

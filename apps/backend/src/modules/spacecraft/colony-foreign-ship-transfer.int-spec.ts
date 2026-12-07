@@ -92,6 +92,7 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       })),
     };
     const messaging = { sendSystem: jest.fn(async () => undefined) };
+    const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
     const context = new ShipColonyContextService(
       source.getRepository('Spacecraft') as never,
       source.getRepository('Colony') as never,
@@ -115,8 +116,12 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       gameData as never,
       {} as never,
       {} as never,
+      undefined,
+      undefined,
+      undefined,
+      crewEnhancement as never,
     );
-    return { colonist, captain, colony, ship, context, transfer, messaging };
+    return { colonist, captain, colony, ship, context, transfer, messaging, crewEnhancement };
   }
 
   const shipCargo = async (shipId: number) =>
@@ -157,6 +162,17 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       'TRADE',
       { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
     );
+  });
+
+  it('trains the ship crew only when the ship beams, not when the colony does (STU BEAM_COMMODITIES)', async () => {
+    const { colonist, captain, colony, ship, transfer, crewEnhancement } = await setup();
+
+    await transfer.loadCargo(ship.id, colonist.id, colony.id, COMMODITY, 1, 'COLONY');
+    expect(crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
+
+    await source.getRepository('Colony').update(colony.id, { userId: captain.id });
+    await transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 1);
+    expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(ship.id, 'BEAM_COMMODITIES', expect.anything());
   });
 
   it('blocks shielded foreign ships for non-friends in both directions', async () => {

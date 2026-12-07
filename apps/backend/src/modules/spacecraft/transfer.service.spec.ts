@@ -120,6 +120,7 @@ function cargoTransfer(
     transaction: jest.fn(async (work) => work(manager)),
   };
   const chargeEnergy = jest.fn().mockReturnValue(1);
+  const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
   const service = new TransferService(
     {} as never,
     { chargeEnergy } as never,
@@ -141,9 +142,12 @@ function cargoTransfer(
         .fn()
         .mockResolvedValue(ionStorm ? [{ type: 'ION_STORM' }] : []),
     } as never,
+    undefined,
+    undefined,
+    crewEnhancement as never,
   );
 
-  return { service, targetCargo, chargeEnergy };
+  return { service, targetCargo, chargeEnergy, crewEnhancement, manager };
 }
 
 describe('TransferService ship transfers', () => {
@@ -311,6 +315,16 @@ describe('TransferService ship transfers', () => {
 
     expect(chargeEnergy).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 1);
     expect(result.message).toContain('(Energieverbrauch: 1)');
+  });
+
+  it('trains the technical crew of the beaming ship, but not for a dock transfer (STU BEAM_COMMODITIES)', async () => {
+    const beamed = cargoTransfer('FRIEND');
+    await beamed.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    expect(beamed.crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(1, 'BEAM_COMMODITIES', beamed.manager);
+
+    const docked = cargoTransfer('FRIEND', undefined, false, { docked: true });
+    await docked.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    expect(docked.crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
   });
 
   it('blocks beaming in an ion storm unless docked', async () => {

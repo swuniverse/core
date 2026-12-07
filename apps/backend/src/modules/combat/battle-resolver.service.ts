@@ -23,6 +23,8 @@ import { CombatAction, CombatEngine, type EnergyFiringMode } from './combat.engi
 import { CombatCause } from './combat-cause';
 import { CombatReportFormatter } from './combat-report.formatter';
 import { BattlePreparationService } from './battle-preparation.service';
+import { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
+import { CrewEnhancementEvent } from '../spacecraft/crew-expertise';
 
 /**
  * Already authoritatively determined parties of a battle. The resolver never
@@ -61,6 +63,7 @@ export class BattleResolverService {
     private readonly statisticsService: StatisticsService,
     private readonly preparation: BattlePreparationService,
     @Optional() private readonly actions?: RpgActionLockService,
+    @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
   async resolve(
@@ -76,6 +79,21 @@ export class BattleResolverService {
         requirePlayerSpacecraft(current.find((ship) => ship.id === id));
       return this.resolveVisible(input);
     });
+  }
+
+  /** STU AbstractWeaponPhase: every missed energy or projectile shot trains the target's crew. */
+  private async grantEvasions(log: Array<{ action: CombatAction | string; targetId?: number | null }>) {
+    const misses = new Map<number, number>();
+    for (const entry of log) {
+      if (entry.targetId == null) continue;
+      if (entry.action !== CombatAction.ENERGY_MISS && entry.action !== CombatAction.PROJECTILE_MISS) continue;
+      misses.set(entry.targetId, (misses.get(entry.targetId) ?? 0) + 1);
+    }
+    for (const [targetId, count] of misses) {
+      await this.crewEnhancement
+        ?.enhanceSpacecraft(targetId, CrewEnhancementEvent.EVADE_ATTACK, undefined, 100 * count)
+        .catch((error: unknown) => this.logger.error('Crew experience for evaded shots failed', error));
+    }
   }
 
   private async resolveVisible(
@@ -119,6 +137,8 @@ export class BattleResolverService {
         ? SpacecraftDestructionCause[cause]
         : SpacecraftDestructionCause.SHIP_FIGHT;
     const log = result.rounds.flatMap((round) => round.log);
+    // Before destruction: a destroyed ship's crew leaves for an escape pod.
+    await this.grantEvasions(log);
     for (const ship of participants.filter(({ id }) => destroyedIds.has(id))) {
       const lost = log.find((entry) => entry.action === CombatAction.DESTROYED && entry.sourceId === ship.id);
       const before = lost ? log.slice(0, log.indexOf(lost)) : [...log];

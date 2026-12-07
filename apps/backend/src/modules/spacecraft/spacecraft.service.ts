@@ -13,6 +13,7 @@ import { stationBatteryReload } from './station-battery-reload';
 import {
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
   Optional,
@@ -189,6 +190,7 @@ import { REPAIR_THRESHOLD, SpacecraftRepairService } from './spacecraft-repair.s
 import type { FlightDirection } from './entities/flight-signature.entity';
 import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
 import { CrewEnhancementService } from './crew-enhancement.service';
+import { ForeignCrewExperience } from './foreign-crew-experience';
 import {
   FlightConsequencePipeline,
   type FlightConsequenceField,
@@ -242,6 +244,8 @@ const tractorPeer = (peer: Spacecraft) => ({
 
 @Injectable()
 export class SpacecraftService {
+  private readonly logger = new Logger(SpacecraftService.name);
+
   constructor(
     @InjectRepository(Spacecraft)
     private readonly shipRepo: Repository<Spacecraft>,
@@ -362,6 +366,7 @@ export class SpacecraftService {
     @Optional() private readonly lastReports?: LastCombatReportService,
     @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
     @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
+    @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
   ) {}
 
   /**
@@ -1305,8 +1310,15 @@ export class SpacecraftService {
               ? 'Ionensturm oder Subraumellipse am Ort'
               : undefined,
         };
+    const previousAlertState = ship.alertState;
     const result = this.spacecraftAlertService.apply(ship, alertState, options);
     await this.shipRepo.save(ship);
+    // STU AlertStateManager: only an actual change to yellow or red.
+    if (alertState !== AlertState.GREEN && alertState !== previousAlertState) {
+      await this.crewEnhancementService
+        .enhanceSpacecraft(ship.id, CrewEnhancementEvent.SET_ALERT_YELLOW_OR_RED)
+        .catch((error: unknown) => this.logger.error('Crew experience for alert change failed', error));
+    }
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
       type: 'ALERT_STATE_CHANGED',
@@ -4164,6 +4176,9 @@ export class SpacecraftService {
       );
     ship.energy--;
     await this.shipRepo.save(ship);
+    await this.foreignCrewExperience
+      ?.grant(ship, target.userId, CrewEnhancementEvent.FOREIGN_SPACECRAFT_SCAN)
+      .catch((error: unknown) => this.logger.error('Crew experience for ship scan failed', error));
     const discoveryService =
       target.kind === SpacecraftKind.STATION
         ? this.stationClassDiscoveryService

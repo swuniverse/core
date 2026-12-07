@@ -115,6 +115,7 @@ import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { SpacecraftTrackerService } from './spacecraft-tracker.service';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
+import { ForeignCrewExperience } from './foreign-crew-experience';
 import {
   FLIGHT_CONSEQUENCES,
   FlightConsequencePipeline,
@@ -257,6 +258,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     EscapePodService,
     ResearchRewardShipService,
     CrewEnhancementService,
+    ForeignCrewExperience,
     SpacecraftTorpedoService,
     SpacecraftRuntimeStateService,
     SpacecraftResourceFlowService,
@@ -349,6 +351,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     EscapePodService,
     ResearchRewardShipService,
     CrewEnhancementService,
+    ForeignCrewExperience,
     SpacecraftTorpedoService,
     ShipManagementService,
     SpacecraftRuntimeStateService,

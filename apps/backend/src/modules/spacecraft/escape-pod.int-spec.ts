@@ -30,11 +30,17 @@ import { GameGateway } from '../websocket/game.gateway';
 import { AlertState, Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
+import { CrewSkill } from './entities/crew-skill.entity';
 import { EscapePodService } from './escape-pod.service';
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftTractorService } from './spacecraft-tractor.service';
 import { SpacecraftService } from './spacecraft.service';
+import { SpacecraftScanService } from './spacecraft-scan.service';
+import { StationConstructionService } from './station-construction.service';
+import { TransferService } from './transfer.service';
+import { BattleResolverService } from '../combat/battle-resolver.service';
+import { SubspaceEllipseHandler } from '../anomaly/subspace-ellipse.handler';
 
 /**
  * STU escape pods (LaunchEscapePods, SpacecraftLeaver, EscapePodHandling, PrestigeGain) through the
@@ -241,6 +247,27 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
     });
   });
 
+  // The crew experience dependencies are @Optional(); a missing provider would silently drop the grants.
+  it('injects the crew experience services into every XP source (sc-WP-CREW-5d)', () => {
+    const wiring: Array<[unknown, string]> = [
+      [EscapePodService, 'crewEnhancement'],
+      [SpacecraftTractorService, 'crewEnhancement'],
+      [StationConstructionService, 'crewEnhancement'],
+      [TransferService, 'crewEnhancement'],
+      [BattleResolverService, 'crewEnhancement'],
+      [SpacecraftService, 'foreignCrewExperience'],
+      [SpacecraftScanService, 'foreignCrewExperience'],
+      [CombatService, 'foreignCrewExperience'],
+    ];
+    for (const [token, field] of wiring) {
+      expect([String((token as { name: string }).name), Boolean(app.get(token as never)[field])]).toEqual([
+        (token as { name: string }).name,
+        true,
+      ]);
+    }
+    expect(Boolean((app.get(SubspaceEllipseHandler) as never)['crewEnhancement'])).toBe(true);
+  });
+
   describe('salvage', () => {
     it('boards own crew for 1 EPS and removes the emptied pod', async () => {
       const locationId = await galaxyLocation(3, 3);
@@ -251,6 +278,29 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
 
       expect(await crewOf(rescuer.id)).toBe(2);
       expect(await source.getRepository(Spacecraft).existsBy({ id: pod.id })).toBe(false);
+    });
+
+    it('trains the technical crew of the rescuer only once the pod is emptied (STU SALVAGE_EMERGENCY_PODS)', async () => {
+      const locationId = await galaxyLocation(3, 3);
+      const technicianOn = async (spacecraftId: number) => {
+        const crew = await source.getRepository(Crew).save({ userId: rebel.id, name: 'Technik', type: CrewType.TECHNICAL });
+        await source.getRepository(CrewAssignment).insert({ crewId: crew.id, userId: rebel.id, spacecraftId, slot: CrewType.TECHNICAL });
+        return crew.id;
+      };
+      const expertise = async (crewId: number) =>
+        (await source.getRepository(CrewSkill).findOneBy({ crewId, position: CrewType.TECHNICAL }))?.expertise ?? 0;
+
+      const emptied = await launchedPod(locationId, 1);
+      const rescuer = await ship(rebel, locationId, { energy: 5, crewMax: 10, crew: 1 });
+      const technician = await technicianOn(rescuer.id);
+      await pods.salvage(rescuer.id, rebel.id, emptied.id);
+      expect(await expertise(technician)).toBe(10);
+
+      const partly = await launchedPod(locationId, 3);
+      const full = await ship(rebel, locationId, { energy: 5, crewMax: 2, crew: 1 });
+      const other = await technicianOn(full.id);
+      await expect(pods.salvage(full.id, rebel.id, partly.id)).resolves.toMatchObject({ remaining: 2 });
+      expect(await expertise(other)).toBe(0);
     });
 
     it('releases its own tractor beam when the towed pod is emptied', async () => {

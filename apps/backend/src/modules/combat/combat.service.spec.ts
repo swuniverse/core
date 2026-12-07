@@ -148,6 +148,7 @@ function createService() {
   );
   const orbitAssignmentRepo = { find: jest.fn<Promise<any[]>, any[]>(async () => []) };
   const random = { integer: jest.fn((min: number, _max: number) => min) };
+  const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
   const service = new CombatService(
     shipRepo as any,
     moduleRepo as any,
@@ -169,8 +170,10 @@ function createService() {
     orbitAssignmentRepo as any,
     undefined,
     random,
+    foreignCrewExperience as any,
   );
   return {
+    foreignCrewExperience,
     random,
     gameData,
     orbitAssignmentRepo,
@@ -386,6 +389,7 @@ describe('CombatService attackColony', () => {
       colonyEventService,
       colonyDamageService,
       gameEvents,
+      foreignCrewExperience,
     } = createService();
     shipRepo.findOne.mockResolvedValue(attacker());
     colonyRepo.findOne.mockResolvedValue(
@@ -424,6 +428,11 @@ describe('CombatService attackColony', () => {
         userId: 2,
         type: 'COLONY_ATTACKED',
       }),
+    );    // STU AttackBuilding: the attacker that fired, judged against the colony owner.
+    expect(foreignCrewExperience.grant).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 7 }),
+      2,
+      'ATTACK_FOREIGN_COLONY',
     );
   });
 

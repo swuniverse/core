@@ -27,6 +27,8 @@ import {
   SpacecraftStatus,
   StationRole,
 } from './entities/spacecraft.entity';
+import { CrewEnhancementService } from './crew-enhancement.service';
+import { CrewEnhancementEvent } from './crew-expertise';
 
 const BUILDING_MATERIALS_ID = 2;
 const DURANIUM_ID = 21;
@@ -70,6 +72,7 @@ export class StationConstructionService {
     private readonly gameData?: GameDataService,
     private readonly fieldEffectQuery: FieldEffectQuery = new FieldEffectQuery(),
     @Optional() private readonly playerTradePosts?: PlayerTradePostService,
+    @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
   async build(shipId: number, userId: number) {
@@ -212,6 +215,7 @@ export class StationConstructionService {
       ship.crew = assignedCrew.length - requiredCrew;
       ship.cargoUsed = cargo.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
       await shipRepo.save(ship);
+      await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.CONSTRUCTION_CREATED, manager);
       return { station, workbees };
     });
   }
