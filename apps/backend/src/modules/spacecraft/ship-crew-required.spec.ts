@@ -3,9 +3,9 @@ import { calculateShipCrewRequired, computerAutomationCrew } from './ship-crew-r
 describe('crew with the computer as automation', () => {
   const items: Record<number, { moduleType: string; shipyardType: string; moduleLevel: number; shipyardModuleStats: { crew: number } }> = {
     // The crew in the data grows with the level; it must not leak into the result.
-    1: { moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel: 1, shipyardModuleStats: { crew: 0 } },
-    2: { moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel: 2, shipyardModuleStats: { crew: 1 } },
-    3: { moduleType: 'Zielcomputer', shipyardType: 'COMPUTER', moduleLevel: 3, shipyardModuleStats: { crew: 2 } },
+    1: { moduleType: 'Astromechdroide', shipyardType: 'COMPUTER', moduleLevel: 1, shipyardModuleStats: { crew: 0 } },
+    2: { moduleType: 'Astromechdroide', shipyardType: 'COMPUTER', moduleLevel: 2, shipyardModuleStats: { crew: 1 } },
+    3: { moduleType: 'Astromechdroide', shipyardType: 'COMPUTER', moduleLevel: 3, shipyardModuleStats: { crew: 2 } },
   };
   const gameData = {
     isDesignFighter: () => false,

@@ -1810,7 +1810,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       .getRepository(Spacecraft)
       .update(ship.id, { tractoredShipId: towed.id });
     await dataSource.getRepository(SpacecraftModule).save([
-      { spacecraftId: ship.id, category: 'SUBLIGHT_DRIVE', moduleType: 'Ion-Triebwerk', isActive: true },
+      { spacecraftId: ship.id, category: 'SUBLIGHT_DRIVE', moduleType: 'Sublicht-Ionenantrieb', isActive: true },
       { spacecraftId: ship.id, category: 'SENSORS', moduleType: 'Sensorphalanx', isActive: true },
     ]);
 

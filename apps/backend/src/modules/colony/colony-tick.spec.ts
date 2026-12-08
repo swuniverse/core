@@ -841,9 +841,9 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         10401: {
           itemKey: 'module.sublight.k1',
           queueType: 'MODULE',
-          displayName: 'Sublight-Antrieb (Klasse 1)',
+          displayName: 'Sublicht-Ionenantrieb (Klasse 1)',
           outputCommodityId: 10401,
-          moduleType: 'Ion-Triebwerk',
+          moduleType: 'Sublicht-Ionenantrieb',
           moduleCategory: 'SUBLIGHT_ENGINE',
           shipyardType: 'SUBLIGHT_DRIVE',
           moduleLevel: 1,

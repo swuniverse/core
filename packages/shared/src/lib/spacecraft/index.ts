@@ -867,6 +867,17 @@ export interface SpacecraftOwnBuoyDto extends SpacecraftBuoyDto {
   sector: string;
 }
 
+/** Ship hulls stored in one of the user's colony hangars (Schiffsliste). */
+export interface SpacecraftColonyHangarDto {
+  colonyId: number;
+  colonyName: string;
+  sector: string;
+  shipClassId: number | null;
+  shipClassKey: string;
+  displayName: string;
+  amount: number;
+}
+
 export interface SpacecraftScanPageDto {
   data: SpacecraftScanResultDto[];
   total: number;

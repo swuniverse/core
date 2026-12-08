@@ -744,6 +744,23 @@ export function commodityImage(commodityId: number): string {
   return `${ASSET_BASE}/commodities/${commodityId}.png`;
 }
 
+// Modules with their own ship art (Bauplan, modules on the ship); the plain commodity icon stays for storage and production.
+const SHIP_MODULE_COMMODITY_IDS = new Set([
+  11901, 11902, 11903, 11904, 11905, 11906, // Astromechdroide
+  10601, 10602, 10603, 10604, 10605, 10606, // Sensor
+  10401, 10402, 10403, 10404, 10405, 10406, // Sublicht-Ionenantrieb
+  10431, 10432, 10433, 10434, 10435, 10436, // Imperialer Zwillings-Ionenantrieb
+  10401, 10402, 10403, 10404, 10405, 10406, // Sublicht-Ionenantrieb
+  10431, 10432, 10433, 10434, 10435, 10436, // Imperialer Zwillings-Ionenantrieb
+  10501, 10502, 10503, 10504, 10505, 10506, // Hypermaterie-Reaktor
+  10511, 10512, 10513, 10514, 10515, 10516, // Allianz-Hypermaterie-Reaktor
+]);
+
+export function shipModuleImage(commodityId: number): string {
+  if (SHIP_MODULE_COMMODITY_IDS.has(commodityId)) return `${ASSET_BASE}/commodities/ship/${commodityId}.png`;
+  return commodityImage(commodityId);
+}
+
 // Sondererz-Gebaeude: ID = <Typ><Linie 01-05><Fraktion/Stufe>. Typ 16 Mine (L), 26 Verarbeitung (Stufe 2),
 // 37 Fabrik (Stufe 3), 18 Untergrund-Mine (U), 19 Offshore-Mine (O). Dateien tragen t (Tag) / n (Nacht).
 const ORE_BUILDING_SUFFIX: Record<string, string> = {

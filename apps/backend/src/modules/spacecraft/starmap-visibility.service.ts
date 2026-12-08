@@ -12,7 +12,7 @@ import {
   AlliancePermission,
   grantsAlliancePermission,
 } from '@swuniverse/shared';
-import { In, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { Layer } from '../starmap/entities/layer.entity';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
@@ -79,6 +79,8 @@ export class StarmapVisibilityService {
     const owned = {
       userId: In([...visibility.keys()]),
       status: Not(SpacecraftStatus.DESTROYED),
+      // Ships in a hangar are not on the map; their carrier is.
+      carriedById: IsNull(),
     };
     // Only ships on the requested layer: in open space, or inside a system
     // that lies on the layer.
@@ -235,7 +237,7 @@ export class StarmapVisibilityService {
     viewerId: number,
   ): Promise<SharedLivePositionDto[]> {
     const ships = await this.shipRepo.find({
-      where: { userId: Not(viewerId), status: Not(SpacecraftStatus.DESTROYED) },
+      where: { userId: Not(viewerId), status: Not(SpacecraftStatus.DESTROYED), carriedById: IsNull() },
       relations: SHIP_LOCATION_RELATIONS,
       order: { id: 'ASC' },
     });

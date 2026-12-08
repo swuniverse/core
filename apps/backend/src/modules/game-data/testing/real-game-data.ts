@@ -29,7 +29,7 @@ export function slotOf(item: ModuleItem): string | null {
   }
   if (item.moduleCategory === 'HULL' || name.includes('Panzerung')) return 'HULL';
   if (item.moduleCategory === 'SENSORS' || name.includes('Sensor')) return 'SENSORS';
-  if (item.moduleCategory === 'COMPUTER' || name.includes('Zielcomputer')) return 'COMPUTER';
+  if (item.moduleCategory === 'COMPUTER' || name.includes('Astromechdroide')) return 'COMPUTER';
   return name.includes('Energieverteiler') ? 'EPS' : null;
 }
 

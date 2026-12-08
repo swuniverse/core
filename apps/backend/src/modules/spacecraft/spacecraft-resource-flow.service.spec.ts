@@ -308,7 +308,7 @@ describe('SpacecraftResourceFlowService', () => {
     const ship = makeShip({
       modules: [
         { category: 'SENSORS', moduleType: 'Sensorphalanx' },
-        { category: 'SUBLIGHT_DRIVE', moduleType: 'Ion-Triebwerk' },
+        { category: 'SUBLIGHT_DRIVE', moduleType: 'Sublicht-Ionenantrieb' },
       ],
       runtimeSystems: {
         WEAPONS: { active: true, cooldown: 0, integrity: 100 },

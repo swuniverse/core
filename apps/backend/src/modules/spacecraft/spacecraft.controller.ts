@@ -733,6 +733,11 @@ export class SpacecraftController {
     return this.spacecraftService.listBuoys(req.user.sub);
   }
 
+  @Get('colony-hangars')
+  listColonyHangars(@Request() req: { user: { sub: number } }) {
+    return this.spacecraftService.listColonyHangars(req.user.sub);
+  }
+
   @Get('shared-live-positions')
   getSharedLivePositions(@Request() req: { user: { sub: number } }) {
     return this.starmapVisibilityService.listSharedLivePositions(req.user.sub);

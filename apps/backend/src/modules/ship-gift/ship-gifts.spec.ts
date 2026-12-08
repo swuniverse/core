@@ -40,7 +40,7 @@ describe('SHIP_GIFTS', () => {
       );
       expect(moduleTypes).not.toContain(undefined);
       expect(moduleTypes).toContain('Astrometrie-Labor');
-      expect(moduleTypes).toContain('Zielcomputer');
+      expect(moduleTypes).toContain('Astromechdroide');
       if (gift.trigger.type !== 'RESEARCH') throw new Error('research gift');
       for (const techId of gift.trigger.techIds) {
         expect(gameData.getTech(techId)?.name).toBe('Kyber-Kristallmine');

@@ -1013,7 +1013,7 @@ export class GameDataService implements OnModuleInit {
       if (moduleCategory === 'SUBLIGHT_ENGINE') return 'SUBLIGHT_DRIVE';
       if (haystack.includes('Hypermaterie-Reaktor')) return 'REACTOR';
       if (haystack.includes('Hyperantrieb')) return 'HYPERDRIVE';
-      if (haystack.includes('Sublight-Antrieb')) return 'SUBLIGHT_DRIVE';
+      if (haystack.includes('Ionenantrieb')) return 'SUBLIGHT_DRIVE';
       return null;
     }
 
@@ -1023,7 +1023,7 @@ export class GameDataService implements OnModuleInit {
     if (moduleCategory === 'SENSORS' || haystack.includes('Sensor')) {
       return 'SENSORS';
     }
-    if (moduleCategory === 'COMPUTER' || haystack.includes('Zielcomputer')) {
+    if (moduleCategory === 'COMPUTER' || haystack.includes('Astromechdroide')) {
       return 'COMPUTER';
     }
     if (haystack.includes('Energieverteiler')) return 'EPS';

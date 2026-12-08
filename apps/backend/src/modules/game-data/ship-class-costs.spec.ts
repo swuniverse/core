@@ -40,7 +40,7 @@ function slotOf(item: Item): string | null {
   }
   if (item.moduleCategory === 'HULL' || name.includes('Panzerung')) return 'HULL';
   if (item.moduleCategory === 'SENSORS' || name.includes('Sensor')) return 'SENSORS';
-  if (item.moduleCategory === 'COMPUTER' || name.includes('Zielcomputer')) return 'COMPUTER';
+  if (item.moduleCategory === 'COMPUTER' || name.includes('Astromechdroide')) return 'COMPUTER';
   return name.includes('Energieverteiler') ? 'EPS' : null;
 }
 const units = (costs?: Array<{ amount: number }>) => (costs ?? []).reduce((sum, cost) => sum + cost.amount, 0);

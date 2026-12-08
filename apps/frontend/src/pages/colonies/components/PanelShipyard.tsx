@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
-import { shipImage } from '../../../lib/assets';
+import { shipImage, shipModuleImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
 import { formatBuildTime } from '../utils';
@@ -760,10 +760,15 @@ export function ShipHullDesigner({
                   <div className="text-[10px] font-bold uppercase text-swu-muted">
                     {slot.label}
                   </div>
-                  <div
-                    className={`text-xs font-semibold truncate ${selectedModule ? 'text-swu-primary' : 'text-swu-muted/50'}`}
-                  >
-                    {selectedModule ? selectedModule.displayName : '— leer —'}
+                  <div className="flex items-center gap-1.5">
+                    {selectedModule && (
+                      <img src={shipModuleImage(selectedModule.commodityId)} alt="" className="size-6 shrink-0 object-contain" />
+                    )}
+                    <div
+                      className={`text-xs font-semibold truncate ${selectedModule ? 'text-swu-primary' : 'text-swu-muted/50'}`}
+                    >
+                      {selectedModule ? selectedModule.displayName : '— leer —'}
+                    </div>
                   </div>
                 </button>,
               ];
@@ -815,7 +820,8 @@ export function ShipHullDesigner({
                                 : 'text-swu-primary hover:bg-swu-bg/40'
                             }`}
                           >
-                            <div className="text-xs font-semibold">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold">
+                              <img src={shipModuleImage(module.commodityId)} alt="" className="size-6 shrink-0 object-contain" />
                               {module.displayName}
                             </div>
                             <div className="text-[10px] text-swu-muted mt-0.5">

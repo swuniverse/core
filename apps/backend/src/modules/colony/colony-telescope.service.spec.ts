@@ -7,7 +7,7 @@ jest.mock('./colony-function-manager.service', () => ({
 jest.mock('../starmap/entities/layer.entity', () => ({ Layer: class {} }));
 
 import { BadRequestException } from '@nestjs/common';
-import { Not } from 'typeorm';
+import { IsNull, Not } from 'typeorm';
 
 jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
@@ -75,6 +75,7 @@ describe('ColonyTelescopeService', () => {
       where: {
         status: Not('DESTROYED'),
         rpgHidden: false,
+        carriedById: IsNull(),
         location: { galaxyField: { layerId: 3, cx: 51, cy: 51 } },
       },
       relations: ['shipClass'],

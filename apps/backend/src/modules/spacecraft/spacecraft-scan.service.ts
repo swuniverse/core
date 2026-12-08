@@ -137,7 +137,7 @@ export class SpacecraftScanService {
       await manager.save(ship);
       // STU DoTachyonScan: one grant per cloaked foreign ship here; the cooldown keeps it to one per hour.
       const cloaked = this.foreignCrewExperience
-        ? (await manager.find(Spacecraft, { where: { locationId: ship.locationId } })).filter(
+        ? (await manager.find(Spacecraft, { where: { locationId: ship.locationId, carriedById: IsNull() } })).filter(
             (target) => target.id !== ship.id && isCloaked(target) && !isRpgHidden(target),
           )
         : [];
@@ -278,6 +278,7 @@ export class SpacecraftScanService {
         .where('ssf.starSystemId = :sid', { sid: system.id })
         .andWhere('s.id != :stationId', { stationId })
         .andWhere('s.status != :destroyed', { destroyed: SpacecraftStatus.DESTROYED })
+        .andWhere('s.carriedById IS NULL')
         .getMany(),
       findShieldedColonyObjectIds(this.colonyRepo, system.id),
     ]);

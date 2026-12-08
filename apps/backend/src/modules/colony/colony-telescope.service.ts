@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { ColonyTelescopeDto, ColonyTelescopeScanDto } from '@swuniverse/shared';
-import { Not, Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { ExplorationService } from '../starmap/exploration.service';
 import {
   Spacecraft,
@@ -145,6 +145,7 @@ export class ColonyTelescopeService {
       where: {
         status: Not(SpacecraftStatus.DESTROYED),
         rpgHidden: false,
+        carriedById: IsNull(),
         location: { galaxyField: { layerId: layer.id, cx: x, cy: y } },
       },
       relations: ['shipClass'],

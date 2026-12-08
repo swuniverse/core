@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
-import { commodityImage } from '../../lib/assets';
+import { shipModuleImage } from '../../lib/assets';
 
 const MODULE_ASSETS: Record<string, string> = {
   REACTOR: 'modul_screen_1.png',
@@ -137,7 +137,7 @@ export function ShipModulesPanel({
               <img
                 src={
                   module.commodityId
-                    ? commodityImage(module.commodityId)
+                    ? shipModuleImage(module.commodityId)
                     : `/assets/buttons/${moduleAsset(module.category)}`
                 }
                 alt=""

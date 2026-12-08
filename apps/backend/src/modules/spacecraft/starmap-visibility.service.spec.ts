@@ -13,7 +13,7 @@ import {
   EMPIRE,
   InMemoryAllianceStore,
 } from '../alliance/testing/in-memory-alliance.store';
-import type { Repository } from 'typeorm';
+import { IsNull, type Repository } from 'typeorm';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { StarmapVisibilityService } from './starmap-visibility.service';
 import type { Layer } from '../starmap/entities/layer.entity';
@@ -399,6 +399,21 @@ describe('StarmapVisibilityService.listContacts', () => {
     await expect(
       contactsService([ownShip(overrides)]).listContacts(1, STARMAP_LAYER_ID),
     ).resolves.toMatchObject({ contacts: [] });
+  });
+
+  it('leaves ships in a hangar off the map, only their carrier is shown', async () => {
+    const repo = shipRepository([ownShip()]);
+    const service = new StarmapVisibilityService(
+      repo,
+      new RelationshipResolverService(viewerInSharingAlliance(), new NoPersonalContactStatusPort()),
+      starmapLayers(),
+      sensors(),
+    );
+    await service.listContacts(1, STARMAP_LAYER_ID);
+    await service.listSharedLivePositions(1);
+    const wheres = (repo.find as jest.Mock).mock.calls.flatMap(([options]) => [options.where].flat());
+    expect(wheres).toHaveLength(3);
+    for (const where of wheres) expect(where.carriedById).toEqual(IsNull());
   });
 
   it('rejects an unknown layer as not found', async () => {

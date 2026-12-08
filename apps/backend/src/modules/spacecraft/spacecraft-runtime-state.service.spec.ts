@@ -143,7 +143,7 @@ describe('SpacecraftRuntimeStateService', () => {
         },
         {
           category: 'SUBLIGHT_DRIVE',
-          moduleType: 'Ion-Triebwerk',
+          moduleType: 'Sublicht-Ionenantrieb',
           isActive: true,
           cooldown: 0,
           integrity: 100,
@@ -292,7 +292,7 @@ describe('SpacecraftRuntimeStateService', () => {
       modules: [
         {
           category: 'SUBLIGHT_ENGINE',
-          moduleType: 'Ion-Triebwerk',
+          moduleType: 'Sublicht-Ionenantrieb',
           isActive: false,
           cooldown: 2,
           integrity: 60,

@@ -4,7 +4,7 @@ import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import {
   COLONIZER_LIMIT_MESSAGE,
@@ -506,6 +506,7 @@ export class ColonyProjectionService {
           await this.shipRepo.find({
             where: {
               userId,
+              carriedById: IsNull(),
               location: {
                 systemField: { starSystemId: colonyLocation.systemId },
               },
@@ -522,6 +523,7 @@ export class ColonyProjectionService {
             where: {
               userId: Not(userId),
               status: Not(SpacecraftStatus.DESTROYED),
+              carriedById: IsNull(),
               location: {
                 systemField: { starSystemId: colonyLocation.systemId },
               },
@@ -2026,7 +2028,7 @@ export class ColonyProjectionService {
           'public',
           'baseEvadeChance',
           level,
-          'Ion-Triebwerk',
+          'Sublicht-Ionenantrieb',
           'Basis',
         );
       case 'HYPERDRIVE':
