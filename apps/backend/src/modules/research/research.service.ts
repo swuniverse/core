@@ -296,7 +296,7 @@ export class ResearchService {
     faction?: Faction | null,
   ): Promise<Research> {
     const tech = this.getTechForFaction(techId, faction ?? null);
-    if (!tech) throw new NotFoundException('Technology not found');
+    if (!tech || tech.hidden) throw new NotFoundException('Technology not found');
     if (ROOT_TECH_IDS.has(techId)) {
       throw new BadRequestException('Root research cannot be started manually');
     }
