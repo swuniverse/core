@@ -33,13 +33,13 @@ function createService() {
       secret: {},
     },
     {
-      name: 'Ion-Triebwerk',
+      name: 'Sublicht-Ionenantrieb',
       category: 'SUBLIGHT_ENGINE',
       public: { baseEvadeChance: 0, baseCrewCapacity: 1 },
       secret: {},
     },
     {
-      name: 'Imperialer Ionenantrieb',
+      name: 'Imperialer Zwillings-Ionenantrieb',
       category: 'SUBLIGHT_ENGINE',
       public: { baseEvadeChance: 10, baseCrewCapacity: 1 },
       secret: {},
@@ -96,15 +96,15 @@ describe('SpacecraftStatsService', () => {
     const hull = { ...shipClass, evadeBase: 20, sizeClass: 2 };
     const evade = (moduleType: string, level: number, base = 20) =>
       service.calculateStats({ ...hull, evadeBase: base }, [{ moduleType, level, integrity: 100, isActive: true } as never]).evadeChance;
-    expect(evade('Ion-Triebwerk', 2)).toBe(20);
-    expect(evade('Ion-Triebwerk', 3)).toBe(22);
-    expect(evade('Ion-Triebwerk', 1)).toBe(18);
-    expect(evade('Imperialer Ionenantrieb', 1)).toBe(20);
-    expect(evade('Imperialer Ionenantrieb', 2)).toBe(22);
-    expect(evade('Imperialer Ionenantrieb', 3)).toBe(24);
+    expect(evade('Sublicht-Ionenantrieb', 2)).toBe(20);
+    expect(evade('Sublicht-Ionenantrieb', 3)).toBe(22);
+    expect(evade('Sublicht-Ionenantrieb', 1)).toBe(18);
+    expect(evade('Imperialer Zwillings-Ionenantrieb', 1)).toBe(20);
+    expect(evade('Imperialer Zwillings-Ionenantrieb', 2)).toBe(22);
+    expect(evade('Imperialer Zwillings-Ionenantrieb', 3)).toBe(24);
     // Rounded away from zero: 10 % of 1 is still 1, and it never drops below 0.
-    expect(evade('Ion-Triebwerk', 3, 1)).toBe(2);
-    expect(evade('Ion-Triebwerk', 1, 1)).toBe(0);
+    expect(evade('Sublicht-Ionenantrieb', 3, 1)).toBe(2);
+    expect(evade('Sublicht-Ionenantrieb', 1, 1)).toBe(0);
     expect(service.calculateStats(hull, []).evadeChance).toBe(20);
   });
 
@@ -136,7 +136,7 @@ describe('SpacecraftStatsService', () => {
         isActive: true,
       },
       {
-        moduleType: 'Imperialer Ionenantrieb',
+        moduleType: 'Imperialer Zwillings-Ionenantrieb',
         level: 1,
         integrity: 100,
         isActive: true,
@@ -210,7 +210,7 @@ describe('SpacecraftStatsService', () => {
         isActive: true,
       },
       {
-        moduleType: 'Imperialer Ionenantrieb',
+        moduleType: 'Imperialer Zwillings-Ionenantrieb',
         level: 2,
         integrity: 100,
         isActive: true,

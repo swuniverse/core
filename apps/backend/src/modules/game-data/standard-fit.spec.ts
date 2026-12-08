@@ -20,7 +20,7 @@ describe('standard fit generator on the real game data', () => {
       10102, // Matrix-Panzerung L2
       10202, // Standard-Deflektorschild
       11902, // Astromechdroide
-      10402, // Ion-Triebwerk
+      10402, // Sublicht-Ionenantrieb
       10602, // Sensor
       10902, // Standard-Hyperantrieb
       10502, // Hypermaterie-Reaktor

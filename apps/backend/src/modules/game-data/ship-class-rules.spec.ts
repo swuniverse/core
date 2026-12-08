@@ -56,12 +56,12 @@ describe('ship class rules', () => {
     const rebel = { key: 'REBEL_FIGHTER_Y_WING', role: 'TORPEDO', factionKey: 'REBEL_ALLIANCE' };
     const multi = { moduleType: 'Mehrfach-Torpedorampe' };
     expect(validateFit(rebel, [multi, { moduleType: 'Allianz-Hyperantrieb', faction: 'REBEL_ALLIANCE' }])).toEqual([]);
-    expect(validateFit(rebel, [multi, { moduleType: 'Imperialer Ionenantrieb', faction: 'GALACTIC_EMPIRE' }])).toHaveLength(1);
+    expect(validateFit(rebel, [multi, { moduleType: 'Imperialer Zwillings-Ionenantrieb', faction: 'GALACTIC_EMPIRE' }])).toHaveLength(1);
     // a light launcher on a torpedo hull is both missing the multi launcher and not allowed by the role
     expect(validateFit(rebel, [{ moduleType: 'Protonentorpedo-Werfer' }])).toHaveLength(2);
     expect(validateFit({ ...rebel, role: 'PULSE' }, [{ moduleType: 'Protonentorpedo-Werfer' }])).toEqual([]);
     // Wrecks and droids have no player faction and take any module.
-    expect(validateFit({ ...rebel, factionKey: 'OLDTIMER', role: 'PULSE' }, [{ moduleType: 'Imperialer Ionenantrieb', faction: 'GALACTIC_EMPIRE' }])).toEqual([]);
+    expect(validateFit({ ...rebel, factionKey: 'OLDTIMER', role: 'PULSE' }, [{ moduleType: 'Imperialer Zwillings-Ionenantrieb', faction: 'GALACTIC_EMPIRE' }])).toEqual([]);
   });
 
   it('restricts blasters and launchers to the weapon profile of the role', () => {

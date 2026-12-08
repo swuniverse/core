@@ -2028,7 +2028,7 @@ export class ColonyProjectionService {
           'public',
           'baseEvadeChance',
           level,
-          'Ion-Triebwerk',
+          'Sublicht-Ionenantrieb',
           'Basis',
         );
       case 'HYPERDRIVE':
