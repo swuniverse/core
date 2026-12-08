@@ -351,7 +351,9 @@ export function LssMap({
   const cellSize = 40;
 
   return (
-    <div className="overflow-auto">
+    // On the wide three-column ship page the LSS has priority: it claims its full width there and the other
+    // columns give way. Narrower layouts stack the columns and scroll the map instead.
+    <div className="overflow-auto xl:overflow-visible">
       {localMap.warning && (
         <div className="mb-2 border border-amber-500/50 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">
           {localMap.warning}

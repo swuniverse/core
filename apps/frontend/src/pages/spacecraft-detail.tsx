@@ -276,7 +276,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         <ShipModulesPanel shipId={ship.id} compact />
       </HeaderWithEnergy>
 
-      <div className="mt-2 grid gap-2 xl:grid-cols-[minmax(360px,1.2fr)_minmax(300px,0.9fr)_minmax(250px,0.75fr)] xl:items-start">
+      <div className="mt-2 grid gap-2 xl:grid-cols-[minmax(min-content,1.2fr)_minmax(240px,0.9fr)_minmax(220px,0.75fr)] xl:items-start">
         {ship.kind !== 'STATION' ? (
           <div id="ship-navigation">
             <NavigationPanel
