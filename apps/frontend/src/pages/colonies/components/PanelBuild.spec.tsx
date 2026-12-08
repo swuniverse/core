@@ -27,7 +27,7 @@ function building(
 }
 
 describe('PanelBuild', () => {
-  it('shows the four STU columns side by side, sorted by name', () => {
+  it('shows all four categories together, sorted by name', () => {
     const buildings = [
       building(12, 4, { name: 'Solarzellen' }),
       building(11, 4, { name: 'Gezeitenkraftwerk' }),
@@ -61,7 +61,10 @@ describe('PanelBuild', () => {
     ).toEqual(['Gezeitenkraftwerk', 'Solarzellen']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Gebäude 21' }));
-    expect(onSelectBuilding).toHaveBeenCalledWith(buildings[2]);
+    expect(onSelectBuilding).toHaveBeenCalledWith(buildings[2], {
+      x: 12,
+      y: 12,
+    });
   });
 
   it('marks unaffordable buildings and explains the missing costs', () => {
@@ -195,5 +198,71 @@ describe('PanelBuild', () => {
     expect(image.getAttribute('src')).toBe(
       buildingImage(81010100, 'night', buildingArtContextForField(field)),
     );
+  });
+  it('passes the click position so details open beside the pointer', () => {
+    const onSelect = vi.fn();
+    const item = building(22, 2);
+    render(
+      <PanelBuild
+        buildingDefs={[item]}
+        fields={[]}
+        storage={[]}
+        energy={100}
+        commodityMap={{}}
+        selectedBuilding={item}
+        onSelectBuilding={onSelect}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Gebäude 22' });
+    fireEvent.click(button, { detail: 1, clientX: 850, clientY: 350 });
+    expect(onSelect).toHaveBeenCalledWith(item, { x: 862, y: 362 });
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('anchors keyboard selection to the focused building and disables existing unique buildings', () => {
+    const onSelect = vi.fn();
+    const item = building(22, 2);
+    render(
+      <PanelBuild
+        buildingDefs={[item, building(33, 1, { isUnique: true })]}
+        fields={[
+          {
+            id: 1,
+            fieldIndex: 1,
+            fieldType: 101,
+            terrainTileId: null,
+            buildingId: 33,
+            isBuilding: false,
+            isActive: true,
+            buildProgress: 100,
+            buildFinishesAt: null,
+          },
+        ]}
+        storage={[]}
+        energy={100}
+        commodityMap={{}}
+        selectedBuilding={null}
+        onSelectBuilding={onSelect}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Gebäude 22' });
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+      x: 500,
+      y: 250,
+      left: 500,
+      top: 250,
+      right: 600,
+      bottom: 330,
+      width: 100,
+      height: 80,
+      toJSON: () => ({}),
+    });
+    fireEvent.click(button, { detail: 0 });
+    expect(onSelect).toHaveBeenCalledWith(item, { x: 612, y: 262 });
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Gebäude 33' })
+        .disabled,
+    ).toBe(true);
+    vi.restoreAllMocks();
   });
 });

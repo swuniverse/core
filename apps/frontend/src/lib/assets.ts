@@ -17,6 +17,8 @@ export function rankPinImage(file: string): string {
   return `${ASSET_BASE}/ranks/${file}`;
 }
 
+export const COLONY_WORKERS_ICON = `${ASSET_BASE}/bev/bev_used_5_1.png`;
+
 export function buttonImage(name: string): string {
   return `${ASSET_BASE}/buttons/${name}.png`;
 }

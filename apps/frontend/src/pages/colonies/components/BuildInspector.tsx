@@ -1,5 +1,12 @@
+import type { ReactNode } from 'react';
 import type { ColonyBuildingPreviewDto } from '@swuniverse/shared';
-import { buildingImage, commodityImage } from '../../../lib/assets';
+import {
+  buildingImage,
+  buttonImage,
+  COLONY_WORKERS_ICON,
+  colonyFieldTileImage,
+  commodityImage,
+} from '../../../lib/assets';
 import type {
   BuildingDef,
   ColonyField,
@@ -13,14 +20,13 @@ import {
   maxAffordable,
 } from '../utils';
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
+import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
+import { FloatingPanel, type FloatingPanelPosition } from './FloatingPanel';
 
 const getCommodityLabel = (
   commodityMap: Record<number, CommodityDef>,
-  commodityId: number,
-) =>
-  commodityMap[commodityId]?.name ||
-  commodityMap[commodityId]?.nameShort ||
-  `Ware #${commodityId}`;
+  id: number,
+) => commodityMap[id]?.name || commodityMap[id]?.nameShort || `Ware #${id}`;
 
 export function BuildInspector({
   selectedBuilding,
@@ -33,6 +39,9 @@ export function BuildInspector({
   onDeactivateAfterBuildChange,
   onClearSelection,
   preview = null,
+  previewStatus = 'loading',
+  suitableFields = [],
+  initialPosition,
   timeState,
 }: {
   selectedBuilding: BuildingDef | null;
@@ -45,295 +54,280 @@ export function BuildInspector({
   onDeactivateAfterBuildChange: (value: boolean) => void;
   onClearSelection: () => void;
   preview?: ColonyBuildingPreviewDto | null;
+  previewStatus?: 'loading' | 'ready' | 'error';
+  suitableFields?: ColonyField[];
+  initialPosition?: FloatingPanelPosition;
   timeState?: 'day' | 'night';
 }) {
   if (!selectedBuilding) return null;
-
-  const detailBuilding = hoveredBuildField
+  const detail = hoveredBuildField
     ? getEffectiveBuildingForField(
         selectedBuilding,
         hoveredBuildField,
         buildingMap,
       )
     : selectedBuilding;
-  const isBonusPreview = detailBuilding.id !== selectedBuilding.id;
-  const replacedBuilding = hoveredBuildField?.buildingId
+  const replaced = hoveredBuildField?.buildingId
     ? buildingMap[hoveredBuildField.buildingId]
     : null;
-  const buildableCount = maxAffordable(detailBuilding, storage, energy);
+  const affordable = maxAffordable(detail, storage, energy);
+  const terrains = new Map<string, ColonyField>();
+  for (const field of suitableFields) {
+    const tile = field.terrainTileId ?? field.fieldType;
+    const name =
+      TILE_TYPE_NAMES[tile] ||
+      FIELD_TYPE_NAMES[field.fieldType] ||
+      String(tile);
+    const existing = terrains.get(name);
+    if (!existing || (existing.hasDome && !field.hasDome)) {
+      terrains.set(name, field);
+    }
+  }
+  const costs = (detail.resourceCosts ?? []).filter((cost) => cost.amount > 0);
+  const production = detail.production;
+  const storageBonus = detail.lager || detail.bonuses.storage;
+  const hasEffects = !!(detail.bevUse || detail.bevPro || storageBonus);
 
   return (
-    <aside className="rounded border border-swu-accent/50 bg-swu-surface px-4 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.22)]">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-            Bau-Inspektor
-          </div>
-          <div className="mt-0.5 text-base font-bold text-swu-accent">
-            {detailBuilding.name}
-          </div>
-          {isBonusPreview && (
-            <div className="text-xs font-bold text-yellow-400">
-              Bonusfeld-Version von {selectedBuilding.name}
-            </div>
-          )}
-          {replacedBuilding && (
-            <div className="text-xs font-bold text-orange-400">
-              Ersetzt: {replacedBuilding.name}
-            </div>
-          )}
-        </div>
-        <button
-          onClick={onClearSelection}
-          className="text-sm text-swu-muted hover:text-swu-primary"
-          aria-label="Gebäudeauswahl schließen"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        <img
-          src={buildingImage(
-            detailBuilding.id,
-            timeState,
-            hoveredBuildField
-              ? buildingArtContextForField(hoveredBuildField)
-              : undefined,
-          )}
-          alt=""
-          className="h-16 w-16 shrink-0 object-contain"
-          loading="lazy"
-        />
-        <div className="min-w-0 flex-1 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-swu-muted">Baubar</span>
-            <span className="font-mono font-bold text-swu-accent">
-              {buildableCount === Infinity ? '∞' : buildableCount}
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-swu-muted">
-            {hoveredBuildField
-              ? `Vorschau für Feld ${hoveredBuildField.fieldIndex}`
-              : 'Wähle ein markiertes Feld auf der Karte.'}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 space-y-4">
-        <section className="border-t border-swu-border/40 pt-3">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-            <span>Baukosten</span>
-            <span>Vorh. / Benöt.</span>
-          </div>
-          <div className="space-y-1 text-sm">
-            {(detailBuilding.epsCost || 0) > 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-swu-muted">⚡ Energie</span>
-                <span className="flex items-center gap-1 font-mono">
-                  <span
-                    className={
-                      energy >= (detailBuilding.epsCost || 0)
-                        ? 'text-swu-primary'
-                        : 'text-red-400'
-                    }
-                  >
-                    {energy} / {detailBuilding.epsCost}
-                  </span>
-                  {energy < (detailBuilding.epsCost || 0) && (
-                    <span className="rounded bg-red-400/10 px-1 text-[10px] text-red-400">
-                      -{(detailBuilding.epsCost || 0) - energy}
-                    </span>
-                  )}
-                </span>
-              </div>
+    <FloatingPanel
+      title={detail.name}
+      summary={`Bauzeit ${formatBuildTime(detail.costs.buildTime || 0)}`}
+      initialPosition={initialPosition}
+      onClose={onClearSelection}
+    >
+      <div className="space-y-3 text-xs">
+        <div className="flex items-center gap-3">
+          <img
+            src={buildingImage(
+              detail.id,
+              timeState,
+              hoveredBuildField
+                ? buildingArtContextForField(hoveredBuildField)
+                : undefined,
             )}
-            {(detailBuilding.resourceCosts || [])
-              .filter((cost) => cost.amount > 0)
-              .map((cost) => {
-                const available =
-                  storage.find((item) => item.commodityId === cost.commodityId)
-                    ?.amount || 0;
-                const commodity = commodityMap[cost.commodityId];
+            alt=""
+            className="h-16 w-16 shrink-0 object-contain"
+          />
+          <div className="min-w-0 space-y-1">
+            <div className="text-swu-primary">
+              Baubar{' '}
+              <span className="font-mono font-bold text-swu-accent">
+                {affordable === Infinity ? '∞' : affordable}×
+              </span>
+            </div>
+            <p className="text-swu-muted">
+              {hoveredBuildField
+                ? `Vorschau für Feld ${hoveredBuildField.fieldIndex}`
+                : 'Markiertes Feld zum Bauen anklicken.'}
+            </p>
+            {detail.id !== selectedBuilding.id && (
+              <p className="text-yellow-400">
+                Bonusfeld-Version von {selectedBuilding.name}
+              </p>
+            )}
+            {replaced && (
+              <p className="text-orange-400">Ersetzt: {replaced.name}</p>
+            )}
+          </div>
+        </div>
+
+        <section
+          aria-label="Geeignete Bauflächen"
+          className="border-t border-swu-border/40 pt-2"
+        >
+          <h3 className="mb-1.5 font-bold text-swu-muted">
+            Bauflächen dieser Kolonie
+          </h3>
+          {terrains.size ? (
+            <div className="flex flex-wrap gap-2">
+              {[...terrains].map(([name, field]) => {
+                const tile = field.terrainTileId ?? field.fieldType;
+                const label = `${name}${field.hasDome ? ' mit Kuppel' : ''}`;
                 return (
-                  <div
-                    key={cost.commodityId}
-                    className="flex items-center justify-between gap-2"
+                  <span
+                    key={name}
+                    title={label}
+                    aria-label={label}
+                    className="flex items-center gap-1 text-swu-primary"
                   >
-                    <span className="flex min-w-0 items-center gap-1.5 text-swu-muted">
-                      <img
-                        src={commodityImage(cost.commodityId)}
-                        alt=""
-                        className="h-4 w-4 object-contain"
-                        loading="lazy"
-                      />
-                      <span className="truncate">
-                        {getCommodityLabel(commodityMap, cost.commodityId)}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1 font-mono">
-                      <span
-                        className={
-                          available >= cost.amount
-                            ? 'text-swu-primary'
-                            : 'text-red-400'
-                        }
-                      >
-                        {available} / {cost.amount}
-                      </span>
-                      {available < cost.amount && (
-                        <span className="rounded bg-red-400/10 px-1 text-[10px] text-red-400">
-                          -{cost.amount - available}
-                        </span>
-                      )}
-                    </span>
-                  </div>
+                    <img
+                      src={colonyFieldTileImage(tile, timeState)}
+                      alt={label}
+                      className="h-6 w-6 rounded-sm object-cover"
+                    />
+                  </span>
                 );
               })}
-          </div>
+            </div>
+          ) : (
+            <p className="text-swu-muted">Keine geeigneten Felder vorhanden.</p>
+          )}
         </section>
 
-        {preview && (preview.limits.colony || preview.limits.account) && (
-          <section className="border-t border-swu-border/40 pt-3">
-            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-              Limits
-            </div>
-            <div className="space-y-1 text-sm">
-              {preview.limits.colony && (
-                <LimitRow label="Kolonie" limit={preview.limits.colony} />
-              )}
-              {preview.limits.account && (
-                <LimitRow label="Account" limit={preview.limits.account} />
-              )}
-            </div>
-          </section>
-        )}
-
-        {preview && (
-          <section className="border-t border-swu-border/40 pt-3">
-            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-              Vorschau Koloniebilanz
-            </div>
-            <div className="space-y-1 text-sm">
-              <BalanceRow label="⚡ Energie" change={preview.energy} signed />
-              <BalanceRow label="🏠 Wohnraum" change={preview.housing} />
-              <BalanceRow
-                label="👤 Arbeiter"
-                change={preview.workers}
-                neutral
+        <div className="grid grid-cols-2 gap-3 border-t border-swu-border/40 pt-2">
+          <section aria-label="Baukosten" className="min-w-0 space-y-1">
+            <h3 className="mb-1.5 font-bold text-swu-muted">Baukosten</h3>
+            <p className="text-[10px] text-swu-muted">Vorhanden / benötigt</p>
+            {(detail.epsCost ?? 0) > 0 && (
+              <CostRow
+                label="Energie"
+                icon={buttonImage('eps')}
+                amount={detail.epsCost ?? 0}
+                available={energy}
               />
-              {preview.commodities.map((commodity) => (
+            )}
+            {costs.map((cost) => (
+              <CostRow
+                key={cost.commodityId}
+                label={getCommodityLabel(commodityMap, cost.commodityId)}
+                icon={commodityImage(cost.commodityId)}
+                amount={cost.amount}
+                available={
+                  storage.find((item) => item.commodityId === cost.commodityId)
+                    ?.amount ?? 0
+                }
+              />
+            ))}
+            {!costs.length && !detail.epsCost && (
+              <p className="text-swu-muted">Keine Baukosten</p>
+            )}
+          </section>
+          <div className="min-w-0 space-y-3">
+            <section aria-label="Produktion" className="space-y-1">
+              <h3 className="mb-1.5 font-bold text-swu-muted">Produktion</h3>
+              {!!detail.epsProc && (
+                <MetricRow
+                  label="Energie"
+                  icon={buttonImage('eps')}
+                  value={<SignedValue amount={detail.epsProc} />}
+                />
+              )}
+              {production.map((item) => (
+                <MetricRow
+                  key={item.commodityId}
+                  label={getCommodityLabel(commodityMap, item.commodityId)}
+                  icon={commodityImage(item.commodityId)}
+                  value={<SignedValue amount={item.amount} />}
+                />
+              ))}
+              {!production.length && !detail.epsProc && (
+                <p className="text-swu-muted">Keine Produktion</p>
+              )}
+            </section>
+            {hasEffects && (
+              <section aria-label="Auswirkungen" className="space-y-1">
+                <h3 className="mb-1.5 font-bold text-swu-muted">
+                  Auswirkungen
+                </h3>
+                {!!detail.bevUse && (
+                  <MetricRow
+                    label="Arbeiter"
+                    icon={COLONY_WORKERS_ICON}
+                    value={<SignedValue amount={-detail.bevUse} />}
+                  />
+                )}
+                {!!detail.bevPro && (
+                  <MetricRow
+                    label="Wohnraum"
+                    icon={commodityImage(1101)}
+                    value={<SignedValue amount={detail.bevPro} />}
+                  />
+                )}
+                {!!storageBonus && (
+                  <MetricRow
+                    label="Lagerraum"
+                    icon={buttonImage('lager')}
+                    value={<SignedValue amount={storageBonus} />}
+                  />
+                )}
+              </section>
+            )}
+          </div>
+        </div>
+
+        <section
+          aria-label="Vorschau Koloniebilanz"
+          className="space-y-1 border-t border-swu-border/40 pt-2"
+        >
+          <h3 className="mb-1.5 font-bold text-swu-muted">
+            Vorschau Koloniebilanz
+          </h3>
+          {preview &&
+            ![
+              preview.energy,
+              preview.housing,
+              preview.workers,
+              preview.storage,
+              ...preview.commodities,
+            ].some((change) => change && change.current !== change.preview) && (
+              <p className="text-swu-muted">
+                Keine Änderung der Koloniebilanz.
+              </p>
+            )}
+          {preview ? (
+            <>
+              <BalanceRow
+                label="Energie"
+                icon={buttonImage('eps')}
+                change={preview.energy}
+                signed
+              />
+              <BalanceRow
+                label="Wohnraum"
+                icon={commodityImage(1101)}
+                change={preview.housing}
+              />
+              <BalanceRow
+                label="Arbeiter"
+                icon={COLONY_WORKERS_ICON}
+                change={preview.workers}
+              />
+              {preview.storage && (
                 <BalanceRow
-                  key={commodity.commodityId}
-                  label={commodity.name}
-                  icon={commodityImage(commodity.commodityId)}
-                  change={commodity}
+                  label="Lagerraum"
+                  icon={buttonImage('lager')}
+                  change={preview.storage}
+                />
+              )}
+              {preview.commodities.map((item) => (
+                <BalanceRow
+                  key={item.commodityId}
+                  label={item.name}
+                  icon={commodityImage(item.commodityId)}
+                  change={item}
                   signed
                 />
               ))}
-            </div>
+            </>
+          ) : (
+            <p
+              role="status"
+              className={
+                previewStatus === 'error' ? 'text-red-400' : 'text-swu-muted'
+              }
+            >
+              {previewStatus === 'error'
+                ? 'Vorschau konnte nicht geladen werden.'
+                : 'Vorschau wird geladen…'}
+            </p>
+          )}
+        </section>
+
+        {preview && (preview.limits.colony || preview.limits.account) && (
+          <section
+            aria-label="Limits"
+            className="space-y-1 border-t border-swu-border/40 pt-2"
+          >
+            <h3 className="mb-1.5 font-bold text-swu-muted">Limits</h3>
+            {preview.limits.colony && (
+              <LimitRow label="Kolonie" limit={preview.limits.colony} />
+            )}
+            {preview.limits.account && (
+              <LimitRow label="Account" limit={preview.limits.account} />
+            )}
           </section>
         )}
-
-        {((detailBuilding.bevUse || 0) > 0 ||
-          (detailBuilding.bevPro || 0) > 0 ||
-          detailBuilding.bonuses.storage !== 0) && (
-          <section className="border-t border-swu-border/40 pt-3">
-            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-              Auswirkungen
-            </div>
-            <div className="space-y-1 text-sm">
-              {(detailBuilding.bevUse || 0) > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-swu-muted">👤 Arbeiter</span>
-                  <span className="text-red-400">-{detailBuilding.bevUse}</span>
-                </div>
-              )}
-              {(detailBuilding.bevPro || 0) > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-swu-muted">🏠 Wohnraum</span>
-                  <span className="text-green-400">
-                    +{detailBuilding.bevPro}
-                  </span>
-                </div>
-              )}
-              {detailBuilding.bonuses.storage !== 0 && (
-                <div className="flex justify-between">
-                  <span className="text-swu-muted">📦 Lager</span>
-                  <span
-                    className={
-                      detailBuilding.bonuses.storage > 0
-                        ? 'text-green-400'
-                        : 'text-red-400'
-                    }
-                  >
-                    {formatSignedAmount(detailBuilding.bonuses.storage)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {((detailBuilding.epsProc || 0) !== 0 ||
-          detailBuilding.production.length > 0) && (
-          <section className="border-t border-swu-border/40 pt-3">
-            <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-              Produktion
-            </div>
-            <div className="space-y-1 text-sm">
-              {(detailBuilding.epsProc || 0) !== 0 && (
-                <div className="flex justify-between">
-                  <span className="text-swu-muted">⚡ Energie</span>
-                  <span
-                    className={
-                      (detailBuilding.epsProc || 0) < 0
-                        ? 'text-red-400'
-                        : 'text-green-400'
-                    }
-                  >
-                    {formatSignedAmount(detailBuilding.epsProc || 0)}/Tick
-                  </span>
-                </div>
-              )}
-              {detailBuilding.production.map((production) => {
-                const commodity = commodityMap[production.commodityId];
-                return (
-                  <div
-                    key={production.commodityId}
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5 text-swu-muted">
-                      <img
-                        src={commodityImage(production.commodityId)}
-                        alt=""
-                        className="h-4 w-4 object-contain"
-                        loading="lazy"
-                      />
-                      <span className="truncate">
-                        {getCommodityLabel(
-                          commodityMap,
-                          production.commodityId,
-                        )}
-                      </span>
-                    </span>
-                    <span
-                      className={
-                        production.amount < 0
-                          ? 'text-red-400'
-                          : 'text-green-400'
-                      }
-                    >
-                      {formatSignedAmount(production.amount)}/Tick
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <label className="flex cursor-pointer items-start gap-2 border-t border-swu-border/40 pt-3 text-xs text-swu-primary">
+        <label className="flex cursor-pointer items-center gap-2 border-t border-swu-border/40 pt-2 text-swu-primary">
           <input
             type="checkbox"
             aria-label="Nach Fertigstellung deaktivieren"
@@ -341,29 +335,77 @@ export function BuildInspector({
             onChange={(event) =>
               onDeactivateAfterBuildChange(event.target.checked)
             }
-            className="mt-0.5 h-4 w-4 accent-swu-accent"
+            className="h-4 w-4 accent-swu-accent"
           />
-          <span>
-            <span className="block font-bold">
-              Nach Fertigstellung deaktivieren
-            </span>
-            <span className="text-swu-muted">
-              Gebäude wird nach dem Bau nicht automatisch aktiviert.
-            </span>
-          </span>
+          Nach Fertigstellung deaktivieren
         </label>
-
-        <div className="flex items-center justify-between gap-2 border-t border-swu-border/40 pt-3 text-xs">
-          <span className="text-swu-muted">Bauzeit</span>
-          <span className="font-mono text-swu-primary">
-            {formatBuildTime(detailBuilding.costs.buildTime || 0)}
-          </span>
-        </div>
-        <div className="rounded border border-swu-accent/30 bg-swu-accent/10 px-2 py-1.5 text-xs font-bold text-swu-accent">
-          ← Markiertes Feld auf der Karte klicken zum Platzieren
-        </div>
       </div>
-    </aside>
+    </FloatingPanel>
+  );
+}
+
+function MetricRow({
+  label,
+  icon,
+  value,
+}: {
+  label: string;
+  icon?: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-1 text-swu-muted">
+        {icon && (
+          <img src={icon} alt="" className="h-4 w-4 shrink-0 object-contain" />
+        )}
+        <span className="break-words">{label}</span>
+      </span>
+      <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-swu-primary">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function SignedValue({ amount }: { amount: number }) {
+  return (
+    <span
+      className={
+        amount < 0 ? 'text-red-400' : amount > 0 ? 'text-green-400' : undefined
+      }
+    >
+      {formatSignedAmount(amount)}
+    </span>
+  );
+}
+
+function CostRow({
+  label,
+  icon,
+  amount,
+  available,
+}: {
+  label: string;
+  icon?: string;
+  amount: number;
+  available: number;
+}) {
+  return (
+    <MetricRow
+      label={label}
+      icon={icon}
+      value={
+        <span
+          className={available < amount ? 'text-red-400' : undefined}
+          title={
+            available < amount ? `Es fehlen ${amount - available}` : undefined
+          }
+        >
+          {available} / {amount}
+        </span>
+      }
+    />
   );
 }
 
@@ -375,14 +417,16 @@ function LimitRow({
   limit: { current: number; max: number };
 }) {
   return (
-    <div className="flex justify-between">
-      <span className="text-swu-muted">{label}</span>
-      <span
-        className={`font-mono ${limit.current >= limit.max ? 'text-red-400' : 'text-swu-primary'}`}
-      >
-        {limit.current}/{limit.max}
-      </span>
-    </div>
+    <MetricRow
+      label={label}
+      value={
+        <span
+          className={limit.current >= limit.max ? 'text-red-400' : undefined}
+        >
+          {limit.current}/{limit.max}
+        </span>
+      }
+    />
   );
 }
 
@@ -391,39 +435,28 @@ function BalanceRow({
   icon,
   change,
   signed = false,
-  neutral = false,
 }: {
   label: string;
   icon?: string;
   change: { current: number; preview: number };
   signed?: boolean;
-  neutral?: boolean;
 }) {
-  const format = (value: number) =>
-    signed ? formatSignedAmount(value) : String(value);
+  const delta = change.preview - change.current;
+  if (delta === 0) return null;
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="flex min-w-0 items-center gap-1.5 text-swu-muted">
-        {icon && (
-          <img src={icon} alt="" className="h-4 w-4 object-contain" loading="lazy" />
-        )}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="font-mono">
-        <span className="text-swu-muted">{format(change.current)}</span>
-        {' → '}
+    <MetricRow
+      label={label}
+      icon={icon}
+      value={
         <span
-          className={
-            neutral
-              ? 'text-swu-primary'
-              : change.preview < change.current
-                ? 'text-red-400'
-                : 'text-green-400'
-          }
+          title={`Bisher ${signed ? formatSignedAmount(change.current) : change.current}`}
         >
-          {format(change.preview)}
+          {signed ? <SignedValue amount={change.preview} /> : change.preview}
+          {' ('}
+          <SignedValue amount={delta} />
+          {')'}
         </span>
-      </span>
-    </div>
+      }
+    />
   );
 }

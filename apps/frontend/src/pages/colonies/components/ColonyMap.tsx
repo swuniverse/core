@@ -1,4 +1,5 @@
-import { formatSignedAmount } from '../utils';
+import { useState } from 'react';
+import { formatSignedAmount, getEffectiveBuildingForField } from '../utils';
 import type { BuildingDef, ColonyField } from '../types';
 import { FieldCell } from './FieldCell';
 import { surfaceTimeState } from '../../../lib/daylight';
@@ -16,6 +17,7 @@ type ColonyMapProps = {
   highlightedFields: Set<number>;
   replacementFields: Set<number>;
   isBuildMode: boolean;
+  selectedBuilding?: BuildingDef | null;
   buildingMap: Record<number, BuildingDef>;
   getBuildPreviewTitle: (field: ColonyField) => string | undefined;
   onFieldClick: (field: ColonyField) => void;
@@ -84,6 +86,7 @@ export function ColonyMap({
   highlightedFields,
   replacementFields,
   isBuildMode,
+  selectedBuilding,
   buildingMap,
   getBuildPreviewTitle,
   onFieldClick,
@@ -93,6 +96,9 @@ export function ColonyMap({
   daylightNow = Date.now(),
   surfaceWidth: surfaceWidthProp,
 }: ColonyMapProps) {
+  const [hoveredFieldIndex, setHoveredFieldIndex] = useState<number | null>(
+    null,
+  );
   // Orbit besteht aus zwei Reihen (Planeten 10 Spalten, Monde 6).
   const orbitColumns =
     orbitFields.length >= 2
@@ -129,10 +135,27 @@ export function ColonyMap({
       isReplacement={replacementFields.has(field.fieldIndex)}
       isBuildMode={isBuildMode}
       isFieldActive={field.isActive}
+      previewBuildingId={
+        selectedBuilding &&
+        isBuildMode &&
+        !readOnly &&
+        !field.locked &&
+        hoveredFieldIndex === field.fieldIndex &&
+        highlightedFields.has(field.fieldIndex)
+          ? getEffectiveBuildingForField(selectedBuilding, field, buildingMap)
+              .id
+          : undefined
+      }
       buildPreviewTitle={getBuildPreviewTitle(field)}
       timeState={timeStateOf(field)}
-      onMouseEnter={() => onFieldMouseEnter(field)}
-      onMouseLeave={onFieldMouseLeave}
+      onMouseEnter={() => {
+        if (selectedBuilding) setHoveredFieldIndex(field.fieldIndex);
+        onFieldMouseEnter(field);
+      }}
+      onMouseLeave={() => {
+        setHoveredFieldIndex(null);
+        onFieldMouseLeave();
+      }}
       onClick={() => onFieldClick(field)}
     />
   );

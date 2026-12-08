@@ -13,7 +13,8 @@ function setup() {
         bevUse: 3,
         bevPro: 0,
         production: [{ commodityId: 1, amount: 4 }],
-        bonuses: { energy: 0, storage: 0 },
+        bonuses: { energy: 0, storage: 100 },
+        lager: 150,
         colonyLimit: 2,
         globalLimit: 5,
       },
@@ -26,7 +27,7 @@ function setup() {
         bevUse: 0,
         bevPro: 10,
         production: [{ commodityId: 1, amount: -1 }],
-        bonuses: { energy: 0, storage: 0 },
+        bonuses: { energy: 0, storage: 250 },
         colonyLimit: 0,
         globalLimit: 0,
       },
@@ -109,6 +110,7 @@ describe('ColonyBuildingPreviewService', () => {
       where: { buildingId: 10, colony: { userId: 1 } },
     });
     expect(preview.energy).toEqual({ current: 4, preview: 2 });
+    expect(preview.storage).toEqual({ current: 700, preview: 850 });
     expect(preview.workers).toEqual({ current: 3, preview: 6 });
     expect(preview.housing).toEqual({ current: 30, preview: 30 });
     expect(preview.commodities).toEqual([
@@ -121,6 +123,7 @@ describe('ColonyBuildingPreviewService', () => {
 
     const preview = await service.preview(1, 4, 10, 1);
 
+    expect(preview.storage).toEqual({ current: 700, preview: 600 });
     // Field 1 loses the power plant (+6 energy, +10 housing, -1 Ware 1).
     expect(preview.energy).toEqual({ current: 4, preview: -4 });
     expect(preview.housing).toEqual({ current: 30, preview: 20 });

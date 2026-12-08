@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { ColoniesPage } from './colonies/ColoniesPage';
@@ -37,6 +37,7 @@ const colonyApiMocks = vi.hoisted(() => ({
   fetchColonyDetail: vi.fn(),
   fetchEnvironmentScan: vi.fn(),
   fetchBuildingRepairPreview: vi.fn(),
+  fetchBuildingPreview: vi.fn(),
   repairBuilding: vi.fn(),
   repairDamagedBuildings: vi.fn(),
 }));
@@ -341,6 +342,115 @@ describe('ColoniesPage socket refresh', () => {
       totalEnergyCost: 0,
       totalCosts: [],
       previewAfter: { fields: [], totalEnergyCost: 0, totalCosts: [] },
+    });
+  });
+
+  describe('compact build workspace', () => {
+    const preview = {
+      limits: {colony: null, account: null},
+      energy: {current: 4, preview: 10}, housing: {current: 30, preview: 30},
+      workers: {current: 3, preview: 6}, commodities: [],
+    };
+    const buildings = [
+      {...availableBuildings[0], bmCol: 4, allowedFieldTypes: [1, 10001], fieldAlternatives: [{fieldtype: 10001, alternateBuildingId: 105}]},
+      {...availableBuildings[0], id: 104, bmCol: 4, name: 'Fusionsreaktor'},
+    ];
+    const bonusBuilding = {...buildings[0], id: 105, name: 'Bonus-Solarkollektor'};
+    beforeEach(() => {
+      useAuthStore.setState({user: {isAdmin: false, permissions: []} as never});
+      const colony = createColony(1, 'Alpha', 100, 10);
+      colony.fields = [
+        {id: 1, fieldIndex: 1, fieldType: 1, terrainTileId: null, layer: 'SURFACE', buildingId: null, isBuilding: false, isActive: false, buildProgress: 0, buildFinishesAt: null},
+        {id: 2, fieldIndex: 2, fieldType: 10001, terrainTileId: null, layer: 'SURFACE', buildingId: null, isBuilding: false, isActive: false, buildProgress: 0, buildFinishesAt: null},
+        {id: 3, fieldIndex: 3, fieldType: 1, terrainTileId: null, layer: 'SURFACE', buildingId: airfieldBuilding.id, isBuilding: false, isActive: true, buildProgress: 0, buildFinishesAt: null},
+      ];
+      colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+      colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+      colonyApiMocks.fetchAvailableBuildings.mockResolvedValue(buildings);
+      colonyApiMocks.fetchAllBuildings.mockResolvedValue([...buildings, bonusBuilding, airfieldBuilding]);
+      colonyApiMocks.fetchBuildingPreview.mockResolvedValue(preview);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const openBuild = async () => {
+      render(<MemoryRouter initialEntries={['/colonies?selected=1']}><Routes><Route path="/colonies" element={<ColoniesPage />} /></Routes></MemoryRouter>);
+      await screen.findByLabelText('Koloniefelder');
+      fireEvent.click(screen.getByRole('button', {name: 'Baumenü'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Solarkollektor'}), {detail: 1, clientX: 820, clientY: 320});
+    };
+
+    it('opens the details at the chosen building on an ultrawide monitor', async () => {
+      const previousWidth = window.innerWidth;
+      window.innerWidth = 3440;
+      try {
+        await openBuild();
+        expect(screen.getByRole('dialog').style.left).toBe('832px');
+        expect(screen.getByRole('dialog').style.top).toBe('332px');
+        expect(screen.queryByRole('tablist', {name: 'Gebäudekategorien'})).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: 'Fusionsreaktor'}), {detail: 1, clientX: 1100, clientY: 400});
+        expect(screen.getByRole('dialog').style.left).toBe('1112px');
+        expect(screen.getByRole('dialog').style.top).toBe('412px');
+      } finally {
+        window.innerWidth = previousWidth;
+      }
+    });
+
+    it('retains the bonus-field preview when the pointer leaves the map', async () => {
+      await openBuild();
+      const normalField = screen.getByRole('button', { name: 'Feld 1' });
+      const bonusField = screen.getByRole('button', { name: 'Feld 2' });
+      fireEvent.mouseEnter(normalField);
+      expect(within(normalField).getByTestId('field-build-preview').getAttribute('src')).toMatch(/101\.png$/);
+      fireEvent.mouseLeave(normalField);
+      fireEvent.mouseEnter(bonusField);
+      expect(within(bonusField).getByTestId('field-build-preview').getAttribute('src')).toMatch(/105\.png$/);
+      await waitFor(() => expect(colonyApiMocks.fetchBuildingPreview).toHaveBeenCalledWith(1, 105, 2));
+      fireEvent.mouseLeave(bonusField);
+      expect(screen.queryByTestId('field-build-preview')).toBeNull();
+      expect(within(screen.getByRole('dialog')).getByText('Bonus-Solarkollektor')).toBeTruthy();
+      expect(screen.getByText('Vorschau für Feld 2')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', {name: 'Fusionsreaktor'}));
+      expect(screen.queryByText('Vorschau für Feld 2')).toBeNull();
+      fireEvent.mouseEnter(bonusField);
+      expect(screen.queryByTestId('field-build-preview')).toBeNull();
+      fireEvent.keyDown(window, {key: 'Escape'});
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByText('Baumodus')).toBeNull();
+    });
+
+    it('ignores a late response from a previous building selection', async () => {
+      let resolveFirst: (value: typeof preview) => void = () => { throw new Error('Request not started'); };
+      colonyApiMocks.fetchBuildingPreview.mockImplementationOnce(() => new Promise<typeof preview>((resolve) => {resolveFirst = resolve;}));
+      await openBuild();
+      await waitFor(() => expect(colonyApiMocks.fetchBuildingPreview).toHaveBeenCalledWith(1, 101, undefined));
+      fireEvent.click(screen.getByRole('button', {name: 'Fusionsreaktor'}));
+      await waitFor(() => expect(screen.queryByText('Vorschau wird geladen…')).toBeNull());
+      await act(async () => resolveFirst({...preview, energy: {current: 0, preview: 999}}));
+      expect(screen.queryByText('+999')).toBeNull();
+      expect(within(screen.getByRole('region', {name: 'Vorschau Koloniebilanz'})).getByText('+10')).toBeTruthy();
+    });
+
+    it('shows a preview error while keeping placement available', async () => {
+      colonyApiMocks.fetchBuildingPreview.mockRejectedValue(new Error('offline'));
+      await openBuild();
+      expect(await screen.findByText('Vorschau konnte nicht geladen werden.')).toBeTruthy();
+      expect(screen.getByRole('button', {name: 'Feld 1'})).toBeTruthy();
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('preserves demolition confirmation, activation choice, and repeated placement', async () => {
+      const post = vi.spyOn(api, 'post').mockResolvedValue({});
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+      await openBuild();
+      fireEvent.click(screen.getByRole('checkbox', {name: 'Nach Fertigstellung deaktivieren'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Feld 3: Raumhafen'}));
+      expect(post).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', {name: 'Feld 3: Raumhafen'}));
+      await waitFor(() => expect(post).toHaveBeenCalledWith('/colonies/1/build', {fieldIndex: 3, buildingId: 101, activateAfterBuild: false}));
+      expect(confirm).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole('button', {name: 'Feld 1'}));
+      await waitFor(() => expect(post).toHaveBeenCalledWith('/colonies/1/build', {fieldIndex: 1, buildingId: 101, activateAfterBuild: false}));
+      expect(screen.getByRole('dialog')).toBeTruthy();
     });
   });
 

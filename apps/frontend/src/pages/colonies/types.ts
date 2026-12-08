@@ -887,6 +887,7 @@ export interface BuildingDef {
   visible?: boolean;
   researchId?: number | null;
   production: Array<{ commodityId: number; amount: number }>;
+  lager?: number;
   bonuses: { energy: number; population: number; storage: number };
   fieldAlternatives?: Array<{
     fieldtype: number;

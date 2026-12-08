@@ -56,6 +56,7 @@ import { SupplyDock } from './components/SupplyDock';
 import { CommodityLocationsDialog } from './components/CommodityLocationsDialog';
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
 import { BuildInspector } from './components/BuildInspector';
+import type { FloatingPanelPosition } from './components/FloatingPanel';
 import { getFabricationMenuKind } from './colony-navigation';
 import type { ColonyContextView, ColonyMainView } from './colony-navigation';
 import {
@@ -1001,6 +1002,8 @@ export function ColonyDetail({
   const [contextFunctionId, setContextFunctionId] = useState<number | null>(
     null,
   );
+  const [buildPopupPosition, setBuildPopupPosition] =
+    useState<FloatingPanelPosition>();
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingDef | null>(
     null,
   );
@@ -1018,6 +1021,12 @@ export function ColonyDetail({
     trigger: HTMLElement;
   } | null>(null);
   const commodityLocationsRequestSequenceRef = useRef(0);
+
+  useEffect(() => {
+    setSelectedBuilding(null);
+    setHoveredBuildField(null);
+    setDeactivateAfterBuild(false);
+  }, [colony.id]);
 
   const detail = colony.detailV2;
   const shieldGenerators = (detail?.buildingManagement?.fields ?? [])
@@ -1172,9 +1181,11 @@ export function ColonyDetail({
   }, [fields, selectedBuilding, fieldCategories]);
 
   const inspectorField =
-    hoveredBuildField && highlightedFields.has(hoveredBuildField.fieldIndex)
-      ? hoveredBuildField
-      : null;
+    fields.find(
+      (field) =>
+        field.fieldIndex === hoveredBuildField?.fieldIndex &&
+        highlightedFields.has(field.fieldIndex),
+    ) ?? null;
   const previewBuildingId = selectedBuilding
     ? (inspectorField
         ? getEffectiveBuildingForField(
@@ -1187,21 +1198,31 @@ export function ColonyDetail({
     : null;
   const previewFieldIndex = inspectorField?.fieldIndex;
   const buildingPreviewKey = `${colony.id}:${previewBuildingId}:${previewFieldIndex ?? ''}`;
-  const [buildingPreview, setBuildingPreview] = useState<{
-    key: string;
-    preview: ColonyBuildingPreviewDto;
-  } | null>(null);
+  const [buildingPreview, setBuildingPreview] = useState<
+    | { key: string; status: 'loading' | 'error' }
+    | { key: string; status: 'ready'; preview: ColonyBuildingPreviewDto }
+    | null
+  >(null);
   useEffect(() => {
     if (previewBuildingId == null) return;
     let stale = false;
+    setBuildingPreview({ key: buildingPreviewKey, status: 'loading' });
     // Debounced: hovering across the map must not fire one request per field.
     const timer = setTimeout(() => {
       colonyApi
         .fetchBuildingPreview(colony.id, previewBuildingId, previewFieldIndex)
         .then((preview) => {
-          if (!stale) setBuildingPreview({ key: buildingPreviewKey, preview });
+          if (!stale)
+            setBuildingPreview({
+              key: buildingPreviewKey,
+              status: 'ready',
+              preview,
+            });
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!stale)
+            setBuildingPreview({ key: buildingPreviewKey, status: 'error' });
+        });
     }, 150);
     return () => {
       stale = true;
@@ -1563,6 +1584,7 @@ export function ColonyDetail({
             highlightedFields={highlightedFields}
             replacementFields={replacementFields}
             isBuildMode={!!selectedBuilding}
+            selectedBuilding={selectedBuilding}
             buildingMap={buildingMap}
             getBuildPreviewTitle={getBuildPreviewTitle}
             energy={{
@@ -1572,8 +1594,11 @@ export function ColonyDetail({
             }}
             shield={shield}
             onFieldClick={handleFieldClick}
-            onFieldMouseEnter={setHoveredBuildField}
-            onFieldMouseLeave={() => setHoveredBuildField(null)}
+            onFieldMouseEnter={(field) => {
+              if (highlightedFields.has(field.fieldIndex))
+                setHoveredBuildField(field);
+            }}
+            onFieldMouseLeave={() => undefined}
           />
           <SupplyDock
             storage={storage}
@@ -1587,29 +1612,6 @@ export function ColonyDetail({
         </div>
 
         <div className="min-w-0 space-y-3">
-          {!contextView && mainView === 'build' && selectedBuilding && (
-            <BuildInspector
-              selectedBuilding={selectedBuilding}
-              hoveredBuildField={inspectorField}
-              timeState={timeStateForField(inspectorField)}
-              preview={
-                buildingPreview?.key === buildingPreviewKey
-                  ? buildingPreview.preview
-                  : null
-              }
-              buildingMap={buildingMap}
-              commodityMap={commodityMap}
-              storage={storage}
-              energy={currentEnergy}
-              deactivateAfterBuild={deactivateAfterBuild}
-              onDeactivateAfterBuildChange={setDeactivateAfterBuild}
-              onClearSelection={() => {
-                setSelectedBuilding(null);
-                setHoveredBuildField(null);
-              }}
-            />
-          )}
-
           {!contextView && mainView === 'information' && (
             <PanelInfo
               colony={colony}
@@ -1658,7 +1660,8 @@ export function ColonyDetail({
               commodityFilterId={buildCommodityFilterId}
               onClearFieldFilter={() => setBuildFieldFilter(null)}
               onClearCommodityFilter={() => setBuildCommodityFilterId(null)}
-              onSelectBuilding={(b: BuildingDef) => {
+              onSelectBuilding={(b, position) => {
+                setBuildPopupPosition(position);
                 setHoveredBuildField(null);
                 if (selectedBuilding?.id === b.id) setSelectedBuilding(null);
                 else {
@@ -1775,6 +1778,40 @@ export function ColonyDetail({
           onToggle={onToggle}
         />
       )}
+      {!contextView && mainView === 'build' && selectedBuilding && (
+        <BuildInspector
+          key={colony.id}
+          initialPosition={buildPopupPosition}
+          suitableFields={fields.filter((field) =>
+            highlightedFields.has(field.fieldIndex),
+          )}
+          selectedBuilding={selectedBuilding}
+          hoveredBuildField={inspectorField}
+          timeState={timeStateForField(inspectorField)}
+          preview={
+            buildingPreview?.key === buildingPreviewKey &&
+            buildingPreview.status === 'ready'
+              ? buildingPreview.preview
+              : null
+          }
+          previewStatus={
+            buildingPreview?.key === buildingPreviewKey
+              ? buildingPreview.status
+              : 'loading'
+          }
+          buildingMap={buildingMap}
+          commodityMap={commodityMap}
+          storage={storage}
+          energy={currentEnergy}
+          deactivateAfterBuild={deactivateAfterBuild}
+          onDeactivateAfterBuildChange={setDeactivateAfterBuild}
+          onClearSelection={() => {
+            setSelectedBuilding(null);
+            setHoveredBuildField(null);
+          }}
+        />
+      )}
+
       {commodityLocations && (
         <CommodityLocationsDialog
           commodityId={commodityLocations.commodityId}

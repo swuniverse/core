@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { FloatingPanelPosition } from './FloatingPanel';
 import { buildingImage } from '../../../lib/assets';
 import type {
   BuildingDef,
@@ -28,7 +29,10 @@ type PanelBuildProps = {
   commodityFilterId?: number | null;
   onClearFieldFilter?: () => void;
   onClearCommodityFilter?: () => void;
-  onSelectBuilding: (building: BuildingDef) => void;
+  onSelectBuilding: (
+    building: BuildingDef,
+    position: FloatingPanelPosition,
+  ) => void;
 };
 
 function getMissingCostLabel(
@@ -94,7 +98,8 @@ export function PanelBuild({
         commodityFilterId != null &&
         !building.production.some(
           (production) =>
-            production.commodityId === commodityFilterId && production.amount > 0,
+            production.commodityId === commodityFilterId &&
+            production.amount > 0,
         )
       ) {
         continue;
@@ -110,7 +115,10 @@ export function PanelBuild({
   }, [buildingDefs, commodityFilterId, fieldFilter, fieldCategories]);
 
   return (
-    <section className="border border-swu-border bg-swu-surface p-2">
+    <section
+      aria-label="Gebäudekatalog"
+      className="w-full max-w-[1100px] rounded border border-swu-border bg-swu-surface p-2"
+    >
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wide text-swu-muted">
@@ -160,14 +168,21 @@ export function PanelBuild({
         {BUILDING_COLUMNS.map((column) => {
           const buildings = buildingsByColumn[column] ?? [];
           return (
-            <div key={column} className="min-w-0">
+            <section
+              key={column}
+              aria-label={BMCOL_LABELS[column]}
+              className="min-w-0"
+            >
               <h3 className="mb-1 text-center text-sm text-swu-primary">
                 {BMCOL_LABELS[column]}{' '}
                 <span className="text-[10px] text-swu-muted">
                   {buildings.length}
                 </span>
               </h3>
-              <div className="h-[32rem] overflow-y-auto border border-swu-border/50 p-1">
+              <div
+                tabIndex={0}
+                className="h-[min(32rem,60dvh)] overflow-y-auto border border-swu-border/50 p-1"
+              >
                 {buildings.length === 0 ? (
                   <p className="p-2 text-center text-xs text-swu-muted">
                     Keine Gebäude verfügbar.
@@ -198,10 +213,25 @@ export function PanelBuild({
                       <button
                         key={building.id}
                         type="button"
-                        onClick={() => onSelectBuilding(building)}
+                        onClick={(event) => {
+                          const rect =
+                            event.currentTarget.getBoundingClientRect();
+                          onSelectBuilding(building, {
+                            x:
+                              (event.detail === 0
+                                ? rect.right
+                                : event.clientX) + 12,
+                            y:
+                              (event.detail === 0 ? rect.top : event.clientY) +
+                              12,
+                          });
+                        }}
                         disabled={alreadyBuilt}
-                        title={hint ? `${building.name} – ${hint}` : building.name}
+                        title={
+                          hint ? `${building.name} – ${hint}` : building.name
+                        }
                         aria-label={building.name}
+                        aria-pressed={isSelected}
                         className={`flex w-full flex-col items-center border px-1 py-1.5 text-center transition-colors ${
                           isSelected
                             ? 'border-swu-accent bg-swu-accent/10'
@@ -238,7 +268,7 @@ export function PanelBuild({
                   })
                 )}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>

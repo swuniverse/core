@@ -38,6 +38,7 @@ export function FieldCell({
   isReplacement,
   isBuildMode,
   isFieldActive,
+  previewBuildingId,
   buildPreviewTitle,
   timeState,
   onMouseEnter,
@@ -53,6 +54,7 @@ export function FieldCell({
   isReplacement: boolean;
   isBuildMode: boolean;
   isFieldActive: boolean;
+  previewBuildingId?: number;
   buildPreviewTitle?: string;
   /** Nur SWU-Kolonien: Tag (t) oder Nacht (n) Kachel. */
   timeState?: 'day' | 'night';
@@ -241,6 +243,16 @@ export function FieldCell({
           title="Kuppel im Bau"
         >
           ◠
+        </span>
+      )}
+      {previewBuildingId != null && (
+        <span className="pointer-events-none absolute inset-0 z-10 bg-swu-bg/30">
+          <img
+            src={buildingImage(previewBuildingId, timeState, artContext)}
+            alt=""
+            data-testid="field-build-preview"
+            className="absolute inset-[5%] h-[90%] w-[90%] object-contain opacity-75"
+          />
         </span>
       )}
       {isReplacement && (

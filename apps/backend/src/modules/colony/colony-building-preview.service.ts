@@ -96,6 +96,10 @@ export class ColonyBuildingPreviewService {
         current: current.effectiveState.population.maxHousing,
         preview: preview.effectiveState.population.maxHousing,
       },
+      storage: {
+        current: current.effectiveStorageMax,
+        preview: preview.effectiveStorageMax,
+      },
       workers: {
         current: current.effectiveState.population.workers,
         preview: preview.effectiveState.population.workers,

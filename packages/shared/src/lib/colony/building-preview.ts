@@ -16,6 +16,7 @@ export interface ColonyBuildingPreviewDto {
   };
   energy: ColonyBalanceChangeDto;
   housing: ColonyBalanceChangeDto;
+  storage?: ColonyBalanceChangeDto;
   workers: ColonyBalanceChangeDto;
   /** Only commodities whose balance changes. */
   commodities: Array<ColonyBalanceChangeDto & { commodityId: number; name: string }>;
