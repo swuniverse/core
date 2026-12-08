@@ -51,7 +51,7 @@ import { PanelTelescope } from './components/PanelTelescope';
 import { ColonyContextPanel } from './components/ColonyContextPanel';
 import { ColonyCommandBar } from './components/ColonyCommandBar';
 import { ColonySandboxPanel } from './components/ColonySandboxPanel';
-import { ColonyMap } from './components/ColonyMap';
+import { ColonyMap, colonyFieldTimeState } from './components/ColonyMap';
 import { SupplyDock } from './components/SupplyDock';
 import { CommodityLocationsDialog } from './components/CommodityLocationsDialog';
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
@@ -69,6 +69,7 @@ import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from './constants';
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'Aktion fehlgeschlagen';
+const DAYLIGHT_REFRESH_MS = 60_000;
 
 const getStorageCommodityLabel = (
   commodityMap: Record<number, CommodityDef>,
@@ -938,6 +939,15 @@ export function ColonyDetail({
   onRepairDamagedBuildings?: () => Promise<BuildingRepairResult>;
 }) {
   const ecosystem = useSwuColonyEcosystem(colony.id);
+  const [daylightNow, setDaylightNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!ecosystem) return;
+    const timer = window.setInterval(
+      () => setDaylightNow(Date.now()),
+      DAYLIGHT_REFRESH_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [ecosystem]);
   // Solar-Gebaeude zeigen den echten Ertrag dieser Kolonie statt der Katalog-Pauschale.
   const solarOutputTJ = ecosystem?.solarOutputTJ ?? null;
   const withSolarOutput = (defs: BuildingDef[]) =>
@@ -1308,6 +1318,21 @@ export function ColonyDetail({
   const surfaceFields = fields
     .filter((f) => f.layer === 'SURFACE' || (!f.layer && f.fieldType < 800))
     .sort((a, b) => a.fieldIndex - b.fieldIndex);
+  const surfaceWidth =
+    detail?.surface?.width && detail.surface.width > 0
+      ? detail.surface.width
+      : 10;
+  const timeStateForField = (field: ColonyField | null) =>
+    field
+      ? colonyFieldTimeState({
+          field,
+          ecosystem,
+          orbitFields,
+          surfaceFields,
+          surfaceWidth,
+          now: daylightNow,
+        })
+      : undefined;
 
   const renderContextView = () => {
     if (!contextView || !detail) return null;
@@ -1529,6 +1554,7 @@ export function ColonyDetail({
         <div aria-label="Koloniefelder" className="min-w-0 space-y-3">
           <ColonyMap
             ecosystem={ecosystem}
+            daylightNow={daylightNow}
             surfaceWidth={detail?.surface?.width}
             orbitFields={orbitFields}
             surfaceFields={surfaceFields}
@@ -1565,6 +1591,7 @@ export function ColonyDetail({
             <BuildInspector
               selectedBuilding={selectedBuilding}
               hoveredBuildField={inspectorField}
+              timeState={timeStateForField(inspectorField)}
               preview={
                 buildingPreview?.key === buildingPreviewKey
                   ? buildingPreview.preview
@@ -1627,6 +1654,7 @@ export function ColonyDetail({
                     }
                   : null
               }
+              fieldFilterTimeState={timeStateForField(buildFieldFilter)}
               commodityFilterId={buildCommodityFilterId}
               onClearFieldFilter={() => setBuildFieldFilter(null)}
               onClearCommodityFilter={() => setBuildCommodityFilterId(null)}
@@ -1694,6 +1722,7 @@ export function ColonyDetail({
       {selectedField && !selectedBuilding && !contextView && (
         <ColonyFieldDialog
           field={selectedField}
+          timeState={timeStateForField(selectedField)}
           colonyId={colony.id}
           productionBoost={colony.productionBoost ?? null}
           energyAvailable={currentEnergy}

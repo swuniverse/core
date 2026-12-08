@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type {
   BuildingDef,
@@ -16,6 +10,8 @@ import type {
 } from '../types';
 import { ColonyFieldDialog } from './ColonyFieldDialog';
 import { repairErrorMessage } from './RepairCostList';
+import { buildingImage } from '../../../lib/assets';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 const airfield: BuildingDef = {
   id: 81010100,
@@ -175,6 +171,35 @@ function deferred<T = void>() {
 }
 
 describe('ColonyFieldDialog', () => {
+  it('selects the water variant for the displayed field and time state', () => {
+    const field: ColonyField = {
+      ...builtField,
+      fieldType: 201,
+      terrainTileId: 'C410',
+      layer: 'SURFACE',
+    };
+    const { container } = render(
+      <ColonyFieldDialog {...defaultProps} field={field} timeState="night" />,
+    );
+    expect(
+      container
+        .querySelector('img[src*="sprites/81010100"]')
+        ?.getAttribute('src'),
+    ).toBe(
+      buildingImage(airfield.id, 'night', buildingArtContextForField(field)),
+    );
+  });
+
+  it('uses the field time state for the displayed building', () => {
+    const { container } = render(
+      <ColonyFieldDialog {...defaultProps} timeState="night" />,
+    );
+
+    expect(
+      container.querySelector('img[src*="81010100-nacht.png"]'),
+    ).not.toBeNull();
+  });
+
   describe('construction site', () => {
     const site: ColonyField = {
       ...builtField,
@@ -251,9 +276,7 @@ describe('ColonyFieldDialog', () => {
   });
 
   it('shows repair costs and disables repair when current storage is short', async () => {
-    const onFetchRepairPreview = vi
-      .fn()
-      .mockResolvedValue(previewFor(79));
+    const onFetchRepairPreview = vi.fn().mockResolvedValue(previewFor(79));
     const onRepairBuilding = vi.fn();
 
     render(
@@ -287,9 +310,7 @@ describe('ColonyFieldDialog', () => {
   });
 
   it('hides repair for healthy buildings, construction sites, and sandbox previews', () => {
-    const onFetchRepairPreview = vi
-      .fn()
-      .mockResolvedValue(previewFor(79));
+    const onFetchRepairPreview = vi.fn().mockResolvedValue(previewFor(79));
     const { rerender } = render(
       <ColonyFieldDialog
         {...defaultProps}
@@ -387,7 +408,9 @@ describe('ColonyFieldDialog', () => {
     );
     expect(screen.queryByRole('button', { name: 'Reparieren' })).toBeNull();
     await act(async () => first.resolve(previewFor(79)));
-    expect(await screen.findByRole('button', { name: 'Reparieren' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Reparieren' }),
+    ).toBeTruthy();
     firstRender.unmount();
 
     render(
@@ -399,11 +422,15 @@ describe('ColonyFieldDialog', () => {
       />,
     );
     expect(
-      await screen.findByText('Reparaturvorschau fehlgeschlagen: preview offline'),
+      await screen.findByText(
+        'Reparaturvorschau fehlgeschlagen: preview offline',
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reparieren' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
-    expect(await screen.findByRole('button', { name: 'Reparieren' })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Reparieren' }),
+    ).toBeTruthy();
   });
 
   it('ignores an older preview after the selected field changes', async () => {
@@ -425,14 +452,23 @@ describe('ColonyFieldDialog', () => {
     rerender(
       <ColonyFieldDialog
         {...defaultProps}
-        field={{ ...builtField, fieldIndex: 80, integrity: 70, maxIntegrity: 100 }}
+        field={{
+          ...builtField,
+          fieldIndex: 80,
+          integrity: 70,
+          maxIntegrity: 100,
+        }}
         onFetchRepairPreview={onFetchRepairPreview}
         onRepairBuilding={onRepairBuilding}
       />,
     );
-    const repairButton = await screen.findByRole('button', { name: 'Reparieren' });
+    const repairButton = await screen.findByRole('button', {
+      name: 'Reparieren',
+    });
     await act(async () => first.resolve(previewFor(79)));
-    expect(screen.getByRole('button', { name: 'Reparieren' })).toBe(repairButton);
+    expect(screen.getByRole('button', { name: 'Reparieren' })).toBe(
+      repairButton,
+    );
     await act(async () => {
       fireEvent.click(repairButton);
     });
@@ -481,7 +517,12 @@ describe('ColonyFieldDialog', () => {
       <ColonyFieldDialog
         {...defaultProps}
         onFetchRepairPreview={onFetchRepairPreview}
-        field={{ ...builtField, isActive: true, integrity: 98, maxIntegrity: 200 }}
+        field={{
+          ...builtField,
+          isActive: true,
+          integrity: 98,
+          maxIntegrity: 200,
+        }}
       />,
     );
     expect(screen.getByRole('button', { name: 'Deaktivieren' })).toBeTruthy();
@@ -959,7 +1000,11 @@ describe('ColonyFieldDialog', () => {
     };
 
     const { rerender } = render(
-      <ColonyFieldDialog {...defaultProps} field={field} building={powerPlant} />,
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={field}
+        building={powerPlant}
+      />,
     );
     expect(screen.getByText('+32')).toBeTruthy();
 

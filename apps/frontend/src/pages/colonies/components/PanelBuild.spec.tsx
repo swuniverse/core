@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { BuildingDef } from '../types';
 import { PanelBuild } from './PanelBuild';
+import { buildingImage } from '../../../lib/assets';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 function building(
   id: number,
@@ -80,9 +82,7 @@ describe('PanelBuild', () => {
     );
 
     const button = screen.getByRole('button', { name: 'Gebäude 51' });
-    expect(button.getAttribute('title')).toBe(
-      'Gebäude 51 – Fehlt 40 Ware #3',
-    );
+    expect(button.getAttribute('title')).toBe('Gebäude 51 – Fehlt 40 Ware #3');
     expect(within(button).getByText('Gebäude 51').className).toContain(
       'text-red-400',
     );
@@ -160,5 +160,40 @@ describe('PanelBuild', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Eismine' })).toBeTruthy();
+  });
+
+  it('uses the filtered field and its current time state for building art', () => {
+    const field = {
+      id: 14,
+      fieldIndex: 14,
+      fieldType: 101,
+      terrainTileId: 'C410',
+      layer: 'SURFACE' as const,
+      buildingId: null,
+      isBuilding: false,
+      isActive: false,
+      buildProgress: 0,
+      buildFinishesAt: null,
+    };
+    const { container } = render(
+      <PanelBuild
+        buildingDefs={[building(81010100, 4)]}
+        fields={[]}
+        storage={[]}
+        energy={100}
+        commodityMap={{}}
+        selectedBuilding={null}
+        fieldFilter={{ field, label: 'Wasser' }}
+        fieldFilterTimeState="night"
+        onSelectBuilding={vi.fn()}
+      />,
+    );
+
+    const image = container.querySelector('img');
+    expect(image).not.toBeNull();
+    if (!image) throw new Error('Expected the filtered building image');
+    expect(image.getAttribute('src')).toBe(
+      buildingImage(81010100, 'night', buildingArtContextForField(field)),
+    );
   });
 });

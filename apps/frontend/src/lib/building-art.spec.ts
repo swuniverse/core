@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildingImage } from './assets';
+import {
+  DEFAULT_WATER_BUILDING_KEYS,
+  TERRAIN_BUILDING_ART,
+  TERRAIN_BUILDING_ART_ENABLED,
+} from './terrain-building-art.generated';
 
 const assetRoot = join(import.meta.dirname, '../../../../assets');
 const inventory: Array<{
@@ -23,7 +28,20 @@ describe('FZ1 building artwork', () => {
           ? 'swu-fz1-bestand-refresh'
           : 'swu-fz1-refresh';
         const variant = timeState === 'day' ? 'tag' : 'nacht';
-        const path = `generated/${collection}/sprites/${sprite}-${variant}.png`;
+        const legacyPath = `generated/${collection}/sprites/${sprite}-${variant}.png`;
+        const key = String(sprite);
+        const terrainVariants = TERRAIN_BUILDING_ART[key];
+        const canonicalOverride = DEFAULT_WATER_BUILDING_KEYS.has(key)
+          ? (terrainVariants?.water ?? terrainVariants?.default)
+          : terrainVariants?.default;
+        const path =
+          TERRAIN_BUILDING_ART_ENABLED && canonicalOverride
+            ? `${canonicalOverride}-${variant}.png`
+            : legacyPath;
+
+        // Keep the established path available for fallback and for disabled
+        // registry runs; when enabled, assert the selected canonical route.
+        expect(existsSync(join(assetRoot, legacyPath)), legacyPath).toBe(true);
         expect(existsSync(join(assetRoot, path)), path).toBe(true);
         for (const id of ids) {
           expect(buildingImage(id, timeState).endsWith(`/${path}`)).toBe(true);

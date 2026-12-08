@@ -46,6 +46,7 @@ import {
   repairErrorMessage,
   RepairCostList,
 } from './RepairCostList';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -98,6 +99,7 @@ export function ColonyFieldDialog({
   onRepairBuilding,
   onSetActivateAfterBuild,
   wasteAvailability,
+  timeState,
 }: {
   field: ColonyField;
   sandboxMode?: boolean;
@@ -132,6 +134,7 @@ export function ColonyFieldDialog({
     activateAfterBuild: boolean,
   ) => Promise<void> | void;
   wasteAvailability?: { enabled: boolean; reason?: string };
+  timeState?: 'day' | 'night';
 }) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -539,7 +542,11 @@ export function ColonyFieldDialog({
             <>
               <div className="flex items-center gap-3">
                 <img
-                  src={buildingImage(building.id)}
+                  src={buildingImage(
+                    building.id,
+                    timeState,
+                    buildingArtContextForField(field),
+                  )}
                   alt=""
                   className="h-16 w-16 shrink-0 object-contain"
                   loading="lazy"
@@ -975,6 +982,7 @@ export function ColonyFieldDialog({
                 <img
                   src={colonyFieldTileImage(
                     field.terrainTileId ?? field.fieldType,
+                    timeState,
                   )}
                   alt={terrainName}
                   className="h-14 w-14 border border-swu-border/60 object-cover"

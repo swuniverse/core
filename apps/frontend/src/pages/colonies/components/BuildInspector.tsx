@@ -12,6 +12,7 @@ import {
   getEffectiveBuildingForField,
   maxAffordable,
 } from '../utils';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 const getCommodityLabel = (
   commodityMap: Record<number, CommodityDef>,
@@ -32,6 +33,7 @@ export function BuildInspector({
   onDeactivateAfterBuildChange,
   onClearSelection,
   preview = null,
+  timeState,
 }: {
   selectedBuilding: BuildingDef | null;
   hoveredBuildField: ColonyField | null;
@@ -43,6 +45,7 @@ export function BuildInspector({
   onDeactivateAfterBuildChange: (value: boolean) => void;
   onClearSelection: () => void;
   preview?: ColonyBuildingPreviewDto | null;
+  timeState?: 'day' | 'night';
 }) {
   if (!selectedBuilding) return null;
 
@@ -91,7 +94,13 @@ export function BuildInspector({
 
       <div className="mt-4 flex items-center gap-3">
         <img
-          src={buildingImage(detailBuilding.id)}
+          src={buildingImage(
+            detailBuilding.id,
+            timeState,
+            hoveredBuildField
+              ? buildingArtContextForField(hoveredBuildField)
+              : undefined,
+          )}
           alt=""
           className="h-16 w-16 shrink-0 object-contain"
           loading="lazy"

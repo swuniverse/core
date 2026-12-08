@@ -3,6 +3,8 @@ import type { ColonyBuildingPreviewDto } from '@swuniverse/shared';
 
 import type { BuildingDef } from '../types';
 import { BuildInspector } from './BuildInspector';
+import { buildingImage } from '../../../lib/assets';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 const building: BuildingDef = {
   id: 10,
@@ -47,6 +49,47 @@ function section(title: string) {
 }
 
 describe('BuildInspector', () => {
+  it('uses the hovered field context and time state for building art', () => {
+    const waterField = {
+      id: 2,
+      fieldIndex: 2,
+      fieldType: 201,
+      terrainTileId: 'C410',
+      layer: 'SURFACE' as const,
+      buildingId: null,
+      isBuilding: false,
+      isActive: true,
+      buildProgress: 100,
+      buildFinishesAt: null,
+    };
+    const knownArtBuilding = { ...building, id: 81010100 };
+    const { container } = render(
+      <BuildInspector
+        selectedBuilding={knownArtBuilding}
+        hoveredBuildField={waterField}
+        buildingMap={{ [knownArtBuilding.id]: knownArtBuilding }}
+        commodityMap={{}}
+        storage={[]}
+        energy={100}
+        deactivateAfterBuild={false}
+        onDeactivateAfterBuildChange={vi.fn()}
+        onClearSelection={vi.fn()}
+        timeState="night"
+      />,
+    );
+
+    const image = container.querySelector('img');
+    expect(image).not.toBeNull();
+    if (!image) throw new Error('Expected the building preview image');
+    expect(image.getAttribute('src')).toBe(
+      buildingImage(
+        knownArtBuilding.id,
+        'night',
+        buildingArtContextForField(waterField),
+      ),
+    );
+  });
+
   it('shows the colony limit and omits an unset account limit', () => {
     renderInspector(preview);
 

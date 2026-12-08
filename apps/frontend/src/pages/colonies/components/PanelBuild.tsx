@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { BMCOL_LABELS } from '../constants';
 import { buildingAllowedOnField, canAfford } from '../utils';
+import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 // STU build menu column order: Soziales, Industrie, Infrastruktur, Energie.
 const BUILDING_COLUMNS = [1, 2, 3, 4] as const;
@@ -23,6 +24,7 @@ type PanelBuildProps = {
   selectedBuilding: BuildingDef | null;
   fieldCategories?: FieldCategoriesSummary;
   fieldFilter?: { field: ColonyField; label: string } | null;
+  fieldFilterTimeState?: 'day' | 'night';
   commodityFilterId?: number | null;
   onClearFieldFilter?: () => void;
   onClearCommodityFilter?: () => void;
@@ -72,6 +74,7 @@ export function PanelBuild({
   selectedBuilding,
   fieldCategories = { tiles: {}, anyCategories: [] },
   fieldFilter = null,
+  fieldFilterTimeState,
   commodityFilterId = null,
   onClearFieldFilter,
   onClearCommodityFilter,
@@ -208,7 +211,13 @@ export function PanelBuild({
                         }`}
                       >
                         <img
-                          src={buildingImage(building.id)}
+                          src={buildingImage(
+                            building.id,
+                            fieldFilterTimeState,
+                            fieldFilter
+                              ? buildingArtContextForField(fieldFilter.field)
+                              : undefined,
+                          )}
                           alt=""
                           className={`h-16 w-16 object-contain ${
                             affordable || alreadyBuilt ? '' : 'opacity-50'

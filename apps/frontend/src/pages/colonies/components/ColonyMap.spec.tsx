@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 
 import type { ColonyField } from '../types';
-import { ColonyMap } from './ColonyMap';
+import { ColonyMap, colonyFieldTimeState } from './ColonyMap';
+import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
 
 const field: ColonyField = {
   id: 1,
@@ -102,5 +103,58 @@ describe('ColonyMap', () => {
 
     expect(screen.getByRole('button', { name: /Feld 1/ }).className).not.toContain('border-image');
     expect(screen.queryByTestId('construction-ghost')).toBeNull();
+  });
+
+  it('projects the shared daylight timestamp onto each field and keeps underground at night', () => {
+    const ecosystem: SwuColonyEcosystem = {
+      tidalLocked: false,
+      zoneSlot: 0,
+      dayNightSwitchMinutes: 1,
+      archetype: 'test',
+      rotation: 'rotating',
+      primaryBiome: null,
+      secondaryBiome: null,
+      temperatureRangeK: null,
+      solarOutputTJ: null,
+      settlement: null,
+    };
+    const firstColumn = { ...field, fieldIndex: 1 };
+    const secondColumn = { ...field, fieldIndex: 2 };
+    const underground = {
+      ...field,
+      fieldIndex: 20,
+      layer: 'UNDERGROUND' as const,
+    };
+
+    expect(
+      colonyFieldTimeState({
+        field: firstColumn,
+        ecosystem,
+        orbitFields: [],
+        surfaceFields: [firstColumn, secondColumn],
+        surfaceWidth: 2,
+        now: 60_000,
+      }),
+    ).toBe('day');
+    expect(
+      colonyFieldTimeState({
+        field: secondColumn,
+        ecosystem,
+        orbitFields: [],
+        surfaceFields: [firstColumn, secondColumn],
+        surfaceWidth: 2,
+        now: 60_000,
+      }),
+    ).toBe('night');
+    expect(
+      colonyFieldTimeState({
+        field: underground,
+        ecosystem,
+        orbitFields: [],
+        surfaceFields: [],
+        surfaceWidth: 2,
+        now: 60_000,
+      }),
+    ).toBe('night');
   });
 });

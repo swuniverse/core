@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { formatSignedAmount } from '../utils';
 import type { BuildingDef, ColonyField } from '../types';
 import { FieldCell } from './FieldCell';
@@ -6,7 +5,6 @@ import { surfaceTimeState } from '../../../lib/daylight';
 import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
 
 const DEFAULT_COLUMNS = 10;
-const DAYLIGHT_REFRESH_MS = 60_000;
 
 type ColonyMapProps = {
   readOnly?: boolean;
@@ -26,6 +24,8 @@ type ColonyMapProps = {
   energy: { current: number; max: number; delta?: number };
   /** Nur SWU-Kolonien: steuert die Tag/Nacht-Kacheln der Oberflaeche. */
   ecosystem?: SwuColonyEcosystem | null;
+  /** Gemeinsamer Zeitpunkt für Karte und feldbezogene Bauvorschauen. */
+  daylightNow?: number;
   /** Breite von Oberflaeche und Untergrund (Monde sind schmaler als 10). */
   surfaceWidth?: number;
   shield?: { current: number; max: number };
@@ -90,6 +90,7 @@ export function ColonyMap({
   onFieldMouseEnter,
   onFieldMouseLeave,
   ecosystem,
+  daylightNow = Date.now(),
   surfaceWidth: surfaceWidthProp,
 }: ColonyMapProps) {
   // Orbit besteht aus zwei Reihen (Planeten 10 Spalten, Monde 6).
@@ -101,32 +102,15 @@ export function ColonyMap({
     surfaceWidthProp && surfaceWidthProp > 0
       ? surfaceWidthProp
       : DEFAULT_COLUMNS;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!ecosystem) return;
-    const timer = window.setInterval(
-      () => setNow(Date.now()),
-      DAYLIGHT_REFRESH_MS,
-    );
-    return () => window.clearInterval(timer);
-  }, [ecosystem]);
-
-  // Orbit und Oberflaeche wechseln spaltenweise zwischen Tag und Nacht; der
-  // Untergrund liegt in ewiger Nacht (relevant fuer Codes mit t/n-Variante,
-  // z.B. der vulkanische Untergrund von Gasplaneten).
-  const columnIndex = new Map<string, number>();
-  orbitFields.forEach((f, i) => columnIndex.set(`ORBIT-${f.fieldIndex}`, i));
-  surfaceFields.forEach((f, i) =>
-    columnIndex.set(`SURFACE-${f.fieldIndex}`, i),
-  );
-  const timeStateOf = (field: ColonyField) => {
-    if (!ecosystem) return undefined;
-    if (field.layer === 'UNDERGROUND') return 'night' as const;
-    const i = columnIndex.get(`${field.layer}-${field.fieldIndex}`);
-    if (i === undefined) return undefined;
-    const width = field.layer === 'ORBIT' ? orbitColumns : surfaceWidth;
-    return surfaceTimeState(ecosystem, i % width, width, now);
-  };
+  const timeStateOf = (field: ColonyField) =>
+    colonyFieldTimeState({
+      field,
+      ecosystem,
+      orbitFields,
+      surfaceFields,
+      surfaceWidth,
+      now: daylightNow,
+    });
 
   const renderField = (field: ColonyField) => (
     <FieldCell
@@ -254,4 +238,41 @@ export function ColonyMap({
       </div>
     </div>
   );
+}
+
+export function colonyFieldTimeState({
+  field,
+  ecosystem,
+  orbitFields,
+  surfaceFields,
+  surfaceWidth,
+  now,
+}: {
+  field: ColonyField;
+  ecosystem?: SwuColonyEcosystem | null;
+  orbitFields: ColonyField[];
+  surfaceFields: ColonyField[];
+  surfaceWidth: number;
+  now: number;
+}): 'day' | 'night' | undefined {
+  if (!ecosystem) return undefined;
+  if (field.layer === 'UNDERGROUND') return 'night';
+
+  const fields =
+    field.layer === 'ORBIT'
+      ? orbitFields
+      : field.layer === 'SURFACE'
+        ? surfaceFields
+        : null;
+  const index = fields?.findIndex(
+    (candidate) => candidate.fieldIndex === field.fieldIndex,
+  );
+  if (index == null || index < 0) return undefined;
+
+  const orbitColumns =
+    orbitFields.length >= 2
+      ? Math.round(orbitFields.length / 2)
+      : DEFAULT_COLUMNS;
+  const width = field.layer === 'ORBIT' ? orbitColumns : surfaceWidth;
+  return surfaceTimeState(ecosystem, index % width, width, now);
 }
