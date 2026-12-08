@@ -12,7 +12,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Repository } from 'typeorm';
 import type {
   SpacecraftOrbitOrderDto,
   SpacecraftOrbitOrderResultDto,
@@ -945,7 +945,7 @@ export class ColonyOrbitService implements OnModuleInit {
     const location = resolveColonyLocation(colony);
     if (!location) return [];
     const ships = await this.shipRepo.find({
-      where: { location: { systemField: { starSystemId: location.systemId } } },
+      where: { carriedById: IsNull(), location: { systemField: { starSystemId: location.systemId } } },
       relations: [...relations, 'location', 'location.systemField'],
       order: { id: 'ASC' },
     });

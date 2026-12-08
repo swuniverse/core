@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { ColonyEnvironmentScanDto } from '@swuniverse/shared';
-import { Not, Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { StarmapQueryService } from '../starmap/starmap-query.service';
 import {
   Spacecraft,
@@ -57,6 +57,7 @@ export class ColonyEnvironmentScanService {
       this.shipRepo.find({
       where: {
         status: Not(SpacecraftStatus.DESTROYED),
+        carriedById: IsNull(),
         location: { systemField: { starSystemId: location.systemId } },
       },
         relations: ['location', 'location.systemField'],

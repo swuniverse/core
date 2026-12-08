@@ -4932,6 +4932,7 @@ export class SpacecraftService {
             .andWhere('s.status != :destroyed', {
               destroyed: SpacecraftStatus.DESTROYED,
             })
+            .andWhere('s.carriedById IS NULL')
             .andWhere('ssf.sx BETWEEN :minX AND :maxX', {
               minX: bounds.minX,
               maxX: bounds.maxX,
@@ -5134,6 +5135,7 @@ export class SpacecraftService {
         .andWhere('s.status != :destroyed', {
           destroyed: SpacecraftStatus.DESTROYED,
         })
+        .andWhere('s.carriedById IS NULL')
         .andWhere('sgf.cx BETWEEN :minX AND :maxX', {
           minX: bounds.minX,
           maxX: bounds.maxX,
@@ -5364,7 +5366,8 @@ export class SpacecraftService {
       }
     >();
     for (const ship of ships) {
-      if (ship.status === SpacecraftStatus.DESTROYED || isRpgHidden(ship)) continue;
+      // Ships in a hangar give off no signature of their own; their carrier does.
+      if (ship.status === SpacecraftStatus.DESTROYED || isRpgHidden(ship) || ship.carriedById != null) continue;
       const fieldX = x(ship);
       const fieldY = y(ship);
       if (fieldX == null || fieldY == null) continue;
