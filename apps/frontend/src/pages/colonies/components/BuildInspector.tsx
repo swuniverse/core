@@ -86,7 +86,12 @@ export function BuildInspector({
   const costs = (detail.resourceCosts ?? []).filter((cost) => cost.amount > 0);
   const production = detail.production;
   const storageBonus = detail.lager || detail.bonuses.storage;
-  const hasEffects = !!(detail.bevUse || detail.bevPro || storageBonus);
+  const hasEffects = !!(
+    detail.bevUse ||
+    detail.bevPro ||
+    detail.bonuses.energy ||
+    storageBonus
+  );
 
   return (
     <FloatingPanel
@@ -171,7 +176,7 @@ export function BuildInspector({
             {(detail.epsCost ?? 0) > 0 && (
               <CostRow
                 label="Energie"
-                icon={buttonImage('eps')}
+                icon={commodityImage(0)}
                 amount={detail.epsCost ?? 0}
                 available={energy}
               />
@@ -198,7 +203,7 @@ export function BuildInspector({
               {!!detail.epsProc && (
                 <MetricRow
                   label="Energie"
-                  icon={buttonImage('eps')}
+                  icon={commodityImage(0)}
                   value={<SignedValue amount={detail.epsProc} />}
                 />
               )}
@@ -231,6 +236,13 @@ export function BuildInspector({
                     label="Wohnraum"
                     icon={commodityImage(1101)}
                     value={<SignedValue amount={detail.bevPro} />}
+                  />
+                )}
+                {!!detail.bonuses.energy && (
+                  <MetricRow
+                    label="Energiespeicher"
+                    icon={buttonImage('eps')}
+                    value={<SignedValue amount={detail.bonuses.energy} />}
                   />
                 )}
                 {!!storageBonus && (
@@ -268,7 +280,7 @@ export function BuildInspector({
             <>
               <BalanceRow
                 label="Energie"
-                icon={buttonImage('eps')}
+                icon={commodityImage(0)}
                 change={preview.energy}
                 signed
               />

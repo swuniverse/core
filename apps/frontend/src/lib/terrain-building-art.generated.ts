@@ -43,16 +43,25 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/13010300-deepwater',
   },
   '14010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/14010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/14010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/14010100-default',
   },
   '15010100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/15010100-deepwater',
   },
   '16060100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/16060100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/16060100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/16060100-default',
   },
   '16060103': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/16060103-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/16060103-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/16060103-default',
   },
   '16070100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/16070100-deepwater',
@@ -61,15 +70,21 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/16070103-deepwater',
   },
   '18060100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/18060100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/18060100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/18060100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/18060100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/18060100-default',
   },
   '18060103': {
     water: 'generated/swu-terrain-fz1-v3/sprites/18060103-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/18060103-deepwater',
   },
   '21010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/21010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/21010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/21010100-default',
   },
   '21010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21010300-deepwater',
@@ -79,16 +94,20 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21020100-deepwater',
   },
   '21020300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/21020300-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/21020300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21020300-deepwater',
   },
   '21120100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/21120100-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/21120100-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21120100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/21120100-default',
   },
   '21120300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/21120300-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/21120300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21120300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/21120300-default',
   },
   '21910100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/21910100-deepwater',
@@ -98,15 +117,26 @@ export const TERRAIN_BUILDING_ART: Readonly<
   },
   '22010100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/22010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/22010100-default',
   },
   '22010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/22010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/22010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/22010300-default',
   },
   '22020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/22020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/22020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/22020100-default',
   },
   '22020300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/22020300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/22020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/22020300-default',
   },
   '23010100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/23010100-deepwater',
@@ -117,28 +147,45 @@ export const TERRAIN_BUILDING_ART: Readonly<
   '23020100': {
     water: 'generated/swu-terrain-fz1-v3/sprites/23020100-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/23020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/23020100-default',
   },
   '23020300': {
     water: 'generated/swu-terrain-fz1-v3/sprites/23020300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/23020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/23020300-default',
   },
   '23030100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/23030100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/23030100-default',
   },
   '23030300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/23030300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/23030300-default',
   },
   '24010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/24010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/24010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/24010100-default',
   },
   '24010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/24010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/24010300-default',
   },
   '24020100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/24020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/24020100-default',
   },
   '24020300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/24020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/24020300-default',
   },
   '24030100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/24030100-deepwater',
@@ -151,67 +198,118 @@ export const TERRAIN_BUILDING_ART: Readonly<
   },
   '25010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/25010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/25010300-default',
   },
   '25020100': {
     water: 'generated/swu-terrain-fz1-v3/sprites/25020100-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/25020100-deepwater',
   },
   '25020300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/25020300-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/25020300-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/25020300-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/25020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/25020300-default',
   },
   '25030100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/25030100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/25030100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/25030100-default',
   },
   '25030300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/25030300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/25030300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/25030300-default',
   },
   '26060100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/26060100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/26060100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/26060100-default',
   },
   '26060103': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/26060103-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/26060103-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/26060103-default',
   },
   '26070100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/26070100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/26070100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/26070100-default',
   },
   '26070103': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/26070103-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/26070103-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/26070103-default',
   },
   '31010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/31010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/31010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31010100-default',
   },
   '31010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/31010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/31010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31010300-default',
   },
   '31020100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/31020100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/31020100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/31020100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/31020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31020100-default',
   },
   '31020300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/31020300-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/31020300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/31020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31020300-default',
   },
   '31910100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/31910100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/31910100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31910100-default',
   },
   '31910300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/31910300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/31910300-default',
   },
   '32010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/32010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/32010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/32010100-default',
   },
   '32010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/32010300-deepwater',
   },
   '33010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/33010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/33010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/33010100-default',
   },
   '33010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/33010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/33010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/33010300-default',
   },
   '33020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/33020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/33020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/33020100-default',
   },
   '33020300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/33020300-deepwater',
@@ -225,42 +323,78 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/33030300-deepwater',
   },
   '33040100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/33040100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/33040100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/33040100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/33040100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/33040100-default',
   },
   '33040300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/33040300-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/33040300-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/33040300-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/33040300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/33040300-default',
   },
   '34010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/34010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/34010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/34010100-default',
   },
   '35010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/35010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/35010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/35010100-default',
   },
   '36010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/36010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/36010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/36010100-default',
   },
   '36010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/36010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/36010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/36010300-default',
   },
   '36020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/36020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/36020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/36020100-default',
   },
   '36020300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/36020300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/36020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/36020300-default',
   },
   '37060100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/37060100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/37060100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/37060100-default',
   },
   '37060103': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/37060103-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/37060103-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/37060103-default',
   },
   '37070100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/37070100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/37070100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/37070100-default',
   },
   '37070103': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/37070103-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/37070103-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/37070103-default',
   },
   '41010100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/41010100-deepwater',
@@ -269,117 +403,217 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/41010300-deepwater',
   },
   '42010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/42010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/42010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/42010100-default',
   },
   '42010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/42010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/42010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/42010300-default',
   },
   '42020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/42020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/42020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/42020100-default',
   },
   '42020300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/42020300-deepwater',
   },
   '43010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/43010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/43010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/43010100-default',
   },
   '44010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/44010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/44010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/44010100-default',
   },
   '45010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/45010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/45010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/45010100-default',
   },
   '45010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/45010300-deepwater',
   },
   '51010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/51010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/51010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/51010100-default',
   },
   '51010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/51010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/51010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/51010300-default',
   },
   '61010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61010100-default',
   },
   '61010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61010300-default',
   },
   '61020100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/61020100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61020100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/61020100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61020100-default',
   },
   '61020300': {
     water: 'generated/swu-terrain-fz1-v3/sprites/61020300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/61020300-deepwater',
   },
   '61030100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61030100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61030100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61030100-default',
   },
   '61030300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61030300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61030300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61030300-default',
   },
   '61040100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61040100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61040100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61040100-default',
   },
   '61040300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61040300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61040300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61040300-default',
   },
   '61110100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61110100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61110100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61110100-default',
   },
   '61110300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61110300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61110300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61110300-default',
   },
   '61170100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61170100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61170100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61170100-default',
   },
   '61170300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61170300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61170300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61170300-default',
   },
   '61210100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61210100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61210100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61210100-default',
   },
   '61210300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/61210300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/61210300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/61210300-default',
   },
   '62010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/62010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/62010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/62010100-default',
   },
   '62010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/62010300-deepwater',
   },
   '62020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/62020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/62020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/62020100-default',
   },
   '62020300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/62020300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/62020300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/62020300-default',
   },
   '63010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63010100-default',
   },
   '63010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/63010300-deepwater',
   },
   '63100100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63100100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63100100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63100100-default',
   },
   '63100300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63100300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63100300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63100300-default',
   },
   '63110100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63110100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63110100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63110100-default',
   },
   '63110300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63110300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63110300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63110300-default',
   },
   '63170100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63170100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63170100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63170100-default',
   },
   '63170300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/63170300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/63170300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/63170300-default',
+  },
+  '71010100': {
+    default:
+      'generated/swu-building-differentiation-v1/sprites/71010100-default',
   },
   '71010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/71010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/71010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/71010300-default',
   },
   '71910100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/71910100-deepwater',
@@ -394,10 +628,16 @@ export const TERRAIN_BUILDING_ART: Readonly<
       'generated/swu-building-differentiation-v1/sprites/72010100-default',
   },
   '72010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/72010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/72010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/72010300-default',
   },
   '73010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/73010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/73010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/73010100-default',
   },
   '73010300': {
     deepwater:
@@ -406,66 +646,117 @@ export const TERRAIN_BUILDING_ART: Readonly<
       'generated/swu-building-differentiation-v1/sprites/73010300-default',
   },
   '74010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/74010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/74010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/74010100-default',
   },
   '74010300': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/74010300-deepwater',
   },
   '74020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/74020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/74020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/74020100-default',
   },
   '75210100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75210100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75210100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75210100-default',
   },
   '75220100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75220100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75220100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75220100-default',
   },
   '75230100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75230100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75230100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75230100-default',
   },
   '75310100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75310100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75310100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75310100-default',
   },
   '75320100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75320100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75320100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75320100-default',
   },
   '75330100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75330100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75330100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75330100-default',
   },
   '75410100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75410100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75410100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75410100-default',
   },
   '75420100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/75420100-deepwater',
   },
   '75430100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75430100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75430100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75430100-default',
   },
   '75440100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/75440100-deepwater',
   },
   '75450100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75450100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75450100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75450100-default',
   },
   '75460100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/75460100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/75460100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/75460100-default',
   },
   '81010100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/81010100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81010100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/81010100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81010100-default',
   },
   '81010300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/81010300-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81010300-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/81010300-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81010300-default',
   },
   '81110100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81110100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81110100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81110100-default',
   },
   '81110300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81110300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81110300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81110300-default',
   },
   '81120100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81120100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81120100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81120100-default',
   },
   '81120300': {
     deepwater:
@@ -474,51 +765,95 @@ export const TERRAIN_BUILDING_ART: Readonly<
       'generated/swu-building-differentiation-v1/sprites/81120300-default',
   },
   '81130100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81130100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81130100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81130100-default',
   },
   '81130300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81130300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81130300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81130300-default',
   },
   '81210100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81210100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81210100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81210100-default',
   },
   '81210300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81210300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81210300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81210300-default',
   },
   '81810100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81810100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81810100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81810100-default',
   },
   '81810300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81810300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81810300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81810300-default',
   },
   '81820100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81820100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81820100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81820100-default',
   },
   '81820300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81820300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81820300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81820300-default',
   },
   '81830100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81830100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81830100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81830100-default',
   },
   '81830300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81830300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81830300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81830300-default',
   },
   '81990100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81990100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81990100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81990100-default',
   },
   '81990300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/81990300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/81990300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/81990300-default',
   },
   '82010100': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/82010100-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/82010100-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/82010100-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/82010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82010100-default',
   },
   '82010300': {
-    water: 'generated/swu-terrain-fz1-v3/sprites/82010300-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/82010300-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/82010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82010300-default',
   },
   '82810100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/82810100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/82810100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82810100-default',
   },
   '82810300': {
     deepwater:
@@ -527,7 +862,10 @@ export const TERRAIN_BUILDING_ART: Readonly<
       'generated/swu-building-differentiation-v1/sprites/82810300-default',
   },
   '82820100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/82820100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/82820100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82820100-default',
   },
   '82820300': {
     deepwater:
@@ -536,25 +874,46 @@ export const TERRAIN_BUILDING_ART: Readonly<
       'generated/swu-building-differentiation-v1/sprites/82820300-default',
   },
   '82830100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/82830100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/82830100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82830100-default',
   },
   '82830300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/82830300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/82830300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/82830300-default',
   },
   '83810100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/83810100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/83810100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/83810100-default',
   },
   '83820100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/83820100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/83820100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/83820100-default',
   },
   '83830100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/83830100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/83830100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/83830100-default',
   },
   '84800100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/84800100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/84800100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/84800100-default',
   },
   '84800300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/84800300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/84800300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/84800300-default',
   },
   '85010100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85010100-deepwater',
@@ -563,19 +922,23 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85010300-deepwater',
   },
   '85120100': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/85120100-default',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85120100-default',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85120100-deepwater',
   },
   '85120300': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/85120300-default',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85120300-default',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85120300-deepwater',
   },
   '85130100': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/85130100-default',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85130100-default',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85130100-deepwater',
   },
   '85130300': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/85130300-default',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85130300-default',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85130300-deepwater',
   },
   '85140100': {
@@ -585,37 +948,70 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/85150100-deepwater',
   },
   '85190100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/85190100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/85190100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85190100-default',
   },
   '85800100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/85800100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/85800100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85800100-default',
   },
   '85900100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/85900100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/85900100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85900100-default',
   },
   '85900300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/85900300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/85900300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/85900300-default',
   },
   '86000100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/86000100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/86000100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/86000100-default',
   },
   '86000300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/86000300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/86000300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/86000300-default',
   },
   '90100100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/90100100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/90100100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/90100100-default',
   },
   '90200100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/90200100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/90200100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/90200100-default',
   },
   '90650100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/90650100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/90650100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/90650100-default',
   },
   '100010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/100010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/100010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/100010100-default',
   },
   '100020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/100020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/100020100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/100020100-default',
   },
   '100030100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/100030100-deepwater',
@@ -624,19 +1020,32 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/100030300-deepwater',
   },
   '100040100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/100040100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/100040100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/100040100-default',
   },
   '100050100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/100050100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/100050100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/100050100-default',
   },
   '100060100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/100060100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/100060100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/100060100-default',
   },
   SEA1L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEA1L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEA1L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEA1L-default',
   },
   SEB1L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEB1L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEB1L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEB1L-default',
   },
   SEC1L: {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEC1L-deepwater',
@@ -645,13 +1054,17 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SED1L-deepwater',
   },
   SEE1L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEE1L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEE1L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEE1L-default',
   },
   SEA1U: {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEA1U-deepwater',
   },
   SEB1U: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEB1U-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEB1U-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEB1U-default',
   },
   SEC1U: {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEC1U-deepwater',
@@ -660,57 +1073,85 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SED1U-deepwater',
   },
   SEE1U: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEE1U-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEE1U-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEE1U-default',
   },
   SEA1O: {
-    water: 'generated/swu-terrain-fz1-v3/sprites/SEA1O-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEA1O-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/SEA1O-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEA1O-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEA1O-default',
   },
   SEB1O: {
-    water: 'generated/swu-terrain-fz1-v3/sprites/SEB1O-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEB1O-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/SEB1O-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEB1O-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEB1O-default',
   },
   SEC1O: {
-    water: 'generated/swu-terrain-fz1-v3/sprites/SEC1O-water',
+    water: 'generated/swu-building-differentiation-v1/sprites/SEC1O-water',
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEC1O-deepwater',
   },
   SED1O: {
-    water: 'generated/swu-terrain-fz1-v3/sprites/SED1O-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SED1O-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/SED1O-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SED1O-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SED1O-default',
   },
   SEE1O: {
-    water: 'generated/swu-terrain-fz1-v3/sprites/SEE1O-water',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEE1O-deepwater',
+    water: 'generated/swu-building-differentiation-v1/sprites/SEE1O-water',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEE1O-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEE1O-default',
   },
   SEA2L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEA2L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEA2L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEA2L-default',
   },
   SEB2L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEB2L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEB2L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEB2L-default',
   },
   SEC2L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEC2L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEC2L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEC2L-default',
   },
   SED2L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SED2L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SED2L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SED2L-default',
   },
   SEE2L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEE2L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEE2L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEE2L-default',
   },
   SEA3L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEA3L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEA3L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEA3L-default',
   },
   SEB3L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEB3L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEB3L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEB3L-default',
   },
   SEC3L: {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEC3L-deepwater',
   },
   SED3L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SED3L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SED3L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SED3L-default',
   },
   SEE3L: {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/SEE3L-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/SEE3L-deepwater',
+    default: 'generated/swu-building-differentiation-v1/sprites/SEE3L-default',
   },
 };
 export const DEFAULT_WATER_BUILDING_KEYS: ReadonlySet<string> = new Set([

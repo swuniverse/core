@@ -297,7 +297,10 @@ const fz2Building: BuildingDef = {
 function openShipyardCard() {
   const button = screen
     .getAllByRole('button', { name: 'Werft öffnen' })
-    .find((entry) => !entry.closest('div.rounded')?.textContent?.includes('Jäger-Hangar'));
+    .find(
+      (entry) =>
+        !entry.closest('div.rounded')?.textContent?.includes('Jäger-Hangar'),
+    );
   if (!button) throw new Error('no shipyard card');
   fireEvent.click(button);
 }
@@ -390,7 +393,9 @@ describe('App', () => {
 
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: heading, level: 1 })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: heading, level: 1 }),
+    ).toBeTruthy();
   });
 
   it('marks operator placeholders on the imprint page', () => {
@@ -399,9 +404,9 @@ describe('App', () => {
     render(<App />);
 
     expect(
-      screen.getByText('[[BETREIBER: Name]]').getAttribute(
-        'data-operator-placeholder',
-      ),
+      screen
+        .getByText('[[BETREIBER: Name]]')
+        .getAttribute('data-operator-placeholder'),
     ).toBe('true');
   });
 
@@ -661,18 +666,14 @@ describe('ColonyDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: mineBuilding.name }));
     expect(screen.getByText('Baumodus')).toBeTruthy();
     expect(
-      screen.getByText(
-        '← Markiertes Feld auf der Karte klicken zum Platzieren',
-      ),
+      screen.getByText('Markiertes Feld zum Bauen anklicken.'),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Soziales' }));
 
     expect(screen.queryByText('Baumodus')).toBeNull();
     expect(
-      screen.queryByText(
-        '← Markiertes Feld auf der Karte klicken zum Platzieren',
-      ),
+      screen.queryByText('Markiertes Feld zum Bauen anklicken.'),
     ).toBeNull();
     expect(fieldButton.className).not.toContain('ring-swu-accent');
     expect(
@@ -735,9 +736,7 @@ describe('ColonyDetail', () => {
 
     expect(onBuild).toHaveBeenNthCalledWith(1, 1, mineBuilding.id, true);
     expect(
-      screen.getByText(
-        '← Markiertes Feld auf der Karte klicken zum Platzieren',
-      ),
+      screen.getByText('Markiertes Feld zum Bauen anklicken.'),
     ).toBeTruthy();
 
     fireEvent.click(
@@ -894,7 +893,9 @@ describe('ColonyDetail', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Feld 1: Koloniezentrale' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Feld 2 (Terraforming)' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Feld 2 (Terraforming)' }),
+    );
 
     expect(onBuild).not.toHaveBeenCalled();
   });
@@ -1174,9 +1175,7 @@ describe('ColonyDetail', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Baumenü' }));
-    expect(
-      screen.getByTitle(new RegExp(`^${mineBuilding.name}`)),
-    ).toBeTruthy();
+    expect(screen.getByTitle(new RegExp(`^${mineBuilding.name}`))).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Soziales 1' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Industrie 0' })).toBeTruthy();
     expect(

@@ -791,10 +791,8 @@ export function buildingImage(
   const oreFile = oreBuildingFile(buildingId, timeState);
   const generatedFile = GENERATED_BUILDING_FILES[buildingId];
   const art = FZ1_BUILDING_ART[generatedFile ?? `${buildingId}.png`];
-  const buildingKey = oreFile?.slice(1, -4) ?? art?.sprite;
-  const terrainArt = buildingKey
-    ? resolveTerrainBuildingArt(buildingKey, context)
-    : null;
+  const buildingKey = oreFile?.slice(1, -4) ?? art?.sprite ?? String(buildingId);
+  const terrainArt = resolveTerrainBuildingArt(buildingKey, context);
   if (terrainArt) return `${ASSET_BASE}/${terrainArt}-${variant}.png`;
 
   if (oreFile) return `${spriteBase}/${oreFile.slice(1, -4)}-${variant}.png`;

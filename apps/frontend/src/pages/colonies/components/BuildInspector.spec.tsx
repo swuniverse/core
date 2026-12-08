@@ -27,10 +27,13 @@ const preview: ColonyBuildingPreviewDto = {
   commodities: [{ commodityId: 1, name: 'Durastahl', current: 3, preview: -1 }],
 };
 
-function renderInspector(value: ColonyBuildingPreviewDto | null) {
+function renderInspector(
+  value: ColonyBuildingPreviewDto | null,
+  selectedBuilding = building,
+) {
   return render(
     <BuildInspector
-      selectedBuilding={building}
+      selectedBuilding={selectedBuilding}
       hoveredBuildField={null}
       buildingMap={{ [building.id]: building }}
       commodityMap={{}}
@@ -192,6 +195,18 @@ describe('BuildInspector', () => {
     );
   });
 
+  it('shows effects when energy capacity is the only bonus', () => {
+    renderInspector(null, {
+      ...building,
+      bonuses: { ...building.bonuses, energy: 16 },
+    });
+    const effects = within(
+      screen.getByRole('region', { name: 'Auswirkungen' }),
+    );
+    expect(effects.getByText('Energiespeicher')).toBeTruthy();
+    expect(effects.getByText('+16')).toBeTruthy();
+  });
+
   it('keeps costs, production, effects, and the activation setting available', () => {
     const onDeactivate = vi.fn();
     render(
@@ -230,6 +245,7 @@ describe('BuildInspector', () => {
         '+100',
       ),
     ).toBeTruthy();
+    expect(screen.queryByText('Energiespeicher')).toBeNull();
     fireEvent.click(
       screen.getByRole('checkbox', {
         name: 'Nach Fertigstellung deaktivieren',

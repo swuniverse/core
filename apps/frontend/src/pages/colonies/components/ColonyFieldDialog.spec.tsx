@@ -196,7 +196,7 @@ describe('ColonyFieldDialog', () => {
     );
 
     expect(
-      container.querySelector('img[src*="81010100-nacht.png"]'),
+      container.querySelector('img[src$="/81010100-default-nacht.png"]'),
     ).not.toBeNull();
   });
 

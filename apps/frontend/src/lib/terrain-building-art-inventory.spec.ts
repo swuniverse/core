@@ -77,7 +77,8 @@ describe('complete terrain artwork collection', () => {
     for (const override of overrides) {
       const [key, environment] = override.id.split('-');
       const family = inventory.families.find((item) => item.key === key);
-      expect(family, override.id).toBeDefined();
+      const ids = family?.ids ?? [Number(key)];
+      expect(ids.every(Number.isSafeInteger), override.id).toBe(true);
       const context: BuildingArtContext =
         environment === 'deepwater'
           ? { terrainTileId: 'U401', fieldType: 201, layer: 'UNDERGROUND' }
@@ -96,7 +97,7 @@ describe('complete terrain artwork collection', () => {
           createHash('sha256').update(readFileSync(path)).digest('hex'),
           filename,
         ).toBe(override.sha256[filename]);
-        for (const id of family!.ids)
+        for (const id of ids)
           expect(
             buildingImage(id, timeState, context),
             `${id} ${override.id} ${timeState}`,
