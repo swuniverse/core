@@ -5,10 +5,11 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import type {
   SpacecraftListDto,
   SpacecraftOwnBuoyDto,
+  SpacecraftColonyHangarDto,
   SpacecraftListSystemDto,
 } from '@swuniverse/shared';
 import { InfoHeading } from '../components/spacecraft/InfoHeading';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { alertStateImage, shipImage } from '../lib/assets';
 import { ShipStorageTooltip } from '../components/spacecraft/ShipStoragePanel';
@@ -63,6 +64,7 @@ export function SpacecraftPage() {
   const toast = useToast();
   const [joinFleetId, setJoinFleetId] = useState<number | null>(null);
   const [buoys, setBuoys] = useState<SpacecraftOwnBuoyDto[]>([]);
+  const [colonyHangars, setColonyHangars] = useState<SpacecraftColonyHangarDto[]>([]);
 
   const loadVersion = useRef(0);
   const loadShips = useCallback(async () => {
@@ -76,6 +78,10 @@ export function SpacecraftPage() {
   useEffect(() => {
     void loadShips();
     void api.get<SpacecraftOwnBuoyDto[]>('/spacecraft/buoys').then(setBuoys).catch(() => setBuoys([]));
+    void api
+      .get<SpacecraftColonyHangarDto[]>('/spacecraft/colony-hangars')
+      .then(setColonyHangars)
+      .catch(() => setColonyHangars([]));
   }, [loadShips]);
 
   useSocket(WsEventType.SPACECRAFT_VISIBILITY_CHANGED, payload => {
@@ -117,7 +123,11 @@ export function SpacecraftPage() {
     })).sort((a, b) => b.sort - a.sort || a.id - b.id);
   }, [ships]);
   const mobileShips = ships.filter((ship) => ship.kind !== 'STATION');
-  const singles = mobileShips.filter((ship) => ship.fleetId == null);
+  const singles = mobileShips.filter((ship) => ship.fleetId == null && ship.carriedById == null);
+  // Ships aboard a carrier are inactive; they are listed with the colony hangars instead.
+  const carried = mobileShips
+    .filter((ship) => ship.fleetId == null && ship.carriedById != null)
+    .sort((a, b) => (a.carriedById ?? 0) - (b.carriedById ?? 0) || a.id - b.id);
 
   // STU shiplist: the last cell creates, leaves or dissolves a fleet.
   async function changeFleet(ship: SpacecraftListDto) {
@@ -203,6 +213,15 @@ export function SpacecraftPage() {
         onFleet={(ship) => void changeFleet(ship)}
         onOpen={(id) => navigate(`/spacecraft/${id}`)}
       />
+      <ColonyHangarTable hangars={colonyHangars} />
+      {carried.length > 0 && (
+        <ShipTable
+          header={<h2 className="font-bold text-swu-primary">Schiffe in Trägerhangars</h2>}
+          ships={carried}
+          onFleet={(ship) => void changeFleet(ship)}
+          onOpen={(id) => navigate(`/spacecraft/${id}`)}
+        />
+      )}
       <BuoyTable buoys={buoys} />
       {joinFleetId != null && (() => {
         const fleet = fleets.find((candidate) => candidate.id === joinFleetId);
@@ -238,6 +257,51 @@ export function SpacecraftPage() {
         );
       })()}
     </div>
+  );
+}
+
+function ColonyHangarTable({ hangars }: { hangars: SpacecraftColonyHangarDto[] }) {
+  const total = hangars.reduce((sum, entry) => sum + entry.amount, 0);
+  return (
+    <section className="overflow-x-auto border border-swu-border bg-swu-surface/70">
+      <header className="border-b border-swu-border bg-black/30 px-3 py-2 text-xs">
+        <h2 className="font-bold text-swu-primary">
+          Schiffe in Kolonie-Hangars{total > 0 && <span className="ml-2 font-normal text-swu-muted">({total})</span>}
+        </h2>
+      </header>
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="bg-black/40 text-center font-bold text-swu-primary">
+            <th className={cell}>Klasse</th>
+            <th className={cell}>Schiff</th>
+            <th className={cell}>Anzahl</th>
+            <th className={cell}>Kolonie</th>
+            <th className={cell} title="im System (außerhalb)">x|y</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hangars.length === 0 ? (
+            <tr><td colSpan={5} className={`${cell} py-4 text-center text-swu-muted`}>In deinen Kolonie-Hangars stehen keine Schiffe</td></tr>
+          ) : (
+            hangars.map((entry) => (
+              <tr key={`${entry.colonyId}-${entry.shipClassKey}`} className="hover:bg-white/5">
+                <td className={`${cell} text-center`}>
+                  <img src={shipImage(entry.shipClassId ?? 0, entry.shipClassKey)} alt="" aria-hidden="true" className="inline-block max-h-6" />
+                </td>
+                <td className={`${cell} font-medium text-swu-primary`}>{entry.displayName}</td>
+                <td className={`${numberCell} text-center`}>{entry.amount}</td>
+                <td className={cell}>
+                  <Link to={`/colonies?selected=${entry.colonyId}`} className="text-swu-accent hover:underline">
+                    <ShipName name={entry.colonyName} />
+                  </Link>
+                </td>
+                <td className={`${numberCell} text-center`}>{entry.sector}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -350,6 +414,11 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
         {finalizingCartography && (
           <span title={CARTOGRAPHY_FINALIZATION_WARNING} className="ml-1.5 inline-block text-[11px] text-amber-300">
             Kartographie läuft
+          </span>
+        )}
+        {ship.carriedById != null && (
+          <span className="ml-1.5 inline-block text-[11px] text-swu-muted">
+            an Bord von {ship.carriedByName ? <ShipName name={ship.carriedByName} /> : 'einem Träger'}
           </span>
         )}
       </td>

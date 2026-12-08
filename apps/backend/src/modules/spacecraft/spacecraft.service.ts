@@ -24,6 +24,7 @@ import {
   EntityManager,
   ILike,
   In,
+  MoreThan,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -116,6 +117,7 @@ import {
   type ShipCentredMapDto,
   type CartographyPlanDto,
   type SpacecraftOwnBuoyDto,
+  type SpacecraftColonyHangarDto,
   type SpacecraftLssMode as SpacecraftLssModeDto,
   type MovementResultDto,
   WsEventType,
@@ -133,6 +135,7 @@ import {
   type CombatReportDto,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
+import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import {
   CartographyPlan,
   CartographyPlanStatus,
@@ -4243,6 +4246,44 @@ export class SpacecraftService {
         : `${galaxyField?.cx ?? '?'}|${galaxyField?.cy ?? '?'}`;
       return { ...toBuoyDto(buoy), sector };
     });
+  }
+
+  /** Hulls waiting in the user's colony hangars, so the ship list shows them without visiting every colony. */
+  async listColonyHangars(userId: number): Promise<SpacecraftColonyHangarDto[]> {
+    const defs = this.gameData.getAllHangarShipDefs();
+    if (defs.length === 0) return [];
+    const defByCommodity = new Map(defs.map((def) => [def.hangarCommodityId, def]));
+    const storages = await this.dataSource.getRepository(ColonyStorage).find({
+      where: {
+        commodityId: In([...defByCommodity.keys()]),
+        amount: MoreThan(0),
+        colony: { userId, isAbandoned: false },
+      },
+      relations: { colony: { starSystem: true, systemField: true } },
+    });
+    const classes = storages.length
+      ? await this.dataSource.getRepository(ShipClassDef).find({
+          where: { key: In([...new Set(storages.map((storage) => defByCommodity.get(storage.commodityId)!.shipClassKey))]) },
+        })
+      : [];
+    const classIdByKey = new Map(classes.map((shipClass) => [shipClass.key, shipClass.id]));
+    return storages
+      .map((storage) => {
+        const def = defByCommodity.get(storage.commodityId)!;
+        const { colony } = storage;
+        const field = colony.systemField;
+        const position = field ? `${field.sx}|${field.sy}` : `${colony.posX}|${colony.posY}`;
+        return {
+          colonyId: colony.id,
+          colonyName: colony.name,
+          sector: colony.starSystem ? `${position} (${colony.starSystem.name}-System)` : position,
+          shipClassId: classIdByKey.get(def.shipClassKey) ?? null,
+          shipClassKey: def.shipClassKey,
+          displayName: def.displayName,
+          amount: storage.amount,
+        };
+      })
+      .sort((a, b) => a.colonyName.localeCompare(b.colonyName, 'de') || a.colonyId - b.colonyId || a.displayName.localeCompare(b.displayName, 'de'));
   }
 
   async dropBuoy(shipId: number, userId: number, rawText: string) {
