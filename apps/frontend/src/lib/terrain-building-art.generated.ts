@@ -8,10 +8,16 @@ export const TERRAIN_BUILDING_ART: Readonly<
   >
 > = {
   '11010100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/11010100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/11010100-deepwater-v2',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/11010100-default-v2',
   },
   '11010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/11010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/11010300-deepwater-v2',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/11010300-default-v2',
   },
   '11910100': {
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/11910100-deepwater',
@@ -26,21 +32,28 @@ export const TERRAIN_BUILDING_ART: Readonly<
     deepwater: 'generated/swu-terrain-fz1-v3/sprites/12010300-deepwater',
   },
   '12020100': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/12020100-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/12020100-deepwater-v2',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/12020100-default-v2',
   },
   '12020300': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/12020300-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/12020300-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/12020300-default',
+      'generated/swu-building-differentiation-v1/sprites/12020300-default-v2',
   },
   '13010100': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/13010100-default',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/13010100-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/13010100-default-v2',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/13010100-deepwater-v2',
   },
   '13010300': {
-    default: 'generated/swu-terrain-fz1-v3/sprites/13010300-default',
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/13010300-deepwater',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/13010300-default-v2',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/13010300-deepwater-v2',
   },
   '14010100': {
     deepwater:
@@ -623,36 +636,39 @@ export const TERRAIN_BUILDING_ART: Readonly<
   },
   '72010100': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/72010100-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/72010100-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/72010100-default',
+      'generated/swu-building-differentiation-v1/sprites/72010100-default-v2',
   },
   '72010300': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/72010300-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/72010300-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/72010300-default',
+      'generated/swu-building-differentiation-v1/sprites/72010300-default-v2',
   },
   '73010100': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/73010100-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/73010100-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/73010100-default',
+      'generated/swu-building-differentiation-v1/sprites/73010100-default-v2',
   },
   '73010300': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/73010300-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/73010300-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/73010300-default',
+      'generated/swu-building-differentiation-v1/sprites/73010300-default-v2',
   },
   '74010100': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/74010100-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/74010100-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/74010100-default',
+      'generated/swu-building-differentiation-v1/sprites/74010100-default-v2',
   },
   '74010300': {
-    deepwater: 'generated/swu-terrain-fz1-v3/sprites/74010300-deepwater',
+    deepwater:
+      'generated/swu-building-differentiation-v1/sprites/74010300-deepwater-v2',
+    default:
+      'generated/swu-building-differentiation-v1/sprites/74010300-default-v2',
   },
   '74020100': {
     deepwater:
@@ -766,27 +782,27 @@ export const TERRAIN_BUILDING_ART: Readonly<
   },
   '81130100': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/81130100-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/81130100-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/81130100-default',
+      'generated/swu-building-differentiation-v1/sprites/81130100-default-v2',
   },
   '81130300': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/81130300-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/81130300-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/81130300-default',
+      'generated/swu-building-differentiation-v1/sprites/81130300-default-v2',
   },
   '81210100': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/81210100-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/81210100-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/81210100-default',
+      'generated/swu-building-differentiation-v1/sprites/81210100-default-v2',
   },
   '81210300': {
     deepwater:
-      'generated/swu-building-differentiation-v1/sprites/81210300-deepwater',
+      'generated/swu-building-differentiation-v1/sprites/81210300-deepwater-v2',
     default:
-      'generated/swu-building-differentiation-v1/sprites/81210300-default',
+      'generated/swu-building-differentiation-v1/sprites/81210300-default-v2',
   },
   '81810100': {
     deepwater:

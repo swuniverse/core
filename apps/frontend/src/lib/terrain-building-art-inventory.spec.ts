@@ -27,6 +27,7 @@ const inventory: {
 );
 const overrides: Array<{
   id: string;
+  prefix?: string;
   sha256: Record<string, string>;
 }> = JSON.parse(
   readFileSync(join(differentiationRoot, 'exports.json'), 'utf8'),
@@ -61,8 +62,9 @@ describe('complete terrain artwork collection', () => {
         const state = timeState === 'day' ? 'tag' : 'nacht';
         const path = `generated/swu-terrain-fz1-v3/sprites/${job.id}-${state}.png`;
         expect(existsSync(join(assetRoot, path)), path).toBe(true);
-        const activePath = overrides.some(({ id }) => id === job.id)
-          ? `generated/swu-building-differentiation-v1/sprites/${job.id}-${state}.png`
+        const override = overrides.find(({ id }) => id === job.id);
+        const activePath = override
+          ? `generated/swu-building-differentiation-v1/sprites/${override.prefix ?? job.id}-${state}.png`
           : path;
         for (const id of job.ids)
           expect(
@@ -90,7 +92,7 @@ describe('complete terrain artwork collection', () => {
         'day' | 'night'
       >) {
         const state = timeState === 'day' ? 'tag' : 'nacht';
-        const filename = `${override.id}-${state}.png`;
+        const filename = `${override.prefix ?? override.id}-${state}.png`;
         const path = join(differentiationRoot, 'sprites', filename);
         expect(existsSync(path), filename).toBe(true);
         expect(
@@ -115,28 +117,36 @@ describe('complete terrain artwork collection', () => {
         fieldType: 101,
         layer: 'SURFACE',
       }),
-    ).toContain('swu-fz1-bestand-refresh/sprites/11010100-tag.png');
+    ).toContain(
+      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+    );
     expect(
       buildingImage(11010100, 'day', {
         terrainTileId: 'B140',
         fieldType: 201,
         layer: 'SURFACE',
       }),
-    ).toContain('swu-fz1-bestand-refresh/sprites/11010100-tag.png');
+    ).toContain(
+      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+    );
     expect(
       buildingImage(11010103, 'night', {
         terrainTileId: 'U401',
         fieldType: 201,
         layer: 'UNDERGROUND',
       }),
-    ).toContain('swu-terrain-fz1-v3/sprites/11010100-deepwater-nacht.png');
+    ).toContain(
+      'swu-building-differentiation-v1/sprites/11010100-deepwater-v2-nacht.png',
+    );
     expect(
       buildingImage(11010100, 'day', {
         terrainTileId: 'U501',
         fieldType: 201,
         layer: 'UNDERGROUND',
       }),
-    ).toContain('swu-fz1-bestand-refresh/sprites/11010100-tag.png');
+    ).toContain(
+      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+    );
     expect(
       buildingImage(987654321, 'night', {
         terrainTileId: 'U401',
