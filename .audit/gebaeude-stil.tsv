@@ -1,0 +1,10 @@
+ts	phase	decision	why	evidence	result
+2026-12-09	design	Use 32 versioned pairs and retain existing registry	Keep terrain and alias behavior	assets/generated/swu-building-differentiation-v1/refresh-v2-sources.json	ready for export
+2026-12-09	export	Exported and activated 32 versioned pairs	Preserve originals and logical IDs	assets/generated/swu-building-differentiation-v1/refresh-v2-verification.json	PNG checks passed
+2026-12-09	browser	Fixed empty selection and unsupported process global	Browser checks must run real assertions	assets/generated/swu-building-differentiation-v1/dev-browser-check.js	32 pairs passed five states
+2026-12-09	tests	Rerun full suite after isolated research title test passed	Initial full suite had one timing failure	.audit/gebaeude-frontend-tests.log	full rerun running
+2026-12-09	verification	Full frontend rerun passed	Resolve initial research title failure before completion	.audit/gebaeude-frontend-tests.log	1378 passed; typecheck and build passed
+2026-12-09	review	Independent GPT-6.1 Sol review accepted empty-selection fix	Ensure version filter cannot pass without assertions	assets/generated/swu-building-differentiation-v1/dev-browser-check.js	no remaining correctness findings; same-family review
+2026-12-09	visual	Compared research sequence, dome pair and spaceport neighbours on real fields	Confirm function and shared style at 64px	assets/generated/swu-building-differentiation-v1/fieldcell-v2-neighbours.png	visual comparison passed; no commit or push
+2026-12-09	press	Replace only four Aurodium press pairs with single compression frame	Twin halls confused press with engine assembly	assets/generated/swu-building-differentiation-v1/press-v2-sources.json	exported; originals preserved
+2026-12-09	press-verification	Check four pairs on real fields against engine buildings	Function must remain recognisable at 64px	assets/generated/swu-building-differentiation-v1/fieldcell-press-v2-neighbours.png	88 tests and five browser states passed; no commit or push

@@ -1,0 +1,10 @@
+{
+  "rowCount": 40,
+  "missingEvidence": [],
+  "rollout": "/Users/TMUNDIN/.codex/sessions/2026/12/07/rollout-2026-12-07T17-38-59-01a2515f-71c2-7272-8d0f-e9592301033a.jsonl",
+  "rootModel": "gpt-6.1-sol",
+  "auditScope": "This root conversation including resumptions and compactions",
+  "checks": "Read the trail and spot-checked the exact root transcript actions and final artifacts. All evidence pointers resolve. Final review dispatch used the supported collaboration route after the app-server rejection. Both tickets were closed only after the independent review returned No flags.",
+  "independentReview": ".audit/terrain-fz1-v3-final-review.json",
+  "complete": true
+}

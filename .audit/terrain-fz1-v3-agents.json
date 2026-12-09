@@ -1,0 +1,22 @@
+{
+  "parentThread": "01a2515f-71c2-7272-8d0f-e9592301033a",
+  "codingThread": {
+    "id": "01a2526b-888c-75e0-b754-4e3e517d9522",
+    "agentPath": "/root/terrain_frontend",
+    "role": "ticket-coder",
+    "model": "gpt-6-luna",
+    "effort": "high",
+    "observedAppStatus": "idle",
+    "latestTurnStatus": "completed",
+    "lastCompletedTurn": "01a25278-e138-7930-a188-bc933eb683b1",
+    "rollout": "/Users/TMUNDIN/.codex/sessions/2026/12/07/rollout-2026-12-07T22-31-48-01a2526b-888c-75e0-b754-4e3e517d9522.jsonl"
+  },
+  "completedReviewer": {
+    "id": "01a25276-0c85-7621-829c-c392fafd924f",
+    "agentPath": "/root/terrain_review",
+    "observedAppStatus": "notLoaded",
+    "latestTurnStatus": "completed",
+    "archivedByParentAfterCompletion": true
+  },
+  "observations": "Confirmed through task-owned source records and Codex app snapshots. Collaboration's agent list reports pending_init for the coding thread; no final cross-model review has run yet."
+}

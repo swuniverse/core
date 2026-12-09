@@ -1,0 +1,1138 @@
+
+ RUN  v4.1.12 /Users/TMUNDIN/git/github.com/swuniverse/core/apps/frontend
+
+stderr | src/pages/alliances.spec.tsx > AllianceDetailPage > offers a quick PM to every member except the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/holonet.spec.tsx > HolonetPage routing > shows the HoloNet count in both navigations and clears it after a checkpoint
+Received NaN for the `strokeDashoffset` attribute. If this is expected, cast the value to a string.
+
+ ✓ |frontend| src/pages/holonet.spec.tsx (33 tests) 1420ms
+ ✓ |frontend| src/pages/alliances.spec.tsx (75 tests) 1527ms
+ ✓ |frontend| src/pages/messages.spec.tsx (31 tests) 1627ms
+     ✓ resolves a typed settler id to the recipient name and sends to it  352ms
+stderr | src/pages/database.spec.tsx > DatabasePage > offers a quick PM on player rankings except for the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > opens the social view from the colony central academy action
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/database.spec.tsx > DatabasePage > offers a quick PM in the settler list except for the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/database.spec.tsx > DatabasePage > offers a quick PM in the settler list except for the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > routes every work area through the single colony section navigation
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > clears field and build selections when switching primary views
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > keeps an occupied field unchanged when replacement is cancelled
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > does not offer headquarters or terraforming fields for replacement
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > renders field upgrades and keeps FZ II out of the build menu
+An update to ColonyFieldDialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > keeps the dialog selected and shows a free field after demolition reload
+An update to ColonyFieldDialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > keeps the dialog selected and shows a free field after demolition reload
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > closes a free-field dialog and enters the build menu
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > opens 'Jäger-Hangar' only from the enabled function 4 field action
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > opens 'Korvetten-Werft' only from the enabled function 6 field action
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/database.spec.tsx (40 tests) 1051ms
+stderr | src/app/app.spec.tsx > ColonyDetail > opens 'Modulbaumenü' only from the enabled function 10 field action
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > opens 'Kolonieschilde' only from the enabled function 24 field action
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > restores focus to the triggering field after closing the dialog
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > does not expose waste from storage while changing build selection
+An update to ColonyDetail inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/app/app.spec.tsx > ColonyDetail > opens the shipyard flow and submits slot-based module selections
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/app/app.spec.tsx (37 tests) 947ms
+ ✓ |frontend| src/pages/colonies.spec.tsx (22 tests) 1478ms
+       ✓ ignores a late response from a previous building selection  358ms
+stderr | src/pages/starmap.spec.tsx > StarmapPage ship layer > toggles map overlays, persists them and fits the explored extent
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > renders canonical galaxy and system location coordinates
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > marks only finalizing ships next to their names in singles and fleets
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > shows crew overflow and the defended or blockaded colony in the fleet head like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > groups fleets and singles and manages fleets from the last cell like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > adds idle single ships on the leader field to a fleet like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > adds idle single ships on the leader field to a fleet like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > adds idle single ships on the leader field to a fleet like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/starmap.spec.tsx > StarmapPage ship layer > in the opened system grid > places contacts with a system position at their system coordinates
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > lists no stations; they have their own page like STU
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > shows the dock icon for docked ships only
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > shows the cloak icon only for ships with a cloak generator
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/starmap.spec.tsx > StarmapPage ship layer > in the opened system grid > bundles the same contacts at the system cell again on the galaxy map
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/settings-tutorial.spec.tsx (10 tests) 326ms
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage > uses the list regeneration rate from the server and omits a zero rate
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/starmap.spec.tsx > StarmapPage ship layer > in the opened system grid > keeps contacts of a system without a loaded grid at the system cell
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/starmap.spec.tsx > StarmapPage ship layer > in the opened system grid > opens the selection panel for a system marker and hides it with the switch
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to StarmapPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ |frontend| src/pages/starmap.spec.tsx (36 tests) 1022ms
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > persists collapsing across page mounts and shows the header with a way to expand
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > orders fleets by saved priority
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > renders the page header with breadcrumb and title
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > keeps the fleet expanded on failure and reports the error
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > keeps the fleet expanded on failure and reports the error
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/spacecraft.spec.tsx > SpacecraftPage fleet list preferences > keeps the fleet expanded on failure and reports the error
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `undefined-undefined`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ |frontend| src/pages/spacecraft.spec.tsx (25 tests) 820ms
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > shows region information in a dialog
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > shows region information in a dialog
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/colonies/components/PanelShipyard.spec.tsx > PanelShipyard EPS cost and function occupation > previews recovered supplies and confirms before disassembly
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/colonies/components/PanelShipyard.spec.tsx > PanelShipyard EPS cost and function occupation > shows EPS cost against available energy and sends the selected function
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PanelShipyard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > hides system exit without a hyperdrive like STU (hasWarpdrive)
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > hides system exit without a hyperdrive like STU (hasWarpdrive)
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/colonies/components/PanelShipyard.spec.tsx (14 tests) 322ms
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > disables colony attacks outside an enemy stance with the server reason
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/components/spacecraft/FieldContextPanel.spec.tsx > FieldContextPanel > disables colony attacks outside an enemy stance with the server reason
+An update to FieldContextPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/trade.spec.tsx > TradePage > offers a quick PM to the post operator except for the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/trade.spec.tsx > TradePage > offers a quick PM to license holders except for the own account
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PmLink inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/trade.spec.tsx (22 tests) 573ms
+ ✓ |frontend| src/components/spacecraft/FieldContextPanel.spec.tsx (62 tests) 676ms
+ ✓ |frontend| src/pages/notes.spec.tsx (14 tests) 4014ms
+   ✓ autosaves changes to title and text after a debounce without saving on load  616ms
+   ✓ keeps failed autosave text visible and lets the player retry  618ms
+   ✓ serializes autosaves so late responses cannot overwrite newer text  1228ms
+   ✓ preserves save order when returning to a note while its previous save is in flight  1288ms
+ ✓ |frontend| src/components/spacecraft/ShipHeaderTable.spec.tsx (16 tests) 535ms
+ ✓ |frontend| src/components/spacecraft/StationShipyardPanel.spec.tsx (8 tests) 415ms
+ ✓ |frontend| src/pages/colonies/components/ColonySandboxPanel.spec.tsx (8 tests) 511ms
+ ✓ |frontend| src/pages/spacecraft-detail.spec.tsx (10 tests) 766ms
+ ✓ |frontend| src/components/spacecraft/ReactorPanel.spec.tsx (19 tests) 487ms
+ ✓ |frontend| src/pages/settler-diplomacy.spec.tsx (13 tests) 456ms
+stderr | src/pages/colonies/components/ColonyFieldDialog.spec.tsx > ColonyFieldDialog > construction site > shows target, progress, finish time and toggles via the API handler
+An update to ColonyFieldDialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/rpg-plots.spec.tsx (7 tests) 341ms
+stderr | src/pages/colonies/components/ColonyFieldDialog.spec.tsx > ColonyFieldDialog > lists downgrades in their own section and starts them like upgrades
+An update to ColonyFieldDialog inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/colonies/components/ColonyFieldDialog.spec.tsx (35 tests) 859ms
+ ✓ |frontend| src/pages/colonies/components/PanelBuildingManagement.spec.tsx (9 tests) 426ms
+ ✓ |frontend| src/pages/alliance-forum.spec.tsx (24 tests) 614ms
+ ✓ |frontend| src/components/spacecraft/NearbySensorPanel.spec.tsx (29 tests) 821ms
+ ✓ |frontend| src/lib/nebula-cloud.spec.ts (1 test) 390ms
+   ✓ shares DOM/Pixi halo pixels and separates caches by visible sources  388ms
+ ✓ |frontend| src/pages/settings-crew-species.spec.tsx (4 tests) 332ms
+ ✓ |frontend| src/pages/admin-scripts.spec.tsx (9 tests) 578ms
+ ✓ |frontend| src/pages/tutorial-targets.spec.tsx (7 tests) 292ms
+ ✓ |frontend| src/lib/nebula-texture.spec.ts (1 test) 366ms
+   ✓ shares a chunk and texture frames while crossing large-map chunk boundaries correctly  365ms
+ ✓ |frontend| src/pages/player-profile.spec.tsx (14 tests) 242ms
+ ✓ |frontend| src/components/starmap-admin-fullmap/FlightSignaturePanel.spec.tsx (4 tests) 1906ms
+     ✓ loads the visible window and switches between all, ship, player and alliance filters  1066ms
+     ✓ ignores stale filter responses and clears the overlay when disabled  415ms
+     ✓ refreshes the window after panning and exposes failures with an empty overlay  422ms
+stderr | src/pages/landing.spec.tsx > LandingPage > links to login, registration and the legal pages
+An update to LandingPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LandingPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/landing.spec.tsx > LandingPage > states the free-to-play promise in the hero
+An update to LandingPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LandingPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/landing.spec.tsx (7 tests) 196ms
+ ✓ |frontend| src/components/spacecraft/NavigationPanel.spec.tsx (13 tests) 357ms
+ ✓ |frontend| src/components/spacecraft/ShipOperationsPanel.spec.tsx (7 tests) 289ms
+ ✓ |frontend| src/components/layout/navigation.spec.tsx (6 tests) 411ms
+ ✓ |frontend| src/pages/colonies/components/PanelInfo.spec.tsx (10 tests) 297ms
+ ✓ |frontend| src/components/spacecraft/DockingPanel.spec.tsx (10 tests) 431ms
+ ✓ |frontend| src/pages/admin-ships.spec.tsx (1 test) 475ms
+     ✓ loads legal slot choices and posts the selected test preset  473ms
+ ✓ |frontend| src/components/spacecraft/DockingPrivilegesPanel.spec.tsx (4 tests) 166ms
+ ✓ |frontend| src/components/trade/TradeMarketTab.spec.tsx (6 tests) 224ms
+stderr | src/components/layout/header.spec.tsx > Global status header > reloads folder counters when a message is received
+An update to Header inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Header inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/pages/admin-trade-deals.spec.tsx (5 tests) 608ms
+     ✓ maintains the lottery prize buildplans per faction  324ms
+ ✓ |frontend| src/components/layout/header.spec.tsx (10 tests) 559ms
+ ✓ |frontend| src/pages/register.spec.tsx (5 tests) 515ms
+     ✓ shows the confirmation view instead of logging in after registering  405ms
+ ✓ |frontend| src/pages/admin-news.spec.tsx (3 tests) 130ms
+ ✓ |frontend| src/pages/colonies/components/ColonySandboxPreview.spec.tsx (3 tests) 171ms
+ ✓ |frontend| src/components/starmap-admin-fullmap/NebulaGeneratorDialog.spec.tsx (5 tests) 191ms
+ ✓ |frontend| src/pages/alliance-member-overview.spec.tsx (5 tests) 180ms
+ ✓ |frontend| src/pages/colonies/components/PanelTelescope.spec.tsx (5 tests) 127ms
+ ✓ |frontend| src/pages/colonies/components/BuildInspector.spec.tsx (8 tests) 152ms
+ ✓ |frontend| src/components/trade/BasicTradeTab.spec.tsx (10 tests) 271ms
+ ✓ |frontend| src/components/trade/TradeMenuDialog.spec.tsx (6 tests) 163ms
+ ✓ |frontend| src/pages/admin-mass-message.spec.tsx (3 tests) 145ms
+ ✓ |frontend| src/components/trade/TradeDealsTab.spec.tsx (8 tests) 277ms
+ ✓ |frontend| src/components/spacecraft/FleetControlPanel.spec.tsx (7 tests) 170ms
+ ✓ |frontend| src/components/spacecraft/ShipControlCenter.spec.tsx (13 tests) 154ms
+ ✓ |frontend| src/components/messaging/QuickPmDialog.spec.tsx (5 tests) 108ms
+ ✓ |frontend| src/components/spacecraft/FleetStatusPanel.spec.tsx (4 tests) 99ms
+stderr | src/components/spacecraft/ResourceConversionPanel.spec.tsx > does not expose conversion without an installed refinery
+An update to ShipControlCenter inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/components/spacecraft/ResourceConversionPanel.spec.tsx (5 tests) 113ms
+ ✓ |frontend| src/pages/admin-users.spec.tsx (9 tests) 262ms
+ ✓ |frontend| src/pages/onboarding.spec.tsx (3 tests) 216ms
+ ✓ |frontend| src/pages/dashboard/DashboardLowerSections.spec.tsx (11 tests) 180ms
+ ✓ |frontend| src/pages/database-hull.spec.tsx (2 tests) 134ms
+ ✓ |frontend| src/pages/admin-ticks.spec.tsx (2 tests) 106ms
+ ✓ |frontend| src/pages/admin-wormholes.spec.tsx (3 tests) 172ms
+ ✓ |frontend| src/pages/alliance-diplomacy-graph.spec.tsx (2 tests) 191ms
+ ✓ |frontend| src/pages/database-entries.spec.tsx (4 tests) 159ms
+ ✓ |frontend| src/components/spacecraft/ShipStoragePanel.spec.tsx (5 tests) 167ms
+ ✓ |frontend| src/components/spacecraft/LssMap.spec.tsx (20 tests) 239ms
+ ✓ |frontend| src/components/trade/TradeOffersTab.spec.tsx (6 tests) 325ms
+ ✓ |frontend| src/pages/admin.spec.tsx (1 test) 64ms
+ ✓ |frontend| src/components/spacecraft/CommunicationDrawer.spec.tsx (5 tests) 157ms
+ ✓ |frontend| src/components/spacecraft/StationShipManagementPanel.spec.tsx (4 tests) 490ms
+     ✓ shows docked ships with the station EPS and supplies a battery  407ms
+ ✓ |frontend| src/pages/colonies/components/PanelHangar.spec.tsx (4 tests) 106ms
+ ✓ |frontend| src/pages/colonies/components/PanelOrbit.spec.tsx (6 tests) 248ms
+ ✓ |frontend| src/lib/nebula-contour.spec.ts (1 test) 554ms
+   ✓ shares the DOM/Pixi contour and treats unknown diagonal neighbors as outside  552ms
+ ✓ |frontend| src/components/spacecraft/StationTradePostPanel.spec.tsx (5 tests) 142ms
+ ✓ |frontend| src/components/spacecraft/StationLssPanel.spec.tsx (4 tests) 240ms
+ ✓ |frontend| src/pages/settings-crew-ranks.spec.tsx (2 tests) 382ms
+ ✓ |frontend| src/components/trade/TradeLotteryTab.spec.tsx (5 tests) 179ms
+ ✓ |frontend| src/components/tutorial/TutorialPadd.spec.tsx (3 tests) 186ms
+ ✓ |frontend| src/pages/events.spec.tsx (7 tests) 220ms
+ ✓ |frontend| src/lib/terrain-building-art-inventory.spec.ts (4 tests) 440ms
+     ✓ resolves versioned building overrides for every family id and verifies their pixels  407ms
+ ✓ |frontend| src/pages/colonies/components/PanelFabrication.spec.tsx (13 tests) 297ms
+ ✓ |frontend| src/pages/login.spec.tsx (8 tests) 404ms
+ ✓ |frontend| src/components/spacecraft/LastCombatReportButton.spec.tsx (3 tests) 139ms
+ ✓ |frontend| src/pages/settings-crew-species-submissions.spec.tsx (3 tests) 186ms
+ ✓ |frontend| src/pages/colonies/components/CommodityLocationsDialog.spec.tsx (4 tests) 138ms
+stderr | src/components/spacecraft/ResourceCollectionPanel.spec.tsx > does not expose resource collection without an installed collector
+An update to ShipControlCenter inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/components/spacecraft/ResourceCollectionPanel.spec.tsx (4 tests) 103ms
+ ✓ |frontend| src/components/trade/TradeShoutboxTab.spec.tsx (4 tests) 115ms
+ ✓ |frontend| src/pages/admin-awards.spec.tsx (1 test) 110ms
+ ✓ |frontend| src/pages/research.spec.tsx (17 tests) 447ms
+ ✓ |frontend| src/components/ActionResult.spec.tsx (3 tests) 85ms
+ ✓ |frontend| src/components/starmap/StarmapCanvas.spec.tsx (9 tests) 122ms
+ ✓ |frontend| src/pages/colonies/components/PanelDefense.spec.tsx (3 tests) 113ms
+ ✓ |frontend| src/components/BbCodeText.spec.tsx (19 tests) 103ms
+ ✓ |frontend| src/components/spacecraft/SignatureMaskRow.spec.tsx (3 tests) 153ms
+ ✓ |frontend| src/pages/player-profile-diplomacy.spec.tsx (5 tests) 428ms
+ ✓ |frontend| src/components/spacecraft/SensorOperationsPanel.spec.tsx (2 tests) 176ms
+ ✓ |frontend| src/components/spacecraft/AllianceDepotPanel.spec.tsx (3 tests) 168ms
+ ✓ |frontend| src/components/starmap/StarmapControlPanel.spec.tsx (2 tests) 105ms
+ ✓ |frontend| src/components/Tooltip.spec.tsx (6 tests) 124ms
+ ✓ |frontend| src/hooks/use-default-view-redirect.spec.tsx (4 tests) 87ms
+ ✓ |frontend| src/components/spacecraft/TargetScanDialog.spec.tsx (2 tests) 80ms
+ ✓ |frontend| src/pages/colonies/components/OrbitalManagementPanel.spec.tsx (4 tests) 222ms
+ ✓ |frontend| src/components/spacecraft/SelfDestructPanel.spec.tsx (2 tests) 67ms
+ ✓ |frontend| src/pages/colonies/components/FloatingPanel.spec.tsx (6 tests) 125ms
+ ✓ |frontend| src/components/spacecraft/TransferDialog.spec.tsx (2 tests) 157ms
+ ✓ |frontend| src/components/spacecraft/TorpedoPanel.spec.tsx (2 tests) 70ms
+ ✓ |frontend| src/components/layout/app-shell-tutorial.spec.tsx (2 tests) 77ms
+ ✓ |frontend| src/components/spacecraft/CargoPanel.spec.tsx (2 tests) 220ms
+ ✓ |frontend| src/pages/admin-factions.spec.tsx (2 tests) 84ms
+ ✓ |frontend| src/pages/admin-rpg-ships.spec.tsx (4 tests) 174ms
+ ✓ |frontend| src/components/trade/TradePrisonerOffers.spec.tsx (5 tests) 71ms
+ ✓ |frontend| src/components/messaging/UserMessageFolders.spec.tsx (2 tests) 448ms
+     ✓ selects folders, creates and sorts them  386ms
+ ✓ |frontend| src/components/starmap-admin-fullmap/FieldMiningEditor.spec.tsx (1 test) 120ms
+ ✓ |frontend| src/pages/password-reset.spec.tsx (2 tests) 145ms
+ ✓ |frontend| src/components/database/SystemRasterMap.spec.tsx (1 test) 63ms
+ ✓ |frontend| src/pages/settings-vacation.spec.tsx (1 test) 106ms
+ ✓ |frontend| src/components/spacecraft/ShuttleLaunchRow.spec.tsx (2 tests) 70ms
+ ✓ |frontend| src/components/spacecraft/StationRepairPanel.spec.tsx (3 tests) 113ms
+ ✓ |frontend| src/pages/player-profile-scans.spec.tsx (2 tests) 118ms
+ ✓ |frontend| src/pages/colonies/components/LostCrewSection.spec.tsx (3 tests) 94ms
+ ✓ |frontend| src/components/spacecraft/ShipModulesPanel.spec.tsx (4 tests) 98ms
+ ✓ |frontend| src/components/spacecraft/ColonizationDialog.spec.tsx (1 test) 68ms
+ ✓ |frontend| src/pages/colonies/components/ColonyOverview.spec.tsx (3 tests) 76ms
+ ✓ |frontend| src/pages/verify-email.spec.tsx (3 tests) 59ms
+ ✓ |frontend| src/components/alliance/AllianceDepotsPanel.spec.tsx (5 tests) 138ms
+ ✓ |frontend| src/components/trade/TradeFactionShop.spec.tsx (1 test) 119ms
+ ✓ |frontend| src/pages/colonies/components/ColonyMap.spec.tsx (7 tests) 95ms
+ ✓ |frontend| src/components/admin/AdminLayout.spec.tsx (2 tests) 72ms
+ ✓ |frontend| src/components/OrderBroadcastOverlay.spec.tsx (3 tests) 98ms
+ ✓ |frontend| src/pages/database-crew-species-moderation.spec.tsx (3 tests) 136ms
+ ✓ |frontend| src/components/database/DatabaseProgress.spec.tsx (3 tests) 73ms
+ ✓ |frontend| src/pages/colonies/components/PanelBuild.spec.tsx (6 tests) 142ms
+ ✓ |frontend| src/components/spacecraft/TractorBeamPanel.spec.tsx (4 tests) 91ms
+ ✓ |frontend| src/components/NumberInput.spec.tsx (2 tests) 20ms
+ ✓ |frontend| src/components/tutorial/useTutorial.spec.tsx (3 tests) 180ms
+ ✓ |frontend| src/components/spacecraft/NavicomputerJumpPanel.spec.tsx (4 tests) 287ms
+ ✓ |frontend| src/pages/dashboard.spec.tsx (1 test) 59ms
+ ✓ |frontend| src/pages/colonies/components/SupplyDock.spec.tsx (3 tests) 69ms
+ ✓ |frontend| src/components/spacecraft/StationExpansionPanel.spec.tsx (2 tests) 75ms
+ ✓ |frontend| src/pages/stations.spec.tsx (2 tests) 61ms
+ ✓ |frontend| src/pages/colony-scans.spec.tsx (2 tests) 109ms
+ ✓ |frontend| src/pages/dashboard/DashboardAttention.spec.tsx (1 test) 41ms
+ ✓ |frontend| src/components/trade/TradePostEntry.spec.tsx (2 tests) 68ms
+ ✓ |frontend| src/pages/dashboard/DashboardForum.spec.tsx (2 tests) 45ms
+ ✓ |frontend| src/components/spacecraft/StationScrappingPanel.spec.tsx (4 tests) 122ms
+ ✓ |frontend| src/pages/confirm-deletion.spec.tsx (2 tests) 33ms
+ ✓ |frontend| src/components/PlayerAvatar.spec.tsx (6 tests) 65ms
+ ✓ |frontend| src/components/spacecraft/StationUplinkPanel.spec.tsx (2 tests) 104ms
+ ✓ |frontend| src/pages/dashboard/DashboardColonies.spec.tsx (1 test) 32ms
+ ✓ |frontend| src/components/starmap-admin-fullmap/FullMapCanvas.spec.tsx (4 tests) 67ms
+ ✓ |frontend| src/components/PageHeader.spec.tsx (1 test) 75ms
+ ✓ |frontend| src/pages/starmap-admin-fullmap.spec.tsx (1 test) 150ms
+ ✓ |frontend| src/components/trade/ShipFacts.spec.tsx (2 tests) 47ms
+ ✓ |frontend| src/pages/colonies/components/StatDelta.spec.tsx (6 tests) 58ms
+ ✓ |frontend| src/components/layout/app-shell-colony-events.spec.tsx (2 tests) 42ms
+stderr | src/components/PlayerName.spec.tsx > Shared player-name renderer > renders stored color, bold and italic by login name or player id
+An update to PlayerName inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |frontend| src/components/PlayerName.spec.tsx (3 tests) 31ms
+ ✓ |frontend| src/pages/colonies/components/FieldCell.spec.tsx (8 tests) 58ms
+ ✓ |frontend| src/components/spacecraft/StationConstructionProgressPanel.spec.tsx (1 test) 32ms
+ ✓ |frontend| src/lib/format.spec.tsx (7 tests) 23ms
+ ✓ |frontend| src/pages/dashboard/DashboardFleet.spec.tsx (3 tests) 28ms
+ ✓ |frontend| src/components/starmap/StarmapContactPanel.spec.tsx (2 tests) 47ms
+ ✓ |frontend| src/hooks/use-interface-theme.spec.tsx (2 tests) 22ms
+ ✓ |frontend| src/hooks/use-status-bar.spec.tsx (4 tests) 62ms
+ ✓ |frontend| src/components/spacecraft/ship-action-registry.spec.ts (6 tests) 9ms
+ ✓ |frontend| src/lib/building-art.spec.ts (2 tests) 31ms
+ ✓ |frontend| src/lib/daylight.spec.ts (6 tests) 10ms
+ ✓ |frontend| src/stores/auth.store.spec.ts (3 tests) 8ms
+ ✓ |frontend| src/lib/building-art-environment.spec.ts (79 tests) 15ms
+ ✓ |frontend| src/components/spacecraft/SpacecraftMessageBar.spec.tsx (3 tests) 19ms
+ ✓ |frontend| src/components/starmap-admin-fullmap/flight-signature-overlay.spec.ts (2 tests) 9ms
+ ✓ |frontend| src/pages/colonies/api.spec.ts (2 tests) 10ms
+ ✓ |frontend| src/pages/colonies/colony-navigation.spec.ts (10 tests) 8ms
+ ✓ |frontend| src/services/api.spec.ts (1 test) 10ms
+ ✓ |frontend| src/lib/umlaut-spellings.spec.ts (3 tests) 12ms
+ ✓ |frontend| src/lib/terrain-building-art.spec.ts (5 tests) 10ms
+ ✓ |frontend| src/lib/assets-ship-graphics.spec.ts (1 test) 6ms
+ ✓ |frontend| src/lib/prestige-rank.spec.ts (5 tests) 7ms
+ ✓ |frontend| src/components/messaging/message-preview.spec.ts (2 tests) 7ms
+ ✓ |frontend| src/pages/colonies/utils.spec.ts (9 tests) 9ms
+ ✓ |frontend| src/lib/starmap-render.spec.ts (4 tests) 17ms
+ ✓ |frontend| src/lib/starmap-field-info.spec.ts (3 tests) 9ms
+ ✓ |frontend| src/lib/map-terrain.spec.ts (3 tests) 11ms
+ ✓ |frontend| src/components/HuttenDailyBadge.spec.tsx (2 tests) 6ms
+
+ Test Files  185 passed (185)
+      Tests  1378 passed (1378)
+   Start at  12:36:22
+   Duration  45.68s (transform 7.50s, setup 18.51s, import 23.49s, tests 48.50s, environment 62.10s)
