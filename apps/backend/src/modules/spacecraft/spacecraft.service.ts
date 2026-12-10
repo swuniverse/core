@@ -2383,9 +2383,9 @@ export class SpacecraftService {
     targetY: number,
   ): Promise<SpacecraftMovement> {
     await this.assertNoOrbitOrderFlightLock(shipId);
+    const ship = await this.findOne(shipId, userId);
     await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
     await this.takeoverService.cancelForShip(shipId);
-    const ship = await this.findOne(shipId, userId);
     const originals = captureMovementOriginals(ship);
     if (ship.kind === 'STATION')
       throw new BadRequestException('Stationen können nicht fliegen');
@@ -2705,9 +2705,9 @@ export class SpacecraftService {
     targetY: number,
   ): Promise<SpacecraftMovement> {
     await this.assertNoOrbitOrderFlightLock(shipId);
+    const ship = await this.findOne(shipId, userId);
     // Moving ends a region cartography finalization (STU flight consequence).
     await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
-    const ship = await this.findOne(shipId, userId);
     const originals = captureMovementOriginals(ship);
     if (ship.kind === 'STATION')
       throw new BadRequestException('Stationen können nicht fliegen');
@@ -3167,8 +3167,8 @@ export class SpacecraftService {
   // Enter a star system from the galaxy map
   async enterSystem(shipId: number, userId: number): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
     await this.assertNoOrbitOrderFlightLock(shipId);
-    await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
     const ship = await this.findOne(shipId, userId);
+    await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
     const originals = captureMovementOriginals(ship);
     if (ship.kind === 'STATION') {
       throw new BadRequestException('Stationen können nicht fliegen');

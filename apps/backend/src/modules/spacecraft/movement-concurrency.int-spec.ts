@@ -11,6 +11,7 @@ import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
+import { SpacecraftTakeover } from './entities/spacecraft-takeover.entity';
 import { SpacecraftRepairService } from './spacecraft-repair.service';
 import { CartographyPlanService } from './cartography-plan.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
@@ -2350,6 +2351,46 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         status: CartographyPlanStatus.MEASURED,
         finalizingSpacecraftId: null,
       });
+    });
+
+    it.each([
+      ['navigate', (id: number, userId: number) => fixture.service.navigate(id, userId, 2, 1)],
+      ['flyGalaxy', (id: number, userId: number) => fixture.service.flyGalaxy(id, userId, 2, 1)],
+      ['enterSystem', (id: number, userId: number) => fixture.service.enterSystem(id, userId)],
+      ['leaveSystem', (id: number, userId: number) => fixture.service.leaveSystem(id, userId)],
+    ])('%s with a foreign ship id leaves its finalization and takeover untouched', async (_route, fly) => {
+      const stranger = await createUser(dataSource);
+      await plans().createPlan(ship.userId, regionTarget(regionId), []);
+      await plans().startFinalization(ship.userId, regionTarget(regionId), ship.id);
+      const target = await dataSource.getRepository(Spacecraft).save({
+        name: 'Takeover target',
+        userId: stranger.id,
+        shipClassId: ship.shipClassId,
+        locationId: ship.locationId,
+      });
+      const takeovers = dataSource.getRepository(SpacecraftTakeover);
+      await takeovers.save({
+        attackerId: ship.id,
+        targetId: target.id,
+        attackerUserId: ship.userId,
+        targetUserId: stranger.id,
+        prestigeCost: 1,
+      });
+      const { takeoverService } = fixture.service as unknown as {
+        takeoverService: { prestige: unknown };
+      };
+      takeoverService.prestige = prestige;
+
+      const flight = await fly(ship.id, stranger.id).catch((error: Error) => error);
+
+      await expect(
+        plans().getPlan(ship.userId, regionTarget(regionId)),
+      ).resolves.toMatchObject({
+        status: CartographyPlanStatus.FINISHING,
+        finalizingSpacecraftId: ship.id,
+      });
+      expect(await takeovers.count()).toBe(1);
+      expect(flight).toMatchObject({ message: 'Schiff nicht gefunden' });
     });
 
     it('rejects planning on a galaxy field without region', async () => {
