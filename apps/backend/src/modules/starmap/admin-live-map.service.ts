@@ -153,11 +153,9 @@ export class AdminLiveMapService {
     limit: number,
     spacecraftId?: number,
   ): Promise<AdminLiveMapSignatureDto[]> {
-    // `createdAt` has no time zone and is written in the DB session zone; converting in SQL
-    // keeps the age right whatever zone the Node process runs in.
     const rows: AdminLiveMapSignatureDto[] = await this.source.query(
       `SELECT signature.id, signature."spacecraftId", signature."spacecraftName",
-              signature."shipClassName" AS "className", (EXTRACT(EPOCH FROM signature."createdAt"::timestamptz) * 1000)::float8 AS time,
+              signature."shipClassName" AS "className", (EXTRACT(EPOCH FROM signature."createdAt") * 1000)::float8 AS time,
               signature."shipClassId" AS "shipClassId", class.key AS "shipClassKey",
               signature."fromDirection", signature."toDirection", signature."isCloaked" AS cloaked,
               ${POSITION_COLUMNS}, ${OWNER_COLUMNS}
@@ -165,7 +163,7 @@ export class AdminLiveMapService {
        ${joins('signature')}
        LEFT JOIN ship_class_defs class ON class.id = signature."shipClassId"
        WHERE ${POSITION_LAYER}
-         AND signature."createdAt" BETWEEN to_timestamp($2 / 1000.0)::timestamp AND to_timestamp($3 / 1000.0)::timestamp
+         AND signature."createdAt" BETWEEN to_timestamp($2 / 1000.0) AND to_timestamp($3 / 1000.0)
          AND ($5::int IS NULL OR signature."spacecraftId" = $5)
        ORDER BY signature."createdAt" DESC, signature.id DESC
        LIMIT $4`,

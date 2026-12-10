@@ -2,7 +2,9 @@ services:
   db:
     container_name: swuniverse-prod-db
     image: postgres:16-alpine
+    command: ['postgres', '-c', 'timezone=${GAME_TIMEZONE:-Europe/Berlin}', '-c', 'log_timezone=${GAME_TIMEZONE:-Europe/Berlin}']
     environment:
+      TZ: ${GAME_TIMEZONE:-Europe/Berlin}
       POSTGRES_DB: swuniverse
       POSTGRES_USER: swuniverse
       POSTGRES_PASSWORD: ${DB_PASSWORD}

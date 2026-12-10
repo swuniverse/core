@@ -90,7 +90,7 @@ describe('Admin live map (PostgreSQL)', () => {
       });
       // Written like the DB default does: in the session zone, independent of the Node zone.
       await source.query(
-        'UPDATE flight_signatures SET "createdAt" = to_timestamp($2 / 1000.0)::timestamp WHERE id = $1',
+        'UPDATE flight_signatures SET "createdAt" = to_timestamp($2 / 1000.0) WHERE id = $1',
         [signature.id, now.getTime() - ageHours * 3600000],
       );
       return signature;

@@ -42,6 +42,6 @@ export class FlightSignature {
   @Column({ default: false })
   isCloaked: boolean;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }
