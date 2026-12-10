@@ -38,7 +38,7 @@ import {
   STARMAP_CELL_SIZE,
 } from '../../lib/starmap-render';
 import { terrainAppearance } from '../../lib/map-terrain';
-import { featherNebulaSprite } from '../../lib/map-terrain-pixi';
+import { featherNebulaSprite, loadTerrainTexture } from '../../lib/map-terrain-pixi';
 import { getNebulaCloudPixiTexture } from '../../lib/nebula-cloud-pixi';
 import { fieldTooltipLines, TRADE_POST_COLOR } from '../../lib/starmap-field-info';
 
@@ -393,6 +393,9 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         }
       }
     }, [contacts, fields, influence, showFieldEffects, showImpassable, showSensorCoverage, showTerritory]);
+    // Read through a ref so that new contacts never rebuild the Pixi app.
+    const drawMapOverlaysRef = useRef(drawMapOverlays);
+    useEffect(() => { drawMapOverlaysRef.current = drawMapOverlays; }, [drawMapOverlays]);
 
     const drawSelection = useCallback(() => {
       const graphics = selectionRef.current;
@@ -432,7 +435,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         try {
           const appearance = terrainAppearance(field.fieldType, field.sx, field.sy);
           if (!appearance.image || container.destroyed) return;
-          const texture = await Assets.load(appearance.image);
+          const texture = await loadTerrainTexture(appearance.image);
           if (container.destroyed) return;
           const sprite = new Sprite(texture);
           sprite.alpha = appearance.alpha;
@@ -572,7 +575,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
               : null;
           const appearance = terrainAppearance(nebulaTexture ? { id: 1, key: 'EMPTY_SPACE' } : field.fieldType, field.cx, field.cy);
           if (!appearance.image) return;
-          const texture = await Assets.load(appearance.image);
+          const texture = await loadTerrainTexture(appearance.image);
           if (signal.aborted || container.destroyed) return;
           const sprite = new Sprite(texture);
           sprite.alpha = appearance.alpha;
@@ -649,7 +652,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           for (let x = 1; x * layer.sectorSize < layer.width; x++) sector.moveTo(x * layer.sectorSize * CELL_SIZE, 0).lineTo(x * layer.sectorSize * CELL_SIZE, layer.height * CELL_SIZE);
           for (let y = 1; y * layer.sectorSize < layer.height; y++) sector.moveTo(0, y * layer.sectorSize * CELL_SIZE).lineTo(layer.width * CELL_SIZE, y * layer.sectorSize * CELL_SIZE);
           sector.stroke({ color: 0xf59e0b, width: 1, alpha: 0.12 });
-          drawMapOverlays();
+          drawMapOverlaysRef.current();
           drawSelection();
           renderInlineSystems();
           const arrival = focusFieldRef.current;
@@ -672,10 +675,15 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         abort.abort();
         appRef.current = null;
         galaxyRef.current = null;
+        mapOverlaysRef.current = null;
+        inlineSystemsRef.current = null;
+        sectorRef.current = null;
+        gridRef.current = null;
+        selectionRef.current = null;
         setReady(false);
         void initPromise.then(() => app.destroy(true, { children: true }));
       };
-    }, [drawMapOverlays, drawSelection, fitView, layer, renderGalaxy]);
+    }, [drawSelection, fitView, layer, renderGalaxy]);
 
     useEffect(() => {
       const app = appRef.current;

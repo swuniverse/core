@@ -12,14 +12,16 @@ const pixiControl = vi.hoisted(() => ({
   graphicsCalls: [] as Array<{ method: string; args: unknown[] }>,
   resolveInit: null as null | (() => void),
   destroyedInsertions: 0,
+  applications: 0,
   organicNebulaSprite: vi.fn(),
   featherNebulaSprite: vi.fn(),
   getNebulaCloudPixiTexture: vi.fn(),
 }));
 
-vi.mock('../../lib/map-terrain-pixi', () => ({
+vi.mock('../../lib/map-terrain-pixi', async () => ({
   organicNebulaSprite: pixiControl.organicNebulaSprite,
   featherNebulaSprite: pixiControl.featherNebulaSprite,
+  loadTerrainTexture: (await import('pixi.js')).Assets.load,
 }));
 vi.mock('../../lib/nebula-cloud-pixi', () => ({
   getNebulaCloudPixiTexture: pixiControl.getNebulaCloudPixiTexture,
@@ -79,6 +81,7 @@ vi.mock('pixi.js', () => {
     screen = { width: 900, height: 700 };
     canvas = document.createElement('canvas');
     init() {
+      pixiControl.applications++;
       return new Promise<void>((resolve) => {
         pixiControl.resolveInit = resolve;
       });
@@ -137,6 +140,7 @@ const fields: StarmapGalaxyFieldDto[] = [
 ];
 const systemGrids = new Map();
 const influence: [] = [];
+const emptyFields: [] = [];
 const contacts: [] = [];
 const sensorCoverageContact: StarmapContactDto = {
   spacecraftId: 1,
@@ -157,6 +161,7 @@ describe('StarmapCanvas arrival focus', () => {
     pixiControl.graphicsCalls = [];
     pixiControl.resolveInit = null;
     pixiControl.destroyedInsertions = 0;
+    pixiControl.applications = 0;
     pixiControl.organicNebulaSprite.mockClear();
     pixiControl.featherNebulaSprite.mockClear();
     pixiControl.getNebulaCloudPixiTexture.mockReset();
@@ -258,6 +263,28 @@ describe('StarmapCanvas arrival focus', () => {
     expect(view.queryByRole('status')).toBeNull();
     expect(pixiControl.graphicsCalls.some((call) => call.method === 'circle' && call.args[2] === 4.5)).toBe(false);
     view.unmount();
+  });
+
+  it('keeps the rendered map when contacts and overlays change', async () => {
+    const view = render(<StarmapCanvas {...basicProps} selectedField={null} fields={emptyFields} />);
+    await act(async () => {
+      pixiControl.resolveInit?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    pixiControl.graphicsCalls = [];
+
+    view.rerender(
+      <StarmapCanvas
+        {...basicProps}
+        selectedField={null}
+        fields={emptyFields}
+        contacts={[sensorCoverageContact]}
+        showSensorCoverage
+      />,
+    );
+
+    expect(pixiControl.applications).toBe(1);
+    expect(pixiControl.graphicsCalls.filter(({ method }) => method === 'circle')).toHaveLength(2);
   });
 
   it('draws the optional sensor coverage circles', async () => {

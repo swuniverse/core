@@ -1,10 +1,37 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { isNebulaTerrain, type TerrainFieldType } from './map-terrain';
 
 import { getOrganicNebulaMaskCanvas } from './nebula-contour';
 
 const organicTextures = new WeakMap<HTMLCanvasElement, Texture>();
 const masks = new Map<number, Texture>();
+
+const SPACE_TILE_SIZE = 30;
+const spaceTiles = new Map<string, Texture>();
+
+/**
+ * Loads a terrain image. The 1600 space background tiles come from one sheet, because
+ * Pixi loads at most one image per CPU core at a time.
+ */
+export async function loadTerrainTexture(image: string): Promise<Texture> {
+  const tile = /^(.*\/map\/starmap)\/(\d{2})(\d{2})\.png$/.exec(image);
+  if (!tile) return Assets.load<Texture>(image);
+  const sheet = await Assets.load<Texture>(`${tile[1]}.webp`);
+  let texture = spaceTiles.get(image);
+  if (!texture) {
+    texture = new Texture({
+      source: sheet.source,
+      frame: new Rectangle(
+        (Number(tile[3]) - 1) * SPACE_TILE_SIZE,
+        (Number(tile[2]) - 1) * SPACE_TILE_SIZE,
+        SPACE_TILE_SIZE,
+        SPACE_TILE_SIZE,
+      ),
+    });
+    spaceTiles.set(image, texture);
+  }
+  return texture;
+}
 
 /** Sixteen tiny cached alpha textures feather only the exposed sides of a nebula tile. */
 export function featherNebulaSprite(

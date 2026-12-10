@@ -3,7 +3,7 @@ import { Application, Container, Sprite, Graphics, Assets } from 'pixi.js';
 import { useFullmapEditorStore } from '../../stores/fullmap-editor.store';
 import { starTileImage } from '../../lib/assets';
 import { terrainAppearance, isNebulaTerrain } from '../../lib/map-terrain';
-import { featherNebulaSprite } from '../../lib/map-terrain-pixi';
+import { featherNebulaSprite, loadTerrainTexture } from '../../lib/map-terrain-pixi';
 import {
   buildStarTileLayers,
   getStarTileIdAt,
@@ -99,7 +99,7 @@ export function SystemViewDialog() {
       try {
         const appearance = terrainAppearance(field.fieldType, field.sx, field.sy);
         if (!appearance.image) continue;
-        const texture = await Assets.load(appearance.image);
+        const texture = await loadTerrainTexture(appearance.image);
         if (signal.aborted) return;
         const sprite = new Sprite(texture);
         sprite.alpha = appearance.alpha;

@@ -13,9 +13,10 @@ const pixi = vi.hoisted(() => ({
   featherNebulaSprite: vi.fn(),
   getNebulaCloudPixiTexture: vi.fn(),
 }));
-vi.mock('../../lib/map-terrain-pixi', () => ({
+vi.mock('../../lib/map-terrain-pixi', async () => ({
   organicNebulaSprite: pixi.organicNebulaSprite,
   featherNebulaSprite: pixi.featherNebulaSprite,
+  loadTerrainTexture: (await import('pixi.js')).Assets.load,
 }));
 vi.mock('../../lib/nebula-cloud-pixi', () => ({
   getNebulaCloudPixiTexture: pixi.getNebulaCloudPixiTexture,

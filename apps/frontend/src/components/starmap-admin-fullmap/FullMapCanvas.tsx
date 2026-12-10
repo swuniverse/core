@@ -6,7 +6,7 @@ import { spaceBackgroundTile, systemTypeImage } from '../../lib/assets';
 import { fitScale } from '../../lib/map-zoom';
 
 import { terrainAppearance } from '../../lib/map-terrain';
-import { featherNebulaSprite } from '../../lib/map-terrain-pixi';
+import { featherNebulaSprite, loadTerrainTexture } from '../../lib/map-terrain-pixi';
 import { getNebulaCloudPixiTexture } from '../../lib/nebula-cloud-pixi';
 
 const CELL = 30;
@@ -308,7 +308,7 @@ export function FullMapCanvas() {
           const appearance = terrainAppearance(nebulaTexture ? { id: 1, key: 'EMPTY_SPACE' } : field.fieldType, field.cx, field.cy);
           const tileUrl = appearance.image;
           if (!tileUrl) return;
-          const texture = await Assets.load(tileUrl);
+          const texture = await loadTerrainTexture(tileUrl);
           if (isCancelled()) return;
           const sprite = new Sprite(texture);
           sprite.alpha = appearance.alpha;
@@ -326,7 +326,7 @@ export function FullMapCanvas() {
           // Fallback: try procedural background, then black rect
           try {
             const bgUrl = spaceBackgroundTile(field.cx, field.cy);
-            const texture = await Assets.load(bgUrl);
+            const texture = await loadTerrainTexture(bgUrl);
             if (isCancelled()) return;
             const sprite = new Sprite(texture);
             sprite.position.set(cx, cy);
