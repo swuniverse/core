@@ -121,7 +121,7 @@ export function HuttenDailyBadge() {
         type="button"
         onClick={() => setOpen(true)}
         title={`Auftrag des Hutten: ${daily.title ?? ''}`}
-        className="hidden shrink-0 items-center gap-2 border-r border-swu-border px-3 hover:bg-white/[0.03] lg:flex"
+        className="hidden shrink-0 items-center gap-2 rounded-[3px] border border-swu-border bg-black/20 px-3 hover:bg-white/[0.06] lg:flex"
       >
         <PlayerAvatar
           name="Hutten-Kartell"

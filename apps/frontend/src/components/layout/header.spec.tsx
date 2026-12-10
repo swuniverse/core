@@ -129,12 +129,12 @@ describe('Global status header', () => {
     expect(screen.getByRole('link', { name: 'Alpha' })).toBeTruthy();
     expect(screen.queryByText('Kolonien 1')).toBeNull();
     expect(screen.queryByText('HoloNet')).toBeNull();
-    expect(screen.getByTitle('Notizsammlung öffnen').getAttribute('href')).toBe(
+    expect(screen.getByTitle('Notizzettel öffnen').getAttribute('href')).toBe(
       '/notes',
     );
     expect(
       screen
-        .getByTitle('Notizsammlung öffnen')
+        .getByTitle('Notizzettel öffnen')
         .querySelector('img')
         ?.getAttribute('src'),
     ).toBe('/assets/buttons/notiz1.png');
@@ -293,7 +293,7 @@ describe('Global status header', () => {
     expect(inbox.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/pmnavlet_1_1.png',
     );
-    expect(inbox.querySelector('span')?.className).toContain('text-swu-accent');
+    expect(inbox.querySelector('span')?.className).toContain('text-swu-negative');
     expect(inbox.querySelector('span')?.className).toContain('font-bold');
     expect(colonies.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/pmnavlet_3_0.png',

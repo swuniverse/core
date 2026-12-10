@@ -1,7 +1,11 @@
 import { PlayerName } from '../PlayerName';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Faction, stripShipNameBbCode, type GlobalHeaderStatusDto } from '@swuniverse/shared';
+import {
+  Faction,
+  stripShipNameBbCode,
+  type GlobalHeaderStatusDto,
+} from '@swuniverse/shared';
 import { useAuthStore } from '../../stores/auth.store';
 import { api } from '../../services/api';
 import { PlanetImg } from '../PlanetImg';
@@ -60,6 +64,13 @@ const MESSAGE_FOLDERS: Array<{
     asset: 'pmnavlet_5',
   },
 ];
+
+// STU's header_box/border_box.
+const BOX =
+  'rounded-[3px] border border-swu-border bg-black/20 transition-colors hover:bg-white/[0.06]';
+
+const MENU_BOX =
+  'w-12 flex-col items-center justify-center gap-1 text-swu-muted hover:text-swu-text md:w-[70px]';
 
 export function Header() {
   const fallbackUser = useAuthStore((state) => state.user);
@@ -140,14 +151,24 @@ export function Header() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-swu-border bg-swu-header text-[10px]">
-      <div className="flex h-[58px] min-w-0 items-stretch md:h-[86px]">
-        <div className="flex min-w-0 items-center border-r border-swu-border sm:w-[220px] xl:w-[255px]">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-swu-border bg-swu-surface text-[10px]">
+      <div className="flex h-[58px] min-w-0 items-stretch gap-1 p-1 md:h-[86px] md:gap-3 md:px-2.5 md:py-1.5">
+        <div
+          className={`relative flex min-w-0 items-start gap-2 p-1 sm:w-[220px] md:shrink-0 md:gap-2.5 md:p-[5px] xl:w-[300px] ${BOX}`}
+        >
+          {/* Covers the whole box; the links below sit above it. */}
+          <Link
+            to="/"
+            title="Zum Maindesk"
+            aria-label="Zum Maindesk"
+            className="absolute inset-0 rounded-[3px]"
+          />
           {user?.id ? (
             <Link
               to={`/players/${user.id}`}
               title="Zum Spielerprofil"
-              className="shrink-0 px-2 py-1 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent md:px-3"
+              aria-label="Zum Spielerprofil"
+              className="relative shrink-0"
             >
               <PlayerAvatar
                 name={user.name}
@@ -160,7 +181,7 @@ export function Header() {
                       : null
                 }
                 decorative
-                className="size-9 border-swu-border bg-black/30 text-base text-swu-accent md:size-12"
+                className="size-9 rounded-none border-swu-border bg-black/30 text-base text-swu-accent md:size-[50px]"
               />
             </Link>
           ) : (
@@ -169,67 +190,52 @@ export function Header() {
               avatar={null}
               faction={null}
               decorative
-              className="mx-2 size-9 border-swu-border bg-black/30 text-base text-swu-accent md:mx-3 md:size-12"
+              className="pointer-events-none relative size-9 rounded-none border-swu-border bg-black/30 text-base text-swu-accent md:size-[50px]"
             />
           )}
-          <Link
-            to="/"
-            className="min-w-0 flex-1 py-1 pr-2 hover:bg-white/[0.03] md:pr-3"
-            title="Zum Maindesk"
-          >
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-xs font-bold text-swu-primary">
-                <PlayerName name={user?.name ?? 'Kommandant'} playerId={user?.id} />
-              </div>
-              <div className="mt-0.5 hidden text-[9px] text-swu-muted sm:block">
-                ID {user?.id ?? '-'} · Ansehen{' '}
-                <b className="text-swu-accent">{user?.prestige ?? 0}</b>
-              </div>
+          <div className="pointer-events-none relative min-w-0 flex-1 leading-tight">
+            <div className="truncate text-xs text-swu-primary">
+              <PlayerName
+                name={user?.name ?? 'Kommandant'}
+                playerId={user?.id}
+              />
             </div>
-          </Link>
-          {status?.alliance && (
-            <Link
-              to={`/alliances/${status.alliance.id}`}
-              title="Zur Allianz"
-              className="max-w-[72px] shrink-0 truncate px-1 text-[9px] font-bold text-swu-primary hover:underline md:max-w-[110px] md:px-2 md:text-[10px]"
-              style={{ color: status.alliance.color ?? undefined }}
-            >
-              {status.alliance.name}
-            </Link>
-          )}
-          <Link
-            to="/messages?tab=compose"
-            title="Neue Nachricht schreiben"
-            aria-label="Neue Nachricht schreiben"
-            className="hidden shrink-0 px-1 sm:block"
-          >
-            <img
-              src="/assets/buttons/msg1.png"
-              alt=""
-              className="size-5 object-contain"
-            />
-          </Link>
-          <Link
-            to="/notes"
-            title="Notizsammlung öffnen"
-            aria-label="Notizsammlung öffnen"
-            className="group hidden shrink-0 px-2 sm:block"
-          >
-            <img
-              src="/assets/buttons/notiz1.png"
-              alt=""
-              className="size-5 object-contain group-hover:hidden"
-            />
-            <img
-              src="/assets/buttons/notiz2.png"
-              alt=""
-              className="hidden size-5 object-contain group-hover:block"
-            />
-          </Link>
+            <div className="hidden truncate text-swu-muted sm:block md:mt-0.5">
+              ID: {user?.id ?? '-'}, Prestige: {user?.prestige ?? 0}
+            </div>
+            <div className="mt-1 hidden items-center gap-1 *:pointer-events-auto md:flex">
+              <Link
+                to="/notes"
+                title="Notizzettel öffnen"
+                aria-label="Notizzettel öffnen"
+                className="group shrink-0"
+              >
+                <HoverButtonImage asset="notiz" />
+              </Link>
+              <Link
+                to="/messages?tab=compose"
+                title="Neue Nachricht schreiben"
+                aria-label="Neue Nachricht schreiben"
+                className="group shrink-0"
+              >
+                <HoverButtonImage asset="msg" />
+              </Link>
+              {status?.alliance && (
+                <Link
+                  to={`/alliances/${status.alliance.id}`}
+                  title="Zur Allianz"
+                  className="ml-1 min-w-0 truncate font-bold text-swu-primary hover:underline"
+                  style={{ color: status.alliance.color ?? undefined }}
+                >
+                  {status.alliance.name}
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
 
         <div
-          className="flex min-w-0 shrink border-r border-swu-border overflow-x-auto"
+          className="flex min-w-0 shrink overflow-x-auto rounded-[3px] border border-swu-border bg-black/20 md:px-1"
           aria-label="Nachrichtenordner"
         >
           {MESSAGE_FOLDERS.map((folder) => {
@@ -250,7 +256,7 @@ export function Header() {
 
         <Link
           to="/research"
-          className="hidden w-[230px] shrink-0 items-center border-r border-swu-border px-3 hover:bg-white/[0.03] lg:flex"
+          className={`hidden w-[230px] shrink-0 items-center px-3 lg:flex xl:w-[270px] ${BOX}`}
         >
           {status?.research ? (
             <>
@@ -301,127 +307,111 @@ export function Header() {
               )}
             </>
           ) : (
-            <div className="flex w-full items-center gap-2 text-left">
+            <div className="flex w-full flex-col items-center gap-1 text-swu-muted">
               <img
                 src="/assets/navigation/menu_forsch0.png"
                 alt=""
                 title="Forschung"
                 className="size-10 object-contain"
               />
-              <span className="font-bold text-swu-primary">
-                Keine Forschung
-              </span>
+              <span>Keine Forschung</span>
             </div>
           )}
         </Link>
 
         <HuttenDailyBadge />
 
-        <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto border-r border-swu-border px-2 xl:flex">
-          {(status?.colonies ?? []).map((colony) => {
-            const warning =
-              colony.energyMax > 0 && colony.energy / colony.energyMax < 0.15
-                ? 'bg-red-500'
-                : colony.storageMax > 0 &&
-                    colony.storageUsed / colony.storageMax > 0.9
-                  ? 'bg-swu-warning'
-                  : 'bg-swu-success';
-            const width =
-              colony.celestialObject?.objectType === 2
-                ? 'w-[30px]'
-                : colony.celestialObject?.objectType === 3
-                  ? 'w-[40px]'
-                  : 'w-[50px]';
-            return (
-              <Tooltip
-                key={colony.id}
-                title={`Kolonieinformationen: ${stripShipNameBbCode(colony.name)}`}
-                content={
-                  <div className="space-y-0.5">
-                    <div>
-                      Koordinaten: {colony.systemPosition.x}|
-                      {colony.systemPosition.y}
+        {(status?.colonies ?? []).length > 0 && (
+          <div className="hidden min-w-0 items-center gap-1 overflow-x-auto rounded-[3px] border border-swu-border bg-black/20 px-1 xl:flex">
+            {(status?.colonies ?? []).map((colony) => {
+              const warning =
+                colony.energyMax > 0 && colony.energy / colony.energyMax < 0.15
+                  ? 'bg-red-500'
+                  : colony.storageMax > 0 &&
+                      colony.storageUsed / colony.storageMax > 0.9
+                    ? 'bg-swu-warning'
+                    : 'bg-swu-success';
+              const width =
+                colony.celestialObject?.objectType === 2
+                  ? 'w-[30px]'
+                  : colony.celestialObject?.objectType === 3
+                    ? 'w-[40px]'
+                    : 'w-[50px]';
+              return (
+                <Tooltip
+                  key={colony.id}
+                  title={`Kolonieinformationen: ${stripShipNameBbCode(colony.name)}`}
+                  content={
+                    <div className="space-y-0.5">
+                      <div>
+                        Koordinaten: {colony.systemPosition.x}|
+                        {colony.systemPosition.y}
+                      </div>
+                      <div>
+                        System: {colony.starSystem.name} ({colony.starSystem.x}|
+                        {colony.starSystem.y})
+                      </div>
+                      <div>
+                        EPS: {formatNumber(colony.energy)}/
+                        {formatNumber(colony.energyMax)}
+                      </div>
+                      <div>
+                        Lager: {formatNumber(colony.storageUsed)}/
+                        {formatNumber(colony.storageMax)}
+                      </div>
                     </div>
-                    <div>
-                      System: {colony.starSystem.name} ({colony.starSystem.x}|
-                      {colony.starSystem.y})
-                    </div>
-                    <div>
-                      EPS: {formatNumber(colony.energy)}/
-                      {formatNumber(colony.energyMax)}
-                    </div>
-                    <div>
-                      Lager: {formatNumber(colony.storageUsed)}/
-                      {formatNumber(colony.storageMax)}
-                    </div>
-                  </div>
-                }
-              >
-                <Link
-                  to={`/colonies?selected=${colony.id}`}
-                  aria-label={stripShipNameBbCode(colony.name)}
-                  className="relative flex h-[64px] shrink-0 items-center justify-center px-1 hover:bg-white/[0.03]"
+                  }
                 >
-                  <PlanetImg
-                    classId={
-                      colony.celestialObject?.classId ??
-                      colony.colonyClassId ??
-                      201
-                    }
-                    name={colony.celestialObject?.name}
-                    objectType={colony.celestialObject?.objectType}
-                    thumbnail
-                    className={`h-[50px] ${width} object-contain`}
-                  />
-                  <span
-                    className={`absolute bottom-1 right-1 size-1.5 rounded-full ${warning}`}
-                  />
-                </Link>
-              </Tooltip>
-            );
-          })}
-        </div>
+                  <Link
+                    to={`/colonies?selected=${colony.id}`}
+                    aria-label={stripShipNameBbCode(colony.name)}
+                    className="relative flex h-[64px] shrink-0 items-center justify-center px-1 hover:bg-white/[0.03]"
+                  >
+                    <PlanetImg
+                      classId={
+                        colony.celestialObject?.classId ??
+                        colony.colonyClassId ??
+                        201
+                      }
+                      name={colony.celestialObject?.name}
+                      objectType={colony.celestialObject?.objectType}
+                      thumbnail
+                      className={`h-[50px] ${width} object-contain`}
+                    />
+                    <span
+                      className={`absolute bottom-1 right-1 size-1.5 rounded-full ${warning}`}
+                    />
+                  </Link>
+                </Tooltip>
+              );
+            })}
+          </div>
+        )}
 
-        <div className="ml-auto flex shrink-0 items-stretch">
-          <NavigationLink
+        <div className="ml-auto flex shrink-0 items-stretch gap-1 md:gap-2">
+          <Link
             to="/settings"
-            label="Einstellungen"
-            icon="menu_option"
-          />
+            title="Einstellungen"
+            className={`group hidden md:w-[92px]! lg:flex ${MENU_BOX} ${BOX}`}
+          >
+            <MenuBoxContent icon="menu_option" label="Einstellungen" />
+          </Link>
           <a
             href="https://wiki.swuniverse.net"
             target="_blank"
             rel="noreferrer"
             title="Wiki"
-            className="group hidden w-12 flex-col items-center justify-center border-r border-swu-border hover:bg-white/[0.03] lg:flex md:w-14"
+            className={`group hidden lg:flex ${MENU_BOX} ${BOX}`}
           >
-            <img
-              src="/assets/navigation/menu_doku0.png"
-              alt=""
-              className="size-6 object-contain group-hover:hidden md:size-8"
-            />
-            <img
-              src="/assets/navigation/menu_doku1.png"
-              alt=""
-              className="hidden size-6 object-contain group-hover:block md:size-8"
-            />
+            <MenuBoxContent icon="menu_doku" label="Wiki" />
           </a>
           <button
             type="button"
             onClick={handleLogout}
             title="Ausloggen"
-            className="group flex w-12 items-center justify-center border-l border-swu-border hover:bg-white/[0.03] md:w-14"
+            className={`group flex rounded-[3px] border border-swu-border bg-swu-danger/25 transition-colors hover:bg-swu-danger/50 ${MENU_BOX}`}
           >
-            <img
-              src="/assets/navigation/menu_logout0.png"
-              alt=""
-              className="size-6 object-contain group-hover:hidden md:size-8"
-            />
-            <img
-              src="/assets/navigation/menu_logout1.png"
-              alt=""
-              className="hidden size-6 object-contain group-hover:block md:size-8"
-            />
+            <MenuBoxContent icon="menu_logout" label="Logout" />
           </button>
         </div>
       </div>
@@ -440,7 +430,7 @@ function MailboxFolderLink(props: {
       to={props.to}
       title={props.label}
       aria-label={`${props.label}: ${props.unread} ungelesen`}
-      className="group relative flex h-full w-10 shrink-0 flex-col items-center justify-center border-r border-swu-border px-1 text-swu-muted hover:bg-white/[0.03] hover:text-swu-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent md:w-12"
+      className="group relative flex h-full w-10 shrink-0 flex-col items-center justify-center px-1 text-swu-muted hover:bg-white/[0.03] hover:text-swu-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent"
     >
       <img
         src={`/assets/buttons/${props.asset}_${props.unread > 0 ? '1' : '0'}.png`}
@@ -455,7 +445,7 @@ function MailboxFolderLink(props: {
         />
       )}
       <span
-        className={`mt-0.5 font-mono text-[8px] ${props.unread > 0 ? 'font-bold text-swu-accent' : 'text-swu-muted'}`}
+        className={`mt-1 font-mono ${props.unread > 0 ? 'font-bold text-swu-negative' : 'text-swu-muted'}`}
       >
         {props.unread}
       </span>
@@ -463,23 +453,37 @@ function MailboxFolderLink(props: {
   );
 }
 
-function NavigationLink(props: { to: string; label: string; icon: string }) {
+function HoverButtonImage({ asset }: { asset: string }) {
   return (
-    <Link
-      to={props.to}
-      title={props.label}
-      className="group hidden w-12 flex-col items-center justify-center border-r border-swu-border hover:bg-white/[0.03] lg:flex md:w-14"
-    >
+    <>
+      <img
+        src={`/assets/buttons/${asset}1.png`}
+        alt=""
+        className="size-5 group-hover:hidden"
+      />
+      <img
+        src={`/assets/buttons/${asset}2.png`}
+        alt=""
+        className="hidden size-5 group-hover:block"
+      />
+    </>
+  );
+}
+
+function MenuBoxContent(props: { icon: string; label: string }) {
+  return (
+    <>
       <img
         src={`/assets/navigation/${props.icon}0.png`}
         alt=""
-        className="size-6 object-contain group-hover:hidden md:size-8"
+        className="size-6 object-contain group-hover:hidden md:size-10"
       />
       <img
         src={`/assets/navigation/${props.icon}1.png`}
         alt=""
-        className="hidden size-6 object-contain group-hover:block md:size-8"
+        className="hidden size-6 object-contain group-hover:block md:size-10"
       />
-    </Link>
+      <span className="hidden md:block">{props.label}</span>
+    </>
   );
 }
