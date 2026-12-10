@@ -15,6 +15,7 @@ import {
   type SignatureColorMode,
 } from '../../lib/admin-live-map';
 import { BbCodeText } from '../BbCodeText';
+import { NumberInput } from '../NumberInput';
 import { PlayerName } from '../PlayerName';
 import { ShipName } from '../ShipName';
 import { ContactRow, TraceRow, anomalyText, fieldDisplay } from './LiveMapEntities';
@@ -144,8 +145,7 @@ export function LiveMapSidebar(props: Props) {
         </Note>
         <label className="flex items-center gap-2 text-swu-text">
           Spurenlimit
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={SIGNATURE_MAX_LIMIT}
             step={1000}
