@@ -23,6 +23,7 @@ import { AddFleetListPreferences20261116133000 } from '../../database/migrations
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
+import { FlightStep } from './flight-step';
 import { LastCombatReportService } from './last-combat-report.service';
 import { lockFleetParticipants } from './fleet-lock';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
@@ -85,6 +86,7 @@ async function fleetService(dataSource: DataSource) {
   );
   const realServices = [
     FlightService,
+    FlightStep,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,

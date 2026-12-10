@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
 import { isDeepStrictEqual, types } from 'node:util';
-import { DataSource, In, Not, QueryFailedError } from 'typeorm';
+import { DataSource, In, QueryFailedError } from 'typeorm';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { Wormhole } from '../starmap/entities/wormhole.entity';
@@ -15,24 +15,19 @@ import {
   planWormholePassage,
   type WormholeAccessPolicy,
 } from './wormhole-passage-planner';
-import { FlightConsequencePipeline } from './flight-consequence-pipeline';
 import { ExplorationService } from '../starmap/exploration.service';
 import { LayerKnowledgeService } from '../starmap/layer-knowledge.service';
-import { FlightSignatureService } from './flight-signature.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
-import { SpacecraftRepairService } from './spacecraft-repair.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
+import { Spacecraft } from './entities/spacecraft.entity';
 import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
 import { Fleet } from './entities/fleet.entity';
-import { CartographyPlanService } from './cartography-plan.service';
-import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { GameDataService } from '../game-data/game-data.service';
-import { FieldTransitionExecutor } from './field-transition-executor';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
-import { MessageTargetKind } from '@swuniverse/shared';
+import { MessageTargetKind, type SpacecraftWormholePassageResultDto } from '@swuniverse/shared';
+import { FlightStep, undockForFlight } from './flight-step';
 
 export const WORMHOLE_ACCESS_POLICY = Symbol('WORMHOLE_ACCESS_POLICY');
 export const WORMHOLE_RANDOM = Symbol('WORMHOLE_RANDOM');
@@ -66,16 +61,11 @@ function immutableSnapshot<T>(input: T): T {
 export class WormholePassageService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly consequences: FlightConsequencePipeline,
     private readonly exploration: ExplorationService,
     private readonly knowledge: LayerKnowledgeService,
-    private readonly signatures: FlightSignatureService,
+    private readonly step: FlightStep,
     private readonly messaging: MessagingService,
-    private readonly repairs: SpacecraftRepairService,
-    private readonly cartography: CartographyPlanService,
-    private readonly takeover: SpacecraftTakeoverService,
     private readonly gameData: GameDataService,
-    private readonly transitions: FieldTransitionExecutor,
     @Inject(WORMHOLE_ACCESS_POLICY)
     private readonly accessPolicy: WormholeAccessPolicy,
     @Inject(WORMHOLE_RANDOM) private readonly random: () => number,
@@ -84,7 +74,11 @@ export class WormholePassageService {
     private readonly orbitOrders?: OrbitOrderLifecyclePort,
   ) {}
 
-  async enter(shipId: number, userId: number, wormholeId?: number) {
+  async enter(
+    shipId: number,
+    userId: number,
+    wormholeId?: number,
+  ): Promise<SpacecraftWormholePassageResultDto> {
     const afterCommit: Array<() => void> = [];
     const result = await this.dataSource
       .transaction('READ COMMITTED', async (manager) => {
@@ -338,6 +332,9 @@ export class WormholePassageService {
           where: { galaxyFieldId: plan.destination.id },
           lock: { mode: 'pessimistic_read', onLocked: 'nowait' },
         });
+        if (!destinationField.isPassable)
+          throw new BadRequestException('Das Zielfeld ist nicht passierbar');
+        const origins = new Map(moving.map((ship) => [ship.id, ship.location]));
         for (const participant of plan.participants) {
           const ship = ships.find((ship) => ship.id === participant.shipId)!;
           const systems = initializeSpacecraftRuntimeSystems(ship);
@@ -345,22 +342,27 @@ export class WormholePassageService {
             systems.SUBLIGHT_DRIVE.active = true;
           ship.runtimeSystems = systems;
           ship.energy -= participant.activationEps;
-          await this.cartography.resetFinishingForSpacecraft(ship.id, manager);
-          const previousLocation = ship.location;
+          undockForFlight(ship);
           ship.locationId = destination.id;
           ship.location = destination;
-          ship.dockedAtId = null;
-          ship.dockedAt = null;
-          await this.transitions.enterDestination(
-            destinationField,
-            (field) => field.isPassable,
-            async (field) => {
-              await this.consequences.onEnterField(ship, field, transaction);
-            },
-          );
-          // A destroyed ship is already removed; saving would recreate it.
+        }
+        const flown = moving.filter(
+          (ship) => ship.id === shipId || (locked.fleet != null && ship.fleetId === locked.fleet.id),
+        );
+        await this.step.enter(
+          {
+            ships: moving,
+            field: destinationField,
+            origins,
+            direction: null,
+            context: (ship) => ({
+              towed: !flown.includes(ship) && moving.some((puller) => puller.tractoredShipId === ship.id),
+            }),
+          },
+          transaction,
+        );
+        for (const ship of moving) {
           if (isSpacecraftDestroyed(ship)) continue;
-          await manager.save(ship);
           await this.exploration.discoverArea(
             {
               userId,
@@ -372,19 +374,7 @@ export class WormholePassageService {
             },
             manager,
           );
-          await this.knowledge.markKnown(
-            userId,
-            plan.destination.layerId,
-            new Date(),
-            manager,
-          );
-          await this.signatures.createMovement(
-            ship,
-            previousLocation,
-            destination,
-            null,
-            manager,
-          );
+          await this.knowledge.markKnown(userId, plan.destination.layerId, new Date(), manager);
           await manager.save(
             manager.create(ShipLogEntry, {
               spacecraftId: ship.id,
@@ -415,20 +405,6 @@ export class WormholePassageService {
             transaction,
           );
         }
-        await this.takeover.cancelForShipsInTransaction(
-          moving.map((ship) => ship.id),
-          transaction,
-        );
-        const cancelled = await this.repairs.cancelTasks(
-          manager,
-          moving.map((ship) => ship.id),
-          true,
-        );
-        await this.repairs.notifyCancelled(
-          cancelled,
-          'Die Wurmlochpassage',
-          transaction,
-        );
         return {
           wormholeId: plan.wormholeId,
           direction: plan.direction,
@@ -448,20 +424,12 @@ export class WormholePassageService {
         throw error;
       });
     for (const notify of afterCommit) notify();
-    // STU passes wormholes on a flight route: ShipMover's alert check at the exit.
-    const arrived = await this.dataSource.getRepository(Spacecraft).find({
-      where: { id: In(result.shipIds), status: Not(SpacecraftStatus.DESTROYED) },
-      relations: ['location', 'location.galaxyField', 'location.systemField'],
-      order: { id: 'ASC' },
-    });
-    const leader = arrived.find((ship) => ship.id === shipId);
-    const combatReports = leader
-      ? await this.transitions.reactInPlace(
-          leader,
-          arrived.filter((ship) => ship === leader || (leader.fleetId != null && ship.fleetId === leader.fleetId)),
-        )
-      : [];
-    return { ...result, combatReports: combatReports.length ? combatReports : undefined };
+    const combatReports = await this.step.reactOnExit(shipId, result.shipIds);
+    return {
+      ...result,
+      leftFleet: [...result.leftFleet],
+      combatReports: combatReports.length ? combatReports : undefined,
+    };
   }
 
   private sensorRange(ship: Spacecraft): number {

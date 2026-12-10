@@ -12,6 +12,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { IsInt, Max, Min } from 'class-validator';
 import type { NavicomputerDestinationDto } from '@swuniverse/shared';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
+import { FlightService } from './flight.service';
 import { NavicomputerJumpService } from './navicomputer-jump.service';
 
 export class NavicomputerJumpRequest implements NavicomputerDestinationDto {
@@ -24,7 +25,10 @@ export class NavicomputerJumpRequest implements NavicomputerDestinationDto {
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class NavicomputerJumpController {
-  constructor(private readonly jumps: NavicomputerJumpService) {}
+  constructor(
+    private readonly jumps: NavicomputerJumpService,
+    private readonly flights: FlightService,
+  ) {}
 
   @Get('navicomputer/layers')
   layers(@Request() req: { user: { sub: number } }) {
@@ -37,6 +41,6 @@ export class NavicomputerJumpController {
     @Request() req: { user: { sub: number } },
     @Body() target: NavicomputerJumpRequest,
   ) {
-    return this.jumps.jump(id, req.user.sub, target);
+    return this.flights.fly(id, req.user.sub, { route: 'JUMP', target });
   }
 }

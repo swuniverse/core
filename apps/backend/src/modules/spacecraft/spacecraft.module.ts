@@ -18,6 +18,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SpacecraftController } from './spacecraft.controller';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
+import { FlightStep } from './flight-step';
 import { departureConsequences } from './departure-consequences';
 import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
 import { TransferService } from './transfer.service';
@@ -228,6 +229,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     SpacecraftCrewSystemsSubscriber,
     SpacecraftService,
     FlightService,
+    FlightStep,
     WormholePassageService,
     NavicomputerJumpService,
     ResourceCollectionService,

@@ -72,8 +72,6 @@ import {
   SpacecraftOperatingMode,
   SpacecraftLssMode,
 } from './entities/spacecraft.entity';
-
-import { WormholePassageService } from './wormhole-passage.service';
 import { WormholeEntryDto } from './wormhole-entry-contract';
 
 class StationShipModuleSelectionDto {
@@ -440,7 +438,6 @@ export class SpacecraftController {
   constructor(
     private readonly spacecraftService: SpacecraftService,
     private readonly flightService: FlightService,
-    private readonly wormholePassage: WormholePassageService,
     private readonly tractorService: SpacecraftTractorService,
     private readonly boardingService: SpacecraftBoardingService = {
       board: async () => ({ message: '' }),
@@ -532,7 +529,10 @@ export class SpacecraftController {
     @Request() req: { user: { sub: number } },
     @Body() dto: WormholeEntryDto,
   ) {
-    return this.wormholePassage.enter(id, req.user.sub, dto.wormholeId);
+    return this.flightService.fly(id, req.user.sub, {
+      route: 'WORMHOLE',
+      wormholeId: dto.wormholeId,
+    });
   }
 
   // Static routes first (before :id)

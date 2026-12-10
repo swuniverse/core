@@ -10,6 +10,7 @@ import { FactionEntity } from '../faction/entities/faction.entity';
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
+import { FlightStep } from './flight-step';
 import { departureConsequences } from './departure-consequences';
 import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
 import { PrestigeService } from '../prestige/prestige.service';
@@ -70,7 +71,11 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { Fleet } from './entities/fleet.entity';
 import { Crew } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { SpacecraftStatus } from './entities/spacecraft.entity';
+import {
+  SpacecraftKind,
+  SpacecraftOperatingMode,
+  SpacecraftStatus,
+} from './entities/spacecraft.entity';
 import { ExplorationState } from '../starmap/entities/exploration-state.entity';
 import { LayerKnowledge } from '../starmap/entities/layer-knowledge.entity';
 import { FieldEffect } from '@swuniverse/shared';
@@ -151,6 +156,7 @@ async function movementService(dataSource: DataSource) {
   const realServices = [
     SpacecraftService,
     FlightService,
+    FlightStep,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,
@@ -263,6 +269,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
   beforeEach(async () => {
     await resetDatabase(dataSource);
     fixture.messaging.sendSystem.mockClear();
+    fixture.messaging.sendFromPlayer.mockClear();
     fixture.reactions.length = 0;
     fixture.consequences.splice(0, fixture.consequences.length, fixture.effect);
     fixture.gateway.emitToUser.mockClear();
@@ -2925,6 +2932,146 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
 
       expect(await busy()).toEqual({ takeovers: 0, finalizations: 0, repairs: 0 });
       expect(await dataSource.getRepository(Spacecraft).findOneBy({ id: members[1].id })).toBeNull();
+    });
+
+    const flownFields = async () =>
+      Number(
+        (
+          await dataSource.query(
+            `SELECT COALESCE(SUM("count"), 0) AS total FROM "statistic_hour_counters" WHERE "metricKey" = 'flown-fields'`,
+          )
+        )[0].total,
+      );
+    const leader = () => dataSource.getRepository(Spacecraft).findOneByOrFail({ id: ship.id });
+    const updateLeader = (values: object) => dataSource.getRepository(Spacecraft).update(ship.id, values);
+
+    it.each([
+      ['GALAXY', { energy: 71, warpdrive: 69 }, 'WARPDRIVE', 2],
+      ['SYSTEM', { energy: 67, warpdrive: 71 }, 'SUBLIGHT_DRIVE', 2],
+      ['ENTER', { energy: 71, warpdrive: 71 }, 'SUBLIGHT_DRIVE', 0],
+      ['LEAVE', { energy: 71, warpdrive: 71 }, 'WARPDRIVE', 0],
+    ] as const)('charges %s per field, runs its drive and counts flown fields', async (mode, cost, drive, fields) => {
+      const { members, run } = await flight(mode);
+      await dataSource.getRepository(ShipClassDef).update(ship.shipClassId, { flightEnergyCost: 2 });
+
+      await run();
+
+      for (const { id } of members) {
+        expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id })).toMatchObject({
+          ...cost,
+          runtimeSystems: { [drive]: { active: true } },
+        });
+      }
+      expect(await flownFields()).toBe(fields);
+      expect(await dataSource.getRepository(LayerKnowledge).count()).toBe(mode === 'GALAXY' ? 1 : 0);
+    });
+
+    it.each(modes)('undocks for 1 EPS when %s starts and refuses without it', async (mode) => {
+      const { run } = await flight(mode);
+      const { locationId } = await leader();
+      const station = await dataSource.getRepository(Spacecraft).save({
+        name: 'Dock',
+        kind: SpacecraftKind.STATION,
+        userId: ship.userId,
+        shipClassId: ship.shipClassId,
+        locationId: locationId!,
+      });
+      await updateLeader({ dockedAtId: station.id, energy: 0 });
+
+      await expect(run()).rejects.toThrow('abgedockt');
+      expect(await leader()).toMatchObject({ locationId, dockedAtId: station.id, energy: 0 });
+
+      await updateLeader({ energy: 71 });
+      await run();
+      expect(await leader()).toMatchObject({ dockedAtId: null, energy: mode === 'SYSTEM' ? 68 : 70 });
+    });
+
+    it.each(modes)('refuses %s in standby, in a tractor beam and without its drive', async (mode) => {
+      const { members, run } = await flight(mode);
+      const before = await leader();
+
+      await updateLeader({ operatingMode: SpacecraftOperatingMode.STANDBY });
+      await expect(run()).rejects.toThrow(/Standby/);
+      await updateLeader({ operatingMode: SpacecraftOperatingMode.NORMAL });
+
+      await dataSource.getRepository(Spacecraft).update(members[1].id, { tractoredShipId: ship.id });
+      await expect(run()).rejects.toThrow('Traktorstrahl');
+      await dataSource.getRepository(Spacecraft).update(members[1].id, { tractoredShipId: null });
+
+      const hyper = mode === 'GALAXY' || mode === 'LEAVE';
+      await dataSource
+        .getRepository(SpacecraftModule)
+        .delete({ spacecraftId: ship.id, category: hyper ? 'HYPERDRIVE' : 'SUBLIGHT_DRIVE' });
+      await expect(run()).rejects.toThrow(hyper ? 'Kein Hyperantrieb installiert' : 'Kein Impulsantrieb installiert');
+
+      expect((await leader()).locationId).toBe(before.locationId);
+    });
+
+    it.each([
+      ['GALAXY', { warpdrive: 0 }, 'Nicht genügend Hyperantriebsladung für den Galaxieflug'],
+      ['SYSTEM', { energy: 0 }, 'Nicht genügend EPS für die Navigation'],
+    ] as const)('refuses %s without resources and counts no field', async (mode, empty, message) => {
+      const { run } = await flight(mode);
+      await updateLeader(empty);
+      await expect(run()).rejects.toThrow(message);
+      expect(await flownFields()).toBe(0);
+    });
+
+    it('does not mark a layer known when the first galaxy field is impassable', async () => {
+      const { destinations, run } = await flight('GALAXY');
+      await dataSource.getRepository(GalaxyField).update(destinations[0].galaxyFieldId!, { isPassable: false });
+      await expect(run()).rejects.toThrow('Das nächste Feld ist nicht passierbar');
+      expect(await dataSource.getRepository(LayerKnowledge).count()).toBe(0);
+    });
+
+    it.each([
+      ['GALAXY', { energy: 71, warpdrive: 67 }, 'wurde via Traktorstrahl bis 3|1 mitgezogen'],
+      ['SYSTEM', { energy: 67, warpdrive: 71 }, 'wurde via Traktorstrahl bis 3|1'],
+      ['ENTER', { energy: 71, warpdrive: 71 }, 'wurde mit in das System gezogen'],
+      ['LEAVE', { energy: 71, warpdrive: 71 }, 'wurde mit aus dem System gezogen'],
+    ] as const)('pays for a foreign towed ship through %s and tells its owner', async (mode, cost, text) => {
+      const { stranger, run } = await busyFlight(mode);
+
+      await run();
+
+      expect(await leader()).toMatchObject(cost);
+      expect(fixture.messaging.sendFromPlayer).toHaveBeenCalledWith(
+        ship.userId,
+        stranger.id,
+        expect.stringContaining(`Die Towed ship ${text}`),
+        'SHIP',
+      );
+    });
+
+    it('lets a towed ship go when the puller cannot pay for both', async () => {
+      const { stranger, towed, destinations, run } = await busyFlight('SYSTEM');
+      await dataSource.getRepository(SpacecraftModule).save({
+        spacecraftId: ship.id,
+        category: 'TRACTOR_BEAM',
+        moduleType: 'Tractor',
+        isActive: true,
+      });
+      await updateLeader({
+        energy: 1,
+        runtimeSystems: { ...SENSORS_ON, TRACTOR_BEAM: { active: true, integrity: 100, cooldown: 0 } },
+      });
+
+      await run();
+
+      expect(await leader()).toMatchObject({
+        locationId: destinations[0].id,
+        tractoredShipId: null,
+        runtimeSystems: { TRACTOR_BEAM: { active: false } },
+      });
+      expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id })).toMatchObject({
+        locationId: towed.locationId,
+      });
+      expect(fixture.messaging.sendFromPlayer).toHaveBeenCalledWith(
+        ship.userId,
+        stranger.id,
+        'Der auf die Towed ship gerichtete Traktorstrahl wurde in Sektor 1|1 (Fleet storm system-System) deaktiviert',
+        'SHIP',
+      );
     });
 
     it('stops on the first field when the ion storm destroys the complete fleet', async () => {

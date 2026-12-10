@@ -48,16 +48,6 @@ export class FieldTransitionExecutor {
     private readonly reactions: MovementReaction[] = [],
   ) {}
 
-  /** A discontinuous passage enters only its destination, never an invented route. */
-  async enterDestination<TField>(
-    field: TField,
-    isPassable: (field: TField) => boolean,
-    enter: (field: TField) => void | Promise<void>,
-  ): Promise<void> {
-    if (!isPassable(field)) throw new BadRequestException('Das Zielfeld ist nicht passierbar');
-    await enter(field);
-  }
-
   /**
    * Alert reaction for ships that become attackable on their current field
    * without a flight step (system or wormhole entry, hyperdrive/cloak off,

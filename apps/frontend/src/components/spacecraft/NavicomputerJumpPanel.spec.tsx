@@ -29,6 +29,7 @@ it('sends the selected known layer and coordinates, refreshes and immediately bl
   await chooseTarget();
   fireEvent.click(screen.getByRole('button', { name: 'Springen' }));
   await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update).toHaveBeenCalledWith(expect.objectContaining({ shipIds: [2, 3] }));
   expect(mocks.post).toHaveBeenCalledWith('/spacecraft/2/navicomputer-jump', {
     layerId: 7,
     x: 120,

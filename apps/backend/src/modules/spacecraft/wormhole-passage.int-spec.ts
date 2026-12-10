@@ -37,6 +37,7 @@ import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import {
   FlightConsequencePipeline,
   ARRIVAL_CONSEQUENCES,
+  DEPARTURE_CONSEQUENCES,
 } from './flight-consequence-pipeline';
 import {
   FieldEffectConsequence,
@@ -82,6 +83,8 @@ import {
 import { setTimeout as pause } from 'node:timers/promises';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
+import { FlightStep } from './flight-step';
+import { departureConsequences } from './departure-consequences';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
@@ -152,6 +155,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       FieldTransitionExecutor,
       SpacecraftService,
       FlightService,
+      FlightStep,
       SpacecraftCrewService,
       SpacecraftDestructionService,
       SpacecraftRuntimeStateService,
@@ -184,6 +188,11 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
           provide: ARRIVAL_CONSEQUENCES,
           useFactory: (effect: FieldEffectConsequence) => [effect],
           inject: [FieldEffectConsequence],
+        },
+        {
+          provide: DEPARTURE_CONSEQUENCES,
+          useFactory: departureConsequences,
+          inject: [SpacecraftRepairService, SpacecraftTakeoverService, CartographyPlanService],
         },
       ],
     }).compile();
@@ -1254,7 +1263,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     expect(await dataSource.getRepository(ExplorationState).count()).toBe(1);
   });
 
-  it('clears a docking link when passage relocates the ship without adding a flight tariff', async () => {
+  it('clears a docking link when passage relocates the ship and charges the undocking EPS (STU DockConsequence)', async () => {
     const station = await dataSource
       .getRepository(Spacecraft)
       .save({
@@ -1275,7 +1284,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     ).toMatchObject({
       locationId: destination.id,
       dockedAtId: null,
-      energy: 71,
+      energy: 70,
     });
   });
 

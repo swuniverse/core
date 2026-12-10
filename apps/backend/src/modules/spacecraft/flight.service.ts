@@ -19,7 +19,7 @@ import { isCoolingDown, SpacecraftRuntimeStateService } from './spacecraft-runti
 import { GameGateway } from '../websocket/game.gateway';
 import { type MovementResultDto, WsEventType, type CombatReportDto } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
-import { MessagingService, type TransactionalNotifications } from '../messaging/messaging.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { assertSpacecraftNotInStandby } from './spacecraft-mode.util';
 import { resolveSpacecraftField, sameSpacecraftLocation, spacecraftSectorString } from './spacecraft-field';
@@ -31,16 +31,19 @@ import {
 } from './tractor-beam-release';
 import { FLOWN_FIELDS_EVENT } from '../statistics/statistic-events';
 import { StatisticsService } from '../statistics/statistics.service';
-import { FlightSignatureService } from './flight-signature.service';
 import type { FlightDirection } from './entities/flight-signature.entity';
-import {
-  FlightConsequencePipeline,
-  type FlightConsequenceField,
-} from './flight-consequence-pipeline';
-import { DOCK_EPS_COST } from './docking.constants';
+import { type FlightConsequenceField } from './flight-consequence-pipeline';
 import { FieldTransitionExecutor, type FieldCoordinate } from './field-transition-executor';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
 import { SpacecraftService } from './spacecraft.service';
+import type {
+  NavicomputerDestinationDto,
+  NavicomputerJumpResultDto,
+  SpacecraftWormholePassageResultDto,
+} from '@swuniverse/shared';
+import { FlightStep, undockForFlight } from './flight-step';
+import { WormholePassageService } from './wormhole-passage.service';
+import { NavicomputerJumpService } from './navicomputer-jump.service';
 
 /** Ship after a field-by-field flight and how the flight ended. */
 export interface SpacecraftMovement {
@@ -48,12 +51,12 @@ export interface SpacecraftMovement {
   movement: MovementResultDto;
 }
 
-/** Where a flight goes: field by field to a target, or through a system's edge. */
-export type FlightOrder =
-  | { route: 'SYSTEM' | 'GALAXY'; x: number; y: number }
-  | { route: 'ENTER_SYSTEM' | 'LEAVE_SYSTEM' };
-type FieldFlightOrder = Extract<FlightOrder, { x: number }>;
-type PassageOrder = Exclude<FlightOrder, FieldFlightOrder>;
+type FieldFlightOrder = { route: 'SYSTEM' | 'GALAXY'; x: number; y: number };
+type PassageOrder = { route: 'ENTER_SYSTEM' | 'LEAVE_SYSTEM' };
+type WormholeOrder = { route: 'WORMHOLE'; wormholeId?: number };
+type JumpOrder = { route: 'JUMP'; target: NavicomputerDestinationDto };
+/** Where a flight goes: field by field, through a system's edge, through a wormhole or by jump. */
+export type FlightOrder = FieldFlightOrder | PassageOrder | WormholeOrder | JumpOrder;
 type PassageResult = Spacecraft & { combatReports?: CombatReportDto[] };
 
 type Position = NonNullable<ReturnType<typeof resolveSpacecraftField>>;
@@ -69,7 +72,7 @@ interface RouteRules {
   inCombat: string;
 }
 
-const ROUTES: Record<FlightOrder['route'], RouteRules> = {
+const ROUTES: Record<(FieldFlightOrder | PassageOrder)['route'], RouteRules> = {
   SYSTEM: {
     startsIn: 'SYSTEM',
     drive: 'SUBLIGHT_DRIVE',
@@ -112,7 +115,7 @@ interface Flight {
   originals: MovementOriginals;
 }
 
-interface FlightStep {
+interface FieldEntry {
   field: FlightConsequenceField;
   destination: SpaceLocation | null;
   direction: Direction;
@@ -144,10 +147,11 @@ export class FlightService {
     private readonly gameGateway: GameGateway,
     private readonly messagingService: MessagingService,
     private readonly statisticsService: StatisticsService,
-    private readonly flightSignatureService: FlightSignatureService,
-    private readonly flightConsequencePipeline: FlightConsequencePipeline,
+    private readonly flightStep: FlightStep,
     private readonly fieldTransitionExecutor: FieldTransitionExecutor,
     private readonly layerKnowledgeService: LayerKnowledgeService,
+    private readonly wormholes: WormholePassageService,
+    private readonly jumps: NavicomputerJumpService,
     @Optional()
     @Inject(ORBIT_ORDER_LIFECYCLE)
     private readonly orbitOrders?: OrbitOrderLifecyclePort,
@@ -159,11 +163,15 @@ export class FlightService {
    */
   async fly(shipId: number, userId: number, order: FieldFlightOrder): Promise<SpacecraftMovement>;
   async fly(shipId: number, userId: number, order: PassageOrder): Promise<PassageResult>;
+  async fly(shipId: number, userId: number, order: WormholeOrder): Promise<SpacecraftWormholePassageResultDto>;
+  async fly(shipId: number, userId: number, order: JumpOrder): Promise<NavicomputerJumpResultDto>;
   async fly(
     shipId: number,
     userId: number,
     order: FlightOrder,
-  ): Promise<SpacecraftMovement | PassageResult> {
+  ): Promise<SpacecraftMovement | PassageResult | SpacecraftWormholePassageResultDto | NavicomputerJumpResultDto> {
+    if (order.route === 'WORMHOLE') return this.wormholes.enter(shipId, userId, order.wormholeId);
+    if (order.route === 'JUMP') return this.jumps.jump(shipId, userId, order.target);
     const rules = ROUTES[order.route];
     const ship = await this.spacecraft.findOne(shipId, userId);
     await this.assertNoOrbitOrderFlightLock(shipId);
@@ -390,7 +398,7 @@ export class FlightService {
     originals: MovementOriginals,
     drive: RouteRules['drive'],
   ): Promise<Flight> {
-    this.undockForFlight(ship);
+    undockForFlight(ship);
     const { movable, blocked } = await this.prepareFleetMembers(
       ship,
       ship.userId,
@@ -398,7 +406,7 @@ export class FlightService {
         originals.set(member, captureMovementState(member));
         this.activateDriveForFlight(member, drive);
         this.assertSystemsForFlight(member, drive);
-        this.undockForFlight(member);
+        undockForFlight(member);
       },
       originals,
     );
@@ -564,7 +572,7 @@ export class FlightService {
    * One field, all or nothing: departure, position, trace and arrival commit
    * together. Alert reactions follow, they fight in their own transactions.
    */
-  private async enterField(flight: Flight, step: FlightStep): Promise<void> {
+  private async enterField(flight: Flight, step: FieldEntry): Promise<void> {
     const { originals, towed } = flight;
     const { field, destination, direction, discover } = step;
     const moving = flight.participants.filter((member) => !isSpacecraftDestroyed(member));
@@ -606,23 +614,10 @@ export class FlightService {
           });
         const ownRows = rowsOf([...own.values()]);
         const towedRows = rowsOf(towedOnly);
-        for (const row of [...ownRows, ...towedRows]) {
-          await this.flightConsequencePipeline.onDeparture(row, transaction);
-          await manager.save(row);
-        }
-        for (const row of ownRows) {
-          await this.flightSignatureService.createMovement(
-            row,
-            origins.get(row.id) ?? null,
-            row.location,
-            this.flightDirection(direction),
-            manager,
-          );
-          if (discover) {
+        if (discover) {
+          for (const row of ownRows) {
             await this.layerKnowledgeService.markKnown(row.userId, discover.layerId, new Date(), manager);
           }
-        }
-        if (discover) {
           await this.spacecraft.discoverGalaxyAroundShip(
             flight.leader,
             discover.layerId,
@@ -632,11 +627,17 @@ export class FlightService {
             manager,
           );
         }
-        for (const row of ownRows) await this.arrive(row, field, transaction, false);
-        // The beam breaks when its puller is lost.
-        if (!isSpacecraftDestroyed(locked.get(flight.puller.id) ?? flight.puller)) {
-          for (const row of towedRows) await this.arrive(row, field, transaction, true);
-        }
+        await this.flightStep.enter(
+          {
+            ships: ownRows,
+            towed: towedRows,
+            puller: locked.get(flight.puller.id) ?? flight.puller,
+            field,
+            origins,
+            direction: this.flightDirection(direction),
+          },
+          transaction,
+        );
         return locked;
       })
       .catch((error: unknown) => {
@@ -668,17 +669,6 @@ export class FlightService {
     // Fleet before ship is the lock order, so this cannot join the step's transaction.
     for (const target of carried) await this.cancelTowedOrbitOrder(target);
     await this.emitOrbitUpdates(left, resolveSpacecraftField(flight.leader));
-  }
-
-  private async arrive(
-    ship: Spacecraft,
-    field: FlightConsequenceField,
-    transaction: TransactionalNotifications,
-    towed: boolean,
-  ): Promise<void> {
-    await this.flightConsequencePipeline.onEnterField(ship, field, transaction, { towed });
-    // A destroyed ship is already removed; saving would recreate it.
-    if (!isSpacecraftDestroyed(ship)) await transaction.manager.save(ship);
   }
 
   /**
@@ -916,19 +906,6 @@ export class FlightService {
         reason: 'SPACECRAFT_LOCATION_CHANGED',
       });
     }
-  }
-
-  /** A docked ship leaves its station when a flight starts; the undocking costs 1 EPS (STU `DockConsequence`). */
-  private undockForFlight(ship: Spacecraft): void {
-    if (ship.dockedAtId == null) return;
-    if (ship.energy < DOCK_EPS_COST) {
-      throw new BadRequestException(
-        `${ship.name} konnte wegen Energiemangels nicht abgedockt werden`,
-      );
-    }
-    ship.energy -= DOCK_EPS_COST;
-    ship.dockedAtId = null;
-    ship.dockedAt = null;
   }
 
   private async assertFleetLeader(

@@ -1458,6 +1458,8 @@ export interface NavicomputerJumpResultDto {
   shipIds: number[];
   locationId: number;
   cooldownUntil: number;
+  /** Alert fights at the destination. */
+  combatReports?: CombatReportDto[];
 }
 
 export interface FieldMiningResourceDto {

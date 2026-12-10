@@ -33,6 +33,7 @@ interface Ship {
       cooldown?: number;
     }
   >;
+  dockedAtId?: number | null;
   lssMode?: 'DISABLED' | 'TERRITORY' | 'IMPASSABLE' | 'CARTOGRAPHY';
   navigationBounds?: { minX: number; maxX: number; minY: number; maxY: number };
 }
@@ -292,10 +293,12 @@ export function NavigationPanel({
               moving ||
               changingSystem ||
               ship.status !== 'IDLE' ||
-              ship.energy < 55 ||
+              ship.energy < (ship.dockedAtId != null ? 56 : 55) ||
               !ship.runtimeSystems?.WARPDRIVE?.active
             }
-            onJump={async () => {
+            onJump={async (result) => {
+              const lines = combatReportsLines(result.combatReports);
+              if (lines.length) onActionResult(lines);
               await onShipUpdate();
               await fetchLocalMap();
             }}

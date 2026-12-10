@@ -16,12 +16,9 @@ import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { LayerKnowledge } from '../starmap/entities/layer-knowledge.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
-import { CartographyPlanService } from './cartography-plan.service';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
-import { FlightConsequencePipeline } from './flight-consequence-pipeline';
-import { FlightSignatureService } from './flight-signature.service';
 import { lockFleetParticipants } from './fleet-lock';
 import { GameDataService } from '../game-data/game-data.service';
 import {
@@ -38,9 +35,8 @@ import {
   initializeSpacecraftRuntimeSystems,
   isCoolingDown,
 } from './spacecraft-runtime-state.service';
-import { SpacecraftRepairService } from './spacecraft-repair.service';
-import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { isSpacecraftDestroyed } from './spacecraft-status.util';
+import { FlightStep, undockForFlight } from './flight-step';
 
 export const NAVICOMPUTER_EPS = 55;
 export const NAVICOMPUTER_COOLDOWN_MS = 300_000;
@@ -104,12 +100,8 @@ export function validateJumpParticipants(
 export class NavicomputerJumpService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly signatures: FlightSignatureService,
+    private readonly step: FlightStep,
     private readonly exploration: ExplorationService,
-    private readonly consequences: FlightConsequencePipeline,
-    private readonly repairs: SpacecraftRepairService,
-    private readonly cartography: CartographyPlanService,
-    private readonly takeover: SpacecraftTakeoverService,
     private readonly gameData: GameDataService,
     @Optional()
     @Inject(ORBIT_ORDER_LIFECYCLE)
@@ -238,9 +230,10 @@ export class NavicomputerJumpService {
           throw new BadRequestException('Schiff ist bereits am Ziel');
         const cooldownUntil = now + NAVICOMPUTER_COOLDOWN_MS;
         // All authorization precedes the first write. Signatures and costs share the position transaction.
+        const origins = new Map(ships.map((ship) => [ship.id, ship.location]));
         for (const ship of ships) {
-          const origin = ship.location;
           ship.energy -= NAVICOMPUTER_EPS;
+          undockForFlight(ship);
           const systems = initializeSpacecraftRuntimeSystems(ship);
           systems.HYPERSPACE_COIL = {
             ...systems.HYPERSPACE_COIL!,
@@ -249,31 +242,19 @@ export class NavicomputerJumpService {
           };
           ship.locationId = destination.id;
           ship.location = destination;
-          ship.dockedAtId = null;
-          ship.dockedAt = null;
           for (const coil of ship.modules.filter((module) =>
             getRuntimeSystemsForModule(module).includes('HYPERSPACE_COIL'),
           )) {
             coil.isActive = false;
             await manager.save(coil);
           }
-          await this.cartography.resetFinishingForSpacecraft(ship.id, manager);
-          await manager.save(ship);
-          await this.signatures.createMovement(
-            ship,
-            origin,
-            destination,
-            null,
-            manager,
-          );
         }
+        await this.step.enter(
+          { ships, field, origins, direction: null, context: () => ({ navicomputerJump: true }) },
+          transaction,
+        );
         for (const ship of ships) {
-          await this.consequences.onEnterField(ship, field, transaction, {
-            navicomputerJump: true,
-          });
           if (isSpacecraftDestroyed(ship)) continue;
-          initializeSpacecraftRuntimeSystems(ship);
-          await manager.save(ship);
           const sensors =
             initializeSpacecraftRuntimeSystems(ship).LONG_RANGE_SENSORS;
           const range =
@@ -320,13 +301,6 @@ export class NavicomputerJumpService {
             }),
           );
         }
-        await this.takeover.cancelForShipsInTransaction(ids, transaction);
-        const cancelled = await this.repairs.cancelTasks(manager, ids, true);
-        await this.repairs.notifyCancelled(
-          cancelled,
-          'Der Navicomputer-Sprung',
-          transaction,
-        );
         return { shipIds: ids, locationId: destination.id, cooldownUntil };
       })
       .catch((error: unknown) => {
@@ -340,6 +314,7 @@ export class NavicomputerJumpService {
         throw error;
       });
     for (const notify of afterCommit) notify();
-    return result;
+    const combatReports = await this.step.reactOnExit(shipId, result.shipIds);
+    return { ...result, combatReports: combatReports.length ? combatReports : undefined };
   }
 }

@@ -11,7 +11,7 @@ interface Props {
   shipId: number;
   cooldown?: number;
   disabled?: boolean;
-  onJump: () => Promise<void>;
+  onJump: (result: NavicomputerJumpResultDto) => Promise<void>;
 }
 
 export function NavicomputerJumpPanel({
@@ -83,7 +83,7 @@ export function NavicomputerJumpPanel({
       setMessage(
         `Navicomputer-Sprung abgeschlossen: ${result.shipIds.length} Schiff(e)`,
       );
-      await onJump();
+      await onJump(result);
     } catch (error: unknown) {
       setMessage(
         error instanceof Error ? error.message : 'Sprung fehlgeschlagen',
@@ -103,12 +103,12 @@ export function NavicomputerJumpPanel({
     >
       <p className="font-bold text-swu-primary">Navicomputer-Sprung</p>
       <p>
-        55 EPS pro Schiff · 300 Sekunden Abkühlzeit · keine Hyperantriebspunkte
+        55 EPS pro Schiff (angedockt 56) · 300 Sekunden Abkühlzeit · keine Hyperantriebspunkte
       </p>
       <p>
         Als Flottenführer springst du die gesamte Flotte. Jedes Schiff benötigt
-        eine intakte Spule und einen aktiven Hyperantrieb. Feldeffekte am Ziel
-        gelten weiterhin.
+        eine intakte Spule und einen aktiven Hyperantrieb. Feldeffekte und
+        Alarmreaktionen am Ziel gelten weiterhin.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label>

@@ -55,6 +55,7 @@ import { SpacecraftRuntimeStateService } from '../spacecraft/spacecraft-runtime-
 import { SpacecraftTakeoverService } from '../spacecraft/spacecraft-takeover.service';
 import { SpacecraftService } from '../spacecraft/spacecraft.service';
 import { FlightService } from '../spacecraft/flight.service';
+import { FlightStep } from '../spacecraft/flight-step';
 import { GameGateway } from '../websocket/game.gateway';
 import { AlertReactionService } from './alert-reaction.service';
 
@@ -69,6 +70,7 @@ async function flightWithAlerts(dataSource: DataSource) {
     LastCombatReportService,
     SpacecraftService,
     FlightService,
+    FlightStep,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,

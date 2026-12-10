@@ -1,4 +1,5 @@
 import { SpacecraftService } from './spacecraft.service';
+import { FlightStep } from './flight-step';
 import { flightServiceFor } from './testing/flight-service-for';
 import 'reflect-metadata';
 import type { FieldMiningResourceDto } from '@swuniverse/shared';
@@ -374,19 +375,16 @@ describe('Resource collection (PostgreSQL)', () => {
     });
     const passage = new WormholePassageService(
       db,
-      new FlightConsequencePipeline([service]),
       { discoverArea: jest.fn() } as never,
       { markKnown: jest.fn() } as never,
-      { createMovement: jest.fn() } as never,
+      new FlightStep(
+        new FlightConsequencePipeline([service]),
+        { createMovement: jest.fn() } as never,
+        new FieldTransitionExecutor(),
+        db.getRepository(Spacecraft),
+      ),
       messaging as never,
-      {
-        cancelTasks: jest.fn().mockResolvedValue([]),
-        notifyCancelled: jest.fn(),
-      } as never,
-      { resetFinishingForSpacecraft: jest.fn() } as never,
-      { cancelForShipsInTransaction: jest.fn() } as never,
       gameData,
-      new FieldTransitionExecutor(),
       { allows: () => true },
       () => 0,
     );

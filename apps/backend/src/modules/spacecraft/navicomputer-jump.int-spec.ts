@@ -23,6 +23,10 @@ import { ShipClassDef } from './entities/ship-class-def.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
 import { FlightSignatureService } from './flight-signature.service';
 import { FlightConsequencePipeline } from './flight-consequence-pipeline';
+import { FlightStep } from './flight-step';
+import { departureConsequences } from './departure-consequences';
+import { FieldTransitionExecutor } from './field-transition-executor';
+import type { MovementReaction, MovementReactionContext } from './movement-reaction.port';
 import { NavicomputerJumpService } from './navicomputer-jump.service';
 import { SpacecraftRepairService } from './spacecraft-repair.service';
 import { CartographyPlanService } from './cartography-plan.service';
@@ -32,6 +36,7 @@ import { ShipClassService } from './ship-class.service';
 import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import {
+  SpacecraftKind,
   SpacecraftOperatingMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
@@ -78,6 +83,7 @@ describe('Atomic Navicomputer jump (PostgreSQL)', () => {
       .mockResolvedValue(undefined),
     onTick: jest.fn(),
   };
+  const reactions: MovementReaction[] = [];
   const orbit = {
     lifecycle: {
       flightBlockReason: jest.fn().mockResolvedValue(null),
@@ -93,6 +99,7 @@ describe('Atomic Navicomputer jump (PostgreSQL)', () => {
   });
   beforeEach(async () => {
     jest.restoreAllMocks();
+    reactions.length = 0;
     jest.clearAllMocks();
     effects.onEnterField.mockResolvedValue(undefined);
     orbit.lifecycle.flightBlockReason.mockResolvedValue(null);
@@ -174,25 +181,33 @@ describe('Atomic Navicomputer jump (PostgreSQL)', () => {
     );
     service = new NavicomputerJumpService(
       db,
-      signatures,
+      new FlightStep(
+        new FlightConsequencePipeline(
+          [
+            new DeflectorConsequence(
+              db,
+              { sendSystem: jest.fn() } as never,
+              { emitToUser: jest.fn() } as never,
+              { destroyInManager: jest.fn() } as never,
+              { enhanceSpacecraft: jest.fn() } as never,
+              () => 0,
+            ),
+            effects,
+          ],
+          departureConsequences(
+            repairs as unknown as SpacecraftRepairService,
+            takeover as unknown as SpacecraftTakeoverService,
+            cartography as unknown as CartographyPlanService,
+          ),
+        ),
+        signatures,
+        new FieldTransitionExecutor(reactions),
+        db.getRepository(Spacecraft),
+      ),
       new ExplorationService(
         db.getRepository(ExplorationState),
         db.getRepository(SystemExploration),
       ),
-      new FlightConsequencePipeline([
-        new DeflectorConsequence(
-          db,
-          { sendSystem: jest.fn() } as never,
-          { emitToUser: jest.fn() } as never,
-          { destroyInManager: jest.fn() } as never,
-          { enhanceSpacecraft: jest.fn() } as never,
-          () => 0,
-        ),
-        effects,
-      ]),
-      repairs as unknown as SpacecraftRepairService,
-      cartography as unknown as CartographyPlanService,
-      takeover as unknown as SpacecraftTakeoverService,
       { getAllModules: () => [] } as unknown as GameDataService,
       orbit,
     );
@@ -273,6 +288,53 @@ describe('Atomic Navicomputer jump (PostgreSQL)', () => {
       }),
     ).rejects.toThrow('kühlt');
     expect(await snapshot()).toEqual(committed);
+  });
+
+  it('charges a docked ship 1 EPS for undocking on top of the coil (STU DockConsequence)', async () => {
+    const station = await db.getRepository(Spacecraft).save({
+      name: 'Dock',
+      kind: SpacecraftKind.STATION,
+      userId: leader.userId,
+      shipClassId: leader.shipClassId,
+      locationId: origin.id,
+    });
+    await db.getRepository(Spacecraft).update(leader.id, { dockedAtId: station.id });
+    const before = await snapshot();
+
+    await expect(service.jump(leader.id, leader.userId, target)).rejects.toThrow('abgedockt');
+    expect(await snapshot()).toEqual(before);
+
+    await db.getRepository(Spacecraft).update(leader.id, { energy: 56 });
+    await service.jump(leader.id, leader.userId, target);
+    expect(await db.getRepository(Spacecraft).findOneByOrFail({ id: leader.id })).toMatchObject({
+      locationId: destination.id,
+      dockedAtId: null,
+      energy: 0,
+    });
+  });
+
+  it('runs the alert check for the arrived fleet at the target after the commit (STU ShipMover)', async () => {
+    const report = {
+      parties: { attacker: [], defender: [] },
+      rounds: [],
+      outcome: { winner: 'ATTACKER' as const, destroyedShipIds: [] },
+    };
+    const contexts: MovementReactionContext[] = [];
+    let committed: number | null = null;
+    reactions.push({
+      afterTransition: async (context) => {
+        contexts.push(context);
+        committed = (await db.getRepository(Spacecraft).findOneByOrFail({ id: leader.id })).locationId;
+        return { reports: [report] };
+      },
+    });
+
+    const result = await service.jump(leader.id, leader.userId, target);
+
+    expect(committed).toBe(destination.id);
+    expect(result.combatReports).toEqual([report]);
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0].participants.map((ship) => ship.id)).toEqual([leader.id, member.id]);
   });
 
   it('permits a lone ship and the galaxy field before a star system', async () => {
