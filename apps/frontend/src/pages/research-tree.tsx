@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ReactFlow,
@@ -405,38 +405,28 @@ function RoutedEdgeComponent({
 const nodeTypes: NodeTypes = { techNode: TechNodeComponent };
 const edgeTypes: EdgeTypes = { routed: RoutedEdgeComponent };
 
-export function ResearchTreePage() {
+/** Tech tree with path highlighting and details; read-only without the callbacks. */
+export function ResearchTreeView({
+  techs,
+  header,
+  onStart,
+  onQueueTarget,
+}: {
+  techs: TechState[];
+  /** Shown above the tree once it is laid out. */
+  header?: ReactNode;
+  onStart?: (techId: number) => Promise<void>;
+  onQueueTarget?: (techId: number) => Promise<void>;
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [techs, setTechs] = useState<TechState[]>([]);
   const [loading, setLoading] = useState(true);
   const [nodes, setNodes] = useState<Node<ResearchTreeNodeData>[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [selectedTech, setSelectedTech] = useState<TechState | null>(null);
-  const loadSequence = useRef(0);
-  const navigate = useNavigate();
   const focusTechId =
     Number(searchParams.get('focus')) ||
     Number(searchParams.get('highlight')) ||
     null;
-
-  const loadTechs = useCallback(async () => {
-    const sequence = ++loadSequence.current;
-    const data = await api.get<TechState[]>('/research/tree');
-    if (sequence !== loadSequence.current) return;
-    setTechs(data);
-  }, []);
-
-  useEffect(() => {
-    void loadTechs();
-  }, [loadTechs]);
-
-  useSocket('TICK', () => {
-    void loadTechs();
-  });
-
-  useSocket('COLONY_UPDATED', () => {
-    void loadTechs();
-  });
 
   const highlightTech = useCallback(
     (techId: number) => {
@@ -486,18 +476,6 @@ export function ResearchTreePage() {
     setSelectedTech(tech);
   }, [searchParams, techs]);
 
-  const startResearch = async (techId: number) => {
-    await api.post('/research/start', { techId });
-    closeTechDetail();
-    await loadTechs();
-  };
-
-  const queueTarget = async (targetTechId: number) => {
-    await api.post('/research/queue-target', { targetTechId });
-    closeTechDetail();
-    await loadTechs();
-  };
-
   if (loading) {
     return (
       <div className="p-4 text-swu-muted text-xs">
@@ -507,21 +485,8 @@ export function ResearchTreePage() {
   }
 
   return (
-    <div className="h-[calc(100vh-64px)] w-full">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-swu-border">
-        <div className="flex items-center gap-2">
-          <PageHeader segments={[{ label: 'Forschung', to: '/research' }, { label: 'Forschungsbaum' }]} />
-          <span className="text-[10px] text-swu-muted font-mono">
-            {techs.length} Technologien
-          </span>
-        </div>
-        <button
-          onClick={() => navigate('/research')}
-          className="px-2 py-1 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors"
-        >
-          Listenansicht
-        </button>
-      </div>
+    <>
+      {header}
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -603,12 +568,76 @@ export function ResearchTreePage() {
             techs.find((tech) => tech.status === 'IN_PROGRESS') ?? null
           }
           queuedCount={techs.filter((tech) => tech.status === 'QUEUED').length}
-          onStart={() => startResearch(selectedTech.id)}
-          onQueueTarget={() => queueTarget(selectedTech.id)}
+          onStart={onStart && (() => void onStart(selectedTech.id).then(closeTechDetail))}
+          onQueueTarget={
+            onQueueTarget &&
+            (() => void onQueueTarget(selectedTech.id).then(closeTechDetail))
+          }
           onSelect={(tech) => openTechDetail(tech.id)}
           onClose={closeTechDetail}
         />
       )}
+    </>
+  );
+}
+
+export function ResearchTreePage() {
+  const [techs, setTechs] = useState<TechState[]>([]);
+  const loadSequence = useRef(0);
+  const navigate = useNavigate();
+
+  const loadTechs = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    const data = await api.get<TechState[]>('/research/tree');
+    if (sequence !== loadSequence.current) return;
+    setTechs(data);
+  }, []);
+
+  useEffect(() => {
+    void loadTechs();
+  }, [loadTechs]);
+
+  useSocket('TICK', () => {
+    void loadTechs();
+  });
+
+  useSocket('COLONY_UPDATED', () => {
+    void loadTechs();
+  });
+
+  const startResearch = async (techId: number) => {
+    await api.post('/research/start', { techId });
+    void loadTechs();
+  };
+
+  const queueTarget = async (targetTechId: number) => {
+    await api.post('/research/queue-target', { targetTechId });
+    void loadTechs();
+  };
+
+  return (
+    <div className="h-[calc(100vh-64px)] w-full">
+      <ResearchTreeView
+        techs={techs}
+        header={
+          <div className="flex items-center justify-between px-4 py-2 border-b border-swu-border">
+            <div className="flex items-center gap-2">
+              <PageHeader segments={[{ label: 'Forschung', to: '/research' }, { label: 'Forschungsbaum' }]} />
+              <span className="text-[10px] text-swu-muted font-mono">
+                {techs.length} Technologien
+              </span>
+            </div>
+            <button
+              onClick={() => navigate('/research')}
+              className="px-2 py-1 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors"
+            >
+              Listenansicht
+            </button>
+          </div>
+        }
+        onStart={startResearch}
+        onQueueTarget={queueTarget}
+      />
     </div>
   );
 }

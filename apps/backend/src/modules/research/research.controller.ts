@@ -4,11 +4,14 @@ import {
   Post,
   Delete,
   Body,
+  Param,
+  ParseEnumPipe,
   Query,
   UseGuards,
   Request,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { AdminGuard } from '../auth/admin.guard';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Min } from 'class-validator';
@@ -58,6 +61,14 @@ export class ResearchController {
       req.user.sub,
       req.user.faction,
     );
+  }
+
+  @UseGuards(AdminGuard)
+  @Get('admin/tree/:faction')
+  getFactionTree(
+    @Param('faction', new ParseEnumPipe(Faction)) faction: Faction,
+  ) {
+    return this.researchService.getFactionResearchTree(faction);
   }
 
   @Get()

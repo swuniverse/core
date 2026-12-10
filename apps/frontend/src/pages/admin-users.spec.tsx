@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { useAuthStore } from '../stores/auth.store';
 import { AdminUsersPage } from './admin-users';
 import type * as ApiModule from '../services/api';
 
@@ -137,5 +138,22 @@ describe('AdminUsersPage', () => {
   it('does not allow making NPC accounts admin', async () => {
     render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
     expect((await screen.findByLabelText('ADMIN für Hutten-Kartell') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('shows avatar, alliance, profile and PM link, but no PM link to oneself', async () => {
+    const base = { description: null, isNpc: false, isAdmin: false, permissions: [], faction: null, createdAt: '2026-01-01T12:00:00.000Z', lastActiveAt: null, vacationMode: false, deletionMark: 0, blocked: false, lock: null };
+    apiMocks.get.mockResolvedValue([
+      { ...base, id: 5, username: 'Leia', avatar: '/avatars/leia.png', alliance: { id: 3, name: 'Echo' } },
+      { ...base, id: 6, username: 'Han', avatar: null, alliance: null },
+    ]);
+    useAuthStore.setState({ user: { id: 6 } as never });
+    const { container } = render(<MemoryRouter><AdminUsersPage /></MemoryRouter>);
+
+    expect((await screen.findByRole('link', { name: 'Echo' })).getAttribute('href')).toBe('/alliances/3');
+    expect(screen.getByRole('link', { name: 'Profil von Leia' }).getAttribute('href')).toBe('/players/5');
+    expect(container.querySelector('img[src="/avatars/leia.png"]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Nachricht an Leia schreiben' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Nachricht an Han schreiben' })).toBeNull();
+    useAuthStore.setState({ user: null });
   });
 });

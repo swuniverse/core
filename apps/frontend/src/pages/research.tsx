@@ -518,8 +518,9 @@ export function TechDetailModal({
   techs: TechState[];
   activeResearch: TechState | null;
   queuedCount: number;
-  onStart: () => void;
-  onQueueTarget: () => void;
+  /** Omit both callbacks for a read-only view. */
+  onStart?: () => void;
+  onQueueTarget?: () => void;
   onSelect: (t: TechState) => void;
   onClose: () => void;
 }) {
@@ -590,8 +591,8 @@ export function TechDetailModal({
   const canStartDirect = tech.status === 'AVAILABLE' && !activeResearch;
   const canQueue =
     tech.status === 'AVAILABLE' && !!activeResearch && queuedCount < 10;
-  const canStart = canStartDirect || canQueue;
-  const canSetTarget = tech.status === 'LOCKED' && !isCompleted;
+  const canStart = !!onStart && (canStartDirect || canQueue);
+  const canSetTarget = !!onQueueTarget && tech.status === 'LOCKED' && !isCompleted;
 
   const loadPreview = async () => {
     setLoadingPreview(true);

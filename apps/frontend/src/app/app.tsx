@@ -43,6 +43,7 @@ import { AdminScriptsPage } from '../pages/admin-scripts';
 import { AdminRpgShipsPage } from '../pages/admin-rpg-ships';
 import { AdminShipsPage } from '../pages/admin-ships';
 import { AdminUsersPage } from '../pages/admin-users';
+import { AdminResearchTreePage } from '../pages/admin-research-tree';
 import { AdminFactionsPage } from '../pages/admin-factions';
 import { AdminAwardsPage } from '../pages/admin-awards';
 import { AdminTradeDealsPage } from '../pages/admin-trade-deals';
@@ -178,6 +179,7 @@ export function App() {
               <Route path="users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
               <Route path="awards" element={<AdminRoute><AdminAwardsPage /></AdminRoute>} />
               <Route path="factions" element={<AdminRoute><AdminFactionsPage /></AdminRoute>} />
+              <Route path="research-tree" element={<AdminRoute><AdminResearchTreePage /></AdminRoute>} />
               <Route path="messages" element={<AdminRoute><AdminMassMessagePage /></AdminRoute>} />
               <Route path="news" element={<AdminRoute><AdminNewsPage /></AdminRoute>} />
               <Route path="wormholes" element={<MapEditorRoute><AdminWormholesPage /></MapEditorRoute>} />

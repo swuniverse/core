@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
 import { PlayerName } from '../components/PlayerName';
+import { PlayerAvatar } from '../components/PlayerAvatar';
+import { PmLink } from '../components/PmLink';
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
@@ -15,6 +18,8 @@ interface UserEntry {
   isAdmin: boolean;
   isNpc: boolean;
   description: string | null;
+  avatar: string | null;
+  alliance: { id: number; name: string } | null;
   permissions: string[];
   faction: Faction | null;
   createdAt: string;
@@ -131,15 +136,21 @@ export function AdminUsersPage() {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead><tr className="bg-black/40 text-center font-bold text-swu-primary">
-            {['ID', 'Spieler', 'Fraktion', 'Registriert', 'Letzte Aktivität', 'Status', 'ADMIN', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
+            {['ID', 'Spieler', 'Fraktion', 'Allianz', 'Registriert', 'Letzte Aktivität', 'Status', 'ADMIN', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
           </tr></thead>
           <tbody>{visibleUsers.map((user) => (
             <tr key={user.id} className="hover:bg-white/5">
               <td className="border border-swu-border px-1.5 py-1 text-right font-mono">{user.id}</td>
               <td className="border border-swu-border px-1.5 py-1 text-swu-primary">
+                <div className="flex items-center gap-2">
+                <PlayerAvatar name={user.username} avatar={user.avatar} faction={user.faction} decorative className="size-8" />
                 {user.isNpc ? <div className="grid gap-1"><input aria-label={`Name für ${user.username}`} value={user.username} onChange={(event) => setUsers((previous) => previous.map((item) => item.id === user.id ? { ...item, username: event.target.value } : item))} /><textarea aria-label={`Beschreibung für ${user.username}`} value={user.description ?? ''} onChange={(event) => setUsers((previous) => previous.map((item) => item.id === user.id ? { ...item, description: event.target.value } : item))} /><button type="button" onClick={() => void updateNpc(user)}>NPC speichern</button></div> : user.username}
+                <Link to={`/players/${user.id}`} aria-label={`Profil von ${user.username}`} className="ml-auto hover:text-swu-accent">Profil</Link>
+                <PmLink playerId={user.id} playerName={user.username} className="shrink-0" />
+                </div>
               </td>
               <td className="border border-swu-border px-1.5 py-1">{user.faction ?? '—'}</td>
+              <td className="border border-swu-border px-1.5 py-1">{user.alliance ? <Link to={`/alliances/${user.alliance.id}`} className="text-swu-primary hover:text-swu-accent">{user.alliance.name}</Link> : '—'}</td>
               <td className="border border-swu-border px-1.5 py-1">{formatDateTime(user.createdAt)}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : '—'}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.isAdmin ? 'Admin' : user.isNpc ? 'NPC' : user.lock ? `Gesperrt (${user.lock.remainingTicks}): ${user.lock.reason}` : user.blocked ? 'Blockiert, zur Löschung freigegeben' : user.vacationMode ? 'Urlaub' : user.deletionMark === AccountDeletionMark.Forbidden ? 'Löschverbot' : user.deletionMark ? `Löschmarke ${user.deletionMark}` : 'Aktiv'}</td>

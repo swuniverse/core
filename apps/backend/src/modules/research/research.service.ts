@@ -182,9 +182,8 @@ export class ResearchService {
             : this.getPointsRequiredForUser(tech, userId);
       const remainingPoints =
         existing?.remainingPoints ?? Math.max(0, effort - spentPoints);
-      const commodityId = tech.mappedCommodityId ?? tech.commodityId ?? null;
       return {
-        ...tech,
+        ...this.describeTech(tech),
         status,
         effort,
         baseEffort,
@@ -192,102 +191,129 @@ export class ResearchService {
         spentPoints,
         remainingPoints,
         pointsRequired: effort,
-        commodity: commodityId
-          ? (this.gameData.getCommodity(commodityId) ?? {
-              id: commodityId,
-              name: `Ware #${commodityId}`,
-            })
-          : null,
         blockedReason: existing?.blockedReason ?? null,
-        shipReward: tech.shipReward
-          ? {
-              shipClassKey: tech.shipReward.shipClassKey,
-              name:
-                this.gameData.getShipClassDefByKey(tech.shipReward.shipClassKey)
-                  ?.name ?? tech.shipReward.shipClassKey,
-            }
-          : null,
-        award: tech.awardKey
-          ? (() => {
-              const definition = AWARD_CATALOG.find(
-                (award) => award.key === tech.awardKey,
-              );
-              return definition
-                ? {
-                    key: definition.key,
-                    name: definition.description,
-                    image: definition.image,
-                  }
-                : null;
-            })()
-          : null,
-        unlocks: {
-          ...tech.unlocks,
-          shipClasses: (tech.unlocks?.shipClasses ?? []).map((id) => {
-            const definition = this.gameData
-              .getShipClassDefs()
-              .find((shipClass) => shipClass.stuRumpId === id);
-            return {
-              id,
-              key: definition?.key,
-              name: definition?.name ?? `Schiffsklasse #${id}`,
-            };
-          }),
-          modules: (tech.unlocks?.modules ?? []).map((name) => {
-            const item = this.gameData
-              .getAllFabricationItems()
-              .find(
-                (candidate) =>
-                  candidate.moduleType === name ||
-                  candidate.displayName === name,
-              );
-            return {
-              name: item?.displayName ?? name,
-              commodityId: item?.outputCommodityId ?? null,
-            };
-          }),
-          buildings: (tech.unlocks?.buildings ?? [])
-            .filter(
-              (
-                b,
-              ): b is Exclude<
-                NonNullable<TechDef['unlocks']>['buildings'],
-                undefined
-              >[number] => typeof b === 'number' || b.visible !== false,
-            )
-            .map((b) => {
-              const buildingId = typeof b === 'number' ? b : b.id;
-              const def = this.gameData.getBuilding(buildingId);
-              return {
-                id: buildingId,
-                name: typeof b === 'number' ? def?.name : (b.name ?? def?.name),
-                buildTime: def?.costs?.buildTime ?? 0,
-                resourceCosts: (def?.resourceCosts ?? []).map((c) => ({
-                  ...c,
-                  name:
-                    this.gameData.getCommodity(c.commodityId)?.name ??
-                    `#${c.commodityId}`,
-                })),
-                production: (def?.production ?? []).map((p) => ({
-                  ...p,
-                  name:
-                    this.gameData.getCommodity(p.commodityId)?.name ??
-                    `#${p.commodityId}`,
-                })),
-                epsProc: def?.epsProc ?? 0,
-                bevPro: def?.bevPro ?? 0,
-                bonuses: def?.bonuses ?? {
-                  energy: 0,
-                  population: 0,
-                  storage: 0,
-                },
-              };
-            }),
-        },
         finishesAt: existing?.finishesAt || null,
         completedAt: existing?.completedAt || null,
       };
     });
+  }
+
+  /** Full tree of a faction without any player state (admin view). */
+  getFactionResearchTree(faction: Faction) {
+    return this.gameData
+      .getTechTree()
+      .filter(
+        (tech) =>
+          !tech.hidden &&
+          !tech.excludeFromNormalProgression &&
+          isTechForFaction(tech, faction),
+      )
+      .map((tech) => ({
+        ...this.describeTech(tech),
+        status: ResearchStatus.LOCKED,
+        progress: 0,
+        pointsRequired: this.getPointsRequired(tech),
+        finishesAt: null,
+      }));
+  }
+
+  /** Tech definition with resolved names for display. */
+  private describeTech(tech: TechDef) {
+    const commodityId = tech.mappedCommodityId ?? tech.commodityId ?? null;
+    return {
+      ...tech,
+      commodity: commodityId
+        ? (this.gameData.getCommodity(commodityId) ?? {
+            id: commodityId,
+            name: `Ware #${commodityId}`,
+          })
+        : null,
+      shipReward: tech.shipReward
+        ? {
+            shipClassKey: tech.shipReward.shipClassKey,
+            name:
+              this.gameData.getShipClassDefByKey(tech.shipReward.shipClassKey)
+                ?.name ?? tech.shipReward.shipClassKey,
+          }
+        : null,
+      award: tech.awardKey
+        ? (() => {
+            const definition = AWARD_CATALOG.find(
+              (award) => award.key === tech.awardKey,
+            );
+            return definition
+              ? {
+                  key: definition.key,
+                  name: definition.description,
+                  image: definition.image,
+                }
+              : null;
+          })()
+        : null,
+      unlocks: {
+        ...tech.unlocks,
+        shipClasses: (tech.unlocks?.shipClasses ?? []).map((id) => {
+          const definition = this.gameData
+            .getShipClassDefs()
+            .find((shipClass) => shipClass.stuRumpId === id);
+          return {
+            id,
+            key: definition?.key,
+            name: definition?.name ?? `Schiffsklasse #${id}`,
+          };
+        }),
+        modules: (tech.unlocks?.modules ?? []).map((name) => {
+          const item = this.gameData
+            .getAllFabricationItems()
+            .find(
+              (candidate) =>
+                candidate.moduleType === name ||
+                candidate.displayName === name,
+            );
+          return {
+            name: item?.displayName ?? name,
+            commodityId: item?.outputCommodityId ?? null,
+          };
+        }),
+        buildings: (tech.unlocks?.buildings ?? [])
+          .filter(
+            (
+              b,
+            ): b is Exclude<
+              NonNullable<TechDef['unlocks']>['buildings'],
+              undefined
+            >[number] => typeof b === 'number' || b.visible !== false,
+          )
+          .map((b) => {
+            const buildingId = typeof b === 'number' ? b : b.id;
+            const def = this.gameData.getBuilding(buildingId);
+            return {
+              id: buildingId,
+              name: typeof b === 'number' ? def?.name : (b.name ?? def?.name),
+              buildTime: def?.costs?.buildTime ?? 0,
+              resourceCosts: (def?.resourceCosts ?? []).map((c) => ({
+                ...c,
+                name:
+                  this.gameData.getCommodity(c.commodityId)?.name ??
+                  `#${c.commodityId}`,
+              })),
+              production: (def?.production ?? []).map((p) => ({
+                ...p,
+                name:
+                  this.gameData.getCommodity(p.commodityId)?.name ??
+                  `#${p.commodityId}`,
+              })),
+              epsProc: def?.epsProc ?? 0,
+              bevPro: def?.bevPro ?? 0,
+              bonuses: def?.bonuses ?? {
+                energy: 0,
+                population: 0,
+                storage: 0,
+              },
+            };
+          }),
+      },
+    };
   }
 
   async startResearch(

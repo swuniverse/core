@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 
 import { ResearchPage } from './research';
 import { ResearchTreePage } from './research-tree';
+import { AdminResearchTreePage } from './admin-research-tree';
 import { useAuthStore } from '../stores/auth.store';
 const socketHandlers = vi.hoisted(
   () => new Map<string, Array<(payload: unknown) => void>>(),
@@ -1361,5 +1362,53 @@ describe('ResearchPage routing', () => {
     expect(edgeIds).toContain('e-200503-60100');
     expect(nodeByName.get('Tarnfeld-Generator')).toBeTruthy();
     expect(nodeByName.get('Modul-Forschungszentrum')).toBeTruthy();
+  });
+});
+
+describe('AdminResearchTreePage', () => {
+  it('shows the read-only tree and points of the selected faction', async () => {
+    const trees: Record<string, unknown[]> = {
+      REBEL_ALLIANCE: [
+        { ...techs[1], dependencies: [], status: 'LOCKED', pointsRequired: 100, commodity: { id: 1702, name: 'Stufe II' } },
+        { ...techs[2], dependencies: [], status: 'LOCKED', pointsRequired: 50, commodity: { id: 5, name: 'Deuterium' } },
+      ],
+      GALACTIC_EMPIRE: [
+        { ...techs[0], status: 'LOCKED', pointsRequired: 10, commodity: { id: 1711, name: 'Raumkonstrukte' } },
+      ],
+    };
+    apiMocks.get.mockReset();
+    apiMocks.get.mockImplementation(async (url: string) =>
+      url === '/factions'
+        ? [
+            { key: 'REBEL_ALLIANCE', name: 'Rebellenallianz' },
+            { key: 'GALACTIC_EMPIRE', name: 'Galaktisches Imperium' },
+            { key: 'DROIDS', name: 'Droiden' },
+          ]
+        : trees[url.split('/').pop() ?? ''],
+    );
+    render(
+      <MemoryRouter initialEntries={['/admin/research-tree']}>
+        <AdminResearchTreePage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('2 Technologien · Punkte insgesamt: 200')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hyperantrieb Konzepte Details anzeigen' }));
+    expect(await screen.findByText('Forschung: Hyperantrieb Konzepte')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Erforschen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Als Ziel setzen' })).toBeNull();
+
+    expect(screen.queryByRole('option', { name: 'Droiden' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Fraktion'), { target: { value: 'GALACTIC_EMPIRE' } });
+    expect(await screen.findByText('1 Technologien · Punkte insgesamt: 40')).toBeTruthy();
+    expect(await screen.findByTestId('node-211200')).toBeTruthy();
+    expect(screen.queryByText('Forschung: Hyperantrieb Konzepte')).toBeNull();
+  });
+
+  it('shows load errors', async () => {
+    apiMocks.get.mockReset();
+    apiMocks.get.mockRejectedValue(new Error('Kein Zugriff'));
+    render(<MemoryRouter><AdminResearchTreePage /></MemoryRouter>);
+    expect((await screen.findByRole('alert')).textContent).toContain('Kein Zugriff');
   });
 });

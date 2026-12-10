@@ -22,6 +22,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Spielerliste', path: '/admin/users', description: 'Rechte, Sperren, Löschmarken und Ansehen der Spieler verwalten.' },
       { label: 'Awards', path: '/admin/awards', description: 'NPC-, Rollenspiel- und Community-Awards an Spieler vergeben.' },
       { label: 'Fraktionen', path: '/admin/factions', description: 'Wählbarkeit der Fraktionen für neue Spieler verwalten.' },
+      { label: 'Forschungsbaum', path: '/admin/research-tree', description: 'Vollständigen Forschungsbaum einer Fraktion ansehen.' },
     ],
   },
   {

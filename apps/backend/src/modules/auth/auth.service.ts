@@ -42,6 +42,7 @@ import { UserLock } from './user-lock.entity';
 import { Permission } from './permissions';
 import { EmailBlocklistService } from '../settings/email-blocklist.service';
 import { PlayerDeletionService } from '../account-deletion/player-deletion.service';
+import { AllianceMembership } from '../alliance/entities/alliance-membership.entity';
 
 const PASSWORD_RESET_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_RATE_LIMIT_MS = 5 * 60 * 1000;
@@ -435,6 +436,15 @@ export class AuthService {
     const users = await this.userRepo.find({ order: { id: 'ASC' } });
     const locks = this.userLockRepo ? await this.userLockRepo.find() : [];
     const blocked = (await this.emailBlocklist?.blockedUserIds()) ?? new Set<number>();
+    const memberships = await this.userRepo.manager.find(AllianceMembership, {
+      relations: { alliance: true },
+    });
+    const allianceByUser = new Map(
+      memberships.map(({ userId, alliance }) => [
+        userId,
+        { id: alliance.id, name: alliance.name },
+      ]),
+    );
     const locksByUser = new Map(locks.map((lock) => [lock.userId, lock]));
     const normalizedQuery = query?.trim().toLowerCase();
     return users
@@ -450,6 +460,8 @@ export class AuthService {
           id: user.id,
           username: user.username,
           description: user.description,
+          avatar: user.avatar,
+          alliance: allianceByUser.get(user.id) ?? null,
           isAdmin: user.isAdmin,
           isNpc: user.isNpc,
           permissions: user.permissions ?? [],

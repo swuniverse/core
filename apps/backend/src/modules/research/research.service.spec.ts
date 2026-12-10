@@ -833,3 +833,26 @@ describe('ResearchService – retiring research', () => {
     expect(ctx.messaging.sendSystem).not.toHaveBeenCalled();
   });
 });
+
+describe('ResearchService – faction tree for admins', () => {
+  it('lists start and award-locked techs of the faction, but no hidden or foreign ones', () => {
+    const techs = [
+      makeTech(1001, 5, [], Faction.REBEL_ALLIANCE),
+      makeTech(1003, 5, [], Faction.GALACTIC_EMPIRE),
+      { ...makeTech(20, 7), neededAwardKey: 'SCOUT_REBEL' },
+      { ...makeTech(21, 7), hidden: true },
+      { ...makeTech(22, 7), excludeFromNormalProgression: true },
+    ] as TechDef[];
+    const service = new ResearchService(
+      {} as any,
+      { getTechTree: () => techs } as any,
+      {} as any,
+      {} as any,
+    );
+
+    const tree = service.getFactionResearchTree(Faction.REBEL_ALLIANCE);
+
+    expect(tree.map(({ id }) => id)).toEqual([1001, 20]);
+    expect(tree[1]).toMatchObject({ status: 'LOCKED', progress: 0, pointsRequired: 7 });
+  });
+});
