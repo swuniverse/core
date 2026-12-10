@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { StarField } from './StarField';
-import { LegalLinks } from '../legal/LegalLinks';
 
 /**
  * Gemeinsame Huelle fuer alle Zugangsseiten (Login, Registrierung,
@@ -38,10 +37,6 @@ export function AuthShell({
           {children}
         </section>
       </div>
-
-      <footer className="swu-auth__foot">
-        <LegalLinks className="swu-auth__legal" />
-      </footer>
     </main>
   );
 }
