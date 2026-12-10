@@ -36,7 +36,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import {
   FlightConsequencePipeline,
-  FLIGHT_CONSEQUENCES,
+  ARRIVAL_CONSEQUENCES,
 } from './flight-consequence-pipeline';
 import {
   FieldEffectConsequence,
@@ -81,6 +81,7 @@ import {
 } from './wormhole-passage-planner';
 import { setTimeout as pause } from 'node:timers/promises';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
@@ -116,6 +117,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
   let dataSource: DataSource;
   let service: WormholePassageService;
   let navigation: SpacecraftService;
+  let flight: FlightService;
   let knowledge: LayerKnowledgeService;
   let close: () => Promise<void>;
   let transitions: FieldTransitionExecutor;
@@ -149,6 +151,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       PrestigeService,
       FieldTransitionExecutor,
       SpacecraftService,
+      FlightService,
       SpacecraftCrewService,
       SpacecraftDestructionService,
       SpacecraftRuntimeStateService,
@@ -178,7 +181,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
         { provide: STU_RANDOM_TOKEN, useValue: () => 0 },
         { provide: STU_CLOCK_TOKEN, useValue: () => new Date() },
         {
-          provide: FLIGHT_CONSEQUENCES,
+          provide: ARRIVAL_CONSEQUENCES,
           useFactory: (effect: FieldEffectConsequence) => [effect],
           inject: [FieldEffectConsequence],
         },
@@ -186,6 +189,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     }).compile();
     service = module.get(WormholePassageService);
     navigation = module.get(SpacecraftService);
+    flight = module.get(FlightService);
     knowledge = module.get(LayerKnowledgeService);
     transitions = module.get(FieldTransitionExecutor);
     close = () => module.close();
@@ -1030,8 +1034,8 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const movement = navigation
-      .flyGalaxy(ship.id, ship.userId, next.cx, next.cy)
+    const movement = flight
+      .fly(ship.id, ship.userId, { route: 'GALAXY', x: next.cx, y: next.cy })
       .then(
         () => ({}),
         (error: unknown) => ({ error }),

@@ -22,6 +22,7 @@ import { Fleet } from './entities/fleet.entity';
 import { AddFleetListPreferences20261116133000 } from '../../database/migrations/20261116133000-add-fleet-list-preferences';
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
 import { LastCombatReportService } from './last-combat-report.service';
 import { lockFleetParticipants } from './fleet-lock';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
@@ -83,6 +84,7 @@ async function fleetService(dataSource: DataSource) {
     gameData,
   );
   const realServices = [
+    FlightService,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,
@@ -94,12 +96,12 @@ async function fleetService(dataSource: DataSource) {
   const gateway = { emitToUser: jest.fn() };
   const module = await Test.createTestingModule({
     providers: [
-      SpacecraftService,
       ...[...dependencies, ...collaborators].map((provide) => ({
         provide,
         useValue: {},
       })),
       ...realServices,
+      SpacecraftService,
       ...INTEGRATION_ENTITIES.map((entity) => ({
         provide: getRepositoryToken(entity),
         useValue: dataSource.getRepository(entity),
@@ -133,6 +135,7 @@ async function fleetService(dataSource: DataSource) {
   }).compile();
   return {
     service: module.get(SpacecraftService),
+    flight: module.get(FlightService),
     gateway,
     close: () => module.close(),
   };
@@ -499,7 +502,7 @@ describe('Public fleet mutations across committed relocation (PostgreSQL)', () =
 
   it('ordinary nonfixed flight leaves an incapable local member behind after departure commits', async () => {
     const location = await ordinaryFlight();
-    await fixture.service.navigate(leader.id, owner.id, 2, 1);
+    await fixture.flight.fly(leader.id, owner.id, { route: 'SYSTEM', x: 2, y: 1 });
     expect(
       await dataSource
         .getRepository(Spacecraft)
@@ -520,7 +523,7 @@ describe('Public fleet mutations across committed relocation (PostgreSQL)', () =
     await dataSource
       .getRepository(Spacecraft)
       .update(joiner.id, { locationId: origin.id });
-    await fixture.service.navigate(leader.id, owner.id, 2, 1);
+    await fixture.flight.fly(leader.id, owner.id, { route: 'SYSTEM', x: 2, y: 1 });
     expect(
       await dataSource
         .getRepository(Spacecraft)
@@ -550,7 +553,7 @@ describe('Public fleet mutations across committed relocation (PostgreSQL)', () =
     );
     try {
       await expect(
-        fixture.service.navigate(leader.id, owner.id, 2, 1),
+        fixture.flight.fly(leader.id, owner.id, { route: 'SYSTEM', x: 2, y: 1 }),
       ).rejects.toThrow('controlled departure failure');
       expect(
         await dataSource
@@ -568,7 +571,7 @@ describe('Public fleet mutations across committed relocation (PostgreSQL)', () =
     const location = await ordinaryFlight();
     await fixture.service.toggleFleetFixation(owner.id, fleet.id);
     await expect(
-      fixture.service.navigate(leader.id, owner.id, 2, 1),
+      fixture.flight.fly(leader.id, owner.id, { route: 'SYSTEM', x: 2, y: 1 }),
     ).rejects.toThrow('Fixierte Flotte kann nicht fliegen');
     expect(
       await dataSource

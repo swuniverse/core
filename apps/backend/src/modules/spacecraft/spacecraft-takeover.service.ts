@@ -69,27 +69,16 @@ export class SpacecraftTakeoverService {
     return this.toDto(result);
   }
 
-  async cancelForShip(shipId: number, reason = 'Flug oder Zerstörung eines beteiligten Schiffs'): Promise<boolean> {
-    const result = await this.dataSource.transaction(async (manager) => {
-      const takeover = await manager.findOne(SpacecraftTakeover, { where: [{ attackerId: shipId }, { targetId: shipId }], lock: { mode: 'pessimistic_write' } });
-      if (!takeover) return null;
-      await this.cancelInManager(manager, takeover);
-      return takeover;
-    });
-    if (!result) return false;
-    await this.notify(result, `Die Übernahme wurde abgebrochen: ${reason}. Das eingesetzte Ansehen wurde erstattet.`);
-    return true;
-  }
-
   async cancelForShipsInTransaction(
     shipIds: number[],
     transaction: TransactionalNotifications,
     reason = 'Flug oder Zerstörung eines beteiligten Schiffs',
+    nowait = true,
   ): Promise<void> {
     const takeovers = await transaction.manager.find(SpacecraftTakeover, {
       where: [{ attackerId: In(shipIds) }, { targetId: In(shipIds) }],
       order: { id: 'ASC' },
-      lock: { mode: 'pessimistic_write', onLocked: 'nowait' },
+      lock: { mode: 'pessimistic_write', ...(nowait ? { onLocked: 'nowait' as const } : {}) },
     });
     for (const takeover of takeovers) {
       await this.cancelInManager(transaction.manager, takeover);

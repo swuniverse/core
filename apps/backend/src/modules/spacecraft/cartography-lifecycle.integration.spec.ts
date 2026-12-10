@@ -60,6 +60,9 @@ jest.mock('./entities/spacecraft.entity', () => ({
 }));
 
 import { SpacecraftService } from './spacecraft.service';
+import { flightServiceFor } from './testing/flight-service-for';
+import { FlightConsequencePipeline } from './flight-consequence-pipeline';
+import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
 import type { EntityManager } from 'typeorm';
 import type { Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
@@ -193,8 +196,8 @@ function createHarness() {
         return plan;
       },
     ),
-    claimArrivedField: jest.fn(
-      async (_userId: number, _systemId: number, fieldId: number) => {
+    claimArrived: jest.fn(
+      async (_userId: number, _target: unknown, fieldId: number) => {
         if (
           !plan ||
           plan.status !== 'PLANNED' ||
@@ -383,7 +386,6 @@ function createHarness() {
     cartography as never,
     messages as never,
     prestige as never,
-    { countEvent: jest.fn(async () => undefined) } as never,
   );
   jest
     .spyOn(service, 'findOne')
@@ -400,6 +402,21 @@ function createHarness() {
   return {
     databaseDiscovery,
     service,
+    flight: flightServiceFor(service, {
+      statisticsService: { countEvent: jest.fn(async () => undefined) },
+      flightConsequencePipeline: new FlightConsequencePipeline(
+        [
+          new CartographyArrivalConsequence(
+            cartography as never,
+            { enhanceSpacecraft: async () => undefined } as never,
+            prestige as never,
+            messages as never,
+            runtime as never,
+          ),
+        ],
+        [(ship) => cartography.resetFinishingForSpacecraft(ship.id)],
+      ),
+    }),
     ships,
     modules,
     moduleRepo,
@@ -452,9 +469,9 @@ describe('cartography lifecycle integration (in-process)', () => {
     });
     expect(harness.ships.get(1).lssMode).toBe(SpacecraftLssMode.CARTOGRAPHY);
 
-    await harness.service.navigate(1, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 3 });
     expect(harness.plan).toMatchObject({
       status: 'MEASURED',
       remainingFieldIds: [],
@@ -493,9 +510,9 @@ describe('cartography lifecycle integration (in-process)', () => {
   it('aborts finalization without prestige when the finalizer is no longer in the planned system', async () => {
     const harness = createHarness();
     await harness.service.createCartographyPlan(1, 11);
-    await harness.service.navigate(1, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 3 });
     await harness.service.startCartographyFinalization(1, 11);
 
     harness.ships.get(1).location.systemField.starSystemId = 99;
@@ -531,12 +548,12 @@ describe('cartography lifecycle integration (in-process)', () => {
   it('resets a finalization when flight begins, preserving measured progress for the other ship to resume', async () => {
     const harness = createHarness();
     await harness.service.createCartographyPlan(1, 11);
-    await harness.service.navigate(1, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 3 });
     await harness.service.startCartographyFinalization(1, 11);
 
-    await harness.service.navigate(1, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 3 });
 
     expect(harness.plan).toMatchObject({
       status: 'MEASURED',
@@ -554,9 +571,9 @@ describe('cartography lifecycle integration (in-process)', () => {
   it('notifies the player when a tick resets finalization after sensor loss', async () => {
     const harness = createHarness();
     await harness.service.createCartographyPlan(1, 11);
-    await harness.service.navigate(1, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 3 });
     await harness.service.startCartographyFinalization(1, 11);
 
     harness.ships.get(1).runtimeSystems.LONG_RANGE_SENSORS.active = false;
@@ -574,9 +591,9 @@ describe('cartography lifecycle integration (in-process)', () => {
   it('resets a finalization on sensor loss and lets the other qualified ship resume without losing measured progress', async () => {
     const harness = createHarness();
     await harness.service.createCartographyPlan(1, 11);
-    await harness.service.navigate(1, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 2);
-    await harness.service.navigate(2, 11, 1, 3);
+    await harness.flight.fly(1, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 2 });
+    await harness.flight.fly(2, 11, { route: 'SYSTEM', x: 1, y: 3 });
     await harness.service.startCartographyFinalization(1, 11);
 
     harness.ships.get(1).runtimeSystems.LONG_RANGE_SENSORS.active = false;

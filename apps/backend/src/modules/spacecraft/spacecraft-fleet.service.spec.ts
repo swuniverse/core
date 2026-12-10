@@ -57,6 +57,7 @@ jest.mock('../faction/entities/faction-modifier.entity', () => ({
 }));
 
 import { SpacecraftService } from './spacecraft.service';
+import { flightServiceFor } from './testing/flight-service-for';
 import {
   AlertState,
   SpacecraftStatus,
@@ -332,9 +333,6 @@ function createService() {
     >[26],
     {} as ConstructorParameters<typeof SpacecraftService>[27],
     {} as ConstructorParameters<typeof SpacecraftService>[28],
-    statistics as unknown as ConstructorParameters<
-      typeof SpacecraftService
-    >[29],
   );
 
   const findOne = service.findOne.bind(service);
@@ -357,6 +355,7 @@ function createService() {
 
   return {
     service,
+    flight: flightServiceFor(service, { statisticsService: statistics }),
     shipRepo,
     systemRepo,
     objectRepo,
@@ -404,7 +403,7 @@ describe('SpacecraftService fleet management', () => {
   });
 
   it('moves all capable local members when the fleet leader flies', async () => {
-    const { service, shipRepo, fleetRepo, systemRepo, systemFieldRepo } =
+    const { flight, shipRepo, fleetRepo, systemRepo, systemFieldRepo } =
       createService();
     const leader = ship({
       id: 2,
@@ -456,7 +455,7 @@ describe('SpacecraftService fleet management', () => {
     wingOne.location = leader.location;
     wingTwo.location = leader.location;
 
-    await service.navigate(2, 5, 11, 10);
+    await flight.fly(2, 5, { route: 'SYSTEM', x: 11, y: 10 });
 
     expect(shipRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 3, energy: 9 }),
@@ -467,7 +466,7 @@ describe('SpacecraftService fleet management', () => {
   });
 
   it('detaches an incapable member but blocks a fixed fleet', async () => {
-    const { service, shipRepo, fleetRepo, systemRepo, systemFieldRepo } =
+    const { flight, shipRepo, fleetRepo, systemRepo, systemFieldRepo } =
       createService();
     const leader = ship({
       id: 2,
@@ -506,7 +505,7 @@ describe('SpacecraftService fleet management', () => {
       isPassable: true,
     });
 
-    await service.navigate(2, 5, 11, 10);
+    await flight.fly(2, 5, { route: 'SYSTEM', x: 11, y: 10 });
     expect(stranded.fleetId).toBeNull();
     expect(leader.energy).toBe(9);
 
@@ -523,11 +522,11 @@ describe('SpacecraftService fleet management', () => {
     stranded.status = SpacecraftStatus.DESTROYED;
     fleet.isFixed = true;
     fleetRepo.findOne.mockResolvedValue(fleet);
-    await expect(service.navigate(2, 5, 11, 10)).rejects.toThrow('Möwe');
+    await expect(flight.fly(2, 5, { route: 'SYSTEM', x: 11, y: 10 })).rejects.toThrow('Möwe');
   });
 
   it('prevents a non-leader fleet member from flying alone', async () => {
-    const { service, shipRepo, fleetRepo } = createService();
+    const { flight, shipRepo, fleetRepo } = createService();
     shipRepo.findOne.mockResolvedValue(ship({ id: 3, fleetId: 7 }));
     fleetRepo.findOne.mockResolvedValue({
       id: 7,
@@ -536,7 +535,7 @@ describe('SpacecraftService fleet management', () => {
       isFixed: false,
     });
 
-    await expect(service.navigate(3, 5, 11, 10)).rejects.toThrow(
+    await expect(flight.fly(3, 5, { route: 'SYSTEM', x: 11, y: 10 })).rejects.toThrow(
       'Nur der Flottenführer kann die Flotte bewegen',
     );
   });

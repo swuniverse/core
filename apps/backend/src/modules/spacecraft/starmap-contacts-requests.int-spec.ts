@@ -43,6 +43,7 @@ import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftEngineeringService } from './spacecraft-engineering.service';
 import { SpacecraftScanService } from './spacecraft-scan.service';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
 import { SpacecraftController } from './spacecraft.controller';
 import { StarmapVisibilityService } from './starmap-visibility.service';
 import { TransferService } from './transfer.service';
@@ -80,6 +81,7 @@ const UNRELATED_SPACECRAFT_SERVICES = [
   SpacecraftCommunicationService,
   SpacecraftEngineeringService,
   SpacecraftDestructionService,
+  FlightService,
   SpacecraftTractorService,
   SpacecraftBoardingService,
   SpacecraftTakeoverService,

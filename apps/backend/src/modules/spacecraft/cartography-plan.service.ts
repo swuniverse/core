@@ -143,29 +143,14 @@ export class CartographyPlanService {
     });
   }
 
-  async claimArrivedField(
-    userId: number,
-    starSystemId: number,
-    fieldId: number,
-  ): Promise<{ claimed: boolean; completed: boolean }> {
-    return this.claimArrived(userId, systemTarget(starSystemId), fieldId);
-  }
-
-  /** STU `AstroMappingConsequence` on the galaxy map: a region measure point. */
-  async claimArrivedRegionField(
-    userId: number,
-    mapRegionId: number,
-    fieldId: number,
-  ): Promise<{ claimed: boolean; completed: boolean }> {
-    return this.claimArrived(userId, regionTarget(mapRegionId), fieldId);
-  }
-
-  private async claimArrived(
+  /** STU `AstroMappingConsequence`: a ship reached a field of the plan's system or region. */
+  async claimArrived(
     userId: number,
     target: CartographyTarget,
     fieldId: number,
+    manager: EntityManager = this.planRepo.manager,
   ): Promise<{ claimed: boolean; completed: boolean }> {
-    return this.planRepo.manager.transaction(async (manager) => {
+    return manager.transaction(async (manager) => {
       const repo = manager.getRepository(CartographyPlan);
       const plan = await repo.findOne({
         where: { userId, ...cartographyTargetWhere(target) },

@@ -8,7 +8,6 @@ import {
   tachyonScanExpiresAt,
   TACHYON_ACTIVATION_EPS,
 } from './spacecraft-tachyon-scan';
-import { isDeepStrictEqual } from 'node:util';
 import { stationBatteryReload } from './station-battery-reload';
 import {
   Inject,
@@ -19,25 +18,8 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import {
-  DataSource,
-  EntityManager,
-  ILike,
-  In,
-  MoreThan,
-  QueryFailedError,
-  Repository,
-} from 'typeorm';
+import { DataSource, EntityManager, ILike, In, MoreThan, Repository } from 'typeorm';
 import { lockFleetParticipants } from './fleet-lock';
-import {
-  applyMovementState,
-  assertMovementState,
-  captureMovementState,
-  captureMovementOriginals,
-  consequenceChanges,
-  refreshMovementFields,
-  type MovementOriginals,
-} from './movement-state';
 import { User } from '../auth/user.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
@@ -53,7 +35,7 @@ import {
   SpacecraftLssMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
+import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
@@ -119,7 +101,6 @@ import {
   type SpacecraftOwnBuoyDto,
   type SpacecraftColonyHangarDto,
   type SpacecraftLssMode as SpacecraftLssModeDto,
-  type MovementResultDto,
   WsEventType,
   FieldEffect,
   getStuCelestialClass,
@@ -145,7 +126,6 @@ import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { PrestigeService } from '../prestige/prestige.service';
 import { STU_PRESTIGE } from '../prestige/prestige.constants';
-import { assertSpacecraftNotInStandby } from './spacecraft-mode.util';
 import { ShipColonyContextService } from './ship-colony-context.service';
 import { findShieldedColonyObjectIds } from './shielded-colonies.util';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
@@ -174,36 +154,23 @@ import {
   projectSpacecraftLocationToGalaxy,
   resolveContextualCelestialObject,
   resolveContextualCelestialObjectId,
-  resolveSpacecraftField,
   resolveSpacecraftLocation,
-  sameSpacecraftLocation,
-  spacecraftSectorString,
 } from './spacecraft-field';
-import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice, type TractorReleaseNotice } from './tractor-beam-release';
-import { FLOWN_FIELDS_EVENT } from '../statistics/statistic-events';
-
-import { StatisticsService } from '../statistics/statistics.service';
 import { FlightSignatureService } from './flight-signature.service';
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import { StationScrappingService } from './station-scrapping.service';
 import { LastCombatReportService } from './last-combat-report.service';
 import { StationRepairService } from './station-repair.service';
-import { StationShipyardService } from './station-shipyard.service';
-import { REPAIR_THRESHOLD, SpacecraftRepairService } from './spacecraft-repair.service';
-import type { FlightDirection } from './entities/flight-signature.entity';
+import { REPAIR_THRESHOLD } from './spacecraft-repair.service';
 import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { ForeignCrewExperience } from './foreign-crew-experience';
-import {
-  FlightConsequencePipeline,
-  type FlightConsequenceField,
-} from './flight-consequence-pipeline';
+import { FlightConsequencePipeline } from './flight-consequence-pipeline';
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { FieldEffectQuery } from '../starmap/field-effect-query';
 import { EscapePodService, isEscapePod } from './escape-pod.service';
 import { DockingPrivilegeService } from './docking-privilege.service';
-import { DOCK_EPS_COST } from './docking.constants';
 import { FieldTransitionExecutor } from './field-transition-executor';
 import { ORBIT_ORDER_VIEW, type OrbitOrderViewPort } from './orbit-order-view.port';
 import { ORBIT_ORDER_LIFECYCLE, type OrbitOrderLifecyclePort } from './orbit-order-lifecycle.port';
@@ -231,12 +198,6 @@ const fleetCrewSum = (ships: Spacecraft[]) =>
     (sum, ship) => sum + fleetPoints({ buildMode: ship.shipClass?.buildMode, crewRequired: ship.crewRequired ?? 0 }, ship.shipClass?.sizeClass ?? 1),
     0,
   );
-
-/** Ship after a field-by-field flight and how the flight ended. */
-export interface SpacecraftMovement {
-  ship: Spacecraft;
-  movement: MovementResultDto;
-}
 
 const tractorPeer = (peer: Spacecraft) => ({
   id: peer.id,
@@ -288,14 +249,9 @@ export class SpacecraftService {
     private readonly cartographyPlanService: CartographyPlanService,
     private readonly messagingService: MessagingService,
     private readonly prestigeService: PrestigeService,
-    private readonly statisticsService: StatisticsService,
     private readonly crewEnhancementService: CrewEnhancementService = {
       enhanceSpacecraft: async () => undefined,
     } as unknown as CrewEnhancementService,
-    private readonly repairService: SpacecraftRepairService = {
-      cancelForFlight: async () => undefined,
-      processTick: async () => undefined,
-    } as unknown as SpacecraftRepairService,
     private readonly flightSignatureService: FlightSignatureService = {
       createMovement: async () => undefined,
     } as unknown as FlightSignatureService,
@@ -324,17 +280,12 @@ export class SpacecraftService {
     private readonly stationRepairService: StationRepairService = {
       processTick: async () => undefined,
     } as unknown as StationRepairService,
-    // Unused since station builds finish in the minute runner (sh-AUD-07a); kept for the DI position.
-    _stationShipyardService: StationShipyardService = {
-      processTick: async () => undefined,
-    } as unknown as StationShipyardService,
     private readonly fieldTransitionExecutor: FieldTransitionExecutor = new FieldTransitionExecutor(),
     private readonly layerKnowledgeService: LayerKnowledgeService = {
       markKnown: async () => undefined,
       get: async () => null,
     } as unknown as LayerKnowledgeService,
     private readonly takeoverService: SpacecraftTakeoverService = {
-      cancelForShip: async () => false,
       processTick: async () => null,
     } as unknown as SpacecraftTakeoverService,
     @InjectRepository(Buoy)
@@ -371,25 +322,6 @@ export class SpacecraftService {
     @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
     @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
   ) {}
-
-  /**
-   * STU flight lock: the leader of a fleet holding a colony orbit order stays
-   * in orbit. Early check before a flight changes anything; the binding check
-   * runs again under the fleet lock in `saveMovementParticipants`.
-   */
-  private async assertNoOrbitOrderFlightLock(
-    shipId: number,
-    manager: EntityManager = this.dataSource.manager,
-  ): Promise<void> {
-    const lifecycle = this.orbitOrders?.lifecycle;
-    if (!lifecycle) return;
-    const ship = await manager.findOneBy(Spacecraft, { id: shipId });
-    if (ship?.fleetId == null) return;
-    const fleet = await manager.findOneBy(Fleet, { id: ship.fleetId });
-    if (fleet?.leaderId !== shipId) return;
-    const reason = await lifecycle.flightBlockReason(manager, fleet.id);
-    if (reason) throw new BadRequestException(reason);
-  }
 
   async getTorpedoStorage(shipId: number, userId: number) {
     const ship = await this.findOne(shipId, userId);
@@ -554,7 +486,7 @@ export class SpacecraftService {
   }
 
   /** Detail load without an owner filter, e.g. for a towed foreign ship. */
-  private async loadShip(where: { id: number; userId?: number }): Promise<Spacecraft> {
+  async loadShip(where: { id: number; userId?: number }): Promise<Spacecraft> {
     const ship = await this.shipRepo.findOne({
       where,
       relations: [
@@ -2360,1290 +2292,6 @@ export class SpacecraftService {
     }
   }
 
-  private async assertEnoughCrew(ship: Spacecraft): Promise<void> {
-    if (!(await this.spacecraftCrewService.hasEnoughCrew(ship))) {
-      throw new BadRequestException('Nicht genügend Crew');
-    }
-  }
-
-  private async assertNotTractored(ship: Spacecraft): Promise<void> {
-    const tractor = await this.shipRepo.findOneBy({ tractoredShipId: ship.id });
-    if (tractor) {
-      throw new BadRequestException(
-        `Die ${ship.name ?? 'Schiff'} wird von einem Traktorstrahl gehalten`,
-      );
-    }
-  }
-
-  // In-system impulse navigation: ship-class EPS per entered field
-  async navigate(
-    shipId: number,
-    userId: number,
-    targetX: number,
-    targetY: number,
-  ): Promise<SpacecraftMovement> {
-    await this.assertNoOrbitOrderFlightLock(shipId);
-    const ship = await this.findOne(shipId, userId);
-    await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
-    await this.takeoverService.cancelForShip(shipId);
-    const originals = captureMovementOriginals(ship);
-    if (ship.kind === 'STATION')
-      throw new BadRequestException('Stationen können nicht fliegen');
-    await this.assertFleetLeader(ship, userId);
-    const currentLocation = resolveSpacecraftField(ship);
-    assertSpacecraftNotInStandby(ship, 'dem Flug');
-    await this.assertNotTractored(ship);
-    if (ship.status === SpacecraftStatus.IN_COMBAT)
-      throw new BadRequestException('Während eines Kampfes ist keine Navigation möglich');
-    if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Das Schiff ist zerstört');
-    if (currentLocation?.scope !== 'SYSTEM') {
-      throw new BadRequestException(
-        'Das Schiff befindet sich nicht in einem System. Nutze den Galaxieflug.',
-      );
-    }
-    await this.assertEnoughCrew(ship);
-    this.activateDriveForFlight(ship, 'SUBLIGHT_DRIVE');
-    this.assertSystemsForFlight(ship, 'sublight');
-    const system = await this.systemRepo.findOne({
-      where: { id: currentLocation.systemId },
-    });
-    if (!system) throw new NotFoundException('Aktuelles Sternensystem nicht gefunden');
-    if (
-      targetX < 1 ||
-      targetX > system.maxX ||
-      targetY < 1 ||
-      targetY > system.maxY
-    ) {
-      throw new BadRequestException(
-        `Ziel außerhalb des Systems. Systemgröße: ${system.maxX}x${system.maxY}`,
-      );
-    }
-    const distance =
-      Math.abs(targetX - currentLocation.x) +
-      Math.abs(targetY - currentLocation.y);
-    this.assertBlindFlightDistance(
-      this.spacecraftRuntimeStateService.initialize(ship),
-      distance,
-    );
-    const shipClass = await this.shipClassService.findById(ship.shipClassId);
-    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
-    this.undockForFlight(ship);
-    const fleetMembers = await this.prepareFleetMembers(
-      ship,
-      userId,
-      (member) => {
-        originals.set(member, captureMovementState(member));
-        this.activateDriveForFlight(member, 'SUBLIGHT_DRIVE');
-        this.assertSystemsForFlight(member, 'sublight');
-        this.undockForFlight(member);
-      },
-      originals,
-    );
-    const { tractoredShip, flightCost, releaseNotice } = await this.prepareTowing(
-      ship,
-      shipClass,
-      originals,
-    );
-    const participants = [ship, ...fleetMembers];
-    const direction = this.directionFromMove(
-      currentLocation.x,
-      currentLocation.y,
-      targetX,
-      targetY,
-    );
-    // The fleet leader changes when it is destroyed (STU `ChangeFleetLeader`).
-    const flight = { leader: ship };
-    const result = await this.fieldTransitionExecutor.execute({
-      start: { x: currentLocation.x, y: currentLocation.y },
-      target: { x: targetX, y: targetY },
-      resolveField: (x, y) =>
-        this.systemFieldRepo.findOne({
-          where: { starSystemId: currentLocation.systemId, sx: x, sy: y },
-        }),
-      isPassable: (field) => field.isPassable,
-      participants: participants.map((member) => ({
-        id: member.id,
-        canPay: () => member.energy >= flightCost(member),
-        pay: () => {
-          member.energy -= flightCost(member);
-        },
-        isDestroyed: () => member.status === SpacecraftStatus.DESTROYED,
-      })),
-      enter: async (field) => {
-        const destination = await this.findLocationBySystemField(field.id);
-        const moving = participants.filter((member) => !isSpacecraftDestroyed(member));
-        const origins = new Map(
-          moving.map((member) => [member, member.location]),
-        );
-        for (const member of moving) {
-          await this.setCurrentLocation(member, destination);
-          member.status = SpacecraftStatus.IDLE;
-        }
-        const carried =
-          tractoredShip &&
-          ship.tractoredShipId &&
-          !isSpacecraftDestroyed(ship) &&
-          !isSpacecraftDestroyed(tractoredShip)
-            ? [tractoredShip]
-            : [];
-        for (const target of carried)
-          await this.setCurrentLocation(target, destination);
-        await this.saveMovementParticipants(
-          flight.leader,
-          moving,
-          originals,
-          carried,
-        );
-        for (const target of carried) await this.cancelTowedOrbitOrder(target);
-        for (const member of moving) {
-          await this.flightSignatureService.createMovement(
-            member,
-            origins.get(member) ?? null,
-            member.location,
-            this.flightDirection(direction),
-          );
-        }
-        await this.applyFieldConsequences(moving, field, originals);
-        await this.processCartographyArrival(
-          flight.leader,
-          currentLocation.systemId,
-          field.id,
-        );
-        await this.statisticsService.countEvent(FLOWN_FIELDS_EVENT);
-      },
-      reactionContext: (field, coordinate) => ({
-        scope: 'SYSTEM',
-        fieldId: field.id,
-        coordinate,
-        leader: flight.leader,
-        participants: participants.filter((member) => !isSpacecraftDestroyed(member)),
-      }),
-      refreshParticipants: () =>
-        this.refreshMovementParticipants(participants, originals, flight, tractoredShip),
-    });
-    if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
-      throw new BadRequestException('Nicht genügend EPS für die Navigation');
-    }
-    // The broken beam is persisted with the first entered field.
-    if (releaseNotice && result.completedSteps > 0) await sendTractorReleaseNotices(this.messagingService, [releaseNotice]);
-    // Every participant may have been destroyed and removed.
-    if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
-    await this.emitOrbitUpdates(currentLocation, resolveSpacecraftField(flight.leader));
-    await this.repairService.cancelForFlight(
-      participants.map((member) => member.id),
-    );
-    const leader = await this.findOne(flight.leader.id, userId);
-    if (result.completedSteps > 0) await this.reportTowedFlight(leader, tractoredShip);
-    return { ship: leader, movement: result };
-  }
-
-  private async processCartographyArrival(
-    ship: Spacecraft,
-    starSystemId: number,
-    fieldId: number,
-  ): Promise<void> {
-    if (!(await this.isQualifiedForCartography(ship))) return;
-
-    const result = await this.cartographyPlanService.claimArrivedField(
-      ship.userId,
-      starSystemId,
-      fieldId,
-    );
-    if (!result.claimed) return;
-
-    await this.crewEnhancementService.enhanceSpacecraft(
-      ship.id,
-      CrewEnhancementEvent.REACH_ASTRO_WAYPOINT,
-    );
-    await this.prestigeService.change(
-      ship.userId,
-      1,
-      'Kartographie-Messpunkt erreicht',
-    );
-    await this.messagingService.sendSystem(
-      ship.userId,
-      'Ein Messpunkt der Systemkartographie wurde erreicht.',
-      `cartography-measurement:${ship.userId}:${starSystemId}:${fieldId}`,
-      undefined,
-      spacecraftMessageTarget(ship),
-    );
-    if (result.completed) {
-      await this.messagingService.sendSystem(
-        ship.userId,
-        'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
-        `cartography-measured:${ship.userId}:${starSystemId}`,
-        undefined,
-        spacecraftMessageTarget(ship),
-      );
-    }
-  }
-
-  private async processRegionCartographyArrival(
-    ship: Spacecraft,
-    mapRegionId: number,
-    fieldId: number,
-  ): Promise<void> {
-    if (!(await this.isQualifiedForCartography(ship))) return;
-
-    const result = await this.cartographyPlanService.claimArrivedRegionField(
-      ship.userId,
-      mapRegionId,
-      fieldId,
-    );
-    if (!result.claimed) return;
-
-    await this.crewEnhancementService.enhanceSpacecraft(
-      ship.id,
-      CrewEnhancementEvent.REACH_ASTRO_WAYPOINT,
-    );
-    await this.prestigeService.change(
-      ship.userId,
-      STU_PRESTIGE.CARTOGRAPHY_MEASUREMENT_POINT,
-      'Kartographie-Messpunkt erreicht',
-    );
-    await this.messagingService.sendSystem(
-      ship.userId,
-      'Ein Messpunkt der Regionskartographie wurde erreicht.',
-      `cartography-region-measurement:${ship.userId}:${mapRegionId}:${fieldId}`,
-      undefined,
-      spacecraftMessageTarget(ship),
-    );
-    if (result.completed) {
-      await this.messagingService.sendSystem(
-        ship.userId,
-        'Alle Messpunkte wurden erreicht. Die Kartographie kann finalisiert werden.',
-        `cartography-region-measured:${ship.userId}:${mapRegionId}`,
-        undefined,
-        spacecraftMessageTarget(ship),
-      );
-    }
-  }
-
-  private async isQualifiedForCartography(ship: Spacecraft): Promise<boolean> {
-    if (ship.status === SpacecraftStatus.DESTROYED) return false;
-    const systems = this.spacecraftRuntimeStateService.initialize(ship);
-    return [
-      'ASTROMETRY_LAB',
-      'SHORT_RANGE_SENSORS',
-      'LONG_RANGE_SENSORS',
-    ].every((key) => {
-      const system = systems[key as SpacecraftRuntimeSystemKey];
-      return Boolean(system?.active && system.integrity > 0);
-    });
-  }
-
-  // Galaxy-map flight: 1 hyperdrive point per entered field
-  /** The towed ship of a flight; it may belong to another player (sc-WP-TRACT-1b). */
-  private async loadTowedShip(
-    ship: Spacecraft,
-    originals: Map<Spacecraft, ReturnType<typeof captureMovementState>>,
-  ): Promise<Spacecraft[]> {
-    if (!ship.tractoredShipId) return [];
-    const towed = await this.loadShip({ id: ship.tractoredShipId });
-    originals.set(towed, captureMovementState(towed));
-    return [towed];
-  }
-
-  private reportTowedFlight(puller: Spacecraft, towed: Spacecraft | null) {
-    return this.reportTowedShip(
-      puller,
-      towed,
-      (name) => `Die ${name} wurde via Traktorstrahl bis ${spacecraftSectorString(puller)} mitgezogen`,
-    );
-  }
-
-  /** STU `ShipMovementInformationAdder::pulledTractoredShip` for a beam that still holds the ship. */
-  private async reportTowedShip(
-    puller: Spacecraft,
-    towed: Spacecraft | null | undefined,
-    text: (name: string) => string,
-  ): Promise<void> {
-    if (!towed || puller.tractoredShipId !== towed.id || isSpacecraftDestroyed(towed)) return;
-    await this.messagingService.sendFromPlayer(puller.userId, towed.userId, text(towed.name), MessageFolder.SHIP);
-  }
-
-  /**
-   * STU `TractorConsequence`: the towed ship follows the puller, which pays
-   * both flight costs; the beam breaks before departure if it cannot.
-   */
-  private async prepareTowing(
-    ship: Spacecraft,
-    shipClass: { flightEnergyCost: number },
-    originals: Map<Spacecraft, ReturnType<typeof captureMovementState>>,
-    resource: 'energy' | 'warpdrive' = 'energy',
-  ) {
-    const [tractoredShip = null] = await this.loadTowedShip(ship, originals);
-    let releaseNotice: TractorReleaseNotice | null = null;
-    const tractoredShipClass = tractoredShip
-      ? await this.shipClassService.findById(tractoredShip.shipClassId)
-      : null;
-    // In-system flight pays class EPS per field; hyperspace flight pays 1
-    // hyperdrive point per field (towed ship included).
-    const classCost = (cls: { flightEnergyCost: number }) =>
-      resource === 'warpdrive' ? 1 : cls.flightEnergyCost;
-    if (
-      tractoredShip &&
-      tractoredShipClass &&
-      ship[resource] < classCost(shipClass) + classCost(tractoredShipClass)
-    ) {
-      releaseTractorBeam(ship);
-      releaseNotice = tractorReleaseNotice(ship, tractoredShip);
-    }
-    const flightCost = (member: Spacecraft) =>
-      classCost(shipClass) +
-      (member === ship && ship.tractoredShipId && tractoredShipClass
-        ? classCost(tractoredShipClass)
-        : 0);
-    return { tractoredShip, flightCost, releaseNotice };
-  }
-
-  async flyGalaxy(
-    shipId: number,
-    userId: number,
-    targetX: number,
-    targetY: number,
-  ): Promise<SpacecraftMovement> {
-    await this.assertNoOrbitOrderFlightLock(shipId);
-    const ship = await this.findOne(shipId, userId);
-    // Moving ends a region cartography finalization (STU flight consequence).
-    await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
-    const originals = captureMovementOriginals(ship);
-    if (ship.kind === 'STATION')
-      throw new BadRequestException('Stationen können nicht fliegen');
-    await this.assertFleetLeader(ship, userId);
-    const currentLocation = resolveSpacecraftField(ship);
-    assertSpacecraftNotInStandby(ship, 'dem Flug');
-    await this.assertNotTractored(ship);
-    if (ship.status === SpacecraftStatus.IN_COMBAT)
-      throw new BadRequestException('Während eines Kampfes ist kein Flug möglich');
-    if (ship.status === SpacecraftStatus.DESTROYED)
-      throw new BadRequestException('Das Schiff ist zerstört');
-    if (currentLocation?.scope !== 'GALAXY') {
-      throw new BadRequestException(
-        'Das Schiff befindet sich in einem System. Verlasse zuerst das System.',
-      );
-    }
-    await this.assertEnoughCrew(ship);
-    this.activateDriveForFlight(ship, 'WARPDRIVE');
-    this.assertSystemsForFlight(ship, 'warp');
-    const distance =
-      Math.abs(targetX - currentLocation.x) +
-      Math.abs(targetY - currentLocation.y);
-    this.assertBlindFlightDistance(
-      this.spacecraftRuntimeStateService.initialize(ship),
-      distance,
-    );
-    const shipClass = await this.shipClassService.findById(ship.shipClassId);
-    if (!shipClass) throw new NotFoundException('Schiffsklasse nicht gefunden');
-    this.undockForFlight(ship);
-    const fleetMembers = await this.prepareFleetMembers(
-      ship,
-      userId,
-      (member) => {
-        originals.set(member, captureMovementState(member));
-        this.activateDriveForFlight(member, 'WARPDRIVE');
-        this.assertSystemsForFlight(member, 'warp');
-        this.undockForFlight(member);
-      },
-      originals,
-    );
-    const { tractoredShip, flightCost, releaseNotice } = await this.prepareTowing(
-      ship,
-      shipClass,
-      originals,
-      'warpdrive',
-    );
-    const participants = [ship, ...fleetMembers];
-    const direction = this.directionFromMove(
-      currentLocation.x,
-      currentLocation.y,
-      targetX,
-      targetY,
-    );
-    ship.lastGalaxyFlightDirection = direction;
-    // The fleet leader changes when it is destroyed (STU `ChangeFleetLeader`).
-    const flight = { leader: ship };
-    const result = await this.fieldTransitionExecutor.execute({
-      start: { x: currentLocation.x, y: currentLocation.y },
-      target: { x: targetX, y: targetY },
-      resolveField: (x, y) =>
-        this.galaxyFieldRepo.findOne({
-          where: { layerId: currentLocation.layerId, cx: x, cy: y },
-        }),
-      isPassable: (field) => field.isPassable,
-      participants: participants.map((member) => ({
-        id: member.id,
-        canPay: () => member.warpdrive >= flightCost(member),
-        pay: () => {
-          member.warpdrive -= flightCost(member);
-        },
-        isDestroyed: () => member.status === SpacecraftStatus.DESTROYED,
-      })),
-      enter: async (field, coordinate) => {
-        const destination = await this.findLocationByGalaxyField(field.id);
-        const moving = participants.filter((member) => !isSpacecraftDestroyed(member));
-        const origins = new Map(
-          moving.map((member) => [member, member.location]),
-        );
-        for (const member of moving) {
-          member.lastGalaxyFlightDirection = direction;
-          await this.setCurrentLocation(member, destination);
-          member.status = SpacecraftStatus.IDLE;
-        }
-        const carried =
-          tractoredShip &&
-          ship.tractoredShipId &&
-          !isSpacecraftDestroyed(ship) &&
-          !isSpacecraftDestroyed(tractoredShip)
-            ? [tractoredShip]
-            : [];
-        for (const target of carried)
-          await this.setCurrentLocation(target, destination);
-        await this.saveMovementParticipants(
-          flight.leader,
-          moving,
-          originals,
-          carried,
-        );
-        for (const target of carried) await this.cancelTowedOrbitOrder(target);
-        for (const member of moving) {
-          await this.flightSignatureService.createMovement(
-            member,
-            origins.get(member) ?? null,
-            member.location,
-            this.flightDirection(direction),
-          );
-          await this.layerKnowledgeService.markKnown(
-            member.userId,
-            currentLocation.layerId,
-          );
-        }
-        await this.discoverGalaxyAroundShip(
-          flight.leader,
-          currentLocation.layerId,
-          coordinate.x,
-          coordinate.y,
-          'FLIGHT',
-        );
-        await this.applyFieldConsequences(moving, field, originals);
-        if (field.regionId != null && !isSpacecraftDestroyed(flight.leader)) {
-          await this.processRegionCartographyArrival(flight.leader, field.regionId, field.id);
-        }
-        await this.statisticsService.countEvent(FLOWN_FIELDS_EVENT);
-      },
-      reactionContext: (field, coordinate) => ({
-        scope: 'GALAXY',
-        fieldId: field.id,
-        coordinate,
-        leader: flight.leader,
-        participants: participants.filter((member) => !isSpacecraftDestroyed(member)),
-      }),
-      refreshParticipants: () =>
-        this.refreshMovementParticipants(participants, originals, flight, tractoredShip),
-    });
-    if (result.completedSteps === 0 && result.stopReason === 'INSUFFICIENT_ENERGY') {
-      throw new BadRequestException('Nicht genügend Hyperantriebsladung für den Galaxieflug');
-    }
-    // The broken beam is persisted with the first entered field.
-    if (releaseNotice && result.completedSteps > 0) await sendTractorReleaseNotices(this.messagingService, [releaseNotice]);
-    // Every participant may have been destroyed and removed.
-    if (isSpacecraftDestroyed(flight.leader)) return { ship: flight.leader, movement: result };
-    await this.repairService.cancelForFlight(
-      participants.map((member) => member.id),
-    );
-    const leader = await this.findOne(flight.leader.id, userId);
-    if (result.completedSteps > 0) await this.reportTowedFlight(leader, tractoredShip);
-    return { ship: leader, movement: result };
-  }
-
-  /**
-   * After losses or a reaction (alert combat) changed moving ships: destroyed
-   * ones drop out of the flight and the fleet expectation, survivors continue
-   * with their persisted damage as the new original state. A destroyed leader
-   * is replaced by the fleet's new leader chosen on destruction.
-   */
-  /**
-   * STU runs the post-flight consequences for every active ship of the flight
-   * and keeps their effects; the step itself is already committed.
-   */
-  private async applyFieldConsequences(
-    moving: Spacecraft[],
-    field: FlightConsequenceField,
-    originals: MovementOriginals,
-  ): Promise<void> {
-    for (const member of moving) {
-      if (isSpacecraftDestroyed(member)) continue;
-      await this.flightConsequencePipeline.onEnterField(member, field);
-    }
-    const changed = moving.filter((member) => {
-      const original = originals.get(member);
-      return (
-        original &&
-        !isSpacecraftDestroyed(member) &&
-        !isDeepStrictEqual(captureMovementState(member), original)
-      );
-    });
-    if (!changed.length) return;
-    await this.dataSource.transaction('READ COMMITTED', async (manager) => {
-      let rows: Spacecraft[];
-      try {
-        rows = await manager
-          .createQueryBuilder(Spacecraft, 'ship')
-          .where({ id: In(changed.map((member) => member.id)) })
-          .orderBy('ship.id', 'ASC')
-          .setLock('pessimistic_write')
-          .setOnLocked('nowait')
-          .getMany();
-      } catch (error) {
-        if (
-          error instanceof QueryFailedError &&
-          error.driverError.code === '55P03'
-        ) {
-          throw new BadRequestException(
-            'Bewegungszustand ist gesperrt; bitte erneut versuchen',
-          );
-        }
-        throw error;
-      }
-      for (const member of changed) {
-        const row = rows.find((candidate) => candidate.id === member.id);
-        const original = originals.get(member);
-        if (!row || !original || row.status === SpacecraftStatus.DESTROYED) continue;
-        const changes = consequenceChanges(member, original, row);
-        if (Object.keys(changes).length) {
-          await manager.save(Object.assign(row, changes));
-        }
-      }
-    });
-    for (const member of changed) {
-      originals.set(member, captureMovementState(member));
-    }
-  }
-
-  private async refreshMovementParticipants(
-    participants: Spacecraft[],
-    originals: MovementOriginals,
-    flight: { leader: Spacecraft },
-    towed?: Spacecraft | null,
-  ): Promise<void> {
-    // The alert reaction attacks a towed ship on its own (STU ShipMover).
-    if (towed) await this.refreshMovementParticipants([towed], originals, { leader: towed });
-    const rows = await this.shipRepo.findBy({
-      id: In(participants.map((member) => member.id)),
-    });
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    for (const member of participants) {
-      if (isSpacecraftDestroyed(member) && !originals.has(member)) continue;
-      const row = byId.get(member.id);
-      if (!row || row.status === SpacecraftStatus.DESTROYED) {
-        member.status = SpacecraftStatus.DESTROYED;
-        originals.delete(member);
-        if (originals.fleet) {
-          originals.fleet.memberIds = originals.fleet.memberIds.filter(
-            (id) => id !== member.id,
-          );
-          originals.fleet.memberLocations.delete(member.id);
-        }
-        continue;
-      }
-      refreshMovementFields(member, row);
-      if (originals.get(member)?.modules) {
-        member.modules = await this.moduleRepo.find({
-          where: { spacecraftId: member.id },
-          order: { id: 'ASC' },
-        });
-      }
-      originals.set(member, captureMovementState(member));
-    }
-    if (!isSpacecraftDestroyed(flight.leader)) return;
-    const survivors = participants
-      .filter((member) => !isSpacecraftDestroyed(member))
-      .sort((a, b) => a.id - b.id);
-    if (!survivors.length) return;
-    const fleet = originals.fleet
-      ? await this.fleetRepo.findOneBy({ id: originals.fleet.id })
-      : null;
-    flight.leader =
-      survivors.find((member) => member.id === fleet?.leaderId) ?? survivors[0];
-    if (originals.fleet) {
-      if (fleet) originals.fleet.leaderId = fleet.leaderId;
-      else originals.fleet = null;
-    }
-  }
-
-  /** One movement step only; effects follow a successful commit, not a rejected snapshot. */
-  private async saveMovementParticipants(
-    leader: Spacecraft,
-    participants: Spacecraft[],
-    originals: MovementOriginals,
-    carried: Spacecraft[] = [],
-  ): Promise<void> {
-    const aliases = [...new Set([...participants, ...carried])];
-    // A selected participant owns payment/runtime mutations; a carried alias
-    // must not write the same spacecraft again with its older local state.
-    const moving = new Map<number, Spacecraft>();
-    for (const member of aliases) {
-      if (!moving.has(member.id)) moving.set(member.id, member);
-    }
-    const committedRows = await this.dataSource.transaction(
-      'READ COMMITTED',
-      async (manager) => {
-        const {
-          ship: currentLeader,
-          fleet,
-          members,
-        } = await lockFleetParticipants(manager, leader.userId, leader.id);
-        // This bounded extra set uses NOWAIT too; never wait ship-first or chase another fleet.
-        let carriedRows: Spacecraft[] = [];
-        if (carried.length) {
-          try {
-            carriedRows = await manager
-              .createQueryBuilder(Spacecraft, 'ship')
-              .where({ id: In(carried.map((member) => member.id)) })
-              .orderBy('ship.id', 'ASC')
-              .setLock('pessimistic_write')
-              .setOnLocked('nowait')
-              .getMany();
-          } catch (error) {
-            if (
-              error instanceof QueryFailedError &&
-              error.driverError.code === '55P03'
-            ) {
-              throw new BadRequestException(
-                'Bewegungszustand ist gesperrt; bitte erneut versuchen',
-              );
-            }
-            throw error;
-          }
-        }
-        if (
-          await manager.findOneBy(Spacecraft, { tractoredShipId: leader.id })
-        ) {
-          throw new BadRequestException(
-            'Bewegungszustand ist veraltet; bitte erneut versuchen',
-          );
-        }
-        // STU flight lock under the fleet lock: exactly one of a flight and
-        // an orbit order start of the same fleet wins.
-        if (fleet && fleet.leaderId === leader.id) {
-          const blocked = await this.orbitOrders?.lifecycle?.flightBlockReason(
-            manager,
-            fleet.id,
-          );
-          if (blocked) throw new BadRequestException(blocked);
-        }
-        const expectedFleet = originals.fleet;
-        if (
-          fleet
-            ? !expectedFleet ||
-              fleet.id !== expectedFleet.id ||
-              fleet.leaderId !== expectedFleet.leaderId ||
-              fleet.isFixed !== expectedFleet.isFixed ||
-              members.length !== expectedFleet.memberIds.length ||
-              members.some(
-                (member, index) =>
-                  member.id !== expectedFleet.memberIds[index] ||
-                  member.locationId !==
-                    expectedFleet.memberLocations.get(member.id),
-              )
-            : expectedFleet !== null
-        ) {
-          throw new BadRequestException(
-            'Bewegungszustand ist veraltet; bitte erneut versuchen',
-          );
-        }
-        const currentRows = new Map<number, Spacecraft>();
-        for (const member of aliases) {
-          const current =
-            currentRows.get(member.id) ??
-            (member.id === leader.id
-              ? currentLeader
-              : [...members, ...carriedRows].find(
-                  (row) => row.id === member.id,
-                ));
-          if (!current || current.status === SpacecraftStatus.DESTROYED) {
-            throw new BadRequestException('Das Schiff ist zerstört');
-          }
-          const original = originals.get(member);
-          if (!original) throw new Error('Movement original state missing');
-          if (original.modules) {
-            try {
-              current.modules = await manager
-                .createQueryBuilder(SpacecraftModule, 'module')
-                .where({ spacecraftId: current.id })
-                .orderBy('module.id', 'ASC')
-                .setLock('pessimistic_write')
-                .setOnLocked('nowait')
-                .getMany();
-            } catch (error) {
-              if (
-                error instanceof QueryFailedError &&
-                error.driverError.code === '55P03'
-              ) {
-                throw new BadRequestException(
-                  'Bewegungszustand ist gesperrt; bitte erneut versuchen',
-                );
-              }
-              throw error;
-            }
-          }
-          assertMovementState(current, original);
-          currentRows.set(member.id, current);
-          const assigned = await manager.count(CrewAssignment, {
-            where: { spacecraftId: member.id },
-          });
-          if (
-            participants.includes(member) &&
-            assigned < Math.max(0, current.crewRequired)
-          ) {
-            throw new BadRequestException(
-              'Bewegungszustand ist veraltet; bitte erneut versuchen',
-            );
-          }
-        }
-        for (const member of moving.values()) {
-          const current = currentRows.get(member.id)!;
-          applyMovementState(current, member);
-          await manager.save(current);
-        }
-        return currentRows;
-      },
-    );
-    for (const member of aliases) {
-      const committed = committedRows.get(member.id);
-      if (!committed) throw new Error('Committed movement state missing');
-      applyMovementState(member, committed);
-      originals.set(member, captureMovementState(member));
-      if (originals.fleet?.memberLocations.has(member.id)) {
-        originals.fleet.memberLocations.set(member.id, member.locationId);
-      }
-    }
-  }
-
-  private activateDriveForFlight(
-    ship: Spacecraft,
-    systemKey: 'SUBLIGHT_DRIVE' | 'WARPDRIVE',
-  ): void {
-    const systems = this.spacecraftRuntimeStateService.initialize(ship);
-    const drive = systems[systemKey];
-    if (!drive) {
-      throw new BadRequestException(
-        systemKey === 'WARPDRIVE'
-          ? 'Kein Hyperantrieb installiert'
-          : 'Kein Impulsantrieb installiert',
-      );
-    }
-    if (drive.integrity <= 0) {
-      throw new BadRequestException(
-        systemKey === 'WARPDRIVE'
-          ? 'Hyperantrieb zerstört'
-          : 'Impulsantrieb zerstört',
-      );
-    }
-    if (isCoolingDown(drive)) {
-      throw new BadRequestException(
-        systemKey === 'WARPDRIVE'
-          ? 'Hyperantrieb kühlt noch ab'
-          : 'Impulsantrieb kühlt noch ab',
-      );
-    }
-    if (drive.active) return;
-    systems[systemKey] = { ...drive, active: true };
-    ship.runtimeSystems = systems;
-  }
-
-  private assertBlindFlightDistance(
-    systems: ReturnType<SpacecraftRuntimeStateService['initialize']>,
-    distance: number,
-  ): void {
-    if (systems?.LONG_RANGE_SENSORS?.active === false && distance !== 1) {
-      throw new BadRequestException(
-        'Ohne Langstreckensensoren ist nur ein benachbartes Feld erreichbar',
-      );
-    }
-  }
-
-  // Enter a star system from the galaxy map
-  async enterSystem(shipId: number, userId: number): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
-    await this.assertNoOrbitOrderFlightLock(shipId);
-    const ship = await this.findOne(shipId, userId);
-    await this.cartographyPlanService.resetFinishingForSpacecraft(shipId);
-    const originals = captureMovementOriginals(ship);
-    if (ship.kind === 'STATION') {
-      throw new BadRequestException('Stationen können nicht fliegen');
-    }
-    await this.assertFleetLeader(ship, userId);
-    const currentLocation = resolveSpacecraftField(ship);
-    assertSpacecraftNotInStandby(ship, 'dem Systemeintritt');
-    await this.assertNotTractored(ship);
-
-    if (ship.status === SpacecraftStatus.IN_COMBAT) {
-      throw new BadRequestException('Während eines Kampfes kann kein System angeflogen werden');
-    }
-    if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Das Schiff ist zerstört');
-    }
-    if (currentLocation?.scope !== 'GALAXY') {
-      throw new BadRequestException('Das Schiff befindet sich bereits in einem System');
-    }
-    await this.assertEnoughCrew(ship);
-    this.activateDriveForFlight(ship, 'SUBLIGHT_DRIVE');
-    this.assertSystemsForFlight(ship, 'sublight');
-
-    const galaxyField = await this.galaxyFieldRepo.findOne({
-      where: {
-        layerId: currentLocation.layerId,
-        cx: currentLocation.x,
-        cy: currentLocation.y,
-      },
-    });
-    if (!galaxyField || !galaxyField.starSystemId) {
-      throw new BadRequestException(
-        'An dieser Position gibt es kein Sternensystem',
-      );
-    }
-
-    const system = await this.systemRepo.findOne({
-      where: { id: galaxyField.starSystemId },
-    });
-    if (!system) throw new NotFoundException('Sternensystem nicht gefunden');
-    const entryField = await this.findSystemEntryField(
-      system,
-      ship.lastGalaxyFlightDirection,
-    );
-
-    this.undockForFlight(ship);
-    const fleetMembers = await this.prepareFleetMembers(
-      ship,
-      userId,
-      (member) => {
-        originals.set(member, captureMovementState(member));
-        this.activateDriveForFlight(member, 'SUBLIGHT_DRIVE');
-        this.assertSystemsForFlight(member, 'sublight');
-        this.undockForFlight(member);
-      },
-      originals,
-    );
-    // STU enters a system on a normal flight route, so the beam tows along.
-    const carried = await this.loadTowedShip(ship, originals);
-    const previousLocation = ship.location;
-    const destination = await this.findLocationBySystemField(entryField.id);
-    const origins = new Map(
-      fleetMembers.map((member) => [member, member.location]),
-    );
-    await this.setCurrentLocation(ship, destination);
-    for (const target of carried) await this.setCurrentLocation(target, destination);
-    for (const member of fleetMembers) {
-      await this.setCurrentLocation(member, destination);
-      member.status = SpacecraftStatus.IDLE;
-      const memberSystems =
-        this.spacecraftRuntimeStateService.initialize(member);
-      if (memberSystems.WARPDRIVE) memberSystems.WARPDRIVE.active = false;
-      member.runtimeSystems = memberSystems;
-    }
-    ship.status = SpacecraftStatus.IDLE;
-    const systems = this.spacecraftRuntimeStateService.initialize(ship);
-    if (systems.WARPDRIVE) systems.WARPDRIVE.active = false;
-    ship.runtimeSystems = systems;
-
-    await this.saveMovementParticipants(
-      ship,
-      [ship, ...fleetMembers],
-      originals,
-      carried,
-    );
-    for (const target of carried) await this.cancelTowedOrbitOrder(target);
-    for (const member of fleetMembers) {
-      await this.flightSignatureService.createMovement(
-        member,
-        origins.get(member) ?? null,
-        member.location,
-        this.flightDirection(ship.lastGalaxyFlightDirection ?? 'TOP'),
-      );
-    }
-    await this.flightSignatureService.createMovement(
-      ship,
-      previousLocation,
-      ship.location,
-      this.flightDirection(ship.lastGalaxyFlightDirection ?? 'TOP'),
-    );
-    await this.applyFieldConsequences([ship, ...fleetMembers], entryField, originals);
-    await this.repairService.cancelForFlight([
-      ship.id,
-      ...fleetMembers.map((member) => member.id),
-    ]);
-    await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit in das System gezogen`);
-    // STU enters on a flight route: ShipMover's alert check on the entry field.
-    return this.reactInPlace(ship, [ship, ...fleetMembers]);
-  }
-
-  private directionFromMove(
-    fromX: number,
-    fromY: number,
-    toX: number,
-    toY: number,
-  ): NonNullable<Spacecraft['lastGalaxyFlightDirection']> {
-    if (toY < fromY) return 'TOP';
-    if (toY > fromY) return 'BOTTOM';
-    return toX > fromX ? 'RIGHT' : 'LEFT';
-  }
-
-  private flightDirection(
-    direction: NonNullable<Spacecraft['lastGalaxyFlightDirection']>,
-  ): FlightDirection {
-    return {
-      TOP: 'NORTH',
-      RIGHT: 'EAST',
-      BOTTOM: 'SOUTH',
-      LEFT: 'WEST',
-    }[direction] as FlightDirection;
-  }
-
-  private async findSystemEntryField(
-    system: StarSystem,
-    direction: Spacecraft['lastGalaxyFlightDirection'],
-  ): Promise<SystemField> {
-    const entryDirection =
-      direction ??
-      (['TOP', 'BOTTOM', 'LEFT', 'RIGHT'] as const)[
-        Math.floor(Math.random() * 4)
-      ];
-    const fields = await this.systemFieldRepo.find({
-      where: { starSystemId: system.id, isPassable: true },
-    });
-    const edgeFields = fields.filter((field) => {
-      switch (entryDirection) {
-        case 'TOP':
-          return field.sy === system.maxY;
-        case 'BOTTOM':
-          return field.sy === 1;
-        case 'LEFT':
-          return field.sx === system.maxX;
-        case 'RIGHT':
-          return field.sx === 1;
-        default:
-          return false;
-      }
-    });
-    const candidates = edgeFields.length > 0 ? edgeFields : fields;
-    if (candidates.length === 0)
-      throw new BadRequestException(
-        'Kein passierbares Eintrittsfeld im System',
-      );
-    return candidates[Math.floor(Math.random() * candidates.length)];
-  }
-
-  // Leave a star system back to the galaxy map
-  async leaveSystem(shipId: number, userId: number): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
-    await this.assertNoOrbitOrderFlightLock(shipId);
-    const ship = await this.findOne(shipId, userId);
-    const originals = captureMovementOriginals(ship);
-    if (ship.kind === 'STATION') {
-      throw new BadRequestException('Stationen können nicht fliegen');
-    }
-    await this.assertFleetLeader(ship, userId);
-    const currentLocation = resolveSpacecraftField(ship);
-    assertSpacecraftNotInStandby(ship, 'dem Systemaustritt');
-    await this.assertNotTractored(ship);
-
-    if (ship.status === SpacecraftStatus.DESTROYED) {
-      throw new BadRequestException('Das Schiff ist zerstört');
-    }
-    if (ship.status === SpacecraftStatus.IN_COMBAT) {
-      throw new BadRequestException('Während eines Kampfes kann das System nicht verlassen werden');
-    }
-    if (currentLocation?.scope !== 'SYSTEM') {
-      throw new BadRequestException('Das Schiff befindet sich nicht in einem System');
-    }
-    if (ship.status !== SpacecraftStatus.IDLE) {
-      throw new BadRequestException('Das Schiff muss angedockt sein, um das System zu verlassen');
-    }
-    await this.assertEnoughCrew(ship);
-    this.activateDriveForFlight(ship, 'WARPDRIVE');
-    this.assertSystemsForFlight(ship, 'warp');
-
-    // Get galaxy coordinates from the star system
-    const system = await this.systemRepo.findOne({
-      where: { id: currentLocation.systemId },
-    });
-    if (!system) {
-      throw new NotFoundException('Aktuelles Sternensystem nicht gefunden');
-    }
-
-    const galaxyField = await this.galaxyFieldRepo.findOne({
-      where: { layerId: system.layerId, cx: system.cx, cy: system.cy },
-    });
-    this.undockForFlight(ship);
-    const fleetMembers = await this.prepareFleetMembers(
-      ship,
-      userId,
-      (member) => {
-        originals.set(member, captureMovementState(member));
-        this.activateDriveForFlight(member, 'WARPDRIVE');
-        this.assertSystemsForFlight(member, 'warp');
-        this.undockForFlight(member);
-      },
-      originals,
-    );
-    // STU leaves a system on a normal flight route, so the beam tows along.
-    const carried = await this.loadTowedShip(ship, originals);
-    const previousLocation = ship.location;
-    const destination = galaxyField
-      ? await this.findLocationByGalaxyField(galaxyField.id)
-      : null;
-    const origins = new Map(
-      fleetMembers.map((member) => [member, member.location]),
-    );
-    await this.setCurrentLocation(ship, destination);
-    for (const target of carried) await this.setCurrentLocation(target, destination);
-    for (const member of fleetMembers) {
-      await this.setCurrentLocation(member, destination);
-      member.status = SpacecraftStatus.IDLE;
-    }
-    ship.status = SpacecraftStatus.IDLE;
-
-    await this.saveMovementParticipants(
-      ship,
-      [ship, ...fleetMembers],
-      originals,
-      carried,
-    );
-    for (const target of carried) await this.cancelTowedOrbitOrder(target);
-    for (const member of fleetMembers) {
-      await this.flightSignatureService.createMovement(
-        member,
-        origins.get(member) ?? null,
-        member.location,
-        this.flightDirection(ship.lastGalaxyFlightDirection ?? 'TOP'),
-      );
-    }
-    await this.flightSignatureService.createMovement(
-      ship,
-      previousLocation,
-      ship.location,
-      this.flightDirection(ship.lastGalaxyFlightDirection ?? 'TOP'),
-    );
-    if (galaxyField) {
-      await this.applyFieldConsequences([ship, ...fleetMembers], galaxyField, originals);
-    }
-    await this.cartographyPlanService.resetFinishingForSpacecraft(ship.id);
-    await this.repairService.cancelForFlight([
-      ship.id,
-      ...fleetMembers.map((member) => member.id),
-    ]);
-    await this.reportTowedShip(ship, carried[0], (name) => `Die ${name} wurde mit aus dem System gezogen`);
-    return this.reactInPlace(ship, [ship, ...fleetMembers]);
-  }
-
-  private assertSystemsForFlight(
-    ship: Spacecraft,
-    mode: 'sublight' | 'warp',
-  ): void {
-    const systems = this.spacecraftRuntimeStateService.getSystems(ship);
-    const errors: string[] = [];
-
-    if (mode === 'sublight') {
-      if (systems.SUBLIGHT_DRIVE?.active !== true) {
-        errors.push('Sublight drive offline');
-      }
-    }
-
-    if (mode === 'warp') {
-      if (systems.WARPDRIVE?.active !== true) {
-        errors.push('Hyperantrieb offline');
-      }
-    }
-
-    if (errors.length > 0) {
-      throw new BadRequestException(errors.join('; '));
-    }
-  }
-
-  private async emitOrbitUpdates(
-    ...fields: Array<ReturnType<typeof resolveSpacecraftField>>
-  ): Promise<void> {
-    const systemFields = fields.filter(
-      (
-        field,
-      ): field is Extract<NonNullable<typeof field>, { scope: 'SYSTEM' }> =>
-        field?.scope === 'SYSTEM',
-    );
-    const colonies = await Promise.all(
-      systemFields.map((field) =>
-        this.dataSource.getRepository(Colony).findOne({
-          where: {
-            starSystemId: field.systemId,
-            posX: field.x,
-            posY: field.y,
-            isAbandoned: false,
-          },
-        }),
-      ),
-    );
-    for (const colony of colonies) {
-      if (!colony?.userId) continue;
-      this.gameGateway.emitToUser(colony.userId, WsEventType.COLONY_UPDATED, {
-        colonyId: colony.id,
-        reason: 'SPACECRAFT_LOCATION_CHANGED',
-      });
-    }
-  }
-
-  /** A docked ship leaves its station when a flight starts; the undocking costs 1 EPS (STU `DockConsequence`). */
-  private undockForFlight(ship: Spacecraft): void {
-    if (ship.dockedAtId == null) return;
-    if (ship.energy < DOCK_EPS_COST) {
-      throw new BadRequestException(
-        `${ship.name} konnte wegen Energiemangels nicht abgedockt werden`,
-      );
-    }
-    ship.energy -= DOCK_EPS_COST;
-    ship.dockedAtId = null;
-    ship.dockedAt = null;
-  }
-
-  private async assertFleetLeader(
-    ship: Spacecraft,
-    userId: number,
-  ): Promise<Fleet | null> {
-    if (!ship.fleetId) return null;
-    const fleet = await this.requireFleet(userId, ship.fleetId);
-    if (fleet.leaderId !== ship.id) {
-      throw new BadRequestException(
-        'Nur der Flottenführer kann die Flotte bewegen',
-      );
-    }
-    return fleet;
-  }
-
-  private async prepareFleetMembers(
-    leader: Spacecraft,
-    userId: number,
-    validate: (member: Spacecraft) => void,
-    originals: MovementOriginals,
-  ): Promise<Spacecraft[]> {
-    if (!leader.fleetId) return [];
-    const result = await this.dataSource.transaction(async (manager) => {
-      const {
-        fleet,
-        ship: currentLeader,
-        members,
-      } = await lockFleetParticipants(manager, userId, leader.id);
-      if (
-        currentLeader.fleetId !== leader.fleetId ||
-        currentLeader.locationId !== leader.locationId
-      ) {
-        throw new BadRequestException(
-          'Flottenzustand hat sich geändert; bitte erneut versuchen',
-        );
-      }
-      if (currentLeader.status === SpacecraftStatus.DESTROYED) {
-        throw new BadRequestException('Das Schiff ist zerstört');
-      }
-      const original = originals.get(leader);
-      if (!original) throw new Error('Movement original state missing');
-      if (original.modules) {
-        currentLeader.modules = await manager.find(SpacecraftModule, {
-          where: { spacecraftId: currentLeader.id },
-          order: { id: 'ASC' },
-          lock: { mode: 'pessimistic_write', onLocked: 'nowait' },
-        });
-      }
-      assertMovementState(currentLeader, original);
-      if (await manager.findOneBy(Spacecraft, { tractoredShipId: leader.id })) {
-        throw new BadRequestException(
-          'Bewegungszustand ist veraltet; bitte erneut versuchen',
-        );
-      }
-      if (!fleet) return { movable: [], blocked: [] };
-      if (fleet.leaderId !== leader.id) {
-        throw new BadRequestException(
-          'Nur der Flottenführer kann die Flotte bewegen',
-        );
-      }
-      const movable: Spacecraft[] = [];
-      const blocked: Array<{ member: Spacecraft; reason: string }> = [];
-      const snapshots = new Map<
-        Spacecraft,
-        Pick<
-          Spacecraft,
-          'energy' | 'warpdrive' | 'runtimeSystems' | 'dockedAtId'
-        >
-      >();
-      for (const member of members) {
-        if (member.id === leader.id || !sameSpacecraftLocation(member, leader))
-          continue;
-        try {
-          if (member.status === SpacecraftStatus.DESTROYED) {
-            throw new BadRequestException('Schiff ist zerstört');
-          }
-          if (member.status !== SpacecraftStatus.IDLE) {
-            throw new BadRequestException('Schiff ist nicht flugbereit');
-          }
-          const assigned = await manager.count(CrewAssignment, {
-            where: { spacecraftId: member.id },
-          });
-          if (assigned < Math.max(0, member.crewRequired)) {
-            throw new BadRequestException('Nicht genug Crew');
-          }
-          snapshots.set(member, {
-            energy: member.energy,
-            warpdrive: member.warpdrive,
-            dockedAtId: member.dockedAtId,
-            runtimeSystems: structuredClone(member.runtimeSystems),
-          });
-          validate(member);
-          movable.push(member);
-        } catch (error) {
-          const snapshot = snapshots.get(member);
-          if (snapshot) Object.assign(member, snapshot);
-          blocked.push({
-            member,
-            reason: error instanceof Error ? error.message : 'nicht flugbereit',
-          });
-        }
-      }
-      if (fleet.isFixed && blocked.length > 0) {
-        for (const member of movable) {
-          const snapshot = snapshots.get(member);
-          if (snapshot) Object.assign(member, snapshot);
-        }
-        const first = blocked[0];
-        throw new BadRequestException(
-          `Fixierte Flotte kann nicht fliegen: ${first.member.name}: ${first.reason}`,
-        );
-      }
-      for (const { member } of blocked) {
-        await manager.update(Spacecraft, member.id, { fleetId: null });
-        member.fleetId = null;
-      }
-      originals.fleet = {
-        id: fleet.id,
-        leaderId: fleet.leaderId,
-        isFixed: fleet.isFixed,
-        memberIds: members
-          .filter((member) => member.fleetId === fleet.id)
-          .map((member) => member.id)
-          .sort((a, b) => a - b),
-        memberLocations: new Map(
-          members
-            .filter((member) => member.fleetId === fleet.id)
-            .map((member) => [member.id, member.locationId]),
-        ),
-      };
-      return { movable, blocked };
-    });
-    for (const { member, reason } of result.blocked) {
-      this.gameGateway.emitToUser(member.userId, WsEventType.SPACECRAFT_EVENT, {
-        shipId: member.id,
-        type: 'FLEET_MEMBER_LEFT_BEHIND',
-        detail: `${member.name} hat die Flotte verlassen: ${reason}`,
-      });
-    }
-    return result.movable;
-  }
-
   // Fleet management
   async createFleet(
     userId: number,
@@ -3728,23 +2376,6 @@ export class SpacecraftService {
       await manager.update(Spacecraft, ship.id, { fleetId: null });
     });
     return this.findOne(shipId, userId);
-  }
-
-  /** STU `TractorConsequence`: towing a fleet leader away ends its order. */
-  private async cancelTowedOrbitOrder(target: Spacecraft): Promise<void> {
-    const lifecycle = this.orbitOrders?.lifecycle;
-    if (!lifecycle || target.fleetId == null) return;
-    const notify = await this.dataSource.transaction(async (manager) => {
-      const fleet = await manager.findOne(Fleet, {
-        where: { id: target.fleetId ?? undefined },
-        lock: { mode: 'for_no_key_update' },
-      });
-      if (fleet?.leaderId !== target.id) return null;
-      return lifecycle.cancelForFleet(manager, fleet.id, {
-        towedShipName: target.name,
-      });
-    });
-    await notify?.();
   }
 
   /** Returns the orbit order notifications to send after the commit. */
@@ -3953,7 +2584,7 @@ export class SpacecraftService {
   }
 
   /** STU alert check after an exposure in place; the ship comes back as the fights left it. */
-  private async reactInPlace(
+  async reactInPlace(
     ship: Spacecraft,
     participants?: Spacecraft[],
   ): Promise<Spacecraft & { combatReports?: CombatReportDto[] }> {
@@ -4025,7 +2656,7 @@ export class SpacecraftService {
     });
   }
 
-  private async requireFleet(userId: number, fleetId: number): Promise<Fleet> {
+  async requireFleet(userId: number, fleetId: number): Promise<Fleet> {
     const fleet = await this.fleetRepo.findOne({
       where: { id: fleetId, userId },
     });
@@ -4054,7 +2685,7 @@ export class SpacecraftService {
     );
   }
 
-  private findLocationByGalaxyField(
+  findLocationByGalaxyField(
     galaxyFieldId: number,
   ): Promise<SpaceLocation | null> {
     return this.dataSource.getRepository(SpaceLocation).findOne({
@@ -4063,30 +2694,13 @@ export class SpacecraftService {
     });
   }
 
-  private findLocationBySystemField(
-    systemFieldId: number,
-  ): Promise<SpaceLocation | null> {
-    return this.dataSource.getRepository(SpaceLocation).findOne({
-      where: { systemFieldId },
-      relations: ['systemField', 'systemField.celestialObject', 'systemField.starSystem'],
-    });
-  }
-
-  private async setCurrentLocation(
-    ship: Spacecraft,
-    location: SpaceLocation | null,
-  ): Promise<void> {
-    if (!location) throw new NotFoundException('Position nicht gefunden');
-    ship.locationId = location.id;
-    ship.location = location;
-  }
-
-  private async discoverGalaxyAroundShip(
+  async discoverGalaxyAroundShip(
     ship: Spacecraft,
     layerId: number | null,
     cx: number | null,
     cy: number | null,
     source: string,
+    manager?: EntityManager,
   ): Promise<void> {
     if (!layerId || cx == null || cy == null) return;
     await this.explorationService.discoverArea({
@@ -4097,7 +2711,7 @@ export class SpacecraftService {
       radius: await this.getSensorRange(ship),
       level: ExplorationLevel.TERRAIN,
       source,
-    });
+    }, manager);
   }
 
   async getSensorRange(ship: Spacecraft): Promise<number> {

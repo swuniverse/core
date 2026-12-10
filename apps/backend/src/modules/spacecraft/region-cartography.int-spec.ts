@@ -64,7 +64,7 @@ describe('region cartography lifecycle (PostgreSQL)', () => {
   /** Plans the region, reaches both points and starts finalizing. */
   async function finishingPlan(): Promise<void> {
     await plans.createPlan(userId, regionTarget(regionId), fieldIds);
-    for (const fieldId of fieldIds) await plans.claimArrivedRegionField(userId, regionId, fieldId);
+    for (const fieldId of fieldIds) await plans.claimArrived(userId, regionTarget(regionId), fieldId);
     await plans.startFinalization(userId, regionTarget(regionId), SHIP_ID);
   }
 
@@ -74,9 +74,9 @@ describe('region cartography lifecycle (PostgreSQL)', () => {
   it('claims each region measure point exactly once and measures after the last', async () => {
     await plans.createPlan(userId, regionTarget(regionId), fieldIds);
 
-    await expect(plans.claimArrivedRegionField(userId, regionId, fieldIds[0])).resolves.toEqual({ claimed: true, completed: false });
-    await expect(plans.claimArrivedRegionField(userId, regionId, fieldIds[0])).resolves.toEqual({ claimed: false, completed: false });
-    await expect(plans.claimArrivedRegionField(userId, regionId, fieldIds[1])).resolves.toEqual({ claimed: true, completed: true });
+    await expect(plans.claimArrived(userId, regionTarget(regionId), fieldIds[0])).resolves.toEqual({ claimed: true, completed: false });
+    await expect(plans.claimArrived(userId, regionTarget(regionId), fieldIds[0])).resolves.toEqual({ claimed: false, completed: false });
+    await expect(plans.claimArrived(userId, regionTarget(regionId), fieldIds[1])).resolves.toEqual({ claimed: true, completed: true });
 
     await expect(plans.getPlan(userId, regionTarget(regionId))).resolves.toMatchObject({
       status: CartographyPlanStatus.MEASURED,

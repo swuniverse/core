@@ -113,7 +113,7 @@ export class SpacecraftDestructionService {
       launchForShip: async () => null,
     } as unknown as EscapePodService,
     private readonly takeoverService: SpacecraftTakeoverService = {
-      cancelForShip: async () => false,
+      cancelForShipsInTransaction: async () => undefined,
     } as unknown as SpacecraftTakeoverService,
     private readonly trackerService: SpacecraftTrackerService = {
       clearTrackingTarget: async () => undefined,
@@ -388,9 +388,12 @@ export class SpacecraftDestructionService {
     ship: Spacecraft,
     reason: 'COMBAT' | 'SELF_DESTRUCT' | 'ANOMALY' | 'FIELD_DAMAGE',
   ): Promise<{ evacuatedCrew: number; evacuationLine: string | null; notifyAfterCommit: () => Promise<void> }> {
-    await this.takeoverService.cancelForShip(
-      ship.id,
+    const takeoverNotices: Array<() => void> = [];
+    await this.takeoverService.cancelForShipsInTransaction(
+      [ship.id],
+      { manager, afterCommit: takeoverNotices },
       'ein beteiligtes Schiff wurde zerstört',
+      false,
     );
     // Hangar: each carried ship escapes with chance 1:X by size, the others go down with their carrier.
     const lostWithCarrier: Array<() => Promise<void>> = [];
@@ -541,6 +544,7 @@ export class SpacecraftDestructionService {
       evacuatedCrew: evacuation?.crewCount ?? 0,
       evacuationLine: evacuation?.line ?? null,
       notifyAfterCommit: async () => {
+        for (const notify of takeoverNotices) notify();
         await orbitOrderNotify();
         await pullerNotify();
         await sendTractorReleaseNotices(this.messagingService, releaseNotices);

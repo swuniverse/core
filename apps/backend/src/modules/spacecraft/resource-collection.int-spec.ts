@@ -1,4 +1,5 @@
 import { SpacecraftService } from './spacecraft.service';
+import { flightServiceFor } from './testing/flight-service-for';
 import 'reflect-metadata';
 import type { FieldMiningResourceDto } from '@swuniverse/shared';
 import { DataSource } from 'typeorm';
@@ -343,17 +344,16 @@ describe('Resource collection (PostgreSQL)', () => {
         flightSignatureService: { createMovement: jest.fn() },
         layerKnowledgeService: { markKnown: jest.fn() },
         explorationService: { discoverArea: jest.fn() },
-        statisticsService: { countEvent: jest.fn() },
-        repairService: { cancelForFlight: jest.fn() },
         gameData,
       },
     ) as SpacecraftService;
+    const flight = flightServiceFor(navigation, { statisticsService: { countEvent: jest.fn() } });
     const before = await snapshot();
     await expect(
-      navigation.flyGalaxy(ship.id, ship.userId, 0, 1),
+      flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 0, y: 1 }),
     ).rejects.toThrow('nächste Feld');
     expect(await snapshot()).toEqual(before);
-    const movement = await navigation.flyGalaxy(ship.id, ship.userId, 2, 1);
+    const movement = await flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 });
     expect(movement.movement.completedSteps).toBe(1);
     expect((await snapshot()).ship.locationId).toBe(otherLocation.id);
     expect((await service.get(ship.id, ship.userId)).state).toBe('IDLE');

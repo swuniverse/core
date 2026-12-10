@@ -46,9 +46,9 @@ describe('SpacecraftTakeoverService', () => {
   });
 
   it('refunds the attacker when cancelled', async () => {
-    const { service, prestige, setTakeover } = setup();
-    setTakeover({ attackerId: 1, targetId: 2, attackerUserId: 10, targetUserId: 20, ticksRemaining: 8, prestigeCost: 14 });
-    await service.cancelForShip(2);
+    const { service, manager, prestige } = setup();
+    manager.find.mockResolvedValue([{ attackerId: 1, targetId: 2, attackerUserId: 10, targetUserId: 20, ticksRemaining: 8, prestigeCost: 14 }] as never);
+    await service.cancelForShipsInTransaction([2], { manager, afterCommit: [] } as never);
     expect(prestige.change).toHaveBeenCalledWith(10, 14, expect.any(String), expect.anything());
   });
   it('reports every tractor beam the takeover releases (STU TractorBeamShipSystem::deactivate)', async () => {

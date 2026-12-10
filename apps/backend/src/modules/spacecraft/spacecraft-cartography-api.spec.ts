@@ -1,6 +1,9 @@
 jest.mock('./station-ship-management.service', () => ({
   StationShipManagementService: class StationShipManagementService {},
 }));
+jest.mock('./flight.service', () => ({
+  FlightService: class FlightService {},
+}));
 jest.mock('./spacecraft.service', () => ({
   SpacecraftService: class SpacecraftService {},
 }));
@@ -63,6 +66,7 @@ describe('SpacecraftController cartography API contract', () => {
     };
     const controller = new SpacecraftController(
       service as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,

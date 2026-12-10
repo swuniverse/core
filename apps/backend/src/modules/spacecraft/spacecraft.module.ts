@@ -17,6 +17,9 @@ import { Module, OnModuleInit, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SpacecraftController } from './spacecraft.controller';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
+import { departureConsequences } from './departure-consequences';
+import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
 import { TransferService } from './transfer.service';
 import { EpsTransferService } from './eps-transfer.service';
 import { SpacecraftDockingService } from './spacecraft-docking.service';
@@ -117,7 +120,8 @@ import { CrewSkill } from './entities/crew-skill.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { ForeignCrewExperience } from './foreign-crew-experience';
 import {
-  FLIGHT_CONSEQUENCES,
+  ARRIVAL_CONSEQUENCES,
+  DEPARTURE_CONSEQUENCES,
   FlightConsequencePipeline,
 } from './flight-consequence-pipeline';
 import { FieldTransitionExecutor } from './field-transition-executor';
@@ -223,6 +227,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     TradeDealFulfillmentAdapter,
     SpacecraftCrewSystemsSubscriber,
     SpacecraftService,
+    FlightService,
     WormholePassageService,
     NavicomputerJumpService,
     ResourceCollectionService,
@@ -286,6 +291,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     FieldTransitionExecutor,
     FieldEffectConsequence,
     DeflectorConsequence,
+    CartographyArrivalConsequence,
     { provide: STU_RANDOM_TOKEN, useValue: Math.random },
     { provide: STU_CLOCK_TOKEN, useValue: () => new Date() },
     FlightConsequencePipeline,
@@ -316,15 +322,21 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     { provide: ORBIT_ORDER_VIEW, useFactory: (): OrbitOrderViewPort => ({ view: null }) },
     { provide: ORBIT_ORDER_LIFECYCLE, useFactory: (): OrbitOrderLifecyclePort => ({ lifecycle: null }) },
     {
-      provide: FLIGHT_CONSEQUENCES,
-      // STU PostFlight order: deflector, field type effects, anomalies.
+      provide: DEPARTURE_CONSEQUENCES,
+      useFactory: departureConsequences,
+      inject: [SpacecraftRepairService, SpacecraftTakeoverService, CartographyPlanService],
+    },
+    {
+      provide: ARRIVAL_CONSEQUENCES,
+      // STU PostFlight order: cartography, deflector, field type effects, anomalies.
       useFactory: (
         collection: ResourceCollectionService,
+        cartography: CartographyArrivalConsequence,
         deflector: DeflectorConsequence,
         fieldEffects: FieldEffectConsequence,
         anomalies: AnomalyFlightConsequence,
-      ) => [collection, deflector, fieldEffects, anomalies],
-      inject: [ResourceCollectionService, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence],
+      ) => [collection, cartography, deflector, fieldEffects, anomalies],
+      inject: [ResourceCollectionService, CartographyArrivalConsequence, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence],
     },
   ],
   exports: [

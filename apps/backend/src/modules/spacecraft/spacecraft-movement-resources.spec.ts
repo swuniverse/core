@@ -56,6 +56,7 @@ jest.mock('../faction/entities/faction-modifier.entity', () => ({
 }));
 
 import { SpacecraftService } from './spacecraft.service';
+import { flightServiceFor } from './testing/flight-service-for';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { Fleet } from './entities/fleet.entity';
@@ -129,7 +130,10 @@ function createService() {
   };
   const statistics = { countEvent: jest.fn(async () => undefined) };
   const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
-  const flightConsequencePipeline = { onEnterField: jest.fn(async () => []) };
+  const flightConsequencePipeline = {
+    onDeparture: jest.fn(async () => undefined),
+    onEnterField: jest.fn(async () => []),
+  };
   const flightSignatureService = {
     createMovement: jest.fn(async () => undefined),
   };
@@ -252,29 +256,19 @@ function createService() {
     >[26],
     messaging as unknown as ConstructorParameters<typeof SpacecraftService>[27],
     {} as ConstructorParameters<typeof SpacecraftService>[28],
-    statistics as unknown as ConstructorParameters<
-      typeof SpacecraftService
-    >[29],
     undefined,
     undefined,
-    flightSignatureService as unknown as ConstructorParameters<
-      typeof SpacecraftService
-    >[32],
     undefined,
-    flightConsequencePipeline as unknown as ConstructorParameters<
-      typeof SpacecraftService
-    >[34],
-    undefined,
+    flightConsequencePipeline as never,
     undefined,
     undefined,
     undefined,
     undefined,
     undefined,
     new FieldTransitionExecutor(),
-    layerKnowledgeService as unknown as ConstructorParameters<
-      typeof SpacecraftService
-    >[42],
+    layerKnowledgeService as never,
   );
+  const flight = flightServiceFor(service, { statisticsService: statistics, flightSignatureService });
 
   // findOne and the towed-ship load both go through loadShip.
   type Loader = { loadShip(where: { id: number; userId?: number }): Promise<Spacecraft> };
@@ -287,7 +281,7 @@ function createService() {
   });
 
   return {
-    service,
+    flight,
     messaging,
     shipRepo,
     systemRepo,
@@ -323,7 +317,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('marks an arrived galaxy layer known once for every owned fleet ship', async () => {
-    const { service, shipRepo, galaxyFieldRepo, layerKnowledgeService } =
+    const { flight, shipRepo, galaxyFieldRepo, layerKnowledgeService } =
       createService();
     const ship = {
       id: 7,
@@ -348,17 +342,17 @@ describe('SpacecraftService movement resources', () => {
       }),
     );
 
-    await service.flyGalaxy(7, 1, 2, 1);
+    await flight.fly(7, 1, { route: 'GALAXY', x: 2, y: 1 });
     ship.location = galaxyLocation(3, 2, 1).location;
-    await service.flyGalaxy(7, 1, 1, 1);
+    await flight.fly(7, 1, { route: 'GALAXY', x: 1, y: 1 });
 
     expect(layerKnowledgeService.markKnown).toHaveBeenCalledTimes(2);
-    expect(layerKnowledgeService.markKnown).toHaveBeenNthCalledWith(1, 1, 3);
-    expect(layerKnowledgeService.markKnown).toHaveBeenNthCalledWith(2, 1, 3);
+    expect(layerKnowledgeService.markKnown).toHaveBeenNthCalledWith(1, 1, 3, expect.any(Date), expect.anything());
+    expect(layerKnowledgeService.markKnown).toHaveBeenNthCalledWith(2, 1, 3, expect.any(Date), expect.anything());
   });
 
   it('does not mark a layer known when galaxy movement fails', async () => {
-    const { service, shipRepo, galaxyFieldRepo, layerKnowledgeService } =
+    const { flight, shipRepo, galaxyFieldRepo, layerKnowledgeService } =
       createService();
     shipRepo.findOne.mockResolvedValue({
       id: 7,
@@ -374,7 +368,7 @@ describe('SpacecraftService movement resources', () => {
     });
     galaxyFieldRepo.findOne.mockResolvedValue({ isPassable: false });
 
-    await expect(service.flyGalaxy(7, 1, 2, 1)).rejects.toThrow(
+    await expect(flight.fly(7, 1, { route: 'GALAXY', x: 2, y: 1 })).rejects.toThrow(
       'Das nächste Feld ist nicht passierbar',
     );
 
@@ -382,7 +376,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('blocks movement while the ship is in standby', async () => {
-    const { service, shipRepo } = createService();
+    const { flight, shipRepo } = createService();
     shipRepo.findOne.mockResolvedValue({
       id: 7,
       userId: 1,
@@ -391,11 +385,11 @@ describe('SpacecraftService movement resources', () => {
       ...systemLocation(),
       modules: [],
     });
-    await expect(service.navigate(7, 1, 2, 2)).rejects.toThrow(/Standby/);
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 2, y: 2 })).rejects.toThrow(/Standby/);
   });
 
   it('blocks movement while the ship is held by a tractor beam', async () => {
-    const { service, shipRepo } = createService();
+    const { flight, shipRepo } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -407,11 +401,11 @@ describe('SpacecraftService movement resources', () => {
     shipRepo.findOne.mockResolvedValue(ship);
     shipRepo.findOneBy.mockResolvedValue({ id: 8 });
 
-    await expect(service.navigate(7, 1, 1, 2)).rejects.toThrow('Traktorstrahl');
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 2 })).rejects.toThrow('Traktorstrahl');
   });
 
   it('moves a tractored ship and charges its flight EPS cost', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
+    const { flight, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
       createService();
     const ship = {
       id: 7,
@@ -445,7 +439,7 @@ describe('SpacecraftService movement resources', () => {
       systemFieldId: 31,
     });
 
-    await service.navigate(ship.id, ship.userId, 2, 1);
+    await flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 2, y: 1 });
 
     expect(ship.energy).toBe(8);
     expect(target.locationId).toBe(91);
@@ -453,7 +447,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('releases the tractor beam when towing EPS are insufficient', async () => {
-    const { service, messaging, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
+    const { flight, messaging, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
       createService();
     const ship = {
       id: 7,
@@ -496,7 +490,7 @@ describe('SpacecraftService movement resources', () => {
       systemFieldId: 31,
     });
 
-    await service.navigate(ship.id, ship.userId, 2, 1);
+    await flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 2, y: 1 });
 
     expect(ship.tractoredShipId).toBeNull();
     expect(ship.runtimeSystems.TRACTOR_BEAM.active).toBe(false);
@@ -512,7 +506,7 @@ describe('SpacecraftService movement resources', () => {
 
   it('uses EPS for in-system navigation and syncs runtime systems', async () => {
     const {
-      service,
+      flight,
       shipRepo,
       systemRepo,
       systemFieldRepo,
@@ -546,7 +540,7 @@ describe('SpacecraftService movement resources', () => {
       systemField: targetField,
     });
 
-    await service.navigate(7, 1, 1, 3);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 3 });
 
     expect(systemRepo.findOne).toHaveBeenCalledWith({ where: { id: 3 } });
     expect(ship.energy).toBe(18);
@@ -558,7 +552,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('undocks a docked ship for 1 EPS when the flight starts', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo } = createService();
+    const { flight, shipRepo, systemRepo, systemFieldRepo } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -580,14 +574,14 @@ describe('SpacecraftService movement resources', () => {
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue(targetField);
 
-    await service.navigate(7, 1, 1, 3);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 3 });
 
     expect(ship.dockedAtId).toBeNull();
     expect(ship.energy).toBe(17);
   });
 
   it('does not start the flight of a docked ship without the undocking EPS', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo } = createService();
+    const { flight, shipRepo, systemRepo, systemFieldRepo } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -608,12 +602,12 @@ describe('SpacecraftService movement resources', () => {
       isPassable: true,
     });
 
-    await expect(service.navigate(7, 1, 1, 3)).rejects.toThrow('abgedockt');
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 3 })).rejects.toThrow('abgedockt');
     expect(shipRepo.save).not.toHaveBeenCalled();
   });
 
   it('writes the canonical system location during navigation', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
+    const { flight, shipRepo, systemRepo, systemFieldRepo, locationRepo } =
       createService();
     const ship = {
       id: 7,
@@ -638,7 +632,7 @@ describe('SpacecraftService movement resources', () => {
     systemFieldRepo.findOne.mockResolvedValue(targetField);
     locationRepo.findOne.mockResolvedValue(location);
 
-    await service.navigate(7, 1, 1, 3);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 3 });
 
     expect(locationRepo.findOne).toHaveBeenCalledWith({
       where: { systemFieldId: 31 },
@@ -653,7 +647,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('uses the STU rump flight cost for every in-system field', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo } = createService();
+    const { flight, shipRepo, systemRepo, systemFieldRepo } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -666,18 +660,18 @@ describe('SpacecraftService movement resources', () => {
     shipRepo.findOne.mockResolvedValue(ship);
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue({ isPassable: true });
-    (service as any).shipClassService.findById.mockResolvedValue({
+    (flight as any).shipClassService.findById.mockResolvedValue({
       flightEnergyCost: 2,
     });
 
-    await service.navigate(7, 1, 1, 4);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 4 });
 
     expect(ship.energy).toBe(14);
   });
 
   it('counts the flown fields of successful navigation and galaxy flight', async () => {
     const {
-      service,
+      flight,
       shipRepo,
       systemRepo,
       systemFieldRepo,
@@ -697,7 +691,7 @@ describe('SpacecraftService movement resources', () => {
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await service.navigate(7, 1, 1, 4);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 4 });
 
     expect(statistics.countEvent).toHaveBeenCalledTimes(3);
     expect(statistics.countEvent).toHaveBeenLastCalledWith('flown-fields');
@@ -706,14 +700,14 @@ describe('SpacecraftService movement resources', () => {
     Object.assign(ship, galaxyLocation());
     galaxyFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await service.flyGalaxy(7, 1, 3, 1);
+    await flight.fly(7, 1, { route: 'GALAXY', x: 3, y: 1 });
 
     expect(statistics.countEvent).toHaveBeenCalledTimes(5);
     expect(statistics.countEvent).toHaveBeenLastCalledWith('flown-fields');
   });
 
   it('does not count fields of a failed movement', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo, statistics } =
+    const { flight, shipRepo, systemRepo, systemFieldRepo, statistics } =
       createService();
     shipRepo.findOne.mockResolvedValue({
       id: 7,
@@ -726,7 +720,7 @@ describe('SpacecraftService movement resources', () => {
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await expect(service.navigate(7, 1, 1, 4)).rejects.toBeInstanceOf(
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 4 })).rejects.toBeInstanceOf(
       BadRequestException,
     );
 
@@ -734,7 +728,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('rejects in-system navigation when EPS is insufficient', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo } = createService();
+    const { flight, shipRepo, systemRepo, systemFieldRepo } = createService();
     shipRepo.findOne.mockResolvedValue({
       id: 7,
       userId: 1,
@@ -746,13 +740,13 @@ describe('SpacecraftService movement resources', () => {
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await expect(service.navigate(7, 1, 1, 2)).rejects.toBeInstanceOf(
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 2 })).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
   it('tows a tractored ship on galaxy flight and charges 1 hyperdrive point per ship', async () => {
-    const { service, shipRepo, galaxyFieldRepo, locationRepo } = createService();
+    const { flight, shipRepo, galaxyFieldRepo, locationRepo } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -788,7 +782,7 @@ describe('SpacecraftService movement resources', () => {
       galaxyFieldId: 41,
     });
 
-    await service.flyGalaxy(ship.id, ship.userId, 2, 1);
+    await flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 });
 
     expect(ship.warpdrive).toBe(8);
     expect(ship.energy).toBe(10);
@@ -815,7 +809,7 @@ describe('SpacecraftService movement resources', () => {
       };
 
     it('tows a foreign ship on galaxy flight', async () => {
-      const { service, shipRepo, galaxyFieldRepo, locationRepo, messaging } = createService();
+      const { flight, shipRepo, galaxyFieldRepo, locationRepo, messaging } = createService();
       const ship = {
         id: 7,
         userId: 1,
@@ -838,7 +832,7 @@ describe('SpacecraftService movement resources', () => {
         galaxyField: { id: 41, layerId: 1, cx: 2, cy: 1 },
       });
 
-      await service.flyGalaxy(ship.id, ship.userId, 2, 1);
+      await flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 });
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
@@ -852,7 +846,7 @@ describe('SpacecraftService movement resources', () => {
     });
 
     it('tows the held ship into a star system', async () => {
-      const { service, shipRepo, galaxyFieldRepo, systemRepo, systemFieldRepo, messaging } =
+      const { flight, shipRepo, galaxyFieldRepo, systemRepo, systemFieldRepo, messaging } =
         createService();
       const ship = {
         id: 7,
@@ -873,7 +867,7 @@ describe('SpacecraftService movement resources', () => {
         { id: 31, sx: 5, sy: 10, isPassable: true },
       ]);
 
-      await service.enterSystem(ship.id, ship.userId);
+      await flight.fly(ship.id, ship.userId, { route: 'ENTER_SYSTEM' });
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
@@ -881,7 +875,7 @@ describe('SpacecraftService movement resources', () => {
     });
 
     it('tows the held ship out of a star system', async () => {
-      const { service, shipRepo, galaxyFieldRepo, systemRepo, runtimeState, messaging } =
+      const { flight, shipRepo, galaxyFieldRepo, systemRepo, runtimeState, messaging } =
         createService();
       const ship = {
         id: 7,
@@ -902,7 +896,7 @@ describe('SpacecraftService movement resources', () => {
       systemRepo.findOne.mockResolvedValue({ id: 3, layerId: 1, cx: 4, cy: 4 });
       galaxyFieldRepo.findOne.mockResolvedValue({ id: 41, isPassable: true });
 
-      await service.leaveSystem(ship.id, ship.userId);
+      await flight.fly(ship.id, ship.userId, { route: 'LEAVE_SYSTEM' });
 
       expect(target.locationId).toBe(91);
       expect(shipRepo.save).toHaveBeenCalledWith(target);
@@ -911,7 +905,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('pays galaxy flight with 1 hyperdrive point per field and keeps EPS', async () => {
-    const { service, shipRepo, galaxyFieldRepo, runtimeState } =
+    const { flight, shipRepo, galaxyFieldRepo, runtimeState } =
       createService();
     const ship = {
       id: 7,
@@ -928,7 +922,7 @@ describe('SpacecraftService movement resources', () => {
     shipRepo.findOne.mockResolvedValue(ship);
     galaxyFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await service.flyGalaxy(7, 1, 4, 1);
+    await flight.fly(7, 1, { route: 'GALAXY', x: 4, y: 1 });
 
     expect(ship.warpdrive).toBe(2);
     expect(ship.energy).toBe(10);
@@ -937,7 +931,7 @@ describe('SpacecraftService movement resources', () => {
   });
 
   it('activates SUBLIGHT_DRIVE for in-system navigation', async () => {
-    const { service, shipRepo, systemRepo, systemFieldRepo, runtimeState } =
+    const { flight, shipRepo, systemRepo, systemFieldRepo, runtimeState } =
       createService();
     const ship = {
       id: 7,
@@ -955,13 +949,13 @@ describe('SpacecraftService movement resources', () => {
     systemRepo.findOne.mockResolvedValue({ id: 3, maxX: 10, maxY: 10 });
     systemFieldRepo.findOne.mockResolvedValue({ isPassable: true });
 
-    await service.navigate(7, 1, 1, 3);
+    await flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 3 });
 
     expect(ship.runtimeSystems.SUBLIGHT_DRIVE.active).toBe(true);
   });
 
   it('blocks galaxy flight when no hyperdrive is installed', async () => {
-    const { service, shipRepo, runtimeState } = createService();
+    const { flight, shipRepo, runtimeState } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -974,13 +968,13 @@ describe('SpacecraftService movement resources', () => {
     runtimeState.initialize.mockReturnValue(ship.runtimeSystems);
     runtimeState.getSystems.mockReturnValue(ship.runtimeSystems);
     shipRepo.findOne.mockResolvedValue(ship);
-    await expect(service.flyGalaxy(7, 1, 4, 1)).rejects.toThrow(
+    await expect(flight.fly(7, 1, { route: 'GALAXY', x: 4, y: 1 })).rejects.toThrow(
       'Kein Hyperantrieb installiert',
     );
   });
 
   it('blocks in-system navigation when no impulse drive is installed', async () => {
-    const { service, shipRepo, runtimeState } = createService();
+    const { flight, shipRepo, runtimeState } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -994,13 +988,13 @@ describe('SpacecraftService movement resources', () => {
     runtimeState.getSystems.mockReturnValue(ship.runtimeSystems);
     shipRepo.findOne.mockResolvedValue(ship);
 
-    await expect(service.navigate(7, 1, 1, 2)).rejects.toThrow(
+    await expect(flight.fly(7, 1, { route: 'SYSTEM', x: 1, y: 2 })).rejects.toThrow(
       'Kein Impulsantrieb installiert',
     );
   });
 
   it('blocks leaving a system when no hyperdrive is installed', async () => {
-    const { service, shipRepo, runtimeState } = createService();
+    const { flight, shipRepo, runtimeState } = createService();
     const ship = {
       id: 7,
       userId: 1,
@@ -1013,7 +1007,7 @@ describe('SpacecraftService movement resources', () => {
     runtimeState.getSystems.mockReturnValue(ship.runtimeSystems);
     shipRepo.findOne.mockResolvedValue(ship);
 
-    await expect(service.leaveSystem(7, 1)).rejects.toThrow(
+    await expect(flight.fly(7, 1, { route: 'LEAVE_SYSTEM' })).rejects.toThrow(
       'Kein Hyperantrieb installiert',
     );
   });

@@ -32,6 +32,7 @@ import {
 } from 'class-validator';
 import { AdminGuard } from '../auth/admin.guard';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
 import { SpacecraftTractorService } from './spacecraft-tractor.service';
 import { SpacecraftBoardingService } from './spacecraft-boarding.service';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
@@ -438,6 +439,7 @@ class ShipCargoTransferDto {
 export class SpacecraftController {
   constructor(
     private readonly spacecraftService: SpacecraftService,
+    private readonly flightService: FlightService,
     private readonly wormholePassage: WormholePassageService,
     private readonly tractorService: SpacecraftTractorService,
     private readonly boardingService: SpacecraftBoardingService = {
@@ -1199,12 +1201,11 @@ export class SpacecraftController {
     @Request() req: { user: { sub: number } },
     @Body() dto: MoveToCoordinatesDto,
   ) {
-    return this.spacecraftService.navigate(
-      id,
-      req.user.sub,
-      dto.targetX,
-      dto.targetY,
-    );
+    return this.flightService.fly(id, req.user.sub, {
+      route: 'SYSTEM',
+      x: dto.targetX,
+      y: dto.targetY,
+    });
   }
 
   @Post(':id/fly')
@@ -1213,12 +1214,11 @@ export class SpacecraftController {
     @Request() req: { user: { sub: number } },
     @Body() dto: MoveToCoordinatesDto,
   ) {
-    return this.spacecraftService.flyGalaxy(
-      id,
-      req.user.sub,
-      dto.targetX,
-      dto.targetY,
-    );
+    return this.flightService.fly(id, req.user.sub, {
+      route: 'GALAXY',
+      x: dto.targetX,
+      y: dto.targetY,
+    });
   }
 
   @Post(':id/enter-system')
@@ -1226,7 +1226,7 @@ export class SpacecraftController {
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
   ) {
-    return this.spacecraftService.enterSystem(id, req.user.sub);
+    return this.flightService.fly(id, req.user.sub, { route: 'ENTER_SYSTEM' });
   }
 
   @Post(':id/leave-system')
@@ -1234,7 +1234,7 @@ export class SpacecraftController {
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
   ) {
-    return this.spacecraftService.leaveSystem(id, req.user.sub);
+    return this.flightService.fly(id, req.user.sub, { route: 'LEAVE_SYSTEM' });
   }
 
   @Patch(':id/reactor-distribution')

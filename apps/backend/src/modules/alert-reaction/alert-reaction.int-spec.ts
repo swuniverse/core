@@ -54,6 +54,7 @@ import { SpacecraftRepairService } from '../spacecraft/spacecraft-repair.service
 import { SpacecraftRuntimeStateService } from '../spacecraft/spacecraft-runtime-state.service';
 import { SpacecraftTakeoverService } from '../spacecraft/spacecraft-takeover.service';
 import { SpacecraftService } from '../spacecraft/spacecraft.service';
+import { FlightService } from '../spacecraft/flight.service';
 import { GameGateway } from '../websocket/game.gateway';
 import { AlertReactionService } from './alert-reaction.service';
 
@@ -67,6 +68,7 @@ async function flightWithAlerts(dataSource: DataSource) {
   const realServices = [
     LastCombatReportService,
     SpacecraftService,
+    FlightService,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,
@@ -162,6 +164,7 @@ async function flightWithAlerts(dataSource: DataSource) {
 
   return {
     service: module.get(SpacecraftService),
+    flight: module.get(FlightService),
     battles,
     messages,
     destroyOnBattle: (ids: number[]) => {
@@ -281,7 +284,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
     await alertedShip(imperial, galaxy[1].id, AlertState.RED);
 
-    const { movement } = await fixture.service.flyGalaxy(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(ship.id, pilot.id, { route: 'GALAXY', x: 3, y: 1 });
 
     expect(movement).toMatchObject({
       plannedSteps: 2,
@@ -312,7 +315,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     });
     const guard = await alertedShip(rival, locations[1].id, AlertState.YELLOW);
 
-    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(ship.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({
       plannedSteps: 2,
@@ -347,7 +350,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     const ship = await flyingShip(locations[0].id, 'SUBLIGHT_DRIVE');
     await alertedShip(await rebel(), locations[1].id, AlertState.YELLOW);
 
-    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(ship.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED', combatReports: [] });
     expect(fixture.battles).toHaveLength(0);
@@ -359,7 +362,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     const imperial = await createUser(dataSource, { faction: Faction.GALACTIC_EMPIRE, factionId: empire });
     await alertedShip(imperial, locations[1].id, AlertState.RED);
 
-    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(ship.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED' });
     expect(movement.combatReports.map((report) => report.rounds[0].lines[0].text)).toEqual(['Alarmfeuer']);
@@ -378,7 +381,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([wingman.id]);
 
-    const { movement } = await fixture.service.navigate(leader.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(leader.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({
       completedSteps: 2,
@@ -403,7 +406,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([ship.id]);
 
-    const { movement } = await fixture.service.navigate(ship.id, pilot.id, 3, 1);
+    const { movement } = await fixture.flight.fly(ship.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({
       completedSteps: 1,
@@ -427,7 +430,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
     await alertedShip(imperial, locations[1].id, AlertState.RED);
     fixture.destroyOnBattle([leader.id]);
 
-    const { ship, movement } = await fixture.service.navigate(leader.id, pilot.id, 3, 1);
+    const { ship, movement } = await fixture.flight.fly(leader.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
     expect(movement).toMatchObject({
       completedSteps: 2,
@@ -495,7 +498,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       const ship = await flyingShip(galaxy[0].id, 'SUBLIGHT_DRIVE');
       const guard = await imperialGuard(entryLocation.id);
 
-      await fixture.service.enterSystem(ship.id, pilot.id);
+      await fixture.flight.fly(ship.id, pilot.id, { route: 'ENTER_SYSTEM' });
 
       expect(fixture.battles.map((battle) => [battle.initiatorShipId, battle.defenders.map(({ id }) => id)])).toEqual([
         [guard.id, [ship.id]],
@@ -525,7 +528,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       await alertedShip(imperial, locations[1].id, AlertState.RED);
       fixture.damageOnBattle([towed.id]);
 
-      const { movement } = await fixture.service.navigate(tower.id, pilot.id, 3, 1);
+      const { movement } = await fixture.flight.fly(tower.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
       expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED' });
       expect(fixture.battles.map((battle) => battle.defenders.map(({ id }) => id))).toEqual([[tower.id], [towed.id]]);
@@ -561,7 +564,7 @@ describe('alert reactions during flight (PostgreSQL)', () => {
       await alertedShip(imperial, locations[1].id, AlertState.RED);
       fixture.destroyOnBattle([towed.id]);
 
-      const { movement } = await fixture.service.navigate(tower.id, pilot.id, 3, 1);
+      const { movement } = await fixture.flight.fly(tower.id, pilot.id, { route: 'SYSTEM', x: 3, y: 1 });
 
       expect(movement).toMatchObject({ completedSteps: 2, stopReason: 'ARRIVED', movedShipIds: [tower.id] });
       expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id })).toMatchObject({

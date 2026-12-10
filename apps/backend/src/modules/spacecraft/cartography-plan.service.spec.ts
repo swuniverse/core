@@ -206,7 +206,7 @@ describe('CartographyPlanService', () => {
     };
     const service = new CartographyPlanService(repo as never);
 
-    await expect(service.claimArrivedField(11, 42, 7)).resolves.toEqual({
+    await expect(service.claimArrived(11, systemTarget(42), 7)).resolves.toEqual({
       claimed: true,
       completed: true,
     });
@@ -241,7 +241,7 @@ describe('CartographyPlanService', () => {
     };
     const service = new CartographyPlanService(repo as never);
 
-    await expect(service.claimArrivedField(11, 42, 99)).resolves.toEqual({
+    await expect(service.claimArrived(11, systemTarget(42), 99)).resolves.toEqual({
       claimed: false,
       completed: false,
     });
@@ -279,7 +279,7 @@ describe('CartographyPlanService', () => {
     };
     const service = new CartographyPlanService(repo as never);
 
-    await expect(service.claimArrivedField(11, 42, 99)).resolves.toEqual({
+    await expect(service.claimArrived(11, systemTarget(42), 99)).resolves.toEqual({
       claimed: false,
       completed: false,
     });

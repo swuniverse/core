@@ -9,6 +9,10 @@ import { GameDataService } from '../game-data/game-data.service';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
+import { FlightService } from './flight.service';
+import { departureConsequences } from './departure-consequences';
+import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
+import { PrestigeService } from '../prestige/prestige.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { SpacecraftTakeover } from './entities/spacecraft-takeover.entity';
@@ -22,7 +26,8 @@ import {
 } from './movement-reaction.port';
 import {
   FlightConsequencePipeline,
-  FLIGHT_CONSEQUENCES,
+  ARRIVAL_CONSEQUENCES,
+  DEPARTURE_CONSEQUENCES,
   type FlightConsequence,
 } from './flight-consequence-pipeline';
 import { FieldEffectConsequence } from './field-effect-consequence';
@@ -32,8 +37,14 @@ import { FieldEffectQuery } from '../starmap/field-effect-query';
 import {
   CartographyPlan,
   CartographyPlanStatus,
+  CartographyTargetType,
 } from './entities/cartography-plan.entity';
-import { regionTarget } from './cartography-plan.service';
+import {
+  RepairPartsType,
+  RepairTargetType,
+  SpacecraftRepairTask,
+} from './entities/spacecraft-repair-task.entity';
+import { regionTarget, systemTarget, type CartographyTarget } from './cartography-plan.service';
 import { GalaxyFieldType } from '../starmap/entities/galaxy-field-type.entity';
 import type { CrewEnhancementService } from './crew-enhancement.service';
 import { FlightSignatureService } from './flight-signature.service';
@@ -139,6 +150,7 @@ async function waitForBlockedTransaction(
 async function movementService(dataSource: DataSource) {
   const realServices = [
     SpacecraftService,
+    FlightService,
     SpacecraftCrewService,
     SpacecraftTakeoverService,
     SpacecraftDestructionService,
@@ -167,6 +179,7 @@ async function movementService(dataSource: DataSource) {
     gateway as unknown as GameGateway,
     () => 0,
   );
+  const prestige = { change: jest.fn(async () => undefined) };
   const reactions: MovementReaction[] = [];
   const consequences: FlightConsequence[] = [effect];
   const module = await Test.createTestingModule({
@@ -180,12 +193,18 @@ async function movementService(dataSource: DataSource) {
       { provide: 'BuoyRepository', useValue: {} },
       { provide: 'CrewSkillRepository', useValue: {} },
       ...realServices,
-      { provide: FLIGHT_CONSEQUENCES, useValue: consequences },
+      { provide: ARRIVAL_CONSEQUENCES, useValue: consequences },
+      {
+        provide: DEPARTURE_CONSEQUENCES,
+        useFactory: departureConsequences,
+        inject: [SpacecraftRepairService, SpacecraftTakeoverService, CartographyPlanService],
+      },
       { provide: DataSource, useValue: dataSource },
       { provide: GameDataService, useValue: gameData },
       { provide: ShipClassService, useValue: classes },
       { provide: GameGateway, useValue: gateway },
       { provide: MessagingService, useValue: messaging },
+      { provide: PrestigeService, useValue: prestige },
       {
         provide: FlightSignatureService,
         useValue: new FlightSignatureService(
@@ -201,6 +220,9 @@ async function movementService(dataSource: DataSource) {
   }).compile();
   return {
     service: module.get(SpacecraftService),
+    flight: module.get(FlightService),
+    takeovers: module.get(SpacecraftTakeoverService),
+    prestige,
     gateway,
     messaging,
     reactions,
@@ -319,7 +341,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -367,7 +389,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -428,7 +450,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -480,7 +502,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1);
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 });
     try {
       await waitForControlledLoad(acquired.promise, pending);
       await dataSource
@@ -532,7 +554,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -586,7 +608,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -659,7 +681,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -730,7 +752,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -795,7 +817,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 3, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -849,7 +871,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -917,7 +939,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -967,7 +989,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       .getRepository(GalaxyField)
       .update(fieldId, { effects: [FieldEffect.EPS_LEAK] });
     await expect(
-      fixture.service.flyGalaxy(ship.id, ship.userId, 3, 1),
+      fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 }),
     ).resolves.toMatchObject({
       ship: { locationId: locations[2].id, energy: 66, warpdrive: 69 },
       movement: { stopReason: 'ARRIVED', completedSteps: 2 },
@@ -1121,7 +1143,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     });
 
     await expect(
-      fixture.service.navigate(ship.id, ship.userId, 3, 1),
+      fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 3, y: 1 }),
     ).resolves.toMatchObject({
       ship: {
         locationId: systemLocations[2].id,
@@ -1280,7 +1302,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.navigate(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -1329,12 +1351,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       moduleType: 'Sensors',
       isActive: true,
     });
-    const { ship: moved, movement } = await fixture.service.flyGalaxy(
-      ship.id,
-      ship.userId,
-      3,
-      1,
-    );
+    const { ship: moved, movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
     expect(movement).toEqual({
       plannedSteps: 2,
       completedSteps: 2,
@@ -1409,7 +1426,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.leaveSystem(ship.id, ship.userId).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'LEAVE_SYSTEM' }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -1497,7 +1514,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.enterSystem(ship.id, ship.userId).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'ENTER_SYSTEM' }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -1581,7 +1598,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.navigate(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -1636,7 +1653,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     };
     dataSource.subscribers.push(subscriber);
-    const pending = fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1).then(
+    const pending = fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 }).then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
@@ -1762,7 +1779,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       { spacecraftId: ship.id, category: 'SENSORS', moduleType: 'Sensorphalanx', isActive: true },
     ]);
 
-    await fixture.service.leaveSystem(ship.id, ship.userId);
+    await fixture.flight.fly(ship.id, ship.userId, { route: 'LEAVE_SYSTEM' });
 
     const saved = await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id });
     expect(saved.locationId).toBe(locations[0].id);
@@ -1815,7 +1832,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       { spacecraftId: ship.id, category: 'SENSORS', moduleType: 'Sensorphalanx', isActive: true },
     ]);
 
-    await fixture.service.enterSystem(ship.id, ship.userId);
+    await fixture.flight.fly(ship.id, ship.userId, { route: 'ENTER_SYSTEM' });
 
     const saved = await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id });
     expect(saved.locationId).toBe(entry.id);
@@ -1872,12 +1889,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         stopAt(2),
       );
 
-      const { ship: stopped, movement } = await fixture.service.flyGalaxy(
-        ship.id,
-        ship.userId,
-        3,
-        1,
-      );
+      const { ship: stopped, movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
 
       expect(movement).toEqual({
         plannedSteps: 2,
@@ -1973,12 +1985,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         },
       });
 
-      const { movement } = await fixture.service.flyGalaxy(
-        ship.id,
-        ship.userId,
-        3,
-        1,
-      );
+      const { movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
 
       expect(movement).toMatchObject({
         completedSteps: 2,
@@ -2056,12 +2063,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         stopAt(2, 'Abgefangen'),
       );
 
-      const { movement } = await fixture.service.navigate(
-        ship.id,
-        ship.userId,
-        3,
-        1,
-      );
+      const { movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 3, y: 1 });
 
       expect(movement).toEqual({
         plannedSteps: 2,
@@ -2142,12 +2144,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           .save([...warpModules(ship.id), ...warpModules(member.id)]);
         await useNebula(fieldIds());
 
-        const { movement } = await fixture.service.flyGalaxy(
-          ship.id,
-          ship.userId,
-          3,
-          1,
-        );
+        const { movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
 
         expect(movement).toMatchObject({
           completedSteps: 2,
@@ -2175,12 +2172,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           .save(warpModules(ship.id));
         await useNebula(fieldIds());
 
-        const { movement } = await fixture.service.flyGalaxy(
-          ship.id,
-          ship.userId,
-          3,
-          1,
-        );
+        const { movement } = await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
 
         expect(movement).toMatchObject({
           completedSteps: 2,
@@ -2202,6 +2194,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
           undefined,
           expect.anything(),
           { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
+          false,
+          expect.anything(),
         );
       });
     });
@@ -2272,10 +2266,19 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         { regionId },
       );
       prestige = { change: jest.fn(async () => undefined) };
-      internals().prestigeService = prestige;
-      internals().crewEnhancementService = {
+      const crewEnhancementService = {
         enhanceSpacecraft: jest.fn(async () => undefined),
       };
+      Object.assign(fixture.service, { prestigeService: prestige, crewEnhancementService });
+      fixture.consequences.push(
+        new CartographyArrivalConsequence(
+          plans(),
+          crewEnhancementService as unknown as CrewEnhancementService,
+          prestige as unknown as PrestigeService,
+          fixture.messaging as unknown as MessagingService,
+          new SpacecraftRuntimeStateService(),
+        ),
+      );
       internals().fieldEffectQuery = new FieldEffectQuery();
     });
 
@@ -2317,7 +2320,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         locations[2].galaxyFieldId as number,
       ]);
 
-      await fixture.service.flyGalaxy(ship.id, ship.userId, 3, 1);
+      await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 });
 
       await expect(
         plans().getPlan(ship.userId, regionTarget(regionId)),
@@ -2329,6 +2332,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         ship.userId,
         1,
         'Kartographie-Messpunkt erreicht',
+        expect.anything(),
       );
       expect(fixture.messaging.sendSystem).toHaveBeenCalledWith(
         ship.userId,
@@ -2336,6 +2340,8 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         expect.stringContaining('cartography-region-measurement'),
         undefined,
         { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
+        false,
+        expect.anything(),
       );
 
       await plans().startFinalization(
@@ -2343,7 +2349,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         regionTarget(regionId),
         ship.id,
       );
-      await fixture.service.flyGalaxy(ship.id, ship.userId, 2, 1);
+      await fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 2, y: 1 });
 
       await expect(
         plans().getPlan(ship.userId, regionTarget(regionId)),
@@ -2354,10 +2360,10 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     });
 
     it.each([
-      ['navigate', (id: number, userId: number) => fixture.service.navigate(id, userId, 2, 1)],
-      ['flyGalaxy', (id: number, userId: number) => fixture.service.flyGalaxy(id, userId, 2, 1)],
-      ['enterSystem', (id: number, userId: number) => fixture.service.enterSystem(id, userId)],
-      ['leaveSystem', (id: number, userId: number) => fixture.service.leaveSystem(id, userId)],
+      ['navigate', (id: number, userId: number) => fixture.flight.fly(id, userId, { route: 'SYSTEM', x: 2, y: 1 })],
+      ['flyGalaxy', (id: number, userId: number) => fixture.flight.fly(id, userId, { route: 'GALAXY', x: 2, y: 1 })],
+      ['enterSystem', (id: number, userId: number) => fixture.flight.fly(id, userId, { route: 'ENTER_SYSTEM' })],
+      ['leaveSystem', (id: number, userId: number) => fixture.flight.fly(id, userId, { route: 'LEAVE_SYSTEM' })],
     ])('%s with a foreign ship id leaves its finalization and takeover untouched', async (_route, fly) => {
       const stranger = await createUser(dataSource);
       await plans().createPlan(ship.userId, regionTarget(regionId), []);
@@ -2376,10 +2382,6 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         targetUserId: stranger.id,
         prestigeCost: 1,
       });
-      const { takeoverService } = fixture.service as unknown as {
-        takeoverService: { prestige: unknown };
-      };
-      takeoverService.prestige = prestige;
 
       const flight = await fly(ship.id, stranger.id).catch((error: Error) => error);
 
@@ -2555,16 +2557,20 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       }
       const run = () =>
         mode === 'GALAXY'
-          ? fixture.service.flyGalaxy(ship.id, ship.userId, 3, 1)
+          ? fixture.flight.fly(ship.id, ship.userId, { route: 'GALAXY', x: 3, y: 1 })
           : mode === 'SYSTEM'
-            ? fixture.service.navigate(ship.id, ship.userId, 3, 1)
+            ? fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 3, y: 1 })
             : mode === 'ENTER'
-              ? fixture.service.enterSystem(ship.id, ship.userId)
-              : fixture.service.leaveSystem(ship.id, ship.userId);
+              ? fixture.flight.fly(ship.id, ship.userId, { route: 'ENTER_SYSTEM' })
+              : fixture.flight.fly(ship.id, ship.userId, { route: 'LEAVE_SYSTEM' });
       return { members, destinations, fleet, layer, run };
     }
 
-    async function addStorms(layerId: number, destinations: SpaceLocation[]) {
+    async function addStorms(
+      layerId: number,
+      destinations: SpaceLocation[],
+      takeovers?: SpacecraftTakeoverService,
+    ) {
       const random: AnomalyRandom = {
         integer: (min, max) => (min === 0 && max === 20 ? 1 : min),
         normal: () => 20,
@@ -2587,6 +2593,9 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         { recordSpacecraft: async () => undefined } as unknown as ConstructorParameters<typeof SpacecraftDestructionService>[4],
         {} as ConstructorParameters<typeof SpacecraftDestructionService>[5],
         new GameDataService(),
+        undefined,
+        undefined,
+        takeovers,
       );
       const handler = new IonStormHandler(random);
       handler.registerEffects(
@@ -2754,6 +2763,169 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         ).toBe(5);
       },
     );
+
+    /** A fleet under way to `destinations`: its leader tows a foreign ship, everybody is busy. */
+    async function busyFlight(mode: Mode) {
+      const base = await flight(mode);
+      const stranger = await createUser(dataSource);
+      const foreign = { userId: stranger.id, shipClassId: ship.shipClassId, locationId: base.members[1].locationId };
+      const [towed, victim] = await dataSource.getRepository(Spacecraft).save([
+        { ...foreign, name: 'Towed ship', hull: 100, hullMax: 100 },
+        { ...foreign, name: 'Takeover victim' },
+      ]);
+      await dataSource.getRepository(Spacecraft).update(ship.id, { tractoredShipId: towed.id });
+      const region = await dataSource.getRepository(MapRegion).save({ layerId: base.layer.id, name: 'Busy region' });
+      await dataSource.getRepository(SpacecraftTakeover).save([
+        {
+          attackerId: base.members[1].id,
+          targetId: victim.id,
+          attackerUserId: ship.userId,
+          targetUserId: stranger.id,
+          prestigeCost: 7,
+        },
+        {
+          attackerId: victim.id,
+          targetId: towed.id,
+          attackerUserId: stranger.id,
+          targetUserId: stranger.id,
+          prestigeCost: 9,
+        },
+      ]);
+      await dataSource.getRepository(CartographyPlan).save({
+        userId: stranger.id,
+        targetType: CartographyTargetType.REGION,
+        mapRegionId: region.id,
+        status: CartographyPlanStatus.FINISHING,
+        finalizingSpacecraftId: towed.id,
+      });
+      await dataSource.getRepository(SpacecraftRepairTask).save({
+        spacecraftId: base.members[2].id,
+        targetType: RepairTargetType.HULL,
+        partsType: RepairPartsType.SPARE_PARTS,
+        targetIntegrity: 100,
+        completesAt: new Date(now),
+      });
+      fixture.prestige.change.mockClear();
+      const busy = async () => ({
+        takeovers: await dataSource.getRepository(SpacecraftTakeover).count(),
+        finalizations: await dataSource
+          .getRepository(CartographyPlan)
+          .countBy({ status: CartographyPlanStatus.FINISHING }),
+        repairs: await dataSource.getRepository(SpacecraftRepairTask).count(),
+      });
+      return { ...base, stranger, towed, victim, busy };
+    }
+
+    it.each(modes)(
+      'ends takeovers, finalizations and repairs of fleet and towed ships through %s',
+      async (mode) => {
+        const { destinations, stranger, towed, busy, run } = await busyFlight(mode);
+
+        await run();
+
+        expect(await busy()).toEqual({ takeovers: 0, finalizations: 0, repairs: 0 });
+        expect(fixture.prestige.change).toHaveBeenCalledTimes(2);
+        expect(fixture.prestige.change).toHaveBeenCalledWith(ship.userId, 7, expect.any(String), expect.anything());
+        expect(fixture.prestige.change).toHaveBeenCalledWith(stranger.id, 9, expect.any(String), expect.anything());
+        expect(
+          await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id }),
+        ).toMatchObject({ locationId: destinations.at(-1)!.id });
+      },
+    );
+
+    it.each(modes)('changes nothing when the first field of %s fails', async (mode) => {
+      const { members, busy, run } = await busyFlight(mode);
+      // This member cannot fly and would leave the fleet.
+      await dataSource.getRepository(Spacecraft).update(members[2].id, { crewRequired: 5 });
+      const state = () =>
+        dataSource.getRepository(Spacecraft).find({ order: { id: 'ASC' } });
+      const before = await state();
+      fixture.consequences.push({
+        onEnterField: () => {
+          throw new Error('arrival failed');
+        },
+        onTick: () => undefined,
+      });
+
+      await expect(run()).rejects.toThrow('arrival failed');
+
+      expect(await state()).toEqual(before);
+      expect(await busy()).toEqual({ takeovers: 2, finalizations: 1, repairs: 1 });
+      expect(await dataSource.getRepository(FlightSignature).count()).toBe(0);
+      expect(fixture.gateway.emitToUser).not.toHaveBeenCalled();
+    });
+
+    it.each(modes)('claims a measure point for any qualified fleet ship through %s', async (mode) => {
+      const { members, destinations, layer, run } = await flight(mode);
+      const last = destinations.at(-1)!;
+      const plans = new CartographyPlanService(dataSource.getRepository(CartographyPlan));
+      let target: CartographyTarget;
+      if (last.galaxyFieldId != null) {
+        const region = await dataSource.getRepository(MapRegion).save({ layerId: layer.id, name: 'Measured region' });
+        await dataSource.getRepository(GalaxyField).update(last.galaxyFieldId, { regionId: region.id });
+        target = regionTarget(region.id);
+      } else {
+        const field = await dataSource.getRepository(SystemField).findOneByOrFail({ id: last.systemFieldId! });
+        target = systemTarget(field.starSystemId);
+      }
+      const fieldId = (last.galaxyFieldId ?? last.systemFieldId)!;
+      await plans.createPlan(ship.userId, target, [fieldId]);
+      // Only the second ship of the fleet carries a laboratory.
+      await dataSource.getRepository(Spacecraft).update(members[1].id, {
+        runtimeSystems: { ...SENSORS_ON, ASTROMETRY_LAB: { active: true, integrity: 100, cooldown: 0 } },
+      });
+      await dataSource.getRepository(SpacecraftModule).save({
+        spacecraftId: members[1].id,
+        category: 'SPECIAL',
+        moduleType: 'Astrometrie-Labor',
+        isActive: true,
+      });
+      fixture.consequences.push(
+        new CartographyArrivalConsequence(
+          plans,
+          { enhanceSpacecraft: async () => undefined } as unknown as CrewEnhancementService,
+          fixture.prestige as unknown as PrestigeService,
+          fixture.messaging as unknown as MessagingService,
+          new SpacecraftRuntimeStateService(),
+        ),
+      );
+
+      await run();
+
+      expect(await plans.getPlan(ship.userId, target)).toMatchObject({
+        status: CartographyPlanStatus.MEASURED,
+        remainingFieldIds: [],
+      });
+    });
+
+    it.each(modes)('applies arrival effects to a towed ship and frees the beam when it is lost through %s', async (mode) => {
+      const { members, destinations, layer, towed, run } = await busyFlight(mode);
+      await dataSource.getRepository(Spacecraft).update(towed.id, { hull: 5 });
+      await addStorms(layer.id, destinations, fixture.takeovers);
+
+      await run();
+
+      const ships = dataSource.getRepository(Spacecraft);
+      expect(await ships.findOneBy({ id: towed.id })).toBeNull();
+      for (const member of members) {
+        expect(await ships.findOneByOrFail({ id: member.id })).toMatchObject({
+          locationId: destinations.at(-1)!.id,
+          hull: 100 - 20 * destinations.length,
+        });
+      }
+      expect((await ships.findOneByOrFail({ id: ship.id })).tractoredShipId).toBeNull();
+    });
+
+    it('lets a ship under takeover be destroyed in flight without blocking on its own cancellation', async () => {
+      const { members, destinations, layer, busy, run } = await busyFlight('GALAXY');
+      await dataSource.getRepository(Spacecraft).update(members[1].id, { hull: 5 });
+      await addStorms(layer.id, destinations, fixture.takeovers);
+
+      await run();
+
+      expect(await busy()).toEqual({ takeovers: 0, finalizations: 0, repairs: 0 });
+      expect(await dataSource.getRepository(Spacecraft).findOneBy({ id: members[1].id })).toBeNull();
+    });
 
     it('stops on the first field when the ion storm destroys the complete fleet', async () => {
       const { members, destinations, fleet, layer, run } =

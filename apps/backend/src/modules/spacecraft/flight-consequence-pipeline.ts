@@ -28,15 +28,30 @@ export interface FlightConsequence {
   onTick(ship: Spacecraft, field: FlightConsequenceField): Promise<void> | void;
 }
 
-export const FLIGHT_CONSEQUENCES = Symbol('FLIGHT_CONSEQUENCES');
+export const ARRIVAL_CONSEQUENCES = Symbol('ARRIVAL_CONSEQUENCES');
+
+/** Effect of a starting flight on one ship, inside the transaction of the field it enters. */
+export type DepartureConsequence = (
+  ship: Spacecraft,
+  transaction: TransactionalNotifications,
+) => Promise<void>;
+
+export const DEPARTURE_CONSEQUENCES = Symbol('DEPARTURE_CONSEQUENCES');
 
 @Injectable()
 export class FlightConsequencePipeline {
   constructor(
     @Optional()
-    @Inject(FLIGHT_CONSEQUENCES)
+    @Inject(ARRIVAL_CONSEQUENCES)
     private readonly consequences: FlightConsequence[] = [],
+    @Optional()
+    @Inject(DEPARTURE_CONSEQUENCES)
+    private readonly departures: DepartureConsequence[] = [],
   ) {}
+
+  async onDeparture(ship: Spacecraft, transaction: TransactionalNotifications): Promise<void> {
+    for (const departure of this.departures) await departure(ship, transaction);
+  }
 
   async onEnterField(
     ship: Spacecraft,
