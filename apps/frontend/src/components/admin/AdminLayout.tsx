@@ -35,6 +35,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: 'Karte',
     items: [
       { label: 'Karteneditor Vollkarte', path: '/admin/starmap', description: 'Galaxy- und Systemkarten bearbeiten, Layer und Regionen pflegen.', mapEditor: true },
+      { label: 'Livekarte', path: '/admin/live-map', description: 'Alle Schiffe, Spuren und Anomalien einer Ebene live, auch getarnte.' },
       { label: 'Wurmlochkontrolle', path: '/admin/wormholes', description: 'Zugangsregeln je Wurmloch pflegen.', mapEditor: true },
     ],
   },

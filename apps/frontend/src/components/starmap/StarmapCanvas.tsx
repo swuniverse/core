@@ -29,6 +29,7 @@ import {
   starWarsMarkerImage,
   systemTypeImage,
 } from '../../lib/assets';
+import { fitScale } from '../../lib/map-zoom';
 import {
   buildStarTileLayers,
   canLoadInlineSystem,
@@ -149,6 +150,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       viewX: 0,
       viewY: 0,
       scale: 1,
+      /** Zooming out stops once the whole layer fits (STU); set by `updateView`. */
+      minScale: MIN_SCALE,
       dragging: false,
       dragMoved: false,
       dragStartX: 0,
@@ -252,6 +255,14 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       const container = galaxyRef.current;
       if (!app || !container || container.destroyed) return;
       const state = stateRef.current;
+      state.minScale = Math.min(
+        MAX_SCALE,
+        fitScale(
+          { width: app.screen.width - AXIS_SIZE, height: app.screen.height - AXIS_SIZE },
+          { width: layer.width * CELL_SIZE, height: layer.height * CELL_SIZE },
+        ) ?? MIN_SCALE,
+      );
+      state.scale = Math.max(state.scale, state.minScale);
       const viewWidth = (app.screen.width - AXIS_SIZE) / state.scale;
       const viewHeight = (app.screen.height - AXIS_SIZE) / state.scale;
       const mapWidth = layer.width * CELL_SIZE;
@@ -708,7 +719,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           const field = getFieldAt(point.worldX, point.worldY);
           if (field?.starSystem && canLoadInlineSystem(field.starSystem)) void onOpenSystemRef.current(field.starSystem);
         }
-        state.scale = clamp(state.scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), MIN_SCALE, MAX_SCALE);
+        state.scale = clamp(state.scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), state.minScale, MAX_SCALE);
         state.viewX = point.worldX - point.mouseX / state.scale;
         state.viewY = point.worldY - point.mouseY / state.scale;
         updateView();

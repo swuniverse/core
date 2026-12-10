@@ -4,6 +4,7 @@ import { useAdminNav } from '../components/admin/AdminLayout';
 import { api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 import { PageHeader } from '../components/PageHeader';
+import type { AdminWeatherLayerDto } from '@swuniverse/shared';
 
 type GameStatus = {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -117,6 +118,50 @@ function GameStatusControl() {
   );
 }
 
+/** STU admin overview "Wetterbericht": one small ion storm map per layer. */
+function WeatherReport() {
+  const [layers, setLayers] = useState<AdminWeatherLayerDto[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api
+      .get<AdminWeatherLayerDto[]>('/starmap/admin/weather')
+      .then(setLayers)
+      .catch((err: unknown) => setError(getErrorMessage(err, 'Wetterbericht konnte nicht geladen werden')));
+  }, []);
+  return (
+    <section aria-label="Wetterbericht">
+      <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-swu-muted">Wetterbericht</h2>
+      {error && <p className="text-sm text-red-400">{error}</p>}
+      {layers === null && !error && <p className="text-sm text-swu-muted">Lade Wetterbericht…</p>}
+      <div className="flex flex-wrap gap-3">
+        {layers?.map((layer) => (
+          <Link
+            key={layer.layerId}
+            to="/admin/live-map"
+            className="w-48 border border-swu-border bg-swu-surface p-2 transition hover:border-swu-accent"
+          >
+            <div className="text-sm font-semibold text-swu-text">{layer.name}</div>
+            <svg
+              role="img"
+              aria-label={`Ionenstürme auf ${layer.name}: ${layer.stormFields.length} Felder`}
+              viewBox={`0 0 ${layer.width} ${layer.height}`}
+              preserveAspectRatio="xMidYMid meet"
+              className="mt-1 aspect-square w-full bg-[#050608]"
+            >
+              {layer.stormFields.map((field) => (
+                <rect key={`${field.cx},${field.cy}`} x={field.cx - 1} y={field.cy - 1} width={1} height={1} fill="#5bcaff" />
+              ))}
+            </svg>
+            <div className="mt-1 text-xs text-swu-muted">
+              {layer.stormFields.length > 0 ? `${layer.stormFields.length} Sturmfelder` : 'Keine Ionenstürme'}
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function AdminPage() {
   const groups = useAdminNav();
   return (
@@ -128,6 +173,8 @@ export function AdminPage() {
       <div className="max-w-xl">
         <GameStatusControl />
       </div>
+
+      <WeatherReport />
 
       {groups.map((group) => (
         <section key={group.title} aria-label={group.title}>

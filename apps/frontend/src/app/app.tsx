@@ -34,6 +34,7 @@ import { DatabasePlanetTypePage, DatabaseRegionPage, DatabaseSystemTypePage } fr
 import { PlayerProfilePage } from '../pages/player-profile';
 import { AllianceMemberOverviewPage } from '../pages/alliance-member-overview';
 import { StarmapAdminFullmapPage } from '../pages/starmap-admin-fullmap';
+import { AdminLiveMapPage } from '../pages/admin-live-map';
 import { AdminPage } from '../pages/admin';
 import { AdminTicksPage } from '../pages/admin-ticks';
 import { AdminMassMessagePage } from '../pages/admin-mass-message';
@@ -162,6 +163,14 @@ export function App() {
                 <MapEditorRoute>
                   <StarmapAdminFullmapPage />
                 </MapEditorRoute>
+              }
+            />
+            <Route
+              path="/admin/live-map"
+              element={
+                <AdminRoute>
+                  <AdminLiveMapPage />
+                </AdminRoute>
               }
             />
             <Route path="/admin" element={<AdminLayout />}>

@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AccountDeletionModule } from './modules/account-deletion/account-deletion.module';
 import { ColonyModule } from './modules/colony/colony.module';
 import { StarmapModule } from './modules/starmap/starmap.module';
+import { AdminLiveMapModule } from './modules/starmap/admin-live-map.module';
 import { SpacecraftModule } from './modules/spacecraft/spacecraft.module';
 import { CombatModule } from './modules/combat/combat.module';
 import { AlertReactionModule } from './modules/alert-reaction/alert-reaction.module';
@@ -367,6 +368,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     ColonyModule,
     ColonizationModule,
     StarmapModule,
+    AdminLiveMapModule,
     SpacecraftModule,
     CombatModule,
     AlertReactionModule,

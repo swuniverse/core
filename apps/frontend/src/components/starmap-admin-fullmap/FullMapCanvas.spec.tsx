@@ -1,15 +1,14 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { Assets } from 'pixi.js';
 import { FullMapCanvas } from './FullMapCanvas';
 import { useFullmapEditorStore } from '../../stores/fullmap-editor.store';
-import { useAdminSignatureStore } from '../../stores/admin-signature.store';
-import { useAuthStore } from '../../stores/auth.store';
 
 const pixi = vi.hoisted(() => ({
   resolveInit: null as (() => void) | null,
   strokes: [] as Array<{ color: number; lines: number[][] }>,
   assetLoads: [] as string[],
   sprites: [] as unknown[],
+  scales: [] as number[],
   organicNebulaSprite: vi.fn(),
   featherNebulaSprite: vi.fn(),
   getNebulaCloudPixiTexture: vi.fn(),
@@ -26,7 +25,7 @@ vi.mock('pixi.js', () => {
   class Container {
     children: unknown[] = [];
     position = { set: vi.fn() };
-    scale = { set: vi.fn() };
+    scale = { set: vi.fn((value: number) => pixi.scales.push(value)) };
     addChild(child: unknown) {
       this.children.push(child);
     }
@@ -98,14 +97,7 @@ vi.mock('pixi.js', () => {
   };
 });
 
-const field = {
-  fieldId: 1,
-  cx: 2,
-  cy: 1,
-  directions: { NORTH: 0, EAST: 1, SOUTH: 0, WEST: 0 },
-};
-
-describe('FullMapCanvas flight signatures', () => {
+describe('FullMapCanvas', () => {
   beforeEach(() => {
     pixi.resolveInit = null;
     pixi.strokes = [];
@@ -116,7 +108,6 @@ describe('FullMapCanvas flight signatures', () => {
     pixi.getNebulaCloudPixiTexture.mockReset();
     vi.mocked(Assets.load).mockClear();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    useAuthStore.setState({ user: { isAdmin: true } as never });
     useFullmapEditorStore.setState({
       fields: [],
       layers: [{ id: 5, width: 2, height: 2, name: 'Test' }] as never,
@@ -124,74 +115,10 @@ describe('FullMapCanvas flight signatures', () => {
       selectedField: null,
       selectedFieldIds: [],
     });
-    useAdminSignatureStore.setState({
-      enabled: true,
-      filter: 'ALL',
-      targetId: '',
-      fields: [],
-      viewport: { layerId: 5, xStart: 1, xEnd: 2, yStart: 1, yEnd: 2 },
-    });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('draws signature data arriving before asynchronous canvas initialization and redraws new directions', async () => {
-    const { unmount } = render(<FullMapCanvas />);
-    act(() => useAdminSignatureStore.getState().setFields([field]));
-    expect(pixi.strokes.some((stroke) => stroke.color === 0xc2b942)).toBe(
-      false,
-    );
-    await act(async () => pixi.resolveInit?.());
-    await waitFor(() =>
-      expect(
-        pixi.strokes.some(
-          (stroke) =>
-            stroke.color === 0xc2b942 &&
-            JSON.stringify(stroke.lines) ===
-              JSON.stringify([
-                [45, 15],
-                [60, 15],
-              ]),
-        ),
-      ).toBe(true),
-    );
-    pixi.strokes = [];
-    act(() =>
-      useAdminSignatureStore
-        .getState()
-        .setFields([
-          { ...field, directions: { NORTH: 1, EAST: 0, SOUTH: 0, WEST: 0 } },
-        ]),
-    );
-    expect(
-      pixi.strokes.filter((stroke) => stroke.color === 0xc2b942).at(-1)?.lines,
-    ).toEqual([
-      [45, 15],
-      [45, 0],
-    ]);
-    expect(useAdminSignatureStore.getState().viewport).toEqual({
-      layerId: 5,
-      xStart: 1,
-      xEnd: 2,
-      yStart: 1,
-      yEnd: 2,
-    });
-    unmount();
-    expect(useAdminSignatureStore.getState().viewport).toBeNull();
-  });
-
-  it('never draws signature data for a map editor without admin rights', async () => {
-    useAuthStore.setState({
-      user: { isAdmin: false, permissions: ['MAP_EDITOR'] } as never,
-    });
-    render(<FullMapCanvas />);
-    act(() => useAdminSignatureStore.getState().setFields([field]));
-    await act(async () => pixi.resolveInit?.());
-    expect(pixi.strokes.some((stroke) => stroke.color === 0xc2b942)).toBe(
-      false,
-    );
   });
 
   it('loads and draws texture PNGs for known galaxy fields while skipping UNKNOWN metadata', async () => {
@@ -290,6 +217,19 @@ describe('FullMapCanvas flight signatures', () => {
       [undefined, receiver.fieldType, undefined, source.fieldType],
     );
     expect(pixi.featherNebulaSprite).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it('stops zooming out once the whole layer fits the screen, like STU', async () => {
+    // 100 × 100 fields at 30 px on a 900 × 600 screen fit at scale 0.2.
+    useFullmapEditorStore.setState({ layers: [{ id: 5, width: 100, height: 100, name: 'Test' }] as never });
+    const { container, unmount } = render(<FullMapCanvas />);
+    await act(async () => { pixi.resolveInit?.(); await Promise.resolve(); });
+    const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+    pixi.scales = [];
+    for (let i = 0; i < 40; i++) fireEvent.wheel(canvas, { deltaY: 100, clientX: 10, clientY: 10 });
+    expect(pixi.scales.length).toBeGreaterThan(0);
+    expect(Math.min(...pixi.scales)).toBeCloseTo(0.2);
     unmount();
   });
 });

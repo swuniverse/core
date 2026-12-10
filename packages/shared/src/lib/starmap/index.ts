@@ -611,20 +611,80 @@ export interface StarmapCreateWormholeDto {
 }
 
 
-export type AdminFlightSignatureFilter = 'ALL' | 'SPACECRAFT' | 'USER' | 'ALLIANCE';
+export type AdminLiveMapDirection = 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 
-export interface AdminFlightSignatureQueryDto {
-  xStart: number;
-  xEnd: number;
-  yStart: number;
-  yEnd: number;
-  filter?: AdminFlightSignatureFilter;
-  targetId?: number;
+/** Admin live map (STU `ShowLiveMapData`): every spacecraft, trace and anomaly of a layer. */
+export interface AdminLiveMapDto {
+  /** Server time in epoch milliseconds. */
+  generatedAt: number;
+  layer: { id: number; name: string; width: number; height: number };
+  spacecraft: AdminLiveMapSpacecraftDto[];
+  flightSignatures: AdminLiveMapSignatureDto[];
+  /** Traces of the requested `shipId`, independent of the signature limit. */
+  selectedShipSignatures: AdminLiveMapSignatureDto[];
+  signatureLimit: number;
+  /** Seconds. */
+  maxSignatureAge: number;
+  anomalies: AdminLiveMapAnomalyDto[];
 }
 
-export interface AdminFlightSignatureFieldDto {
-  fieldId: number;
+interface AdminLiveMapOwner {
+  /** For `shipImage(shipClassId, shipClassKey)`; the key is null for deleted classes. */
+  shipClassId: number;
+  shipClassKey: string | null;
+  userId: number;
+  userName: string;
+  allianceId: number | null;
+  allianceName: string | null;
+}
+
+export interface AdminLiveMapSpacecraftDto extends AdminLiveMapOwner {
+  id: number;
+  name: string;
+  kind: string;
+  className: string | null;
+  /** Galaxy coordinates; ships inside a system sit on the system's field. */
   cx: number;
   cy: number;
-  directions: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', number>;
+  inSystem: boolean;
+  systemName: string | null;
+  cloaked: boolean;
+  rpgHidden: boolean;
+}
+
+export interface AdminLiveMapSignatureDto extends AdminLiveMapOwner {
+  id: number;
+  spacecraftId: number;
+  spacecraftName: string;
+  className: string;
+  cx: number;
+  cy: number;
+  /** Epoch milliseconds. */
+  time: number;
+  fromDirection: AdminLiveMapDirection | null;
+  toDirection: AdminLiveMapDirection | null;
+  inSystem: boolean;
+  systemName: string | null;
+  cloaked: boolean;
+}
+
+export interface AdminLiveMapAnomalyDto {
+  id: number;
+  type: string;
+  typeName: string;
+  cx: number;
+  cy: number;
+  remainingTicks: number;
+  rootId: number;
+  /** Ion storms only. */
+  movement?: { directionInDegrees: number; velocity: number; movementType: 'STATIC' | 'VARIABLE' };
+}
+
+/** STU admin overview "Wetterbericht": ion storm fields per layer. */
+export interface AdminWeatherLayerDto {
+  layerId: number;
+  name: string;
+  width: number;
+  height: number;
+  stormFields: Array<{ cx: number; cy: number }>;
 }

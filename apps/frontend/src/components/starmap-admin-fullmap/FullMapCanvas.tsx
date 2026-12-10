@@ -1,11 +1,9 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { Application, Container, Sprite, Graphics, Assets, Text, TextStyle } from 'pixi.js';
 import { buildNebulaCloudIndex, isNebulaCloudSpace, type StarmapGalaxyFieldDto } from '@swuniverse/shared';
-import { useAdminSignatureStore } from '../../stores/admin-signature.store';
-import { useAuthStore } from '../../stores/auth.store';
-import { drawFlightSignatures, signatureViewport } from './flight-signature-overlay';
 import { useFullmapEditorStore } from '../../stores/fullmap-editor.store';
 import { spaceBackgroundTile, systemTypeImage } from '../../lib/assets';
+import { fitScale } from '../../lib/map-zoom';
 
 import { terrainAppearance } from '../../lib/map-terrain';
 import { featherNebulaSprite } from '../../lib/map-terrain-pixi';
@@ -24,10 +22,6 @@ export function FullMapCanvas() {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<Application | null>(null);
   const galaxyRef = useRef<Container | null>(null);
-  const signatureGfxRef = useRef<Graphics | null>(null);
-  const signatureFields = useAdminSignatureStore((s) => s.fields);
-  const signaturesEnabled = useAdminSignatureStore((s) => s.enabled);
-  const isAdmin = useAuthStore((s) => s.user?.isAdmin === true);
   const tileLoadGeneration = useRef(0);
   const gridGfxRef = useRef<Graphics | null>(null);
   const selectionGfxRef = useRef<Graphics | null>(null);
@@ -39,6 +33,8 @@ export function FullMapCanvas() {
     viewX: 0,
     viewY: 0,
     scale: 1,
+    /** Zooming out stops once the whole layer fits (STU); set by `updateView`. */
+    minScale: MIN_SCALE,
     dragging: false,
     dragStartX: 0,
     dragStartY: 0,
@@ -101,9 +97,15 @@ export function FullMapCanvas() {
     const container = galaxyRef.current;
     if (!app || !container) return;
     const state = stateRef.current;
+    if (layer) {
+      state.minScale = Math.min(
+        MAX_SCALE,
+        fitScale(app.screen, { width: layer.width * CELL, height: layer.height * CELL }) ?? MIN_SCALE,
+      );
+      state.scale = Math.max(state.scale, state.minScale);
+    }
     container.position.set(-state.viewX * state.scale, -state.viewY * state.scale);
     container.scale.set(state.scale);
-    if (layer) useAdminSignatureStore.getState().setViewport(signatureViewport(layer, state, app.screen, CELL));
     if (gridGfxRef.current) {
       gridGfxRef.current.visible = overlays.grid && state.scale * CELL >= 5;
     }
@@ -174,16 +176,6 @@ export function FullMapCanvas() {
 
   useEffect(() => { drawImpassableOverlay(); }, [drawImpassableOverlay]);
 
-  const drawSignatures = useCallback(() => {
-    const graphics = signatureGfxRef.current;
-    if (!graphics) return;
-    const state = useAdminSignatureStore.getState();
-    drawFlightSignatures(graphics, state.enabled && useAuthStore.getState().user?.isAdmin ? state.fields : [], CELL);
-  }, []);
-  const drawSignaturesRef = useRef(drawSignatures);
-  drawSignaturesRef.current = drawSignatures;
-  useEffect(() => { drawSignatures(); }, [drawSignatures, signatureFields, signaturesEnabled, isAdmin]);
-
   const fieldsRef = useRef(fields);
   fieldsRef.current = fields;
 
@@ -212,10 +204,6 @@ export function FullMapCanvas() {
       overlayContainerRef.current = overlayContainer;
       galaxyContainer.addChild(overlayContainer);
 
-      signatureGfxRef.current = new Graphics();
-      galaxyContainer.addChild(signatureGfxRef.current);
-      drawSignaturesRef.current();
-
       const selection = new Graphics();
       selectionGfxRef.current = selection;
       galaxyContainer.addChild(selection);
@@ -237,8 +225,6 @@ export function FullMapCanvas() {
       galaxyRef.current = null;
       gridGfxRef.current = null;
       selectionGfxRef.current = null;
-      signatureGfxRef.current = null;
-      useAdminSignatureStore.getState().setViewport(null);
       initPromise.then(() => {
         app.renderer.off('resize', updateView);
         app.destroy(true, { children: true });
@@ -259,9 +245,6 @@ export function FullMapCanvas() {
     const overlayContainer = new Container();
     overlayContainerRef.current = overlayContainer;
     container.addChild(overlayContainer);
-    signatureGfxRef.current = new Graphics();
-    container.addChild(signatureGfxRef.current);
-    drawSignaturesRef.current();
     const selection = new Graphics();
     selectionGfxRef.current = selection;
     const rectGfx = new Graphics();
@@ -388,12 +371,6 @@ export function FullMapCanvas() {
     grid.stroke({ color: 0xffffff, width: 0.5, alpha: 0.2 });
     container.addChild(grid);
 
-    // Flight trails above map tiles, below selection highlights.
-    if (galaxyRef.current === container && signatureGfxRef.current) {
-      container.addChild(signatureGfxRef.current);
-      drawSignaturesRef.current();
-    }
-
     // Selection + rect overlay on top
     if (selectionGfxRef.current) {
       container.addChild(selectionGfxRef.current);
@@ -428,7 +405,7 @@ export function FullMapCanvas() {
       const worldX = state.viewX + mx / state.scale;
       const worldY = state.viewY + my / state.scale;
       const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      state.scale = clamp(state.scale * factor, MIN_SCALE, MAX_SCALE);
+      state.scale = clamp(state.scale * factor, state.minScale, MAX_SCALE);
       state.viewX = worldX - mx / state.scale;
       state.viewY = worldY - my / state.scale;
       updateView();
