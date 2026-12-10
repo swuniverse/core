@@ -24,7 +24,8 @@ export class FieldEffectConsequence implements FlightConsequence {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async onEnterField(ship: Spacecraft, field: FlightConsequenceField, messages: string[], transaction?: TransactionalNotifications): Promise<void> {
+  async onEnterField(ship: Spacecraft, field: FlightConsequenceField, allMessages: string[], transaction?: TransactionalNotifications): Promise<void> {
+    const messages: string[] = [];
     const effects = this.effects(field);
     if (effects.has(FieldEffect.WARPDRIVE_LEAK)) {
       const loss = Math.min(ship.warpdrive, Math.ceil(ship.warpdriveMax / 10));
@@ -55,6 +56,7 @@ export class FieldEffectConsequence implements FlightConsequence {
       }
     }
     await this.applyRecurring(ship, effects, messages);
+    allMessages.push(...messages);
     await this.notify(ship, messages, transaction);
   }
 

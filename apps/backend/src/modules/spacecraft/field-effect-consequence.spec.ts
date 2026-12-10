@@ -95,6 +95,15 @@ describe('FieldEffectConsequence', () => {
     expect(untouched.warpdrive).toBe(80);
   });
 
+  it('sends only its own messages, not those of earlier consequences', async () => {
+    const send = jest.fn();
+    const consequence = new FieldEffectConsequence({ sendSystem: send } as never, gateway as never, () => 0, () => now);
+    const collected = ['Deflektor außer Funktion.'];
+    await consequence.onEnterField(ship(), field(FieldEffect.WARPDRIVE_LEAK), collected);
+    expect(send.mock.calls.map(([, body]) => body)).toEqual(['Falcon: Hyperantriebsleck: 10 Ladung verloren.']);
+    expect(collected).toEqual(['Deflektor außer Funktion.', 'Hyperantriebsleck: 10 Ladung verloren.']);
+  });
+
   it('applies shield malfunction on entry and every tick', async () => {
     const consequence = new FieldEffectConsequence(messages as never, gateway as never, () => 0, () => now);
     const target = ship();
