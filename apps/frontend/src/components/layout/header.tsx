@@ -135,7 +135,6 @@ export function Header() {
           name: fallbackUser.displayName || fallbackUser.username,
           faction: fallbackUser.faction ?? null,
           prestige: fallbackUser.prestige,
-          avatar: fallbackUser.avatar ?? null,
         }
       : null);
 
@@ -172,7 +171,7 @@ export function Header() {
             >
               <PlayerAvatar
                 name={user.name}
-                avatar={user.avatar}
+                avatar={fallbackUser?.avatar}
                 faction={
                   user.faction === 'REBEL_ALLIANCE'
                     ? Faction.REBEL_ALLIANCE

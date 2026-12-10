@@ -132,7 +132,7 @@ describe('DashboardService header', () => {
         displayName: 'Nuriud',
         faction: 'REBEL_ALLIANCE',
         prestige: 385,
-        avatar: null,
+        avatar: 'data:image/png;base64,QQ==',
       })),
     };
     const colonyRepo = {
@@ -188,7 +188,10 @@ describe('DashboardService header', () => {
       {} as never,
     );
 
-    await expect(service.getHeader(4)).resolves.toMatchObject({
+    const header = await service.getHeader(4);
+    // Polled every minute; the avatar is a data URL of up to 350 kB.
+    expect(JSON.stringify(header)).not.toContain('data:image');
+    expect(header).toMatchObject({
       user: { name: 'Nuriud', prestige: 385 },
       alliance: null,
       notifications: { messages: 3, system: 1 },

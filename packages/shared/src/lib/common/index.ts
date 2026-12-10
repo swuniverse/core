@@ -129,7 +129,6 @@ export interface GlobalHeaderStatusDto {
     name: string;
     faction: string | null;
     prestige: number;
-    avatar: string | null;
   };
   alliance: AllianceRefDto | null;
   notifications: {

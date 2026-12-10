@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { Header } from './header';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-const authMocks = vi.hoisted(() => ({ logout: vi.fn() }));
+const authMocks = vi.hoisted(() => ({ logout: vi.fn(), user: null as object | null }));
 const socketMocks = vi.hoisted(() => ({ useSocket: vi.fn() }));
 
 const messageFolders = [
@@ -25,7 +25,7 @@ vi.mock('../../services/api', () => ({ api: apiMocks }));
 vi.mock('../../hooks/use-socket', () => socketMocks);
 vi.mock('../../stores/auth.store', () => ({
   useAuthStore: (selector: (state: object) => unknown) =>
-    selector({ user: null, logout: authMocks.logout }),
+    selector({ user: authMocks.user, logout: authMocks.logout }),
 }));
 
 describe('Global status header', () => {
@@ -34,6 +34,7 @@ describe('Global status header', () => {
     apiMocks.get.mockReset();
     apiMocks.post.mockReset();
     authMocks.logout.mockReset();
+    authMocks.user = null;
     socketMocks.useSocket.mockReset();
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/messages/folders') return Promise.resolve(messageFolders);
@@ -43,7 +44,6 @@ describe('Global status header', () => {
           name: 'Nuriud',
           faction: 'REBEL_ALLIANCE',
           prestige: 385,
-          avatar: null,
         },
         alliance: null,
         notifications: { messages: 2, system: 1 },
@@ -75,6 +75,19 @@ describe('Global status header', () => {
         ],
       });
     });
+  });
+
+  it('shows the own avatar from the signed-in user', async () => {
+    authMocks.user = { id: 4, username: 'nuriud', avatar: 'data:image/png;base64,QQ==' };
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Nuriud');
+    expect(
+      screen.getByTitle('Zum Spielerprofil').querySelector('img')?.getAttribute('src'),
+    ).toBe('data:image/png;base64,QQ==');
   });
 
   it('shows identity, the five STU-style message folders, research and colonies', async () => {

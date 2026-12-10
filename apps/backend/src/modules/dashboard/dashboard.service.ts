@@ -158,7 +158,6 @@ export class DashboardService {
         name: user.displayName || user.username,
         faction: user.faction,
         prestige: user.prestige,
-        avatar: user.avatar,
       },
       alliance,
       notifications: { messages, system },
