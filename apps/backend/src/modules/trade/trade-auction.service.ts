@@ -5,11 +5,11 @@ import { User } from '../auth/user.entity';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { PrestigeService } from '../prestige/prestige.service';
-import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeAuctionBid } from './entities/trade-auction-bid.entity';
 import { TradeDeal } from './entities/trade-deal.entity';
 import type { TradePost } from './entities/trade-post.entity';
 import { HUTT_LICENSE_REQUIRED, TradeDealService, hasLicense, highestBids, huttPost } from './trade-deal.service';
+import { assertStake, returnStake, takeStake } from './trade-stake';
 
 const NOT_AVAILABLE = 'Das Angebot ist nicht mehr verfügbar';
 
@@ -65,7 +65,7 @@ export class TradeAuctionService {
       }
       if (maxAmount <= highest.maxAmount) {
         // The highest bid holds; nothing is collected, the price rises.
-        await this.assertAvailable(manager, deal, post, user, maxAmount);
+        await assertStake(manager, this.stakeCurrency(deal, post), user, maxAmount);
         const amount = Math.min(maxAmount + 1, highest.maxAmount);
         await manager.update(TradeDeal, { id: deal.id }, { auctionAmount: amount });
         await this.messaging.sendSystem(
@@ -133,46 +133,17 @@ export class TradeAuctionService {
     return { post, deal, user };
   }
 
-  /** STU `isEnoughAvailable`. */
-  private async assertAvailable(manager: EntityManager, deal: TradeDeal, post: TradePost, user: User, amount: number): Promise<TradeAccountStorage | null> {
-    if (deal.wantCommodityId === null) {
-      if (amount > user.prestige) throw new BadRequestException(`Du hast nicht genügend Ansehen, benötigt: ${amount - user.prestige}`);
-      return null;
-    }
-    const storage = await manager.findOne(TradeAccountStorage, {
-      where: { tradePostId: post.id, userId: user.id, commodityId: deal.wantCommodityId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!storage || storage.amount < amount) {
-      throw new BadRequestException(`Nicht genügend ${this.currencyName(deal)} auf diesem Handelsposten vorhanden`);
-    }
-    return storage;
+  private stakeCurrency(deal: TradeDeal, post: TradePost) {
+    return { tradePostId: post.id, commodityId: deal.wantCommodityId, name: this.currencyName(deal) };
   }
 
   /** STU `checkAndCollectCosts` without the refund part. */
-  private async collect(manager: EntityManager, deal: TradeDeal, post: TradePost, user: User, amount: number, type: BidType): Promise<void> {
-    const storage = await this.assertAvailable(manager, deal, post, user, amount);
-    if (!storage) {
-      await this.prestige.change(user.id, -amount, PRESTIGE_TEXT[type](amount), manager);
-      return;
-    }
-    storage.amount -= amount;
-    if (storage.amount === 0) await manager.remove(storage);
-    else await manager.save(storage);
+  private collect(manager: EntityManager, deal: TradeDeal, post: TradePost, user: User, amount: number, type: BidType): Promise<void> {
+    return takeStake(manager, this.prestige, this.stakeCurrency(deal, post), user, amount, PRESTIGE_TEXT[type](amount));
   }
 
-  private async refund(manager: EntityManager, deal: TradeDeal, post: TradePost, userId: number, amount: number, prestigeText: string): Promise<void> {
-    if (deal.wantCommodityId === null) {
-      await this.prestige.change(userId, amount, prestigeText, manager);
-      return;
-    }
-    const row =
-      (await manager.findOne(TradeAccountStorage, {
-        where: { tradePostId: post.id, userId, commodityId: deal.wantCommodityId },
-        lock: { mode: 'pessimistic_write' },
-      })) ?? manager.create(TradeAccountStorage, { tradePostId: post.id, userId, commodityId: deal.wantCommodityId, amount: 0 });
-    row.amount += amount;
-    await manager.save(row);
+  private refund(manager: EntityManager, deal: TradeDeal, post: TradePost, userId: number, amount: number, prestigeText: string): Promise<void> {
+    return returnStake(manager, this.prestige, this.stakeCurrency(deal, post), userId, amount, prestigeText);
   }
 
   private currencyName(deal: TradeDeal): string {

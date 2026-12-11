@@ -72,7 +72,7 @@ describe('trade data on player deletion (PostgreSQL)', () => {
 
     expect(removed).toEqual([
       'TradePost:abandoned', 'TradeOffer', 'TradeTransfer', 'TradeLicense', 'TradeAccountStorage', 'TradeShoutboxEntry', 'LotteryTicket',
-      'TradeDeal:anonymized', 'TradeAuctionBid',
+      'TradeDeal:anonymized', 'TradeAuctionBid', 'DroidAuction:anonymized', 'DroidAuction',
       'TradeTransaction:anonymized', 'TradeTransaction:anonymized', 'BasicTradeRate:anonymized',
     ]);
   });

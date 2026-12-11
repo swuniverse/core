@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import type { EntityManager } from 'typeorm';
+import { IsNull, type EntityManager } from 'typeorm';
 import type { PlayerDeletionHandler } from '../account-deletion/player-deletion-handler';
 import { PlayerDeletionService } from '../account-deletion/player-deletion.service';
 import { BasicTradeRate } from './entities/basic-trade-rate.entity';
@@ -9,6 +9,7 @@ import { TradeOffer } from './entities/trade-offer.entity';
 import { TradeShoutboxEntry } from './entities/trade-shoutbox-entry.entity';
 import { LotteryTicket } from './entities/lottery-ticket.entity';
 import { TradeAuctionBid } from './entities/trade-auction-bid.entity';
+import { DroidAuction } from './entities/droid-auction.entity';
 import { TradeDeal } from './entities/trade-deal.entity';
 import { TradeTransaction } from './entities/trade-transaction.entity';
 import { TradeTransfer } from './entities/trade-transfer.entity';
@@ -50,6 +51,8 @@ export class TradeDeletionHandler implements PlayerDeletionHandler, OnModuleInit
     // an auction led by the deleted player continues without a bid.
     await tx.update(TradeDeal, { auctionUserId: userId }, { auctionUserId: null, auctionAmount: null });
     await tx.delete(TradeAuctionBid, { userId });
+    await tx.update(DroidAuction, { bidderId: userId, completedAt: IsNull() }, { bidderId: null, amount: 0 });
+    await tx.delete(DroidAuction, { bidderId: userId });
     await tx.update(TradeTransaction, { buyerId: userId }, { buyerId: null });
     await tx.update(TradeTransaction, { sellerId: userId }, { sellerId: null });
     await tx.update(BasicTradeRate, { userId }, { userId: null });

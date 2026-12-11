@@ -11,6 +11,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { TradeAccountTransferLineDto } from '@swuniverse/shared';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
+import { TradeCrewPickupService } from './trade-crew-pickup.service';
 import { TradeAccountTransferService } from './trade-account-transfer.service';
 
 /** The trade menu of an own ship at a trade post. */
@@ -18,7 +19,10 @@ import { TradeAccountTransferService } from './trade-account-transfer.service';
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class TradeShipController {
-  constructor(private readonly transfers: TradeAccountTransferService) {}
+  constructor(
+    private readonly transfers: TradeAccountTransferService,
+    private readonly crew: TradeCrewPickupService,
+  ) {}
 
   @Get(':id/trade/:postId')
   getTradeMenu(
@@ -47,5 +51,15 @@ export class TradeShipController {
     @Body() lines: TradeAccountTransferLineDto[],
   ) {
     return this.transfers.transfer(id, req.user.sub, postId, 'FROM_ACCOUNT', lines);
+  }
+
+  /** Own crew waiting at the post comes aboard. */
+  @Post(':id/trade/:postId/crew')
+  pickUpCrew(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('postId', ParseIntPipe) postId: number,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.crew.pickUp(id, req.user.sub, postId);
   }
 }

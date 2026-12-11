@@ -20,12 +20,15 @@ import { TradeAuctionBid } from './entities/trade-auction-bid.entity';
 import { TradeDealService } from './trade-deal.service';
 import { TradeDealAdminService } from './trade-deal-admin.service';
 import { TradeDealNotificationService } from './trade-deal-notification.service';
-import { AdminTradeDealController, AdminTradeLotteryController, PrisonerOfferController, TradeDealController, TradeFactionShopController, TradeLotteryController } from './trade-deal.controller';
+import { AdminTradeDealController, AdminTradeLotteryController, DroidMarketController, PrisonerOfferController, TradeDealController, TradeFactionShopController, TradeLotteryController } from './trade-deal.controller';
 import { PrisonerOfferService } from './prisoner-offer.service';
 import { PrisonerOfferState } from './entities/prisoner-offer-state.entity';
 import { TradeFactionShopService } from './trade-faction-shop.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { LotteryAwardListener } from './lottery-award.listener';
+import { DroidMarketService } from './droid-market.service';
+import { DroidAuction } from './entities/droid-auction.entity';
+import { TradeCrewPickupService } from './trade-crew-pickup.service';
 import { TradeAuctionService } from './trade-auction.service';
 import { EventsModule } from '../events/events.module';
 import { PlayerTradePostService } from './player-trade-post.service';
@@ -88,6 +91,7 @@ import { TradeQueryService } from './trade-query.service';
       TradeDeal,
       PrisonerOfferState,
       TradeAuctionBid,
+      DroidAuction,
       TradeShoutboxEntry,
       LotteryTicket,
       LotteryFreePlay,
@@ -100,6 +104,7 @@ import { TradeQueryService } from './trade-query.service';
     TradeDealController,
     TradeFactionShopController,
     PrisonerOfferController,
+    DroidMarketController,
     AdminTradeDealController,
     TradeLotteryController,
     AdminTradeLotteryController,
@@ -131,10 +136,13 @@ import { TradeQueryService } from './trade-query.service';
     TradeLotteryService,
     LotteryAwardListener,
     TradeAuctionService,
+    DroidMarketService,
+    TradeCrewPickupService,
     PlayerTradePostService,
     TradePostManagementService,
   ],
   exports: [
+    DroidMarketService,
     PlayerTradePostService,
     TradeLotteryService,
     TradeDealService,

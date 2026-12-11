@@ -9,6 +9,7 @@ import type {
   TradeMenuDto,
 } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
@@ -41,10 +42,12 @@ export class TradeAccountTransferService {
     // Only a ship actually at the post discovers it (STU checkPosition before checkDatabaseItem).
     if (!reason) await this.databaseEntries?.discover(userId, post);
     const hasLicense = await this.hasLicense(manager, post.id, userId, now);
-    const [cargo, account, capacity] = await Promise.all([
+    const [cargo, account, capacity, waitingCrew, crewAboard] = await Promise.all([
       manager.find(CargoItem, { where: { spacecraftId: ship.id, amount: MoreThan(0) }, order: { commodityId: 'ASC' } }),
       manager.find(TradeAccountStorage, { where: { tradePostId: post.id, userId, amount: MoreThan(0) }, order: { commodityId: 'ASC' } }),
       this.storage.capacityIn(manager, post.id, userId, post),
+      manager.countBy(CrewAssignment, { tradePostId: post.id, userId }),
+      manager.countBy(CrewAssignment, { spacecraftId: ship.id }),
     ]);
     return {
       tradePostId: post.id,
@@ -67,6 +70,8 @@ export class TradeAccountTransferService {
       })),
       accountUsed: capacity.occupied,
       accountCapacity: capacity.capacity,
+      waitingCrew,
+      freeQuarters: Math.max(0, ship.crewMax - crewAboard),
     };
   }
 

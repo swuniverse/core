@@ -8,6 +8,7 @@ import { TradeDealService } from './trade-deal.service';
 import { TradeLotteryService } from './trade-lottery.service';
 import { TradeAuctionService } from './trade-auction.service';
 import { TradeFactionShopService } from './trade-faction-shop.service';
+import { DroidMarketService } from './droid-market.service';
 import { PrisonerOfferService } from './prisoner-offer.service';
 
 @Controller('trade/deals')
@@ -127,6 +128,23 @@ export class PrisonerOfferController {
   @Post(':postId/redeem')
   redeem(@Param('postId', ParseIntPipe) postId: number, @Request() req: { user: { sub: number } }) {
     return this.offers.redeem(req.user.sub, postId);
+  }
+}
+
+@Controller('trade/droid-market')
+@RequiresGameAccess()
+@UseGuards(AuthGuard('jwt'))
+export class DroidMarketController {
+  constructor(private readonly market: DroidMarketService) {}
+
+  @Get()
+  overview(@Request() req: { user: { sub: number } }) {
+    return this.market.overview(req.user.sub);
+  }
+
+  @Post(':id/bid')
+  bid(@Param('id', ParseIntPipe) id: number, @Request() req: { user: { sub: number } }, @Body('amount') amount: number) {
+    return this.market.bid(id, req.user.sub, amount);
   }
 }
 

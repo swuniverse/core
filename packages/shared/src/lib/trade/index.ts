@@ -200,6 +200,9 @@ export interface TradeMenuDto {
   account: TradeMenuGoodDto[];
   accountUsed: number;
   accountCapacity: number;
+  /** Own crew waiting at the post, and how many more the ship can take aboard. */
+  waitingCrew: number;
+  freeQuarters: number;
 }
 
 /** An own offer at a post (`GET trade/offers/mine`). */
@@ -574,6 +577,30 @@ export interface TradeFactionShopDto {
 
 /** Commodity "Gefangener": handed in at a faction supply post or the Hutt post. */
 export const PRISONER_COMMODITY_ID = 76;
+
+/** A droid on the droid market, for sale or sold. */
+export interface TradeMarketDroidDto {
+  id: number;
+  name: string;
+  rankLabel: string;
+  /** Best position first. */
+  skills: Array<{ position: string; expertise: number }>;
+  currency: TradeAuctionCurrencyDto;
+  /** Highest bidder or buyer. */
+  bidder: TradeDealPlayerDto | null;
+  /** Current bid or price; 0 without a bid. */
+  amount: number;
+}
+
+export interface TradeDroidMarketDto {
+  hasLicense: boolean;
+  tradePostName: string | null;
+  prestige: number;
+  account: Array<{ commodityId: number; amount: number }>;
+  auctions: Array<TradeMarketDroidDto & { isOwnBid: boolean; endsAt: string }>;
+  /** Sold in the last 14 days, newest first. */
+  sold: Array<TradeMarketDroidDto & { soldAt: string }>;
+}
 
 /** A standing offer for the commodity "Gefangener", shown while the player owns one anywhere. */
 export interface TradePrisonerOfferDto {

@@ -27,6 +27,7 @@ export function TradeMenuDialog({
   const [menu, setMenu] = useState<TradeMenuDto | null>(null);
   const [amounts, setAmounts] = useState<Record<string, number>>({});
   const [result, setResult] = useState<TradeAccountTransferResultDto | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -55,6 +56,21 @@ export function TradeMenuDialog({
       onTransfer();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const pickUpCrew = async () => {
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      setNotice((await api.post<{ message: string }>(`/spacecraft/${shipId}/trade/${tradePostId}/crew`, {})).message);
+      await load();
+      onTransfer();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Die Crew konnte nicht an Bord kommen');
     } finally {
       setPending(false);
     }
@@ -115,6 +131,23 @@ export function TradeMenuDialog({
             </div>
           </>
         )}
+        {menu && !menu.reason && menu.waitingCrew > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-swu-border px-3 py-2">
+            <span>
+              Hier warten {formatNumber(menu.waitingCrew)} deiner Crewmitglieder
+              <span className="ml-2 text-swu-muted">Freie Plätze an Bord: {formatNumber(menu.freeQuarters)}</span>
+            </span>
+            <button
+              type="button"
+              disabled={pending || menu.freeQuarters < 1}
+              onClick={() => void pickUpCrew()}
+              className="border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
+            >
+              An Bord holen (1 Energie)
+            </button>
+          </div>
+        )}
+        {notice && <p role="status" className="border-t border-swu-border p-2">{notice}</p>}
         {result && (
           <div role="status" className="border-t border-swu-border p-2">
             {result.transferred.length === 0

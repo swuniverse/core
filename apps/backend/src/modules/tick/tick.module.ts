@@ -64,6 +64,7 @@ import { CorruptFleetMaintenanceService } from './corrupt-fleet-maintenance.serv
 import { NoobzoneInformationMaintenanceService } from './noobzone-information-maintenance.service';
 import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
+import { DroidMarketService } from '../trade/droid-market.service';
 import { HuttenDailyModule } from '../hutten-daily/hutten-daily.module';
 import { HuttenDailyMaintenanceService } from '../hutten-daily/hutten-daily-maintenance.service';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
@@ -149,7 +150,8 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         corruptFleets: CorruptFleetMaintenanceService,
         userInformation: NoobzoneInformationMaintenanceService,
         huttenDaily: HuttenDailyMaintenanceService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, prisonerOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation, huttenDaily],
+        droidMarket: DroidMarketService,
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, prisonerOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation, huttenDaily, droidMarket],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
@@ -169,6 +171,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         CorruptFleetMaintenanceService,
         NoobzoneInformationMaintenanceService,
         HuttenDailyMaintenanceService,
+        DroidMarketService,
       ],
     },
   ],

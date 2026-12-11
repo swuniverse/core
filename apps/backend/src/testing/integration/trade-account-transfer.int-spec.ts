@@ -213,6 +213,8 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
       account: [{ commodityId: AURODIUM, commodityName: 'Aurodium', amount: 7, transferable: true }],
       accountUsed: 7,
       accountCapacity: 100,
+      waitingCrew: 0,
+      freeQuarters: 20,
     });
   });
 

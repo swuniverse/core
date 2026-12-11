@@ -19,6 +19,8 @@ const menu = {
   account: [{ commodityId: 5, commodityName: 'Aurodium', amount: 7, transferable: true }],
   accountUsed: 7,
   accountCapacity: 100,
+  waitingCrew: 0,
+  freeQuarters: 0,
 };
 
 function renderDialog(onTransfer = vi.fn()) {
@@ -55,6 +57,19 @@ describe('TradeMenuDialog', () => {
     expect(screen.getByText('Kein Energieverbrauch')).toBeTruthy();
     expect(onTransfer).toHaveBeenCalled();
     expect(apiMocks.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes waiting crew aboard', async () => {
+    apiMocks.get.mockResolvedValue({ ...menu, waitingCrew: 3, freeQuarters: 2 });
+    apiMocks.post.mockResolvedValue({ message: '2 Crewmitglieder kamen an Bord, 1 haben keinen Platz mehr' });
+    const onTransfer = renderDialog();
+    expect((await screen.findByText(/Hier warten 3/)).textContent).toContain('Freie Plätze an Bord: 2');
+    apiMocks.get.mockResolvedValue({ ...menu, waitingCrew: 1, freeQuarters: 0 });
+    fireEvent.click(screen.getByRole('button', { name: /An Bord holen/ }));
+    expect((await screen.findByRole('status')).textContent).toContain('2 Crewmitglieder');
+    expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/77/trade/1/crew', {});
+    expect(onTransfer).toHaveBeenCalled();
+    expect((screen.getByRole('button', { name: /An Bord holen/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('moves account goods onto the ship and reports truncation', async () => {

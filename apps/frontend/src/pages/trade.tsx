@@ -15,6 +15,7 @@ import { BasicTradeTab } from '../components/trade/BasicTradeTab';
 import { TradeMarketTab } from '../components/trade/TradeMarketTab';
 import { TradeOffersTab } from '../components/trade/TradeOffersTab';
 import { TradeDealsTab } from '../components/trade/TradeDealsTab';
+import { TradeDroidMarket } from '../components/trade/TradeDroidMarket';
 import { TradeShoutboxTab } from '../components/trade/TradeShoutboxTab';
 import { TradeLotteryTab } from '../components/trade/TradeLotteryTab';
 import { TradeAccountBox } from '../components/trade/TradeAccountBox';
@@ -190,6 +191,7 @@ export function TradePage() {
       ) : tab === 'deals' ? (
         <div className="space-y-4">
           <TradeDealsTab />
+          <TradeDroidMarket />
           <TradeLotteryTab />
         </div>
       ) : tab === 'shoutbox' ? (

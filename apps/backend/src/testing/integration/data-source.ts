@@ -108,6 +108,7 @@ import { LotteryTicket } from '../../modules/trade/entities/lottery-ticket.entit
 import { LotteryFreePlay } from '../../modules/trade/entities/lottery-free-play.entity';
 import { PrisonerOfferState } from '../../modules/trade/entities/prisoner-offer-state.entity';
 import { LotteryWinnerBuildplan } from '../../modules/trade/entities/lottery-winner-buildplan.entity';
+import { DroidAuction } from '../../modules/trade/entities/droid-auction.entity';
 import { TradeAuctionBid } from '../../modules/trade/entities/trade-auction-bid.entity';
 import { TradeDeal } from '../../modules/trade/entities/trade-deal.entity';
 import { AdminShipBuildplan } from '../../modules/spacecraft/entities/admin-ship-buildplan.entity';
@@ -226,6 +227,7 @@ export const INTEGRATION_ENTITIES = [
   BasicTradeRate,
   TradeDeal,
   TradeAuctionBid,
+  DroidAuction,
   LotteryTicket,
   LotteryFreePlay,
   PrisonerOfferState,

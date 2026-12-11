@@ -170,6 +170,7 @@ import { TradeShoutboxEntry } from './modules/trade/entities/trade-shoutbox-entr
 import { LotteryTicket } from './modules/trade/entities/lottery-ticket.entity';
 import { LotteryFreePlay } from './modules/trade/entities/lottery-free-play.entity';
 import { LotteryWinnerBuildplan } from './modules/trade/entities/lottery-winner-buildplan.entity';
+import { DroidAuction } from './modules/trade/entities/droid-auction.entity';
 import { TradeAuctionBid } from './modules/trade/entities/trade-auction-bid.entity';
 import { TradeDeal } from './modules/trade/entities/trade-deal.entity';
 import { PrisonerOfferState } from './modules/trade/entities/prisoner-offer-state.entity';
@@ -339,6 +340,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           TradeDeal,
           PrisonerOfferState,
           TradeAuctionBid,
+          DroidAuction,
           LotteryTicket,
           LotteryFreePlay,
           LotteryWinnerBuildplan,
