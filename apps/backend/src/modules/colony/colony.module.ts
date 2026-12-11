@@ -25,6 +25,7 @@ import { ColonyDefenseService } from './colony-defense.service';
 import { ColonyDamageService } from './colony-damage.service';
 import { ColonyBuildingManagementService } from './colony-building-management.service';
 import { ColonySocialService } from './colony-social.service';
+import { HangarStartService } from './hangar-start.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
 import { ColonyAbandonmentService } from './colony-abandonment.service';
 import { ColonyDeletionHandler } from './colony-deletion.handler';
@@ -142,6 +143,7 @@ import { Layer } from '../starmap/entities/layer.entity';
     ColonyAbandonmentService,
     ColonySettingsService,
     ColonyTimingService,
+    HangarStartService,
     ColonyFabricationService,
     ColonyOrbitService,
     ColonyProjectionService,

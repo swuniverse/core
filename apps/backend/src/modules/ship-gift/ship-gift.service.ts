@@ -1,15 +1,14 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Colony } from '../colony/entities/colony.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { OrderBroadcastService } from '../order-broadcast/order-broadcast.service';
 import { Research, ResearchStatus } from '../research/entities/research.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-runtime-state.service';
-import { createSmallCraft } from '../spacecraft/small-craft-launch';
+import { hangarFit } from '../spacecraft/small-craft-launch';
+import { commissionShip, createShipCrew, resolveShipFit } from '../spacecraft/ship-commissioning';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipGift } from './entities/ship-gift.entity';
 import { calculateShipCrewRequired } from '../spacecraft/shipbuilding-core.service';
@@ -20,8 +19,6 @@ import {
   SHIP_GIFTS,
   type ShipGiftDef,
 } from './ship-gifts';
-import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
 
 export type ShipGiftResult = 'granted' | 'already-granted' | 'no-colony';
 
@@ -86,7 +83,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           .getRepository(Spacecraft)
           .findOneBy({ id: gift.spacecraftId! });
         if (ship && ship.crew === 0) {
-          await this.addMinimumCrew(manager, ship, gift.userId);
+          await this.addMinimumCrew(manager, ship);
         }
       });
     }
@@ -153,7 +150,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           ship.reactorFuel = ship.reactorFuelMax;
           ship.runtimeSystems = initializeSpacecraftRuntimeSystems(ship);
           await manager.getRepository(Spacecraft).save(ship);
-          await this.addMinimumCrew(manager, ship, row.userId);
+          await this.addMinimumCrew(manager, ship);
           return true;
         });
         if (fitted && gift.moduleCommodityIds) await this.orders.send(SCOUT_SABOTAGE_MESSAGE, row.userId);
@@ -210,14 +207,17 @@ export class ShipGiftService implements OnApplicationBootstrap {
         .getRepository(ShipClassDef)
         .findOneBy({ key: gift.shipClassKey });
       if (!location || !hull) return 'no-colony' as const;
-      const ship = await createSmallCraft(
-        manager,
+      const ship = await commissionShip(manager, this.gameData, {
         hull,
-        { name: hull.name, userId, locationId: location.id, location },
-        this.gameData,
-        gift.moduleCommodityIds,
-      );
-      await this.addMinimumCrew(manager, ship, userId);
+        name: hull.name,
+        userId,
+        locationId: location.id,
+        fit: gift.moduleCommodityIds
+          ? resolveShipFit(this.gameData, gift.moduleCommodityIds.map((commodityId) => ({ commodityId })))
+          : hangarFit(this.gameData, hull),
+        load: 'FULL',
+        crew: 'CREATE',
+      });
       await this.bringOnline(manager, ship);
       await manager
         .getRepository(ShipGift)
@@ -234,35 +234,11 @@ export class ShipGiftService implements OnApplicationBootstrap {
   private async addMinimumCrew(
     manager: EntityManager,
     ship: Spacecraft,
-    userId: number,
   ): Promise<void> {
     const missing = Math.min(ship.crewRequired, ship.crewMax) - ship.crew;
     if (missing <= 0) return;
-    const crewRepo = manager.getRepository(Crew);
-    const assignmentRepo = manager.getRepository(CrewAssignment);
-    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
-    for (let index = 0; index < missing; index++) {
-      const member = await crewRepo.save(
-        crewRepo.create({
-          userId,
-          name: `Besatzung ${ship.id}-${ship.crew + index + 1}`,
-          type: CrewType.CREWMAN,
-          ...rollSpecies(),
-        }),
-      );
-      await assignmentRepo.save(
-        assignmentRepo.create({
-          crewId: member.id,
-          userId,
-          colonyId: null,
-          spacecraftId: ship.id,
-          slot: null,
-        }),
-      );
-    }
-    ship.crew += missing;
+    await createShipCrew(manager, this.gameData, ship, missing);
     await manager.getRepository(Spacecraft).save(ship);
-    await staffCrewPositions(manager, this.gameData, [ship.id]);
   }
 
   /** Gift ships arrive ready to fly: full shields, every installed system running. */

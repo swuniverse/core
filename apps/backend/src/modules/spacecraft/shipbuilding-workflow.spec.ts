@@ -2,7 +2,6 @@ jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
 }));
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
-import { SpacecraftStatsService } from './spacecraft-stats.service';
 import { FindOperator } from 'typeorm';
 
 function matches(row: any, where: any, hulls: any[]): boolean {
@@ -69,6 +68,7 @@ function fixture() {
       }
       return value;
     },
+    query: async () => [],
   };
   const dataSource: any = {
     transaction: async (work: any) => {
@@ -116,7 +116,6 @@ function fixture() {
     gameData,
     unlocks,
     dataSource,
-    new SpacecraftStatsService(gameData),
     { dateAfterScaledMinutes: () => new Date(0), dateAfterScaledSeconds: () => new Date(0), dateAfterShipWorkSeconds: async () => new Date(0) } as never,
   );
   let full = false;
@@ -327,7 +326,8 @@ describe('source-neutral shipbuilding workflow', () => {
     });
     expect(f.rows().Spacecraft[0]).toMatchObject({ crewRequired: 4, crew: 0 });
     expect(f.rows().Spacecraft[0].runtimeSystems.WEAPONS).toMatchObject({ active: false, integrity: 100 });
-    expect(f.rows().Spacecraft[0].runtimeSystems.LIFE_SUPPORT.active).toBe(true);
+    // Nobody aboard yet, so nothing runs.
+    expect(f.rows().Spacecraft[0].runtimeSystems.LIFE_SUPPORT.active).toBe(false);
   });
 
   it('creates a real reusable blueprint and exactly one source reference with the paid job', async () => {

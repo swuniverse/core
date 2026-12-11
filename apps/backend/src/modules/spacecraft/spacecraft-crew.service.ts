@@ -11,7 +11,6 @@ import { Spacecraft } from './entities/spacecraft.entity';
 import { User } from '../auth/user.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { GameDataService } from '../game-data/game-data.service';
-import type { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CrewSkill } from './entities/crew-skill.entity';
 import {
   CREW_ENHANCEMENT_DESCRIPTIONS,
@@ -258,33 +257,6 @@ export class SpacecraftCrewService {
 
   async getRequiredCrew(ship: Spacecraft): Promise<number> {
     return Math.max(0, ship.crewRequired ?? 0);
-  }
-
-  applyRequiredCrew(
-    ship: Spacecraft,
-    baseCrew: number,
-    modules: SpacecraftModule[],
-  ): number {
-    ship.crewRequired = this.calculateRequiredCrew(baseCrew, modules);
-    ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
-    return ship.crewRequired;
-  }
-
-  calculateRequiredCrew(baseCrew: number, modules: SpacecraftModule[]): number {
-    return Math.max(
-      0,
-      baseCrew +
-        modules.reduce((sum, module) => {
-          const item = this.gameData
-            .getAllFabricationItems()
-            .find(
-              (candidate) =>
-                candidate.moduleType === module.moduleType &&
-                candidate.moduleLevel === module.level,
-            );
-          return sum + (item?.shipyardModuleStats?.crew ?? 0);
-        }, 0),
-    );
   }
 
   async getOwnCrewCount(ship: Spacecraft): Promise<number> {

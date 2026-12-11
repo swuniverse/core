@@ -1,9 +1,6 @@
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
-import {
-  createSmallCraft,
-  assignSmallCraftCrew,
-  prepareSmallCraft,
-} from './small-craft-launch';
+import { commissionShip } from './ship-commissioning';
+import { prepareSmallCraft } from './small-craft-launch';
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   Faction,
@@ -70,7 +67,7 @@ export function canShipBuildConstruction(
 export class StationConstructionService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly gameData?: GameDataService,
+    private readonly gameData: GameDataService,
     private readonly fieldEffectQuery: FieldEffectQuery = new FieldEffectQuery(),
     @Optional() private readonly playerTradePosts?: PlayerTradePostService,
     @Optional() private readonly crewEnhancement?: CrewEnhancementService,
@@ -192,24 +189,23 @@ export class StationConstructionService {
       );
 
       const workbees: Spacecraft[] = [];
+      const workbeeCrew = requiredCrew ? assignedCrew.slice(-requiredCrew) : [];
       for (let index = 0; index < WORKBEE_COUNT; index++) {
         workbees.push(
-          await createSmallCraft(manager, workbeeClass, {
+          await commissionShip(manager, this.gameData, {
+            hull: workbeeClass,
             name: `${workbeeClass.name} ${index + 1}`,
             userId,
             locationId: ship.locationId,
             location: ship.location,
             dockedAtId: station.id,
             shuttleCommodityId: launchedCommodities[index],
-          }, this.gameData),
+            fit: launch.fit,
+            load: 'LAUNCH',
+            crew: workbeeCrew.splice(0, launch.crewRequired),
+          }),
         );
       }
-      await assignSmallCraftCrew(
-        manager,
-        requiredCrew ? assignedCrew.slice(-requiredCrew) : [],
-        workbees,
-        this.gameData,
-      );
       initializeSpacecraftRuntimeSystems(ship);
       ship.crew = assignedCrew.length - requiredCrew;
       await shipRepo.save(ship);
@@ -442,7 +438,7 @@ export class StationConstructionService {
       const stored = cargo.find((item) => item.commodityId === cost.commodityId)?.amount ?? 0;
       return {
         commodityId: cost.commodityId,
-        name: this.gameData?.getCommodity(cost.commodityId)?.name ?? `Modul #${cost.commodityId}`,
+        name: this.gameData.getCommodity(cost.commodityId)?.name ?? `Modul #${cost.commodityId}`,
         level: null,
         stored,
         required: cost.amount,
@@ -495,7 +491,7 @@ export class StationConstructionService {
 
   private async installSpecialModules(manager: EntityManager, station: Spacecraft): Promise<void> {
     const modules = (station.constructionModuleCommodityIds ?? []).flatMap((commodityId) => {
-      const item = this.gameData?.getFabricationItemByOutputCommodity(commodityId);
+      const item = this.gameData.getFabricationItemByOutputCommodity(commodityId);
       return item?.moduleType
         ? [Object.assign(new SpacecraftModule(), {
             spacecraftId: station.id,
@@ -514,13 +510,13 @@ export class StationConstructionService {
   }
 
   private moduleName(commodityId: number): string {
-    return this.gameData?.getFabricationItemByOutputCommodity(commodityId)?.displayName ??
-      this.gameData?.getCommodity(commodityId)?.name ??
+    return this.gameData.getFabricationItemByOutputCommodity(commodityId)?.displayName ??
+      this.gameData.getCommodity(commodityId)?.name ??
       `Modul #${commodityId}`;
   }
 
   private getStationDefinition(shipClass: ShipClassDef): NonNullable<ShipClassYamlDef['station']> {
-    const definition = this.gameData?.getShipClassDefByKey(shipClass.key)?.station;
+    const definition = this.gameData.getShipClassDefByKey(shipClass.key)?.station;
     if (definition) return definition;
     const defaults: Record<string, NonNullable<ShipClassYamlDef['station']>> = {
       DEPOT_SMALL: { location: 'INSIDE_SYSTEM', buildLimit: null, requiredWorkbees: 15, dockCapacity: 15 },
@@ -536,7 +532,7 @@ export class StationConstructionService {
   }
 
   private getBuildCosts(shipClass: ShipClassDef): Array<{ commodityId: number; amount: number }> {
-    return this.gameData?.getShipClassDefByKey(shipClass.key)?.buildCosts ??
+    return this.gameData.getShipClassDefByKey(shipClass.key)?.buildCosts ??
       (shipClass.role === 'DEPOT_SMALL' ? [{ commodityId: 10101, amount: 4 }] : []);
   }
 

@@ -1,6 +1,5 @@
 import { MessageTargetKind } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
-import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 jest.mock('./entities/colony-field.entity', () => ({
   ColonyField: class ColonyField {},
@@ -16,6 +15,7 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
     DESTROYED: 'DESTROYED',
   },
   SpacecraftKind: { SHIP: 'SHIP', STATION: 'STATION' },
+  SpacecraftOperatingMode: { NORMAL: 'NORMAL' },
 }));
 jest.mock('../spacecraft/entities/ship-class-def.entity', () => ({
   ShipClassDef: class ShipClassDef {},
@@ -1430,6 +1430,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     save: jest.fn(async (entity: any, value: any) =>
       (entityRepo(entity) as any).save(value),
     ),
+    query: jest.fn(async () => []),
     update: jest.fn(async () => ({ affected: 1 })),
     remove: jest.fn(async (entity: any, value: any) => (entityRepo(entity) as any).remove(value)),
     getRepository: jest.fn(entityRepo),
@@ -1443,7 +1444,6 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     gameData as any,
     unlockResolver as any,
     dataSource as any,
-    spacecraftStatsService as any,
     timingService,
   );
   const shipyardService = new ColonyShipyardService(
@@ -1541,6 +1541,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const flightSignatures = {
     countVisibleAt: jest.fn(async () => new Map<number, number>()),
   };
+  const hangarStart = { start: jest.fn() };
   const service = new ColonyService(
     colonyRepo as any,
     storageRepo as any,
@@ -1552,13 +1553,12 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     crewTrainingQueueRepo as any,
     shipClassRepo as any,
     systemFieldRepo as any,
-    locationRepo as any,
     gameData as any,
     unlockResolver as any,
     statsService,
     colonyEconomyService,
     colonyStorageService,
-    spacecraftStatsService as any,
+    hangarStart as any,
     colonyCrewService as any,
     colonyDefenseService as any,
     colonyEventService as any,
@@ -1583,6 +1583,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   return Object.assign(
     {
       service,
+      hangarStart,
       colonyRepo,
       fieldRepo,
       storageRepo,
@@ -5747,7 +5748,6 @@ describe('ship building compatibility', () => {
       shipBuildQueueRepo,
       shipRepo,
       spacecraftModuleRepo,
-      spacecraftStatsService,
       colonyRepo,
     } = createColonyService();
     colonyRepo.findOne.mockResolvedValue({ id: 1, userId: 1 });
@@ -5778,7 +5778,7 @@ describe('ship building compatibility', () => {
     };
     shipBuildQueueRepo.find.mockResolvedValue([job]);
     shipBuildQueueRepo.findOne.mockResolvedValue(job);
-    shipRepo.save.mockResolvedValueOnce({ id: 55, name: 'Module Ship' });
+    shipRepo.save.mockImplementation(async (value: any) => Object.assign(value, { id: 55 }));
 
     await (service as any).processShipBuildQueue({
       id: 1,
@@ -5796,14 +5796,6 @@ describe('ship building compatibility', () => {
         level: 1,
       }),
     ]));
-    expect(spacecraftStatsService.applyStats).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 55 }),
-      job.shipClass,
-      expect.arrayContaining([
-        expect.objectContaining({ category: 'ENERGY_WEAPON' }),
-      ]),
-      1,
-    );
     expect(job.status).toBe('COMPLETED');
   });
 
@@ -9382,7 +9374,6 @@ describe('airfield hangar loop', () => {
       shipClassRepo,
       storageRepo,
       shipRepo,
-      spacecraftModuleRepo,
       gameData,
     } = createColonyService();
     const colony = { ...airfieldColony(), energy: 500 };
@@ -9450,11 +9441,6 @@ describe('airfield hangar loop', () => {
     expect(storage[4].amount).toBe(0);
     expect(storage[10101]).toBeUndefined();
     expect(storage[21501].amount).toBe(1);
-
-    await service.startHangarShip(1, 1, 1, 'Icarus');
-
-    expect(storage[21501].amount).toBe(0);
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledTimes(7);
   });
 
   it('stores four built hangar rumps exactly once', async () => {
@@ -9548,44 +9534,6 @@ describe('airfield hangar loop', () => {
         goodsShort.service.buildAirfieldRump(1, 1, 1, 2),
       ).rejects.toThrow('Nicht genug');
       expect(goodsShort.colony.energy).toBe(500);
-    });
-
-    const startColonizer = async (existingColonizers: number) => {
-      const ctx = createColonyService();
-      ctx.colonyRepo.findOne.mockResolvedValue(airfieldColony());
-      ctx.shipClassRepo.findOneBy.mockResolvedValue({
-        ...hangarShipClass,
-        isColonizer: true,
-      });
-      ctx.shipRepo.count.mockResolvedValue(existingColonizers);
-      const storage: Record<number, any> = {
-        21401: { colonyId: 1, commodityId: 21401, amount: 1 },
-      };
-      ctx.storageRepo.findOne.mockImplementation(
-        async ({ where }: any) => storage[where.commodityId] ?? null,
-      );
-      ctx.shipRepo.save.mockImplementation(async (value: any) => ({
-        id: 77,
-        ...value,
-      }));
-      return { ...ctx, storage };
-    };
-
-    it('rejects starting a colony ship while the player owns one', async () => {
-      const { service, storage, shipRepo } = await startColonizer(1);
-      await expect(service.startHangarShip(1, 1, 1, 'Second')).rejects.toThrow(
-        'Es kann nur ein Schiff mit Kolonisierungsfunktion genutzt werden',
-      );
-      expect(storage[21401].amount).toBe(1);
-      const where = (shipRepo.count.mock.calls[0] as any[])[0].where;
-      expect(where.shipClass).toEqual({ isColonizer: true });
-      expect(where.userId).toBe(1);
-    });
-
-    it('starts a colony ship when the player owns none', async () => {
-      const { service, storage } = await startColonizer(0);
-      await service.startHangarShip(1, 1, 1, 'First');
-      expect(storage[21401].amount).toBe(0);
     });
   });
 
@@ -9682,151 +9630,11 @@ describe('airfield hangar loop', () => {
     );
   });
 
-  it('starts a hangar ship by consuming rump, energy and fixed default modules', async () => {
-    const {
-      service,
-      colonyRepo,
-      shipClassRepo,
-      storageRepo,
-      shipRepo,
-      spacecraftStatsService,
-      colonyCrewService,
-      spacecraftModuleRepo,
-    } = createColonyService();
-    const colony = airfieldColony();
-    colonyRepo.findOne.mockResolvedValue(colony);
-    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
-    const storage: Record<number, any> = {
-      21401: { colonyId: 1, commodityId: 21401, amount: 1 },
-    };
-    storageRepo.findOne.mockImplementation(
-      async ({ where }: any) => storage[where.commodityId] ?? null,
-    );
-    shipRepo.save.mockImplementation(async (value: any) => ({
-      id: 77,
-      ...value,
-    }));
-
-    await service.startHangarShip(1, 1, 1, 'Launched Ship');
-
-    expect(storage[21401].amount).toBe(0);
-    expect(colony.energy).toBe(10);
-    expect(shipRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: 'Launched Ship',
-        shipClassId: 1,
-        locationId: 401,
-        location: expect.objectContaining({ id: 401, systemFieldId: 301, systemField: expect.objectContaining({ id: 301 }) }),
-        status: 'IDLE',
-      }),
-    );
-    expect(colonyCrewService.transferCrewFromColonyToShip).toHaveBeenCalledWith(
-      colony,
-      expect.objectContaining({ id: 77 }),
-      5,
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledTimes(6);
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 77,
-        category: 'SHIELDS',
-        level: 1,
-      }),
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ spacecraftId: 77, category: 'EPS', level: 1 }),
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 77,
-        category: 'SUBLIGHT_DRIVE',
-        level: 1,
-      }),
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 77,
-        category: 'REACTOR',
-        level: 1,
-      }),
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 77,
-        category: 'ENERGY_WEAPON',
-        level: 1,
-      }),
-    );
-    expect(spacecraftModuleRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        spacecraftId: 77,
-        category: 'TORPEDO_BANK',
-        level: 1,
-      }),
-    );
-    expect(spacecraftStatsService.applyStats).toHaveBeenCalled();
-  });
-
-  it('places a started hangar ship so that it is in the orbit of its colony', async () => {
-    const { service, colonyRepo, shipClassRepo, storageRepo, shipRepo, systemFieldRepo, locationRepo } = createColonyService();
-    locationRepo.findOneByOrFail.mockResolvedValue({ id: 401, kind: 'SYSTEM_FIELD', systemFieldId: 301 } as any);
-    const systemField = { id: 301, starSystemId: 5, sx: 3, sy: 4 };
-    systemFieldRepo.findOneByOrFail.mockResolvedValue(systemField as any);
-    const colony = { ...airfieldColony(), systemFieldId: 301, systemField, starSystemId: 5, posX: 3, posY: 4 };
-    colonyRepo.findOne.mockResolvedValue(colony);
-    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
-    storageRepo.findOne.mockResolvedValue({ colonyId: 1, commodityId: 21401, amount: 1 });
-    shipRepo.save.mockImplementation(async (value: any) => ({ id: 77, ...value }));
-
-    await service.startHangarShip(1, 1, 1, 'Hawk');
-
-    const created = shipRepo.create.mock.calls[0][0] as any;
-    // The crew transfer right after the start asserts exactly this; a location without its system field is "not in orbit".
-    expect(matchesColonyOrbit(created, colony as any)).toBe(true);
-  });
-
-  it('fully loads and repairs every airfield ship at start', async () => {
-    const {
-      service,
-      colonyRepo,
-      shipClassRepo,
-      storageRepo,
-      shipRepo,
-      gameData,
-      spacecraftStatsService,
-    } = createColonyService();
-    const colony = airfieldColony();
-    colonyRepo.findOne.mockResolvedValue(colony);
-    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
-    gameData.getShipClassDefByKey.mockReturnValue({
-      key: hangarShipClass.key,
-      buildCosts: [],
-    });
-    gameData.hasFullyLoadedStart.mockReturnValue(false);
-    storageRepo.findOne.mockResolvedValue({
-      colonyId: 1,
-      commodityId: 21401,
-      amount: 1,
-    });
-    shipRepo.save.mockImplementation(async (value: any) => ({
-      id: 77,
-      ...value,
-    }));
-
-    await service.startHangarShip(1, 1, 1, 'Icarus');
-
-    expect(spacecraftStatsService.fillResources).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 77 }),
-    );
-  });
-
   it('files system, system type and hull database entries on airfield start', async () => {
     const {
       service,
       colonyRepo,
-      shipClassRepo,
-      storageRepo,
-      shipRepo,
+      hangarStart,
       systemFieldRepo,
       exploration,
       systemTypeDiscovery,
@@ -9834,16 +9642,7 @@ describe('airfield hangar loop', () => {
     } = createColonyService();
     const colony = { ...airfieldColony(), systemFieldId: 301 };
     colonyRepo.findOne.mockResolvedValue(colony);
-    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
-    storageRepo.findOne.mockResolvedValue({
-      colonyId: 1,
-      commodityId: 21401,
-      amount: 1,
-    });
-    shipRepo.save.mockImplementation(async (value: any) => ({
-      id: 77,
-      ...value,
-    }));
+    hangarStart.start.mockResolvedValue({ colony, ship: { id: 77, name: 'Icarus', shipClass: hangarShipClass } });
     const starSystem = {
       id: 12,
       name: 'Yavin',

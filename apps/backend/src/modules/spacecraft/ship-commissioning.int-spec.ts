@@ -1,0 +1,205 @@
+import 'reflect-metadata';
+import { DataSource } from 'typeorm';
+import { connectIntegrationDatabase, createUser, resetDatabase } from '../../testing/integration/database';
+import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
+import { ColonyOwnershipService } from '../colony/colony-ownership.service';
+import { ColonyStorageService } from '../colony/colony-storage.service';
+import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
+import { ColonyStorage } from '../colony/entities/colony-storage.entity';
+import { Colony } from '../colony/entities/colony.entity';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { Crew } from '../colony/entities/crew.entity';
+import { HangarStartService } from '../colony/hangar-start.service';
+import { GameDataService } from '../game-data/game-data.service';
+import { SpaceLocation } from '../starmap/entities/space-location.entity';
+import { Layer } from '../starmap/entities/layer.entity';
+import { StarSystem } from '../starmap/entities/star-system.entity';
+import { SystemField } from '../starmap/entities/system-field.entity';
+import { ShipClassDef } from './entities/ship-class-def.entity';
+import { SpacecraftModule } from './entities/spacecraft-module.entity';
+import { Spacecraft } from './entities/spacecraft.entity';
+import { commissionShip, type ShipCommission } from './ship-commissioning';
+import { hangarFit } from './small-craft-launch';
+import { SpacecraftCrewSystemsSubscriber } from './spacecraft-crew-systems.subscriber';
+
+const X_WING = 'REBEL_FIGHTER_X_WING';
+
+describe('Ship commissioning (PostgreSQL)', () => {
+  let db: DataSource;
+  let gameData: GameDataService;
+  let userId: number;
+  let hull: ShipClassDef;
+  let systemFieldId: number;
+  let starSystemId: number;
+  let locationId: number;
+
+  beforeAll(async () => {
+    db = await connectIntegrationDatabase();
+    new SpacecraftCrewSystemsSubscriber(db);
+    gameData = new GameDataService();
+    await gameData.onModuleInit();
+  });
+  afterAll(async () => {
+    if (db?.isInitialized) await db.destroy();
+  });
+  beforeEach(async () => {
+    await resetDatabase(db);
+    userId = (await createUser(db)).id;
+    hull = await saveHull(X_WING);
+    const layer = await db.getRepository(Layer).save({ name: 'Werft', width: 1, height: 1 });
+    starSystemId = (await db.getRepository(StarSystem).save({ name: 'Werft', layerId: layer.id, cx: 1, cy: 1, systemTypeId: 1 })).id;
+    systemFieldId = (await db.getRepository(SystemField).save({ starSystemId, sx: 1, sy: 1, fieldTypeId: 1 })).id;
+    locationId = (await db.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId })).id;
+  });
+
+  async function saveHull(key: string): Promise<ShipClassDef> {
+    const def = gameData.getShipClassDefByKey(key)!;
+    const repo = db.getRepository(ShipClassDef);
+    return repo.findOneByOrFail({ id: (await repo.save(repo.create({ ...(def as object), id: undefined } as object))).id });
+  }
+
+  async function commission(order: Partial<ShipCommission>): Promise<Spacecraft> {
+    const { id } = await db.transaction((manager) =>
+      commissionShip(manager, gameData, {
+        hull, name: 'Rot 5', userId, locationId, fit: hangarFit(gameData, hull), load: 'FULL', crew: 'CREATE', ...order,
+      }),
+    );
+    return db.getRepository(Spacecraft).findOneOrFail({ where: { id }, relations: ['modules'] });
+  }
+
+  const running = (ship: Spacecraft) =>
+    Object.entries(ship.runtimeSystems as Record<string, { active: boolean }>).filter(([, state]) => state.active).map(([key]) => key).sort();
+
+  it('leaves the yard whole, empty, unmanned and switched off', async () => {
+    const ship = await commission({ load: 'EMPTY', crew: 'NONE' });
+    expect(ship).toMatchObject({ energy: 0, battery: 0, reactorFuel: 0, warpdrive: 0, shields: 0, crew: 0, crewRequired: 1 });
+    expect(ship.hullMax).toBeGreaterThan(0);
+    expect(ship.hull).toBe(ship.hullMax);
+    expect(ship.modules).toHaveLength(hangarFit(gameData, hull).length);
+    expect(running(ship)).toEqual([]);
+  });
+
+  it('hands over a full ship with exactly the crew it needs and only the startup systems running', async () => {
+    const ship = await commission({});
+    expect(ship).toMatchObject({
+      energy: ship.energyMax, battery: ship.batteryMax, reactorFuel: ship.reactorFuelMax,
+      warpdrive: ship.warpdriveMax, shields: ship.shieldsMax, hull: ship.hullMax, crew: 1, crewRequired: 1,
+    });
+    for (const max of [ship.energyMax, ship.reactorFuelMax, ship.warpdriveMax, ship.shieldsMax]) expect(max).toBeGreaterThan(0);
+    expect(await db.getRepository(CrewAssignment).countBy({ spacecraftId: ship.id })).toBe(1);
+    expect(running(ship)).toEqual(expect.arrayContaining(['COMPUTER', 'LIFE_SUPPORT', 'REACTOR']));
+    for (const key of ['WARPDRIVE', 'SHIELDS', 'WEAPONS', 'TRACTOR_BEAM', 'SHORT_RANGE_SENSORS']) expect(running(ship)).not.toContain(key);
+  });
+
+  it('loads a traded ship to a quarter without battery or shields', async () => {
+    const ship = await commission({ load: 'QUARTER', crew: 'NONE' });
+    expect(ship).toMatchObject({
+      energy: Math.floor(ship.energyMax / 4), reactorFuel: Math.floor(ship.reactorFuelMax / 4),
+      warpdrive: Math.floor(ship.warpdriveMax / 4), battery: 0, shields: 0, crew: 0,
+    });
+  });
+
+  it('builds damaged modules for the admin presets', async () => {
+    const ship = await commission({ moduleState: { integrity: 60, isActive: true } });
+    expect(ship.modules.every((module) => module.integrity === 60)).toBe(true);
+  });
+
+  describe('hangar start', () => {
+    let colonyId: number;
+    let storage: ColonyStorageService;
+    const functions = new Set<number>();
+
+    beforeEach(async () => {
+      functions.clear();
+      functions.add(COLONY_FUNCTION_IDS.AIRFIELD);
+      const def = gameData.getHangarShipDef(X_WING)!;
+      colonyId = (await db.getRepository(Colony).save({ name: 'Basis', userId, colonyClassId: 1, systemFieldId, starSystemId, posX: 1, posY: 1 })).id;
+      await db.getRepository(ColonyChangeable).save({ colonyId, energy: 2 * def.startEnergyCost + 1, trainedCrew: 2 });
+      await db.getRepository(ColonyStorage).save({ colonyId, commodityId: def.hangarCommodityId, amount: 1 });
+      for (const cost of def.startCosts ?? []) await db.getRepository(ColonyStorage).save({ colonyId, commodityId: cost.commodityId, amount: 2 * cost.amount });
+      for (let index = 0; index < 2; index += 1) {
+        const crew = await db.getRepository(Crew).save({ userId, name: `Pilot ${index}` });
+        await db.getRepository(CrewAssignment).save({ crewId: crew.id, userId, colonyId });
+      }
+      storage = new ColonyStorageService(db.getRepository(ColonyStorage));
+    });
+
+    const hangar = () =>
+      new HangarStartService(
+        db,
+        gameData,
+        new ColonyOwnershipService(db.getRepository(Colony)),
+        { hasActiveFunction: (_colony: Colony, id: number) => functions.has(id) } as never,
+        storage,
+        { loadFromColony: async () => undefined } as never,
+      );
+    const start = (service = hangar()) => service.start(colonyId, userId, hull.id, ' Rot 5 ');
+    const state = async () => ({
+      ships: await db.getRepository(Spacecraft).count(),
+      modules: await db.getRepository(SpacecraftModule).count(),
+      changeable: await db.getRepository(ColonyChangeable).findOneByOrFail({ colonyId }),
+      storage: await db.getRepository(ColonyStorage).find({ where: { colonyId }, order: { id: 'ASC' } }),
+      crew: await db.getRepository(CrewAssignment).find({ order: { crewId: 'ASC' } }),
+    });
+
+    it('turns the hull into a crewed, full ship in orbit and charges everything once', async () => {
+      const before = await state();
+      const { ship } = await start();
+      const saved = await db.getRepository(Spacecraft).findOneByOrFail({ id: ship.id });
+      expect(saved).toMatchObject({
+        name: 'Rot 5', locationId, crew: 1, hull: saved.hullMax, energy: saved.energyMax, shields: saved.shieldsMax,
+        reactorFuel: saved.reactorFuelMax, warpdrive: saved.warpdriveMax, battery: saved.batteryMax,
+      });
+      const after = await state();
+      const def = gameData.getHangarShipDef(X_WING)!;
+      expect(after.changeable).toMatchObject({ energy: before.changeable.energy - def.startEnergyCost, trainedCrew: 1 });
+      expect(after.storage.find((row) => row.commodityId === def.hangarCommodityId)?.amount ?? 0).toBe(0);
+      expect(after.crew.map((row) => row.spacecraftId)).toEqual([ship.id, null]);
+    });
+
+    it('loses nothing when the start fails halfway', async () => {
+      const before = await state();
+      jest.spyOn(gameData, 'getAllModules').mockImplementationOnce(() => {
+        throw new Error('Ausfall');
+      });
+      await expect(start()).rejects.toThrow('Ausfall');
+      expect(await state()).toEqual(before);
+    });
+
+    it('starts the only hull once when pressed twice at the same time', async () => {
+      const results = await Promise.allSettled([start(), start()]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect((await state()).ships).toBe(1);
+    });
+
+    it('refuses without crew, energy, hull or airfield and keeps everything', async () => {
+      const attempt = async (message: string) => {
+        const before = await state();
+        await expect(start()).rejects.toThrow(message);
+        expect(await state()).toEqual(before);
+      };
+      functions.clear();
+      await attempt('Active airfield required');
+      functions.add(COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD);
+      await db.getRepository(ColonyChangeable).update({ colonyId }, { energy: 0 });
+      await attempt('Nicht genug Energie');
+      await db.getRepository(ColonyChangeable).update({ colonyId }, { energy: 1000 });
+      await db.getRepository(ColonyStorage).delete({ colonyId });
+      await attempt('Nicht genug');
+      await db.getRepository(CrewAssignment).delete({ colonyId });
+      await attempt('Nicht genug ausgebildete Crew');
+    });
+
+    it('allows one colony ship per player, and it starts without crew', async () => {
+      hull = await saveHull('REBEL_COLONIZER_ICARUS');
+      const def = gameData.getHangarShipDef(hull.key)!;
+      await db.getRepository(ColonyChangeable).update({ colonyId }, { energy: 1000 });
+      await db.getRepository(ColonyStorage).delete({ colonyId });
+      await db.getRepository(ColonyStorage).save({ colonyId, commodityId: def.hangarCommodityId, amount: 2 });
+      for (const cost of def.startCosts ?? []) await db.getRepository(ColonyStorage).save({ colonyId, commodityId: cost.commodityId, amount: 9 * cost.amount });
+      const results = await Promise.allSettled([start(), start()]);
+      expect(results.filter((result) => result.status === 'rejected')).toMatchObject([{ reason: { message: expect.stringContaining('nur ein Schiff') } }]);
+      expect(await db.getRepository(Spacecraft).find()).toMatchObject([{ crew: 0, crewRequired: 0 }]);
+    });
+  });
+});

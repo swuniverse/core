@@ -21,8 +21,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, ILike, In, MoreThan, Repository } from 'typeorm';
 import { lockFleetParticipants } from './fleet-lock';
 import { User } from '../auth/user.entity';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import {
   AdminSpawnShipDto,
   type AdminShipSpawnPreset,
@@ -65,7 +63,7 @@ import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { CLOAK_ACTIVATION_EPS, CLOAK_EXCLUSIVE_SYSTEMS, mayUseCloak } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
 import { COLONY_SPHERE_MODULE_NAME, MULTI_ROLE, fleetPoints, validateFit } from '../game-data/ship-class-rules';
-import { calculateShipCrewRequired } from './shipbuilding-core.service';
+import { commissionShip, resolveShipFit, type ShipFit } from './ship-commissioning';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
 import { ExplorationService } from '../starmap/exploration.service';
@@ -177,8 +175,6 @@ import {
   type LssSignatureFaction,
   type LssSignatureGroup,
 } from './lss-sensor-effects';
-import { loadCrewSpeciesRoller } from './crew-species';
-import { staffCrewPositions } from './crew-positions';
 import { isHiddenByCloak, isHiddenFromViewer } from './ship-visibility';
 import { putInHold, takeFromHold } from './ship-hold';
 
@@ -2049,43 +2045,22 @@ export class SpacecraftService {
     if (!location) throw new NotFoundException('Position nicht gefunden');
 
     const ship = await this.dataSource.transaction(async (manager) => {
-      const { ship: savedShip, modules: createdModules } =
-        await this.createShipInManager(manager, {
-          user,
-          shipClass,
-          modules,
-          location,
-          name,
-          preset,
-        });
-      const crewRequired = this.spacecraftCrewService.calculateRequiredCrew(
-        shipClass.crewMin,
-        createdModules,
-      );
-      const crewCount = Math.min(savedShip.crewMax, crewRequired);
-      const rollSpecies = await loadCrewSpeciesRoller(manager, user.id);
-      for (let index = 0; index < crewCount; index++) {
-        const crew = await manager.getRepository(Crew).save(
-          manager.getRepository(Crew).create({
-            userId: user.id,
-            name: `Admin Crew ${savedShip.id}-${index + 1}`,
-            type: CrewType.CREWMAN,
-            ...rollSpecies(),
-          }),
-        );
-        await manager.getRepository(CrewAssignment).save(
-          manager.getRepository(CrewAssignment).create({
-            crewId: crew.id,
-            userId: user.id,
-            colonyId: null,
-            spacecraftId: savedShip.id,
-            slot: null,
-          }),
-        );
-      }
-      savedShip.crew = crewCount;
-      await manager.getRepository(Spacecraft).save(savedShip);
-      await staffCrewPositions(manager, this.gameData, [savedShip.id]);
+      const savedShip = await commissionShip(manager, this.gameData, {
+        hull: shipClass,
+        name: name.trim() || shipClass.name,
+        userId: user.id,
+        locationId: location.id,
+        location,
+        fit: this.resolveModuleSelections(shipClass, modules, user.faction),
+        load: 'FULL',
+        crew: 'CREATE',
+        moduleState: {
+          integrity: this.presetIntegrity(preset),
+          isActive: preset !== 'offline',
+        },
+      });
+      this.applyAdminSpawnPreset(savedShip, preset);
+      await manager.save(Spacecraft, savedShip);
       if (dto.fillTorpedoes) {
         if (!dto.torpedoTypeId) {
           throw new BadRequestException('Kompatiblen Torpedotyp wählen');
@@ -2120,106 +2095,6 @@ export class SpacecraftService {
     return hydratedShip;
   }
 
-  /**
-   * Builds a ship with modules, stats and runtime systems inside the caller's
-   * transaction, without crew. Shared by the admin spawn and trade deals.
-   */
-  async createShipInManager(
-    manager: EntityManager,
-    input: {
-      user: User;
-      shipClass: ShipClassDef;
-      modules: AdminSpawnShipDto['modules'];
-      location: SpaceLocation;
-      name: string;
-      preset: AdminShipSpawnPreset;
-      /** Salvaged foreign hulls keep their faction modules (Hutt post). */
-      ignoreFactionLock?: boolean;
-    },
-  ): Promise<{ ship: Spacecraft; modules: SpacecraftModule[] }> {
-    const { user, shipClass, location, name, preset } = input;
-    const selections = this.validateAdminModuleSelections(
-      shipClass,
-      input.modules,
-      user.faction,
-      input.ignoreFactionLock,
-    );
-    const savedShip = await manager.getRepository(Spacecraft).save(
-      manager.getRepository(Spacecraft).create({
-        name: name.trim() || shipClass.name,
-        shipClassId: shipClass.id,
-        userId: user.id,
-        locationId: location.id,
-        location,
-        status: SpacecraftStatus.IDLE,
-        alertState: AlertState.GREEN,
-        operatingMode: SpacecraftOperatingMode.NORMAL,
-        hull: shipClass.hullBase,
-        hullMax: shipClass.hullBase,
-        shields: shipClass.shieldBase,
-        shieldsMax: shipClass.shieldBase,
-        energy: shipClass.epsBase,
-        energyMax: shipClass.epsBase,
-        warpSpeed: shipClass.warpdriveBase,
-        crew: 0,
-        crewMax: shipClass.crewMax,
-        cargoMax: shipClass.cargoCapacity,
-        battery: shipClass.batteryBase,
-        batteryMax: shipClass.batteryBase,
-        reactorFuel: shipClass.reactorBase * 10,
-        reactorFuelMax: shipClass.reactorBase * 10,
-      }),
-    );
-    const createdModules = await Promise.all(
-      selections.map((selection) => {
-        const item = this.gameData.getFabricationItemByOutputCommodity(
-          selection.commodityId,
-        )!;
-        return manager.getRepository(SpacecraftModule).save(
-          manager.getRepository(SpacecraftModule).create({
-            spacecraftId: savedShip.id,
-            slotId: selection.slotId,
-            moduleType: item.moduleType!,
-            category: item.shipyardType!,
-            level: item.moduleLevel ?? 1,
-            integrity: this.presetIntegrity(preset),
-            cooldown: 0,
-            isActive: preset !== 'offline',
-          }),
-        );
-      }),
-    );
-    this.spacecraftStatsService.applyStats(
-      savedShip,
-      shipClass,
-      createdModules,
-      await this.spacecraftStatsService.warpdriveFactor(savedShip.userId),
-    );
-    // Same crew rule as the shipyard: fighters need their minimum crew, standard modules are included.
-    savedShip.crewRequired = calculateShipCrewRequired(
-      this.gameData,
-      shipClass,
-      selections.map((selection) => selection.commodityId),
-    );
-    savedShip.crewMax = Math.max(savedShip.crewMax, savedShip.crewRequired);
-    this.applyAdminSpawnPreset(savedShip, preset);
-    this.spacecraftRuntimeStateService.initialize(savedShip);
-    if (preset === 'operational') {
-      const systems =
-        this.spacecraftRuntimeStateService.initialize(savedShip);
-      for (const state of Object.values(systems)) {
-        if (state) {
-          state.active = true;
-          state.integrity = 100;
-          state.cooldown = 0;
-        }
-      }
-      savedShip.runtimeSystems = systems;
-    }
-    await manager.getRepository(Spacecraft).save(savedShip);
-    return { ship: savedShip, modules: createdModules };
-  }
-
   private getAdminShipLayout(shipClass: ShipClassDef) {
     const layout =
       this.gameData.getShipClassSlotRuleForShipClass(shipClass) ??
@@ -2231,12 +2106,14 @@ export class SpacecraftService {
     return layout;
   }
 
-  private validateAdminModuleSelections(
+  /** Checks a module selection against the hull's slots. */
+  resolveModuleSelections(
     shipClass: ShipClassDef,
     selections: AdminSpawnShipDto['modules'],
     faction: User['faction'],
+    /** Salvaged foreign hulls keep their faction modules (Hutt post). */
     ignoreFactionLock = false,
-  ) {
+  ): ShipFit[] {
     const slots = new Map(
       this.getAdminShipLayout(shipClass).slots.map((slot) => [
         slot.slotId,
@@ -2244,7 +2121,7 @@ export class SpacecraftService {
       ]),
     );
     const seen = new Set<string>();
-    return selections.map(({ slotId, commodityId }) => {
+    for (const { slotId, commodityId } of selections) {
       if (seen.has(slotId))
         throw new BadRequestException(`Duplicate module slot: ${slotId}`);
       seen.add(slotId);
@@ -2266,8 +2143,8 @@ export class SpacecraftService {
           `${item.displayName} passt nicht in ${slot.label}`,
         );
       }
-      return { slotId, commodityId };
-    });
+    }
+    return resolveShipFit(this.gameData, selections);
   }
 
   private presetIntegrity(preset: AdminShipSpawnPreset) {

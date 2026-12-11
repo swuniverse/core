@@ -44,6 +44,7 @@ const workbee = {
   crewRequired: 1,
 };
 const gameData = {
+  isDesignFighter: () => false,
   getHangarShipDef: (key: string) =>
     key === hangar.shipClassKey
       ? hangar

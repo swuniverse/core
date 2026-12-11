@@ -38,7 +38,6 @@ describe('ShipbuildingCoreService', () => {
     unlocks as never,
     {} as never,
     {} as never,
-    {} as never,
   );
   const hull = {
     id: 3,
@@ -171,7 +170,6 @@ describe('ShipbuildingCoreService', () => {
     const scannerService = new ShipbuildingCoreService(
       { ...gameData, getFabricationItemByOutputCommodity: jest.fn(() => scanner) } as never,
       unlocks as never,
-      {} as never,
       {} as never,
       {} as never,
     );

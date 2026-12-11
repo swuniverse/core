@@ -1,10 +1,11 @@
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { Faction } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { NpcKey } from '../../modules/auth/npc-account.service';
 import { MessagingService } from '../../modules/messaging/messaging.service';
 import { PrestigeService } from '../../modules/prestige/prestige.service';
 import { ShipbuildingCoreService } from '../../modules/spacecraft/shipbuilding-core.service';
+import { resolveShipFit } from '../../modules/spacecraft/ship-commissioning';
 import { TradeDealFulfillmentAdapter } from '../../modules/spacecraft/trade-deal-fulfillment.adapter';
 import { TradeDealAdminService } from '../../modules/trade/trade-deal-admin.service';
 import { TradeDealNotificationService } from '../../modules/trade/trade-deal-notification.service';
@@ -57,34 +58,24 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
     locationId = (await source.getRepository('SpaceLocation').findOneByOrFail({ galaxyFieldId: field.id })).id;
     postId = (await source.getRepository('TradePost').save({ name: 'Hutten-Handelsposten', networkId: 3, ownerId: hutts.id, locationId, storageLimit: 1000 })).id;
     await license(player);
-    shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'HUTT_FREIGHTER', name: 'Hutten-Frachter', category: 'SHIP', role: 'FREIGHTER', crewMin: 3 })).id;
+    shipClassId = (await source.getRepository('ShipClassDef').save({ key: 'HUTT_FREIGHTER', name: 'Hutten-Frachter', category: 'SHIP', role: 'FREIGHTER', crewMin: 3, epsBase: 100, batteryBase: 8, shieldBase: 12, reactorBase: 4, warpdriveBase: 20 })).id;
     buildplanId = (await source.getRepository('AdminShipBuildplan').save({ name: 'Kartellfrachter', shipClassId, moduleSelections: [{ slotId: 'hull', commodityId: 901 }] })).id;
     deals = service();
   });
 
-  function service(spacecraft = shipFactory()) {
+  function service(spacecraft = slotCheck) {
     const instance = new TradeDealService(
       source,
       new TradeStorageService(source),
       new PrestigeService(source.getRepository('PrestigeHistoryEntry') as never),
       gameData as never,
     );
-    new TradeDealFulfillmentAdapter(instance, { registerShipFactory: () => undefined } as never, spacecraft as never, new ShipbuildingCoreService({} as never, {} as never, {} as never, {} as never, {} as never), gameData as never, { registerFulfillment: () => undefined } as never).onModuleInit();
+    new TradeDealFulfillmentAdapter(instance, { registerShipFactory: () => undefined } as never, spacecraft as never, new ShipbuildingCoreService({} as never, {} as never, {} as never, {} as never), gameData as never, { registerFulfillment: () => undefined } as never).onModuleInit();
     return instance;
   }
 
-  /** Stands in for `SpacecraftService.createShipInManager`, which the admin spawn tests cover. */
-  function shipFactory() {
-    return {
-      createShipInManager: async (manager: EntityManager, input: { user: User; location: { id: number }; name: string; shipClass: { id: number } }) => {
-        const ship = await manager.getRepository('Spacecraft').save({
-          name: input.name, userId: input.user.id, shipClassId: input.shipClass.id, locationId: input.location.id,
-          energyMax: 100, energy: 100, reactorFuelMax: 40, reactorFuel: 40, warpdriveMax: 20, warpdrive: 20,
-        });
-        return { ship, modules: [] };
-      },
-    };
-  }
+  /** Stands in for `SpacecraftService`, whose slot check is covered by the admin spawn. */
+  const slotCheck = { resolveModuleSelections: (_hull: unknown, modules: Array<{ slotId: string; commodityId: number }>) => resolveShipFit(gameData as never, modules) };
 
   const rebel = (username: string, prestige = 0) =>
     createUser(source, { username, faction: Faction.REBEL_ALLIANCE, factionId: rebels, prestige });
@@ -225,7 +216,7 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
     expect((await deals.take(id, player.id, 5, now)).amount).toBe(1);
 
     expect(await source.getRepository('Spacecraft').find()).toMatchObject([
-      { userId: player.id, locationId, shipClassId, name: 'Hutten-Frachter', energy: 25, reactorFuel: 10, warpdrive: 5 },
+      { userId: player.id, locationId, shipClassId, name: 'Hutten-Frachter', energy: 25, reactorFuel: 15, warpdrive: 5, battery: 0, shields: 0, crew: 0, crewRequired: 5 },
     ]);
     expect(await stock(player, AURODIUM)).toBe(60);
     expect((await deals.list(player.id, now)).deals[0]).toMatchObject({

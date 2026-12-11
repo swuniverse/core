@@ -33,9 +33,12 @@ export class SpacecraftStatsService {
   ) {}
 
   /** Player-specific factor on the maximum Hyperantrieb (awards); pass it to `applyStats`. */
-  async warpdriveFactor(userId: number | null | undefined): Promise<number> {
-    if (userId == null || !this.dataSource) return 1;
-    const rows: unknown[] = await this.dataSource.query(
+  async warpdriveFactor(
+    userId: number | null | undefined,
+    source: Pick<DataSource, 'query'> | undefined = this.dataSource,
+  ): Promise<number> {
+    if (userId == null || !source) return 1;
+    const rows: unknown[] = await source.query(
       `SELECT 1 FROM "user_awards" WHERE "userId" = $1 AND "awardKey" LIKE $2 LIMIT 1`,
       [userId, `${WARPDRIVE_AWARD_PREFIX}%`],
     );
@@ -110,14 +113,6 @@ export class SpacecraftStatsService {
     ship.energy = Math.min(ship.energy, ship.energyMax);
     ship.crew = Math.min(ship.crew, ship.crewMax);
     ship.battery = Math.min(ship.battery, ship.batteryMax);
-    return ship;
-  }
-
-  fillResources(ship: Spacecraft): Spacecraft {
-    ship.energy = ship.energyMax;
-    ship.warpdrive = ship.warpdriveMax;
-    ship.battery = ship.batteryMax;
-    ship.reactorFuel = ship.reactorFuelMax;
     return ship;
   }
 

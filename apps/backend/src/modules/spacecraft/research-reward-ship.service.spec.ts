@@ -1,17 +1,7 @@
-jest.mock('./crew-positions', () => ({ ...jest.requireActual('./crew-positions'), staffCrewPositions: jest.fn() }));
-// Species rolling is covered by crew-species.int-spec.ts against PostgreSQL.
-jest.mock('./crew-species', () => ({
-  loadCrewSpeciesRoller: async () => () => ({ speciesId: 1, gender: 'MALE' }),
-}));
+// Building the ship is covered by ship-commissioning.int-spec.ts.
+jest.mock('./ship-commissioning', () => ({ commissionShip: jest.fn(async () => ({ id: 1 })), resolveShipFit: jest.fn(() => ['fit']) }));
 jest.mock('../colony/entities/colony.entity', () => ({
   Colony: class Colony {},
-}));
-jest.mock('../colony/entities/crew.entity', () => ({
-  Crew: class Crew {},
-  CrewType: { CREWMAN: 'CREWMAN' },
-}));
-jest.mock('../colony/entities/crew-assignment.entity', () => ({
-  CrewAssignment: class CrewAssignment {},
 }));
 jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
@@ -19,38 +9,17 @@ jest.mock('../starmap/entities/space-location.entity', () => ({
 jest.mock('./entities/ship-class-def.entity', () => ({
   ShipClassDef: class ShipClassDef {},
 }));
-jest.mock('./entities/spacecraft-module.entity', () => ({
-  SpacecraftModule: class SpacecraftModule {},
-}));
-jest.mock('./entities/spacecraft.entity', () => ({
-  Spacecraft: class Spacecraft {},
-  AlertState: { GREEN: 'GREEN' },
-  SpacecraftStatus: { IDLE: 'IDLE' },
-  SpacecraftOperatingMode: { NORMAL: 'NORMAL' },
-}));
 jest.mock('../research/research-reward-grant.service', () => ({
   ResearchRewardGrantService: class ResearchRewardGrantService {},
-}));
-jest.mock('./spacecraft-crew.service', () => ({
-  SpacecraftCrewService: class SpacecraftCrewService {},
-}));
-jest.mock('./spacecraft-runtime-state.service', () => ({
-  SpacecraftRuntimeStateService: class SpacecraftRuntimeStateService {},
 }));
 jest.mock('./ship-class-discovery.service', () => ({
   ShipClassDiscoveryService: class ShipClassDiscoveryService {},
 }));
-jest.mock('./spacecraft-stats.service', () => ({
-  SpacecraftStatsService: class SpacecraftStatsService {},
-}));
 
 import { Colony } from '../colony/entities/colony.entity';
-import { Crew } from '../colony/entities/crew.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
-import { SpacecraftModule } from './entities/spacecraft-module.entity';
-import { Spacecraft } from './entities/spacecraft.entity';
+import { commissionShip } from './ship-commissioning';
 import { ResearchRewardShipService } from './research-reward-ship.service';
 
 const shipClass = {
@@ -90,10 +59,6 @@ function setup(opts: {
     };
     repos.set(cls, repo);
   };
-  makeRepo(Spacecraft);
-  makeRepo(SpacecraftModule);
-  makeRepo(Crew);
-  makeRepo(CrewAssignment);
   makeRepo(Colony, { findOne: jest.fn(async () => opts.colony ?? null) });
   makeRepo(SpaceLocation, { findOneBy: jest.fn(async () => ({ id: 9 })) });
   makeRepo(ShipClassDef, { findOneBy: jest.fn(async () => shipClass) });
@@ -121,29 +86,14 @@ function setup(opts: {
         ? { moduleType: 'HULL', shipyardType: 'HULL', moduleLevel: 1 }
         : opts.commodity,
   };
-  const stats = { applyStats: jest.fn(), warpdriveFactor: jest.fn(async () => 1) };
-  const crew = {
-    applyRequiredCrew: jest.fn((ship: any, base: number) => {
-      ship.crewRequired = base;
-    }),
-    calculateRequiredCrew: jest.fn(() => 3),
-  };
-  const runtime = {
-    initialize: jest.fn(() => ({
-      SHIELDS: { active: false, integrity: 5, cooldown: 2 },
-    })),
-  };
   const discovery = { discover: jest.fn(async () => ({ discovered: true })) };
   const service = new ResearchRewardShipService(
     dataSource as any,
     gameData as any,
     grants as any,
-    stats as any,
-    crew as any,
-    runtime as any,
     discovery as any,
   );
-  return { service, saved, grants, discovery, committed: () => committed };
+  return { service, grants, discovery, committed: () => committed };
 }
 
 const reward = {
@@ -155,6 +105,8 @@ const reward = {
 };
 
 describe('ResearchRewardShipService', () => {
+  beforeEach(() => jest.mocked(commissionShip).mockClear());
+
   it('files the reward hull as a research database entry, even without a colony', async () => {
     for (const colony of [{ id: 1, systemFieldId: 5 }, undefined]) {
       const { service, discovery } = setup({ colony });
@@ -179,7 +131,7 @@ describe('ResearchRewardShipService', () => {
   });
 
   it('spawns a configured ship with modules and crew and completes the grant', async () => {
-    const { service, saved, grants } = setup({
+    const { service, grants } = setup({
       colony: { id: 1, systemFieldId: 5 },
     });
     const result = await service.grantShipReward(1, 7);
@@ -188,31 +140,25 @@ describe('ResearchRewardShipService', () => {
       shipId: 1,
       shipClassName: 'Frigate',
     });
-    expect(saved.Spacecraft[0]).toMatchObject({
-      userId: 1,
-      locationId: 9,
-      crew: 3,
-      runtimeSystems: {
-        SHIELDS: { active: true, integrity: 100, cooldown: 0 },
-      },
-    });
-    expect(saved.SpacecraftModule).toHaveLength(1);
-    expect(saved.Crew).toHaveLength(3);
-    expect(saved.CrewAssignment).toHaveLength(3);
+    expect(commissionShip).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ userId: 1, hull: shipClass, locationId: 9, fit: ['fit'], load: 'FULL', crew: 'CREATE' }),
+    );
     expect(grants.complete).toHaveBeenCalledTimes(1);
   });
 
   it('creates no ship without a colony and leaves the grant resumable', async () => {
-    const { service, saved, grants } = setup({});
+    const { service, grants } = setup({});
     expect(await service.grantShipReward(1, 7)).toEqual({
       outcome: 'no-colony',
     });
-    expect(saved.Spacecraft).toHaveLength(0);
+    expect(commissionShip).not.toHaveBeenCalled();
     expect(grants.complete).not.toHaveBeenCalled();
   });
 
   it('rolls back on invalid module configuration', async () => {
-    const { service, saved, grants, committed } = setup({
+    const { service, grants, committed } = setup({
       colony: { id: 1, systemFieldId: 5 },
       commodity: null,
     });
@@ -220,28 +166,28 @@ describe('ResearchRewardShipService', () => {
       /not a ship module/,
     );
     expect(committed()).toBe(false);
-    expect(saved.Spacecraft).toHaveLength(0);
+    expect(commissionShip).not.toHaveBeenCalled();
     expect(grants.complete).not.toHaveBeenCalled();
   });
 
   it('spawns nothing for completed grants or missing mapping', async () => {
     for (const outcome of ['already-granted', 'no-mapping']) {
-      const { service, saved } = setup({
+      const { service } = setup({
         reserve: { outcome },
         colony: { id: 1, systemFieldId: 5 },
       });
       expect(await service.grantShipReward(1, 7)).toEqual({ outcome });
-      expect(saved.Spacecraft).toHaveLength(0);
+      expect(commissionShip).not.toHaveBeenCalled();
     }
   });
 
   it('is idempotent across repeated calls', async () => {
-    const { service, saved, grants } = setup({
+    const { service, grants } = setup({
       colony: { id: 1, systemFieldId: 5 },
     });
     await service.grantShipReward(1, 7);
     grants.reserve.mockResolvedValue({ outcome: 'already-granted' } as any);
     await service.grantShipReward(1, 7);
-    expect(saved.Spacecraft).toHaveLength(1);
+    expect(commissionShip).toHaveBeenCalledTimes(1);
   });
 });

@@ -551,7 +551,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         crewRequired: 7,
         crewMax: 10,
         hullMax: 130,
-        energy: 100,
+        energy: 0,
         energyMax: 110,
         cargoMax: 100,
         modules: [
@@ -574,7 +574,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         ],
         runtimeSystems: expect.objectContaining({
           EPS: expect.objectContaining({
-            active: true,
+            active: false,
             cooldown: 0,
             integrity: 100,
           }),

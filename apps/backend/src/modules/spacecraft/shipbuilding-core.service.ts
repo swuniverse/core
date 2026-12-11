@@ -15,13 +15,9 @@ import {
   ShipBuildSource,
 } from '../colony/entities/colony-ship-build-queue.entity';
 import {
-  AlertState,
   Spacecraft,
-  SpacecraftKind,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { SpacecraftStatsService } from './spacecraft-stats.service';
-import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import type { ShipModuleSelection } from '@swuniverse/shared';
 import type { User } from '../auth/user.entity';
 import { ColonyFabricationQueueType } from '../colony/entities/colony-fabrication-queue.entity';
@@ -30,7 +26,7 @@ import { HANGAR_MODULE_NAMES, maxHangarModules, moduleCount } from '../game-data
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { calculateShipCrewRequired } from './ship-crew-required';
-import { SpacecraftModule } from './entities/spacecraft-module.entity';
+import { commissionShip } from './ship-commissioning';
 
 export { calculateShipCrewRequired };
 
@@ -114,7 +110,6 @@ export class ShipbuildingCoreService {
     private readonly gameData: GameDataService,
     private readonly unlocks: UnlockResolverService,
     private readonly dataSource: DataSource,
-    private readonly stats: SpacecraftStatsService,
     private readonly timing: ColonyTimingService,
   ) {}
 
@@ -326,68 +321,19 @@ export class ShipbuildingCoreService {
       const crewRequired =
         job.buildSnapshot?.crewRequired ??
         job.crewRequired ??
-        hull.crewMin +
-          modules.reduce(
-            (sum, module) =>
-              sum +
-              (this.gameData.getFabricationItemByOutputCommodity(
-                module.commodityId,
-              )?.shipyardModuleStats?.crew ?? 0),
-            0,
-          );
-      const ship = await manager.save(
-        Spacecraft,
-        manager.create(Spacecraft, {
-          name: job.name,
-          shipClassId: hull.id,
-          userId: job.userId,
-          ...placement,
-          kind: SpacecraftKind.SHIP,
-          status: SpacecraftStatus.IDLE,
-          alertState: AlertState.GREEN,
-          hull: hull.hullBase,
-          hullMax: hull.hullBase,
-          shields: hull.shieldBase,
-          shieldsMax: hull.shieldBase,
-          energy: hull.epsBase,
-          energyMax: hull.epsBase,
-          epsMax: hull.epsBase,
-          warpSpeed: hull.warpdriveBase,
-          warpdrive: hull.warpdriveBase,
-          warpdriveMax: hull.warpdriveBase,
-          crew: 0,
-          crewRequired,
-          crewMax: hull.crewMax,
-          cargoMax: hull.cargoCapacity,
-          battery: hull.batteryBase,
-          batteryMax: hull.batteryBase,
-          reactorOutput: hull.reactorBase,
-          reactorFuel: 0,
-          reactorFuelMax: 0,
-          evadeChance: hull.evadeBase,
-          buildPlanId: job.buildPlanId,
-        }),
-      );
-      const installed = this.createModules(ship.id, { modules });
-      if (installed.length) await manager.save(SpacecraftModule, installed);
-      this.stats.applyStats(
-        ship,
+        undefined;
+      // STU: a new hull leaves the yard whole, but empty and unmanned.
+      const ship = await commissionShip(manager, this.gameData, {
         hull,
-        installed,
-        await this.stats.warpdriveFactor(ship.userId),
-      );
-      // A new hull leaves the yard undamaged, module hull points included.
-      ship.hull = ship.hullMax;
-      ship.crewRequired = crewRequired;
-      ship.crewMax = Math.max(ship.crewMax, crewRequired);
-      ship.modules = installed;
-      ship.shipClass = hull;
-      if (['SHUTTLE', 'WORKBEE'].includes(hull.role)) {
-        ship.shuttleCommodityId =
-          this.gameData.getHangarShipDef?.(hull.key)?.hangarCommodityId ?? null;
-      }
-      initializeSpacecraftRuntimeSystems(ship);
-      await manager.save(Spacecraft, ship);
+        name: job.name,
+        userId: job.userId,
+        ...placement,
+        buildPlanId: job.buildPlanId,
+        fit: modules,
+        load: 'EMPTY',
+        crew: 'NONE',
+        crewRequired,
+      });
       job.status = ColonyShipBuildQueueStatus.COMPLETED;
       await manager.save(ColonyShipBuildQueue, job);
       await onCompleted?.(manager, ship);
@@ -692,23 +638,5 @@ export class ShipbuildingCoreService {
       ),
       crewRequired,
     };
-  }
-
-  createModules(
-    spacecraftId: number,
-    build: Pick<PreparedShipBuild, 'modules'>,
-  ): SpacecraftModule[] {
-    return build.modules.map((module) =>
-      Object.assign(new SpacecraftModule(), {
-        spacecraftId,
-        slotId: module.slotId,
-        moduleType: module.moduleType,
-        category: module.category,
-        level: module.level,
-        integrity: 100,
-        cooldown: 0,
-        isActive: true,
-      }),
-    );
   }
 }

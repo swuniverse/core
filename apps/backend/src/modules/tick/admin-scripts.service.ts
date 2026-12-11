@@ -20,16 +20,14 @@ import { ColonyCrewService } from '../colony/colony-crew.service';
 import { ColonyShipyardService } from '../colony/colony-shipyard.service';
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonyStorageService } from '../colony/colony-storage.service';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
+import { createShipCrew } from '../spacecraft/ship-commissioning';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { ColonyCorrectorMaintenanceService } from './colony-corrector-maintenance.service';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { holdUsed, putInHold } from '../spacecraft/ship-hold';
 
 const BATCH_SIZE = 200;
@@ -202,28 +200,9 @@ export class AdminScriptsService {
       if (!ship) throw new NotFoundException('Spacecraft nicht gefunden');
       const assigned = await manager.count(CrewAssignment, { where: { spacecraftId: id } });
       const created = Math.max(0, Math.min(amount, ship.crewMax - assigned));
-      const rollSpecies = await loadCrewSpeciesRoller(manager, ship.userId);
-      for (let index = 0; index < created; index += 1) {
-        const crew = await manager.save(
-          manager.create(Crew, {
-            userId: ship.userId,
-            type: CrewType.CREWMAN,
-            ...rollSpecies(),
-            name: `Crew ${ship.id}-${assigned + index + 1}`,
-          }),
-        );
-        await manager.save(
-          manager.create(CrewAssignment, {
-            crewId: crew.id,
-            userId: ship.userId,
-            colonyId: null,
-            spacecraftId: id,
-            slot: null,
-          }),
-        );
-      }
-      await manager.update(Spacecraft, id, { crew: assigned + created });
-      await staffCrewPositions(manager, this.gameData, [id]);
+      ship.crew = assigned;
+      await createShipCrew(manager, this.gameData, ship, created);
+      await manager.update(Spacecraft, id, { crew: ship.crew });
       return { ship, created };
     });
     const capped = created < amount ? ` (von ${amount}, Quartiere voll)` : '';

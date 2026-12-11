@@ -3,20 +3,15 @@ import type { EntityManager } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { ColonyShipBuildplan } from '../colony/entities/colony-ship-buildplan.entity';
 import { GameDataService } from '../game-data/game-data.service';
-import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import type { TradeDealFulfillment } from '../trade/trade-deal-fulfillment.port';
 import { TradeDealService } from '../trade/trade-deal.service';
 import { TradeFactionShopService } from '../trade/trade-faction-shop.service';
 import { TradeLotteryService } from '../trade/trade-lottery.service';
 import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
-import { Spacecraft } from './entities/spacecraft.entity';
+import { commissionShip } from './ship-commissioning';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
-import { allSystemsOff, CREWLESS_SHIP_CLASS_KEYS } from './spacecraft-crew-systems';
 import { SpacecraftService } from './spacecraft.service';
-
-/** STU `ShipCreator` loads EPS, reactor and warp drive to 25%. */
-const DEAL_SHIP_LOAD = 0.25;
 
 /** Delivers ships and buildplans of Hutt Cartel deals (tmw-T8a) and lottery prize ships (tmw-T9). */
 @Injectable()
@@ -36,25 +31,18 @@ export class TradeDealFulfillmentAdapter implements TradeDealFulfillment, OnModu
     this.factionShop.registerFulfillment(this);
   }
 
-  async createShip(manager: EntityManager, input: { userId: number; buildplanId: number; locationId: number; name?: string; ignoreFactionLock?: boolean }): Promise<void> {
+  async createShip(manager: EntityManager, input: { userId: number; buildplanId: number; locationId: number; name?: string; ignoreFactionLock?: boolean; load?: 'EMPTY' }): Promise<void> {
     const { plan, shipClass } = await this.plan(manager, input.buildplanId);
     const user = await manager.findOneByOrFail(User, { id: input.userId });
-    const location = await manager.findOneByOrFail(SpaceLocation, { id: input.locationId });
-    const { ship } = await this.spacecraft.createShipInManager(manager, {
-      user,
-      shipClass,
-      modules: plan.moduleSelections,
-      location,
+    await commissionShip(manager, this.gameData, {
+      hull: shipClass,
       name: input.name ?? shipClass.name,
-      preset: 'operational',
-      ignoreFactionLock: input.ignoreFactionLock,
+      userId: user.id,
+      locationId: input.locationId,
+      fit: this.spacecraft.resolveModuleSelections(shipClass, plan.moduleSelections, user.faction, input.ignoreFactionLock),
+      load: input.load ?? 'QUARTER',
+      crew: 'NONE',
     });
-    ship.energy = Math.floor(ship.energyMax * DEAL_SHIP_LOAD);
-    ship.reactorFuel = Math.floor(ship.reactorFuelMax * DEAL_SHIP_LOAD);
-    ship.warpdrive = Math.floor(ship.warpdriveMax * DEAL_SHIP_LOAD);
-    // A new ship has no crew: all systems off (and so not in hyperspace); droid hulls run crewless.
-    if (!CREWLESS_SHIP_CLASS_KEYS.has(shipClass.key)) ship.runtimeSystems = allSystemsOff(ship.runtimeSystems) ?? ship.runtimeSystems;
-    await manager.save(Spacecraft, ship);
   }
 
   async grantBuildplan(manager: EntityManager, input: { userId: number; buildplanId: number }): Promise<void> {

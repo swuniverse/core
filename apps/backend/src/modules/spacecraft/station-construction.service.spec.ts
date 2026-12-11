@@ -47,7 +47,7 @@ describe('StationConstructionService', () => {
   const classRepo = repository<any>();
   const crewRepo = repository<any>();
   const moduleRepo = repository<any>();
-  const manager = {
+  const manager: any = {
     getRepository: jest.fn((entity: { name: string }) => {
       if (entity.name === 'SpacecraftModule') return moduleRepo;
       if (entity.name === 'Spacecraft') return shipRepo;
@@ -55,6 +55,9 @@ describe('StationConstructionService', () => {
       if (entity.name === 'ShipClassDef') return classRepo;
       return crewRepo;
     }),
+    create: (_entity: unknown, value: any) => ({ ...value }),
+    save: async (entity: { name: string }, value: any) => Array.isArray(value) ? value : Object.assign(value, await (manager.getRepository(entity) as any).save(value)),
+    query: async () => [],
   };
   let hold: Array<{ id?: number; spacecraftId?: number; commodityId: number; amount: number }> = [];
   const load = (rows: typeof hold) => {
@@ -64,6 +67,8 @@ describe('StationConstructionService', () => {
   withHold(manager, () => hold);
   const dataSource = { transaction: jest.fn((run: (value: unknown) => unknown) => run(manager)) } as any;
   const gameData = {
+    getHangarShipDef: () => undefined,
+    getAllModules: () => [],
     getShipClassDefByKey: jest.fn(),
     getCommodity: jest.fn().mockReturnValue({ name: 'Stationsmodul' }),
     getFabricationItemByOutputCommodity: jest.fn((commodityId: number) => ({
@@ -95,7 +100,7 @@ describe('StationConstructionService', () => {
     });
     shipRepo.countBy.mockResolvedValue(0);
     classRepo.findOneBy
-      .mockResolvedValueOnce({ id: 9, key: 'REBEL_WORKBEE_DROID', role: 'WORKBEE', crewMin: 0, hullBase: 50, shieldBase: 0, epsBase: 20, crewMax: 1, cargoCapacity: 0, batteryBase: 20, reactorBase: 20, warpdriveBase: 0 })
+      .mockResolvedValueOnce({ id: 9, key: 'REBEL_WORKBEE_DROID', role: 'WORKBEE', buildMode: 'DROID', crewMin: 0, hullBase: 50, shieldBase: 0, epsBase: 20, crewMax: 1, cargoCapacity: 0, batteryBase: 20, reactorBase: 20, warpdriveBase: 0 })
       .mockResolvedValueOnce({ id: 10, key: 'REBEL_CONSTRUCTION', name: 'Konstrukt', role: 'CONSTRUCTION', hullBase: 500, shieldBase: 0, epsBase: 0, crewMax: 0, cargoCapacity: 100, batteryBase: 0, reactorBase: 0, warpdriveBase: 0 });
     load([
       { id: 1, commodityId: 20061, amount: 5 },

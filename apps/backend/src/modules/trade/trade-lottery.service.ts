@@ -279,6 +279,7 @@ export class TradeLotteryService implements MaintenanceHandler {
       userId: winner.id,
       buildplanId: plan.buildplanId,
       locationId: post.locationId,
+      load: 'EMPTY',
       name: `Sabacc-Gewinn (${new Intl.DateTimeFormat('de-DE', { timeZone: this.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(now)})`,
     });
     await this.messaging.sendSystem(

@@ -5,7 +5,7 @@ import { NpcAccountService, type NpcKey } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
+import { Crew } from '../colony/entities/crew.entity';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
@@ -21,7 +21,8 @@ import {
   SpacecraftKind,
   StationRole,
 } from '../spacecraft/entities/spacecraft.entity';
-import { createSmallCraft } from '../spacecraft/small-craft-launch';
+import { hangarFit } from '../spacecraft/small-craft-launch';
+import { commissionShip, createShipCrew, resolveShipFit } from '../spacecraft/ship-commissioning';
 import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-runtime-state.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
@@ -34,8 +35,6 @@ import {
   type NpcOutpostDef,
   type NpcPatrolDef,
 } from './npc-fleet.definitions';
-import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { holdUsed, putInHold, stockInHold } from '../spacecraft/ship-hold';
 
 /**
@@ -472,19 +471,17 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       if (existing) {
         // Ships spawned before they were crewed: crew them and bring them online.
         if (existing.crew < Math.min(existing.crewRequired, existing.crewMax)) {
-          await this.crew(manager, existing, userId);
+          await createShipCrew(
+            manager,
+            this.gameData,
+            existing,
+            Math.min(existing.crewRequired, existing.crewMax) - existing.crew,
+          );
           await this.bringOnline(manager, existing);
         }
         return existing;
       }
-      const ship = await createSmallCraft(
-        manager,
-        hull,
-        { name, userId, locationId: location.id, location },
-        this.gameData,
-        moduleCommodityIds,
-      );
-      await this.crew(manager, ship, userId);
+      const ship = await this.commission(manager, hull, { userId, name, locationId: location.id }, moduleCommodityIds);
       await this.bringOnline(manager, ship);
       return ship;
     });
@@ -508,33 +505,21 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     });
   }
 
-  private async crew(manager: EntityManager, ship: Spacecraft, userId: number) {
-    const missing = Math.min(ship.crewRequired, ship.crewMax) - ship.crew;
-    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
-    for (let index = 0; index < missing; index++) {
-      const member = await manager.getRepository(Crew).save(
-        manager.getRepository(Crew).create({
-          userId,
-          name: `Besatzung ${ship.id}-${ship.crew + index + 1}`,
-          type: CrewType.CREWMAN,
-          ...rollSpecies(),
-        }),
-      );
-      await manager.getRepository(CrewAssignment).save(
-        manager.getRepository(CrewAssignment).create({
-          crewId: member.id,
-          userId,
-          colonyId: null,
-          spacecraftId: ship.id,
-          slot: null,
-        }),
-      );
-    }
-    if (missing > 0) {
-      ship.crew += missing;
-      await manager.getRepository(Spacecraft).save(ship);
-      await staffCrewPositions(manager, this.gameData, [ship.id]);
-    }
+  private commission(
+    manager: EntityManager,
+    hull: ShipClassDef,
+    ship: Pick<Spacecraft, 'name' | 'userId' | 'locationId'>,
+    moduleCommodityIds?: readonly number[],
+  ): Promise<Spacecraft> {
+    return commissionShip(manager, this.gameData, {
+      ...ship,
+      hull,
+      fit: moduleCommodityIds
+        ? resolveShipFit(this.gameData, moduleCommodityIds.map((commodityId) => ({ commodityId })))
+        : hangarFit(this.gameData, hull),
+      load: 'FULL',
+      crew: 'CREATE',
+    });
   }
 
   /**
@@ -569,14 +554,12 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
         const planHull = await manager.getRepository(ShipClassDef).findOneBy({ key: input.planHullKey });
         plan = planHull ? await planRepo.findOneBy({ shipClassId: planHull.id, isStandard: true }) : null;
       }
-      const ship = await createSmallCraft(
+      const ship = await this.commission(
         manager,
         hull,
-        { name: input.name, userId: owner.id, locationId: location.id, location },
-        this.gameData,
+        { name: input.name, userId: owner.id, locationId: location.id },
         plan?.moduleSelections.map((selection) => selection.commodityId),
       );
-      await this.crew(manager, ship, owner.id);
       await this.bringOnline(manager, ship);
       ship.alertState = input.alert ?? AlertState.GREEN;
       ship.privateToUserId = input.visibleTo;

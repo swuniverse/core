@@ -36,11 +36,8 @@ import {
   initializeSpacecraftRuntimeSystems,
   isCoolingDown,
 } from './spacecraft-runtime-state.service';
-import {
-  createSmallCraft,
-  assignSmallCraftCrew,
-  prepareSmallCraft,
-} from './small-craft-launch';
+import { commissionShip } from './ship-commissioning';
+import { prepareSmallCraft } from './small-craft-launch';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { putInHold, takeFromHold } from './ship-hold';
 
@@ -363,23 +360,16 @@ export class ShuttleService {
         throw new BadRequestException('Nicht genug freie Crew');
       if (carrier.energy < plan.energyCost)
         throw new BadRequestException(`${plan.energyCost} EPS erforderlich`);
-      const shuttle = await createSmallCraft(
-        manager,
+      const shuttle = await commissionShip(manager, this.gameData, {
         hull,
-        {
-          name: hull.name,
-          userId,
-          locationId: carrier.locationId,
-          shuttleCommodityId: commodityId,
-        },
-        this.gameData,
-      );
-      await assignSmallCraftCrew(
-        manager,
-        plan.crewRequired ? own.slice(-plan.crewRequired) : [],
-        [shuttle],
-        this.gameData,
-      );
+        name: hull.name,
+        userId,
+        locationId: carrier.locationId,
+        shuttleCommodityId: commodityId,
+        fit: plan.fit,
+        load: 'LAUNCH',
+        crew: plan.crewRequired ? own.slice(-plan.crewRequired) : [],
+      });
       carrier.energy -= plan.energyCost;
       carrier.crew = roster.length - plan.crewRequired;
       initializeSpacecraftRuntimeSystems(carrier);

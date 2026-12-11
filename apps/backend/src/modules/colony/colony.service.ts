@@ -1,7 +1,4 @@
-import {
-  COLONIZER_LIMIT_MESSAGE,
-  ownsOperationalColonizer,
-} from '../spacecraft/shipbuilding-core.service';
+import { HangarStartService } from './hangar-start.service';
 import { ShuttleService } from '../spacecraft/shuttle.service';
 import { FlightSignatureService } from '../spacecraft/flight-signature.service';
 import { ColonyTimingService } from './colony-timing.service';
@@ -30,16 +27,10 @@ import {
   ColonyCrewTrainingQueue,
   ColonyCrewTrainingQueueStatus,
 } from './entities/colony-crew-training-queue.entity';
-import {
-  AlertState,
-  Spacecraft,
-  SpacecraftStatus,
-} from '../spacecraft/entities/spacecraft.entity';
+import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
-import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
-import { initializeSpacecraftRuntimeSystems } from '../spacecraft/spacecraft-runtime-state.service';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { hangarBuildCosts } from './hangar-build-costs';
 import { GameDataService, HangarShipDef } from '../game-data/game-data.service';
@@ -77,7 +68,6 @@ import type { ShipModuleSelection } from '@swuniverse/shared';
 import { ColonyConstructionService } from './colony-construction.service';
 import { ColonyTickProcessorService } from './colony-tick-processor.service';
 import { BuildingMassActionMode } from './colony-building-management.types';
-import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import {
   ColonyEventSeverity,
@@ -129,14 +119,12 @@ export class ColonyService {
     private readonly shipClassRepo: Repository<ShipClassDef>,
     @InjectRepository(SystemField)
     private readonly systemFieldRepo: Repository<SystemField>,
-    @InjectRepository(SpaceLocation)
-    private readonly locationRepo: Repository<SpaceLocation>,
     private readonly gameData: GameDataService,
     private readonly unlockResolver: UnlockResolverService,
     private readonly colonyStatsService: ColonyStatsService,
     private readonly colonyEconomyService: ColonyEconomyService,
     private readonly colonyStorageService: ColonyStorageService,
-    private readonly spacecraftStatsService: SpacecraftStatsService,
+    private readonly hangarStart: HangarStartService,
     private readonly colonyCrewService: ColonyCrewService,
     private readonly colonyDefenseService: ColonyDefenseService,
     private readonly colonyEventService: ColonyEventService,
@@ -1218,149 +1206,20 @@ export class ColonyService {
     shipClassId: number,
     name?: string,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
-    const shipClass = await this.shipClassRepo.findOneBy({ id: shipClassId });
-    if (!shipClass || shipClass.isNpc) {
-      throw new BadRequestException('Unknown ship class');
-    }
-    if (
-      !this.hasActiveAirfield(colony) &&
-      !(this.isFighterYardHull(shipClass) && this.hasActiveFighterShipyard(colony))
-    ) {
-      throw new BadRequestException('Active airfield required');
-    }
-    const hangarDef = this.getHangarDefForShipClass(shipClass);
-    if (!hangarDef)
-      throw new BadRequestException('Ship class is not startable from hangar');
-    if (
-      shipClass.isColonizer &&
-      (await ownsOperationalColonizer(
-        (options) => this.shipRepo.count(options),
-        userId,
-      ))
-    ) {
-      throw new BadRequestException(COLONIZER_LIMIT_MESSAGE);
-    }
-    const changeable = getColonyChangeable(colony);
-    if (changeable.energy < hangarDef.startEnergyCost) {
-      throw new BadRequestException(
-        `Nicht genug Energie: benötigt ${hangarDef.startEnergyCost}, vorhanden ${changeable.energy}`,
-      );
-    }
-    const crewRequired = hangarDef.crewRequired;
-    const availableCrew = await this.colonyCrewService.getAvailableColonyCrew(
-      colony.id,
-    );
-    if (availableCrew.length < crewRequired) {
-      throw new BadRequestException(
-        `Nicht genug ausgebildete Crew: benötigt ${crewRequired}, vorhanden ${availableCrew.length}`,
-      );
-    }
-
-    for (const cost of hangarDef.startCosts ?? []) {
-      const have =
-        colony.storage?.find((row) => row.commodityId === cost.commodityId)
-          ?.amount ?? 0;
-      if (have < cost.amount) {
-        const name =
-          this.gameData.getCommodity(cost.commodityId)?.name ??
-          `Ware #${cost.commodityId}`;
-        throw new BadRequestException(
-          `Nicht genug ${name}: benötigt ${cost.amount}, vorhanden ${have}`,
-        );
-      }
-    }
-    await this.colonyStorageService.lowerStorage(
-      colony,
-      hangarDef.hangarCommodityId,
-      1,
-    );
-    for (const cost of hangarDef.startCosts ?? []) {
-      await this.colonyStorageService.lowerStorage(
-        colony,
-        cost.commodityId,
-        cost.amount,
-      );
-    }
-    deductColonyEnergy(colony, hangarDef.startEnergyCost);
-    await this.colonyRepo.save(colony);
-    const ship = await this.createShipFromClass(
-      colony,
-      userId,
-      shipClass,
-      name?.trim() || shipClass.name,
-    );
-    ship.crew = 0;
-    ship.crewRequired = crewRequired;
-    const savedShip = await this.shipRepo.save(ship);
-    const installedModules = await this.createDefaultModulesForHangarShip(
-      savedShip.id,
-      hangarDef,
-    );
-    if (crewRequired > 0) {
-      await this.colonyCrewService.transferCrewFromColonyToShip(
-        colony,
-        savedShip,
-        crewRequired,
-      );
-    }
+    const { colony, ship } = await this.hangarStart.start(colonyId, userId, shipClassId, name);
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,
       type: ColonyEventType.HANGAR_SHIP_STARTED,
       severity: ColonyEventSeverity.INFO,
-      message: `${savedShip.name} wurde aus dem Hangar gestartet.`,
+      message: `${ship.name} wurde aus dem Hangar gestartet.`,
       payload: {
-        shipId: savedShip.id,
-        shipClassId: shipClass.id,
-        hangarCommodityId: hangarDef.hangarCommodityId,
+        shipId: ship.id,
+        shipClassId,
+        hangarCommodityId: this.gameData.getHangarShipDef(ship.shipClass.key)?.hangarCommodityId,
       },
     });
-    if (
-      hangarDef.defaultTorpedoCommodityId &&
-      hangarDef.defaultTorpedoAmount > 0
-    ) {
-      const torpedoType = this.gameData.getTorpedoTypeByCommodity(
-        hangarDef.defaultTorpedoCommodityId,
-      );
-      if (torpedoType) {
-        try {
-          await this.spacecraftTorpedoService.loadFromColony(
-            colony,
-            savedShip,
-            torpedoType.id,
-            hangarDef.defaultTorpedoAmount,
-          );
-        } catch {
-          // STU starts even if default torpedo loading cannot be fully satisfied.
-        }
-      }
-    }
-    this.spacecraftStatsService.applyStats(
-      savedShip,
-      shipClass,
-      installedModules,
-      await this.spacecraftStatsService.warpdriveFactor(savedShip.userId),
-    );
-    savedShip.crewRequired = hangarDef.crewRequired;
-    savedShip.crewMax = Math.max(savedShip.crewMax, savedShip.crewRequired);
-    // Every ship leaves the planet fully loaded and undamaged, module hull and shield points included.
-    this.spacecraftStatsService.fillResources(savedShip);
-    savedShip.hull = savedShip.hullMax;
-    savedShip.shields = savedShip.shieldsMax;
-    savedShip.modules = installedModules;
-    savedShip.shipClass = shipClass;
-    if (['SHUTTLE', 'WORKBEE'].includes(shipClass.role)) {
-      savedShip.shuttleCommodityId = hangarDef.hangarCommodityId;
-    }
-    initializeSpacecraftRuntimeSystems(savedShip);
-    await this.shipRepo.save(savedShip);
-    await this.recordAirfieldStartEntries(
-      userId,
-      colony,
-      shipClass.id,
-      savedShip.id,
-    );
+    await this.recordAirfieldStartEntries(userId, colony, shipClassId, ship.id);
     return this.findOne(colonyId, userId);
   }
 
@@ -1400,32 +1259,6 @@ export class ColonyService {
       targetSpacecraftId: spacecraftId,
       source: 'AIRFIELD_START',
     });
-  }
-
-  private async createDefaultModulesForHangarShip(
-    spacecraftId: number,
-    hangarDef: HangarShipDef,
-  ): Promise<SpacecraftModule[]> {
-    const modules: SpacecraftModule[] = [];
-    for (const commodityId of hangarDef.defaultModuleCommodityIds ?? []) {
-      const item =
-        this.gameData.getFabricationItemByOutputCommodity(commodityId);
-      if (!item?.moduleType) continue;
-      modules.push(
-        await this.spacecraftModuleRepo.save(
-          this.spacecraftModuleRepo.create({
-            spacecraftId,
-            moduleType: item.moduleType,
-            category: item.shipyardType ?? item.moduleCategory ?? 'UNKNOWN',
-            level: item.moduleLevel ?? 1,
-            integrity: 100,
-            cooldown: 0,
-            isActive: true,
-          }),
-        ),
-      );
-    }
-    return modules;
   }
 
   async disassembleShip(
@@ -1790,59 +1623,6 @@ export class ColonyService {
       name,
       buildingFunctionId,
     );
-  }
-
-  private async createShipFromClass(
-    colony: Colony,
-    userId: number,
-    shipClass: ShipClassDef,
-    name: string,
-  ): Promise<Spacecraft> {
-    const colonyLocation = resolveColonyLocation(colony);
-    const starSystemId = colonyLocation?.systemId ?? colony.starSystemId;
-    if (starSystemId == null) {
-      throw new NotFoundException('Colony star system not found');
-    }
-    const systemField = colony.systemFieldId
-      ? (colony.systemField ??
-        (await this.systemFieldRepo.findOneByOrFail({
-          id: colony.systemFieldId,
-        })))
-      : await this.systemFieldRepo.findOneByOrFail({
-          starSystemId,
-          sx: colonyLocation?.x ?? colony.posX,
-          sy: colonyLocation?.y ?? colony.posY,
-        });
-    const location = await this.locationRepo.findOneByOrFail({
-      systemFieldId: systemField.id,
-    });
-    // The orbit check resolves the ship position through the system field; without it a fresh ship is "not in orbit".
-    location.systemField = systemField;
-    return this.shipRepo.create({
-      name: name?.trim() || shipClass.name,
-      shipClassId: shipClass.id,
-      userId,
-      locationId: location.id,
-      location,
-      status: SpacecraftStatus.IDLE,
-      alertState: AlertState.GREEN,
-      hull: shipClass.hullBase,
-      hullMax: shipClass.hullBase,
-      shields: shipClass.shieldBase,
-      shieldsMax: shipClass.shieldBase,
-      energy: shipClass.epsBase,
-      energyMax: shipClass.epsBase,
-      warpSpeed: shipClass.warpdriveBase,
-      crew: shipClass.crewMin,
-      crewMax: shipClass.crewMax,
-      cargoMax: shipClass.cargoCapacity,
-      battery: shipClass.batteryBase,
-      batteryMax: shipClass.batteryBase,
-      epsMax: shipClass.epsBase,
-      reactorOutput: 0,
-      warpdriveMax: shipClass.warpdriveBase,
-      evadeChance: 0,
-    });
   }
 
   private getColonyTrainableCrewNow(

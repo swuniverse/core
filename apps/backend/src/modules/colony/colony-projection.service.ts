@@ -80,6 +80,7 @@ import {
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
 import { getProductionBoostForUser } from './production-boost.registry';
+import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
@@ -1531,7 +1532,7 @@ export class ColonyProjectionService {
               buildCosts: this.getHangarBuildCosts(hangarDef, 1),
               defaultModules: this.defaultModuleSummaries(hangarDef),
               maxBuildable: this.maxBuildableHangarAmount(colony, hangarDef),
-              crewRequired: hangarDef.crewRequired,
+              crewRequired: hangarCrewRequired(this.gameData, shipClass),
             })),
           startable: startableHangarShips.map(
             ({ shipClass, hangarDef, amount }) => ({
@@ -1547,12 +1548,12 @@ export class ColonyProjectionService {
                   ? colonizerLockReason
                   : null,
                 crewAvailable: assignedToColony,
-                crewRequired: hangarDef.crewRequired,
+                crewRequired: hangarCrewRequired(this.gameData, shipClass),
               }),
               startEnergyCost: hangarDef.startEnergyCost,
               startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),
-              crewRequired: hangarDef.crewRequired,
+              crewRequired: hangarCrewRequired(this.gameData, shipClass),
             }),
           ),
           landableOrbitShips: orbitShips

@@ -28,7 +28,7 @@ export function allSystemsOff(systems: SystemStates | null | undefined): SystemS
 }
 
 /** Systems without a switch of their own: they come on with the first crew aboard. */
-export const AUTO_ON_WITH_CREW = ['LIFE_SUPPORT', 'COMPUTER', 'REACTOR', 'EPS', 'SUBLIGHT_DRIVE'] as const;
+export const AUTO_ON_WITH_CREW = ['LIFE_SUPPORT', 'COMPUTER', 'REACTOR', 'EPS', 'REACTOR_CHARGE_TRANSFER', 'SUBLIGHT_DRIVE'] as const;
 
 /** Boarding crew switches the basic systems (life support, computer, ...) on. `null` if nothing changes. */
 export function basicSystemsOn(systems: SystemStates | null | undefined): SystemStates | null {

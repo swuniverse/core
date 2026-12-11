@@ -193,7 +193,7 @@ describe('Hutt Cartel lottery (PostgreSQL)', () => {
       expect(await source.getRepository('LotteryTicket').countBy({ period: '2026.11', isWinner: false })).toBe(4);
       expect(await source.getRepository('LotteryTicket').countBy({ period: '2026.10', isWinner: true })).toBe(0);
       const rebelPlan2 = await source.getRepository('AdminShipBuildplan').findOneByOrFail({ name: 'Rebellenhauptpreis' });
-      expect(ships).toEqual([{ userId: player.id, buildplanId: rebelPlan2.id, locationId, name: 'Sabacc-Gewinn (01.12.2026)' }]);
+      expect(ships).toEqual([{ userId: player.id, buildplanId: rebelPlan2.id, locationId, load: 'EMPTY', name: 'Sabacc-Gewinn (01.12.2026)' }]);
 
       const messages = await source.getRepository('Message').find({ order: { recipientId: 'ASC', id: 'ASC' } });
       expect(messages.map((message) => [message.recipientId, message.body])).toEqual(expect.arrayContaining([

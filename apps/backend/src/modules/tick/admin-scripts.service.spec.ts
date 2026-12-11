@@ -7,6 +7,7 @@ import { AdminGuard } from '../auth/admin.guard';
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { AdminScriptsController } from './admin-scripts.controller';
 import { AdminChargeRequest, AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
@@ -190,9 +191,9 @@ describe('AdminScriptsService', () => {
     function shipManager(assigned: number) {
       let nextId = 100;
       return {
-        findOne: jest.fn(async () => ({ id: 33, userId: 2, name: 'Falke', crewMax: 6 })),
+        findOne: jest.fn(async () => ({ id: 33, userId: 2, name: 'Falke', crew: 4, crewMax: 6 })),
         count: jest.fn(async () => assigned),
-        save: jest.fn(async (row: Record<string, unknown>) => ({ id: nextId++, ...row })),
+        save: jest.fn(async (_entity: unknown, row: object | object[]) => (Array.isArray(row) ? row : { id: nextId++, ...row })),
       };
     }
 
@@ -203,12 +204,9 @@ describe('AdminScriptsService', () => {
         count: 2,
       });
       expect(manager.findOne).toHaveBeenCalledWith(Spacecraft, { where: { id: 33 }, lock: { mode: 'pessimistic_write' } });
-      const assignments = manager.save.mock.calls
-        .map(([row]) => row)
-        .filter((row) => row.slot !== undefined);
-      expect(assignments).toEqual([
+      expect(manager.save).toHaveBeenCalledWith(CrewAssignment, [
         expect.objectContaining({ crewId: 100, userId: 2, colonyId: null, spacecraftId: 33 }),
-        expect.objectContaining({ crewId: 102, userId: 2, colonyId: null, spacecraftId: 33 }),
+        expect.objectContaining({ crewId: 101, userId: 2, colonyId: null, spacecraftId: 33 }),
       ]);
       expect(manager.update).toHaveBeenCalledWith(Spacecraft, 33, { crew: 6 });
       expect(colonyCrew.createCrewOnColony).not.toHaveBeenCalled();

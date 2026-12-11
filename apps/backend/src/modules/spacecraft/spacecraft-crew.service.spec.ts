@@ -307,15 +307,6 @@ describe('SpacecraftCrewService', () => {
     expect(shipRepo.save).toHaveBeenCalledWith(ship);
   });
 
-  it('uses STU module crew instead of module capacity values', () => {
-    const { service } = createService();
-    expect(
-      service.calculateRequiredCrew(0, [
-        { moduleType: 'Sensorphalanx', level: 1 } as any,
-      ]),
-    ).toBe(0);
-  });
-
   it('uses persisted buildplan crew at runtime regardless of module crew', async () => {
     const { service, gameData } = createService();
     gameData.getAllFabricationItems.mockReturnValue([

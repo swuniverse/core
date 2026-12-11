@@ -19,6 +19,7 @@ describe('StationShipyardService', () => {
       return state.ships;
     }),
     count: jest.fn(async (entity: any) => entity.name === 'ColonyShipBuildQueue' ? 0 : state.ships.filter((s: any) => s.dockedAtId === 10).length),
+    query: async () => [],
     update: jest.fn(async () => ({})),
     create: jest.fn((_entity: any, value: any) => value),
     save: jest.fn(async (_entity: any, value: any) => {
@@ -30,8 +31,8 @@ describe('StationShipyardService', () => {
   };
   const prepared = { moduleSelections: [{ slotId: 'w', commodityId: 1 }], moduleCommodityIds: [1], moduleTypes: ['M1'], modules: [{ slotId: 'w', commodityId: 1, moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }], materialCosts: [{ commodityId: 7, amount: 4 }], crewRequired: 4 };
   withHold(manager, () => state.cargo);
-  const stats: any = { warpdriveFactor: async () => 1, applyStats: jest.fn((ship: any) => { ship.hullMax = 125; ship.cargoMax = 30; return ship; }) };
   const gameData: any = {
+    getAllModules: () => [],
     isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: jest.fn(() => ({
       imageKey: 'corvette',
@@ -60,7 +61,7 @@ describe('StationShipyardService', () => {
     getCommodity: jest.fn(() => ({ name: 'Laserkanone' })),
   };
   const dataSource: any = { transaction: (fn: any) => fn(manager), manager };
-  const core = new ShipbuildingCoreService(gameData as never, { isShipClassUnlocked: async () => true, isShipClassBuildable: async () => true, hasTech: async () => true } as never, dataSource, stats as never, { dateAfterScaledMinutes: () => new Date(), dateAfterScaledSeconds: () => new Date(), dateAfterShipWorkSeconds: async () => new Date() } as never);
+  const core = new ShipbuildingCoreService(gameData as never, { isShipClassUnlocked: async () => true, isShipClassBuildable: async () => true, hasTech: async () => true } as never, dataSource, { dateAfterScaledMinutes: () => new Date(), dateAfterScaledSeconds: () => new Date(), dateAfterShipWorkSeconds: async () => new Date() } as never);
   const service = new StationShipyardService(
     { transaction: (fn: any) => fn(manager), manager } as never,
     queueRepo as never,
@@ -111,13 +112,14 @@ describe('StationShipyardService', () => {
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.arrayContaining([
       expect.objectContaining({ moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }),
     ]));
-    expect(stats.applyStats).toHaveBeenCalled();
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       id: 50,
       dockedAtId: 10,
       crewRequired: 4,
-      hullMax: 125,
-      cargoMax: 30,
+      hull: 100,
+      hullMax: 100,
+      cargoMax: 20,
+      energy: 0,
     }));
     expect(job.status).toBe('COMPLETED');
   });

@@ -1,25 +1,12 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Colony } from '../colony/entities/colony.entity';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { ResearchRewardGrantService } from '../research/research-reward-grant.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
-import { SpacecraftModule } from './entities/spacecraft-module.entity';
-import {
-  AlertState,
-  Spacecraft,
-  SpacecraftOperatingMode,
-  SpacecraftStatus,
-} from './entities/spacecraft.entity';
-import { SpacecraftCrewService } from './spacecraft-crew.service';
+import { commissionShip, resolveShipFit } from './ship-commissioning';
 import { ShipClassDiscoveryService } from './ship-class-discovery.service';
-import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
-import { SpacecraftStatsService } from './spacecraft-stats.service';
-import { loadCrewSpeciesRoller } from './crew-species';
-import { staffCrewPositions } from './crew-positions';
 
 export type ResearchRewardShipResult =
   | { outcome: 'no-mapping' | 'already-granted' | 'no-colony' }
@@ -37,9 +24,6 @@ export class ResearchRewardShipService {
     private readonly dataSource: DataSource,
     private readonly gameData: GameDataService,
     private readonly grantService: ResearchRewardGrantService,
-    private readonly statsService: SpacecraftStatsService,
-    private readonly crewService: SpacecraftCrewService,
-    private readonly runtimeStateService: SpacecraftRuntimeStateService,
     @Optional() private readonly shipClassDiscovery?: ShipClassDiscoveryService,
   ) {}
 
@@ -86,7 +70,7 @@ export class ResearchRewardShipService {
 
       const reward = this.gameData.getTech(techId)!.shipReward!;
       const shipClass = await this.resolveShipClass(manager, reward);
-      const modules = this.resolveModules(reward);
+      const fit = this.resolveModules(reward);
 
       // No colony: commit the RESERVED grant only; a later call resumes it.
       const colony = await manager.getRepository(Colony).findOne({
@@ -100,13 +84,15 @@ export class ResearchRewardShipService {
         .findOneBy({ systemFieldId: colony.systemFieldId });
       if (!location) return { outcome: 'no-colony' };
 
-      const ship = await this.createShip(
-        manager,
+      const ship = await commissionShip(manager, this.gameData, {
+        hull: shipClass,
+        name: shipClass.name,
         userId,
-        shipClass,
-        modules,
-        location,
-      );
+        locationId: location.id,
+        fit,
+        load: 'FULL',
+        crew: 'CREATE',
+      });
       await this.grantService.complete(manager, userId, techId);
       return {
         outcome: 'granted',
@@ -132,7 +118,7 @@ export class ResearchRewardShipService {
   private resolveModules(reward: {
     moduleSelections: Array<{ slotId: string; commodityId: number }>;
   }) {
-    return reward.moduleSelections.map((selection) => {
+    for (const selection of reward.moduleSelections) {
       const item = this.gameData.getFabricationItemByOutputCommodity(
         selection.commodityId,
       );
@@ -141,108 +127,7 @@ export class ResearchRewardShipService {
           `Reward commodity #${selection.commodityId} is not a ship module`,
         );
       }
-      return { slotId: selection.slotId, item };
-    });
-  }
-
-  private async createShip(
-    manager: EntityManager,
-    userId: number,
-    shipClass: ShipClassDef,
-    selections: ReturnType<ResearchRewardShipService['resolveModules']>,
-    location: SpaceLocation,
-  ): Promise<Spacecraft> {
-    const shipRepo = manager.getRepository(Spacecraft);
-    const ship = await shipRepo.save(
-      shipRepo.create({
-        name: shipClass.name,
-        shipClassId: shipClass.id,
-        userId,
-        locationId: location.id,
-        location,
-        status: SpacecraftStatus.IDLE,
-        alertState: AlertState.GREEN,
-        operatingMode: SpacecraftOperatingMode.NORMAL,
-        hull: shipClass.hullBase,
-        hullMax: shipClass.hullBase,
-        shields: shipClass.shieldBase,
-        shieldsMax: shipClass.shieldBase,
-        energy: shipClass.epsBase,
-        energyMax: shipClass.epsBase,
-        warpSpeed: shipClass.warpdriveBase,
-        crew: 0,
-        crewMax: shipClass.crewMax,
-        cargoMax: shipClass.cargoCapacity,
-        battery: shipClass.batteryBase,
-        batteryMax: shipClass.batteryBase,
-        reactorFuel: shipClass.reactorBase * 10,
-        reactorFuelMax: shipClass.reactorBase * 10,
-      }),
-    );
-    const moduleRepo = manager.getRepository(SpacecraftModule);
-    const modules: SpacecraftModule[] = [];
-    for (const { slotId, item } of selections) {
-      modules.push(
-        await moduleRepo.save(
-          moduleRepo.create({
-            spacecraftId: ship.id,
-            slotId,
-            moduleType: item.moduleType!,
-            category: item.shipyardType!,
-            level: item.moduleLevel ?? 1,
-            integrity: 100,
-            cooldown: 0,
-            isActive: true,
-          }),
-        ),
-      );
     }
-    this.statsService.applyStats(
-      ship,
-      shipClass,
-      modules,
-      await this.statsService.warpdriveFactor(ship.userId),
-    );
-    this.crewService.applyRequiredCrew(ship, shipClass.crewMin, modules);
-    const systems = this.runtimeStateService.initialize(ship);
-    for (const state of Object.values(systems)) {
-      if (state) {
-        state.active = true;
-        state.integrity = 100;
-        state.cooldown = 0;
-      }
-    }
-    ship.runtimeSystems = systems;
-
-    const crewCount = Math.min(
-      ship.crewMax,
-      this.crewService.calculateRequiredCrew(shipClass.crewMin, modules),
-    );
-    const crewRepo = manager.getRepository(Crew);
-    const assignmentRepo = manager.getRepository(CrewAssignment);
-    const rollSpecies = await loadCrewSpeciesRoller(manager, userId);
-    for (let index = 0; index < crewCount; index++) {
-      const crew = await crewRepo.save(
-        crewRepo.create({
-          userId,
-          name: `Crew ${ship.id}-${index + 1}`,
-          type: CrewType.CREWMAN,
-          ...rollSpecies(),
-        }),
-      );
-      await assignmentRepo.save(
-        assignmentRepo.create({
-          crewId: crew.id,
-          userId,
-          colonyId: null,
-          spacecraftId: ship.id,
-          slot: null,
-        }),
-      );
-    }
-    ship.crew = crewCount;
-    const saved = await shipRepo.save(ship);
-    await staffCrewPositions(manager, this.gameData, [ship.id]);
-    return saved;
+    return resolveShipFit(this.gameData, reward.moduleSelections);
   }
 }
