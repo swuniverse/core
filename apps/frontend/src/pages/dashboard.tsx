@@ -191,6 +191,15 @@ export function DashboardPage() {
                       delta: number | null;
                     };
                     crew?: { globalLimit: number; remainingGlobal: number };
+                    social?: {
+                      local: {
+                        accountLifeStandard: {
+                          absolute: number;
+                          population: number;
+                          percent: number;
+                        };
+                      };
+                    };
                   };
                   deactivatedBuildings?: number;
                   storageFull?: boolean;
@@ -236,6 +245,7 @@ export function DashboardPage() {
         ActiveBuildJob & { colonyId: number; colonyName: string }
       > = [];
       let crewInfo: { assigned: number; globalLimit: number } | null = null;
+      let foodSupply: DashboardData['foodSupply'] = null;
       const warnings: DashboardData['warnings'] = [];
 
       if (colonies.length > 0) {
@@ -250,6 +260,14 @@ export function DashboardPage() {
               colonyName: colonies[i].name,
             })),
           );
+          const account = detail.detailV2?.social?.local.accountLifeStandard;
+          if (!foodSupply && account) {
+            foodSupply = {
+              absolute: account.absolute,
+              population: account.population,
+              percent: account.percent,
+            };
+          }
           if (!crewInfo && detail.detailV2?.crew) {
             crewInfo = {
               assigned:
@@ -421,6 +439,7 @@ export function DashboardPage() {
         holonetNewCount,
         colonizationLimits: colonizationData,
         crewInfo,
+        foodSupply,
         onlinePlayers: onlineData,
         colonies,
         colonyCount: colonies.length,

@@ -25,6 +25,7 @@ import {
   adjustColonyPopulationParts,
   getColonyChangeable,
   calculateColonyGrowth,
+  getLocalLifeStandardPercent,
   getEffectiveCurrentPopulation,
   setColonyEnergy,
   syncLegacyColonySnapshot,
@@ -179,13 +180,22 @@ export class ColonyTickProcessorService {
       );
   }
 
+  /**
+   * Immigration of one colony. `lifeStandardPercent` is the owner's pooled
+   * life standard; without it the colony's own life standard counts.
+   */
   calculatePopulationGrowth(
     colony: Colony,
     summary: ColonyInternalSummary,
+    lifeStandardPercent?: number,
   ): number {
     return calculateColonyGrowth(
       colony,
-      summary.productionDelta.get(1300) ?? 0,
+      lifeStandardPercent ??
+        getLocalLifeStandardPercent(
+          colony,
+          summary.productionDelta.get(1300) ?? 0,
+        ),
       this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
     );
   }
@@ -763,7 +773,15 @@ export class ColonyTickProcessorService {
     }
 
     const populationAfterMigration = getEffectiveCurrentPopulation(colony);
-    const growth = this.calculatePopulationGrowth(colony, summary);
+    const account = await this.colonyCrewService.loadAccountLifeStandard(
+      colony,
+      summary,
+    );
+    const growth = this.calculatePopulationGrowth(
+      colony,
+      summary,
+      account.percent,
+    );
     if (growth <= 0) {
       if (colony.population !== populationAfterMigration) {
         syncLegacyColonySnapshot(colony);

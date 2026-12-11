@@ -79,4 +79,173 @@ describe('ColonySocialService', () => {
     expect(result.local.lifeStandard.percent).toBe(100);
     expect(result.global.globalCrewLimit).toBe(20);
   });
+
+  it('pools life standard, population and workers of an account', () => {
+    const service = createService();
+    const account = service.poolLifeStandard([
+      { absolute: 0, population: 100, workers: 60 },
+      { absolute: 50, population: 100, workers: 30 },
+    ]);
+    expect(account).toEqual({
+      absolute: 50,
+      population: 200,
+      workers: 90,
+      percent: 25,
+    });
+    expect(service.getSatisfiedWorkerCount(account)).toBe(50);
+  });
+
+  it('uses the account life standard for the generated crew of a colony', () => {
+    const service = createService();
+    const colony = { population: 100, stats: { workers: 50 } } as any;
+    const summary = {
+      productionDelta: new Map([
+        [1001, 100],
+        [1601, 20],
+        [1300, 0],
+      ]),
+      workersUsed: 50,
+    } as any;
+    const global = {
+      globalCrewLimit: 20,
+      crewOnShips: 0,
+      availableCrewOnColony: 0,
+      inTraining: 0,
+      trainableRemaining: 0,
+    };
+    const account = { absolute: 500, population: 400, workers: 200, percent: 100 };
+
+    const result = service.buildSocialSummary(colony, summary, global, undefined, account);
+
+    expect(result.local.lifeStandard.percent).toBe(0);
+    expect(result.local.accountLifeStandard).toEqual(account);
+    // min(100, 50 workers) / 5 at 100 % = +10
+    expect(result.local.generatedCrew).toBe(20);
+    expect(service.calculateLocalCrewLimit(colony, summary, undefined, 100)).toBe(20);
+    expect(service.calculateLocalCrewLimit(colony, summary)).toBe(10);
+  });
+
+  describe('Elend', () => {
+    function createMiseryService(affectsCrew: boolean) {
+      const gameData = {
+        getSocialEffects: jest.fn(() => ({
+          lifeStandardCommodityId: 1300,
+          fallback: {
+            primaryEffectCommodityId: 1001,
+            secondaryEffectCommodityId: 1601,
+          },
+          factions: {},
+          misery: {
+            affectsCrew,
+            workersPerPoint: 10,
+            workerBuildingIds: [21010100, 23010101, 21310100],
+            extraPoints: { 21310100: 2 },
+            housingPerPoint: 60,
+            housingBuildingIds: [12010100, 14010100],
+          },
+        })),
+        getCommodity: jest.fn((id: number) => ({ id, name: `Commodity ${id}` })),
+        getBuilding: jest.fn((id: number) => ({
+          id,
+          bevUse: ({ 23010101: 42, 21010100: 12, 21310100: 18 } as Record<number, number>)[id] ?? 30,
+          bevPro: ({ 12010100: 186, 14010100: 30 } as Record<number, number>)[id] ?? 0,
+        })),
+      };
+      return new ColonySocialService(gameData as any);
+    }
+    const field = (buildingId: number, isActive = true, isBuilding = false) => ({
+      buildingId,
+      isActive,
+      isBuilding,
+    });
+
+    it('counts farm workers / 10, upgrade points and dome housing / 60', () => {
+      const service = createMiseryService(true);
+      const colony = {
+        population: 70,
+        fields: [
+          field(21010100), // 12 workers
+          field(23010101), // 42 workers
+          field(21310100), // 18 workers, Genetik +2
+          field(12010100), // Habitatkuppel 186 -> 4
+          field(14010100), // Hauptkuppel 30 -> 1
+          field(21010100, false), // inactive
+          field(21010100, true, true), // under construction
+          field(99999999), // causes no misery
+        ],
+      } as any;
+      expect(service.getMiseryBreakdown(colony)).toEqual({
+        workers: 72,
+        fromWorkers: 8,
+        fromUpgrades: 2,
+        fromHousing: 5,
+        total: 15,
+      });
+      expect(service.getTotalNegativeEffect(colony)).toBe(16);
+    });
+
+    const colony = {
+      population: 70,
+      stats: { workers: 100 },
+      fields: [field(21010100), field(21010100)], // 24 workers -> Elend 3
+    } as any;
+    const summary = {
+      productionDelta: new Map([
+        [1001, 100],
+        [1601, 1],
+        [1300, 100],
+      ]),
+      workersUsed: 100,
+    } as any;
+    const global = {
+      globalCrewLimit: 0,
+      crewOnShips: 0,
+      availableCrewOnColony: 0,
+      inTraining: 0,
+      trainableRemaining: 0,
+    };
+
+    it('is shown but does not lower the crew while switched off', () => {
+      const service = createMiseryService(false);
+      // N = 1, S = 1 -> P = 100 -> 10 + 100 / 5 = 30
+      expect(service.calculateLocalCrewLimit(colony, summary, undefined, 100)).toBe(30);
+      expect(service.buildSocialSummary(colony, summary, global).local).toMatchObject({
+        populationEffect: 1,
+        misery: 3,
+        miseryActive: false,
+        negativeEffect: 1,
+        generatedCrew: 30,
+      });
+    });
+
+    it('adds to the negative effect of the crew formula once switched on', () => {
+      const service = createMiseryService(true);
+      // N = 1 + 3 = 4, S = 1 -> P = 100 - 4 * 3 = 88 -> 10 + 88 / 5 = 27.6
+      expect(service.calculateLocalCrewLimit(colony, summary, undefined, 100)).toBe(27);
+      expect(service.buildSocialSummary(colony, summary, global).local).toMatchObject({
+        misery: 3,
+        miseryActive: true,
+        negativeEffect: 4,
+        generatedCrew: 27,
+      });
+    });
+  });
+  it('takes the workers from colony_changeable, not from stale colony_stats', () => {
+    const service = createService();
+    const colony = {
+      population: 70,
+      stats: { workers: 0 },
+      changeable: { workers: 100 },
+    } as any;
+    const summary = {
+      productionDelta: new Map([
+        [1001, 100],
+        [1601, 1],
+        [1300, 100],
+      ]),
+      workersUsed: 100,
+    } as any;
+    // N = 1, S = 1 -> P = 100, capped by 100 workers -> 10 + 100 / 5 = 30
+    expect(service.calculateLocalCrewLimit(colony, summary, undefined, 100)).toBe(30);
+  });
 });

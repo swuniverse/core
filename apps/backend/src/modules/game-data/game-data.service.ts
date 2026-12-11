@@ -97,6 +97,12 @@ export interface BuildingDef {
   bevPro?: number;
   bevUse?: number;
   integrity?: number;
+  /**
+   * Start-Produktionsboost: the building consumes boosted chain goods without
+   * producing one (e.g. Gen-Farm and its Chemikalien) and its consumption of
+   * those goods scales with the boost, so supply chains stay balanced.
+   */
+  productionBoostConsumer?: boolean;
   /** STU global/user-wide building limit (raw blimit). */
   blimit?: number;
   /** STU per-colony building limit (raw bclimit). */
@@ -545,6 +551,19 @@ export interface SocialEffectsDef {
     string,
     { primaryEffectCommodityId: number; secondaryEffectCommodityId: number }
   >;
+  /** Elend und Hoffnung: local misery of a colony. */
+  misery?: {
+    /** false: misery is calculated and shown, but does not lower the crew yet. */
+    affectsCrew?: boolean;
+    /** ceil(workers of these buildings / workersPerPoint). */
+    workersPerPoint?: number;
+    workerBuildingIds?: number[];
+    /** Fixed extra points per active building (e.g. Genetik upgrade). */
+    extraPoints?: Record<number, number>;
+    /** ceil(housing of each of these buildings / housingPerPoint). */
+    housingPerPoint?: number;
+    housingBuildingIds?: number[];
+  };
 }
 
 export type TorpedoDamageType =

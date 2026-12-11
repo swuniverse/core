@@ -154,7 +154,7 @@ const RANKING_DESCRIPTIONS: Record<RankingKey, string[]> = {
   ],
   'satisfied-workers': [
     'In dieser Liste werden die 10 Spieler mit den meisten zufriedenen Arbeitern im Spiel aufgeführt.',
-    'Als zufrieden gelten alle Arbeiter auf Kolonien, die durch einen hohen Lebensstandard abgedeckt sind.',
+    'Als zufrieden gelten alle Arbeiter, die durch die accountweite Grundversorgung abgedeckt sind.',
     ALWAYS_CURRENT,
   ],
 };
@@ -1447,18 +1447,33 @@ export class DatabaseService {
   ): Promise<RankingEntry[]> {
     const colonies = await this.colonyRepo.find({
       where: { isAbandoned: false, user: { isNpc: false } },
-      relations: ['user', 'stats', 'fields'],
+      relations: ['user', 'stats', 'changeable', 'fields'],
     });
-    const totals = new Map<number, RankingEntry>();
+    // Elend und Hoffnung: life standard is pooled per account, so the covered
+    // workers are min(all workers, all life standard) of the owner.
+    const byUser = new Map<number, typeof colonies>();
     for (const colony of colonies) {
       if (colony.userId == null || !colony.user) continue;
-      const summary = this.colonyStats.calculateSummary(colony);
-      const score = this.colonySocial.getSatisfiedWorkerCount(colony, summary);
-      const previous = totals.get(colony.userId);
-      totals.set(colony.userId, {
-        userId: colony.userId,
-        username: colony.user.username,
-        score: (previous?.score ?? 0) + score,
+      const own = byUser.get(colony.userId) ?? [];
+      own.push(colony);
+      byUser.set(colony.userId, own);
+    }
+    const totals = new Map<number, RankingEntry>();
+    for (const [userId, own] of byUser) {
+      const account = this.colonySocial.poolLifeStandard(
+        own.map((colony) => {
+          const summary = this.colonyStats.calculateSummary(colony);
+          return {
+            absolute: this.colonySocial.getLifeStandardProduction(summary),
+            population: colony.population ?? 0,
+            workers: colony.changeable?.workers ?? colony.stats?.workers ?? summary.workersUsed,
+          };
+        }),
+      );
+      totals.set(userId, {
+        userId,
+        username: own[0].user!.username,
+        score: this.colonySocial.getSatisfiedWorkerCount(account),
       });
     }
     return [...totals.values()]

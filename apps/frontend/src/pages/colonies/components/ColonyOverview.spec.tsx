@@ -30,6 +30,7 @@ describe('ColonyOverview', () => {
         population: { current: 630, max: 630, immigration: 12 },
         energy: { current: 237, max: 388, production: 32 },
         storage: { current: 5914, max: 6000, production: 34 },
+        accountFoodSupply: { absolute: 616, population: 1302, percent: 47 },
       },
       crewSummary: { assigned: 3, limit: 10, inTraining: 0 },
       productionDeltas: [{ commodityId: 2, amount: 15 }],
@@ -62,6 +63,7 @@ describe('ColonyOverview', () => {
     expect(screen.getByText(/237\/388 \(\+32\)/)).toBeTruthy();
     expect(screen.getByText(/5914\/6000 \(\+34\)/)).toBeTruthy();
     expect(screen.getByText('Gesamtproduktion')).toBeTruthy();
+    expect(screen.getByTestId('account-food-supply').textContent).toContain('47 %');
     fireEvent.click(screen.getByText('Alpha'));
     expect(onSelect).toHaveBeenCalledWith(7);
   });

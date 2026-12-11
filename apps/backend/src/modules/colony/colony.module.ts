@@ -37,6 +37,7 @@ import { ColonyOrbitService } from './colony-orbit.service';
 import { ColonyProjectionService } from './colony-projection.service';
 import { ColonyShipyardService } from './colony-shipyard.service';
 import { ColonyConstructionService } from './colony-construction.service';
+import { BuildingRetirementService } from './building-retirement.service';
 import { ColonyTickProcessorService } from './colony-tick-processor.service';
 import { ColonyTickLockService } from './colony-tick-lock.service';
 import { ColonyEnvironmentScanService } from './colony-environment-scan.service';
@@ -149,6 +150,7 @@ import { Layer } from '../starmap/entities/layer.entity';
     ColonyProjectionService,
     ColonyShipyardService,
     ColonyConstructionService,
+    BuildingRetirementService,
     ColonyTickProcessorService,
     ColonyTickLockService,
     ColonyEnvironmentScanService,

@@ -83,7 +83,7 @@ describe('sandbox preview', () => {
       ),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole('row', { name: /Lebensstandard.*%/ })).getByText(
+      within(screen.getByRole('row', { name: /Grundversorgung.*%/ })).getByText(
         '+20 PP',
       ),
     ).toBeTruthy();

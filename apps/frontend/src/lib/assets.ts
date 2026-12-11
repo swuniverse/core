@@ -725,6 +725,35 @@ const GENERATED_BUILDING_FILES: Record<number, string> = {
   100060300: '100060100-hyperraum-teleskop.png',
 };
 
+// Grundversorgung: Gebäude ohne eigene Grafik zeigen eine Platzhalter-Grafik mit
+// ihrem Namen (assets/buildings/generated/platzhalter-*.png). Der Platzhalter hat
+// Vorrang vor Sprite- und Gelände-Grafiken, weil die früheren Arenen (gleiche ID,
+// jetzt Gen-Farmen) dort noch ihre Arena-Bilder hätten.
+const PLACEHOLDER_BUILDING_FILES: Record<number, string> = {};
+const PLACEHOLDER_BUILDINGS: ReadonlyArray<[string, readonly number[]]> = [
+  ['platzhalter-gen-gewaechshaus.png', [25010100, 25010101, 25010199, 25110100, 25110101, 25110199]],
+  ['platzhalter-gen-bantha-farm.png', [25010300, 25010301, 25010399, 25110300, 25110301, 25110399]],
+  ['platzhalter-gen-aquazucht.png', [25020100, 25020102, 25020199]],
+  ['platzhalter-gen-nerf-zucht.png', [25020300, 25020302, 25020399]],
+  ['platzhalter-gen-kryozucht.png', [25120100, 25120102, 25120199]],
+  ['platzhalter-gen-kryo-nerf-zucht.png', [25120300, 25120302, 25120399]],
+  ['platzhalter-gen-feucht-gewaechshaus.png', [28010100, 28010101, 28010199]],
+  ['platzhalter-gen-feucht-bantha-farm.png', [28010300, 28010301, 28010399]],
+  ['platzhalter-gen-feucht-aquazucht.png', [28020100, 28020102, 28020199]],
+  ['platzhalter-gen-feucht-nerf-zucht.png', [28020300, 28020302, 28020399]],
+  ['platzhalter-gen-feucht-kryozucht.png', [28120100, 28120102, 28120199]],
+  ['platzhalter-gen-feucht-kryo-nerf-zucht.png', [28120300, 28120302, 28120399]],
+  ['platzhalter-klimakontrollstation.png', [23040100, 23040199, 23040300, 23040399]],
+];
+for (const [file, ids] of PLACEHOLDER_BUILDINGS) {
+  for (const id of ids) PLACEHOLDER_BUILDING_FILES[id] = file;
+}
+
+/** True while a building shows a name placeholder instead of its own art. */
+export function hasPlaceholderBuildingImage(buildingId: number): boolean {
+  return buildingId in PLACEHOLDER_BUILDING_FILES;
+}
+
 // Sondererz-Linien A-E: Erz -> Zwischenprodukt -> Endprodukt (Waren-IDs aus stu-commodity-map.yaml).
 const ORE_COMMODITY_FILES: Record<number, string> = {
   12: 'SEA1', 22: 'SEA2', 34: 'SEA3',
@@ -786,6 +815,8 @@ export function buildingImage(
   timeState: 'day' | 'night' = 'day',
   context?: BuildingArtContext,
 ): string {
+  const placeholder = PLACEHOLDER_BUILDING_FILES[buildingId];
+  if (placeholder) return `${ASSET_BASE}/buildings/generated/${placeholder}`;
   const variant = timeState === 'night' ? 'nacht' : 'tag';
   const spriteBase = `${ASSET_BASE}/generated/swu-fz1-refresh/sprites`;
   const oreFile = oreBuildingFile(buildingId, timeState);

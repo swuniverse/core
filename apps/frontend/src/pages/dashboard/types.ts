@@ -162,6 +162,8 @@ export interface DashboardData {
   holonetNewCount: number;
   colonizationLimits: ColonizationStatus | null;
   crewInfo: CrewInfo | null;
+  /** Grundversorgung des ganzen Accounts (alle aktiven Kolonien). */
+  foodSupply: { absolute: number; population: number; percent: number } | null;
   onlinePlayers: Array<{
     id: number;
     username: string;

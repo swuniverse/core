@@ -674,7 +674,7 @@ export class ShuttleService {
     });
     if (
       assigned.length + crew.length >
-      this.colonyCrew.getLocalCrewLimit(colony)
+      (await this.colonyCrew.getLocalCrewLimit(colony))
     )
       return 'Nicht genug Crewplätze auf der Kolonie';
     const storage = await manager.find(ColonyStorage, {

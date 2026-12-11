@@ -192,6 +192,45 @@ describe('start production boost', () => {
     expect(summaryFor(11).productionDelta.get(4)).toBe(5);
   });
 
+  it('keeps balanced chains balanced by rounding once per colony and commodity', () => {
+    // Phrik-Raffinerie: 6 Erz -> 3 Phrik; 3 Minen (12 Erz) speisen 2 Raffinerien (12 Erz).
+    definitions[14] = { epsProc: -5, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 11, amount: -6 }, { commodityId: 20, amount: 3 }], researchPoints: 0 };
+    const chain = (day: string) => {
+      jest.setSystemTime(new Date(`${day}T12:00:00Z`));
+      return service.calculateSummary({
+        ...createColony(),
+        userId: 7,
+        fields: [12, 12, 12, 14, 14].map((buildingId, index) => ({
+          id: index + 1, buildingId, isBuilding: false, isActive: true, bonusMarker: null, terrainTileId: 'S',
+        })),
+      } as unknown as Colony);
+    };
+    // Faktor 2,7 (Tag 125): je Gebäude gerundet fehlte 1 Erz (3 × 11 = 33 < 2 × 17 = 34).
+    const taper = chain('2027-05-15');
+    expect(taper.productionDelta.get(11)).toBe(0);
+    expect(taper.productionDelta.get(20)).toBe(17); // 6 Phrik × 2,7 = 16,2
+    // Faktor 1,2 (Tag 275): 15 < 16 bei Rundung je Gebäude.
+    expect(chain('2027-10-12').productionDelta.get(11)).toBe(0);
+  });
+
+  it('scales the chain-good consumption of boost consumers like the Gen-Farm', () => {
+    // Chemie-Raffinerie +3; Gen-Farm verbraucht 1 Chemikalie und erzeugt 112 Grundversorgung.
+    definitions[15] = { epsProc: -5, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 3, amount: 3 }], researchPoints: 0 };
+    definitions[16] = { epsProc: -6, bevUse: 0, bevPro: 0, lager: 0, bonuses: {}, production: [{ commodityId: 3, amount: -1 }, { commodityId: 1300, amount: 112 }], researchPoints: 0, productionBoostConsumer: true };
+    jest.setSystemTime(new Date('2027-05-25T12:00:00Z')); // Tag 135: Faktor 2,6
+    const summary = service.calculateSummary({
+      ...createColony(),
+      userId: 7,
+      fields: [15, 16, 16, 16].map((buildingId, index) => ({
+        id: index + 1, buildingId, isBuilding: false, isActive: true, bonusMarker: null, terrainTileId: 'S',
+      })),
+    } as unknown as Colony);
+    // 1 Raffinerie versorgt 3 Gen-Farmen bei jedem Faktor: aufgerundet(3 × 2,6) = 8 auf beiden Seiten.
+    expect(summary.productionDelta.get(3)).toBe(0);
+    // Die Grundversorgung selbst wird nicht geboostet.
+    expect(summary.productionDelta.get(1300)).toBe(336);
+  });
+
   it('does nothing once the boost has ended or without loaded accounts', () => {
     jest.setSystemTime(new Date('2027-10-27T12:00:00Z'));
     expect(summaryFor(10).productionDelta.get(2)).toBe(5);

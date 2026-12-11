@@ -637,11 +637,32 @@ export interface ColonyDetailV2 {
       primaryEffect: { commodityId: number; name: string; value: number };
       secondaryEffect: { commodityId: number; name: string; value: number };
       negativeEffect: number;
+      /** ceil(population / 70) */
+      populationEffect: number;
+      /** Elend: ceil(farm workers / 10), part of negativeEffect. */
+      misery: number;
+      miseryBreakdown: {
+        /** Workers of misery-causing buildings (farms, breweries). */
+        workers: number;
+        fromWorkers: number;
+        fromUpgrades: number;
+        fromHousing: number;
+        total: number;
+      };
+      /** false: Elend is shown, but does not lower the crew yet. */
+      miseryActive: boolean;
       lifeStandard: {
         commodityId: number;
         name: string;
         value: number;
         absolute: number;
+        percent: number;
+      };
+      /** Pooled over all active colonies of the account (Elend und Hoffnung). */
+      accountLifeStandard: {
+        absolute: number;
+        population: number;
+        workers: number;
         percent: number;
       };
       generatedCrew: number;
@@ -659,8 +680,10 @@ export interface ColonyDetailV2 {
       primaryEffect: number;
       secondaryEffect: number;
       negativeEffect: number;
+      misery: number;
       workers: number;
       lifeStandardAbsolute: number;
+      accountPopulation: number;
       population: number;
       generatedCrew: number;
     };
@@ -847,6 +870,8 @@ export interface Colony {
       max: number;
       production: number;
     };
+    /** Grundversorgung des ganzen Accounts, gleich für alle Kolonien. */
+    accountFoodSupply?: { absolute: number; population: number; percent: number };
   };
   crewSummary?: { assigned: number; limit: number; inTraining: number };
   /** Start-Produktionsboost des Besitzers; null ohne Boost. */

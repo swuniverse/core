@@ -647,7 +647,8 @@ export class EscapePodService {
     });
     const free = Math.max(
       0,
-      this.colonyCrewService.getLocalCrewLimit(colony) - colonyCrew.length,
+      (await this.colonyCrewService.getLocalCrewLimit(colony)) -
+        colonyCrew.length,
     );
     const landing = own.slice(0, free);
     if (landing.length === 0) return;

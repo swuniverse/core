@@ -659,7 +659,7 @@ export class ColonyProjectionService {
     });
     const [
       assignedToColony,
-      localCrewLimit,
+      accountLifeStandard,
       globalCrewLimit,
       remainingGlobal,
       trainableGlobal,
@@ -667,13 +667,18 @@ export class ColonyProjectionService {
       assignedTotal,
     ] = await Promise.all([
       this.colonyCrewService.getAssignedToColonyCount(colony.id),
-      Promise.resolve(this.colonyCrewService.getLocalCrewLimit(colony)),
+      this.colonyCrewService.loadAccountLifeStandard(colony, summary),
       this.colonyCrewService.getGlobalCrewLimit(userId),
       this.colonyCrewService.getRemainingCount(userId),
       this.colonyCrewService.getTrainableCount(userId),
       this.colonyCrewService.getInTrainingCount(userId),
       this.colonyCrewService.getAssignedCount(userId),
     ]);
+    const localCrewLimit = this.colonyCrewService.calculateLocalCrewLimit(
+      colony,
+      accountLifeStandard,
+      summary,
+    );
     const user = await this.userRepo.findOne({ where: { id: userId } });
     const userFaction = user?.faction ?? null;
     const featureAccess = this.colonyEconomyService.buildFeatureAccess(colony);
@@ -880,7 +885,10 @@ export class ColonyProjectionService {
         population: {
           current: effectiveCurrentPopulation,
           max: summary.effectivePopulationMax,
-          growth: this.calculatePopulationGrowth(colony, summary),
+          growth: this.calculatePopulationGrowth(
+            colony,
+            accountLifeStandard.percent,
+          ),
           workers,
           available,
           housing: summary.freeHousing,
@@ -1473,7 +1481,7 @@ export class ColonyProjectionService {
           availableCrewOnColony: assignedToColony,
           inTraining,
           trainableRemaining: remainingGlobal,
-        }, userFaction ?? undefined),
+        }, userFaction ?? undefined, accountLifeStandard),
         crew: {
           available: assignedToColony,
           assignedToColony,
@@ -1740,11 +1748,11 @@ export class ColonyProjectionService {
 
   private calculatePopulationGrowth(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    lifeStandardPercent: number,
   ): number {
     return calculateColonyGrowth(
       colony,
-      summary.productionDelta.get(1300) ?? 0,
+      lifeStandardPercent,
       this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
     );
   }

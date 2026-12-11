@@ -196,6 +196,25 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
             ))}
           </tbody>
         </table>
+        {data.foodSupply && (
+          <div
+            className="flex items-center justify-between gap-2 border-t border-swu-border px-3 py-1.5 text-xs"
+            title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew."
+          >
+            <span className="text-swu-muted">Grundversorgung</span>
+            <span className="font-mono text-swu-text">
+              {data.foodSupply.absolute.toLocaleString('de-DE')} /{' '}
+              {data.foodSupply.population.toLocaleString('de-DE')} Bev.{' '}
+              <span
+                className={
+                  data.foodSupply.percent >= 100 ? 'text-green-400' : 'text-amber-300'
+                }
+              >
+                {data.foodSupply.percent} %
+              </span>
+            </span>
+          </div>
+        )}
       </section>
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-1.5 text-center text-xs font-bold text-swu-primary">

@@ -94,7 +94,7 @@ describe('ColonyCrewService', () => {
       .rejects.toThrow('kann nicht bemannt werden');
     expect(crewAssignmentRepo.save).not.toHaveBeenCalled();
   });
-  it('calculates a STU-shaped local crew limit from workers and life standard', () => {
+  it('calculates a STU-shaped local crew limit from workers and life standard', async () => {
     const { service } = createService();
     const colony = {
       id: 1,
@@ -103,7 +103,43 @@ describe('ColonyCrewService', () => {
       fields: [],
     };
 
-    expect(service.getLocalCrewLimit(colony as any)).toBe(13);
+    await expect(service.getLocalCrewLimit(colony as any)).resolves.toBe(13);
+  });
+
+  it('pools life standard over all active colonies of the owner', async () => {
+    const { service, colonyRepo, colonyStatsService } = createService();
+    (colonyStatsService.calculateSummary as jest.Mock).mockImplementation(
+      (colony: { id: number }) => ({
+        productionDelta: new Map([
+          [1001, 20],
+          [1601, 0],
+          [1300, colony.id === 1 ? 0 : 30],
+        ]),
+        workersUsed: 20,
+      }),
+    );
+    const hungry = { id: 1, userId: 5, population: 50, stats: { workers: 20 }, fields: [] };
+    const farm = { id: 2, userId: 5, population: 50, stats: { workers: 20 }, fields: [] };
+    colonyRepo.find.mockResolvedValue([hungry, farm]);
+
+    // 30 life standard for 20 + 20 population: 75 % on both colonies.
+    await expect(
+      service.loadAccountLifeStandard(hungry as any),
+    ).resolves.toMatchObject({ absolute: 30, population: 40, percent: 75 });
+    expect(colonyRepo.find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 5, isAbandoned: false } }),
+    );
+    // P 20 - 4 * N 1 = 16 -> 10 + 16 / 5 * 0.75 = 12.4
+    await expect(service.getLocalCrewLimit(hungry as any)).resolves.toBe(12);
+  });
+
+  it('leaves abandoned colonies out of the life standard pool', () => {
+    const { service } = createService();
+    const account = service.getAccountLifeStandard([
+      { id: 1, population: 50, stats: { workers: 20 }, fields: [] },
+      { id: 2, isAbandoned: true, population: 50, stats: { workers: 20 }, fields: [] },
+    ] as any);
+    expect(account).toMatchObject({ absolute: 100, population: 20, percent: 100 });
   });
 
   it('sums local crew limits into a global user crew limit', async () => {
@@ -213,7 +249,7 @@ describe('ColonyCrewService', () => {
     }));
     crewAssignmentRepo.find.mockResolvedValue(assignments);
     crewAssignmentRepo.count.mockResolvedValue(0);
-    jest.spyOn(service, 'getLocalCrewLimit').mockReturnValue(10);
+    jest.spyOn(service, 'getLocalCrewLimit').mockResolvedValue(10);
     const colony = {
       id: 1,
       userId: 5,

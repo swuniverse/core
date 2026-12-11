@@ -5,7 +5,9 @@
  * - 100 Tage Faktor 3, danach alle 10 Tage -0,1, bis Faktor 1 erreicht ist (ab Tag 290).
  * - Geboostet wird der Durchsatz (Ressourcen-Input und -Output) der Gebäude der Doonium-,
  *   Kunststoff- und Durastahl-Kette. Energie und Vorkommen bleiben unverändert.
- * - Ergebnisse sind ganzzahlig: jede Zeile wird betragsmäßig aufgerundet.
+ * - Ergebnisse sind ganzzahlig: je Kolonie werden die geboosteten Zeilen einer Ware getrennt nach
+ *   Erzeugung und Verbrauch summiert und dann einmal betragsmäßig aufgerundet, damit
+ *   ausgeglichene Ketten (z. B. 3 Phrik-Minen → 2 Phrik-Raffinerien) auch mit Boost aufgehen.
  * - Startforschungen, die in Doonium, Kunststoff oder Durastahl-Legierung bezahlt werden,
  *   kosten während des Boosts das Dreifache (fester Aufschlag, Hypermaterie ausgenommen).
  *

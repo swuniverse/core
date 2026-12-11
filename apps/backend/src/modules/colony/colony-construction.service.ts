@@ -854,6 +854,27 @@ export class ColonyConstructionService {
     return this.removeBuilding(colony, field, definition, userId, false);
   }
 
+  /**
+   * Removes a building that game-data no longer offers (e.g. the paused leisure
+   * chains). Unlike a demolition the full construction cost is refunded, also
+   * beyond the storage limit, and buildings under construction go as well.
+   */
+  async retireBuilding(
+    colony: Colony,
+    field: ColonyField,
+    definition: BuildingDef,
+  ): Promise<ColonyField> {
+    return this.removeBuilding(
+      colony,
+      field,
+      definition,
+      colony.userId!,
+      true,
+      undefined,
+      { fullRefund: true },
+    );
+  }
+
   private async removeBuilding(
     colony: Colony,
     field: ColonyField,
@@ -861,6 +882,7 @@ export class ColonyConstructionService {
     userId: number,
     allowUnderConstruction: boolean,
     manager?: EntityManager,
+    options: { fullRefund?: boolean } = {},
   ): Promise<ColonyField> {
     if (field.isBuilding && !allowUnderConstruction) {
       throw new BadRequestException(
@@ -902,14 +924,18 @@ export class ColonyConstructionService {
     const saved = await (
       manager?.getRepository(ColonyField) ?? this.fieldRepo
     ).save(field);
-    const storageMax =
-      this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
+    const storageMax = options.fullRefund
+      ? Number.MAX_SAFE_INTEGER
+      : this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
     const recycled: Array<{ commodityId: number; amount: number }> = [];
     let currentStored = await this.colonyStorageService.getStorageUsed(
       colony.id,
       manager,
     );
-    for (const refund of this.getDemolitionRefunds(definition)) {
+    const refunds = options.fullRefund
+      ? (definition.resourceCosts ?? []).filter((cost) => cost.amount > 0)
+      : this.getDemolitionRefunds(definition);
+    for (const refund of refunds) {
       const stored = await this.colonyStorageService.upperStorage(
         colony,
         refund.commodityId,
@@ -929,8 +955,10 @@ export class ColonyConstructionService {
       userId,
       type: ColonyEventType.BUILDING_DESTROYED,
       severity: ColonyEventSeverity.INFO,
-      title: 'Gebäude abgerissen',
-      message: `${definition.name} auf Feld ${field.fieldIndex} wurde abgerissen.`,
+      title: options.fullRefund ? 'Gebäude stillgelegt' : 'Gebäude abgerissen',
+      message: options.fullRefund
+        ? `${definition.name} auf Feld ${field.fieldIndex} wird nicht mehr angeboten und wurde abgerissen. Die Baukosten wurden vollständig erstattet.`
+        : `${definition.name} auf Feld ${field.fieldIndex} wurde abgerissen.`,
       payload: {
         fieldIndex: field.fieldIndex,
         buildingId: definition.id,

@@ -20,6 +20,7 @@ import {
 import {
   applyProductionBoost,
   isProductionBoostedBuilding,
+  PRODUCTION_BOOST_COMMODITY_IDS,
   resolveBuildingEpsProc,
 } from '@swuniverse/shared';
 import { getProductionBoostForUser } from './production-boost.registry';
@@ -114,26 +115,36 @@ export function getEffectiveCurrentPopulation(colony: Colony): number {
   return (changeable.workers ?? 0) + (changeable.workless ?? 0);
 }
 
+/** Life standard percent of one colony alone (owner-less colonies, fallback). */
+export function getLocalLifeStandardPercent(
+  colony: Colony,
+  lifeStandardProduction: number,
+): number {
+  if (lifeStandardProduction <= 0) return 0;
+  const population = getEffectiveCurrentPopulation(colony);
+  if (population <= 0 || lifeStandardProduction > population) return 100;
+  return Math.floor((lifeStandardProduction * 100) / population);
+}
+
 /**
  * STU `ColonyPopulationCalculator::getGrowth`: housing is the active-building
  * capacity (`getMaxBev`), not max(housing, population). No faction factor.
+ * `lifeStandardPercent` is the account-wide life standard (Elend und Hoffnung).
  */
 export function calculateColonyGrowth(
   colony: Colony,
-  lifeStandardProduction: number,
+  lifeStandardPercent: number,
   bevGrowthRate: number,
 ): number {
   const changeable = getColonyChangeable(colony);
   if (changeable.immigrationEnabled === false) return 0;
   const population = getEffectiveCurrentPopulation(colony);
   const housing = changeable.maxPopulation ?? 0;
-  if (housing - population <= 0 || lifeStandardProduction === 0) return 0;
-  const lifeStandardPercentage =
-    lifeStandardProduction > population || population <= 0
-      ? 100
-      : Math.floor((lifeStandardProduction * 100) / population);
+  if (housing - population <= 0 || lifeStandardPercent <= 0) return 0;
   let immigration = Math.ceil(
-    ((housing - population) / 3 / 100) * bevGrowthRate * (lifeStandardPercentage / 50),
+    ((housing - population) / 3 / 100) *
+      bevGrowthRate *
+      (Math.min(100, lifeStandardPercent) / 50),
   );
   immigration = Math.min(immigration, housing - population);
   const populationLimit = changeable.populationLimit ?? 0;
@@ -334,6 +345,8 @@ export class ColonyStatsService {
     let energyBonus = 0;
     const activeFunctionBuildingIds = new Map<number, Set<number>>();
     const productionBoost = getProductionBoostForUser(colony.userId);
+    /** Unskalierte Summen der geboosteten Zeilen je Ware, getrennt nach Erzeugung und Verbrauch. */
+    const boostedBase = new Map<number, { produced: number; consumed: number }>();
 
     for (const field of activeFields) {
       const buildingId = field.buildingId!;
@@ -366,9 +379,21 @@ export class ColonyStatsService {
             ? output.amount * productionYieldFactor(field, output.commodityId, this.gameData)
             : output.amount;
         // Start-Produktionsboost: Durchsatz der Kettengebäude, nicht Energie und nicht Vorkommen.
-        const amount = commodity?.isDeposit
-          ? baseAmount
-          : applyProductionBoost(baseAmount, boostFactor);
+        // Geboostete Zeilen werden erst gesammelt und nach der Schleife einmal je Ware
+        // und Richtung aufgerundet, damit ausgeglichene Ketten auch mit Boost aufgehen.
+        const boostedConsumption =
+          productionBoost != null &&
+          definition.productionBoostConsumer === true &&
+          baseAmount < 0 &&
+          PRODUCTION_BOOST_COMMODITY_IDS.has(output.commodityId);
+        if (!commodity?.isDeposit && (boostFactor > 1 || boostedConsumption)) {
+          const totals = boostedBase.get(output.commodityId) ?? { produced: 0, consumed: 0 };
+          if (baseAmount > 0) totals.produced += baseAmount;
+          else totals.consumed += baseAmount;
+          boostedBase.set(output.commodityId, totals);
+          continue;
+        }
+        const amount = baseAmount;
         targetDelta.set(
           output.commodityId,
           (targetDelta.get(output.commodityId) || 0) + amount,
@@ -380,6 +405,15 @@ export class ColonyStatsService {
               Math.abs(output.amount),
           );
         }
+      }
+    }
+
+    if (productionBoost) {
+      for (const [commodityId, totals] of boostedBase) {
+        const boosted =
+          applyProductionBoost(totals.produced, productionBoost.factor) +
+          applyProductionBoost(totals.consumed, productionBoost.factor);
+        productionDelta.set(commodityId, (productionDelta.get(commodityId) || 0) + boosted);
       }
     }
 

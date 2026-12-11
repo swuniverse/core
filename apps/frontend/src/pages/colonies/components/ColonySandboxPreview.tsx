@@ -20,8 +20,8 @@ const rows: Array<{
   { key: 'housingFree', label: 'Wohnraum frei' },
   { key: 'workers', label: 'Arbeiter' },
   { key: 'freeWorkers', label: 'Freie Arbeiter' },
-  { key: 'lifeStandard', label: 'Lebensstandard' },
-  { key: 'lifeStandardPercent', label: 'Lebensstandard (%)', unit: '%' },
+  { key: 'lifeStandard', label: 'Grundversorgung' },
+  { key: 'lifeStandardPercent', label: 'Grundversorgung (%)', unit: '%' },
 ];
 
 export function ColonySandboxPreview({

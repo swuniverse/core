@@ -71,6 +71,8 @@ export function ColonyOverview({
 
   const productionBoost =
     colonies.find((c) => c.productionBoost?.active)?.productionBoost ?? null;
+  const foodSupply =
+    colonies.find((c) => c.overview?.accountFoodSupply)?.overview?.accountFoodSupply ?? null;
 
   const statusBar = (current: number, max: number, tone: string) => (
     <span className="inline-flex h-2.5 w-14 overflow-hidden border border-swu-border bg-black/50 align-middle">
@@ -96,6 +98,27 @@ export function ColonyOverview({
           / Übersicht
         </span>
       </div>
+
+      {foodSupply && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border border-swu-border bg-swu-surface px-4 py-2 text-sm"
+          data-testid="account-food-supply"
+          title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew auf jeder Kolonie."
+        >
+          <span className="text-swu-muted">Grundversorgung deines Reiches</span>
+          <span className="font-mono text-swu-text">
+            {foodSupply.absolute.toLocaleString('de-DE')} für{' '}
+            {foodSupply.population.toLocaleString('de-DE')} Bevölkerung ·{' '}
+            <span
+              className={`font-bold ${
+                foodSupply.percent >= 100 ? 'text-green-400' : 'text-amber-300'
+              }`}
+            >
+              {foodSupply.percent} %
+            </span>
+          </span>
+        </div>
+      )}
 
       {productionBoost && (
         <div

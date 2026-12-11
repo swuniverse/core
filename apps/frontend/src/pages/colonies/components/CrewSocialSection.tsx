@@ -14,28 +14,41 @@ export function CrewSocialSection({
     social.calculatorDefaults.secondaryEffect,
   );
   const [workers, setWorkers] = useState(social.calculatorDefaults.workers);
+  const [misery, setMisery] = useState(social.calculatorDefaults.misery);
   const [lifeStandardAbsolute, setLifeStandardAbsolute] = useState(
     social.calculatorDefaults.lifeStandardAbsolute,
   );
   const [population, setPopulation] = useState(
     social.calculatorDefaults.population,
   );
+  const [accountPopulation, setAccountPopulation] = useState(
+    social.calculatorDefaults.accountPopulation,
+  );
   const calculatedCrew = useMemo(() => {
+    // The life standard counts account-wide: all colonies share one pool.
     const lifePercent =
-      population <= 0
+      accountPopulation <= 0
         ? lifeStandardAbsolute > 0
           ? 100
           : 0
-        : lifeStandardAbsolute >= population
+        : lifeStandardAbsolute >= accountPopulation
           ? 100
-          : Math.floor((lifeStandardAbsolute * 100) / population);
-    const negative = Math.ceil(Math.max(0, population) / 70);
+          : Math.floor((lifeStandardAbsolute * 100) / accountPopulation);
+    const negative = Math.ceil(Math.max(0, population) / 70) + Math.max(0, misery);
     const effectivePositive = Math.min(
       Math.max(primary - 4 * Math.max(0, negative - secondary), 0),
       workers,
     );
     return Math.floor(10 + (effectivePositive / 5) * (lifePercent / 100));
-  }, [primary, secondary, workers, lifeStandardAbsolute, population]);
+  }, [
+    primary,
+    secondary,
+    workers,
+    lifeStandardAbsolute,
+    population,
+    accountPopulation,
+    misery,
+  ]);
 
   return (
     <div className="space-y-2 text-xs">
@@ -53,8 +66,25 @@ export function CrewSocialSection({
             value={social.local.secondaryEffect.value}
           />
           <SocialRow
-            label={`${social.local.lifeStandard.name} (in Prozent)`}
-            value={`${social.local.lifeStandard.percent}%`}
+            label={`${social.local.lifeStandard.name} (Account)`}
+            value={`${social.local.accountLifeStandard.percent}%`}
+          />
+          <SocialRow
+            label={`${social.local.lifeStandard.name} dieser Kolonie`}
+            value={social.local.lifeStandard.absolute}
+          />
+          <SocialRow
+            label="Negativeffekt (Bevölkerung)"
+            value={social.local.populationEffect}
+          />
+          <SocialRow
+            label={
+              social.local.miseryActive
+                ? 'Elend'
+                : 'Elend (wirkt noch nicht auf die Crew)'
+            }
+            value={social.local.misery}
+            title={`Arbeit: ${social.local.miseryBreakdown.fromWorkers} (${social.local.miseryBreakdown.workers} Arbeiter / 10), Upgrades: ${social.local.miseryBreakdown.fromUpgrades}, Kuppeln: ${social.local.miseryBreakdown.fromHousing}`}
           />
           <SocialRow label="Erzeugte Crew" value={social.local.generatedCrew} />
         </div>
@@ -68,6 +98,10 @@ export function CrewSocialSection({
           <SocialRow
             label="Globales Crewlimit"
             value={social.global.globalCrewLimit}
+          />
+          <SocialRow
+            label="Grundversorgung / Bevölkerung (Account)"
+            value={`${social.local.accountLifeStandard.absolute} / ${social.local.accountLifeStandard.population}`}
           />
           <SocialRow
             label="Crew auf Schiffen"
@@ -104,15 +138,21 @@ export function CrewSocialSection({
             onChange={setSecondary}
           />
           <NumberInput
-            label="Bevölkerung"
+            label="Bevölkerung (Kolonie)"
             value={population}
             onChange={setPopulation}
           />
           <NumberInput label="Arbeiter" value={workers} onChange={setWorkers} />
+          <NumberInput label="Elend" value={misery} onChange={setMisery} />
           <NumberInput
-            label="Lebensstandard (absolut)"
+            label="Grundversorgung (Account, absolut)"
             value={lifeStandardAbsolute}
             onChange={setLifeStandardAbsolute}
+          />
+          <NumberInput
+            label="Bevölkerung (Account)"
+            value={accountPopulation}
+            onChange={setAccountPopulation}
           />
           <div className="md:col-span-3 rounded border border-swu-border bg-swu-bg px-3 py-2">
             Errechnete Crew:{' '}
@@ -129,12 +169,14 @@ export function CrewSocialSection({
 function SocialRow({
   label,
   value,
+  title,
 }: {
   label: string;
   value: number | string;
+  title?: string;
 }) {
   return (
-    <div className="px-3 py-2 flex justify-between gap-2">
+    <div className="px-3 py-2 flex justify-between gap-2" title={title}>
       <span className="font-bold text-swu-primary">{label}</span>
       <span className="font-mono text-swu-muted">{value}</span>
     </div>

@@ -435,6 +435,44 @@ describe('PanelInfo', () => {
     expect(happiness.querySelector('img')?.getAttribute('src')).toContain('/commodities/1001');
   });
 
+  it('shows the account-wide Grundversorgung and the Elend of the colony among the effects', () => {
+    const socialDetail = {
+      ...detail,
+      social: {
+        local: {
+          primaryEffect: { commodityId: 1001, name: 'Hoffnung', value: 82 },
+          secondaryEffect: { commodityId: 1601, name: 'Zuversicht', value: 0 },
+          negativeEffect: 9,
+          populationEffect: 9,
+          misery: 6,
+          miseryBreakdown: { workers: 48, fromWorkers: 5, fromUpgrades: 0, fromHousing: 1, total: 6 },
+          miseryActive: false,
+          lifeStandard: { commodityId: 1300, name: 'Grundversorgung', value: 364, absolute: 364, percent: 57 },
+          accountLifeStandard: { absolute: 616, population: 1302, workers: 900, percent: 47 },
+          generatedCrew: 14,
+          workers: 456,
+          population: 630,
+        },
+        global: { globalCrewLimit: 55, crewOnShips: 33, availableCrewOnColony: 0, inTraining: 0, trainableRemaining: 22 },
+        calculatorDefaults: {
+          primaryEffect: 82, secondaryEffect: 0, negativeEffect: 9, misery: 0, workers: 456,
+          lifeStandardAbsolute: 616, accountPopulation: 1302, population: 630, generatedCrew: 14,
+        },
+      },
+    } satisfies ColonyDetailV2;
+    render(
+      <MemoryRouter>
+        <PanelInfo colony={colony} detail={socialDetail} environmentScan={environmentScan}
+          environmentScanError={null} onOpenOrbitManagement={vi.fn()} orbitProps={orbitProps} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Grundversorgung (Account)')).toBeTruthy();
+    expect(screen.getByText('47 %')).toBeTruthy();
+    expect(screen.getByText('Elend (wirkt noch nicht)')).toBeTruthy();
+    expect(screen.getByText('-6')).toBeTruthy();
+  });
+
   it('retains planetary defense, asteroid exhaustion, and deposits without a standalone shield section', () => {
     const retainedDetail = {
       ...detail,

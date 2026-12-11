@@ -18,6 +18,7 @@ const emptyDashboard: DashboardData = {
   holonetNewCount: 0,
   colonizationLimits: null,
   crewInfo: null,
+  foodSupply: null,
   onlinePlayers: [],
   colonies: [],
   colonyCount: 0,
@@ -55,6 +56,7 @@ describe('STU-style Maindesk overview', () => {
         },
       },
       crewInfo: { assigned: 4, globalLimit: 12 },
+      foodSupply: { absolute: 616, population: 1302, percent: 47 },
       onlinePlayers: [
         { id: 7, username: 'Leia', faction: 'REBEL', avatar: null },
       ],
@@ -72,6 +74,8 @@ describe('STU-style Maindesk overview', () => {
     expect(screen.getByText('Kolonielimitierung')).toBeTruthy();
     expect(screen.getByText('Crewlimitierung')).toBeTruthy();
     expect(screen.getByText('4/12')).toBeTruthy();
+    expect(screen.getByText('Grundversorgung')).toBeTruthy();
+    expect(screen.getByText('47 %')).toBeTruthy();
     expect(screen.getByText('Zufällige Spieler (online)')).toBeTruthy();
     expect(
       screen

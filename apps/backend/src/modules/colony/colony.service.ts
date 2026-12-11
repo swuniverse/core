@@ -258,10 +258,26 @@ export class ColonyService {
       moduleJobsByColony.set(job.colonyId, list);
     }
 
+    // Elend und Hoffnung: life standard is pooled over all colonies of the account.
+    const summaries = new Map(
+      colonies.map((colony) => [
+        colony.id,
+        this.colonyStatsService.calculateSummary(colony),
+      ]),
+    );
+    const accountLifeStandard = this.colonyCrewService.getAccountLifeStandard(
+      colonies,
+      summaries,
+    );
+
     return colonies.map((colony) => {
       const location = resolveColonyLocation(colony);
-      const summary = this.colonyStatsService.calculateSummary(colony);
-      const crewLimit = this.colonyCrewService.getLocalCrewLimit(colony);
+      const summary = summaries.get(colony.id)!;
+      const crewLimit = this.colonyCrewService.calculateLocalCrewLimit(
+        colony,
+        accountLifeStandard,
+        summary,
+      );
       const crewAssigned = crewCounts.get(colony.id) || 0;
       const crewInTraining = trainingByColony.get(colony.id) || 0;
       const productionDeltas: Array<{ commodityId: number; amount: number }> =
@@ -368,7 +384,11 @@ export class ColonyService {
           population: {
             current: summary.effectiveState.population.current,
             max: summary.effectiveState.population.maxHousing,
-            immigration: this.calculatePopulationGrowth(colony, summary),
+            immigration: this.calculatePopulationGrowth(
+              colony,
+              summary,
+              accountLifeStandard.percent,
+            ),
           },
           energy: {
             current: summary.effectiveState.energy.current,
@@ -379,6 +399,12 @@ export class ColonyService {
             current: summary.effectiveState.storage.current,
             max: summary.effectiveState.storage.max,
             production: summary.effectiveState.storage.delta,
+          },
+          /** Grundversorgung des ganzen Accounts, gleich für alle Kolonien. */
+          accountFoodSupply: {
+            absolute: accountLifeStandard.absolute,
+            population: accountLifeStandard.population,
+            percent: accountLifeStandard.percent,
           },
         },
         crewSummary: {
@@ -1643,10 +1669,12 @@ export class ColonyService {
   calculatePopulationGrowth(
     colony: Colony,
     summary: ColonyInternalSummary,
+    lifeStandardPercent?: number,
   ): number {
     return this.colonyTickProcessorService.calculatePopulationGrowth(
       colony,
       summary,
+      lifeStandardPercent,
     );
   }
 

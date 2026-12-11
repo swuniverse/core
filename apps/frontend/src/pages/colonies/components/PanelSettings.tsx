@@ -143,7 +143,7 @@ export function PanelSettings({
               </div>
               <div className="text-swu-muted">
                 Neue Einwohner entstehen nur bei aktivierter Einwanderung,
-                freiem Wohnraum und Lebensstandard.
+                freiem Wohnraum und Grundversorgung.
               </div>
             </div>
             <button

@@ -2,10 +2,15 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
-import { ColonySocialService } from './colony-social.service';
 import {
+  AccountLifeStandard,
+  ColonySocialService,
+} from './colony-social.service';
+import {
+  ColonyInternalSummary,
   ColonyStatsService,
   getColonyChangeable,
+  getEffectiveCurrentPopulation,
 } from './colony-stats.service';
 import {
   ColonyCrewTrainingQueue,
@@ -49,13 +54,73 @@ export class ColonyCrewService {
     void this.shipRepo;
   }
 
-  getLocalCrewLimit(colony: Colony): number {
-    const summary = this.colonyStatsService.calculateSummary(colony);
+  /**
+   * Account-wide life standard of the given colonies (all colonies of one
+   * owner); abandoned colonies do not count. `summaries` avoids recalculating
+   * summaries the caller already has.
+   */
+  getAccountLifeStandard(
+    colonies: Colony[],
+    summaries?: Map<number, ColonyInternalSummary>,
+  ): AccountLifeStandard {
+    return this.colonySocialService.poolLifeStandard(
+      colonies
+        .filter((colony) => !colony.isAbandoned)
+        .map((colony) => {
+          const summary =
+            summaries?.get(colony.id) ??
+            this.colonyStatsService.calculateSummary(colony);
+          return {
+            absolute: this.colonySocialService.getLifeStandardProduction(summary),
+            population: getEffectiveCurrentPopulation(colony),
+            workers: getColonyChangeable(colony).workers ?? 0,
+          };
+        }),
+    );
+  }
+
+  /**
+   * Loads all active colonies of the owner and pools their life standard.
+   * `current` replaces its stored copy, so in-memory changes (tick) count.
+   */
+  async loadAccountLifeStandard(
+    current: Colony,
+    currentSummary?: ColonyInternalSummary,
+  ): Promise<AccountLifeStandard> {
+    const summaries = new Map<number, ColonyInternalSummary>();
+    if (currentSummary) summaries.set(current.id, currentSummary);
+    if (current.userId == null) {
+      return this.getAccountLifeStandard([current], summaries);
+    }
+    const stored = await this.colonyRepo.find({
+      where: { userId: current.userId, isAbandoned: false },
+      relations: ['fields', 'changeable'],
+    });
+    const colonies = [
+      ...stored.filter((colony) => colony.id !== current.id),
+      current,
+    ];
+    return this.getAccountLifeStandard(colonies, summaries);
+  }
+
+  /** Local crew limit against an already pooled account life standard. */
+  calculateLocalCrewLimit(
+    colony: Colony,
+    account: AccountLifeStandard,
+    summary?: ColonyInternalSummary,
+  ): number {
     return this.colonySocialService.calculateLocalCrewLimit(
       colony,
-      summary,
+      summary ?? this.colonyStatsService.calculateSummary(colony),
       colony.ownerFaction ?? colony.user?.faction ?? undefined,
+      account.percent,
     );
+  }
+
+  async getLocalCrewLimit(colony: Colony): Promise<number> {
+    const summary = this.colonyStatsService.calculateSummary(colony);
+    const account = await this.loadAccountLifeStandard(colony, summary);
+    return this.calculateLocalCrewLimit(colony, account, summary);
   }
 
   async getGlobalCrewLimit(userId: number): Promise<number> {
@@ -69,10 +134,20 @@ export class ColonyCrewService {
   /**
    * Global crew limit of already loaded colonies of one owner. Shares the
    * formula of getGlobalCrewLimit so callers can bundle the colony loading.
+   * The life standard is pooled over exactly these colonies.
    */
   sumLocalCrewLimits(colonies: Colony[]): number {
+    const summaries = new Map(
+      colonies.map((colony) => [
+        colony.id,
+        this.colonyStatsService.calculateSummary(colony),
+      ]),
+    );
+    const account = this.getAccountLifeStandard(colonies, summaries);
     return colonies.reduce(
-      (sum, colony) => sum + this.getLocalCrewLimit(colony),
+      (sum, colony) =>
+        sum +
+        this.calculateLocalCrewLimit(colony, account, summaries.get(colony.id)),
       0,
     );
   }
@@ -104,7 +179,7 @@ export class ColonyCrewService {
 
   async getFreeAssignmentCount(colony: Colony): Promise<number> {
     const assigned = await this.getAssignedToColonyCount(colony.id);
-    return Math.max(0, this.getLocalCrewLimit(colony) - assigned);
+    return Math.max(0, (await this.getLocalCrewLimit(colony)) - assigned);
   }
 
   async getAssignedToColonyCount(colonyId: number): Promise<number> {
@@ -252,6 +327,7 @@ export class ColonyCrewService {
     if (!this.dataSource) {
       return this.transferCrewFromShipToColonyLegacy(colony, ship, amount);
     }
+    const localLimit = await this.getLocalCrewLimit(colony);
     const releaseNotices = await this.dataSource.transaction(async (manager) => {
       const assignments = await manager.find(CrewAssignment, {
         where: { userId: colony.userId!, spacecraftId: ship.id },
@@ -267,7 +343,7 @@ export class ColonyCrewService {
       const colonyAssigned = await manager.count(CrewAssignment, {
         where: { colonyId: colony.id },
       });
-      if (colonyAssigned + amount > this.getLocalCrewLimit(colony)) {
+      if (colonyAssigned + amount > localLimit) {
         throw new BadRequestException('Not enough crew capacity on colony');
       }
       for (const assignment of assignments.slice(0, amount)) {
@@ -295,7 +371,7 @@ export class ColonyCrewService {
       order: { crewId: 'ASC' },
     });
     const colonyAssigned = await this.getAssignedToColonyCount(colony.id);
-    if (colonyAssigned + assignments.length > this.getLocalCrewLimit(colony)) {
+    if (colonyAssigned + assignments.length > (await this.getLocalCrewLimit(colony))) {
       throw new BadRequestException('Not enough crew capacity on colony');
     }
     for (const assignment of assignments) {
@@ -409,7 +485,7 @@ export class ColonyCrewService {
   }
 
   async removeExcessColonyCrew(colony: Colony): Promise<number> {
-    const localLimit = this.getLocalCrewLimit(colony);
+    const localLimit = await this.getLocalCrewLimit(colony);
     const assignments = await this.getAvailableColonyCrew(colony.id);
     const excess = Math.max(0, assignments.length - localLimit);
     if (excess === 0) return 0;

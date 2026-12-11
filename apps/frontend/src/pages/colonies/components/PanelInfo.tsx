@@ -71,6 +71,8 @@ export function PanelInfo({
         !depositIds.has(delta.commodityId),
     ) ?? [];
 
+  const social = detail?.social?.local;
+
   const station = detail?.orbitStation;
   const rotationFactor = detail?.surface?.rotationFactor;
   // SWU colonies follow their ecosystem (same clock as the surface map); STU-generated ones use rotationFactor.
@@ -324,7 +326,7 @@ export function PanelInfo({
         </div>
       )}
 
-      {(effects.length > 0 || deposits.length > 0) && (
+      {(effects.length > 0 || deposits.length > 0 || social) && (
         <section className={sectionClass}>
           <h3 className={headingClass}>Effekte</h3>
           <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
@@ -343,6 +345,38 @@ export function PanelInfo({
                 </span>
               </div>
             ))}
+            {social && (
+              <div
+                className="flex items-center justify-between gap-2"
+                title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew."
+              >
+                <span className="flex items-center gap-1.5 text-swu-muted">
+                  <CommodityIcon commodityId={social.lifeStandard.commodityId} name="Grundversorgung" />
+                  Grundversorgung (Account)
+                </span>
+                <span
+                  className={
+                    social.accountLifeStandard.percent >= 100
+                      ? 'text-green-400'
+                      : 'text-amber-300'
+                  }
+                >
+                  {social.accountLifeStandard.percent} %
+                </span>
+              </div>
+            )}
+            {social && social.misery > 0 && (
+              <div
+                className="flex items-center justify-between gap-2"
+                title={`Arbeit: ${social.miseryBreakdown.fromWorkers} (${social.miseryBreakdown.workers} Arbeiter / 10), Upgrades: ${social.miseryBreakdown.fromUpgrades}, Kuppeln: ${social.miseryBreakdown.fromHousing}`}
+              >
+                <span className="flex items-center gap-1.5 text-swu-muted">
+                  <span className="h-5 w-5 shrink-0" aria-hidden />
+                  Elend{social.miseryActive ? '' : ' (wirkt noch nicht)'}
+                </span>
+                <span className="text-red-400">{formatSignedAmount(-social.misery)}</span>
+              </div>
+            )}
             {deposits.map((deposit) => (
               <div
                 key={deposit.commodityId}

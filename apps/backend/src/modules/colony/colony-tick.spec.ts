@@ -38,6 +38,7 @@ import { ColonyService, type ColonyTickEvent } from './colony.service';
 import {
   ColonyStatsService,
   getColonyChangeable,
+  getLocalLifeStandardPercent,
 } from './colony-stats.service';
 import { ColonyStorageService } from './colony-storage.service';
 import { BuildingLifecycleService } from './building-lifecycle.service';
@@ -1229,8 +1230,30 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     removeExcessColonyCrew: jest.fn(async () => 0),
     createCrewOnColony: jest.fn(async () => []),
     getAssignedToColonyCount: jest.fn(async () => 0),
-    getLocalCrewLimit: jest.fn(() => 10),
+    getLocalCrewLimit: jest.fn(async () => 10),
     getGlobalCrewLimit: jest.fn(async () => 100),
+    // A single-colony account: the pool equals the colony's own life standard.
+    loadAccountLifeStandard: jest.fn(
+      async (
+        colony: Parameters<typeof getLocalLifeStandardPercent>[0],
+        summary?: { productionDelta: Map<number, number> },
+      ) => ({
+        absolute: summary?.productionDelta.get(1300) ?? 0,
+        population: 0,
+        workers: 0,
+        percent: getLocalLifeStandardPercent(
+          colony,
+          summary?.productionDelta.get(1300) ?? 0,
+        ),
+      }),
+    ),
+    calculateLocalCrewLimit: jest.fn(() => 10),
+    getAccountLifeStandard: jest.fn(() => ({
+      absolute: 0,
+      population: 0,
+      workers: 0,
+      percent: 0,
+    })),
     getCrewCountsByColonyIds: jest.fn(async () => new Map<number, number>()),
   };
   const unlockResolver = {

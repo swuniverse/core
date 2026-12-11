@@ -360,7 +360,7 @@ describe('DatabaseService satisfied worker ranking', () => {
     getSocialEffects: () => ({ lifeStandardCommodityId: 1300 }),
   };
 
-  it('caps satisfaction per colony, totals across colonies, and ignores inactive and unfinished buildings', async () => {
+  it('pools life standard and workers per account, and ignores inactive and unfinished buildings', async () => {
     const colonyRepo = {
       find: jest
         .fn()
@@ -381,9 +381,11 @@ describe('DatabaseService satisfied worker ranking', () => {
     );
     expect(result.title).toBe('Die Top 10 der besten Arbeitgeber');
     expect(result.metricLabel).toBe('Zufriedene Arbeiter');
+    // Leia: min(80 + 10 workers, 40 + 100 life standard) = 90.
+    // Han: min(45 + 100 workers, 40 + 40 + 0 life standard) = 80.
     expect(result.entries).toEqual([
-      { userId: 1, username: 'Leia', score: 50, rank: 1, ...noProfile },
-      { userId: 2, username: 'Han', score: 45, rank: 2, ...noProfile },
+      { userId: 1, username: 'Leia', score: 90, rank: 1, ...noProfile },
+      { userId: 2, username: 'Han', score: 80, rank: 2, ...noProfile },
     ]);
     expect(result.currentUser).toEqual(result.entries[1]);
     expect(colonyRepo.find).toHaveBeenCalledWith(
