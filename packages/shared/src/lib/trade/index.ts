@@ -585,6 +585,8 @@ export interface TradeMarketDroidDto {
   id: number;
   name: string;
   rankLabel: string;
+  /** Portrait of the droid's best position. */
+  portraitUrl: string;
   /** Best position first. */
   skills: Array<{ position: string; expertise: number }>;
   currency: TradeAuctionCurrencyDto;

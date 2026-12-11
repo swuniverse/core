@@ -7,6 +7,7 @@ import { Colony } from '../colony/entities/colony.entity';
 import { Crew, CrewGender, CrewType } from '../colony/entities/crew.entity';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { DROID_CREW_SPECIES_ID } from '../../database/crew-species-catalog';
 import { CrewSpecies } from './entities/crew-species.entity';
 import { UserCrewSpecies } from './entities/user-crew-species.entity';
 import {
@@ -113,12 +114,20 @@ describe('crew species (PostgreSQL, soc-AUD-12e)', () => {
 
   it('links portraits only for accepted species with graphics, by gender and position', async () => {
     const species = await custom({ graphicsVersion: 2 });
-    const member = { gender: CrewGender.FEMALE, type: CrewType.CREWMAN, species };
+    const member = { id: 1, gender: CrewGender.FEMALE, type: CrewType.CREWMAN, speciesId: species.id, species };
     expect(crewPortraitUrl(member, CrewType.SCIENCE)).toBe(`/api/crew-species/${species.id}/graphics/w3?v=2`);
     expect(crewPortraitUrl(member)).toBe(`/api/crew-species/${species.id}/graphics/w6?v=2`);
     expect(crewPortraitUrl({ ...member, species: { ...species, accepted: false } })).toBeNull();
     expect(crewPortraitUrl({ ...member, gender: CrewGender.DIVERSE })).toBeNull();
     const human = await dataSource.getRepository(CrewSpecies).findOneByOrFail({ id: 1 });
-    expect(crewPortraitUrl({ ...member, species: human })).toBeNull();
+    expect(crewPortraitUrl({ ...member, speciesId: human.id, species: human })).toBeNull();
+  });
+
+  it('links droid portraits by position, one in five droids with the alternative picture', () => {
+    const droid = { id: 11, gender: CrewGender.DIVERSE, type: CrewType.CREWMAN, speciesId: DROID_CREW_SPECIES_ID };
+    expect(crewPortraitUrl(droid)).toBe('/assets/crew/droide/m6.png');
+    expect(crewPortraitUrl(droid, CrewType.NAVIGATION)).toBe('/assets/crew/droide/m5.png');
+    expect(crewPortraitUrl({ ...droid, id: 10 }, CrewType.SECURITY)).toBe('/assets/crew/droide/w2.png');
+    expect(crewPortraitUrl({ ...droid, id: 10 }, CrewType.CAPTAIN)).toBe('/assets/crew/droide/w1.png');
   });
 });

@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { In, type EntityManager } from 'typeorm';
-import { CREW_PORTRAIT_SLOTS, crewSpeciesPortraitUrl, type CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { CREW_PORTRAIT_SLOTS, crewSpeciesPortraitUrl, droidPortraitUrl, isAlternativeDroidPortrait, type CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { DROID_CREW_SPECIES_ID } from '../../database/crew-species-catalog';
 import { User } from '../auth/user.entity';
 import { CrewGender, type Crew } from '../colony/entities/crew.entity';
 import { CrewSpecies } from './entities/crew-species.entity';
@@ -85,7 +86,12 @@ export const portraitGenders = (maleRatio: number): Array<'m' | 'w'> =>
 const hasPublicPortraits = (species: CrewSpecies) => species.accepted && !species.standard && species.graphicsVersion > 0;
 
 /** STU `CrewRace::getImagePath(gender, imageType)` for one crew member at its position. */
-export function crewPortraitUrl(crew: Pick<Crew, 'gender' | 'type' | 'species'>, position?: string | null): string | null {
+export function crewPortraitUrl(
+  crew: Pick<Crew, 'id' | 'gender' | 'type' | 'speciesId' | 'species'>,
+  position?: string | null,
+): string | null {
+  // Droids have no gender: one in five shows the alternative picture of its position.
+  if (crew.speciesId === DROID_CREW_SPECIES_ID) return droidPortraitUrl(position ?? crew.type, isAlternativeDroidPortrait(crew.id));
   const gender = crew.gender === CrewGender.MALE ? 'm' : crew.gender === CrewGender.FEMALE ? 'w' : null;
   if (!crew.species || !gender || !hasPublicPortraits(crew.species)) return null;
   const slot = CREW_PORTRAIT_SLOTS[position ?? crew.type] ?? CREW_PORTRAIT_SLOTS.CREWMAN;

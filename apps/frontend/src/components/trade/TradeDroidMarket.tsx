@@ -119,7 +119,7 @@ export function TradeDroidMarket() {
           <ul>
             {data.sold.map((sale) => (
               <li key={sale.id} className="flex flex-wrap gap-x-2 border-t border-swu-border/60 px-2 py-1">
-                <span>{sale.name} ({sale.rankLabel})</span>
+                <span className="flex items-center gap-1.5"><img src={sale.portraitUrl} width={20} height={20} alt="" />{sale.name} ({sale.rankLabel})</span>
                 <span>an <Bidder bidder={sale.bidder} /> für {formatNumber(sale.amount)} {currencyName(sale)}</span>
                 <span className="text-swu-muted">{formatDateTime(sale.soldAt)}</span>
               </li>
@@ -145,7 +145,12 @@ function AuctionRow({
   const [amount, setAmount] = useState(auction.amount + 1);
   return (
     <tr className="border-t border-swu-border/60 align-top">
-      <td className="px-2 py-1">{auction.name} <span className="text-swu-muted">({auction.rankLabel})</span></td>
+      <td className="px-2 py-1">
+        <span className="flex items-center gap-1.5">
+          <img src={auction.portraitUrl} width={26} height={26} alt="" />
+          <span>{auction.name} <span className="text-swu-muted">({auction.rankLabel})</span></span>
+        </span>
+      </td>
       <td className="px-2 py-1"><Skills droid={auction} /></td>
       <td className="px-2 py-1"><Price droid={auction} /></td>
       <td className="px-2 py-1">{auction.isOwnBid ? <span className="text-emerald-300">Du</span> : <Bidder bidder={auction.bidder} />}</td>

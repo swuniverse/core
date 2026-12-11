@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomInt } from 'node:crypto';
 import { DataSource, IsNull, LessThanOrEqual, MoreThan, MoreThanOrEqual, type EntityManager } from 'typeorm';
-import type { TradeDroidMarketDto } from '@swuniverse/shared';
+import { droidPortraitUrl, isAlternativeDroidPortrait, type TradeDroidMarketDto } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { GameDataService } from '../game-data/game-data.service';
@@ -96,6 +96,7 @@ export class DroidMarketService implements MaintenanceHandler {
       id: auction.id,
       name: auction.name,
       rankLabel: rankName(userId, auction.rank),
+      portraitUrl: droidPortraitUrl(auction.skills[0]?.position, isAlternativeDroidPortrait(auction.id)),
       skills: auction.skills,
       currency: auction.wantCommodityId === null
         ? null

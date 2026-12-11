@@ -363,6 +363,18 @@ export const CREW_PORTRAIT_SLOTS: Record<string, number> = {
   CAPTAIN: 1, COMMAND: 1, SECURITY: 2, SCIENCE: 3, TECHNICAL: 4, NAVIGATION: 5, CREWMAN: 6,
 };
 
+/** 80/20: one droid in five, by id, shows the alternative picture. */
+export const isAlternativeDroidPortrait = (id: number): boolean => id % 5 === 0;
+
+/**
+ * Droid portrait by position (slot 1–6 like `CREW_PORTRAIT_SLOTS`); droids have no gender, so `m` is the
+ * primary and `w` the alternative picture. Served from the assets repo at `/assets/crew/droide/`.
+ */
+export function droidPortraitUrl(position: string | null | undefined, alternative: boolean): string {
+  const slot = CREW_PORTRAIT_SLOTS[position ?? 'CREWMAN'] ?? CREW_PORTRAIT_SLOTS.CREWMAN;
+  return `/assets/crew/droide/${alternative ? 'w' : 'm'}${slot}.png`;
+}
+
 /** Public portrait of an accepted species: `/api/crew-species/<id>/graphics/<m|w><slot>?v=<version>`. */
 export function crewSpeciesPortraitUrl(speciesId: number, key: string, version: number): string {
   return `/api/crew-species/${speciesId}/graphics/${key}?v=${version}`;

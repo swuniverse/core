@@ -7,7 +7,7 @@ const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
 
 const auction = (overrides = {}) => ({
-  id: 4, name: 'B1-4711', rankLabel: 'Leutnant', skills: [{ position: 'TECHNICAL', expertise: 2500 }, { position: 'SCIENCE', expertise: 40 }],
+  id: 4, name: 'B1-4711', rankLabel: 'Leutnant', portraitUrl: '/assets/crew/droide/m4.png', skills: [{ position: 'TECHNICAL', expertise: 2500 }, { position: 'SCIENCE', expertise: 40 }],
   currency: { commodityId: 2, commodityName: 'Doonium' }, bidder: null, amount: 0, isOwnBid: false, endsAt: '2026-12-13T02:00:00.000Z', ...overrides,
 });
 const market = (overrides = {}) => ({
