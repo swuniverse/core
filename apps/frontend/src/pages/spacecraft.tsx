@@ -393,9 +393,9 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
     ? `${ship.location.x}|${ship.location.y} (${ship.location.galaxyX ?? 0}|${ship.location.galaxyY ?? 0})`
     : `(${ship.location.x}|${ship.location.y})`;
   const spaceBackground =
-    ship.location.scope === 'GALAXY' && ship.carriedById == null && ship.dockedAtId == null
-      ? ship.systems.WARPDRIVE?.active === true ? 'hyperspace' : 'stars'
-      : undefined;
+    ship.location.scope === 'GALAXY' && ship.carriedById == null && ship.dockedAtId == null && ship.systems.WARPDRIVE?.active === true
+      ? 'hyperspace'
+      : 'stars';
   const crewOk = ship.crewRequired <= 0 || ship.crew >= ship.crewRequired;
   const crewLabel = `Crew ${ship.crew}/${ship.crewRequired}/${ship.crewMax}: ${crewOk ? 'ausreichend' : 'zu wenig'}`;
 

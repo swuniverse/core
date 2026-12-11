@@ -58,7 +58,7 @@ const ship = {
 };
 
 describe('SpacecraftPage', () => {
-  it('shows space backgrounds for free ships and refreshes on warp changes', async () => {
+  it('shows space backgrounds for ships and refreshes on warp changes', async () => {
     const warped = {
       ...ship,
       systems: { ...ship.systems, WARPDRIVE: { present: true, active: true, damaged: false } },
@@ -78,7 +78,7 @@ describe('SpacecraftPage', () => {
     await screen.findByRole('img', { name: 'Falke' });
     expect(background('Falke')).toBe('stars');
     expect(background('Flieger')).toBe('hyperspace');
-    for (const name of ['Hangar', 'Orbit', 'Dock']) expect(background(name)).toBeNull();
+    for (const name of ['Hangar', 'Orbit', 'Dock']) expect(background(name)).toBe('stars');
 
     apiMocks.get.mockResolvedValue([warped]);
     await act(async () => handlers.get(WsEventType.SPACECRAFT_EVENT)?.({
