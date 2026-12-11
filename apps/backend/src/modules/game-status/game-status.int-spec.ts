@@ -17,6 +17,7 @@ import { JwtStrategy } from '../auth/jwt.strategy';
 import { AdminGuard } from '../auth/admin.guard';
 import { GameStatusController } from './game-status.controller';
 import { GameStatus } from './entities/game-status.entity';
+import { GameRound } from '../tick/entities/game-round.entity';
 import { GameStatusService } from './game-status.service';
 
 const JWT_SECRET = 'integration-secret';
@@ -47,7 +48,10 @@ describe('game status HTTP access (Postgres, HTTP)', () => {
         {
           provide: GameStatusService,
           useFactory: () =>
-            new GameStatusService(dataSource.getRepository(GameStatus)),
+            new GameStatusService(
+              dataSource.getRepository(GameStatus),
+              dataSource.getRepository(GameRound),
+            ),
         },
       ],
     }).compile();
@@ -144,6 +148,16 @@ describe('game status HTTP access (Postgres, HTTP)', () => {
     expect((await call('anonymous', 'GET', '/game-status')).body).toEqual({
       status: 'MAINTENANCE',
       message: 'Update läuft.',
+      round: null,
     });
+  });
+
+  it('publishes the number of the running round without a login', async () => {
+    await dataSource.getRepository(GameRound).insert([
+      { number: 41, startedAt: new Date(0), endedAt: new Date(1) },
+      { number: 42, startedAt: new Date(1), endedAt: null },
+    ]);
+
+    expect((await call('anonymous', 'GET', '/game-status')).body).toMatchObject({ round: 42 });
   });
 });

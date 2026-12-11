@@ -37,6 +37,7 @@ import {
   DEFAULT_GAME_TIMEZONE,
   getHourInTimezone,
 } from './maintenance.service';
+import { GameRoundService } from './game-round.service';
 import { UserSettingsReader } from '../settings/user-settings-reader';
 import { GameStatusService } from '../game-status/game-status.service';
 import { WreckDecayService } from './wreck-decay.service';
@@ -91,6 +92,7 @@ export class TickService {
     @Optional() private readonly repairCompletions?: RepairCompletionService,
     @Optional() private readonly npcFleet?: NpcFleetService,
     @Optional() private readonly forcePoints?: ForcePointsService,
+    private readonly gameRounds?: GameRoundService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR, {
@@ -267,7 +269,7 @@ export class TickService {
       // Fehler werden in recordSnapshots protokolliert und brechen den Tick nicht ab.
       await this.statisticsService.recordSnapshots(new Date(tickNumber));
       await this.userLockService?.reduceActiveLocks();
-      await this.finishTick(tickState, GameTickStatus.COMPLETED);
+      await this.completeMainTick(tickState);
     } catch (error) {
       await this.finishTick(
         tickState,
@@ -633,14 +635,30 @@ export class TickService {
     ].sort((a, b) => a - b);
   }
 
+  /** Der Rundenwechsel gehört zum Tickabschluss: beides gelingt oder keines. */
+  private async completeMainTick(tickState: GameTickState): Promise<void> {
+    const rounds = this.gameRounds;
+    if (!rounds) return this.finishTick(tickState, GameTickStatus.COMPLETED);
+    await this.tickStateRepo.manager.transaction(async (manager) => {
+      await rounds.startNextRound(manager);
+      await this.finishTick(
+        tickState,
+        GameTickStatus.COMPLETED,
+        undefined,
+        manager.getRepository(GameTickState),
+      );
+    });
+  }
+
   private async finishTick(
     tickState: GameTickState,
     status: GameTickStatus,
     error?: string,
+    repository = this.tickStateRepo,
   ): Promise<void> {
     tickState.status = status;
     tickState.completedAt = new Date();
     tickState.error = error ?? null;
-    await this.tickStateRepo.save(tickState);
+    await repository.save(tickState);
   }
 }

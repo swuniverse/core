@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { GameRound } from '../tick/entities/game-round.entity';
 import { GameStatus, GameStatusKind } from './entities/game-status.entity';
 
 export interface GameStatusDto {
   status: GameStatusKind;
   message: string;
+  /** Nummer der laufenden Spielrunde. */
+  round: number | null;
 }
 
 export type RestorableGameStatus = Exclude<GameStatusKind, 'TICK'>;
@@ -25,6 +28,8 @@ export class GameStatusService {
   constructor(
     @InjectRepository(GameStatus)
     private readonly repository: Repository<GameStatus>,
+    @InjectRepository(GameRound)
+    private readonly roundRepository: Repository<GameRound>,
   ) {}
 
   async getPublicStatus(): Promise<GameStatusDto> {
@@ -74,12 +79,14 @@ export class GameStatusService {
     return status;
   }
 
-  private toDto(status: GameStatus): GameStatusDto {
+  private async toDto(status: GameStatus): Promise<GameStatusDto> {
+    const round = await this.roundRepository.findOneBy({ endedAt: IsNull() });
     return {
       status: status.status,
       message:
         status.message ||
         (status.status === 'ONLINE' ? '' : DEFAULT_MESSAGES[status.status]),
+      round: round?.number ?? null,
     };
   }
 }

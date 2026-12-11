@@ -95,6 +95,8 @@ import { PrestigeHistoryEntry } from '../../modules/prestige/entities/prestige-h
 import { Anomaly } from '../../modules/anomaly/entities/anomaly.entity';
 import { AnomalyType } from '../../modules/anomaly/entities/anomaly-type.entity';
 import { GameTickState } from '../../modules/tick/entities/game-tick-state.entity';
+import { GameRound } from '../../modules/tick/entities/game-round.entity';
+import { GameRoundStats } from '../../modules/tick/entities/game-round-stats.entity';
 import { TradePost } from '../../modules/trade/entities/trade-post.entity';
 import { TradeLicenseCondition } from '../../modules/trade/entities/trade-license-condition.entity';
 import { TradeLicense } from '../../modules/trade/entities/trade-license.entity';
@@ -216,6 +218,8 @@ export const INTEGRATION_ENTITIES = [
   Anomaly,
   AnomalyType,
   GameTickState,
+  GameRound,
+  GameRoundStats,
   TradePost,
   TradeLicenseCondition,
   TradeLicense,

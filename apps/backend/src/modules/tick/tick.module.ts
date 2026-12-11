@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TickService } from './tick.service';
+import { GameRoundService } from './game-round.service';
 import { TickController } from './tick.controller';
 import { AdminScriptsController } from './admin-scripts.controller';
 import { AdminScriptsService } from './admin-scripts.service';
@@ -111,6 +112,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
   providers: [
     AdminScriptsService,
     TickService,
+    GameRoundService,
     { provide: 'TickService', useExisting: TickService },
     TickAdminService,
     TickFailureMailService,

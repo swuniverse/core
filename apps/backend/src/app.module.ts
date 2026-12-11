@@ -117,6 +117,8 @@ import { HolonetRating } from './modules/holonet/entities/holonet-rating.entity'
 import { HolonetCheckpoint } from './modules/holonet/entities/holonet-checkpoint.entity';
 import { PlotPostRequest } from './modules/holonet/entities/plot-post-request.entity';
 import { GameTickState } from './modules/tick/entities/game-tick-state.entity';
+import { GameRound } from './modules/tick/entities/game-round.entity';
+import { GameRoundStats } from './modules/tick/entities/game-round-stats.entity';
 import { Note } from './modules/settings/entities/note.entity';
 import { UserSetting } from './modules/settings/entities/user-setting.entity';
 import { UserCrewRank } from './modules/spacecraft/entities/user-crew-rank.entity';
@@ -290,6 +292,8 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           HolonetCheckpoint,
           PlotPostRequest,
           GameTickState,
+          GameRound,
+          GameRoundStats,
           UserSetting,
           UserCrewRank,
           CrewSpecies,
