@@ -58,6 +58,41 @@ const ship = {
 };
 
 describe('SpacecraftPage', () => {
+  it('shows space backgrounds for free ships and refreshes on warp changes', async () => {
+    const warped = {
+      ...ship,
+      systems: { ...ship.systems, WARPDRIVE: { present: true, active: true, damaged: false } },
+    };
+    apiMocks.get.mockReset();
+    apiMocks.get.mockImplementation(async (path: string) => path === '/spacecraft' ? [
+      ship,
+      { ...warped, id: 3, name: 'Flieger', fleetId: 7 },
+      { ...warped, id: 4, name: 'Hangar', carriedById: 2 },
+      { ...warped, id: 5, name: 'Orbit', location: { ...ship.location, scope: 'SYSTEM' } },
+      { ...warped, id: 6, name: 'Dock', dockedAtId: 3 },
+    ] : []);
+    render(<MemoryRouter><SpacecraftPage /></MemoryRouter>);
+
+    const background = (name: string) => screen.getByRole('img', { name })
+      .closest('td')?.getAttribute('data-space-background');
+    await screen.findByRole('img', { name: 'Falke' });
+    expect(background('Falke')).toBe('stars');
+    expect(background('Flieger')).toBe('hyperspace');
+    for (const name of ['Hangar', 'Orbit', 'Dock']) expect(background(name)).toBeNull();
+
+    apiMocks.get.mockResolvedValue([warped]);
+    await act(async () => handlers.get(WsEventType.SPACECRAFT_EVENT)?.({
+      type: 'SYSTEM_TOGGLED', shipId: ship.id, systemKey: 'WARPDRIVE',
+    }));
+    expect(background('Falke')).toBe('hyperspace');
+
+    apiMocks.get.mockResolvedValue([ship]);
+    await act(async () => handlers.get(WsEventType.SPACECRAFT_EVENT)?.({
+      type: 'HYPERSPACE_FORCED_EXIT', shipId: ship.id,
+    }));
+    expect(background('Falke')).toBe('stars');
+  });
+
   it('discards an older list response that arrives after scene removal', async () => {
     let finish!: (ships: typeof ship[]) => void;
     apiMocks.get.mockReset();

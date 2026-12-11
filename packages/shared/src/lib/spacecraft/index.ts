@@ -553,7 +553,7 @@ export interface SpacecraftListDto {
   systems: Record<
     'SHORT_RANGE_SENSORS' | 'LONG_RANGE_SENSORS' | 'WEAPONS' | 'TORPEDO_BANK',
     SpacecraftListSystemDto
-  > & { CLOAK?: SpacecraftListSystemDto };
+  > & { CLOAK?: SpacecraftListSystemDto; WARPDRIVE?: SpacecraftListSystemDto };
 }
 
 export interface StationRepairJobDto {

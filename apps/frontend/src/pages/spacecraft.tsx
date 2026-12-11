@@ -91,9 +91,14 @@ export function SpacecraftPage() {
   });
 
   useSocket(WsEventType.SPACECRAFT_EVENT, (payload) => {
-    const event = payload as { type?: string; shipId?: number; detail?: string };
+    const event = payload as { type?: string; shipId?: number; detail?: string; systemKey?: string };
     if (event.type === 'DESTROYED' && event.detail) toast.warning(event.detail);
-    if (event.type !== 'SHIELDS_REGENERATED' && event.type !== 'DESTROYED') return;
+    if (
+      event.type !== 'SHIELDS_REGENERATED' &&
+      event.type !== 'DESTROYED' &&
+      event.type !== 'HYPERSPACE_FORCED_EXIT' &&
+      !(event.type === 'SYSTEM_TOGGLED' && event.systemKey === 'WARPDRIVE')
+    ) return;
     void loadShips();
   });
   useSocket(WsEventType.COMBAT_FINISHED, () => void loadShips());
@@ -387,12 +392,17 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
   const location = ship.location.scope === 'SYSTEM'
     ? `${ship.location.x}|${ship.location.y} (${ship.location.galaxyX ?? 0}|${ship.location.galaxyY ?? 0})`
     : `(${ship.location.x}|${ship.location.y})`;
+  const spaceBackground =
+    ship.location.scope === 'GALAXY' && ship.carriedById == null && ship.dockedAtId == null
+      ? ship.systems.WARPDRIVE?.active === true ? 'hyperspace' : 'stars'
+      : undefined;
   const crewOk = ship.crewRequired <= 0 || ship.crew >= ship.crewRequired;
   const crewLabel = `Crew ${ship.crew}/${ship.crewRequired}/${ship.crewMax}: ${crewOk ? 'ausreichend' : 'zu wenig'}`;
 
   return (
     <tr onClick={onOpen} className={`cursor-pointer hover:bg-white/5 ${ship.carriedById != null ? 'opacity-50 grayscale' : ''}`} title={ship.carriedById != null ? `Im Hangar von ${ship.carriedByName ? stripShipNameBbCode(ship.carriedByName) : 'einem Träger'} (inaktiv)` : undefined}>
-      <td className={cell}>
+      <td className={cell} data-space-background={spaceBackground}>
+        {spaceBackground === 'hyperspace' && <span className="sr-only">Im Hyperraum</span>}
         <ShipStorageTooltip
           shipId={ship.id}
           shipName={ship.name}

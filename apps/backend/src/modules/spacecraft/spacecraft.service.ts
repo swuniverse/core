@@ -1451,6 +1451,7 @@ export class SpacecraftService {
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
       type: 'SYSTEM_TOGGLED',
+      systemKey,
       detail: `${SYSTEM_NAMES[systemKey]} ${active ? 'aktiviert' : 'deaktiviert'}`,
     });
     if (!exposed || !alertCheck) return { systems };
@@ -1782,6 +1783,7 @@ export class SpacecraftService {
         LONG_RANGE_SENSORS: system('LONG_RANGE_SENSORS'),
         WEAPONS: system('WEAPONS'),
         TORPEDO_BANK: system('TORPEDO_BANK'),
+        ...(runtimeSystems.WARPDRIVE ? { WARPDRIVE: system('WARPDRIVE') } : {}),
         ...(runtimeSystems.CLOAK ? { CLOAK: system('CLOAK') } : {}),
       },
       specialStatus: finalization

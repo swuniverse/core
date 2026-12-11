@@ -157,3 +157,17 @@ body {
   --color-swu-accent: #ffb46b;
   --color-swu-header: #30231f;
 }
+
+[data-space-background] {
+  background: #080e20 url('./assets/ship-starfield.png') center / cover no-repeat;
+}
+
+[data-space-background='hyperspace'] {
+  background-image: url('./assets/ship-hyperspace-still.png');
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-space-background='hyperspace'] {
+    background-image: url('./assets/ship-hyperspace.png');
+  }
+}
