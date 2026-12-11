@@ -3,7 +3,6 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { NpcAccountService, type NpcKey } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
@@ -37,6 +36,7 @@ import {
 } from './npc-fleet.definitions';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 import { staffCrewPositions } from '../spacecraft/crew-positions';
+import { holdUsed, putInHold, stockInHold } from '../spacecraft/ship-hold';
 
 /**
  * Reactor fuel (Hypermaterie, Antimaterie, Kyber-Kristalle) kept in each
@@ -173,21 +173,17 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
 
   /** Tops the cruiser's hold up to the fuel stock; true when anything was added. */
   private async restock(cruiser: Spacecraft): Promise<boolean> {
-    const repo = this.dataSource.getRepository(CargoItem);
-    let added = 0;
-    for (const { commodityId, amount } of CRUISER_FUEL_STOCK) {
-      const item =
-        (await repo.findOneBy({ spacecraftId: cruiser.id, commodityId })) ??
-        repo.create({ spacecraftId: cruiser.id, commodityId, amount: 0 });
-      if (item.amount >= amount) continue;
-      added += amount - item.amount;
-      item.amount = amount;
-      await repo.save(item);
-    }
-    if (!added) return false;
-    cruiser.cargoUsed += added;
-    cruiser.cargoMax = Math.max(cruiser.cargoMax, cruiser.cargoUsed);
-    return true;
+    return this.dataSource.transaction(async (manager) => {
+      let added = false;
+      for (const { commodityId, amount } of CRUISER_FUEL_STOCK) {
+        const missing = amount - (await stockInHold(manager, cruiser.id, commodityId));
+        if (missing <= 0) continue;
+        await putInHold(manager, cruiser.id, commodityId, missing);
+        added = true;
+      }
+      if (added) cruiser.cargoMax = Math.max(cruiser.cargoMax, await holdUsed(manager, cruiser.id));
+      return added;
+    });
   }
 
   /** Returns true when the ship had to be changed. */
@@ -584,14 +580,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       await this.bringOnline(manager, ship);
       ship.alertState = input.alert ?? AlertState.GREEN;
       ship.privateToUserId = input.visibleTo;
-      let used = 0;
-      for (const item of input.cargo ?? []) {
-        await manager.getRepository(CargoItem).save(
-          manager.getRepository(CargoItem).create({ spacecraftId: ship.id, commodityId: item.commodityId, amount: item.amount }),
-        );
-        used += item.amount;
-      }
-      ship.cargoUsed = used;
+      for (const item of input.cargo ?? []) await putInHold(manager, ship.id, item.commodityId, item.amount);
       return manager.getRepository(Spacecraft).save(ship);
     });
   }

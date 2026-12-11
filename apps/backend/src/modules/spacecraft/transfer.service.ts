@@ -47,6 +47,7 @@ import { sameSpacecraftLocation } from './spacecraft-field';
 import type { SpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
+import { holdUsed, putInHold, stockInHold, takeFromHold } from './ship-hold';
 
 type ShipTransferDirection = 'TO_TARGET' | 'FROM_TARGET';
 
@@ -138,24 +139,12 @@ export class TransferService {
       if (!storage || storage.amount < amount) {
         throw new BadRequestException('Nicht genügend Waren in der Kolonie');
       }
-      const cargoRepo = manager.getRepository(CargoItem);
-      const currentCargo = await this.getCargoUsed(shipId, cargoRepo);
-      if (currentCargo + amount > ship.cargoMax) {
+      if ((await holdUsed(manager, shipId)) + amount > ship.cargoMax) {
         throw new BadRequestException('Nicht genügend Lagerraum');
       }
       storage.amount -= amount;
       await manager.save(storage);
-      let cargoItem = await cargoRepo.findOne({
-        where: { spacecraftId: shipId, commodityId },
-      });
-      cargoItem ??= cargoRepo.create({
-        spacecraftId: ship.id,
-        commodityId,
-        amount: 0,
-      });
-      cargoItem.amount += amount;
-      await cargoRepo.save(cargoItem);
-      ship.cargoUsed = currentCargo + amount;
+      const cargoItem = (await putInHold(manager, shipId, commodityId, amount))!;
       await manager.save(ship);
       if (initiator === 'COLONY') {
         await manager.save(getColonyChangeable(colony));
@@ -243,16 +232,12 @@ export class TransferService {
         manager,
         'TO_SHIP',
       );
-      const cargoRepo = manager.getRepository(CargoItem);
-      const item = await cargoRepo.findOne({
-        where: { spacecraftId: shipId, commodityId: SETTLERS_COMMODITY_ID },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const onShip = await stockInHold(manager, shipId, SETTLERS_COMMODITY_ID);
       const changeable = getColonyChangeable(colony);
       const { maxLoad } = settlersLimits({
         cargoMax: ship.cargoMax,
-        cargoUsed: await this.getCargoUsed(shipId, cargoRepo),
-        onShip: item?.amount ?? 0,
+        cargoUsed: await holdUsed(manager, shipId),
+        onShip,
         workless: changeable.workless,
         population: changeable.workers + changeable.workless,
         populationMax: changeable.maxPopulation,
@@ -264,16 +249,7 @@ export class TransferService {
       }
       this.contextService.chargeTransferEnergy(ship, colony, amount, 'SHIP');
       adjustColonyPopulationParts(colony, 0, -amount);
-      const target =
-        item ??
-        cargoRepo.create({
-          spacecraftId: ship.id,
-          commodityId: SETTLERS_COMMODITY_ID,
-          amount: 0,
-        });
-      target.amount += amount;
-      await cargoRepo.save(target);
-      ship.cargoUsed = await this.getCargoUsed(shipId, cargoRepo);
+      await putInHold(manager, shipId, SETTLERS_COMMODITY_ID, amount);
       await manager.save(ship);
       await manager.save(getColonyChangeable(colony));
       await manager.save(colony);
@@ -295,31 +271,24 @@ export class TransferService {
         manager,
         'TO_COLONY',
       );
-      const cargoRepo = manager.getRepository(CargoItem);
-      const item = await cargoRepo.findOne({
-        where: { spacecraftId: shipId, commodityId: SETTLERS_COMMODITY_ID },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const onShip = await stockInHold(manager, shipId, SETTLERS_COMMODITY_ID);
       const changeable = getColonyChangeable(colony);
       const { maxUnload } = settlersLimits({
         cargoMax: ship.cargoMax,
         cargoUsed: 0,
-        onShip: item?.amount ?? 0,
+        onShip,
         workless: changeable.workless,
         population: changeable.workers + changeable.workless,
         populationMax: changeable.maxPopulation,
       });
-      if (!item || amount > maxUnload) {
+      if (amount > maxUnload) {
         throw new BadRequestException(
           `Es können maximal ${maxUnload} Siedler abgesetzt werden`,
         );
       }
       this.contextService.chargeTransferEnergy(ship, colony, amount, 'SHIP');
       adjustColonyPopulationParts(colony, 0, amount);
-      item.amount -= amount;
-      if (item.amount === 0) await cargoRepo.remove(item);
-      else await cargoRepo.save(item);
-      ship.cargoUsed = await this.getCargoUsed(shipId, cargoRepo);
+      await takeFromHold(manager, shipId, SETTLERS_COMMODITY_ID, amount);
       await manager.save(ship);
       await manager.save(getColonyChangeable(colony));
       await manager.save(colony);
@@ -376,14 +345,7 @@ export class TransferService {
         ship.userId ?? userId,
       );
       this.contextService.chargeTransferEnergy(ship, colony, amount, initiator);
-      const cargoRepo = manager.getRepository(CargoItem);
-      const cargoItem = await cargoRepo.findOne({
-        where: { spacecraftId: shipId, commodityId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!cargoItem || cargoItem.amount < amount) {
-        throw new BadRequestException('Nicht genügend Fracht an Bord');
-      }
+      await takeFromHold(manager, shipId, commodityId, amount, 'Nicht genügend Fracht an Bord');
       const storageRepo = manager.getRepository(ColonyStorage);
       let storage = await storageRepo.findOne({
         where: { colonyId, commodityId },
@@ -397,13 +359,9 @@ export class TransferService {
       if (Number(totalStorage?.total ?? 0) + amount > this.contextService.getEffectiveStorageMax(colony)) {
         throw new BadRequestException('Nicht genügend Lagerkapazität in der Kolonie');
       }
-      cargoItem.amount -= amount;
-      if (cargoItem.amount === 0) await cargoRepo.remove(cargoItem);
-      else await cargoRepo.save(cargoItem);
       storage ??= storageRepo.create({ colonyId, commodityId, amount: 0 });
       storage.amount += amount;
       await storageRepo.save(storage);
-      ship.cargoUsed = await this.getCargoUsed(shipId, cargoRepo);
       await manager.save(ship);
       if (initiator === 'COLONY') {
         await manager.save(getColonyChangeable(colony));
@@ -486,8 +444,8 @@ export class TransferService {
         where: { spacecraftId: targetShip.id },
         order: { commodityId: 'ASC' },
       }),
-      this.getCargoUsed(sourceShip.id),
-      this.getCargoUsed(targetShip.id),
+      holdUsed(this.dataSource.manager, sourceShip.id),
+      holdUsed(this.dataSource.manager, targetShip.id),
       this.dataSource
         .getRepository(CrewAssignment)
         .count({ where: { spacecraftId: sourceShip.id } }),
@@ -666,32 +624,10 @@ export class TransferService {
         direction === 'TO_TARGET' && !isDockTransfer(sourceShip, targetShip)
           ? this.contextService.chargeEnergy(sourceShip, amount)
           : 0;
-      const cargoRepo = manager.getRepository(CargoItem);
-      const item = await cargoRepo.findOne({
-        where: { spacecraftId: from.id, commodityId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!item || item.amount < amount)
-        throw new BadRequestException('Nicht genug Waren im Lagerraum');
-      const used = await this.getCargoUsed(to.id, cargoRepo);
-      if (used + amount > to.cargoMax)
+      await takeFromHold(manager, from.id, commodityId, amount);
+      if ((await holdUsed(manager, to.id)) + amount > to.cargoMax)
         throw new BadRequestException('Nicht genug Lagerraum');
-      item.amount -= amount;
-      if (item.amount === 0) await cargoRepo.remove(item);
-      else await cargoRepo.save(item);
-      let destination = await cargoRepo.findOne({
-        where: { spacecraftId: to.id, commodityId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      destination ??= cargoRepo.create({
-        spacecraftId: to.id,
-        commodityId,
-        amount: 0,
-      });
-      destination.amount += amount;
-      await cargoRepo.save(destination);
-      sourceShip.cargoUsed = await this.getCargoUsed(sourceShip.id, cargoRepo);
-      targetShip.cargoUsed = await this.getCargoUsed(targetShip.id, cargoRepo);
+      await putInHold(manager, to.id, commodityId, amount);
       await manager.save([sourceShip, targetShip]);
       if (!isDockTransfer(sourceShip, targetShip)) {
         await this.crewEnhancement?.enhanceSpacecraft(sourceShip.id, CrewEnhancementEvent.BEAM_COMMODITIES, manager);
@@ -767,26 +703,13 @@ export class TransferService {
       );
       if (!entry || entry.amount < amount)
         throw new BadRequestException('Nicht genügend bergbare Fracht');
-      const used = await this.getCargoUsed(
-        ship.id,
-        manager.getRepository(CargoItem),
-      );
-      if (used + amount > ship.cargoMax)
+      if ((await holdUsed(manager, ship.id)) + amount > ship.cargoMax)
         throw new BadRequestException('Nicht genügend Lagerraum');
       entry.amount -= amount;
       wreck.cargo = wreck.cargo.filter((item) => item.amount > 0);
       wreck.modules = wreck.modules.filter((item) => item.amount > 0);
-      let cargo = await manager.findOne(CargoItem, {
-        where: { spacecraftId: ship.id, commodityId },
-      });
-      cargo ??= manager.create(CargoItem, {
-        spacecraftId: ship.id,
-        commodityId,
-        amount: 0,
-      });
-      cargo.amount += amount;
-      ship.cargoUsed = used + amount;
-      await manager.save([wreck, cargo, ship]);
+      await putInHold(manager, ship.id, commodityId, amount);
+      await manager.save([wreck, ship]);
       if (
         wreck.cargo.length === 0 &&
         wreck.modules.length === 0 &&
@@ -884,9 +807,8 @@ export class TransferService {
           requested.get(item.commodityId) ?? 0,
         );
         if (amount <= 0) continue;
+        await takeFromHold(manager, shipId, item.commodityId, amount);
         item.amount -= amount;
-        if (item.amount === 0) await repo.remove(item);
-        else await repo.save(item);
         const name =
           this.gameData.getCommodity(item.commodityId)?.name ??
           `Ware #${item.commodityId}`;
@@ -902,14 +824,12 @@ export class TransferService {
           messages.push(`Ansehensverlust: ${loss}`);
         }
       }
-      ship.cargoUsed = await this.getCargoUsed(shipId, repo);
-      await manager.save(ship);
       return {
         messages: messages.length
           ? messages
           : ['Es wurden keine Waren entsorgt.'],
         cargo: this.withCommodityNames(cargo.filter((item) => item.amount > 0)),
-        cargoUsed: ship.cargoUsed,
+        cargoUsed: await holdUsed(manager, shipId),
       };
     });
   }
@@ -1040,17 +960,5 @@ export class TransferService {
       targetShip.userId,
       sourceShip.userId,
     );
-  }
-
-  private async getCargoUsed(
-    shipId: number,
-    repo: Repository<CargoItem> = this.cargoRepo,
-  ): Promise<number> {
-    const result = await repo
-      .createQueryBuilder('c')
-      .select('COALESCE(SUM(c.amount), 0)', 'total')
-      .where('c.spacecraftId = :shipId', { shipId })
-      .getRawOne<{ total: string }>();
-    return Number(result?.total ?? 0);
   }
 }

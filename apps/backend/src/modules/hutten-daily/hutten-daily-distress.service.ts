@@ -15,6 +15,7 @@ import { resolveReward, rollInt } from './hutten-daily.logic';
 import { HUTTEN_DAILY_POOL, HUTTEN_GOOD_COMMODITY_IDS, type HuttenMissionDef } from './hutten-daily.pool';
 import { HUTTEN_DAILY_RANDOM } from './hutten-daily.service';
 import type { HuttenScenarioPort } from './hutten-daily.scenarios';
+import { holdUsed, putInHold, stockInHold, takeFromHold } from '../spacecraft/ship-hold';
 
 export const DISTRESS_FREIGHTER_HULL_KEY = 'NEUTRAL_FREIGHTER_YT1300';
 export const DISTRESS_FREIGHTER_NAME = 'Treibender Frachter';
@@ -183,11 +184,7 @@ export class HuttenDailyDistressService implements HuttenScenarioPort, MovementR
 
   /** Verbraucht Ware aus dem Laderaum des Schiffs. */
   private async consume(shipId: number, commodityId: number, amount: number): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      await manager.query(`UPDATE cargo_items SET amount = amount - $3 WHERE "spacecraftId" = $1 AND "commodityId" = $2`, [shipId, commodityId, amount]);
-      await manager.query(`DELETE FROM cargo_items WHERE "spacecraftId" = $1 AND amount <= 0`, [shipId]);
-      await manager.query(`UPDATE spacecraft SET "cargoUsed" = GREATEST(0, "cargoUsed" - $2) WHERE id = $1`, [shipId, amount]);
-    });
+    await this.dataSource.transaction((manager) => takeFromHold(manager, shipId, commodityId, amount));
   }
 
   /** Ein Schiff des Spielers hat ein Feld erreicht: liegt dort der Frachter, übergibt er Cargo und Datenspeicher. */
@@ -223,31 +220,19 @@ export class HuttenDailyDistressService implements HuttenScenarioPort, MovementR
         [distress.freighter.shipId, shipId, userId],
       );
       if (same.length === 0) return false;
-      const space: Array<{ free: number }> = await manager.query(
-        `SELECT "cargoMax" - "cargoUsed" AS free FROM spacecraft WHERE id = $1 FOR UPDATE`,
+      const space: Array<{ max: number }> = await manager.query(
+        `SELECT "cargoMax" AS max FROM spacecraft WHERE id = $1 FOR UPDATE`,
         [shipId],
       );
-      if (!space[0] || space[0].free < wares.length) return false; // kein Laderaum: die Ware bleibt beim Frachter
+      if (!space[0] || space[0].max - (await holdUsed(manager, shipId)) < wares.length) return false; // kein Laderaum: die Ware bleibt beim Frachter
       for (const commodityId of wares) {
-        const cargo: Array<{ amount: number }> = await manager.query(
-          `SELECT amount FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2 FOR UPDATE`,
-          [distress.freighter.shipId, commodityId],
-        );
-        if (!cargo[0] || cargo[0].amount < 1) return false;
+        if ((await stockInHold(manager, distress.freighter.shipId, commodityId)) < 1) return false;
       }
       if (!(await this.claimHandover(manager, assignment.id))) return false;
       for (const commodityId of wares) {
-        await manager.query(`UPDATE cargo_items SET amount = amount - 1 WHERE "spacecraftId" = $1 AND "commodityId" = $2`, [distress.freighter.shipId, commodityId]);
-        const existing: Array<{ id: number }> = await manager.query(
-          `SELECT id FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2`,
-          [shipId, commodityId],
-        );
-        if (existing[0]) await manager.query(`UPDATE cargo_items SET amount = amount + 1 WHERE id = $1`, [existing[0].id]);
-        else await manager.query(`INSERT INTO cargo_items ("spacecraftId", "commodityId", amount) VALUES ($1, $2, 1)`, [shipId, commodityId]);
+        await takeFromHold(manager, distress.freighter.shipId, commodityId, 1);
+        await putInHold(manager, shipId, commodityId, 1);
       }
-      await manager.query(`DELETE FROM cargo_items WHERE "spacecraftId" = $1 AND amount <= 0`, [distress.freighter.shipId]);
-      await manager.query(`UPDATE spacecraft SET "cargoUsed" = GREATEST(0, "cargoUsed" - $2) WHERE id = $1`, [distress.freighter.shipId, wares.length]);
-      await manager.query(`UPDATE spacecraft SET "cargoUsed" = "cargoUsed" + $2 WHERE id = $1`, [shipId, wares.length]);
       return true;
     });
     if (!handed) return;

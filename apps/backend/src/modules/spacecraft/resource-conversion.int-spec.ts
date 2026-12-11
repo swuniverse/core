@@ -233,9 +233,8 @@ describe('Resource conversion (PostgreSQL)', () => {
     await collection.processTick(ship.id);
     await service.processTick(ship.id);
     const after = await snapshot();
-    expect(after.cargo.find((row) => row.commodityId === 63)?.amount).toBe(0);
+    expect(after.cargo.find((row) => row.commodityId === 63)).toBeUndefined();
     expect(after.cargo.find((row) => row.commodityId === 5)?.amount).toBe(10);
-    expect(after.ship.cargoUsed).toBe(10);
   });
   it.each(RESOURCE_CONVERSIONS)(
     'converts %i to %i with complete STU batch %i/%i (mode %i)',
@@ -257,7 +256,6 @@ describe('Resource conversion (PostgreSQL)', () => {
       expect(
         after.cargo.find((row) => row.commodityId === target)?.amount,
       ).toBe(output + 5);
-      expect(after.ship.cargoUsed).toBe(input + output + 5);
       await service.select(ship.id, ship.userId, null);
       await service.processTick(ship.id);
       expect((await snapshot()).cargo).toEqual(after.cargo);
@@ -337,16 +335,16 @@ describe('Resource conversion (PostgreSQL)', () => {
       expect.stringContaining('vollständige Charge'),
     );
   });
-  it('allows full cargo because conversion frees space, using actual cargo instead of cargoUsed', async () => {
+  it('allows full cargo because conversion frees space', async () => {
     await db
       .getRepository(Spacecraft)
-      .update(ship.id, { cargoMax: 100, cargoUsed: 999 });
+      .update(ship.id, { cargoMax: 100 });
     await db
       .getRepository(CargoItem)
       .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
     await service.select(ship.id, ship.userId, 63);
     await service.processTick(ship.id);
-    expect((await snapshot()).ship.cargoUsed).toBe(10);
+    expect((await snapshot()).cargo).toMatchObject([{ commodityId: 5, amount: 10 }]);
   });
   it('rejects conversion if final cargo would still exceed capacity', async () => {
     await db.getRepository(Spacecraft).update(ship.id, { cargoMax: 5 });

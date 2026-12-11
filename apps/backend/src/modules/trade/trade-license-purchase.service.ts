@@ -7,7 +7,6 @@ import { AwardService } from '../awards/award.service';
 import { factionAwardKey } from '../awards/faction-awards';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
-import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeLicenseCondition } from './entities/trade-license-condition.entity';
@@ -18,6 +17,7 @@ import { OrderBroadcastService } from '../order-broadcast/order-broadcast.servic
 import { NpcKey } from '../auth/npc-account.service';
 import { grantHuttFreePlay, HUTT_FREE_PLAY_MESSAGE } from './lottery-free-play';
 import { TradePostPresencePolicy } from './trade-post-presence.policy';
+import { takeFromHold } from '../spacecraft/ship-hold';
 
 export type TradeLicensePurchaseInput =
   | { method: 'ship'; shipId: number; payShipId: number }
@@ -212,16 +212,7 @@ export class TradeLicensePurchaseService {
     if (!this.isAt(payShip, post, userId)) {
       throw new BadRequestException('Das Zahlschiff befindet sich nicht am Handelsposten');
     }
-    const cargo = await manager.findOne(CargoItem, {
-      where: { spacecraftId: payShip.id, commodityId: condition.commodityId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!cargo || cargo.amount < condition.amount) {
-      throw new BadRequestException('Nicht genügend Waren im Frachtraum');
-    }
-    cargo.amount -= condition.amount;
-    if (cargo.amount === 0) await manager.remove(cargo);
-    else await manager.save(cargo);
+    await takeFromHold(manager, payShip.id, condition.commodityId, condition.amount, 'Nicht genügend Waren im Frachtraum');
   }
 
   private async payFromAccount(

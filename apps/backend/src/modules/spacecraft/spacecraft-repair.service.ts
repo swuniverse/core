@@ -30,6 +30,7 @@ import {
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { MessageTargetKind } from '@swuniverse/shared';
+import { putInHold, takeFromHold } from './ship-hold';
 
 const SPARE_PARTS_ID = 10001;
 const SYSTEM_COMPONENTS_ID = 10002;
@@ -152,13 +153,9 @@ export class SpacecraftRepairService {
         dto.partsType !== RepairPartsType.SPARE_PARTS
           ? baseCost * multiplier
           : 0;
-      await this.consume(manager, spacecraftId, SPARE_PARTS_ID, spareParts);
-      await this.consume(
-        manager,
-        spacecraftId,
-        SYSTEM_COMPONENTS_ID,
-        systemComponents,
-      );
+      const missing = 'Nicht genügend Reparaturteile im Lager';
+      await takeFromHold(manager, spacecraftId, SPARE_PARTS_ID, spareParts, missing);
+      await takeFromHold(manager, spacecraftId, SYSTEM_COMPONENTS_ID, systemComponents, missing);
 
       if (dto.instant) {
         await this.applyRepair(manager, ship, dto, targetIntegrity);
@@ -271,20 +268,8 @@ export class SpacecraftRepairService {
         lock: { mode: 'pessimistic_write', tables: ['spacecraft_repair_tasks'], ...(nowait ? { onLocked: 'nowait' as const } : {}) },
       });
       if (!task) continue;
-      await this.refund(
-        manager,
-        spacecraftId,
-        SPARE_PARTS_ID,
-        task.spareParts,
-        nowait,
-      );
-      await this.refund(
-        manager,
-        spacecraftId,
-        SYSTEM_COMPONENTS_ID,
-        task.systemComponents,
-        nowait,
-      );
+      await putInHold(manager, spacecraftId, SPARE_PARTS_ID, task.spareParts, { nowait });
+      await putInHold(manager, spacecraftId, SYSTEM_COMPONENTS_ID, task.systemComponents, { nowait });
       await manager.remove(task);
       results.push({
         userId: task.spacecraft.userId,
@@ -370,40 +355,5 @@ export class SpacecraftRepairService {
       await manager.save(module);
     }
     return true;
-  }
-
-  private async consume(
-    manager: EntityManager,
-    spacecraftId: number,
-    commodityId: number,
-    amount: number,
-  ): Promise<void> {
-    if (amount === 0) return;
-    const item = await manager.findOne(CargoItem, {
-      where: { spacecraftId, commodityId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!item || item.amount < amount) {
-      throw new BadRequestException('Nicht genügend Reparaturteile im Lager');
-    }
-    item.amount -= amount;
-    await manager.save(item);
-  }
-
-  private async refund(
-    manager: EntityManager,
-    spacecraftId: number,
-    commodityId: number,
-    amount: number,
-    nowait = false,
-  ): Promise<void> {
-    if (amount === 0) return;
-    let item = await manager.findOne(CargoItem, {
-      where: { spacecraftId, commodityId },
-      lock: { mode: 'pessimistic_write', ...(nowait ? { onLocked: 'nowait' as const } : {}) },
-    });
-    if (!item) item = manager.create(CargoItem, { spacecraftId, commodityId, amount: 0 });
-    item.amount += amount;
-    await manager.save(item);
   }
 }

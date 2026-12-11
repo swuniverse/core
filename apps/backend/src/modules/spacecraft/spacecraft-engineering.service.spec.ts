@@ -22,6 +22,7 @@ jest.mock('./entities/fleet.entity', () => ({ Fleet: class Fleet {} }));
 
 import { BadRequestException } from '@nestjs/common';
 import { SpacecraftEngineeringService } from './spacecraft-engineering.service';
+import { withHold } from './testing/fake-hold';
 
 function setup(shipOverrides = {}, cargoAmount = 5) {
   const ship = {
@@ -37,7 +38,6 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
     batteryMax: 6,
     reactorFuel: 2,
     reactorFuelMax: 8,
-    cargoUsed: cargoAmount,
     modules: [],
     runtimeSystems: {},
     location: { id: 5, kind: 'GALAXY_FIELD', galaxyField: { cx: 4, cy: 7 } },
@@ -64,6 +64,8 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
     save: jest.fn(async (value) => value),
     remove: jest.fn(async () => undefined),
   };
+  const hold = [cargo];
+  withHold(manager, () => hold);
   const dataSource = {
     transaction: jest.fn(async (work) => work(manager)),
   };
@@ -72,6 +74,7 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
     service: new SpacecraftEngineeringService(dataSource as any, messaging as any),
     ship,
     cargo,
+    hold,
     manager,
     messaging,
   };
@@ -84,21 +87,20 @@ describe('SpacecraftEngineeringService', () => {
     expect(result.transferred).toBe(6);
     expect(ship.reactorFuel).toBe(8);
     expect(cargo.amount).toBe(7);
-    expect(ship.cargoUsed).toBe(7);
     expect(manager.save).toHaveBeenCalledWith(ship);
   });
 
   it('loads standard reactor packages from all required commodities', async () => {
-    const { service, ship, manager } = setup({
+    const { service, ship, manager, hold } = setup({
       reactorFuel: 0,
       reactorFuelMax: 60,
-      cargoUsed: 5,
     });
     const cargo = [
       { id: 1, spacecraftId: 2, commodityId: 5, amount: 2 },
       { id: 2, spacecraftId: 2, commodityId: 6, amount: 2 },
       { id: 3, spacecraftId: 2, commodityId: 8, amount: 1 },
     ];
+    hold.splice(0, 1, ...cargo);
     manager.find.mockImplementation(async (entity) =>
       String(entity.name).includes('SpacecraftModule')
         ? [

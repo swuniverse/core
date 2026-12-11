@@ -192,7 +192,6 @@ describe('SpacecraftStatsService', () => {
       shields: 200,
       energy: 200,
       crew: 50,
-      cargoUsed: 999,
       battery: 999,
     } as any;
 
@@ -241,7 +240,6 @@ describe('SpacecraftStatsService', () => {
       shields: 200,
       energy: 200,
       crew: 50,
-      cargoUsed: 100,
       battery: 50,
     } as any;
 
@@ -270,7 +268,6 @@ describe('SpacecraftStatsService', () => {
       shields: 50,
       energy: 80,
       crew: 10,
-      cargoUsed: 40,
       battery: 5,
     });
   });

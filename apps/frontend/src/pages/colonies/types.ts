@@ -465,7 +465,6 @@ export interface ColonyDetailV2 {
       commodityId: number | null;
       slotId?: string | null;
     }>;
-    cargoUsed?: number;
     cargoMax?: number;
   }>;
   research: { pointsPerTick: number };

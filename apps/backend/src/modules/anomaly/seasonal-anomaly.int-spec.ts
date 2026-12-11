@@ -120,7 +120,6 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
       { spacecraftId: old.id, commodityId: 76, amount: 2 },
       { spacecraftId: old.id, commodityId: 1, amount: 3 },
     ]);
-    await db.getRepository(Spacecraft).update(old.id, { cargoUsed: 5 });
     await service.generate();
     expect(
       await db
@@ -130,10 +129,6 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
       expect.objectContaining({ commodityId: 1, amount: 3 }),
       expect.objectContaining({ commodityId: 76, amount: 2 }),
     ]);
-    expect(
-      (await db.getRepository(Spacecraft).findOneByOrFail({ id: old.id }))
-        .cargoUsed,
-    ).toBe(5);
   });
   it('pays 100 prestige per day, 100 and 500 on December 6, and no goods before December 24', async () => {
     await service.generate();

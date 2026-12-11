@@ -37,7 +37,6 @@ function setup(stationOverrides: Row = {}, shipOverrides: Row = {}) {
     crew: 8,
     crewMax: 20,
     crewRequired: 5,
-    cargoUsed: 10,
     ...stationOverrides,
   };
   const ship: Row = {

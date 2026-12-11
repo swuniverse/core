@@ -39,6 +39,7 @@ import {
   stopCollection,
 } from './resource-collection-state';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { putInHold } from './ship-hold';
 
 @Injectable()
 export class ResourceCollectionService implements FlightConsequence {
@@ -154,7 +155,7 @@ export class ResourceCollectionService implements FlightConsequence {
         await this.notify(ship, `Sammeln beendet: ${reason}.`, transaction);
         return;
       }
-      const { rows, used } = await this.cargo(transaction.manager, ship, true);
+      const { used } = await this.cargo(transaction.manager, ship, true);
       const stock = await this.lockStock(
         transaction.manager,
         ship.locationId,
@@ -170,18 +171,7 @@ export class ResourceCollectionService implements FlightConsequence {
       if (amount > 0) stock.depletedAt = null;
       if (before > 0 && stock.actualAmount === 0) stock.depletedAt = new Date();
       await transaction.manager.save(stock);
-      if (amount > 0) {
-        let row = rows.find((item) => item.commodityId === selection);
-        if (!row)
-          row = transaction.manager.create(CargoItem, {
-            spacecraftId: ship.id,
-            commodityId: selection,
-            amount: 0,
-          });
-        row.amount += amount;
-        await transaction.manager.save(row);
-      }
-      ship.cargoUsed = used + amount;
+      await putInHold(transaction.manager, ship.id, selection, amount, { nowait: true });
       if (stock.actualAmount === 0) {
         stopCollection(ship);
         await this.notify(
@@ -190,7 +180,7 @@ export class ResourceCollectionService implements FlightConsequence {
           transaction,
         );
       }
-      if (ship.cargoUsed >= ship.cargoMax) {
+      if (used + amount >= ship.cargoMax) {
         stopCollection(ship);
         await this.notify(
           ship,

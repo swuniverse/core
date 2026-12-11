@@ -16,6 +16,7 @@ import { ELIGIBLE_LOCATIONS_SQL, eligibleLocationsSql, sectorBounds } from './hu
 import { HUTTEN_DAILY_POOL, HUTTEN_GOOD_COMMODITY_IDS, type HuttenMissionDef } from './hutten-daily.pool';
 import { HUTTEN_DAILY_RANDOM } from './hutten-daily.service';
 import type { HuttenScenarioPort } from './hutten-daily.scenarios';
+import { holdUsed, putInHold, stockInHold, takeFromHold } from '../spacecraft/ship-hold';
 
 /** Klasse des Kurierschiffs: YT-1300 Falcon Leichtfrachter. */
 export const COURIER_HULL_KEY = 'NEUTRAL_FREIGHTER_YT1300';
@@ -124,30 +125,16 @@ export class HuttenDailyCourierService implements HuttenScenarioPort, MovementRe
         [courier.shipId, shipId, userId],
       );
       if (same.length === 0) return false;
-      const cargo: Array<{ amount: number }> = await manager.query(
-        `SELECT amount FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2 FOR UPDATE`,
-        [courier.shipId, courier.commodityId],
-      );
-      if (!cargo[0] || cargo[0].amount < 1) return false;
-      const space: Array<{ free: number }> = await manager.query(
-        `SELECT "cargoMax" - "cargoUsed" AS free FROM spacecraft WHERE id = $1 FOR UPDATE`,
+      if ((await stockInHold(manager, courier.shipId, courier.commodityId)) < 1) return false;
+      const space: Array<{ max: number }> = await manager.query(
+        `SELECT "cargoMax" AS max FROM spacecraft WHERE id = $1 FOR UPDATE`,
         [shipId],
       );
-      if (!space[0] || space[0].free < 1) return false; // kein Laderaum: die Ware bleibt beim Kurier
+      if (!space[0] || space[0].max - (await holdUsed(manager, shipId)) < 1) return false; // kein Laderaum: die Ware bleibt beim Kurier
       // Nur einmal pro Auftrag: wer die Übergabe zuerst beansprucht, bekommt die Ware (auch bei gleichzeitigen Ankünften).
       if (!(await this.claimHandover(manager, assignment.id))) return false;
-      await manager.query(`UPDATE cargo_items SET amount = amount - 1 WHERE "spacecraftId" = $1 AND "commodityId" = $2`, [
-        courier.shipId, courier.commodityId,
-      ]);
-      await manager.query(`DELETE FROM cargo_items WHERE "spacecraftId" = $1 AND amount <= 0`, [courier.shipId]);
-      await manager.query(`UPDATE spacecraft SET "cargoUsed" = GREATEST(0, "cargoUsed" - 1) WHERE id = $1`, [courier.shipId]);
-      const existing: Array<{ id: number }> = await manager.query(
-        `SELECT id FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2`,
-        [shipId, courier.commodityId],
-      );
-      if (existing[0]) await manager.query(`UPDATE cargo_items SET amount = amount + 1 WHERE id = $1`, [existing[0].id]);
-      else await manager.query(`INSERT INTO cargo_items ("spacecraftId", "commodityId", amount) VALUES ($1, $2, 1)`, [shipId, courier.commodityId]);
-      await manager.query(`UPDATE spacecraft SET "cargoUsed" = "cargoUsed" + 1 WHERE id = $1`, [shipId]);
+      await takeFromHold(manager, courier.shipId, courier.commodityId, 1);
+      await putInHold(manager, shipId, courier.commodityId, 1);
       return true;
     });
     if (!handed) return;
@@ -230,16 +217,9 @@ export class HuttenDailyCourierService implements HuttenScenarioPort, MovementRe
         [leg2.shipId, shipId, userId],
       );
       if (same.length === 0) return false;
-      const carried: Array<{ id: number; amount: number }> = await manager.query(
-        `SELECT id, amount FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2 FOR UPDATE`,
-        [shipId, leg2.takeCommodityId],
-      );
-      if (!carried[0] || carried[0].amount < 1) return false; // ohne das Rohspice gibt es keinen Tausch
-      const offered: Array<{ amount: number }> = await manager.query(
-        `SELECT amount FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2 FOR UPDATE`,
-        [leg2.shipId, leg2.giveCommodityId],
-      );
-      if (!offered[0] || offered[0].amount < 1) return false;
+      // ohne das Rohspice gibt es keinen Tausch
+      if ((await stockInHold(manager, shipId, leg2.takeCommodityId)) < 1) return false;
+      if ((await stockInHold(manager, leg2.shipId, leg2.giveCommodityId)) < 1) return false;
       const claimed = returnedRows(
         await manager.query(
           `UPDATE hutten_daily_assignments SET params = jsonb_set(params, '{leg2,swapped}', 'true'::jsonb)
@@ -249,14 +229,8 @@ export class HuttenDailyCourierService implements HuttenScenarioPort, MovementRe
       );
       if (claimed.length === 0) return false;
       // Rohspice weg, Spice her: die Menge im Laderaum bleibt gleich.
-      await manager.query(`UPDATE cargo_items SET amount = amount - 1 WHERE id = $1`, [carried[0].id]);
-      await manager.query(`DELETE FROM cargo_items WHERE "spacecraftId" = $1 AND amount <= 0`, [shipId]);
-      const existing: Array<{ id: number }> = await manager.query(
-        `SELECT id FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2`,
-        [shipId, leg2.giveCommodityId],
-      );
-      if (existing[0]) await manager.query(`UPDATE cargo_items SET amount = amount + 1 WHERE id = $1`, [existing[0].id]);
-      else await manager.query(`INSERT INTO cargo_items ("spacecraftId", "commodityId", amount) VALUES ($1, $2, 1)`, [shipId, leg2.giveCommodityId]);
+      await takeFromHold(manager, shipId, leg2.takeCommodityId, 1);
+      await putInHold(manager, shipId, leg2.giveCommodityId, 1);
       return true;
     });
     if (!swapped) return;

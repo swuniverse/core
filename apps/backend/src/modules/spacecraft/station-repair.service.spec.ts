@@ -39,7 +39,6 @@ function setup(overrides: { station?: Row; jobs?: Row[]; parts?: number; compone
     stationRole: 'SHIPYARD',
     crew: 5,
     crewRequired: 5,
-    cargoUsed: 50,
     hull: 1000,
     hullMax: 1000,
     passiveRepair: false,

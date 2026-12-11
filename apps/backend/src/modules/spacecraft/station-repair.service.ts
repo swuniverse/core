@@ -5,7 +5,6 @@ import { ColonyTimingService } from '../colony/colony-timing.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { CartographyPlan, CartographyPlanStatus } from './entities/cartography-plan.entity';
-import { CargoItem } from './entities/cargo-item.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftRepairTask } from './entities/spacecraft-repair-task.entity';
 import { StationShipRepair } from './entities/station-ship-repair.entity';
@@ -24,6 +23,7 @@ import {
   type RepairCost,
 } from './station-repair-plan';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { stockInHold, takeFromHold } from './ship-hold';
 
 /**
  * Passive repair at stations (STU `RepairShip`, `CancelShipRepair`, `ReactivateShipRepair`,
@@ -414,19 +414,11 @@ export class StationRepairService {
     station: Spacecraft,
     costs: RepairCost[],
   ): Promise<boolean> {
-    const items: Array<{ item: CargoItem; amount: number }> = [];
-    for (const cost of costs) {
-      const item = await manager.findOne(CargoItem, {
-        where: { spacecraftId: station.id, commodityId: cost.commodityId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!item || item.amount < cost.amount) return false;
-      items.push({ item, amount: cost.amount });
+    for (const { commodityId, amount } of costs) {
+      if ((await stockInHold(manager, station.id, commodityId)) < amount) return false;
     }
-    for (const { item, amount } of items) {
-      item.amount -= amount;
-      station.cargoUsed = Math.max(0, station.cargoUsed - amount);
-      await manager.save(item);
+    for (const { commodityId, amount } of costs) {
+      await takeFromHold(manager, station.id, commodityId, amount);
     }
     return true;
   }

@@ -172,7 +172,6 @@ export class ResearchRewardShipService {
         warpSpeed: shipClass.warpdriveBase,
         crew: 0,
         crewMax: shipClass.crewMax,
-        cargoUsed: 0,
         cargoMax: shipClass.cargoCapacity,
         battery: shipClass.batteryBase,
         batteryMax: shipClass.batteryBase,

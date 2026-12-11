@@ -40,7 +40,6 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       userId: owner.id,
       shipClassId: shipClass.id,
       locationId: location.id,
-      cargoUsed: 99,
       cargoMax: 100,
       runtimeSystems: {},
     });
@@ -66,7 +65,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
     return { owner, foreign, ship, service, gameData };
   }
 
-  it('clamps stock, combines duplicate requests, deletes empty rows and recomputes cargoUsed', async () => {
+  it('clamps stock, combines duplicate requests, deletes empty rows and reports the new load', async () => {
     const { owner, ship, service } = await setup();
     const result = await service.disposeCargo(ship.id, owner.id, [
       { commodityId: 7, amount: 3 },
@@ -83,13 +82,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
     ]);
     expect(result.cargoUsed).toBe(3);
     expect(await source.getRepository('CargoItem').count()).toBe(1);
-    expect(
-      (
-        await source
-          .getRepository('Spacecraft')
-          .findOneByOrFail({ id: ship.id })
-      ).cargoUsed,
-    ).toBe(3);
+    expect(await source.getRepository('CargoItem').sum('amount', { spacecraftId: ship.id })).toBe(3);
   });
 
   it('denies foreign owners, hyperspace and wrecks without changing stock', async () => {
@@ -129,13 +122,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       '2 Tibanna entsorgt.',
       '8 Tibanna entsorgt.',
     ]);
-    expect(
-      (
-        await source
-          .getRepository('Spacecraft')
-          .findOneByOrFail({ id: ship.id })
-      ).cargoUsed,
-    ).toBe(5);
+    expect(await source.getRepository('CargoItem').sum('amount', { spacecraftId: ship.id })).toBe(5);
     expect(
       await source
         .getRepository('CargoItem')

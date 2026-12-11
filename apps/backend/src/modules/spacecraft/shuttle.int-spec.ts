@@ -29,6 +29,7 @@ import { ColonyEconomyService } from '../colony/colony-economy.service';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { StationConstructionService } from './station-construction.service';
+import { holdUsed } from './ship-hold';
 
 const hangar = {
   shipClassKey: 'SHUTTLE_TEST',
@@ -259,9 +260,8 @@ describe('Shuttles (PostgreSQL)', () => {
     expect(after.ships.find((row) => row.id === carrier.id)).toMatchObject({
       energy: 80,
       crew: 2,
-      cargoUsed: 0,
     });
-    expect(after.cargo[0].amount).toBe(0);
+    expect(after.cargo).toEqual([]);
     expect(
       after.crew
         .filter((row) => row.spacecraftId === carrier.id)
@@ -305,10 +305,7 @@ describe('Shuttles (PostgreSQL)', () => {
           .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 5 })
       ).amount,
     ).toBe(4);
-    expect(
-      (await db.getRepository(Spacecraft).findOneByOrFail({ id: carrier.id }))
-        .cargoUsed,
-    ).toBe(5);
+    expect(await holdUsed(db.manager, carrier.id)).toBe(5);
   });
   it('lands in an owned colony at the actual orbit and returns hull, cargo and crew atomically', async () => {
     const id = await launch();
@@ -456,7 +453,7 @@ describe('Shuttles (PostgreSQL)', () => {
     if (reason === 'slots')
       await db
         .getRepository(CargoItem)
-        .update({ spacecraftId: carrier.id }, { amount: 2 });
+        .save({ spacecraftId: carrier.id, commodityId: 21401, amount: 2 });
     if (reason === 'stored shuttle cargo')
       await db.getRepository(CargoItem).save({
         spacecraftId: id,
@@ -637,7 +634,6 @@ describe('Shuttles (PostgreSQL)', () => {
         userId: carrier.userId,
         locationId: carrier.locationId,
         cargoMax: 10,
-        cargoUsed: 3,
       });
       await db
         .getRepository(CargoItem)
@@ -669,10 +665,7 @@ describe('Shuttles (PostgreSQL)', () => {
         { commodityId: 21401, amount: -2 },
       ]);
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([0, 4]);
-      expect(
-        (await db.getRepository(Spacecraft).findOneByOrFail({ id: station.id }))
-          .cargoUsed,
-      ).toBe(4);
+      expect(await holdUsed(db.manager, station.id)).toBe(4);
       expect(messaging.sendSystem).not.toHaveBeenCalled();
     });
 

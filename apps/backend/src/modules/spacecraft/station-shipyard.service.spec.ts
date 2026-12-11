@@ -4,6 +4,7 @@ import { GameDataService } from '../game-data/game-data.service';
 import { StationRole } from './entities/spacecraft.entity';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
 import { StationShipyardService } from './station-shipyard.service';
+import { withHold } from './testing/fake-hold';
 
 describe('StationShipyardService', () => {
   const station = { id: 10, userId: 2, kind: 'STATION', stationRole: StationRole.SHIPYARD, dockCapacity: 1, energy: 50, locationId: 9 };
@@ -18,9 +19,7 @@ describe('StationShipyardService', () => {
       return state.ships;
     }),
     count: jest.fn(async (entity: any) => entity.name === 'ColonyShipBuildQueue' ? 0 : state.ships.filter((s: any) => s.dockedAtId === 10).length),
-    findOneOrFail: jest.fn(async (_entity: any, options: any) => state.cargo.find((item: any) => item.commodityId === options.where.commodityId)),
     update: jest.fn(async () => ({})),
-    createQueryBuilder: jest.fn(() => ({ select: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(), getRawOne: jest.fn(async () => ({ total: state.cargo.reduce((sum: number, item: any) => sum + item.amount, 0) })) })),
     create: jest.fn((_entity: any, value: any) => value),
     save: jest.fn(async (_entity: any, value: any) => {
       if (Array.isArray(value)) return value;
@@ -30,6 +29,7 @@ describe('StationShipyardService', () => {
     }),
   };
   const prepared = { moduleSelections: [{ slotId: 'w', commodityId: 1 }], moduleCommodityIds: [1], moduleTypes: ['M1'], modules: [{ slotId: 'w', commodityId: 1, moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }], materialCosts: [{ commodityId: 7, amount: 4 }], crewRequired: 4 };
+  withHold(manager, () => state.cargo);
   const stats: any = { warpdriveFactor: async () => 1, applyStats: jest.fn((ship: any) => { ship.hullMax = 125; ship.cargoMax = 30; return ship; }) };
   const gameData: any = {
     isDesignFighter: () => false,

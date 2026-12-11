@@ -29,6 +29,7 @@ import {
 } from './entities/spacecraft.entity';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
+import { takeFromHold } from './ship-hold';
 
 const BUILDING_MATERIALS_ID = 2;
 const DURANIUM_ID = 21;
@@ -149,14 +150,13 @@ export class StationConstructionService {
 
       ship.energy -= energyCost;
       await shipRepo.save(ship);
-      this.consumeCargo(cargo, BUILDING_MATERIALS_ID, 100);
-      this.consumeCargo(cargo, DURANIUM_ID, 50);
+      await takeFromHold(manager, ship.id, BUILDING_MATERIALS_ID, 100);
+      await takeFromHold(manager, ship.id, DURANIUM_ID, 50);
       const launchedCommodities = workbeeCargo.flatMap((row) => Array.from(
         { length: Math.min(WORKBEE_COUNT, Math.max(0, row.amount)) },
         () => row.commodityId,
       )).slice(0, WORKBEE_COUNT);
-      this.consumeWorkbees(workbeeCargo, WORKBEE_COUNT);
-      await cargoRepo.save(cargo.filter((item) => item.amount >= 0));
+      for (const commodityId of launchedCommodities) await takeFromHold(manager, ship.id, commodityId, 1);
 
       const station = await shipRepo.save(
         shipRepo.create({
@@ -179,7 +179,6 @@ export class StationConstructionService {
           energyMax: constructionClass.epsBase,
           crew: 0,
           crewMax: constructionClass.crewMax,
-          cargoUsed: 0,
           cargoMax: constructionClass.cargoCapacity,
           battery: 0,
           batteryMax: constructionClass.batteryBase,
@@ -213,7 +212,6 @@ export class StationConstructionService {
       );
       initializeSpacecraftRuntimeSystems(ship);
       ship.crew = assignedCrew.length - requiredCrew;
-      ship.cargoUsed = cargo.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
       await shipRepo.save(ship);
       await this.crewEnhancement?.enhanceSpacecraft(ship.id, CrewEnhancementEvent.CONSTRUCTION_CREATED, manager);
       return { station, workbees };
@@ -294,12 +292,9 @@ export class StationConstructionService {
       const specials = this.chosenSpecialModules(option, specialModuleCommodityIds);
 
       for (const cost of option.modules) {
-        this.consumeCargo(cargo, cost.commodityId, cost.required);
+        await takeFromHold(manager, station.id, cost.commodityId, cost.required);
       }
-      for (const special of specials) this.consumeCargo(cargo, special.commodityId, 1);
-      if (option.modules.length > 0 || specials.length > 0) {
-        await manager.getRepository(CargoItem).save(cargo);
-      }
+      for (const special of specials) await takeFromHold(manager, station.id, special.commodityId, 1);
       station.constructionModuleCommodityIds = specials.map((special) => special.commodityId);
       station.name = `${shipClass.name} im Bau`;
       station.shipClassId = shipClass.id;
@@ -611,20 +606,4 @@ export class StationConstructionService {
   private requireCargo(cargo: CargoItem[], commodityId: number, amount: number, message: string): void {
     if ((cargo.find((item) => item.commodityId === commodityId)?.amount ?? 0) < amount) throw new BadRequestException(message);
   }
-
-  private consumeCargo(cargo: CargoItem[], commodityId: number, amount: number): void {
-    const item = cargo.find((entry) => entry.commodityId === commodityId)!;
-    item.amount -= amount;
-  }
-
-  private consumeWorkbees(cargo: CargoItem[], amount: number): void {
-    let remaining = amount;
-    for (const item of cargo) {
-      const used = Math.min(item.amount, remaining);
-      item.amount -= used;
-      remaining -= used;
-      if (remaining === 0) return;
-    }
-  }
-
 }

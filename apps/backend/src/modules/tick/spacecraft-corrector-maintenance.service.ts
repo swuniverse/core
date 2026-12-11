@@ -12,7 +12,7 @@ const BATCH_SIZE = 200;
 const DERIVED_FIELDS = [
   'hullMax', 'shieldsMax', 'energyMax', 'warpSpeed', 'crewMax', 'cargoMax',
   'batteryMax', 'epsMax', 'reactorOutput', 'reactorFuelMax', 'warpdriveMax',
-  'evadeChance', 'hull', 'shields', 'energy', 'crew', 'cargoUsed', 'battery',
+  'evadeChance', 'hull', 'shields', 'energy', 'crew', 'battery',
   'reactorFuel',
 ] as const;
 

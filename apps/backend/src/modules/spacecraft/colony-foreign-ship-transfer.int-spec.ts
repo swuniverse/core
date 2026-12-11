@@ -71,7 +71,6 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       userId: captain.id,
       shipClassId: shipClass.id,
       locationId: location.id,
-      cargoUsed: 5,
       cargoMax: 100,
       runtimeSystems: {
         SHIELDS: { active: shields },

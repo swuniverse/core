@@ -114,7 +114,7 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
       const ship = async (overrides: Record<string, number>) => {
         const draft = source.getRepository('Spacecraft').create({
           name: 'Schiff', userId: user.id, shipClassId: shipClass.id, locationId, buildPlanId: 1, runtimeSystems: {},
-          hull: 200, shields: 80, energy: 60, crew: 10, cargoUsed: 0, battery: 0, reactorFuel: 0,
+          hull: 200, shields: 80, energy: 60, crew: 10, battery: 0, reactorFuel: 0,
         });
         stats.applyStats(draft as never, shipClass as never);
         return (await source.getRepository('Spacecraft').save({ ...draft, ...overrides })).id as number;
@@ -144,7 +144,7 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
       const intactModule = { moduleType: 'Panzerung', category: 'HULL', level: 1, integrity: 100, isActive: true };
       const draft = source.getRepository('Spacecraft').create({
         name: 'Schiff', userId: user.id, shipClassId: shipClass.id, locationId, buildPlanId: 1, runtimeSystems: {},
-        hull: 300, shields: 0, energy: 0, crew: 10, cargoUsed: 0, battery: 0, reactorFuel: 0,
+        hull: 300, shields: 0, energy: 0, crew: 10, battery: 0, reactorFuel: 0,
       });
       stats.applyStats(draft as never, shipClass as never, [intactModule] as never);
       const { id } = await source.getRepository('Spacecraft').save(draft);

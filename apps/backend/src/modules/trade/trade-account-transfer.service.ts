@@ -17,6 +17,7 @@ import { TradePost } from './entities/trade-post.entity';
 import { TradePostDatabaseService } from './trade-post-database.service';
 import { TradePostPresencePolicy } from './trade-post-presence.policy';
 import { TradeStorageService } from './trade-storage.service';
+import { holdUsed, putInHold, takeFromHold } from '../spacecraft/ship-hold';
 
 /**
  * STU `TransferToAccount`/`TransferFromAccount` at a trade post: field
@@ -90,8 +91,6 @@ export class TradeAccountTransferService {
       const result = direction === 'TO_ACCOUNT'
         ? await this.toAccount(manager, ship, post, lines)
         : await this.fromAccount(manager, ship, post, lines);
-      ship.cargoUsed = await this.cargoUsed(manager, ship.id);
-      await manager.update(Spacecraft, ship.id, { cargoUsed: ship.cargoUsed });
       return { direction, ...result };
     });
   }
@@ -100,7 +99,7 @@ export class TradeAccountTransferService {
     const capacity = await this.storage.capacityIn(manager, post.id, ship.userId, post);
     let free = capacity.free;
     if (free <= 0) throw new BadRequestException('Dein Warenkonto an diesem Posten ist voll');
-    if (!(await this.cargoUsed(manager, ship.id))) {
+    if (!(await holdUsed(manager, ship.id))) {
       throw new BadRequestException('Keine Waren zum Transferieren vorhanden');
     }
     const transferred: TradeAccountTransferResultDto['transferred'] = [];
@@ -121,9 +120,7 @@ export class TradeAccountTransferService {
       }
       const amount = this.truncate(line.amount, cargo.amount, free, name, messages, 'Warenkonto');
       if (amount <= 0) continue;
-      cargo.amount -= amount;
-      if (cargo.amount === 0) await manager.remove(cargo);
-      else await manager.save(cargo);
+      await takeFromHold(manager, ship.id, line.commodityId, amount);
       await this.addToAccount(manager, post.id, ship.userId, line.commodityId, amount);
       free -= amount;
       transferred.push({ commodityId: line.commodityId, commodityName: name, amount });
@@ -132,7 +129,7 @@ export class TradeAccountTransferService {
   }
 
   private async fromAccount(manager: EntityManager, ship: Spacecraft, post: TradePost, lines: TradeAccountTransferLineDto[]) {
-    let free = Math.max(0, ship.cargoMax - (await this.cargoUsed(manager, ship.id)));
+    let free = Math.max(0, ship.cargoMax - (await holdUsed(manager, ship.id)));
     if (free <= 0) throw new BadRequestException('Der Frachtraum ist voll');
     const transferred: TradeAccountTransferResultDto['transferred'] = [];
     const messages: string[] = [];
@@ -155,7 +152,7 @@ export class TradeAccountTransferService {
       stock.amount -= amount;
       if (stock.amount === 0) await manager.remove(stock);
       else await manager.save(stock);
-      await this.addToCargo(manager, ship.id, line.commodityId, amount);
+      await putInHold(manager, ship.id, line.commodityId, amount);
       free -= amount;
       transferred.push({ commodityId: line.commodityId, commodityName: name, amount });
     }
@@ -185,26 +182,6 @@ export class TradeAccountTransferService {
       })) ?? manager.create(TradeAccountStorage, { tradePostId, userId, commodityId, amount: 0 });
     row.amount += amount;
     await manager.save(row);
-  }
-
-  private async addToCargo(manager: EntityManager, spacecraftId: number, commodityId: number, amount: number) {
-    const row =
-      (await manager.findOne(CargoItem, {
-        where: { spacecraftId, commodityId },
-        lock: { mode: 'pessimistic_write' },
-      })) ?? manager.create(CargoItem, { spacecraftId, commodityId, amount: 0 });
-    row.amount += amount;
-    await manager.save(row);
-  }
-
-  private async cargoUsed(manager: EntityManager, spacecraftId: number): Promise<number> {
-    const result = await manager
-      .getRepository(CargoItem)
-      .createQueryBuilder('cargo')
-      .select('COALESCE(SUM(cargo.amount), 0)', 'total')
-      .where('cargo.spacecraftId = :spacecraftId', { spacecraftId })
-      .getRawOne<{ total: string }>();
-    return Number(result?.total ?? 0);
   }
 
   private async load(manager: EntityManager, shipId: number, userId: number, tradePostId: number) {

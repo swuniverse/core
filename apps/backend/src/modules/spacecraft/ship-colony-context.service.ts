@@ -34,10 +34,14 @@ import {
   deductColonyEnergy,
 } from '../colony/colony-stats.service';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { holdUsed } from './ship-hold';
 import { isHiddenFromViewer } from './ship-visibility';
 
 export type TransferInitiator = 'SHIP' | 'COLONY';
 export type ColonyTransferDirection = 'TO_SHIP' | 'TO_COLONY';
+
+const storedAmount = (cargo: Array<{ amount: number }>) =>
+  cargo.reduce((sum, { amount }) => sum + amount, 0);
 
 @Injectable()
 export class ShipColonyContextService {
@@ -234,7 +238,7 @@ export class ShipColonyContextService {
         reason: null,
         colonyId,
         cargo: {
-          shipUsed: ship.cargoUsed,
+          shipUsed: storedAmount(shipCargo),
           shipMax: ship.cargoMax,
           colonyFree,
         },
@@ -287,7 +291,8 @@ export class ShipColonyContextService {
     colonyId: number,
     direction: ColonyTransferDirection,
   ): Promise<SpacecraftTransferQuoteDto> {
-    const [colonyFree, colonyStorage, shipCargo] = await Promise.all([
+    const [shipUsed, colonyFree, colonyStorage, shipCargo] = await Promise.all([
+      holdUsed(this.cargoRepo.manager, ship.id),
       this.storageService.getFreeStorage(
         colony,
         this.getEffectiveStorageMax(colony),
@@ -318,7 +323,7 @@ export class ShipColonyContextService {
     return {
       ...this.emptyQuote(colonyId),
       available: true,
-      cargo: { shipUsed: ship.cargoUsed, shipMax: ship.cargoMax, colonyFree },
+      cargo: { shipUsed, shipMax: ship.cargoMax, colonyFree },
       shipCargo: named(shipCargo),
       colonyCargo: named(colonyStorage),
     };
@@ -347,7 +352,7 @@ export class ShipColonyContextService {
       ...(enabled
         ? settlersLimits({
             cargoMax: ship.cargoMax,
-            cargoUsed: ship.cargoUsed,
+            cargoUsed: storedAmount(shipCargo),
             onShip,
             workless: changeable.workless,
             population,

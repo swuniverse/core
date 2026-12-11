@@ -5,7 +5,7 @@ import {
   ColonyShipBuildQueueMode,
   ColonyShipBuildQueueStatus,
 } from '../colony/entities/colony-ship-build-queue.entity';
-import { CargoItem } from './entities/cargo-item.entity';
+import { putInHold } from './ship-hold';
 
 /** STU cancelRepair/cancelRetrofit: drops open shipyard repair and retrofit jobs, refunding retrofit modules. */
 export async function cancelShipyardJobs(
@@ -56,20 +56,7 @@ export async function cancelShipyardJobs(
           row.amount += amount;
           await manager.save(ColonyStorage, row);
         } else if (job.stationId != null) {
-          let row = await manager.findOne(CargoItem, {
-            where: { spacecraftId: job.stationId, commodityId },
-            lock: {
-              mode: 'pessimistic_write',
-              ...(nowait ? { onLocked: 'nowait' as const } : {}),
-            },
-          });
-          row ??= manager.create(CargoItem, {
-            spacecraftId: job.stationId,
-            commodityId,
-            amount: 0,
-          });
-          row.amount += amount;
-          await manager.save(CargoItem, row);
+          await putInHold(manager, job.stationId, commodityId, amount, { nowait });
         }
       }
     }

@@ -1,16 +1,11 @@
 import type { EntityManager } from 'typeorm';
 
-/** Die Zeitware verfällt mit dem Auftrag: aus allen Schiffen des Spielers (inklusive `cargoUsed`) und dem Handelskonto. */
+/** Die Zeitware verfällt mit dem Auftrag: aus allen Schiffen des Spielers und dem Handelskonto. */
 export async function deleteWareEverywhere(
   manager: EntityManager,
   userId: number,
   commodityId: number,
 ): Promise<void> {
-  await manager.query(
-    `UPDATE spacecraft s SET "cargoUsed" = GREATEST(0, s."cargoUsed" - c.amount)
-     FROM cargo_items c WHERE c."spacecraftId" = s.id AND s."userId" = $1 AND c."commodityId" = $2`,
-    [userId, commodityId],
-  );
   await manager.query(
     `DELETE FROM cargo_items c USING spacecraft s WHERE c."spacecraftId" = s.id AND s."userId" = $1 AND c."commodityId" = $2`,
     [userId, commodityId],

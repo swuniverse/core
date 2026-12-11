@@ -23,7 +23,6 @@ import { ColonyStorageService } from '../colony/colony-storage.service';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
-import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
@@ -31,6 +30,7 @@ import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entit
 import { ColonyCorrectorMaintenanceService } from './colony-corrector-maintenance.service';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
 import { staffCrewPositions } from '../spacecraft/crew-positions';
+import { holdUsed, putInHold } from '../spacecraft/ship-hold';
 
 const BATCH_SIZE = 200;
 const writeLock = { mode: 'pessimistic_write' as const };
@@ -312,16 +312,8 @@ export class AdminScriptsService {
   private async creditSpacecraft(manager: EntityManager, id: number, commodityId: number, amount: number) {
     const ship = await manager.findOne(Spacecraft, { where: { id }, lock: writeLock });
     if (!ship) throw new NotFoundException('Spacecraft nicht gefunden');
-    const rows = await manager.find(CargoItem, { where: { spacecraftId: id }, lock: writeLock });
-    const used = rows.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
-    const credited = Math.max(0, Math.min(amount, ship.cargoMax - used));
-    if (credited === 0) return 0;
-    const row =
-      rows.find((item) => item.commodityId === commodityId) ??
-      manager.create(CargoItem, { spacecraftId: id, commodityId, amount: 0 });
-    row.amount += credited;
-    await manager.save(row);
-    await manager.update(Spacecraft, id, { cargoUsed: used + credited });
+    const credited = Math.max(0, Math.min(amount, ship.cargoMax - (await holdUsed(manager, id))));
+    await putInHold(manager, id, commodityId, credited);
     return credited;
   }
 }

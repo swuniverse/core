@@ -26,6 +26,7 @@ import {
   StationRole,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
+import { withHold } from './testing/fake-hold';
 
 function repository<T extends object>() {
   return {
@@ -55,6 +56,12 @@ describe('StationConstructionService', () => {
       return crewRepo;
     }),
   };
+  let hold: Array<{ id?: number; spacecraftId?: number; commodityId: number; amount: number }> = [];
+  const load = (rows: typeof hold) => {
+    hold = rows;
+    cargoRepo.find.mockResolvedValue(rows);
+  };
+  withHold(manager, () => hold);
   const dataSource = { transaction: jest.fn((run: (value: unknown) => unknown) => run(manager)) } as any;
   const gameData = {
     getShipClassDefByKey: jest.fn(),
@@ -90,7 +97,7 @@ describe('StationConstructionService', () => {
     classRepo.findOneBy
       .mockResolvedValueOnce({ id: 9, key: 'REBEL_WORKBEE_DROID', role: 'WORKBEE', crewMin: 0, hullBase: 50, shieldBase: 0, epsBase: 20, crewMax: 1, cargoCapacity: 0, batteryBase: 20, reactorBase: 20, warpdriveBase: 0 })
       .mockResolvedValueOnce({ id: 10, key: 'REBEL_CONSTRUCTION', name: 'Konstrukt', role: 'CONSTRUCTION', hullBase: 500, shieldBase: 0, epsBase: 0, crewMax: 0, cargoCapacity: 100, batteryBase: 0, reactorBase: 0, warpdriveBase: 0 });
-    cargoRepo.find.mockResolvedValue([
+    load([
       { id: 1, commodityId: 20061, amount: 5 },
       { id: 2, commodityId: 2, amount: 100 },
       { id: 3, commodityId: 21, amount: 50 },
@@ -103,7 +110,7 @@ describe('StationConstructionService', () => {
     const result = await service.build(7, 3);
 
     expect(result.station.stationRole).toBe(StationRole.CONSTRUCTION);
-    expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({id:7,energy:20,cargoUsed:0}));
+    expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({id:7,energy:20}));
     expect(shipRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: SpacecraftKind.STATION,
@@ -115,11 +122,7 @@ describe('StationConstructionService', () => {
     expect(shipRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({ dockedAtId: 100, shipClassId: 9 }),
     );
-    expect(cargoRepo.save).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ commodityId: 20061, amount: 0 }),
-      ]),
-    );
+    expect(hold.map((row) => row.amount)).toEqual([0, 0, 0]);
   });
 
   it('trains the technical crew of the building ship (STU CONSTRUCTION_CREATED)', async () => {
@@ -185,7 +188,7 @@ describe('StationConstructionService', () => {
         shipClass: { role: 'WORKBEE' },
       })));
       classRepo.findOneBy.mockReset().mockResolvedValue(stationClass);
-      cargoRepo.find.mockResolvedValue([
+      load([
         { id: 1, spacecraftId: 100, commodityId: 10101, amount: 4 },
       ]);
     });
@@ -217,9 +220,7 @@ describe('StationConstructionService', () => {
       expect(result.status).toBe(SpacecraftStatus.UNDER_CONSTRUCTION);
       expect(result.stationRole).toBe(StationRole.DEPOT_LARGE);
       expect(result.constructionTicksRemaining).toBe(30);
-      expect(cargoRepo.save).toHaveBeenCalledWith(
-        expect.arrayContaining([expect.objectContaining({ commodityId: 10101, amount: 0 })]),
-      );
+      expect(hold).toMatchObject([{ commodityId: 10101, amount: 0 }]);
     });
 
     const enoughWorkbees = Array.from({ length: 20 }, (_, index) => ({
@@ -260,7 +261,7 @@ describe('StationConstructionService', () => {
           station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 20, dockCapacity: 30 },
         });
         classRepo.findOneBy.mockReset().mockResolvedValue(outpostClass);
-        cargoRepo.find.mockResolvedValue([
+        load([
           { id: 1, spacecraftId: 100, commodityId: 19003, amount: 1 },
           { id: 2, spacecraftId: 100, commodityId: 19010, amount: 2 },
         ]);
@@ -285,10 +286,7 @@ describe('StationConstructionService', () => {
         const result = await service.expand(100, 3, 'REBEL_OUTPOST', [19003, 19010]);
 
         expect(result.constructionModuleCommodityIds).toEqual([19003, 19010]);
-        expect(cargoRepo.save).toHaveBeenCalledWith(expect.arrayContaining([
-          expect.objectContaining({ commodityId: 19003, amount: 0 }),
-          expect.objectContaining({ commodityId: 19010, amount: 1 }),
-        ]));
+        expect(hold).toMatchObject([{ commodityId: 19003, amount: 0 }, { commodityId: 19010, amount: 1 }]);
       });
 
       it.each([

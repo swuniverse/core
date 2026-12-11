@@ -21,7 +21,6 @@ import {
 } from './entities/spacecraft.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { StationScrapping } from './entities/station-scrapping.entity';
-import { CargoItem } from './entities/cargo-item.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import {
   prepareScrappingModules,
@@ -29,6 +28,7 @@ import {
   scrappingCode,
 } from './station-scrapping-rules';
 import { sendTractorReleaseNotices, TRACTOR_RELEASE_LOCATION_RELATIONS, tractorReleaseNotice } from './tractor-beam-release';
+import { holdUsed, putInHold } from './ship-hold';
 
 @Injectable()
 export class StationScrappingService {
@@ -214,33 +214,14 @@ export class StationScrappingService {
       );
       const returned: Array<{ commodityId: number; amount: number }> = [];
       if (target) {
-        const cargo = await manager.find(CargoItem, {
-          where: { spacecraftId: target.id },
-          lock: { mode: 'pessimistic_write' },
-        });
-        let used = cargo.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
+        let free = Math.max(0, target.cargoMax - (await holdUsed(manager, target.id)));
         for (const item of recycled) {
-          const amount = Math.min(
-            item.amount,
-            Math.max(0, target.cargoMax - used),
-          );
+          const amount = Math.min(item.amount, free);
           if (!amount) continue;
-          let row = cargo.find((row) => row.commodityId === item.commodityId);
-          if (!row) {
-            row = manager.create(CargoItem, {
-              spacecraftId: target.id,
-              commodityId: item.commodityId,
-              amount: 0,
-            });
-            cargo.push(row);
-          }
-          row.amount += amount;
-          used += amount;
+          await putInHold(manager, target.id, item.commodityId, amount);
+          free -= amount;
           returned.push({ commodityId: item.commodityId, amount });
         }
-        if (cargo.length) await manager.save(cargo);
-        target.cargoUsed = used;
-        await manager.save(target);
       }
       await this.remove(manager, station, transaction);
       const summary = returned

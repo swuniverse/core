@@ -106,7 +106,7 @@ Serverzeit (`serverNow`), nicht der Browseruhr.
 - **Annehmen → erfüllt:** `TradeDealService.registerPrivateDealListener`; die Annahme ruft
   `HuttenDailyService.complete` (Hutten-Punkt, ggf. Freispiel). Die Credits kommen aus dem Deal selbst.
 - **Aufräumen** (`cleanup`): bei Erfüllung, Scheitern und Ablauf (auch Soft Finish) werden Trümmerfelder und
-  Deal entfernt und die Ware aus Schiffen (`cargo_items`, `cargoUsed`) und Handelskonto gelöscht.
+  Deal entfernt und die Ware aus Schiffen (`cargo_items`) und Handelskonto gelöscht.
 - **Pool:** Gezogen werden nur Aufträge mit fertigem Szenario (`HUTTEN_ACTIVE_POOL`); der Admin kann mit
   `POST /hutten-daily/admin/draw` jeden Auftrag erzwingen (ohne Szenario nur der Rahmen).
 - **Bekannte Lücke:** Das Angebot am Roost sieht nur, wer eine Hutten-Lizenz hat (bestehende Regel der

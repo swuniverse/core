@@ -358,7 +358,6 @@ export class ShipbuildingCoreService {
           crew: 0,
           crewRequired,
           crewMax: hull.crewMax,
-          cargoUsed: 0,
           cargoMax: hull.cargoCapacity,
           battery: hull.batteryBase,
           batteryMax: hull.batteryBase,

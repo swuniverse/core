@@ -1258,7 +1258,6 @@ export class ColonyProjectionService {
                 slotId: module.slotId ?? fallbackSelection?.slotId ?? null,
               };
             }),
-            cargoUsed: ship.cargoUsed,
             cargoMax: ship.cargoMax,
             status: ship.status,
           };

@@ -84,7 +84,6 @@ export async function createSmallCraft(
     crew: 0,
     crewRequired: plan.crewRequired,
     crewMax: Math.max(plan.stats?.crewMax ?? hull.crewMax, plan.crewRequired),
-    cargoUsed: 0,
     cargoMax: plan.stats?.cargoMax ?? hull.cargoCapacity,
     battery: plan.stats?.batteryMax ?? hull.batteryBase,
     batteryMax: plan.stats?.batteryMax ?? hull.batteryBase,

@@ -6,12 +6,12 @@ import { validateSync } from 'class-validator';
 import { AdminGuard } from '../auth/admin.guard';
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
-import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { AdminScriptsController } from './admin-scripts.controller';
 import { AdminChargeRequest, AdminCreateCrewRequest, AdminCreditCommodityRequest } from './admin-scripts.dto';
 import { AdminScriptsService, cleanShipNameBbCode } from './admin-scripts.service';
+import { withHold } from '../spacecraft/testing/fake-hold';
 
 jest.mock('../spacecraft/crew-species', () => ({
   loadCrewSpeciesRoller: jest.fn(async () => () => ({ speciesId: 1 })),
@@ -304,24 +304,22 @@ describe('AdminScriptsService', () => {
 
     it('credits spacecraft cargo up to the free cargo space', async () => {
       const cargo = [{ spacecraftId: 3, commodityId: 21, amount: 30 }, { spacecraftId: 3, commodityId: 5, amount: 50 }];
-      const { service, manager } = setup({
-        findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })),
-        find: jest.fn(async () => cargo),
-      });
+      const { service, manager } = setup({ findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })) });
+      withHold(manager, () => cargo);
       await expect(
         service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 21, amount: 40 }),
       ).resolves.toMatchObject({ count: 20 });
       expect(cargo[0].amount).toBe(50);
-      expect(manager.find).toHaveBeenCalledWith(CargoItem, expect.objectContaining({ where: { spacecraftId: 3 } }));
-      expect(manager.update).toHaveBeenCalledWith(Spacecraft, 3, { cargoUsed: 100 });
     });
 
     it('adds a new cargo row and rejects unknown spacecraft', async () => {
-      const ok = setup({ findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })), find: jest.fn(async () => []) });
+      const cargo: Array<{ spacecraftId: number; commodityId: number; amount: number }> = [];
+      const ok = setup({ findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })) });
+      withHold(ok.manager, () => cargo);
       await expect(
         ok.service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 21, amount: 10 }),
       ).resolves.toMatchObject({ count: 10 });
-      expect(ok.manager.save).toHaveBeenCalledWith({ spacecraftId: 3, commodityId: 21, amount: 10 });
+      expect(cargo).toEqual([{ spacecraftId: 3, commodityId: 21, amount: 10 }]);
 
       const missing = setup({ findOne: jest.fn(async () => null) });
       await expect(

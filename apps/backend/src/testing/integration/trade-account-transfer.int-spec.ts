@@ -93,7 +93,7 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
     expect(await cargoOf(barke.id, DURASTAHL)).toBe(15);
     expect(await accountOf(AURODIUM)).toBe(20);
     expect(await accountOf(DURASTAHL)).toBe(5);
-    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: barke.id })).toMatchObject({ energy: 10, cargoUsed: 25 });
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: barke.id })).toMatchObject({ energy: 10 });
   });
 
   it('truncates to free account space and skips untradeable or missing goods with a note', async () => {
@@ -147,7 +147,7 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
     expect(await accountOf(AURODIUM)).toBe(35);
     expect(await accountOf(BEAM_ONLY)).toBe(0);
     expect(await cargoOf(barke.id, AURODIUM)).toBe(5);
-    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: barke.id })).toMatchObject({ energy: 10, cargoUsed: 50 });
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: barke.id })).toMatchObject({ energy: 10 });
   });
 
   it('rejects transfers without presence, license, space or goods and changes nothing', async () => {

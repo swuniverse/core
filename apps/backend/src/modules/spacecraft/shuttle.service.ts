@@ -42,6 +42,7 @@ import {
   prepareSmallCraft,
 } from './small-craft-launch';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { putInHold, takeFromHold } from './ship-hold';
 
 const readLock = {
   mode: 'pessimistic_read' as const,
@@ -234,9 +235,6 @@ export class ShuttleService {
             amount: 0,
           }),
       });
-      await manager.update(Spacecraft, station.id, {
-        cargoUsed: this.cargoUsed(stationCargo),
-      });
       if (foreign && lines.length)
         await this.messaging.sendSystem(
           ship.userId,
@@ -333,11 +331,10 @@ export class ShuttleService {
         depot.rows.push(depotRow);
       }
       depotRow.amount -= amount;
-      await this.addCargo(manager, ship.id, cargo, [{ commodityId, amount }]);
+      if (amount > 0) await putInHold(manager, ship.id, commodityId, amount);
+      else await takeFromHold(manager, ship.id, commodityId, -amount);
     }
     await manager.save(depot.rows);
-    ship.cargoUsed = this.cargoUsed(cargo);
-    await manager.save(ship);
     return lines;
   }
 
@@ -385,10 +382,8 @@ export class ShuttleService {
       );
       carrier.energy -= plan.energyCost;
       carrier.crew = roster.length - plan.crewRequired;
-      row.amount -= 1;
-      carrier.cargoUsed = this.cargoUsed(cargo);
       initializeSpacecraftRuntimeSystems(carrier);
-      await manager.save(row);
+      await takeFromHold(manager, id, commodityId, 1);
       await manager.save(carrier);
       await this.notify(
         carrier,
@@ -428,13 +423,8 @@ export class ShuttleService {
       const targetCargo = await this.cargo(manager, targetId, true);
       const targetCrew = await this.crew(manager, targetId, true);
       const commodityId = this.commodityForShip(target)!;
-      await this.addCargo(manager, id, cargo, [
-        ...targetCargo.map((row) => ({
-          commodityId: row.commodityId,
-          amount: row.amount,
-        })),
-        { commodityId, amount: 1 },
-      ]);
+      for (const row of [...targetCargo, { commodityId, amount: 1 }])
+        await putInHold(manager, id, row.commodityId, Math.max(0, row.amount));
       for (const assignment of targetCrew) {
         assignment.spacecraftId = id;
         assignment.slot = null;
@@ -442,7 +432,6 @@ export class ShuttleService {
       if (targetCrew.length) await manager.save(targetCrew);
       await staffCrewPositions(manager, this.gameData, [id]);
       carrier.crew = roster.length + targetCrew.length;
-      carrier.cargoUsed = this.cargoUsed(cargo);
       await manager.save(carrier);
       await manager.delete(Spacecraft, targetId);
       await this.notify(
@@ -783,26 +772,6 @@ export class ShuttleService {
         lock: writeLock,
       });
     return colony;
-  }
-  private async addCargo(
-    manager: EntityManager,
-    id: number,
-    rows: CargoItem[],
-    items: Array<{ commodityId: number; amount: number }>,
-  ) {
-    for (const item of items) {
-      let row = rows.find((row) => row.commodityId === item.commodityId);
-      if (!row) {
-        row = manager.create(CargoItem, {
-          spacecraftId: id,
-          commodityId: item.commodityId,
-          amount: 0,
-        });
-        rows.push(row);
-      }
-      row.amount += item.amount;
-    }
-    await manager.save(rows);
   }
   private notify(
     ship: Spacecraft,

@@ -32,6 +32,7 @@ import {
   ShipbuildingCoreService,
   type ShipbuildingCompletionHandler,
 } from './shipbuilding-core.service';
+import { takeFromHold } from './ship-hold';
 
 export type StationShipBuildRequest = StationShipBuildRequestDto;
 
@@ -205,20 +206,8 @@ export class StationShipyardService {
         }),
       consume: async (manager, costs) => {
         for (const cost of costs) {
-          const cargo = await manager.findOneOrFail(CargoItem, {
-            where: { spacecraftId: stationId, commodityId: cost.commodityId },
-          });
-          cargo.amount -= cost.amount;
-          await manager.save(CargoItem, cargo);
+          await takeFromHold(manager, stationId, cost.commodityId, cost.amount);
         }
-        const total = await manager
-          .createQueryBuilder(CargoItem, 'cargo')
-          .select('COALESCE(SUM(cargo.amount), 0)', 'total')
-          .where('cargo.spacecraftId = :stationId', { stationId })
-          .getRawOne();
-        await manager.update(Spacecraft, stationId, {
-          cargoUsed: Number(total.total),
-        });
       },
       placement: async (manager) => {
         const station = await manager.findOne(Spacecraft, {

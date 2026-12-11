@@ -279,10 +279,6 @@ describe('Station scrapping (PostgreSQL)', () => {
       .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 10101 });
     expect(cargo.amount).toBe(1);
     expect(
-      (await db.getRepository(Spacecraft).findOneByOrFail({ id: carrier.id }))
-        .cargoUsed,
-    ).toBe(1);
-    expect(
       (await db.getRepository(Spacecraft).findOneByOrFail({ id: worker.id }))
         .dockedAtId,
     ).toBeNull();
@@ -349,10 +345,6 @@ describe('Station scrapping (PostgreSQL)', () => {
     expect(cargo.reduce((sum, row) => sum + row.amount, 0)).toBe(10);
     expect(cargo.find((row) => row.commodityId === 10101)?.amount).toBe(1);
     expect(cargo.some((row) => row.commodityId === 10102)).toBe(false);
-    expect(
-      (await db.getRepository(Spacecraft).findOneByOrFail({ id: carrier.id }))
-        .cargoUsed,
-    ).toBe(10);
   });
   it('rolls back module removal on a failed start notification', async () => {
     send.mockRejectedValueOnce(new Error('message failed'));

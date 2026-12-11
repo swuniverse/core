@@ -24,6 +24,7 @@ import { reactorFuelProfile } from './reactor-fuel-profile';
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { MessageTargetKind } from '@swuniverse/shared';
+import { takeFromHold } from './ship-hold';
 
 const REACTOR_TRANSFER_MODULE = 'Hypermaterie-Transferkoppler';
 
@@ -88,18 +89,9 @@ export class SpacecraftEngineeringService {
       const units = Math.min(requestedUnits, maximumUnits);
       const amount = units * profile.loadUnits;
       for (const cost of profile.costs) {
-        const item = cargoByCommodity.get(cost.commodityId)!;
-        item.amount -= cost.amount * units;
-        const holder = supply ?? ship;
-        holder.cargoUsed = Math.max(0, holder.cargoUsed - cost.amount * units);
+        await takeFromHold(manager, (supply ?? ship).id, cost.commodityId, cost.amount * units);
       }
-      if (supply) await manager.save(supply);
       ship.reactorFuel += amount;
-      await Promise.all(
-        cargo.map((item) =>
-          item.amount === 0 ? manager.remove(item) : manager.save(item),
-        ),
-      );
       await manager.save(ship);
       return this.result(ship, amount);
     });

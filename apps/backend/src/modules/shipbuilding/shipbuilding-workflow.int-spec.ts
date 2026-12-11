@@ -68,6 +68,7 @@ import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import { ShipbuildingModule } from './shipbuilding.module';
+import { holdUsed } from '../spacecraft/ship-hold';
 
 // Keep the real unlock resolver and database queries, without importing the
 // unrelated research controller, websocket gateway, awards and reward workflow.
@@ -412,7 +413,6 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       kind: SpacecraftKind.STATION,
       stationRole: StationRole.SHIPYARD,
       dockCapacity: 1,
-      cargoUsed: 38,
       cargoMax: 100,
     });
     await database.getRepository(CargoItem).save(
@@ -502,7 +502,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       [102, 2],
       [999, 2],
     ]);
-    expect((await loadStation()).cargoUsed).toBe(21);
+    expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
 
     // A normal early tick cannot finish a paid build before its due date.
     await stationShipyard.processTick(station.id);
@@ -615,7 +615,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
           { amount },
         );
       const before = await cargoAmounts();
-      const cargoUsed = (await loadStation()).cargoUsed;
+      const cargoUsed = await holdUsed(database.manager, (await loadStation()).id);
 
       await expect(
         stationShipyard.build(station.id, user.id, {
@@ -630,7 +630,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       expect(overview.buildplans).toEqual([]);
       expect(overview.queues).toEqual([]);
       expect(await cargoAmounts()).toEqual(before);
-      expect((await loadStation()).cargoUsed).toBe(cargoUsed);
+      expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(cargoUsed);
       expect(await database.getRepository(Spacecraft).count()).toBe(1);
     },
   );
@@ -657,7 +657,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       [102, 3],
       [999, 2],
     ]);
-    expect((await loadStation()).cargoUsed).toBe(38);
+    expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(38);
 
     const retry = await stationShipyard.build(station.id, user.id, {
       shipClassId: hull.id,
@@ -822,13 +822,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       }),
     ]);
     expect(await cargoAmounts()).toEqual([
-      [1, 0],
-      [2, 0],
       [101, 1],
       [102, 1],
       [999, 2],
     ]);
-    expect((await loadStation()).cargoUsed).toBe(4);
+    expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(4);
     expect(await database.getRepository(ColonyShipBuildplan).count()).toBe(1);
   });
 
@@ -930,7 +928,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       [102, 2],
       [999, 2],
     ]);
-    expect((await loadStation()).cargoUsed).toBe(21);
+    expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
   });
 
   it('serializes concurrent station builds into one queue and one paid reservation', async () => {
@@ -963,7 +961,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       [102, 2],
       [999, 2],
     ]);
-    expect((await loadStation()).cargoUsed).toBe(21);
+    expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
   });
 
   it.each([

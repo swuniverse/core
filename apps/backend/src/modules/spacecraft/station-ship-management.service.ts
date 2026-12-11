@@ -19,6 +19,7 @@ import {
   ShipManagementSource,
 } from './ship-management.service';
 import { MessageTargetKind } from '@swuniverse/shared';
+import { takeFromHold } from './ship-hold';
 
 /** Supplies ships docked at a station from the station's EPS, cargo and crew (STU `ManagerProviderStation`). */
 @Injectable()
@@ -209,7 +210,7 @@ export class StationShipManagementService {
     const stock = new Map(
       (await cargoRepo.find({ where: { spacecraftId: station.id } })).map((item) => [
         item.commodityId,
-        item,
+        item.amount,
       ]),
     );
     return {
@@ -247,20 +248,10 @@ export class StationShipManagementService {
         await staffCrewPositions(manager, this.gameData, [station.id]);
         station.crew += members.length;
       },
-      getStock: (commodityId) => stock.get(commodityId)?.amount ?? 0,
+      getStock: (commodityId) => stock.get(commodityId) ?? 0,
       lowerStock: async (commodityId, amount) => {
-        const item = stock.get(commodityId);
-        if (!item || item.amount < amount) {
-          throw new BadRequestException('Nicht genug Waren im Stationslager');
-        }
-        item.amount -= amount;
-        station.cargoUsed = Math.max(0, station.cargoUsed - amount);
-        if (item.amount === 0) {
-          await cargoRepo.remove(item);
-          stock.delete(commodityId);
-        } else {
-          await cargoRepo.save(item);
-        }
+        await takeFromHold(manager, station.id, commodityId, amount, 'Nicht genug Waren im Stationslager');
+        stock.set(commodityId, (stock.get(commodityId) ?? 0) - amount);
       },
     };
   }

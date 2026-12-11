@@ -109,7 +109,6 @@ export class SpacecraftStatsService {
     ship.shields = Math.min(ship.shields, ship.shieldsMax);
     ship.energy = Math.min(ship.energy, ship.energyMax);
     ship.crew = Math.min(ship.crew, ship.crewMax);
-    ship.cargoUsed = Math.min(ship.cargoUsed, ship.cargoMax);
     ship.battery = Math.min(ship.battery, ship.batteryMax);
     return ship;
   }

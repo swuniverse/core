@@ -34,7 +34,6 @@ jest.mock('./spacecraft-torpedo.service', () => ({
 }));
 
 import { BadRequestException } from '@nestjs/common';
-import { CargoItem } from './entities/cargo-item.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
@@ -47,6 +46,7 @@ import {
 import { InMemoryAllianceStore } from '../alliance/testing/in-memory-alliance.store';
 import { playerParty } from '../alliance/diplomacy-party';
 import { AllianceRelationshipType, AllianceRole } from '@swuniverse/shared';
+import { withHold } from './testing/fake-hold';
 
 const relationship = (status: 'FRIEND' | 'ENEMY' | 'NEUTRAL') => ({
   status,
@@ -71,7 +71,6 @@ function cargoTransfer(
     runtimeSystems: {},
     dockedAtId: docked ? 2 : null,
     energy: 10,
-    cargoUsed: 2,
     cargoMax: 10,
     locationId: 20,
     location: { id: 20, kind: 'GALAXY_FIELD' },
@@ -81,41 +80,21 @@ function cargoTransfer(
     userId: 11,
     status: 'IDLE',
     runtimeSystems: targetShieldsActive ? { SHIELDS: { active: true } } : {},
-    cargoUsed: 0,
     cargoMax: 10,
     locationId: 20,
     location: { id: 20, kind: 'GALAXY_FIELD' },
   };
   const sourceCargo = { spacecraftId: 1, commodityId: 3, amount: 2 };
   const targetCargo = { spacecraftId: 2, commodityId: 3, amount: 0 };
-  const cargoRepo = {
-    findOne: jest
-      .fn()
-      .mockResolvedValueOnce(sourceCargo)
-      .mockResolvedValueOnce(targetCargo),
-    createQueryBuilder: jest.fn(() => ({
-      select: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      getRawOne: jest
-        .fn()
-        .mockResolvedValueOnce({ total: '0' })
-        .mockResolvedValueOnce({ total: '0' })
-        .mockResolvedValueOnce({ total: '1' }),
-    })),
-    remove: jest.fn(),
-    save: jest.fn(async (item) => item),
-    create: jest.fn((item) => item),
-  };
   const manager = {
     getRepository: jest.fn((entity) =>
       entity === Spacecraft
         ? { find: jest.fn().mockResolvedValue([sourceShip, targetShip]) }
-        : entity === CargoItem
-          ? cargoRepo
-          : {},
+        : {},
     ),
     save: jest.fn(),
   };
+  withHold(manager, () => [sourceCargo, targetCargo]);
   const dataSource = {
     transaction: jest.fn(async (work) => work(manager)),
   };
@@ -179,6 +158,7 @@ describe('TransferService ship transfers', () => {
         .mockResolvedValueOnce(targetShip),
     };
     const dataSource = {
+      manager: { sum: async () => 0 },
       getRepository: jest.fn((entity) =>
         entity === Spacecraft
           ? spacecraftRepo
@@ -257,6 +237,7 @@ describe('TransferService ship transfers', () => {
           .mockResolvedValueOnce(targetShip),
       };
       const dataSource = {
+        manager: { sum: async () => 0 },
         getRepository: jest.fn((entity) =>
           entity === Spacecraft
             ? spacecraftRepo
@@ -644,6 +625,7 @@ function shieldedTarget(
     find: jest.fn().mockResolvedValue([sourceShip, targetShip]),
   };
   const dataSource = {
+    manager: { sum: async () => 0 },
     getRepository: jest.fn((entity) =>
       entity === Spacecraft
         ? spacecraftRepo
@@ -879,7 +861,6 @@ describe('TransferService wreck recovery', () => {
       location: { id: 20, kind: 'GALAXY_FIELD' },
       runtimeSystems: {},
       cargoMax: 10,
-      cargoUsed: 0,
     };
     const wreck = {
       id: 2,
@@ -891,13 +872,6 @@ describe('TransferService wreck recovery', () => {
       crewCount: 0,
     };
     const cargo = { spacecraftId: 1, commodityId: 10101, amount: 0 };
-    const cargoRepo = {
-      createQueryBuilder: jest.fn(() => ({
-        select: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        getRawOne: jest.fn().mockResolvedValue({ total: '0' }),
-      })),
-    };
     const manager = {
       findOne: jest.fn(async (entity) =>
         entity === Spacecraft
@@ -906,7 +880,6 @@ describe('TransferService wreck recovery', () => {
             ? wreck
             : cargo,
       ),
-      getRepository: jest.fn(() => cargoRepo),
       create: jest.fn((_entity, value) => value),
       save: jest.fn(),
       remove: jest.fn(),
@@ -924,6 +897,7 @@ describe('TransferService wreck recovery', () => {
       } as never,
     );
 
+    withHold(manager, () => [cargo]);
     await service.recoverWreckCargo(1, 10, 2, 10101, 1);
 
     expect(cargo.amount).toBe(1);
@@ -938,7 +912,6 @@ function disposalFixture() {
     userId: 10,
     status: 'IDLE',
     runtimeSystems: {},
-    cargoUsed: 99,
   };
   const cargo = [
     { id: 1, spacecraftId: 1, commodityId: 7, amount: 10 },
@@ -949,25 +922,16 @@ function disposalFixture() {
       where.userId === ship.userId ? ship : null,
     ),
   };
-  const query = {
-    select: jest.fn().mockReturnThis(),
-    where: jest.fn().mockReturnThis(),
-    getRawOne: jest.fn(async () => ({
-      total: String(cargo.reduce((sum, item) => sum + item.amount, 0)),
-    })),
-  };
   const cargoRepo = {
-    find: jest.fn(async () => cargo),
-    save: jest.fn(),
-    remove: jest.fn(),
-    createQueryBuilder: jest.fn(() => query),
+    // The service edits its own copies of the rows.
+    find: jest.fn(async () => cargo.map((row) => ({ ...row }))),
   };
   const manager = {
     getRepository: jest.fn((entity) =>
       entity === Spacecraft ? shipRepo : cargoRepo,
     ),
-    save: jest.fn(),
   };
+  const held = withHold(manager as typeof manager & { remove: jest.Mock }, () => cargo);
   const dataSource = {
     transaction: jest.fn(async (callback) => callback(manager)),
   };
@@ -981,13 +945,12 @@ function disposalFixture() {
     {} as never,
     {} as never,
   );
-  return { ship, cargo, shipRepo, cargoRepo, manager, service };
+  return { ship, cargo, shipRepo, cargoRepo, manager: held, service };
 }
 
 describe('TransferService cargo disposal', () => {
   it('locks owner and cargo, clamps combined requests and returns actual amounts with the updated hold', async () => {
-    const { service, ship, cargo, cargoRepo, shipRepo, manager } =
-      disposalFixture();
+    const { service, cargo, cargoRepo, shipRepo } = disposalFixture();
     const result = await service.disposeCargo(1, 10, [
       { commodityId: 7, amount: 6 },
       { commodityId: 7, amount: 6 },
@@ -1000,10 +963,8 @@ describe('TransferService cargo disposal', () => {
     expect(result.cargo).toEqual([
       expect.objectContaining({ commodityId: 8, amount: 3 }),
     ]);
-    expect(ship.cargoUsed).toBe(3);
-    expect(cargoRepo.remove).toHaveBeenCalledWith(cargo[0]);
-    expect(cargoRepo.save).toHaveBeenCalledWith(cargo[1]);
-    expect(manager.save).toHaveBeenCalledWith(ship);
+    expect(result.cargoUsed).toBe(3);
+    expect(cargo.map((row) => row.amount)).toEqual([0, 3]);
     expect(shipRepo.findOne).toHaveBeenCalledWith({
       where: { id: 1, userId: 10 },
       lock: { mode: 'pessimistic_write' },
@@ -1014,7 +975,7 @@ describe('TransferService cargo disposal', () => {
   });
 
   it('rejects foreign owners and hyperspace before touching cargo', async () => {
-    const { service, ship, cargoRepo } = disposalFixture();
+    const { service, ship, cargoRepo, manager } = disposalFixture();
     await expect(
       service.disposeCargo(1, 11, [{ commodityId: 7, amount: 1 }]),
     ).rejects.toThrow('Schiff nicht gefunden');
@@ -1023,6 +984,6 @@ describe('TransferService cargo disposal', () => {
       service.disposeCargo(1, 10, [{ commodityId: 7, amount: 1 }]),
     ).rejects.toThrow('Hyperraum');
     expect(cargoRepo.find).not.toHaveBeenCalled();
-    expect(cargoRepo.remove).not.toHaveBeenCalled();
+    expect(manager.remove).not.toHaveBeenCalled();
   });
 });

@@ -12,6 +12,7 @@ jest.mock('./hutten-daily.service', () => ({ HUTTEN_DAILY_RANDOM: 'R', HuttenDai
 import { HuttenDailyCourierService, COURIER_HULL_KEY } from './hutten-daily-courier.service';
 import { HuttenDailyScenarioRouter } from './hutten-daily-scenario.router';
 import { HUTTEN_DAILY_POOL } from './hutten-daily.pool';
+import { withHold } from '../spacecraft/testing/fake-hold';
 
 const courierMission = HUTTEN_DAILY_POOL.find((m) => m.key === 'data-courier')!;
 const assignment = (params: object = {}) =>
@@ -78,11 +79,11 @@ describe('Übergabe des Kuriers', () => {
 
   function handoverSetup() {
     const row = assignment({ courier: { ...courierParams } });
+    const hold = [{ spacecraftId: 99, commodityId: 91, amount: 1 }];
     let claims = 0;
     const managerQuery = jest.fn(async (sql: string) => {
       if (sql.includes('JOIN spacecraft p')) return [{ '?column?': 1 }];
-      if (sql.includes('FROM cargo_items WHERE "spacecraftId" = $1 AND "commodityId" = $2 FOR UPDATE')) return [{ amount: 1 }];
-      if (sql.includes('"cargoMax" - "cargoUsed"')) return [{ free: 5 }];
+      if (sql.includes('"cargoMax" AS max')) return [{ max: 5 }];
       if (sql.includes('UPDATE hutten_daily_assignments')) return (claims += 1) === 1 ? [{ id: 1 }] : [];
       return [];
     });
@@ -92,7 +93,7 @@ describe('Übergabe des Kuriers', () => {
         findOneByOrFail: jest.fn(async () => row),
         save: jest.fn(async (r: any) => r),
       }),
-      transaction: jest.fn(async (fn: any) => fn({ query: managerQuery })),
+      transaction: jest.fn(async (fn: any) => fn(withHold({ query: managerQuery }, () => hold))),
     };
     const npcFleet = { removePrivateShip: jest.fn().mockResolvedValue(undefined) };
     const roostDeal = { open: jest.fn().mockResolvedValue(8) };
@@ -170,17 +171,19 @@ describe('Zweistufiger Schmuggel (Auftrag 06)', () => {
       id: 1, userId: 7, status: 'ACCEPTED', missionKey: 'dangerous-spice-smuggle',
       params: { courier: { shipId: 99, locationId: 11, commodityId: 93, handedOver: true, dealId: null }, chase: { plan: [3], spawned: 3, shipIds: [201, 202] }, leg2: { ...leg2 } },
     };
+    const hold = [
+      { spacecraftId: 24, commodityId: 93, amount: opts.hasRohspice === false ? 0 : 1 },
+      { spacecraftId: 77, commodityId: 94, amount: 1 },
+    ];
     let claims = 0;
     const managerQuery = jest.fn(async (sql: string) => {
       if (sql.includes('JOIN spacecraft p')) return opts.sameField === false ? [] : [{ x: 1 }];
-      if (sql.includes('"commodityId" = $2 FOR UPDATE') && sql.includes('SELECT id, amount')) return opts.hasRohspice === false ? [] : [{ id: 5, amount: 1 }];
-      if (sql.includes('"commodityId" = $2 FOR UPDATE')) return [{ amount: 1 }];
       if (sql.includes('UPDATE hutten_daily_assignments')) return (claims += 1) === 1 ? [[{ id: 1 }], 1] : [[], 0];
       return [];
     });
     const dataSource: any = {
       getRepository: () => ({ query: jest.fn(async () => [{ id: 1 }]), findOneByOrFail: jest.fn(async () => row), save: jest.fn(async (r: any) => r) }),
-      transaction: jest.fn(async (fn: any) => fn({ query: managerQuery })),
+      transaction: jest.fn(async (fn: any) => fn(withHold({ query: managerQuery }, () => hold))),
     };
     const npcFleet = { removePrivateShip: jest.fn().mockResolvedValue(undefined) };
     const roostDeal = { open: jest.fn().mockResolvedValue(12) };

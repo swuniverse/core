@@ -9,7 +9,6 @@ import { DataSource, EntityManager } from 'typeorm';
 import { FieldEffect, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
 import { notifyPrisonerGranted } from '../trade/prisoner-offer.hook';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
-import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { User } from '../auth/user.entity';
@@ -26,6 +25,7 @@ import {
 import { Faction } from '@swuniverse/shared';
 import type { AwardService } from '../awards/award.service';
 import type { OrderBroadcastService } from '../order-broadcast/order-broadcast.service';
+import { holdUsed, putInHold } from '../spacecraft/ship-hold';
 
 export const SEASONAL_TYPES = {
   LIFE_DAY_GIFT: {
@@ -324,28 +324,14 @@ export class SeasonalAnomalyService {
           'Du hast heute bereits Spuren des Kopfgeldjägers ausgewertet',
         );
       const givesGoods = !isHunter || today.endsWith('-12-24');
-      const used =
-        (await manager
-          .getRepository(CargoItem)
-          .sum('amount', { spacecraftId: shipId })) ?? 0;
-      if (givesGoods && used >= ship.cargoMax)
+      if (givesGoods && (await holdUsed(manager, shipId)) >= ship.cargoMax)
         throw new BadRequestException('Der Frachtraum ist voll');
       await manager.query(
         'INSERT INTO seasonal_anomaly_openings ("userId", key, day, "anomalyId") VALUES ($1, $2, $3, $4)',
         [userId, key, today, anomalyId],
       );
       const reward = SEASONAL_TYPES[key];
-      if (givesGoods) {
-        await manager.query(
-          'INSERT INTO cargo_items ("spacecraftId", "commodityId", amount) VALUES ($1, $2, 1) ON CONFLICT ("spacecraftId", "commodityId") DO UPDATE SET amount = cargo_items.amount + 1',
-          [shipId, reward.commodityId],
-        );
-        await manager.update(
-          Spacecraft,
-          { id: shipId },
-          { cargoUsed: used + 1 },
-        );
-      }
+      if (givesGoods) await putInHold(manager, shipId, reward.commodityId, 1);
       let prestigeAwarded = isHunter ? (opened === 0 ? 100 : 500) : 0;
       if (key === 'SPRING_CAPSULE') {
         await manager.delete(Anomaly, anomaly.id);

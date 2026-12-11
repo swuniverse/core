@@ -1077,16 +1077,15 @@ export class ColonyService {
     }
 
     await Promise.all(
-      cargo.map(async (item) => {
-        await this.colonyStorageService.upperStorage(
+      // The cargo rows go with the ship.
+      cargo.map((item) =>
+        this.colonyStorageService.upperStorage(
           colony,
           item.commodityId,
           item.amount,
           maxStorage,
-        );
-        item.amount = 0;
-        return this.cargoRepo.save(item);
-      }),
+        ),
+      ),
     );
     await this.colonyStorageService.upperStorage(
       colony,
@@ -1836,7 +1835,6 @@ export class ColonyService {
       warpSpeed: shipClass.warpdriveBase,
       crew: shipClass.crewMin,
       crewMax: shipClass.crewMax,
-      cargoUsed: 0,
       cargoMax: shipClass.cargoCapacity,
       battery: shipClass.batteryBase,
       batteryMax: shipClass.batteryBase,

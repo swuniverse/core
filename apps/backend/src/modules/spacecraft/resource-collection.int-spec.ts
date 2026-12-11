@@ -177,7 +177,6 @@ describe('Resource collection (PostgreSQL)', () => {
     await service.processTick(ship.id);
     const after = await snapshot();
     expect(after.cargo[0].amount).toBe(150);
-    expect(after.ship.cargoUsed).toBe(150);
     expect((await service.get(ship.id, ship.userId)).state).toBe('IDLE');
     expect(delivered).toHaveBeenCalledWith(
       expect.stringContaining('Lagerraum'),
@@ -185,7 +184,7 @@ describe('Resource collection (PostgreSQL)', () => {
     await service.processTick(ship.id);
     expect(await snapshot()).toEqual(after);
   });
-  it('uses actual mixed cargo rather than stale cargoUsed and can be stopped explicitly', async () => {
+  it('counts mixed cargo and can be stopped explicitly', async () => {
     await db
       .getRepository(CargoItem)
       .save({ spacecraftId: ship.id, commodityId: 9, amount: 130 });

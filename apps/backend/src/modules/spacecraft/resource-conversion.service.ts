@@ -25,6 +25,7 @@ import {
   isCoolingDown,
 } from './spacecraft-runtime-state.service';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { putInHold, takeFromHold } from './ship-hold';
 
 // STU CommodityTypeConstants::COMMODITY_CONVERSIONS, unchanged batch sizes.
 export const RESOURCE_CONVERSIONS = [
@@ -150,16 +151,8 @@ export class ResourceConversionService {
         );
         return;
       }
-      let targetRow = rows.find((row) => row.commodityId === targetId);
-      targetRow ??= transaction.manager.create(CargoItem, {
-        spacecraftId: id,
-        commodityId: targetId,
-        amount: 0,
-      });
-      sourceRow.amount -= input;
-      targetRow.amount += output;
-      await transaction.manager.save([sourceRow, targetRow]);
-      ship.cargoUsed = used - input + output;
+      await takeFromHold(transaction.manager, id, sourceId, input);
+      await putInHold(transaction.manager, id, targetId, output, { nowait: true });
       await transaction.manager.save(ship);
     });
   }

@@ -671,7 +671,6 @@ export interface SpacecraftDetailDto {
   crew: number;
   crewRequired?: number;
   crewMax: number;
-  cargoUsed?: number;
   cargoMax?: number;
   reactorWarpSplit: number;
   reactorAutoCarryOver: boolean;

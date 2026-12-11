@@ -6564,7 +6564,6 @@ describe('orbit ship operations', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       crew: 2,
-      cargoUsed: 5,
       cargoMax: 20,
     }));
     cargoRepo.find.mockResolvedValue([{ commodityId: 2, amount: 5 }]);
@@ -6615,7 +6614,6 @@ describe('orbit ship operations', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       crew: 3,
-      cargoUsed: 0,
       cargoMax: 20,
     }));
     shipClassRepo.findOneBy.mockResolvedValue({
@@ -6651,7 +6649,6 @@ describe('orbit ship operations', () => {
         shipClassId: 1,
         ...orbitShipLocation,
         crew: 1,
-        cargoUsed: 4,
         reactorFuel: 61,
       });
       context.shipClassRepo.findOneBy.mockResolvedValue({
@@ -6838,7 +6835,6 @@ describe('orbit ship operations', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       crew: 1,
-      cargoUsed: 0,
       cargoMax: 20,
     }));
     cargoRepo.find.mockResolvedValue([]);
@@ -7081,7 +7077,6 @@ describe('orbit dto blockers', () => {
         warpdriveMax: 40,
         crew: 2,
         crewMax: 5,
-        cargoUsed: 3,
         cargoMax: 20,
         status: 'IDLE',
         fleetId: null,
@@ -9900,7 +9895,6 @@ describe('airfield hangar loop', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       crew: 2,
-      cargoUsed: 0,
       cargoMax: 20,
     });
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
@@ -9945,7 +9939,6 @@ describe('airfield hangar loop', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       crew: 0,
-      cargoUsed: 0,
       cargoMax: 20,
     });
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);

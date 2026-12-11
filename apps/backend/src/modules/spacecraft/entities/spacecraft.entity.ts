@@ -212,9 +212,6 @@ export class Spacecraft {
   crewRequired: number;
 
   @Column({ default: 0 })
-  cargoUsed: number;
-
-  @Column({ default: 0 })
   cargoMax: number;
 
   @Column({ default: 0 })

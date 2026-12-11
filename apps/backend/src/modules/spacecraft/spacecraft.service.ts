@@ -180,6 +180,10 @@ import {
 import { loadCrewSpeciesRoller } from './crew-species';
 import { staffCrewPositions } from './crew-positions';
 import { isHiddenByCloak, isHiddenFromViewer } from './ship-visibility';
+import { putInHold, takeFromHold } from './ship-hold';
+
+/** STU `CommodityTypeConstants::BASE_ID_BUOY`. */
+const BUOY_COMMODITY_ID = 88;
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -563,7 +567,7 @@ export class SpacecraftService {
       ship.tractoredShipId
         ? this.shipRepo.findOne({ where: { id: ship.tractoredShipId }, relations: ['shipClass'] })
         : null,
-      this.cargoRepo.findOneBy({ spacecraftId: ship.id, commodityId: 88 }),
+      this.cargoRepo.findOneBy({ spacecraftId: ship.id, commodityId: BUOY_COMMODITY_ID }),
       mapLayerId ? this.layerKnowledgeService.get(userId, mapLayerId) : null,
     ]);
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
@@ -2159,7 +2163,6 @@ export class SpacecraftService {
         warpSpeed: shipClass.warpdriveBase,
         crew: 0,
         crewMax: shipClass.crewMax,
-        cargoUsed: 0,
         cargoMax: shipClass.cargoCapacity,
         battery: shipClass.batteryBase,
         batteryMax: shipClass.batteryBase,
@@ -2900,39 +2903,41 @@ export class SpacecraftService {
     const text = rawText?.trim() ?? '';
     if (!text || text.length > 60) throw new BadRequestException('Bojen-Text muss 1 bis 60 Zeichen enthalten');
     if (ship.status !== SpacecraftStatus.IDLE || ship.energy < 1) throw new BadRequestException('Schiff kann derzeit keine Boje setzen');
-    const systems = this.spacecraftRuntimeStateService.initialize(ship) as Record<string, { active?: boolean; integrity?: number }>;
-    if (systems.SHIELDS?.active === true || systems.CLOAK?.active === true) throw new BadRequestException('Schilde und Tarnung müssen deaktiviert sein');
-    const torpedo = await this.cargoRepo.findOneBy({ spacecraftId: ship.id, commodityId: 88 });
-    if (!torpedo || torpedo.amount < 1) throw new BadRequestException('Keine Sondenboje geladen');
+    const systems = this.spacecraftRuntimeStateService.initialize(ship);
+    // STU `DropBuoy`: the buoy leaves through the torpedo launcher.
+    if (!systems.TORPEDO_BANK || systems.TORPEDO_BANK.integrity <= 0) throw new BadRequestException('Keine nutzbare Torpedorampe vorhanden');
+    this.assertBuoyHandling(systems);
     const count = await this.buoyRepo.countBy({ userId });
     if (count >= 16) throw new BadRequestException('Maximal 16 aktive Bojen erlaubt');
-    torpedo.amount -= 1;
     ship.energy -= 1;
     const buoy = this.buoyRepo.create({ userId, spacecraftId: ship.id, locationId: ship.locationId, text });
     await this.dataSource.transaction(async (manager) => {
-      await manager.getRepository(CargoItem).save(torpedo);
+      await takeFromHold(manager, ship.id, BUOY_COMMODITY_ID, 1, 'Keine Sondenboje geladen');
       await manager.getRepository(Spacecraft).save(ship);
       await manager.getRepository(Buoy).save(buoy);
     });
     return buoy;
   }
 
+  /** STU `DropBuoy`/`TakeBuoy`. */
+  private assertBuoyHandling(systems: ReturnType<SpacecraftRuntimeStateService['initialize']>): void {
+    if (systems.SHIELDS?.active || systems.CLOAK?.active) throw new BadRequestException('Schilde und Tarnung müssen deaktiviert sein');
+    if (systems.WARPDRIVE?.active) throw new BadRequestException('Der Hyperantrieb muss deaktiviert sein');
+  }
+
   async pickUpBuoy(shipId: number, buoyId: number, userId: number) {
     const ship = await this.findOne(shipId, userId);
     if (ship.status !== SpacecraftStatus.IDLE || ship.energy < 1) throw new BadRequestException('Schiff kann derzeit keine Boje aufnehmen');
+    this.assertBuoyHandling(this.spacecraftRuntimeStateService.initialize(ship));
     const buoy = await this.buoyRepo.findOneBy({ id: buoyId });
     if (!buoy || buoy.locationId !== ship.locationId) throw new NotFoundException('Boje nicht gefunden');
     const result = await this.dataSource.transaction(async (manager) => {
-      const current = await manager.getRepository(Buoy).findOneBy({ id: buoyId });
+      const current = await manager.getRepository(Buoy).findOne({ where: { id: buoyId }, lock: { mode: 'pessimistic_write' } });
       if (!current) throw new NotFoundException('Boje wurde bereits aufgenommen');
       await manager.getRepository(Buoy).remove(current);
       ship.energy -= 1;
       await manager.getRepository(Spacecraft).save(ship);
-      const cargoRepo = manager.getRepository(CargoItem);
-      let cargo = await cargoRepo.findOneBy({ spacecraftId: ship.id, commodityId: 88 });
-      if (!cargo) cargo = cargoRepo.create({ spacecraftId: ship.id, commodityId: 88, amount: 0 });
-      cargo.amount += 1;
-      await cargoRepo.save(cargo);
+      await putInHold(manager, ship.id, BUOY_COMMODITY_ID, 1);
       return current;
     });
     if (result.userId !== userId) {
