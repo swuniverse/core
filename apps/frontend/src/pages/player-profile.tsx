@@ -42,6 +42,7 @@ interface PlayerProfile {
   prestige: number;
   lifetimePrestige?: number;
   huttenPoints?: number;
+  forcePoints?: number;
   colonies: number;
   ships: number;
   completedResearch: number;
@@ -350,7 +351,7 @@ export function PlayerProfilePage() {
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <ProfileMetric
           label="Ansehen"
           value={player.prestige}
@@ -360,6 +361,7 @@ export function PlayerProfilePage() {
         <ProfileMetric label="Schiffe" value={player.ships} />
         <ProfileMetric label="Forschung" value={player.completedResearch} />
         <ProfileMetric label="Hutten-Punkte" value={player.huttenPoints ?? 0} />
+        <ProfileMetric label="Machtpunkte" value={player.forcePoints ?? 0} />
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">

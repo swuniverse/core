@@ -695,6 +695,8 @@ export class DatabaseService {
       /** Everything ever earned: the sum of all positive history entries. */
       lifetimePrestige: Number(lifetime?.total ?? 0),
       huttenPoints: hutten?.points ?? 0,
+      /** Machtpunkte aus Jedi- bzw. Sith-Tempeln. */
+      forcePoints: user.forcePoints ?? 0,
       colonies,
       ships,
       completedResearch,

@@ -82,6 +82,10 @@ export class User {
   @Column({ default: 0 })
   prestige: number;
 
+  /** Machtpunkte: jeder aktive Jedi- bzw. Sith-Tempel bringt einen pro Tick. */
+  @Column({ type: 'int', default: 0 })
+  forcePoints: number;
+
   @Column({ type: 'varchar', length: 60, nullable: true })
   displayName: string | null;
 
