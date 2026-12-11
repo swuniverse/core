@@ -164,10 +164,18 @@ body {
 
 [data-space-background='hyperspace'] {
   background-image: url('./assets/ship-hyperspace-still.png');
+  background-position: 0px center;
+  background-size: 384px 128px;
+  background-repeat: repeat-x;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-space-background='hyperspace'] {
-    background-image: url('./assets/ship-hyperspace.png');
+    animation: hyperspace-scroll 8s linear infinite;
   }
+}
+
+@keyframes hyperspace-scroll {
+  from { background-position-x: 0px; }
+  to { background-position-x: -384px; }
 }
