@@ -1,3 +1,6 @@
+/** Droids belong to no faction, so nobody can select or train them. Id 0 never collides with species of players. */
+export const DROID_CREW_SPECIES_ID = 0;
+
 /**
  * Fixed Star Wars species catalog replacing STU's standard crew races. One row
  * per faction (STU races are faction bound) so each faction keeps its own
@@ -5,6 +8,7 @@
  * without a faction.
  */
 export const CREW_SPECIES_CATALOG = [
+  { id: DROID_CREW_SPECIES_ID, name: 'Droide', faction: null, chance: 1 },
   { id: 1, name: 'Mensch', faction: 'REBEL_ALLIANCE', chance: 50 },
   { id: 2, name: 'Mon Calamari', faction: 'REBEL_ALLIANCE', chance: 15 },
   { id: 3, name: 'Sullustaner', faction: 'REBEL_ALLIANCE', chance: 10 },
@@ -23,7 +27,7 @@ export async function seedCrewSpeciesCatalog(q: { query(sql: string, parameters?
     await q.query(
       `INSERT INTO crew_species (id, name, factions, chance, "maleRatio", standard, accepted)
        VALUES ($1, $2, $3::jsonb, $4, 50, true, true) ON CONFLICT (id) DO NOTHING`,
-      [species.id, species.name, JSON.stringify([species.faction]), species.chance],
+      [species.id, species.name, JSON.stringify(species.faction ? [species.faction] : []), species.chance],
     );
   }
   await q.query(`SELECT setval(pg_get_serial_sequence('crew_species', 'id'), (SELECT max(id) FROM crew_species))`);

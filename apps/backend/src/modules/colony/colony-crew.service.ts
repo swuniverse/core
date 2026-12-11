@@ -23,6 +23,8 @@ import { ColonyChangeable } from './entities/colony-changeable.entity';
 import { assertOwnedColony } from './colony-owner.util';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
+import { NO_DROIDS } from '../spacecraft/droid-crew';
+import { DROID_CREW_SPECIES_ID } from '../../database/crew-species-catalog';
 import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
 import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
 import { isEscapePod } from '../spacecraft/escape-pod-category';
@@ -427,16 +429,20 @@ export class ColonyCrewService {
     }
   }
 
+  /**
+   * Crew beyond the limit quits. Droids block training like everyone, but a find larger than the limit
+   * costs neither them nor the crew the player already had.
+   */
   async enforceGlobalCrewLimit(userId: number): Promise<number> {
     const [globalLimit, assigned] = await Promise.all([
       this.getGlobalCrewLimit(userId),
-      this.getAssignedCount(userId),
+      this.crewAssignmentRepo.count({ where: { userId, ...NO_DROIDS } }),
     ]);
     let excess = Math.max(0, assigned - globalLimit);
     if (excess === 0) return 0;
 
     const colonyAssignments = await this.crewAssignmentRepo.find({
-      where: { userId },
+      where: { userId, ...NO_DROIDS },
       order: { crewId: 'ASC' },
     });
     const removedCrewIds: number[] = [];
@@ -451,7 +457,7 @@ export class ColonyCrewService {
     }
     if (excess > 0) {
       const shipAssignments = await this.crewAssignmentRepo.find({
-        where: { userId },
+        where: { userId, ...NO_DROIDS },
         order: { crewId: 'ASC' },
       });
       const assignmentsByShip = new Map<number, CrewAssignment[]>();
@@ -486,7 +492,9 @@ export class ColonyCrewService {
 
   async removeExcessColonyCrew(colony: Colony): Promise<number> {
     const localLimit = await this.getLocalCrewLimit(colony);
-    const assignments = await this.getAvailableColonyCrew(colony.id);
+    const assignments = (await this.getAvailableColonyCrew(colony.id)).filter(
+      (assignment) => assignment.crew?.speciesId !== DROID_CREW_SPECIES_ID,
+    );
     const excess = Math.max(0, assignments.length - localLimit);
     if (excess === 0) return 0;
     const toRemove = assignments.slice(-excess);
