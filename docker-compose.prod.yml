@@ -49,6 +49,9 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
       MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-}
+      PUBLIC_URL: ${PUBLIC_URL:-https://swuniverse.net}
+      APP_BASE_URL: ${APP_BASE_URL:-https://swuniverse.net}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://swuniverse.net}
       GAME_DATA_PATH: /app/game-data/data
     ports:
       - '127.0.0.1:3001:3001'

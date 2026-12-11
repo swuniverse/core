@@ -25,6 +25,27 @@ describe('MailService password reset mail', () => {
   });
 });
 
+describe('MailService verification mail', () => {
+  it('sends a public verification URL with the token in the query string', async () => {
+    const service = new MailService({
+      get: (key: string) => key === 'PUBLIC_URL' ? 'https://game.test/' : undefined,
+    } as never);
+    const sendMail = jest.spyOn(service, 'sendMail').mockResolvedValue(true);
+
+    await service.sendVerificationMail('leia@example.test', 'Leia', 'verification-token');
+
+    const mail = sendMail.mock.calls[0][0];
+    const expectedUrl = 'https://game.test/verify-email?token=verification-token';
+    const href = mail.html?.match(/href="([^"]+)"/)?.[1];
+    expect(href).toBe(expectedUrl);
+    expect(mail.text).toContain(expectedUrl);
+
+    const parsedUrl = new URL(href!);
+    expect(parsedUrl.pathname).toBe('/verify-email');
+    expect(parsedUrl.searchParams.get('token')).toBe('verification-token');
+  });
+});
+
 describe('Private message mail content', () => {
   it('contains the canonical sender subject and the entire plain PM text', async () => {
     const service = Object.create(MailService.prototype) as MailService;
