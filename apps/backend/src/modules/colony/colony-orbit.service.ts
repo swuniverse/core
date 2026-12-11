@@ -1,5 +1,4 @@
 import { isRpgHidden } from '../spacecraft/rpg-visibility';
-import { isCloaked } from '../spacecraft/spacecraft-cloak';
 import { resolveColonyLocation } from './colony-location';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { ShuttleService } from '../spacecraft/shuttle.service';
@@ -12,7 +11,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, IsNull, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import type {
   SpacecraftOrbitOrderDto,
   SpacecraftOrbitOrderResultDto,
@@ -79,6 +78,7 @@ import {
   InteractionRule,
 } from '../spacecraft/interaction-policy';
 import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
+import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 
 function toOrbitOrderDto(
   assignment: ColonyOrbitAssignment,
@@ -930,10 +930,10 @@ export class ColonyOrbitService implements OnModuleInit {
 
   /** STU `getSpacecraftsWithoutCloak`: own ships plus uncloaked, intact foreign ones. */
   private isOrbitManagementShip(colony: Colony, ship: Spacecraft, userId: number): boolean {
-    if (isRpgHidden(ship) || !this.isShipInColonyOrbit(colony, ship)) return false;
     return (
-      ship.userId === userId ||
-      (!isCloaked(ship) && ship.status !== SpacecraftStatus.DESTROYED)
+      this.isShipInColonyOrbit(colony, ship) &&
+      !isHiddenFromViewer(ship, userId) &&
+      (ship.userId === userId || ship.status !== SpacecraftStatus.DESTROYED)
     );
   }
 
@@ -945,7 +945,7 @@ export class ColonyOrbitService implements OnModuleInit {
     const location = resolveColonyLocation(colony);
     if (!location) return [];
     const ships = await this.shipRepo.find({
-      where: { carriedById: IsNull(), location: { systemField: { starSystemId: location.systemId } } },
+      where: { location: { systemField: { starSystemId: location.systemId } } },
       relations: [...relations, 'location', 'location.systemField'],
       order: { id: 'ASC' },
     });

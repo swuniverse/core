@@ -19,7 +19,7 @@ jest.mock('../anomaly/anomaly-query.service', () => ({
 }));
 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { FindOperator, IsNull } from 'typeorm';
+import { FindOperator } from 'typeorm';
 import { SpacecraftStatus } from '../spacecraft/entities/spacecraft.entity';
 import { ColonyEnvironmentScanService } from './colony-environment-scan.service';
 
@@ -184,7 +184,6 @@ describe('ColonyEnvironmentScanService', () => {
     expect(findOptions).toEqual({
       where: {
         status: expect.any(FindOperator),
-        carriedById: IsNull(),
         location: { systemField: { starSystemId: 5 } },
       },
       relations: ['location', 'location.systemField'],

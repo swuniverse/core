@@ -6,10 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants';
-import { In } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 import { defer, lastValueFrom } from 'rxjs';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { RpgActionLockService } from './rpg-action-lock.service';
+import { isHiddenFromViewer, TARGET_NOT_FOUND } from './ship-visibility';
+import { canDetectCloakedTarget } from './spacecraft-tachyon-scan';
 
 /** Covers direct player endpoints, including adapters outside the spacecraft module. */
 @Injectable()
@@ -56,6 +58,9 @@ export class RpgSpacecraftAccessInterceptor implements NestInterceptor {
         if (typeof item === 'object') collect(item);
       }
     };
+    // `targetId` names a colony, player or alliance when the request says so.
+    if (req.body?.targetType != null && req.body.targetType !== 'SPACECRAFT')
+      keys.delete('targetId');
     collect(req.params);
     collect(req.query);
     collect(req.body);
@@ -69,8 +74,26 @@ export class RpgSpacecraftAccessInterceptor implements NestInterceptor {
           })
         )
           throw new NotFoundException('Schiff nicht gefunden');
+        await this.assertTargetsVisible(manager, [...ids], req.user?.sub);
         return await lastValueFrom(next.handle());
       }),
     );
+  }
+
+  /** No player endpoint reaches a foreign ship the player cannot perceive; a tachyon scan of an involved own ship lifts cloaks. */
+  private async assertTargetsVisible(manager: EntityManager, ids: number[], viewerId?: number) {
+    if (viewerId == null) return;
+    const ships = await manager.find(Spacecraft, {
+      where: { id: In(ids) },
+      relations: { location: { galaxyField: true, systemField: true } },
+    });
+    const own = ships.filter((ship) => ship.userId === viewerId);
+    const unreachable = ships.some(
+      (ship) =>
+        ship.userId !== viewerId &&
+        isHiddenFromViewer(ship, viewerId) &&
+        !own.some((source) => canDetectCloakedTarget(source, ship)),
+    );
+    if (unreachable) throw new NotFoundException(TARGET_NOT_FOUND);
   }
 }

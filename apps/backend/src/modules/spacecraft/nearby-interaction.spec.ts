@@ -25,13 +25,15 @@ const systems = (warp = false, shields = false) =>
 describe('nearby interaction decisions', () => {
   afterEach(() => (INTERACTION_HOOKS.length = 0));
 
-  it('permits only an attack on a detected cloak and keeps vacation protection', () => {
+  it('permits only to attack and board a detected cloak (STU) and keeps vacation protection', () => {
     const context = buildNearbyInteractionContext(ship(1), systems(), ship(1), systems());
     context.targetCloaked = true;
     expect(decideNearbyInteraction('ATTACK', context).allowed).toBe(false);
+    expect(decideNearbyInteraction('BOARDING', context).allowed).toBe(false);
     context.targetCloakDetected = true;
     expect(decideNearbyInteraction('ATTACK', context).allowed).toBe(true);
-    for (const action of ['SCAN', 'CONTACT', 'TRANSFER', 'BOARDING'] as const) {
+    expect(decideNearbyInteraction('BOARDING', context).allowed).toBe(true);
+    for (const action of ['SCAN', 'CONTACT', 'TRANSFER'] as const) {
       expect(decideNearbyInteraction(action, context).allowed).toBe(false);
     }
     context.targetOnVacation = true;

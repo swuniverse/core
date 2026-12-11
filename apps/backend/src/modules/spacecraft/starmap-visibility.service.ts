@@ -12,13 +12,12 @@ import {
   AlliancePermission,
   grantsAlliancePermission,
 } from '@swuniverse/shared';
-import { In, IsNull, Not, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { Layer } from '../starmap/entities/layer.entity';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { SpacecraftService } from './spacecraft.service';
-import { isHiddenFromViewer } from './spacecraft-cloak';
-import { isRpgHidden } from './rpg-visibility';
+import { isHiddenFromViewer } from './ship-visibility';
 import {
   projectSpacecraftLocationToGalaxy,
   resolveSpacecraftLocation,
@@ -79,8 +78,6 @@ export class StarmapVisibilityService {
     const owned = {
       userId: In([...visibility.keys()]),
       status: Not(SpacecraftStatus.DESTROYED),
-      // Ships in a hangar are not on the map; their carrier is.
-      carriedById: IsNull(),
     };
     // Only ships on the requested layer: in open space, or inside a system
     // that lies on the layer.
@@ -97,11 +94,11 @@ export class StarmapVisibilityService {
       await Promise.all(
         ships.map(async (ship) => {
           const owner = visibility.get(ship.userId);
-          // STU shows shared live positions regardless of cloak; RPG hiding still applies.
+          // STU shows shared live positions regardless of cloak.
           if (
-            owner?.reason === 'SHARED_LIVE_POSITION'
-              ? isRpgHidden(ship)
-              : isHiddenFromViewer(ship, viewerId)
+            isHiddenFromViewer(ship, viewerId, {
+              seesCloaks: owner?.reason === 'SHARED_LIVE_POSITION',
+            })
           )
             return null;
           const contact = owner ? this.toContact(ship, owner, layerId) : null;
@@ -237,7 +234,7 @@ export class StarmapVisibilityService {
     viewerId: number,
   ): Promise<SharedLivePositionDto[]> {
     const ships = await this.shipRepo.find({
-      where: { userId: Not(viewerId), status: Not(SpacecraftStatus.DESTROYED), carriedById: IsNull() },
+      where: { userId: Not(viewerId), status: Not(SpacecraftStatus.DESTROYED) },
       relations: SHIP_LOCATION_RELATIONS,
       order: { id: 'ASC' },
     });
@@ -247,7 +244,7 @@ export class StarmapVisibilityService {
       ships.map((ship) => ship.userId),
     );
     return ships.flatMap((ship) => {
-      if (isRpgHidden(ship)) return [];
+      if (isHiddenFromViewer(ship, viewerId, { seesCloaks: true })) return [];
       if (!stances.get(ship.userId)?.mayShareLivePosition) return [];
       const position = toBaseContact(ship);
       return position ? [position] : [];

@@ -28,11 +28,11 @@ import {
   resolveSpacecraftLocation,
   sameSpaceLocation,
 } from './spacecraft-field';
-import { isCloaked } from './spacecraft-cloak';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { ForeignCrewExperience } from './foreign-crew-experience';
 import { CrewEnhancementEvent } from './crew-expertise';
+import { isHiddenFromViewer } from './ship-visibility';
 
 const BROADCAST_COOLDOWN_MS = 30_000;
 
@@ -131,8 +131,7 @@ export class SpacecraftCommunicationService {
       const otherField = resolveSpacecraftLocation(other);
       if (
         other.userId !== userId &&
-        !isRpgHidden(other) &&
-        !isCloaked(other) &&
+        !isHiddenFromViewer(other, userId) &&
         other.status !== SpacecraftStatus.DESTROYED &&
         otherField?.scope === field.scope &&
         (field.scope === 'SYSTEM'

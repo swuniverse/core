@@ -47,6 +47,7 @@ function setup(stationOverrides: Row = {}) {
     { id: 20, userId: 2, name: 'Sichtbar', shipClassId: 7, kind: 'SHIP', locationId: 9, rpgHidden: false, runtimeSystems: {}, user: { username: 'Fremd' }, location: { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 4, sx: 2, sy: 3 } } },
     { id: 21, userId: 2, name: 'Getarnt', shipClassId: 7, kind: 'SHIP', runtimeSystems: { CLOAK: { active: true } }, user: { username: 'Fremd' }, location: { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 4, sx: 4, sy: 4 } } },
     { id: 22, userId: 2, name: 'Szene', shipClassId: 7, kind: 'SHIP', rpgHidden: true, runtimeSystems: {}, user: { username: 'Fremd' }, location: { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 4, sx: 5, sy: 5 } } },
+    { id: 23, userId: 2, name: 'Privat', shipClassId: 7, kind: 'SHIP', privateToUserId: 3, runtimeSystems: {}, user: { username: 'Fremd' }, location: { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 4, sx: 5, sy: 5 } } },
   ];
   const save = jest.fn(async (value: unknown) => value);
   const shipRepo = {
@@ -102,12 +103,13 @@ describe('SpacecraftScanService.systemSensorScan (STU ShowSystemSensorScan)', ()
     expect(result.ships.map((ship) => ship.id)).toEqual([20, 21]);
   });
 
-  it('never shows RPG-hidden ships, even with a tachyon scan', async () => {
+  it('never shows RPG-hidden or private ships, even with a tachyon scan', async () => {
     const { service } = setup({ runtimeSystems: freshTachyonScan(1) });
 
     const result = await service.systemSensorScan(10, 1, 8, 2);
 
     expect(result.ships.map((ship) => ship.id)).not.toContain(22);
+    expect(result.ships.map((ship) => ship.id)).not.toContain(23);
   });
 
   it.each([

@@ -10,7 +10,6 @@ import { User } from '../auth/user.entity';
 import { RelationshipResolverService } from '../alliance/relationship-resolver.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
-import { isCloaked } from './spacecraft-cloak';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { SpacecraftTransferQuoteDto } from '@swuniverse/shared';
 import { EntityManager, Repository } from 'typeorm';
@@ -35,6 +34,7 @@ import {
   deductColonyEnergy,
 } from '../colony/colony-stats.service';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { isHiddenFromViewer } from './ship-visibility';
 
 export type TransferInitiator = 'SHIP' | 'COLONY';
 export type ColonyTransferDirection = 'TO_SHIP' | 'TO_COLONY';
@@ -97,8 +97,9 @@ export class ShipColonyContextService {
     ]);
     if (
       !ship ||
-      isRpgHidden(ship) ||
-      (ship.userId !== userId && isCloaked(ship))
+      (ship.userId === userId
+        ? isRpgHidden(ship)
+        : isHiddenFromViewer(ship, userId))
     )
       throw new NotFoundException('Schiff nicht gefunden');
     if (!colony) throw new NotFoundException('Kolonie nicht gefunden');

@@ -14,9 +14,8 @@ import {
 import { ForeignCrewExperience } from './foreign-crew-experience';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { FlightSignature } from './entities/flight-signature.entity';
-import { isCloaked } from './spacecraft-cloak';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type {
   SpacecraftScanPageDto,
   SpacecraftScanResultDto,
@@ -36,7 +35,7 @@ import {
   SpacecraftStatus,
   StationRole,
 } from './entities/spacecraft.entity';
-import { isHiddenFromViewer } from './spacecraft-cloak';
+import { isHiddenByCloak, isHiddenFromViewer } from './ship-visibility';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { ColonyScan } from './entities/colony-scan.entity';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
@@ -137,8 +136,8 @@ export class SpacecraftScanService {
       await manager.save(ship);
       // STU DoTachyonScan: one grant per cloaked foreign ship here; the cooldown keeps it to one per hour.
       const cloaked = this.foreignCrewExperience
-        ? (await manager.find(Spacecraft, { where: { locationId: ship.locationId, carriedById: IsNull() } })).filter(
-            (target) => target.id !== ship.id && isCloaked(target) && !isRpgHidden(target),
+        ? (await manager.find(Spacecraft, { where: { locationId: ship.locationId } })).filter((target) =>
+            isHiddenByCloak(target, userId),
           )
         : [];
       for (const target of cloaked) {
@@ -164,7 +163,7 @@ export class SpacecraftScanService {
     x: number,
     y: number,
   ): Promise<StationSensorScanDto> {
-    const { energy, location, field } = await this.shipRepo.manager.transaction(async (manager) => {
+    const { energy, location, field, seesCloaks } = await this.shipRepo.manager.transaction(async (manager) => {
       const station = await manager.findOne(Spacecraft, {
         where: { id: stationId, userId },
         relations: { modules: true, location: { galaxyField: true, systemField: true } },
@@ -193,13 +192,20 @@ export class SpacecraftScanService {
       });
       station.energy -= STATION_SENSOR_SCAN_EPS;
       await manager.save(station);
-      return { energy: station.energy, location: targetLocation, field: { scope: own.scope, target } };
+      // STU `ShowSensorScan`: a running tachyon scanner shows cloaked ships on the scanned field.
+      const tachyon = this.runtimeState.initialize(station).TACHYON_SCANNER;
+      return {
+        energy: station.energy,
+        location: targetLocation,
+        field: { scope: own.scope, target },
+        seesCloaks: Boolean(tachyon?.active && tachyon.integrity > 0),
+      };
     });
 
     const [ships, signatureResult] = location
       ? await Promise.all([
           this.shipRepo.find({
-            where: { locationId: location.id, status: SpacecraftStatus.IDLE, carriedById: IsNull() },
+            where: { locationId: location.id, status: SpacecraftStatus.IDLE },
             relations: { user: true },
             order: { id: 'ASC' },
           }),
@@ -224,7 +230,7 @@ export class SpacecraftScanService {
         starSystem: system ? { id: system.id, name: system.name } : null,
       },
       ships: ships
-        .filter((ship) => ship.id !== stationId && !isHiddenFromViewer(ship, userId))
+        .filter((ship) => ship.id !== stationId && !isHiddenFromViewer(ship, userId, { seesCloaks }))
         .map((ship) => ({
           id: ship.id,
           name: ship.name,
@@ -319,7 +325,7 @@ export class SpacecraftScanService {
           : null,
       })),
       ships: allShips
-        .filter((ship) => !isRpgHidden(ship) && (tachyonActive || !isHiddenFromViewer(ship, userId)))
+        .filter((ship) => !isHiddenFromViewer(ship, userId, { seesCloaks: tachyonActive }))
         .flatMap((ship) => {
           const position = resolveSpacecraftLocation(ship);
           if (!position) return [];

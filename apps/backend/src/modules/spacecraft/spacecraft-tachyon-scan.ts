@@ -1,6 +1,6 @@
-import { isRpgHidden, type RpgVisibility } from './rpg-visibility';
+import type { RpgVisibility } from './rpg-visibility';
 import { sameSpacecraftLocation } from './spacecraft-field';
-import { isCloaked } from './spacecraft-cloak';
+import { isHiddenByCloak } from './ship-visibility';
 import type { Spacecraft } from './entities/spacecraft.entity';
 import type { SpacecraftRuntimeSystemsDto } from '@swuniverse/shared';
 
@@ -37,9 +37,7 @@ export function canDetectCloakedTarget(
   now = Date.now(),
 ): boolean {
   return (
-    !isRpgHidden(target) &&
-    source.userId !== target.userId &&
-    isCloaked(target) &&
+    isHiddenByCloak(target, source.userId) &&
     sameSpacecraftLocation(source, target) &&
     tachyonScanExpiresAt(source, now) !== null
   );

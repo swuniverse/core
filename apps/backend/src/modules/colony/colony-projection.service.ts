@@ -1,5 +1,3 @@
-import { isRpgHidden } from '../spacecraft/rpg-visibility';
-import { isCloaked } from '../spacecraft/spacecraft-cloak';
 import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
@@ -84,6 +82,7 @@ import { hangarBuildCosts } from './hangar-build-costs';
 import { getProductionBoostForUser } from './production-boost.registry';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
+import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 
 @Injectable()
 export class ColonyProjectionService {
@@ -523,7 +522,6 @@ export class ColonyProjectionService {
             where: {
               userId: Not(userId),
               status: Not(SpacecraftStatus.DESTROYED),
-              carriedById: IsNull(),
               location: {
                 systemField: { starSystemId: colonyLocation.systemId },
               },
@@ -535,8 +533,7 @@ export class ColonyProjectionService {
           (ship) =>
             ship.userId !== userId &&
             matchesColonyOrbit(ship, colony) &&
-            !isCloaked(ship) &&
-            !isRpgHidden(ship),
+            !isHiddenFromViewer(ship, userId),
         )
       : [];
     // The policy sees a fleet's order at any colony, exactly like the mutation.

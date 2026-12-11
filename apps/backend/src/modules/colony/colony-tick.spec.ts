@@ -7160,7 +7160,12 @@ describe('foreign orbit ships (STU OrbitShipWrappersRetriever)', () => {
     shipRepo.find.mockImplementation((async (options: any) =>
       typeof options?.where?.userId === 'number'
         ? []
-        : [foreign(8), foreign(9, { runtimeSystems: { CLOAK: { active: true } } })]) as never,
+        : [
+            foreign(8),
+            foreign(9, { runtimeSystems: { CLOAK: { active: true } } }),
+            foreign(10, { privateToUserId: 3 }),
+            foreign(11, { carriedById: 8 }),
+          ]) as never,
     );
     spacecraftModuleRepo.find.mockResolvedValue([]);
     Object.assign(shipClassRepo, {

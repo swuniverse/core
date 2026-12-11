@@ -28,7 +28,7 @@ export interface InteractionContext {
   targetInHyperspace: boolean;
   sourceCloaked: boolean;
   targetCloaked: boolean;
-  /** A fresh scan permits an attack on this foreign target at the same field. */
+  /** A fresh scan permits to attack and board this foreign target at the same field. */
   targetCloakDetected?: boolean;
   sourceShieldsActive: boolean;
   targetShieldsActive: boolean;

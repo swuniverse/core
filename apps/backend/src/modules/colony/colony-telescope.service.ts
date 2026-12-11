@@ -1,20 +1,20 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { ColonyTelescopeDto, ColonyTelescopeScanDto } from '@swuniverse/shared';
-import { IsNull, Not, Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { ExplorationService } from '../starmap/exploration.service';
 import {
   Spacecraft,
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
-import { isCloaked } from '../spacecraft/spacecraft-cloak';
-import { isRpgHidden } from '../spacecraft/rpg-visibility';
 import { Layer } from '../starmap/entities/layer.entity';
 import { StarmapQueryService } from '../starmap/starmap-query.service';
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
 import { Colony } from './entities/colony.entity';
 import { deductColonyEnergy, getColonyChangeable } from './colony-stats.service';
+import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
+import { isCloaked } from '../spacecraft/spacecraft-cloak';
 
 const TELESCOPE_FUNCTION_ID = 31;
 
@@ -141,21 +141,22 @@ export class ColonyTelescopeService {
       `Nicht genug Energie: benötigt ${cost}, vorhanden ${getColonyChangeable(colony).energy}`,
     );
 
+    const at = { layerId: layer.id, cx: x, cy: y };
     const ships = await this.shipRepo.find({
-      where: {
+      // STU `getRumpCategoryInfo`: ships inside the field's star system count as well.
+      where: [{ galaxyField: at }, { systemField: { starSystem: at } }].map((location) => ({
         status: Not(SpacecraftStatus.DESTROYED),
-        rpgHidden: false,
-        carriedById: IsNull(),
-        location: { galaxyField: { layerId: layer.id, cx: x, cy: y } },
-      },
+        location,
+      })),
       relations: ['shipClass'],
     });
     const counts = new Map<string, number>();
     for (const ship of ships) {
       if (
         ship.status === SpacecraftStatus.DESTROYED ||
+        // The telescope detects no cloak at all, not even an own one.
         isCloaked(ship) ||
-        isRpgHidden(ship)
+        isHiddenFromViewer(ship, userId)
       ) continue;
       counts.set(ship.shipClass.category, (counts.get(ship.shipClass.category) ?? 0) + 1);
     }

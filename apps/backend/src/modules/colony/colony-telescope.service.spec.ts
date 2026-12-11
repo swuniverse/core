@@ -7,7 +7,7 @@ jest.mock('./colony-function-manager.service', () => ({
 jest.mock('../starmap/entities/layer.entity', () => ({ Layer: class {} }));
 
 import { BadRequestException } from '@nestjs/common';
-import { IsNull, Not } from 'typeorm';
+import { Not } from 'typeorm';
 
 jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
   Spacecraft: class Spacecraft {},
@@ -72,12 +72,13 @@ describe('ColonyTelescopeService', () => {
     });
 
     expect(shipRepo.find).toHaveBeenCalledWith({
-      where: {
-        status: Not('DESTROYED'),
-        rpgHidden: false,
-        carriedById: IsNull(),
-        location: { galaxyField: { layerId: 3, cx: 51, cy: 51 } },
-      },
+      where: [
+        { status: Not('DESTROYED'), location: { galaxyField: { layerId: 3, cx: 51, cy: 51 } } },
+        {
+          status: Not('DESTROYED'),
+          location: { systemField: { starSystem: { layerId: 3, cx: 51, cy: 51 } } },
+        },
+      ],
       relations: ['shipClass'],
     });
     expect(colony.changeable.energy).toBe(13);
@@ -108,7 +109,7 @@ describe('ColonyTelescopeService', () => {
     },
   );
 
-  it('excludes cloaked spacecraft owned by the viewer as well as other owners', async () => {
+  it('excludes cloaked spacecraft of every owner and every other hidden ship', async () => {
     const { service, shipRepo } = createService();
     const visibleShip = { userId: 9, status: 'IDLE', kind: 'SHIP', shipClass: { category: 'FIGHTER' }, runtimeSystems: {} };
     const visibleStation = { userId: 3, status: 'UNDER_CONSTRUCTION', kind: 'STATION', shipClass: { category: 'STATION' }, runtimeSystems: {} };
@@ -119,6 +120,9 @@ describe('ColonyTelescopeService', () => {
       { ...visibleShip, userId: 3, runtimeSystems: { CLOAK: { active: true } } },
       { ...visibleStation, userId: 9, runtimeSystems: { CLOAK: { active: true } } },
       { ...visibleStation, runtimeSystems: { CLOAK: { active: true } } },
+      { ...visibleShip, carriedById: 5 },
+      { ...visibleShip, privateToUserId: 3 },
+      { ...visibleShip, rpgHidden: true },
     ]);
     const result = await service.scan(1, 9, { targetX: 1, targetY: 1 });
     expect(result.categories).toEqual([

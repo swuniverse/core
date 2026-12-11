@@ -29,7 +29,7 @@ export type NearbyInteraction =
  *
  * Extension hooks (not yet active, see INTERACTION_HOOKS):
  * - Cloaking (Tarnung): foreign cloaked contacts appear only after a fresh
- *   scan. ATTACK accepts a detected cloak; other actions retain their
+ *   scan. ATTACK and BOARDING accept a detected cloak; other actions retain their
  *   uncloaked-target requirement, including protection for direct API calls.
  * - Tractor beam (Traktorstrahl): a hook rejects MESSAGE and SALVAGE (and
  *   transfer) while the source is towed or towing, as in STU's tractor checks.
@@ -93,7 +93,7 @@ export const NEARBY_INTERACTION_RULES: Record<
     InteractionRule.SOURCE_INTACT,
     InteractionRule.TARGET_INTACT,
     InteractionRule.SOURCE_UNCLOAKED,
-    InteractionRule.TARGET_UNCLOAKED,
+    InteractionRule.TARGET_DETECTED,
     InteractionRule.SOURCE_UNHYPERSPACED,
     InteractionRule.TARGET_UNHYPERSPACED,
     InteractionRule.SOURCE_UNSHIELDED,

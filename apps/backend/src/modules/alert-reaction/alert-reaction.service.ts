@@ -20,7 +20,7 @@ import {
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { isNeutralPortLocation } from './neutral-port';
-import { isHiddenFromViewer } from '../spacecraft/spacecraft-cloak';
+import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 import {
   MOVEMENT_REACTIONS,
   type MovementReaction,

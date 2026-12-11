@@ -235,6 +235,3 @@ export class ShipHangarService {
     return ship;
   }
 }
-
-/** Ships that are on a field, i.e. not inside a hangar. Use in `where` of location queries. */
-export const notCarried = { carriedById: IsNull() } as const;

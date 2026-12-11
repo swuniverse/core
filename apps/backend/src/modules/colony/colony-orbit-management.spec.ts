@@ -119,6 +119,8 @@ describe('ColonyOrbitService orbital management (STU ShowOrbitManagement)', () =
       ship(2, 2, { fleetId: 9, fleet: { id: 9, name: 'Rot' } }),
       ship(3, 2, { runtimeSystems: { CLOAK: { active: true } } }),
       ship(4, 2, { status: 'DESTROYED' }),
+      ship(5, 2, { privateToUserId: 3 }),
+      ship(6, 2, { carriedById: 2 }),
     ]);
     const { ships } = await service.getManagement(1, 1);
     expect(ships.map((entry) => entry.id)).toEqual([1, 2]);

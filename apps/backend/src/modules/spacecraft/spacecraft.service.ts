@@ -62,13 +62,7 @@ import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
 import { GalaxyFieldDetailsQuery } from '../starmap/galaxy-field-details.query';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
-import {
-  CLOAK_ACTIVATION_EPS,
-  CLOAK_EXCLUSIVE_SYSTEMS,
-  isCloaked,
-  isHiddenFromViewer,
-  mayUseCloak,
-} from './spacecraft-cloak';
+import { CLOAK_ACTIVATION_EPS, CLOAK_EXCLUSIVE_SYSTEMS, mayUseCloak } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
 import { COLONY_SPHERE_MODULE_NAME, MULTI_ROLE, fleetPoints, validateFit } from '../game-data/ship-class-rules';
 import { calculateShipCrewRequired } from './shipbuilding-core.service';
@@ -185,6 +179,7 @@ import {
 } from './lss-sensor-effects';
 import { loadCrewSpeciesRoller } from './crew-species';
 import { staffCrewPositions } from './crew-positions';
+import { isHiddenByCloak, isHiddenFromViewer } from './ship-visibility';
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -3267,7 +3262,9 @@ export class SpacecraftService {
         where: [{ attackerId: ship.id }, { targetId: ship.id }],
       }),
     ]);
-    const visibleShips = ships.filter(target => !isRpgHidden(target));
+    const visibleShips = ships.filter(
+      (target) => !isHiddenFromViewer(target, userId, { seesCloaks: true }),
+    );
     const listed = visibleShips.filter(
       (target) =>
         target.id !== ship.id &&
@@ -3300,7 +3297,7 @@ export class SpacecraftService {
       systems.TACHYON_SCANNER?.active === true &&
       tachyonScanExpiresAt(ship) === null &&
       visibleShips.some(
-        (target) => target.userId !== ship.userId && isCloaked(target),
+        (target) => isHiddenByCloak(target, userId),
       );
     const fleetOf = (fleetId: number) =>
       listed.find((target) => target.fleetId === fleetId)?.fleet;
@@ -3363,7 +3360,7 @@ export class SpacecraftService {
             canDetectCloakedTarget(ship, target),
           );
           const interactionDecision = (interaction: NearbyInteraction) =>
-            isHiddenFromViewer(target, userId) && interaction !== 'ATTACK'
+            isHiddenFromViewer(target, userId) && interaction !== 'ATTACK' && interaction !== 'BOARDING'
               ? { allowed: false, reason: 'Das Ziel ist nicht erreichbar' }
               : decideNearbyInteraction(interaction, interactionContext);
           const attackDecision = interactionDecision('ATTACK');
@@ -3588,6 +3585,10 @@ export class SpacecraftService {
       const nearbyShips = allNearbyShips.filter(
         (candidate) => !isHiddenFromViewer(candidate, userId),
       );
+      const sensedShips = allNearbyShips.filter(
+        (candidate) =>
+          !isHiddenFromViewer(candidate, userId, { seesCloaks: scanExpiresAt !== null }),
+      );
 
       const viewerFaction = await this.loadViewerFaction(userId);
       const sensorView = applyLssSensorEffects({
@@ -3595,7 +3596,7 @@ export class SpacecraftService {
         observer: { x: shipX, y: shipY },
         position: (field) => ({ x: field.sx, y: field.sy }),
         signatures: this.countFieldSignatures(
-          [ship, ...(scanExpiresAt !== null ? allNearbyShips.filter(candidate => !isRpgHidden(candidate)) : nearbyShips)],
+          [ship, ...sensedShips],
           (entry) => resolveSpacecraftLocation(entry)?.x ?? null,
           (entry) => resolveSpacecraftLocation(entry)?.y ?? null,
           viewerFaction,
@@ -3790,6 +3791,10 @@ export class SpacecraftService {
     const nearbyShips = allNearbyShips.filter(
       (candidate) => !isHiddenFromViewer(candidate, userId),
     );
+    const sensedShips = allNearbyShips.filter(
+      (candidate) =>
+        !isHiddenFromViewer(candidate, userId, { seesCloaks: scanExpiresAt !== null }),
+    );
 
     const onSystemField = fields.find(
       (field) =>
@@ -3804,7 +3809,7 @@ export class SpacecraftService {
       observer: { x: location.x, y: location.y },
       position: (field) => ({ x: field.cx, y: field.cy }),
       signatures: this.countFieldSignatures(
-        [ship, ...(scanExpiresAt !== null ? allNearbyShips.filter(candidate => !isRpgHidden(candidate)) : nearbyShips)],
+        [ship, ...sensedShips],
         (entry) => resolveSpacecraftLocation(entry)?.x ?? null,
         (entry) => resolveSpacecraftLocation(entry)?.y ?? null,
         viewerFaction,

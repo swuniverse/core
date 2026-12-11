@@ -36,6 +36,8 @@ function setup(stationOverrides: Row = {}) {
     { id: 20, userId: 2, name: 'Sichtbar', shipClassId: 7, kind: 'SHIP', runtimeSystems: {}, user: { username: 'Fremd' } },
     { id: 21, userId: 2, name: 'Getarnt', shipClassId: 7, kind: 'SHIP', runtimeSystems: { CLOAK: { active: true } }, user: { username: 'Fremd' } },
     { id: 22, userId: 2, name: 'Szene', shipClassId: 7, kind: 'SHIP', rpgHidden: true, runtimeSystems: {}, user: { username: 'Fremd' } },
+    { id: 23, userId: 2, name: 'Privat', shipClassId: 7, kind: 'SHIP', privateToUserId: 3, runtimeSystems: {}, user: { username: 'Fremd' } },
+    { id: 24, userId: 2, name: 'Im Hangar', shipClassId: 7, kind: 'SHIP', carriedById: 20, runtimeSystems: {}, user: { username: 'Fremd' } },
   ]);
   const getVisibleAt = jest.fn(async () => ({ signatures: [], fadedSignatures: { uncloaked: 1, cloaked: 0 } }));
   const service = Object.assign(Object.create(SpacecraftScanService.prototype), {
@@ -69,6 +71,17 @@ describe('SpacecraftScanService.stationSensorScan (STU ShowSensorScan)', () => {
       ships: [{ id: 20, name: 'Sichtbar', ownerName: 'Fremd', isOwn: false }],
       fadedSignatures: { uncloaked: 1, cloaked: 0 },
     });
+  });
+
+  it('shows cloaked ships, and only those in addition, while its tachyon scanner runs', async () => {
+    const { service } = setup({
+      runtimeSystems: {
+        LONG_RANGE_SENSORS: { active: true, integrity: 100 },
+        TACHYON_SCANNER: { active: true, integrity: 100 },
+      },
+    });
+    const { ships } = await service.stationSensorScan(10, 1, 8, 2);
+    expect(ships.map((ship) => ship.id)).toEqual([20, 21]);
   });
 
   it.each([

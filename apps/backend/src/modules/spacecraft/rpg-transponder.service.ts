@@ -17,7 +17,7 @@ import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { SpacecraftService } from './spacecraft.service';
 import { StarmapVisibilityService } from './starmap-visibility.service';
-import { isHiddenFromViewer } from './spacecraft-cloak';
+import { isHiddenFromViewer } from './ship-visibility';
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { RpgActionLockService } from './rpg-action-lock.service';
 import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
@@ -258,7 +258,7 @@ export class RpgTransponderService {
     });
     const visible: number[] = [];
     for (const viewerId of viewers) {
-      if (isHiddenFromViewer(ship, viewerId)) continue;
+      if (viewerId !== ship.userId && isHiddenFromViewer(ship, viewerId)) continue;
       if (
         viewerId === ship.userId ||
         trackedOwners.has(viewerId) ||

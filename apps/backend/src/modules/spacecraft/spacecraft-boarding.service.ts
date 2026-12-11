@@ -21,6 +21,7 @@ import { buildNearbyInteractionContext, decideNearbyInteraction } from './nearby
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { reactToThreat, THREAT_REACTIONS, type ThreatReaction } from './threat-reaction.port';
 import { spacecraftSectorString } from './spacecraft-field';
+import { canDetectCloakedTarget } from './spacecraft-tachyon-scan';
 
 export const TROOP_QUARTERS_MODULE_TYPE = 'Truppenquartiere';
 export const BOARDING_RANDOM_TOKEN = 'BOARDING_RANDOM';
@@ -136,6 +137,7 @@ export class SpacecraftBoardingService {
       target,
       this.runtimeState.initialize(target),
       target.user != null && isVacationEffective(target.user),
+      canDetectCloakedTarget(attacker, target),
     );
     context.sourceHasSufficientCrew = attacker.crew > 0;
     context.sourceDestroyed = attacker.status === SpacecraftStatus.DESTROYED;

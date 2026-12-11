@@ -317,6 +317,28 @@ describe('SpacecraftCommunicationService', () => {
     });
   });
 
+  it('does not reach the owners of hidden ships', async () => {
+    const { service, shipRepo, colonyRepo, userRepo } = serviceFixture();
+    const at = {
+      status: 'IDLE',
+      locationId: 42,
+      location: { id: 42, kind: 'SYSTEM_FIELD', systemField: { starSystemId: 9, sx: 5, sy: 5 } },
+      runtimeSystems: {},
+    };
+    shipRepo.findOne.mockResolvedValue({ ...at, id: 7, userId: 1 });
+    colonyRepo.find.mockResolvedValue([]);
+    (shipRepo as unknown as { find: jest.Mock }).find = jest.fn(async () => [
+      { ...at, id: 8, userId: 2 },
+      { ...at, id: 9, userId: 3, privateToUserId: 4 },
+      { ...at, id: 10, userId: 5, carriedById: 8 },
+      { ...at, id: 11, userId: 6, runtimeSystems: { CLOAK: { active: true } } },
+    ]);
+    userRepo.findBy.mockResolvedValue([{ id: 2, username: 'Leia' }]);
+    await expect(service.getRecipients(7, 1)).resolves.toEqual([
+      { userId: 2, username: 'Leia', source: 'SPACECRAFT' },
+    ]);
+  });
+
   it('uses canonical colony locations for communication recipients', async () => {
     const { service, shipRepo, colonyRepo, userRepo } = serviceFixture();
     shipRepo.findOne.mockResolvedValue({
