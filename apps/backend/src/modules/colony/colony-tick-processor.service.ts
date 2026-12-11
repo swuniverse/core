@@ -42,6 +42,8 @@ import { ColonyField } from './entities/colony-field.entity';
 import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
+import { isDroidClass } from '../game-data/ship-class-rules';
+import { createDroidCrew } from '../spacecraft/droid-crew';
 import { ExplorationService } from '../starmap/exploration.service';
 import { assertOwnedColony } from './colony-owner.util';
 import type { ColonyTickResult } from './colony.service';
@@ -341,9 +343,8 @@ export class ColonyTickProcessorService {
       }
 
       if (field.wreckRepairFinishesAt && field.wreckRepairFinishesAt <= now) {
-        const hangarDef = this.gameData.getHangarShipDef(
-          pickWreckShip(Math.random()),
-        );
+        const wreckKey = pickWreckShip(Math.random());
+        const hangarDef = this.gameData.getHangarShipDef(wreckKey);
         if (hangarDef) {
           const maxStorage =
             this.colonyStatsService.calculateSummary(
@@ -361,9 +362,17 @@ export class ColonyTickProcessorService {
             field.wreckRepairFinishesAt = null;
             field.terrainTileId = WRECK_SALVAGED_TILE_ID;
             await fieldRepo.save(field);
+            // A droid ship comes with its crew, even beyond the crew limit.
+            const hull = this.gameData.getShipClassDefByKey(wreckKey);
+            const droids = isDroidClass(hull?.buildMode) && colony.userId != null ? (hull?.crewMin ?? 0) : 0;
+            if (droids > 0) {
+              await createDroidCrew(manager, this.gameData, colony.userId!, droids, { colonyId: colony.id });
+              getColonyChangeable(colony).trainedCrew += droids;
+            }
             events.push({
               type: 'WRECK_REPAIRED',
               fieldIndex: field.fieldIndex,
+              ...(droids > 0 ? { amount: droids } : {}),
               reason: hangarDef.displayName.replace(/ Rumpf$/, ''),
             });
           }

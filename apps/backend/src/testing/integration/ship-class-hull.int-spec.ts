@@ -2,6 +2,8 @@ import { DataSource } from 'typeorm';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { GameDataService } from '../../modules/game-data/game-data.service';
 import { ShipClassDef } from '../../modules/spacecraft/entities/ship-class-def.entity';
+import { Crew } from '../../modules/colony/entities/crew.entity';
+import { CrewAssignment } from '../../modules/colony/entities/crew-assignment.entity';
 import { Spacecraft } from '../../modules/spacecraft/entities/spacecraft.entity';
 import { ShipClassService } from '../../modules/spacecraft/ship-class.service';
 import { FLEET_POINTS_SQL } from '../../modules/game-data/ship-class-rules';
@@ -72,7 +74,7 @@ describe('ships of hull classes', () => {
     expect(await service.findOrphanClassReferences()).toEqual([{ table: 'spacecraft', shipClassId: 9999, count: 1 }]);
   });
 
-  it('pulls droid ships to the small class crew and counts them as fleet points of their size', async () => {
+  it('mans droid ships once when their class needs more crew, and counts them by it', async () => {
     const defs = [
       classDef('TEST_DROID_CRUISER', 'DROID', 4050, { crewMin: 12, crewMax: 12 }, 5),
       classDef('TEST_DROID_FIGHTER', 'DROID', 80, { crewMin: 0, crewMax: 0 }, 1),
@@ -93,21 +95,34 @@ describe('ships of hull classes', () => {
     const ship = async (name: string, shipClassId: number, values: Record<string, unknown>) =>
       (await ships.save({ name, userId: user.id, shipClassId, locationId, runtimeSystems: {}, ...values } as never) as unknown as { id: number }).id;
     const cruiser = await ship('Droidenkreuzer', await classId('TEST_DROID_CRUISER'), { crewRequired: 0, crewMax: 0, crew: 0 });
-    const staffed = await ship('Droidenkreuzer mit Crew', await classId('TEST_DROID_CRUISER'), { crewRequired: 5, crewMax: 3, crew: 3 });
+    const staffed = await ship('Droidenkreuzer mit Crew', await classId('TEST_DROID_CRUISER'), { crewRequired: 5, crewMax: 12, crew: 3 });
+    for (let index = 0; index < 3; index += 1) {
+      const { id } = await source.getRepository(Crew).save({ userId: user.id, name: 'Rekrut' });
+      await source.getRepository(CrewAssignment).save({ crewId: id, userId: user.id, spacecraftId: staffed });
+    }
+    const current = await ship('Längst angepasst', await classId('TEST_DROID_CRUISER'), { crewRequired: 60, crewMax: 60, crew: 0 });
+    const wreck = await ship('Zerstört', await classId('TEST_DROID_CRUISER'), { crewRequired: 12, crewMax: 12, crew: 0, status: 'DESTROYED' });
     const fighter = await ship('Droidenjäger', await classId('TEST_DROID_FIGHTER'), { crewRequired: 0, crewMax: 0, crew: 0 });
     const corvette = await ship('Korvette', await classId('TEST_CREWED_CORVETTE'), { crewRequired: 9, crewMax: 14, crew: 9 });
     const fleet = (await source.getRepository('Fleet').save({ name: 'Flotte', userId: user.id, leaderId: cruiser }) as unknown as { id: number }).id;
     await ships.update([cruiser, fighter, corvette], { fleetId: fleet });
 
+    // The next release: the class needs the full crew of its size. The backend may start before the migrations.
+    Object.assign(defs[0], { crewMin: 60, crewMax: 100 });
+    await source.query('DELETE FROM crew_species WHERE id = 0');
+    await service.seedDefaults();
     await service.seedDefaults();
 
     const state = async (id: number) => ships.findOneByOrFail({ id }).then(({ crewRequired, crewMax, crew }) => ({ crewRequired, crewMax, crew }));
-    expect(await state(cruiser)).toEqual({ crewRequired: 12, crewMax: 12, crew: 0 });
-    expect(await state(staffed)).toEqual({ crewRequired: 12, crewMax: 12, crew: 3 });
+    expect(await state(cruiser)).toEqual({ crewRequired: 60, crewMax: 100, crew: 60 });
+    expect(await state(staffed)).toMatchObject({ crewRequired: 60, crew: 60 });
+    expect(await state(current)).toMatchObject({ crewRequired: 60, crew: 0 });
+    expect(await state(wreck)).toMatchObject({ crewRequired: 60, crew: 0 });
+    expect(await source.getRepository(Crew).countBy({ speciesId: 0 })).toBe(60 + 57);
     expect(await state(fighter)).toEqual({ crewRequired: 0, crewMax: 0, crew: 0 });
     expect(await state(corvette)).toEqual({ crewRequired: 9, crewMax: 14, crew: 9 });
 
-    // The fleet counts the droid cruiser as a crewed cruiser (60), the droid fighter as 1 and the crewed corvette by its crew (9).
+    // The fleet counts the droid cruiser by its crew (60), the droid fighter as 1 and the crewed corvette by its crew (9).
     const [row] = await source.query(
       `SELECT SUM(${FLEET_POINTS_SQL})::int AS points
          FROM "spacecraft" s JOIN "ship_class_defs" c ON c."id" = s."shipClassId" WHERE s."fleetId" = $1`,

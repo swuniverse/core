@@ -20,8 +20,8 @@ type CrewDef = {
 };
 
 /**
- * Crew limits of a hull: design fighters 1 pilot + 1 jump seat; droid hulls a fifth of the crew of a crewed
- * ship of their size (none on fighters and shuttles), no more than that; passenger shuttles carry 10 and
+ * Crew limits of a hull: design fighters 1 pilot + 1 jump seat; droid hulls the crew of any ship of their size
+ * (none on fighters, shuttles and small freighters), no more than that; passenger shuttles carry 10 and
  * freighters 5 passengers on top of their crew (also droid shuttles and freighters); cruisers have room for 100.
  */
 export function applyShipClassCrewRules<T extends CrewDef>(def: T, designFighter: boolean): T {
@@ -33,7 +33,7 @@ export function applyShipClassCrewRules<T extends CrewDef>(def: T, designFighter
     crewMin = 1;
     crewMax = crewMin + FIGHTER_JUMP_SEATS;
   }
-  if (def.category === 'CRUISER' && !isDroidClass(def.buildMode)) crewMax = Math.max(crewMax, CRUISER_CREW_MAX);
+  if (def.category === 'CRUISER') crewMax = Math.max(crewMax, CRUISER_CREW_MAX);
   if (def.key.includes('_SHUTTLE_')) crewMax = Math.max(crewMax, crewMin + SHUTTLE_PASSENGERS);
   else if (def.category === 'FREIGHTER') crewMax = Math.max(crewMax, crewMin + FREIGHTER_PASSENGERS);
   return crewMin === def.crewMin && crewMax === def.crewMax ? def : { ...def, crewMin, crewMax };

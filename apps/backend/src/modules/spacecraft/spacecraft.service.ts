@@ -190,7 +190,7 @@ const REGION_MEASUREMENT_PERCENTAGE = 25;
  */
 const fleetCrewSum = (ships: Spacecraft[]) =>
   ships.reduce(
-    (sum, ship) => sum + fleetPoints({ buildMode: ship.shipClass?.buildMode, crewRequired: ship.crewRequired ?? 0 }, ship.shipClass?.sizeClass ?? 1),
+    (sum, ship) => sum + fleetPoints({ buildMode: ship.shipClass?.buildMode, crewRequired: ship.crewRequired ?? 0 }),
     0,
   );
 
@@ -4083,7 +4083,7 @@ export class SpacecraftService {
     if (hasStationUplink(ship)) await new StationUplinkService(this.dataSource).prepareTick(ship);
     // Crew needed but missing: every system is off (also repairs ships that lost their crew while flying).
     if (
-      isCrewlessShip(ship, shipClass?.key) &&
+      isCrewlessShip(ship) &&
       !(await this.userRepo.existsBy({ id: ship.userId, isNpc: true }))
     ) {
       const off = allSystemsOff(ship.runtimeSystems);

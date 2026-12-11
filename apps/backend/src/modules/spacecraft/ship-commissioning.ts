@@ -2,8 +2,10 @@ import type { EntityManager } from 'typeorm';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Crew, CrewType } from '../colony/entities/crew.entity';
 import type { GameDataService } from '../game-data/game-data.service';
+import { isDroidClass } from '../game-data/ship-class-rules';
 import { staffCrewPositions } from './crew-positions';
 import { loadCrewSpeciesRoller } from './crew-species';
+import { buildDroids } from './droid-crew';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import {
@@ -130,7 +132,7 @@ export async function commissionShip(
   else if (crew === 'CREATE') await createShipCrew(manager, gameData, ship, ship.crewRequired);
 
   initializeSpacecraftRuntimeSystems(ship);
-  if (isCrewlessShip(ship, hull.key)) ship.runtimeSystems = allSystemsOff(ship.runtimeSystems) ?? ship.runtimeSystems;
+  if (isCrewlessShip(ship)) ship.runtimeSystems = allSystemsOff(ship.runtimeSystems) ?? ship.runtimeSystems;
   return manager.save(Spacecraft, ship);
 }
 
@@ -144,7 +146,7 @@ export function fillShip(ship: Spacecraft, load: keyof typeof SHIP_LOADS): void 
   ship.shields = Math.floor(ship.shieldsMax * share.shields);
 }
 
-/** Creates new crew of the ship's owner aboard. Sets `ship.crew`; the caller saves the ship. */
+/** Creates new crew of the ship's owner aboard, droids on a droid hull. Sets `ship.crew`; the caller saves the ship. */
 export async function createShipCrew(
   manager: EntityManager,
   gameData: GameDataService,
@@ -152,6 +154,10 @@ export async function createShipCrew(
   amount: number,
 ): Promise<void> {
   if (amount <= 0) return;
+  if (isDroidClass(ship.shipClass?.buildMode)) {
+    const droids = await buildDroids(manager, ship.userId, amount);
+    return boardCrew(manager, gameData, ship, droids.map(({ id }) => manager.create(CrewAssignment, { crewId: id, userId: ship.userId })));
+  }
   const rollSpecies = await loadCrewSpeciesRoller(manager, ship.userId);
   const recruits: CrewAssignment[] = [];
   for (let index = 0; index < amount; index += 1) {

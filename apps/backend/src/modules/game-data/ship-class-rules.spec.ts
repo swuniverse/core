@@ -46,10 +46,10 @@ describe('ship class rules', () => {
     expect(statsSize(3)).toBe(3);
   });
 
-  it('counts crewed ships by crew and droids by the crew of their size, at least 1', () => {
-    expect(fleetPoints({ buildMode: 'MODULE', crewRequired: 12 }, 3)).toBe(12);
-    expect(fleetPoints({ buildMode: 'DROID', crewRequired: 0 }, 1)).toBe(1);
-    expect(fleetPoints({ buildMode: 'DROID', crewRequired: 2 }, 5)).toBe(60);
+  it('counts ships by crew, droids at least 1', () => {
+    expect(fleetPoints({ buildMode: 'MODULE', crewRequired: 12 })).toBe(12);
+    expect(fleetPoints({ buildMode: 'DROID', crewRequired: 0 })).toBe(1);
+    expect(fleetPoints({ buildMode: 'DROID', crewRequired: 60 })).toBe(60);
   });
 
   it('keeps Rebel and Imperial modules apart and demands the multi launcher on torpedo hulls', () => {

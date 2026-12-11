@@ -728,10 +728,10 @@ describe('SpacecraftService fleet management', () => {
   });
 
   it.each([
-    [5, 12, false], // a droid cruiser counts like a crewed cruiser: 60 + 60 > 100
-    [2, 1, true], // a droid corvette counts 6: 60 + 6 <= 100, although it only needs 1 crew
+    [5, 60, false], // 60 + 60 > 100
+    [2, 6, true], // 60 + 6 <= 100
     [1, 0, true], // a droid fighter counts 1 although it needs no crew
-  ])('counts droid ships by the crew of their size on join (size %i)', async (sizeClass, crewRequired, ok) => {
+  ])('counts droid ships by their crew on join (size %i)', async (sizeClass, crewRequired, ok) => {
     const { service, shipRepo, fleetRepo } = createService();
     fleetRepo.findOne.mockResolvedValue({ id: 7, userId: 5, leaderId: 3 });
     const joiner = ship({ crewRequired, shipClass: { buildMode: 'DROID', sizeClass } });

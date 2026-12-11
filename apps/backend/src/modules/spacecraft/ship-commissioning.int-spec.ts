@@ -91,6 +91,16 @@ describe('Ship commissioning (PostgreSQL)', () => {
     for (const key of ['WARPDRIVE', 'SHIELDS', 'WEAPONS', 'TRACTOR_BEAM', 'SHORT_RANGE_SENSORS']) expect(running(ship)).not.toContain(key);
   });
 
+  it('mans a droid ship with droids, and a Vulture with nobody', async () => {
+    const munificent = await saveHull('SALVAGE_FRIGATE_MUNIFICENT');
+    const frigate = await commission({ hull: munificent, fit: hangarFit(gameData, munificent) });
+    expect(frigate).toMatchObject({ crew: 12, crewRequired: 12 });
+    const crew = await db.getRepository(CrewAssignment).find({ where: { spacecraftId: frigate.id }, relations: { crew: true } });
+    expect(new Set(crew.map((row) => row.crew.speciesId))).toEqual(new Set([0]));
+    const vulture = await saveHull('SALVAGE_FIGHTER_VULTURE_DROID');
+    expect(await commission({ hull: vulture, fit: hangarFit(gameData, vulture) })).toMatchObject({ crew: 0, crewRequired: 0 });
+  });
+
   it('loads a traded ship to a quarter without battery or shields', async () => {
     const ship = await commission({ load: 'QUARTER', crew: 'NONE' });
     expect(ship).toMatchObject({

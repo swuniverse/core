@@ -8,7 +8,7 @@ export function calculateShipCrewRequired(
   shipClass: Pick<ShipClassDef, 'crewMin' | 'key' | 'category'> & Partial<Pick<ShipClassDef, 'buildMode' | 'sizeClass'>>,
   moduleCommodityIds: number[],
 ): number {
-  // Droid hulls need only their small class crew, whatever their modules ask for.
+  // Droid hulls carry their class crew, whatever their modules ask for.
   if (isDroidClass(shipClass.buildMode)) return shipClass.crewMin;
   // Wrecks and NPC hulls (not built by players) carry their class crew, whatever their modules ask for.
   if (shipClass.buildMode === 'WRECK') return shipClass.crewMin;

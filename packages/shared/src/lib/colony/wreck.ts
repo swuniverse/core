@@ -19,9 +19,8 @@ export const WRECK_MAX_DAMAGE = 100;
 type WreckLootEntry = { shipClassKey: string; weight: number };
 
 /**
- * Beute-Pool Droiden (Oldtimer-Schiffe brauchen Crew, Droidenschiffe ab
- * Fregatte aufwaerts nur 10 % davon). Je groesser das Schiff, desto kleiner
- * das Gewicht.
+ * Beute-Pool Droiden (ab Korvette mit Droidencrew an Bord). Je groesser das
+ * Schiff, desto kleiner das Gewicht.
  */
 export const WRECK_LOOT_DROIDS: ReadonlyArray<WreckLootEntry> = [
   { shipClassKey: 'SALVAGE_FIGHTER_VULTURE_DROID', weight: 60 },

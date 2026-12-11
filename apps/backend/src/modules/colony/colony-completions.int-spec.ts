@@ -32,6 +32,7 @@ import {
   ColonyShipBuildQueue,
   ColonyShipBuildQueueStatus,
 } from './entities/colony-ship-build-queue.entity';
+import { CrewAssignment } from './entities/crew-assignment.entity';
 import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
@@ -57,7 +58,7 @@ describe('Colony completions (PostgreSQL)', () => {
       functions: [42],
     }),
     getBuildingFunctions: () => [42],
-    getShipClassDefByKey: () => ({ allowedBuildingFunctionIds: [42] }),
+    getShipClassDefByKey: (): object => ({ allowedBuildingFunctionIds: [42] }),
     getHangarShipDef: () => ({
       hangarCommodityId: 90001,
       displayName: 'Testschiff Rumpf',
@@ -465,6 +466,27 @@ describe('Colony completions (PostgreSQL)', () => {
       expect(await source.getRepository(Message).count()).toBe(1);
     },
   );
+
+  it('finds a droid ship with its droid crew, or neither', async () => {
+    jest.spyOn(gameData, 'getShipClassDefByKey').mockReturnValue({ buildMode: 'DROID', crewMin: 6 });
+    const droids = () => source.getRepository(CrewAssignment).find({ where: { colonyId }, relations: { crew: true } });
+    const hulls = () => source.getRepository(ColonyStorage).countBy({ colonyId, commodityId: 90001 });
+    await createJob({ wreckRepairFinishesAt: past });
+    const delivery = module.get(ColonyEventService);
+    jest.spyOn(delivery, 'createTickEvents').mockRejectedValueOnce(new Error('delivery failed'));
+    await expect(processor.checkBuildingCompletions(await loadColony(), [])).rejects.toThrow('delivery failed');
+    expect([await hulls(), (await droids()).length]).toEqual([0, 0]);
+
+    const events: ColonyTickEvent[] = [];
+    const colony = await loadColony();
+    await processor.checkBuildingCompletions(colony, events);
+    expect(await hulls()).toBe(1);
+    expect((await droids()).map((row) => row.crew.speciesId)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(events).toMatchObject([{ type: 'WRECK_REPAIRED', amount: 6 }]);
+    expect((await source.getRepository(Message).findOneByOrFail({})).body).toContain('dazu 6 Droiden als Besatzung');
+    // The main tick saves this colony later; it must not undo the count.
+    expect(colony.changeable.trainedCrew).toBe(6);
+  });
 
   it('keeps a wreck repair pending while storage is full', async () => {
     const field = await createJob({ wreckRepairFinishesAt: past });

@@ -138,22 +138,16 @@ export const isMultiSpecialModule = (moduleType: string | null | undefined): boo
 
 export const isDroidClass = (buildMode: string | null | undefined): boolean => buildMode === 'DROID';
 
-/** Droid hulls need a fifth of the crew of a crewed ship of their size, rounded down (fighters and shuttles none). */
-export const droidCrewMin = (sizeClass: number): number => Math.floor((REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1) / 5);
+/** Small droid hulls are droids themselves and need nobody; from the corvette on they need the crew of any ship of their size. */
+export const droidCrewMin = (sizeClass: number): number => (sizeClass < 2 ? 0 : (REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1));
 
-/**
- * Fleet points: crew requirement of crewed ships; droid ships count the crew they would need
- * as a crewed ship of their size (at least 1) so a fleet of droids is limited like any other.
- */
-export function fleetPoints(ship: { buildMode?: string | null; crewRequired: number }, sizeClass: number): number {
-  if (!isDroidClass(ship.buildMode)) return Math.max(0, ship.crewRequired);
-  return Math.max(1, REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1);
+/** Fleet points: the crew requirement; a droid ship that needs nobody still counts 1, so a fleet of them is limited too. */
+export function fleetPoints(ship: { buildMode?: string | null; crewRequired: number }): number {
+  return Math.max(isDroidClass(ship.buildMode) ? 1 : 0, ship.crewRequired);
 }
 
 /** The same fleet points as SQL, for queries over many ships (columns of `ship_class_defs` as `c`, `spacecraft` as `s`). */
-export const FLEET_POINTS_SQL = `CASE WHEN c."buildMode" = 'DROID'
-    THEN GREATEST(1, CASE c."sizeClass" ${Object.entries(REFERENCE_CREW_BY_SIZE).map(([size, crew]) => `WHEN ${size} THEN ${crew}`).join(' ')} ELSE 1 END)
-    ELSE GREATEST(s."crewRequired", 0) END`;
+export const FLEET_POINTS_SQL = `GREATEST(s."crewRequired", CASE WHEN c."buildMode" = 'DROID' THEN 1 ELSE 0 END)`;
 
 /** Torpedo hulls carry the multi launcher (heavy torpedo launcher) in their standard fit. */
 export const MULTI_TORPEDO_MODULE = 'Mehrfach-Torpedorampe';

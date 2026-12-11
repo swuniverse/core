@@ -5,6 +5,10 @@ import { ShipClassDef } from './entities/ship-class-def.entity';
 import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { ANOMALY_MASS_BY_CLASS } from './anomaly-mass';
+import { seedCrewSpeciesCatalog } from '../../database/crew-species-catalog';
+import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { createDroidCrew } from './droid-crew';
+import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 
 @Injectable()
 export class ShipClassService {
@@ -91,17 +95,31 @@ export class ShipClassService {
   }
 
   /**
-   * Droid hulls fly with the small crew of their class (a fifth of a crewed ship of their size): their crew requirement
-   * follows the class on every start, however the ship was built or gifted. Crew aboard is never taken away.
+   * Droid ships follow the crew of their class on every start. Whoever lacks crew because the class needs more
+   * now gets the difference as droids, once: afterwards requirement and class agree.
    */
-  private async pullDroidShipsToClassCrew(): Promise<void> {
-    await this.shipClassRepo.manager.query(
-      `UPDATE "spacecraft" s
-          SET "crewRequired" = c."crewMin", "crewMax" = GREATEST(s."crewMax", c."crewMax", s."crew")
-         FROM "ship_class_defs" c
-        WHERE c."id" = s."shipClassId" AND c."buildMode" = 'DROID' AND s."kind" = 'SHIP'
-          AND (s."crewRequired" <> c."crewMin" OR s."crewMax" < GREATEST(c."crewMax", s."crew"))`,
+  private async manDroidShips(): Promise<void> {
+    const { manager } = this.shipClassRepo;
+    const outdated: Array<{ id: number }> = await manager.query(
+      `SELECT s."id" FROM "spacecraft" s JOIN "ship_class_defs" c ON c."id" = s."shipClassId"
+        WHERE c."buildMode" = 'DROID' AND s."kind" = 'SHIP' AND s."crewRequired" <> c."crewMin" ORDER BY s."id"`,
     );
+    // The backend starts before the migration that adds the droid species.
+    if (outdated.length) await seedCrewSpeciesCatalog(manager);
+    for (const { id } of outdated) {
+      await manager.transaction(async (tx) => {
+        const ship = await tx.findOneOrFail(Spacecraft, { where: { id }, lock: { mode: 'pessimistic_write' } });
+        const hull = await tx.findOneByOrFail(ShipClassDef, { id: ship.shipClassId });
+        if (ship.crewRequired === hull.crewMin) return;
+        ship.crewRequired = hull.crewMin;
+        ship.crewMax = Math.max(ship.crewMax, hull.crewMax);
+        await tx.save(Spacecraft, ship);
+        if (ship.status === SpacecraftStatus.DESTROYED) return;
+        const aboard = await tx.countBy(CrewAssignment, { spacecraftId: id });
+        await createDroidCrew(tx, this.gameData, ship.userId, hull.crewMin - aboard, { spacecraftId: id });
+      });
+    }
+    if (outdated.length) this.logger.log(`${outdated.length} Droidenschiffe an den Crewbedarf ihrer Klasse angepasst`);
   }
 
   /**
@@ -202,7 +220,7 @@ export class ShipClassService {
       }
     }
     await this.pullHullClassShipsToClassHull();
-    await this.pullDroidShipsToClassCrew();
+    await this.manDroidShips();
     await this.reportOrphanClassReferences();
   }
 

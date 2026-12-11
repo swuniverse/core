@@ -134,7 +134,7 @@ export class ColonyEventService {
         return {
           type: ColonyEventType.WRECK_REPAIRED,
           severity: ColonyEventSeverity.INFO,
-          message: `Das Wrack auf Feld ${event.fieldIndex ?? '?'} wurde repariert${event.reason ? `: ${event.reason} liegt im Inventar` : ''}.`,
+          message: `Das Wrack auf Feld ${event.fieldIndex ?? '?'} wurde repariert${event.reason ? `: ${event.reason} liegt im Inventar` : ''}${event.amount ? `, dazu ${event.amount} Droiden als Besatzung` : ''}.`,
           payload: { ...event },
         };
       case 'DOME_FINISHED':
