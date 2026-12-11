@@ -8,6 +8,9 @@ import {
   Body,
   Param,
   Req,
+  Query,
+  DefaultValuePipe,
+  ParseBoolPipe,
   UseGuards,
   ParseIntPipe,
 } from '@nestjs/common';
@@ -122,14 +125,17 @@ export class StarmapController {
     @Param('layerId', ParseIntPipe) layerId: number,
     @Req()
     req: { user: { sub: number; isAdmin?: boolean; permissions?: string[] } },
+    @Query('includeNebulaTextures', new DefaultValuePipe(true), ParseBoolPipe)
+    includeNebulaTextures = true,
   ): Promise<StarmapGalaxyFieldDto[]> {
     if (this.bypassFog(req.user)) {
-      return this.starmapQueryService.getAllLayerFields(req.user.sub, layerId);
+      return this.starmapQueryService.getAllLayerFields(req.user.sub, layerId, includeNebulaTextures);
     }
     return this.starmapQueryService.getExploredLayerFields(
       req.user.sub,
       layerId,
       this.explorationService,
+      includeNebulaTextures,
     );
   }
 

@@ -137,6 +137,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     const tooltipRef = useRef<HTMLDivElement>(null);
     const worldOverlayRef = useRef<HTMLDivElement>(null);
     const appRef = useRef<Application | null>(null);
+    const fieldLayerRef = useRef<Container | null>(null);
     const galaxyRef = useRef<Container | null>(null);
     const gridRef = useRef<Graphics | null>(null);
     const sectorRef = useRef<Graphics | null>(null);
@@ -568,12 +569,17 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           const hasActiveNebulaVisual = field.fieldType.key !== 'UNKNOWN' &&
             field.fieldType.category === 'nebula' && Boolean(field.nebulaVisual);
           const canReceiveCloud = hasActiveNebulaVisual || isNebulaCloudSpace(field.fieldType);
-          const nebulaTexture = field.nebulaTexture
-            ? await Assets.load(field.nebulaTexture)
-            : canReceiveCloud
-              ? getNebulaCloudPixiTexture(nebulaCloudIndex, field.cx, field.cy)
-              : null;
-          const appearance = terrainAppearance(nebulaTexture ? { id: 1, key: 'EMPTY_SPACE' } : field.fieldType, field.cx, field.cy);
+          const generatedCloud = !field.nebulaTexture && canReceiveCloud
+            ? getNebulaCloudPixiTexture(nebulaCloudIndex, field.cx, field.cy)
+            : null;
+          const cloudLoad = field.nebulaTexture
+            ? Assets.load<Texture>(field.nebulaTexture).catch(() => null)
+            : null;
+          const appearance = terrainAppearance(
+            field.nebulaTexture || generatedCloud ? { id: 1, key: 'EMPTY_SPACE' } : field.fieldType,
+            field.cx,
+            field.cy,
+          );
           if (!appearance.image) return;
           const texture = await loadTerrainTexture(appearance.image);
           if (signal.aborted || container.destroyed) return;
@@ -584,11 +590,16 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           sprite.width = CELL_SIZE;
           sprite.height = CELL_SIZE;
           terrain.addChild(sprite);
-          if (nebulaTexture) {
-            const cloud = new Sprite(nebulaTexture);
-            cloud.position.set(x, y); cloud.width = cloud.height = CELL_SIZE;
+          const cloudTexture = cloudLoad ? await cloudLoad : generatedCloud;
+          if (signal.aborted || container.destroyed) return;
+          if (cloudTexture) {
+            const cloud = new Sprite(cloudTexture);
+            cloud.position.set(x, y);
+            cloud.width = cloud.height = CELL_SIZE;
             terrain.addChild(cloud);
-          } else featherNebulaSprite(sprite, terrain, field.fieldType, neighbors.slice(0, 4));
+          } else if (!cloudLoad) {
+            featherNebulaSprite(sprite, terrain, field.fieldType, neighbors.slice(0, 4));
+          }
         } catch {
           if (signal.aborted || container.destroyed) return;
           const fallback = new Graphics();
@@ -626,55 +637,55 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         appRef.current = app;
         const galaxy = new Container();
         galaxyRef.current = galaxy;
-        setReady(true);
         app.stage.addChild(galaxy);
-        void renderGalaxy(galaxy, abort.signal).then(() => {
-          if (abort.signal.aborted) return;
-          setLoadingTerrain(false);
-          const mapOverlays = new Graphics();
-          mapOverlaysRef.current = mapOverlays;
-          galaxy.addChild(mapOverlays);
-          const inlineLayer = new Container();
-          inlineSystemsRef.current = inlineLayer;
-          galaxy.addChild(inlineLayer);
-          const sector = new Graphics();
-          sectorRef.current = sector;
-          galaxy.addChild(sector);
-          const grid = new Graphics();
-          gridRef.current = grid;
-          galaxy.addChild(grid);
-          const selection = new Graphics();
-          selectionRef.current = selection;
-          galaxy.addChild(selection);
-          for (let x = 0; x <= layer.width; x++) grid.moveTo(x * CELL_SIZE, 0).lineTo(x * CELL_SIZE, layer.height * CELL_SIZE);
-          for (let y = 0; y <= layer.height; y++) grid.moveTo(0, y * CELL_SIZE).lineTo(layer.width * CELL_SIZE, y * CELL_SIZE);
-          grid.stroke({ color: 0x94a3b8, width: 0.5, alpha: 0.08 });
-          for (let x = 1; x * layer.sectorSize < layer.width; x++) sector.moveTo(x * layer.sectorSize * CELL_SIZE, 0).lineTo(x * layer.sectorSize * CELL_SIZE, layer.height * CELL_SIZE);
-          for (let y = 1; y * layer.sectorSize < layer.height; y++) sector.moveTo(0, y * layer.sectorSize * CELL_SIZE).lineTo(layer.width * CELL_SIZE, y * layer.sectorSize * CELL_SIZE);
-          sector.stroke({ color: 0xf59e0b, width: 1, alpha: 0.12 });
-          drawMapOverlaysRef.current();
-          drawSelection();
-          renderInlineSystems();
-          const arrival = focusFieldRef.current;
-          if (arrival) {
-            const state = stateRef.current;
-            state.scale = clamp(Math.max(state.scale, 1.5), MIN_SCALE, MAX_SCALE);
-            state.viewX =
-              (arrival.cx - 0.5) * CELL_SIZE -
-              (app.screen.width - AXIS_SIZE) / (2 * state.scale);
-            state.viewY =
-              (arrival.cy - 0.5) * CELL_SIZE -
-              (app.screen.height - AXIS_SIZE) / (2 * state.scale);
-            updateView();
-          } else {
-            fitView();
-          }
-        });
+        const fieldLayer = new Container();
+        fieldLayerRef.current = fieldLayer;
+        galaxy.addChild(fieldLayer);
+        const mapOverlays = new Graphics();
+        mapOverlaysRef.current = mapOverlays;
+        galaxy.addChild(mapOverlays);
+        const inlineLayer = new Container();
+        inlineSystemsRef.current = inlineLayer;
+        galaxy.addChild(inlineLayer);
+        const sector = new Graphics();
+        sectorRef.current = sector;
+        galaxy.addChild(sector);
+        const grid = new Graphics();
+        gridRef.current = grid;
+        galaxy.addChild(grid);
+        const selection = new Graphics();
+        selectionRef.current = selection;
+        galaxy.addChild(selection);
+        for (let x = 0; x <= layer.width; x++) grid.moveTo(x * CELL_SIZE, 0).lineTo(x * CELL_SIZE, layer.height * CELL_SIZE);
+        for (let y = 0; y <= layer.height; y++) grid.moveTo(0, y * CELL_SIZE).lineTo(layer.width * CELL_SIZE, y * CELL_SIZE);
+        grid.stroke({ color: 0x94a3b8, width: 0.5, alpha: 0.08 });
+        for (let x = 1; x * layer.sectorSize < layer.width; x++) sector.moveTo(x * layer.sectorSize * CELL_SIZE, 0).lineTo(x * layer.sectorSize * CELL_SIZE, layer.height * CELL_SIZE);
+        for (let y = 1; y * layer.sectorSize < layer.height; y++) sector.moveTo(0, y * layer.sectorSize * CELL_SIZE).lineTo(layer.width * CELL_SIZE, y * layer.sectorSize * CELL_SIZE);
+        sector.stroke({ color: 0xf59e0b, width: 1, alpha: 0.12 });
+        drawMapOverlaysRef.current();
+        drawSelection();
+        renderInlineSystems();
+        const arrival = focusFieldRef.current;
+        if (arrival) {
+          const state = stateRef.current;
+          state.scale = clamp(Math.max(state.scale, 1.5), MIN_SCALE, MAX_SCALE);
+          state.viewX =
+            (arrival.cx - 0.5) * CELL_SIZE -
+            (app.screen.width - AXIS_SIZE) / (2 * state.scale);
+          state.viewY =
+            (arrival.cy - 0.5) * CELL_SIZE -
+            (app.screen.height - AXIS_SIZE) / (2 * state.scale);
+          updateView();
+        } else {
+          fitView();
+        }
+        setReady(true);
       });
       return () => {
         abort.abort();
         appRef.current = null;
         galaxyRef.current = null;
+        fieldLayerRef.current = null;
         mapOverlaysRef.current = null;
         inlineSystemsRef.current = null;
         sectorRef.current = null;
@@ -683,7 +694,26 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         setReady(false);
         void initPromise.then(() => app.destroy(true, { children: true }));
       };
-    }, [drawSelection, fitView, layer, renderGalaxy]);
+    }, [drawSelection, fitView, layer, renderInlineSystems, updateView]);
+
+    useEffect(() => {
+      const parent = fieldLayerRef.current;
+      if (!ready || !parent) return;
+      const abort = new AbortController();
+      const drawing = new Container();
+      parent.addChild(drawing);
+      setLoadingTerrain(true);
+      void renderGalaxy(drawing, abort.signal).finally(() => {
+        if (!abort.signal.aborted) setLoadingTerrain(false);
+      });
+      return () => {
+        abort.abort();
+        if (!parent.destroyed) {
+          parent.removeChildren();
+          drawing.destroy({ children: true });
+        }
+      };
+    }, [ready, renderGalaxy]);
 
     useEffect(() => {
       const app = appRef.current;
@@ -821,7 +851,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
 
     return (
       <div ref={containerRef} className="relative w-full h-[calc(100vh-160px)] min-h-[400px] rounded-lg border border-swu-border overflow-hidden bg-black">
-        {loadingTerrain && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-black text-sm text-swu-muted">Sternenkarte wird geladen …</div>}
+        {loadingTerrain && <div role="status" className="pointer-events-none absolute bottom-2 right-2 z-20 rounded bg-black/80 px-2 py-1 text-sm text-swu-muted">Sternenkarte wird geladen …</div>}
         <div
           ref={worldOverlayRef}
           className="absolute left-0 top-0 z-10 pointer-events-none origin-top-left"

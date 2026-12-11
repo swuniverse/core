@@ -155,6 +155,7 @@ export class StarmapQueryService {
   async getAllLayerFields(
     viewerId: number,
     layerId: number,
+    includeNebulaTextures = true,
   ): Promise<StarmapGalaxyFieldDto[]> {
     const layer = await this.layerRepo.findOneBy({ id: layerId });
     if (!layer) throw new NotFoundException('Layer not found');
@@ -165,7 +166,7 @@ export class StarmapQueryService {
       order: { cy: 'ASC', cx: 'ASC' },
     });
 
-    const nebulaTextures = buildNebulaTextureContext(fields);
+    const nebulaTextures = includeNebulaTextures ? buildNebulaTextureContext(fields) : null;
     const details = await this.loadFieldDetails(viewerId, layerId, fields);
     return fields.map((field) => ({
       id: field.id,
@@ -180,7 +181,7 @@ export class StarmapQueryService {
       borderTypeId: field.borderTypeId,
       effects: field.effects,
       passableOverride: field.passableOverride,
-      ...nebulaTextureProp(field, nebulaTextures),
+      ...(nebulaTextures && nebulaTextureProp(field, nebulaTextures)),
       fieldType: this.toFieldTypeDTO(field.fieldType),
       starSystem: field.starSystem
         ? this.toSystemListItemDTO(field.starSystem)
@@ -356,6 +357,7 @@ export class StarmapQueryService {
     userId: number,
     layerId: number,
     explorationService: ExplorationService,
+    includeNebulaTextures = true,
   ): Promise<StarmapGalaxyFieldDto[]> {
     const [allFields, exploredStates, fullyExplored, systemExplorations] =
       await Promise.all([
@@ -383,7 +385,7 @@ export class StarmapQueryService {
     };
 
     const knownFields = allFields.filter((field) => levelOf(field));
-    const nebulaTextures = buildNebulaTextureContext(knownFields);
+    const nebulaTextures = includeNebulaTextures ? buildNebulaTextureContext(knownFields) : null;
     const details = await this.loadFieldDetails(
       userId,
       layerId,
@@ -406,7 +408,7 @@ export class StarmapQueryService {
           borderTypeId: null,
           effects: null,
           passableOverride: null,
-          ...nebulaTextureProp(field, nebulaTextures),
+          ...(nebulaTextures && nebulaTextureProp(field, nebulaTextures)),
           fieldType: this.toFieldTypeDTO(field.fieldType),
           starSystem: field.starSystem
             ? this.toSystemListItemDTO(field.starSystem)
@@ -426,7 +428,7 @@ export class StarmapQueryService {
         borderTypeId: field.borderTypeId,
         effects: field.effects,
         passableOverride: field.passableOverride,
-        ...nebulaTextureProp(field, nebulaTextures),
+        ...(nebulaTextures && nebulaTextureProp(field, nebulaTextures)),
         fieldType: this.toFieldTypeDTO(field.fieldType),
         starSystem: field.starSystem
           ? this.toSystemListItemDTO(field.starSystem)

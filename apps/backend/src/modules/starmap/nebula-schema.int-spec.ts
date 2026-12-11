@@ -156,6 +156,9 @@ describe('nebula preview against migrated application schema', () => {
     expect(sector.fields.find(field => field.cx === 12 && field.cy === 8)?.nebulaTexture).toBeUndefined();
     const full = await query.getExploredLayerFields(1, layer.id, exploration);
     expect(full.find(field => field.cx === 11 && field.cy === 8)?.nebulaTexture).toBe(halo.nebulaTexture);
+    const base = await query.getExploredLayerFields(1, layer.id, exploration, false);
+    expect(base).toEqual(full.map(({ nebulaTexture: _texture, ...field }) => field));
+    expect(base.every((field) => !('nebulaTexture' in field))).toBe(true);
     const hidden = await database.getRepository(GalaxyField).findOneByOrFail({ layerId: layer.id, cx: 12, cy: 8 });
     hidden.nebulaGeneration!.visual.seed = 'changed-unseen-nebula';
     await database.getRepository(GalaxyField).save(hidden);

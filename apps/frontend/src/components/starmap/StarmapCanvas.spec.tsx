@@ -287,6 +287,21 @@ describe('StarmapCanvas arrival focus', () => {
     expect(pixiControl.graphicsCalls.filter(({ method }) => method === 'circle')).toHaveLength(2);
   });
 
+  it('keeps the camera and Pixi app when field graphics are updated', async () => {
+    const view = render(<StarmapCanvas {...basicProps} fields={emptyFields} />);
+    await act(async () => { pixiControl.resolveInit?.(); });
+    const overlay = view.container.querySelector<HTMLDivElement>('.origin-top-left')!;
+    const canvas = view.container.querySelector('canvas')!;
+    await act(async () => {
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 400, clientY: 300 }));
+    });
+    const zoomed = overlay.style.transform;
+    view.rerender(<StarmapCanvas {...basicProps} fields={[...fields]} />);
+    expect(pixiControl.applications).toBe(1);
+    expect(overlay.style.transform).toBe(zoomed);
+    expect(pixiControl.pendingLoads.length).toBeGreaterThan(0);
+  });
+
   it('draws the optional sensor coverage circles', async () => {
     const view = render(
       <StarmapCanvas
@@ -357,17 +372,17 @@ describe('StarmapCanvas arrival focus', () => {
     expect(vi.mocked(Assets.load).mock.calls.some(([url]) => String(url) === '/hidden-nebula.png')).toBe(false);
     const nebulaPng = { name: 'known-nebula-png' };
     const emptySpacePng = { name: 'known-space-halo-png' };
-    await waitFor(() => expect(pixiControl.pendingLoads).toHaveLength(2));
+    expect(pixiControl.pendingLoads).toHaveLength(4);
+    const background = { name: 'space-background' };
+    await act(async () => {
+      pixiControl.pendingLoads[1].resolve(background);
+      pixiControl.pendingLoads[3].resolve(background);
+    });
+    expect(pixiControl.sprites).toContain(background);
+    expect(pixiControl.sprites).not.toContain(nebulaPng);
     await act(async () => {
       pixiControl.pendingLoads[0].resolve(nebulaPng);
-      pixiControl.pendingLoads[1].resolve(emptySpacePng);
-      await Promise.resolve();
-    });
-    await waitFor(() => expect(pixiControl.pendingLoads).toHaveLength(4));
-    await act(async () => {
-      pixiControl.pendingLoads[2].resolve({ name: 'nebula-space-background' });
-      pixiControl.pendingLoads[3].resolve({ name: 'halo-space-background' });
-      await Promise.resolve();
+      pixiControl.pendingLoads[2].resolve(emptySpacePng);
     });
     await waitFor(() => expect(pixiControl.sprites).toContain(nebulaPng));
     expect(pixiControl.sprites).toContain(emptySpacePng);

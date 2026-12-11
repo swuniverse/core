@@ -191,7 +191,7 @@ const layerThreeFields = [
 function mockApi() {
   apiMocks.get.mockImplementation((path: string) => {
     if (path === '/starmap/layers') return Promise.resolve(layers);
-    if (path === '/starmap/layers/3/fields')
+    if (path.startsWith('/starmap/layers/3/fields'))
       return Promise.resolve(layerThreeFields);
     if (path === '/starmap/systems/7/grid') {
       return Promise.resolve({
@@ -426,7 +426,7 @@ describe('StarmapPage ship layer', () => {
     const get = apiMocks.get.getMockImplementation();
     if (!get) throw new Error('API fixture not initialized');
     apiMocks.get.mockImplementation((path: string) =>
-      path === '/starmap/layers/3/fields'
+      path === '/starmap/layers/3/fields?includeNebulaTextures=false'
         ? Promise.resolve(completeFields)
         : get(path),
     );
@@ -436,6 +436,27 @@ describe('StarmapPage ship layer', () => {
     await waitFor(() => expect(map.getAttribute('data-fields')).toBe('40,41;12,14;13,14'));
     expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/fields');
     canvas.unmount();
+  });
+
+  it('shows the ground map before the graphics response and keeps it usable on failure', async () => {
+    const get = apiMocks.get.getMockImplementation()!;
+    let rejectGraphics!: (error: Error) => void;
+    apiMocks.get.mockImplementation((path: string) =>
+      path === '/starmap/layers/3/fields'
+        ? new Promise((_, reject) => { rejectGraphics = reject; })
+        : get(path),
+    );
+    renderPage();
+
+    const map = await screen.findByTestId('starmap-canvas');
+    expect(map.getAttribute('data-fields')).toBe('40,41;12,14');
+    expect(screen.queryByText('Lade Karte...')).toBeNull();
+
+    await act(async () => rejectGraphics(new Error('offline')));
+    expect(screen.getByRole('alert').textContent).toContain('Kartengrafiken');
+    expect(screen.getByTestId('starmap-canvas')).toBe(map);
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(apiMocks.get.mock.calls.filter(([path]) => path === '/starmap/layers/3/fields')).toHaveLength(2);
   });
 
   it('loads the contacts of the displayed layer and draws a marker per cell', async () => {

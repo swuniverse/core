@@ -94,40 +94,89 @@ export function StarmapPage() {
   const openingSystemsRef = useRef<Map<number, Promise<SystemGrid>>>(new Map());
   const openedSystemIdsRef = useRef<number[]>([]);
 
-  useEffect(() => {
-    api.get<Layer[]>('/starmap/layers').then(async (data) => {
-      setLayers(data);
-      const layer =
-        data.find((entry) => entry.id === urlTarget?.layerId) ?? data[0];
-      if (layer) {
-        setSelectedLayer(layer);
-        const loadedFields = await api.get<GalaxyField[]>(`/starmap/layers/${layer.id}/fields`);
-        setFields(loadedFields);
-        const targetField =
-          urlTarget?.layerId === layer.id
-            ? loadedFields.find(
-                (field) => field.cx === urlTarget.x && field.cy === urlTarget.y,
-              ) ?? null
-            : null;
-        setSelectedField(targetField);
-        setSelectedSystem(targetField?.starSystem ?? null);
+  const loadVersion = useRef(0);
+  const [loadError, setLoadError] = useState<{ message: string; retry: () => void } | null>(null);
+
+  const loadFields = useCallback(async (layer: Layer, version: number, target?: StarmapUrlTarget | null) => {
+    const path = `/starmap/layers/${layer.id}/fields`;
+    const loadGraphics = async () => {
+      if (version !== loadVersion.current) return;
+      setLoadError(null);
+      try {
+        const fullFields = await api.get<GalaxyField[]>(path);
+        if (version !== loadVersion.current) return;
+        const textures = new Map(fullFields.filter((field) => field.nebulaTexture).map((field) => [field.id, field]));
+        if (textures.size === 0) return;
+        setFields((current) => current.map((field) => {
+          const full = textures.get(field.id);
+          return full?.nebulaTexture && full.fieldTypeId === field.fieldTypeId
+            ? { ...field, nebulaTexture: full.nebulaTexture }
+            : field;
+        }));
+      } catch {
+        if (version === loadVersion.current) {
+          setLoadError({ message: 'Kartengrafiken konnten nicht geladen werden.', retry: () => void loadGraphics() });
+        }
+      }
+    };
+    setLoadError(null);
+    try {
+      const loaded = await api.get<GalaxyField[]>(`${path}?includeNebulaTextures=false`);
+      if (version !== loadVersion.current) return;
+      setFields(loaded);
+      if (target?.layerId === layer.id) {
+        const field = loaded.find(({ cx, cy }) => cx === target.x && cy === target.y) ?? null;
+        setSelectedField(field);
+        setSelectedSystem(field?.starSystem ?? null);
       }
       setLoading(false);
-    });
-  }, [urlTarget?.layerId, urlTarget?.x, urlTarget?.y]);
+      void loadGraphics();
+    } catch {
+      if (version !== loadVersion.current) return;
+      setLoading(false);
+      setLoadError({ message: 'Kartendaten konnten nicht geladen werden.', retry: () => void loadFields(layer, version, target) });
+    }
+  }, []);
+
+  useEffect(() => {
+    const version = ++loadVersion.current;
+    const load = async () => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const data = await api.get<Layer[]>('/starmap/layers');
+        if (version !== loadVersion.current) return;
+        setLayers(data);
+        const layer = data.find((entry) => entry.id === urlTarget?.layerId) ?? data[0];
+        setSelectedLayer(layer ?? null);
+        setFields([]);
+        setSelectedField(null);
+        setSelectedSystem(null);
+        if (layer) await loadFields(layer, version, urlTarget);
+        else setLoading(false);
+      } catch {
+        if (version !== loadVersion.current) return;
+        setLoading(false);
+        setLoadError({ message: 'Kartenebenen konnten nicht geladen werden.', retry: () => void load() });
+      }
+    };
+    void load();
+    return () => { loadVersion.current++; };
+  }, [loadFields, urlTarget?.layerId, urlTarget?.x, urlTarget?.y]);
 
   async function selectLayer(layer: Layer) {
     setSelectedLayer(layer);
     setSelectedSystem(null);
+    setSelectedField(null);
+    setSelectedSector(null);
+    setFields([]);
     systemGridsRef.current = new Map();
     openingSystemsRef.current.clear();
     setSystemGrids(new Map());
     openedSystemIdsRef.current = [];
     setOpenedSystemIds([]);
     setLoading(true);
-    const loadedFields = await api.get<GalaxyField[]>(`/starmap/layers/${layer.id}/fields`);
-    setFields(loadedFields);
-    setLoading(false);
+    await loadFields(layer, ++loadVersion.current);
   }
 
   const selectedLayerId = selectedLayer?.id ?? null;
@@ -268,12 +317,11 @@ export function StarmapPage() {
 
   async function refreshData() {
     if (!selectedLayer) return;
-    const [loadedFields] = await Promise.all([
-      api.get<GalaxyField[]>(`/starmap/layers/${selectedLayer.id}/fields`),
+    await Promise.all([
+      loadFields(selectedLayer, ++loadVersion.current),
       loadContacts(),
       loadInfluence(),
     ]);
-    setFields(loadedFields);
   }
 
   if (loading) {
@@ -323,6 +371,12 @@ export function StarmapPage() {
         </button>
       </div>
 
+      {loadError && (
+        <div role="alert" className="shrink-0 text-sm text-swu-negative">
+          {loadError.message}{' '}
+          <button type="button" className="underline" onClick={loadError.retry}>Erneut versuchen</button>
+        </div>
+      )}
       {/* Main */}
       <div className="flex flex-1 min-h-0 gap-3">
         <div className="flex-1 min-w-0">
@@ -338,7 +392,7 @@ export function StarmapPage() {
               onOpenSystem={openSystem}
               onFieldClick={setSelectedField}
               selectedField={selectedField}
-              focusField={urlTarget ? { cx: urlTarget.x, cy: urlTarget.y } : null}
+              focusField={urlTarget?.layerId === selectedLayer.id ? { cx: urlTarget.x, cy: urlTarget.y } : null}
               selectedSector={selectedSector}
               showGrid={showGrid}
               showTerritory={overlays.territory}
