@@ -50,6 +50,7 @@ import { MailModule } from '../mail/mail.module';
 import { TickFailureMailService } from './tick-failure-mail.service';
 import { ShipyardCompletionService } from './shipyard-completion.service';
 import { RepairCompletionService } from './repair-completion.service';
+import { ForcePointsService } from './force-points.service';
 import { StationShipRepair } from '../spacecraft/entities/station-ship-repair.entity';
 import { SpacecraftRepairTask } from '../spacecraft/entities/spacecraft-repair-task.entity';
 import { LocationMiningRegenerationService } from '../spacecraft/location-mining-regeneration.service';
@@ -115,6 +116,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
     TickFailureMailService,
     ShipyardCompletionService,
     RepairCompletionService,
+    ForcePointsService,
     MaintenanceService,
     TopFlightsRewardService,
     WreckDecayService,

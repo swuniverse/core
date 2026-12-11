@@ -1,3 +1,4 @@
+import { ForcePointsService } from './force-points.service';
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -89,6 +90,7 @@ export class TickService {
     private readonly shipyardCompletions?: ShipyardCompletionService,
     @Optional() private readonly repairCompletions?: RepairCompletionService,
     @Optional() private readonly npcFleet?: NpcFleetService,
+    @Optional() private readonly forcePoints?: ForcePointsService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR, {
@@ -254,6 +256,7 @@ export class TickService {
         }
       }
 
+      await this.forcePoints?.awardTick([...vacationUsers]);
       await this.anomalyService?.processTick(tickNumber);
       await this.escapePodService?.processTick();
       await this.wreckDecayService?.processTick();

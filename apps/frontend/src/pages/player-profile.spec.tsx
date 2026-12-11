@@ -192,6 +192,34 @@ describe('PlayerProfilePage', () => {
     }));
   });
 
+  it('shows the force points from the temples next to the Hutt points', async () => {
+    mockProfile({
+      id: 7,
+      username: 'tester',
+      displayName: 'Tester',
+      avatar: null,
+      description: null,
+      faction: 'REBEL_ALLIANCE',
+      factionName: 'Rebellenallianz',
+      prestige: 0,
+      huttenPoints: 3,
+      forcePoints: 42,
+      colonies: 0,
+      ships: 0,
+      completedResearch: 0,
+      onboardingCompleted: true,
+      isAdmin: false,
+      createdAt: '2026-08-04T00:00:00.000Z',
+      alliance: null,
+      onVacation: false,
+    });
+
+    renderProfile('/players/7');
+
+    const label = await screen.findByText('Machtpunkte');
+    expect(label.parentElement?.textContent).toContain('42');
+  });
+
   it('does not offer a quick message on the own profile', async () => {
     mockProfile({
       id: 7,
