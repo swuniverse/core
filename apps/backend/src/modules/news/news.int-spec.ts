@@ -105,4 +105,14 @@ describe('system news HTTP access (Postgres, HTTP)', () => {
     expect((await call('admin', 'DELETE', `/news/${id}`)).status).toBe(404);
     expect((await call('anonymous', 'GET', '/news')).body).toEqual([]);
   });
+
+  it('serves a single news publicly by id and 404 for unknown ids', async () => {
+    const created = await call('admin', 'POST', '/news', { title: 'Version 2', text: '[b]Neu[/b]', links: ['https://example.com', 'javascript:alert(1)'], isChangelog: true });
+
+    const single = await call('anonymous', 'GET', `/news/${created.body.id}`);
+    expect(single.status).toBe(200);
+    expect(single.body).toEqual({ id: created.body.id, title: 'Version 2', renderedText: '<strong>Neu</strong>', links: ['https://example.com'], isChangelog: true, createdAt: expect.any(String) });
+    expect((await call('anonymous', 'GET', `/news/${created.body.id + 1000}`)).status).toBe(404);
+    expect((await call('player', 'GET', '/news/admin')).status).toBe(403);
+  });
 });

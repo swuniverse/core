@@ -33,7 +33,31 @@ describe('navigation icons', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTitle('Serverzeit').textContent).toBe('10:05:01');
+    expect(screen.getByTitle('Serverzeit').textContent).toBe('05.08.202610:05:01');
+  });
+
+  it('shows round and version with a link to the newest changelog', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar gameStatus={{ round: 1234, version: 'v1.4.0', changelogNewsId: 9 }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Runde 1234')).toBeTruthy();
+    const version = screen.getByRole('link', { name: 'Version v1.4.0' });
+    expect(version.getAttribute('href')).toBe('/news/9');
+  });
+
+  it('shows the version without a link when no changelog exists', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar gameStatus={{ round: null, version: 'dev', changelogNewsId: null }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Version dev')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Version/ })).toBeNull();
+    expect(screen.queryByText(/Runde/)).toBeNull();
   });
 
   it('uses asset icon pairs and keeps the active desktop icon highlighted', () => {

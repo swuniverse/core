@@ -17,6 +17,9 @@ import { TutorialPadd } from '../tutorial/TutorialPadd';
 type GameStatus = {
   status: 'ONLINE' | 'TICK' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
   message: string;
+  round: number | null;
+  version: string;
+  changelogNewsId: number | null;
 };
 
 export function tutorialViewForPath(pathname: string): TutorialView | null {
@@ -117,7 +120,7 @@ export function AppShell() {
   return (
     <div className="min-h-svh bg-swu-bg">
       <Header />
-      <Sidebar />
+      <Sidebar gameStatus={gameStatus} />
       <BottomNav />
       <TutorialPadd view={tutorialViewForPath(location.pathname)} />
       <OrderBroadcastOverlay />

@@ -19,5 +19,8 @@ FROM base AS production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/apps/backend/dist ./dist
 COPY game-data ./game-data
+# Git-Tag oder kurzer Commit-Hash aus deploy.yml; ohne Build-Arg „dev“.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

@@ -8,6 +8,7 @@ import { LegalLinks } from '../components/legal/LegalLinks';
 interface GameStatus {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
   message: string;
+  round?: number | null;
 }
 
 interface GalaxyStats {
@@ -216,6 +217,11 @@ export function LandingPage() {
                   ? 'Wartung angekündigt'
                   : 'Wartung läuft'}
             </span>
+            {gameStatus.round != null && (
+              <span className="swu-game-status__message">
+                Runde {gameStatus.round}
+              </span>
+            )}
             {statusMessage && (
               <span className="swu-game-status__message">{statusMessage}</span>
             )}

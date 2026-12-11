@@ -34,6 +34,7 @@ export function LoginPage() {
     'idle',
   );
   const [maintenance, setMaintenance] = useState(false);
+  const [round, setRound] = useState<number | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -42,8 +43,11 @@ export function LoginPage() {
 
   useEffect(() => {
     api
-      .get<{ status: string }>('/game-status')
-      .then((s) => setMaintenance(s?.status === 'MAINTENANCE'))
+      .get<{ status: string; round?: number | null }>('/game-status')
+      .then((s) => {
+        setMaintenance(s?.status === 'MAINTENANCE');
+        setRound(s?.round ?? null);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -185,6 +189,7 @@ export function LoginPage() {
           {!maintenance && <Link to="/register">Registrieren</Link>}
           <Link to="/lost-password">Passwort vergessen?</Link>
         </div>
+        {round !== null && <p className="swu-auth__meta">Runde {round}</p>}
       </form>
     </AuthShell>
   );

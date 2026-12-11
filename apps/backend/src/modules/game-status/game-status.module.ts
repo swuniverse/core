@@ -8,9 +8,10 @@ import { GameStatus } from './entities/game-status.entity';
 import { GameStatusService } from './game-status.service';
 import { GameRound } from '../tick/entities/game-round.entity';
 import { User } from '../auth/user.entity';
+import { News } from '../news/entities/news.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([GameStatus, GameRound, User]), JwtModule.register({})],
+  imports: [TypeOrmModule.forFeature([GameStatus, GameRound, News, User]), JwtModule.register({})],
   controllers: [GameStatusController],
   providers: [
     GameStatusService,

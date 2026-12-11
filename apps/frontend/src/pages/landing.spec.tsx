@@ -68,6 +68,14 @@ describe('LandingPage', () => {
     expect(screen.getByRole('link', { name: 'https://example.com' }).getAttribute('href')).toBe('https://example.com');
   });
 
+  it('shows the running round in the game status', async () => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      Promise.resolve(path === '/game-status' ? { status: 'ONLINE', message: '', round: 77 } : null),
+    );
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    expect(await screen.findByText('Runde 77')).toBeTruthy();
+  });
+
   it('renders the system news empty state', async () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
     expect(await screen.findByText('Keine System-News vorhanden.')).toBeTruthy();

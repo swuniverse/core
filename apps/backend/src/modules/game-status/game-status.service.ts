@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
+import { News } from '../news/entities/news.entity';
 import { GameRound } from '../tick/entities/game-round.entity';
 import { GameStatus, GameStatusKind } from './entities/game-status.entity';
 
@@ -9,6 +10,10 @@ export interface GameStatusDto {
   message: string;
   /** Nummer der laufenden Spielrunde. */
   round: number | null;
+  /** Build-Kennung (Git-Tag oder kurzer Commit-Hash), lokal `dev`. */
+  version: string;
+  /** Neueste News mit `isChangelog`, Ziel des Versions-Links. */
+  changelogNewsId: number | null;
 }
 
 export type RestorableGameStatus = Exclude<GameStatusKind, 'TICK'>;
@@ -30,6 +35,8 @@ export class GameStatusService {
     private readonly repository: Repository<GameStatus>,
     @InjectRepository(GameRound)
     private readonly roundRepository: Repository<GameRound>,
+    @InjectRepository(News)
+    private readonly newsRepository: Repository<News>,
   ) {}
 
   async getPublicStatus(): Promise<GameStatusDto> {
@@ -80,13 +87,22 @@ export class GameStatusService {
   }
 
   private async toDto(status: GameStatus): Promise<GameStatusDto> {
-    const round = await this.roundRepository.findOneBy({ endedAt: IsNull() });
+    const [round, changelog] = await Promise.all([
+      this.roundRepository.findOneBy({ endedAt: IsNull() }),
+      this.newsRepository.findOne({
+        select: { id: true },
+        where: { isChangelog: true },
+        order: { createdAt: 'DESC', id: 'DESC' },
+      }),
+    ]);
     return {
       status: status.status,
       message:
         status.message ||
         (status.status === 'ONLINE' ? '' : DEFAULT_MESSAGES[status.status]),
       round: round?.number ?? null,
+      version: process.env.APP_VERSION?.trim() || 'dev',
+      changelogNewsId: changelog?.id ?? null,
     };
   }
 }

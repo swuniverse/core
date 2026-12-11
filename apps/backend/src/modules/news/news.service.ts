@@ -22,6 +22,12 @@ export class NewsService {
     return news.map((item) => this.toPublicDto(item));
   }
 
+  async findPublic(id: number): Promise<PublicNewsDto> {
+    const news = await this.newsRepo.findOneBy({ id });
+    if (!news) throw new NotFoundException('News nicht gefunden');
+    return this.toPublicDto(news);
+  }
+
   async listAll(): Promise<AdminNewsDto[]> {
     const news = await this.newsRepo.find({ relations: { author: true }, order: { createdAt: 'DESC', id: 'DESC' } });
     return news.map((item) => this.toAdminDto(item));

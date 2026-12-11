@@ -54,6 +54,7 @@ import { ColonyScansPage } from '../pages/colony-scans';
 import { ImprintPage } from '../pages/imprint';
 import { PrivacyPage } from '../pages/privacy';
 import { HelpPage } from '../pages/help';
+import { NewsPage } from '../pages/news';
 import {
   AllianceApplicationsPage,
   AllianceDetailPage,
@@ -109,6 +110,7 @@ export function App() {
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />
           <Route path="/hilfe" element={<HelpPage />} />
+          <Route path="/news/:id" element={<NewsPage />} />
           <Route
             path="/login"
             element={

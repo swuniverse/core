@@ -227,6 +227,14 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'Passwort vergessen?' })).toBeTruthy();
   });
 
+  it('shows the running round', async () => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      Promise.resolve(path === '/game-status' ? { status: 'ONLINE', message: '', round: 1234 } : null),
+    );
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    expect(await screen.findByText('Runde 1234')).toBeTruthy();
+  });
+
   it('shows the maintenance and vacation notices from the query', () => {
     render(
       <MemoryRouter initialEntries={['/login?maintenance=Wartung%20l%C3%A4uft&vacation=activated']}>

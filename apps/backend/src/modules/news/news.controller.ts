@@ -16,6 +16,9 @@ export class NewsController {
   @UseGuards(AuthGuard('jwt'), AdminGuard)
   listAll() { return this.newsService.listAll(); }
 
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) { return this.newsService.findPublic(id); }
+
   @Post()
   @UseGuards(AuthGuard('jwt'), AdminGuard)
   create(@Request() request: { user: { sub: number } }, @Body() dto: CreateNewsDto) {

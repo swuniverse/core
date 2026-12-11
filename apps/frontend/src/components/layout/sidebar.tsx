@@ -36,7 +36,17 @@ const mapEditorNavItem = {
   icon: 'mapeditor',
 };
 
-export function Sidebar() {
+export interface SidebarGameStatus {
+  round: number | null;
+  version: string;
+  changelogNewsId: number | null;
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+export function Sidebar({
+  gameStatus,
+}: { gameStatus?: SidebarGameStatus | null } = {}) {
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
   const setUser = useAuthStore((state) => state.setUser);
@@ -121,18 +131,44 @@ export function Sidebar() {
         />
         <div
           title="Serverzeit"
-          className="mt-1 font-mono text-[9px] text-swu-muted"
+          className="mt-1 text-center font-mono text-[9px] leading-tight text-swu-muted"
         >
-          {serverTime
-            ? [
-                serverTime.getHours(),
-                serverTime.getMinutes(),
-                serverTime.getSeconds(),
-              ]
-                .map((value) => String(value).padStart(2, '0'))
-                .join(':')
-            : '--:--:--'}
+          <div>
+            {serverTime
+              ? `${pad(serverTime.getDate())}.${pad(serverTime.getMonth() + 1)}.${serverTime.getFullYear()}`
+              : '--.--.----'}
+          </div>
+          <div>
+            {serverTime
+              ? [
+                  serverTime.getHours(),
+                  serverTime.getMinutes(),
+                  serverTime.getSeconds(),
+                ]
+                  .map(pad)
+                  .join(':')
+              : '--:--:--'}
+          </div>
         </div>
+        {gameStatus && (
+          <div className="mt-1 w-full px-1 text-center text-[9px] leading-tight text-swu-muted">
+            {gameStatus.round !== null && <div>Runde {gameStatus.round}</div>}
+            <div className="truncate" title={`Version ${gameStatus.version}`}>
+              {gameStatus.changelogNewsId !== null ? (
+                <a
+                  href={`/news/${gameStatus.changelogNewsId}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="hover:text-swu-accent"
+                >
+                  Version {gameStatus.version}
+                </a>
+              ) : (
+                `Version ${gameStatus.version}`
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

@@ -18,6 +18,7 @@ import { AdminGuard } from '../auth/admin.guard';
 import { GameStatusController } from './game-status.controller';
 import { GameStatus } from './entities/game-status.entity';
 import { GameRound } from '../tick/entities/game-round.entity';
+import { News } from '../news/entities/news.entity';
 import { GameStatusService } from './game-status.service';
 
 const JWT_SECRET = 'integration-secret';
@@ -51,6 +52,7 @@ describe('game status HTTP access (Postgres, HTTP)', () => {
             new GameStatusService(
               dataSource.getRepository(GameStatus),
               dataSource.getRepository(GameRound),
+              dataSource.getRepository(News),
             ),
         },
       ],
@@ -149,6 +151,8 @@ describe('game status HTTP access (Postgres, HTTP)', () => {
       status: 'MAINTENANCE',
       message: 'Update läuft.',
       round: null,
+      version: 'dev',
+      changelogNewsId: null,
     });
   });
 
@@ -159,5 +163,19 @@ describe('game status HTTP access (Postgres, HTTP)', () => {
     ]);
 
     expect((await call('anonymous', 'GET', '/game-status')).body).toMatchObject({ round: 42 });
+  });
+
+  it('links the version to the newest changelog news', async () => {
+    const news = dataSource.getRepository(News);
+    const older = await news.save({ title: 'Alt', text: 'a', links: [], isChangelog: true, authorId: null });
+    const newer = await news.save({ title: 'Neu', text: 'b', links: [], isChangelog: true, authorId: null });
+    await news.save({ title: 'Kein Changelog', text: 'c', links: [], isChangelog: false, authorId: null });
+    await news.update(older.id, { createdAt: new Date('2026-01-01T00:00:00Z') });
+    await news.update(newer.id, { createdAt: new Date('2026-02-01T00:00:00Z') });
+
+    expect((await call('anonymous', 'GET', '/game-status')).body).toMatchObject({
+      version: 'dev',
+      changelogNewsId: newer.id,
+    });
   });
 });
