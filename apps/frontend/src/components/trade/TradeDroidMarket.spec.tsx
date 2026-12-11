@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { TradeDroidMarket } from './TradeDroidMarket';
@@ -55,7 +55,7 @@ describe('TradeDroidMarket', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Du hast nicht genügend Ansehen');
   });
 
-  it('lists sold droids, and stays hidden without a license', async () => {
+  it('lists sold droids, and asks for a license', async () => {
     apiMocks.get.mockResolvedValue(market({ auctions: [], sold: [{ ...auction({ amount: 12, bidder: { id: 9, name: 'Lando' } }), soldAt: '2026-12-10T02:00:00.000Z' }] }));
     const { unmount } = show();
     expect(await screen.findByText('Derzeit stehen keine Droiden zum Verkauf.')).toBeTruthy();
@@ -63,8 +63,7 @@ describe('TradeDroidMarket', () => {
     unmount();
 
     apiMocks.get.mockReset().mockResolvedValue(market({ hasLicense: false, auctions: [] }));
-    const { container } = show();
-    await waitFor(() => expect(apiMocks.get).toHaveBeenCalled());
-    expect(container.innerHTML).toBe('');
+    show();
+    expect(await screen.findByText('Handelslizenz beim Hutten-Kartell erforderlich')).toBeTruthy();
   });
 });

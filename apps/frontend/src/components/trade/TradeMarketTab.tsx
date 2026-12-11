@@ -24,7 +24,7 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** „Angebote“: offers at licensed posts with STU search filters. */
+/** STU trade start page: search and all offers at licensed posts. */
 export function TradeMarketTab() {
   const [commodityId, setCommodityId] = useState<number | null>(null);
   const [mode, setMode] = useState<TradeOfferSearchMode>('both');
@@ -58,7 +58,7 @@ export function TradeMarketTab() {
   const pages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 
   return (
-    <div className="max-w-5xl space-y-2">
+    <div className="space-y-2">
       {result && result.licensedPosts.length > 0 && (
         <div className="flex flex-wrap gap-2 border border-swu-border bg-black/30 p-2">
           <label className="flex items-center gap-1">
@@ -98,29 +98,24 @@ export function TradeMarketTab() {
       ) : result.licensedPosts.length === 0 ? (
         <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">Du besitzt keine gültige Handelslizenz.</p>
       ) : result.items.length === 0 ? (
-        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">Keine Angebote gefunden.</p>
+        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">Keine Angebote vorhanden</p>
       ) : (
         <div className="overflow-x-auto border border-swu-border bg-black/30">
           <table className="w-full">
             <thead className="bg-swu-bg/60 text-left text-swu-muted">
               <tr>
-                <th className="px-2 py-1">Handelsposten</th>
-                <th className="px-2 py-1">Anbieter</th>
-                <th className="px-2 py-1">Bietet</th>
-                <th className="px-2 py-1">Verlangt</th>
-                <th className="px-2 py-1">Anzahl</th>
                 <th className="px-2 py-1" />
+                <th className="px-2 py-1">Angebot</th>
+                <th className="px-2 py-1">Nachfrage</th>
+                <th className="px-2 py-1">Verfügbar</th>
+                <th className="px-2 py-1">Handelsposten</th>
+                <th className="px-2 py-1">Siedler</th>
               </tr>
             </thead>
             <tbody>
               {result.items.map((offer) => (
                 <tr key={offer.id} className="border-t border-swu-border/60">
-                  <td className="px-2 py-1">{offer.tradePostName}</td>
-                  <td className="px-2 py-1"><PlayerName name={offer.ownerName} /></td>
-                  <td className="px-2 py-1"><Goods id={offer.offeredCommodityId} name={offer.offeredCommodityName} amount={offer.offeredAmount} onSelect={() => filter(() => setCommodityId(offer.offeredCommodityId))} /></td>
-                  <td className="px-2 py-1"><Goods id={offer.wantedCommodityId} name={offer.wantedCommodityName} amount={offer.wantedAmount} onSelect={() => filter(() => setCommodityId(offer.wantedCommodityId))} /></td>
-                  <td className="px-2 py-1 font-mono">{offer.offerCount}×</td>
-                  <td className="px-2 py-1 text-right">
+                  <td className="px-2 py-1">
                     {offer.isOwn ? (
                       <span className="text-swu-muted">Eigenes Angebot</span>
                     ) : (
@@ -129,6 +124,11 @@ export function TradeMarketTab() {
                       </button>
                     )}
                   </td>
+                  <td className="px-2 py-1"><Goods id={offer.offeredCommodityId} name={offer.offeredCommodityName} amount={offer.offeredAmount} onSelect={() => filter(() => setCommodityId(offer.offeredCommodityId))} /></td>
+                  <td className="px-2 py-1"><Goods id={offer.wantedCommodityId} name={offer.wantedCommodityName} amount={offer.wantedAmount} onSelect={() => filter(() => setCommodityId(offer.wantedCommodityId))} /></td>
+                  <td className="px-2 py-1 font-mono">{offer.offerCount}×</td>
+                  <td className="px-2 py-1">{offer.tradePostName}</td>
+                  <td className="px-2 py-1"><PlayerName name={offer.ownerName} /></td>
                 </tr>
               ))}
             </tbody>

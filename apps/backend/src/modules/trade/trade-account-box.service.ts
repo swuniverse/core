@@ -3,16 +3,20 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { TradeAccountBoxDto } from '@swuniverse/shared';
 import { DataSource, In, MoreThan } from 'typeorm';
 import { User } from '../auth/user.entity';
+import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
+import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
+import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeLicenseCondition } from './entities/trade-license-condition.entity';
 import { TradeLicense } from './entities/trade-license.entity';
 import { TradeOffer } from './entities/trade-offer.entity';
+import { TradePost } from './entities/trade-post.entity';
 import { tradeNetworkName } from './trade-network';
 import { TradeNetworkTransferService } from './trade-network-transfer.service';
 import { TradeQueryService } from './trade-query.service';
 import { TradeStorageService } from './trade-storage.service';
 
-/** STU `ShowAccounts`: one box per post where the player holds stock or offers. */
+/** STU `ShowAccounts`: one box per post where the player holds stock, offers or a valid license. */
 @Injectable()
 export class TradeAccountBoxService {
   constructor(
@@ -24,11 +28,12 @@ export class TradeAccountBoxService {
 
   async list(userId: number, now = new Date()): Promise<TradeAccountBoxDto[]> {
     const manager = this.dataSource.manager;
-    const [stock, offers] = await Promise.all([
+    const [stock, offers, ownLicenses] = await Promise.all([
       manager.find(TradeAccountStorage, { where: { userId, amount: MoreThan(0) }, order: { commodityId: 'ASC' } }),
       manager.find(TradeOffer, { where: { userId, reservedAmount: MoreThan(0) }, order: { offeredCommodityId: 'ASC' } }),
+      manager.find(TradeLicense, { select: { tradePostId: true }, where: { userId, expiresAt: MoreThan(now) } }),
     ]);
-    const postIds = [...new Set([...stock, ...offers].map((row) => row.tradePostId))];
+    const postIds = [...new Set([...stock, ...offers, ...ownLicenses].map((row) => row.tradePostId))];
     if (!postIds.length) return [];
     const posts = (await this.query.listPosts(userId)).filter((post) => postIds.includes(post.id));
     const ownerIds = [...new Set(posts.flatMap((post) => (post.owner ? [post.owner.id] : [])))];
@@ -39,12 +44,22 @@ export class TradeAccountBoxService {
       this.transfers.capacities(postIds, userId, now),
       Promise.all(postIds.map((id) => this.storage.getCapacity(id, userId))),
     ]);
+    const places = await manager.find(TradePost, { where: { id: In(postIds) } });
+    const [stations, locations] = await Promise.all([
+      manager.find(Spacecraft, { where: { id: In(places.flatMap((post) => post.stationId ?? [])) }, relations: { shipClass: true } }),
+      manager.find(SpaceLocation, { where: { id: In(places.map((post) => post.locationId)) }, relations: { galaxyField: true, systemField: { starSystem: true } } }),
+    ]);
     const npcOwnerIds = new Set(npcOwners.map((owner) => owner.id));
 
     return posts.map((post) => {
       const isNpcPost = post.owner != null && npcOwnerIds.has(post.owner.id);
       const capacity = capacities[postIds.indexOf(post.id)];
       const condition = conditions.find((row) => row.tradePostId === post.id);
+      const place = places.find((row) => row.id === post.id);
+      const hull = stations.find((row) => row.id === place?.stationId)?.shipClass;
+      const spot = locations.find((row) => row.id === place?.locationId);
+      const system = spot?.systemField?.starSystem;
+      const location = resolveSpaceLocation(spot);
       const transfer = transfers.find((row) => row.tradePostId === post.id);
       const offerStock = new Map<number, number>();
       for (const offer of offers.filter((row) => row.tradePostId === post.id)) {
@@ -54,7 +69,10 @@ export class TradeAccountBoxService {
         tradePostId: post.id,
         name: post.name,
         isNpcPost,
-        location: post.location,
+        station: hull ? { shipClassId: hull.id, shipClassKey: hull.key } : null,
+        location: location?.scope === 'SYSTEM' && system
+          ? { ...location, layerId: system.layerId ?? undefined, galaxyX: system.cx, galaxyY: system.cy }
+          : location,
         networkId: post.networkId,
         networkName: tradeNetworkName(post.networkId, post.networkId === post.owner?.id ? post.owner.name : null),
         stock: stock

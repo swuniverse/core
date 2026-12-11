@@ -7,10 +7,13 @@ jest.mock('./trade-query.service', () => ({ TradeQueryService: class TradeQueryS
 jest.mock('./trade-network-transfer.service', () => ({ TradeNetworkTransferService: class TradeNetworkTransferService {} }));
 
 import { User } from '../auth/user.entity';
+import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
+import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeLicenseCondition } from './entities/trade-license-condition.entity';
 import { TradeLicense } from './entities/trade-license.entity';
 import { TradeOffer } from './entities/trade-offer.entity';
+import { TradePost } from './entities/trade-post.entity';
 import { TradeAccountBoxService } from './trade-account-box.service';
 
 const NOW = new Date('2026-11-18T12:00:00Z');
@@ -22,6 +25,8 @@ function fixture({
   condition = null as null | { tradePostId: number; commodityId: number; amount: number; durationDays: number },
   occupied = 30,
   limit = 100,
+  stationId = 70 as number | null,
+  place = { kind: 'GALAXY_FIELD', galaxyField: { layerId: 13, cx: 1, cy: 22 } } as object,
 } = {}) {
   const rows = new Map<unknown, unknown[]>([
     [TradeAccountStorage, [{ tradePostId: 3, userId: 42, commodityId: 2, amount: 30 }]],
@@ -33,6 +38,9 @@ function fixture({
     // The real query filters expired licenses with MoreThan(now); mirror it here.
     [TradeLicense, licenses.filter((row) => row.expiresAt > NOW)],
     [TradeLicenseCondition, condition ? [condition] : []],
+    [TradePost, [{ id: 3, stationId, locationId: 8 }]],
+    [Spacecraft, stationId ? [{ id: stationId, shipClass: { id: 12, key: 'REBEL_CRUISER_TON_FALK' } }] : []],
+    [SpaceLocation, [{ id: 8, ...place }]],
   ]);
   const manager = { find: jest.fn(async (entity: unknown) => rows.get(entity) ?? []) };
   const query = {
@@ -75,6 +83,23 @@ describe('TradeAccountBoxService', () => {
     expect(storage.getCapacity).toHaveBeenCalledWith(3, 42);
   });
 
+  it('shows the station and the place of the post without an own ship there', async () => {
+    const [box] = await fixture().service.list(42, NOW);
+    expect(box.station).toEqual({ shipClassId: 12, shipClassKey: 'REBEL_CRUISER_TON_FALK' });
+    expect(box.location).toMatchObject({ scope: 'GALAXY', layerId: 13, x: 1, y: 22 });
+  });
+
+  it('says where on the map the system of a post is', async () => {
+    const place = { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 3, sx: 1, sy: 2, starSystem: { layerId: 13, cx: 7, cy: 8 } } };
+    const [box] = await fixture({ place }).service.list(42, NOW);
+    expect(box.location).toMatchObject({ scope: 'SYSTEM', systemId: 3, x: 1, y: 2, galaxyX: 7, galaxyY: 8 });
+  });
+
+  it('has no picture for an abandoned post without a station', async () => {
+    const [box] = await fixture({ stationId: null }).service.list(42, NOW);
+    expect(box.station).toBeNull();
+  });
+
   it('reports an overfull account', async () => {
     const { service } = fixture({ occupied: 120, limit: 100 });
 
@@ -114,7 +139,17 @@ describe('TradeAccountBoxService', () => {
     });
   });
 
-  it('returns no boxes without stock or offers', async () => {
+  it('shows an empty account where the player holds a valid license, but not for licenses of others', async () => {
+    const { service, manager } = fixture();
+    const licensed = new Set([42]);
+    manager.find.mockImplementation((async (entity: unknown, options: { where: { userId?: number } }) =>
+      entity === TradeLicense && licensed.has(options.where.userId ?? -1) ? [{ tradePostId: 9 }] : []) as never);
+
+    expect(await service.list(42, NOW)).toMatchObject([{ tradePostId: 9, stock: [], offerStock: [] }]);
+    expect(await service.list(43, NOW)).toEqual([]);
+  });
+
+  it('returns no boxes without stock, offers or license', async () => {
     const { service, manager } = fixture();
     manager.find.mockResolvedValue([]);
 

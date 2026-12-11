@@ -72,10 +72,10 @@ describe('TradeLotteryTab', () => {
     expect(apiMocks.get).toHaveBeenCalledTimes(2);
   });
 
-  it('shows nothing without a Hutt Cartel license', async () => {
+  it('explains that a Hutt Cartel license is needed', async () => {
     apiMocks.get.mockResolvedValue({ ...lottery, hasLicense: false, notice: 'Um Sabacc-Karten zu kaufen, wird eine Handelslizenz beim Hutten-Kartell benötigt' });
-    const { container } = render(<TradeLotteryTab />);
+    render(<TradeLotteryTab />);
 
-    await waitFor(() => expect(container.innerHTML).toBe(''));
+    expect(await screen.findByText(/wird eine Handelslizenz beim Hutten-Kartell benötigt/)).toBeTruthy();
   });
 });

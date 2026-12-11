@@ -129,12 +129,12 @@ export class DroidMarketService implements MaintenanceHandler {
       const currency = this.currency(auction, post);
       const own = auction.bidderId === userId;
       const due = own ? amount - auction.amount : amount;
-      await takeStake(manager, this.prestige, currency, user, due, `-${due} Ansehen: Gebot auf dem Droidenmarkt`);
+      await takeStake(manager, this.prestige, currency, user, due, `-${due} Ansehen: Gebot im Droiden-Handel`);
       if (auction.bidderId !== null && !own) {
-        await returnStake(manager, this.prestige, currency, auction.bidderId, auction.amount, `${auction.amount} Ansehen: Du wurdest auf dem Droidenmarkt überboten`);
+        await returnStake(manager, this.prestige, currency, auction.bidderId, auction.amount, `${auction.amount} Ansehen: Du wurdest im Droiden-Handel überboten`);
         await this.notify(
           auction.bidderId,
-          `Du wurdest auf dem Droidenmarkt bei ${auction.name} überboten. Dein Gebot von ${auction.amount} ${currency.name} wurde dir zurückerstattet.`,
+          `Du wurdest im Droiden-Handel bei ${auction.name} überboten. Dein Gebot von ${auction.amount} ${currency.name} wurde dir zurückerstattet.`,
           manager, afterCommit,
         );
       }
@@ -162,7 +162,7 @@ export class DroidMarketService implements MaintenanceHandler {
       await manager.update(DroidAuction, { id: auction.id }, { completedAt: now });
       await this.notify(
         auction.bidderId,
-        `Du hast auf dem Droidenmarkt ${auction.name} ersteigert. Der Droide wartet am Handelsposten "${post.name}" auf dich: Ein Schiff vor Ort kann ihn über das Handelsmenü an Bord holen.`,
+        `Du hast im Droiden-Handel ${auction.name} ersteigert. Der Droide wartet am Handelsposten "${post.name}" auf dich: Ein Schiff vor Ort kann ihn über das Handelsmenü an Bord holen.`,
         manager, afterCommit,
       );
     }

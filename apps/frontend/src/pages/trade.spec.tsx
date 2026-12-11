@@ -43,7 +43,7 @@ const overview = {
   transferCapacities: [{ tradePostId: 1, free: 60, capacity: 200 }],
   accountBoxes: [
     {
-      tradePostId: 1, name: 'Nar Shaddaa Markt', isNpcPost: true,
+      tradePostId: 1, name: 'Nar Shaddaa Markt', isNpcPost: true, station: { shipClassId: 12, shipClassKey: 'REBEL_CRUISER_TON_FALK' },
       location: { scope: 'GALAXY', layerId: 1, x: 4, y: 5 }, networkId: 2, networkName: 'Hutten-Netz',
       stock: [{ commodityId: 10101, amount: 1200 }], offerStock: [{ commodityId: 10101, amount: 50 }],
       storage: { occupied: 1200, limit: 5000, isOverStorage: false },
@@ -51,7 +51,7 @@ const overview = {
       transferCapacity: { free: 60, capacity: 200 },
     },
     {
-      tradePostId: 3, name: 'Eigener Posten', isNpcPost: false, location: null, networkId: 2, networkName: 'Hutten-Netz',
+      tradePostId: 3, name: 'Eigener Posten', isNpcPost: false, station: null, location: null, networkId: 2, networkName: 'Hutten-Netz',
       stock: [{ commodityId: 10101, amount: 900 }], offerStock: [],
       storage: { occupied: 900, limit: 500, isOverStorage: true },
       issuedLicenseCount: 2, licenseCondition: null, isOwner: true, transferCapacity: null,
@@ -124,7 +124,7 @@ describe('TradePage', () => {
     renderPage();
 
     const npc = await screen.findByRole('region', { name: 'Warenkonto Nar Shaddaa Markt' });
-    expect(npc.textContent).toContain('60 frei (200 pro Tag)');
+    expect(npc.textContent).toContain('60 (200 pro Tag)');
     fireEvent.click(within(npc).getByRole('button', { name: 'Waren lagernd Durastahl' }));
     fireEvent.click(within(npc).getByRole('button', { name: 'Transferieren' }));
     const dialog = await screen.findByRole('dialog', { name: 'Waren transferieren' });
@@ -164,8 +164,8 @@ describe('TradePage', () => {
     fireEvent.click(within(npc).getByRole('button', { name: 'Waren lagernd Durastahl' }));
     expect(within(npc).getByRole('button', { name: 'Transferieren' })).toBeTruthy();
 
-    expect(within(own).getByText('900 / 500').className).toContain('text-red-400');
-    expect(within(npc).getByText('1.200 / 5.000').className).toContain('text-emerald-400');
+    expect(within(own).getByText('Lagerraum').nextElementSibling?.querySelector('span')?.className).toContain('text-red-400');
+    expect(within(npc).getByText('Lagerraum').nextElementSibling?.querySelector('span')?.className).toContain('text-emerald-400');
     // Network 2 is the rebel NPC supply network; player posts show no faction icon.
     expect(npc.querySelector('img[src$="avatars/Avatar_Rebellen.png"]')).not.toBeNull();
     expect(own.querySelector('img[src*="avatars/"]')).toBeNull();
@@ -213,7 +213,7 @@ describe('TradePage', () => {
     const npc = await screen.findByRole('region', { name: 'Warenkonto Nar Shaddaa Markt' });
     const own = screen.getByRole('region', { name: 'Warenkonto Eigener Posten' });
 
-    expect(within(npc).queryByText('Ausgestellte Lizenzen')).toBeNull();
+    expect(within(npc).getByText('Ausgestellte Lizenzen').nextElementSibling?.textContent).toContain('3');
     expect(within(npc).getByRole('button', { name: 'Anzeigen' })).toBeTruthy();
     expect(within(npc).queryByRole('button', { name: 'Umbenennen' })).toBeNull();
     expect(within(own).getByText('Ausgestellte Lizenzen').nextElementSibling?.textContent).toContain('2');
@@ -258,18 +258,26 @@ describe('TradePage', () => {
     expect(screen.getByText('Verlassen')).toBeTruthy();
   });
 
-  it('lists own valid licenses with post, network and expiry', async () => {
-    const expiresAt = '2026-12-12T10:00:00.000Z';
-    serveMenu({}, {
-      '/trade/licenses': [
-        { id: 4, tradePostId: 1, tradePostName: 'Nar Shaddaa Markt', networkId: 2, startsAt: '2026-11-12T10:00:00.000Z', expiresAt },
-      ],
-    });
-    renderPage('/trade?tab=licenses');
+  it('starts with all offers, also from links to former tabs', async () => {
+    serveMenu({}, { '/trade/offers?mode=both&page=1': { items: [], total: 0, page: 1, pageSize: 25, licensedPosts: [{ id: 1, name: 'Nar Shaddaa Markt' }], commodities: [] } });
+    for (const entry of ['/trade', '/trade?tab=market', '/trade?tab=licenses']) {
+      const { unmount } = renderPage(entry);
+      expect(await screen.findByText('Keine Angebote vorhanden')).toBeTruthy();
+      const tabs = within(screen.getByRole('navigation', { name: 'Handelsbereiche' })).getAllByRole('button');
+      expect(tabs.map((tab) => tab.textContent)).toEqual(['Warenkonten', 'Meine Angebote', 'Versorgungsstelle', 'Hutten-Deals', 'Sabacc', 'Droiden-Handel']);
+      expect(tabs.some((tab) => tab.getAttribute('aria-pressed') === 'true')).toBe(false);
+      unmount();
+    }
+  });
 
-    const row = (await screen.findByRole('button', { name: 'Nar Shaddaa Markt' })).closest('tr') as HTMLElement;
-    expect(row.textContent).toContain('Netz 2');
-    expect(row.textContent).toContain(formatDateTime(expiresAt));
+  it('opens Sabacc from its own tab, apart from the deals', async () => {
+    serveMenu({}, { '/trade/lottery': { hasLicense: false, notice: 'Keine Karten ohne Lizenz' }, '/trade/deals': { hasLicense: false, notice: 'Keine Deals ohne Lizenz', deals: [] } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hutten-Deals' }));
+    expect(await screen.findByText('Keine Deals ohne Lizenz')).toBeTruthy();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/trade/lottery');
+    fireEvent.click(screen.getByRole('button', { name: 'Sabacc' }));
+    expect(await screen.findByText('Keine Karten ohne Lizenz')).toBeTruthy();
   });
 
   it('buys a license from the cargo of a ship offered by the server', async () => {
@@ -321,6 +329,27 @@ describe('TradePage', () => {
     expect(screen.getByRole('radio', { name: 'Warenkonto Nar Shaddaa Markt (40)' })).toBeTruthy();
   });
 
+  it('shows picture, storage and licenses of every account, the empty one included', async () => {
+    const [npc, own] = overview.accountBoxes;
+    serveMenu({}, { '/trade/overview': { ...overview, accountBoxes: [
+      { ...npc, stock: [], offerStock: [], storage: { occupied: 0, limit: 10_000, isOverStorage: false }, transferCapacity: { free: 200, capacity: 200 } },
+      { ...own, location: { scope: 'SYSTEM', systemId: 3, x: 1, y: 2, galaxyX: 7, galaxyY: 8 } },
+    ] } });
+    renderPage();
+
+    const box = await screen.findByRole('region', { name: 'Warenkonto Nar Shaddaa Markt' });
+    expect(box.querySelector('img[src*="ton-falk-freighter"]')).toBeTruthy();
+    expect(within(box).getByRole('heading').textContent).toBe('Nar Shaddaa Markt 4|5');
+    expect(box.textContent).toContain('Transferkapazität200 (200 pro Tag)');
+    expect(box.textContent).toContain('Lagerraum0 (10.000 pro Siedler)');
+    expect(box.textContent).toContain('Ausgestellte Lizenzen3Liste anzeigen');
+    expect(within(box).getByRole('button', { name: 'Liste anzeigen' })).toBeTruthy();
+    const mine = screen.getByRole('region', { name: 'Warenkonto Eigener Posten' });
+    expect(within(mine).getByRole('heading').textContent).toBe('Eigener Posten 7|8Umbenennen');
+    expect(within(mine).getByRole('button', { name: 'Liste anzeigen' })).toBeTruthy();
+    expect(document.body.textContent).toMatch(/Handel\s*\/\s*Warenkonten/);
+  });
+
   it('opens the Hutt Cartel deals from their tab', async () => {
     serveMenu({}, { '/trade/deals': { hasLicense: false, notice: 'Handelslizenz beim Hutten-Kartell erforderlich', deals: [] } });
     renderPage();
@@ -328,6 +357,15 @@ describe('TradePage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Hutten-Deals' }));
 
     expect(await screen.findByText('Handelslizenz beim Hutten-Kartell erforderlich')).toBeTruthy();
+  });
+
+  it('opens the droid trade from its own tab', async () => {
+    serveMenu({}, { '/trade/droid-market': { hasLicense: true, tradePostName: 'The Roost', prestige: 0, account: [], auctions: [], sold: [] } });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Droiden-Handel' }));
+
+    expect(await screen.findByRole('region', { name: 'Droiden-Handel' })).toBeTruthy();
   });
 
   it('explains why no purchase is offered', async () => {

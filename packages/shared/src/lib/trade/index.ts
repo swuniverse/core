@@ -38,7 +38,9 @@ export interface TradeAccountBoxDto {
   tradePostId: number;
   name: string;
   isNpcPost: boolean;
-  /** Same visibility rule as `TradePostListItemDto.location`. */
+  /** Hull of the station for its picture; `null` for an abandoned post. */
+  station: { shipClassId: number; shipClassKey: string } | null;
+  /** Account holders always know where their post is (STU). */
   location: SpaceLocationDto | null;
   networkId: number;
   networkName: string;

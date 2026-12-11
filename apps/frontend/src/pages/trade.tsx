@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type {
   SpaceLocationDto,
-  TradeLicenseDto,
   TradeOverviewDto,
   TradePostListItemDto,
 } from '@swuniverse/shared';
@@ -16,24 +15,22 @@ import { TradeMarketTab } from '../components/trade/TradeMarketTab';
 import { TradeOffersTab } from '../components/trade/TradeOffersTab';
 import { TradeDealsTab } from '../components/trade/TradeDealsTab';
 import { TradeDroidMarket } from '../components/trade/TradeDroidMarket';
-import { TradeShoutboxTab } from '../components/trade/TradeShoutboxTab';
 import { TradeLotteryTab } from '../components/trade/TradeLotteryTab';
 import { TradeAccountBox } from '../components/trade/TradeAccountBox';
-import { formatDateTime, formatNumber } from '../lib/format';
+import { formatNumber } from '../lib/format';
 import { api } from '../services/api';
 
-type TradeTab = 'accounts' | 'licenses' | 'market' | 'offers' | 'basic' | 'deals' | 'shoutbox';
+type TradeTab = 'accounts' | 'offers' | 'basic' | 'deals' | 'sabacc' | 'droids';
 
 type CommodityName = { id: number; name: string };
 
 const TABS: { key: TradeTab; label: string }[] = [
-  { key: 'licenses', label: 'Lizenzen' },
-  { key: 'basic', label: 'Versorgungsstelle' },
   { key: 'accounts', label: 'Warenkonten' },
-  { key: 'market', label: 'Angebote' },
   { key: 'offers', label: 'Meine Angebote' },
+  { key: 'basic', label: 'Versorgungsstelle' },
   { key: 'deals', label: 'Hutten-Deals' },
-  { key: 'shoutbox', label: 'Shoutbox' },
+  { key: 'sabacc', label: 'Sabacc' },
+  { key: 'droids', label: 'Droiden-Handel' },
 ];
 
 function locationLink(location: SpaceLocationDto) {
@@ -68,16 +65,8 @@ export function TradePage() {
   const [error, setError] = useState<string | null>(null);
 
   const tabParam = searchParams.get('tab');
-  const tab: TradeTab =
-    tabParam === 'accounts' ||
-    tabParam === 'licenses' ||
-    tabParam === 'market' ||
-    tabParam === 'offers' ||
-    tabParam === 'basic' ||
-    tabParam === 'deals' ||
-    tabParam === 'shoutbox'
-      ? tabParam
-      : 'licenses';
+  // Without a tab the page starts with all offers, like STU.
+  const tab = TABS.find((entry) => entry.key === tabParam)?.key ?? null;
   const selectedPostId = Number(searchParams.get('post')) || null;
   const shipId = Number(searchParams.get('ship')) || null;
 
@@ -133,18 +122,8 @@ export function TradePage() {
   const segments: PageHeaderSegment[] = [{ label: 'Handel', to: '/trade' }];
   if (selectedPost) {
     segments.push({ label: selectedPost.name });
-  } else if (tab === 'licenses') {
-    segments.push({ label: 'Lizenzen' });
-  } else if (tab === 'basic') {
-    segments.push({ label: 'Versorgungsstelle' });
-  } else if (tab === 'deals') {
-    segments.push({ label: 'Hutten-Deals' });
-  } else if (tab === 'shoutbox') {
-    segments.push({ label: 'Shoutbox' });
-  } else if (tab === 'market') {
-    segments.push({ label: 'Angebote' });
-  } else if (tab === 'offers') {
-    segments.push({ label: 'Meine Angebote' });
+  } else if (tab) {
+    segments.push({ label: TABS.find((entry) => entry.key === tab)!.label });
   }
 
   return (
@@ -179,6 +158,16 @@ export function TradePage() {
           shipId={shipId}
           onBack={() => select({ tab: 'accounts', post: null })}
         />
+      ) : tab === 'basic' ? (
+        <BasicTradeTab />
+      ) : tab === 'deals' ? (
+        <TradeDealsTab />
+      ) : tab === 'sabacc' ? (
+        <TradeLotteryTab />
+      ) : tab === 'droids' ? (
+        <TradeDroidMarket />
+      ) : tab === 'offers' ? (
+        <TradeOffersTab />
       ) : tab === 'accounts' ? (
         <AccountsTab
           overview={overview}
@@ -186,22 +175,8 @@ export function TradePage() {
           onSelect={(id) => select({ post: id })}
           onChanged={reloadOverview}
         />
-      ) : tab === 'basic' ? (
-        <BasicTradeTab />
-      ) : tab === 'deals' ? (
-        <div className="space-y-4">
-          <TradeDealsTab />
-          <TradeDroidMarket />
-          <TradeLotteryTab />
-        </div>
-      ) : tab === 'shoutbox' ? (
-        <TradeShoutboxTab />
-      ) : tab === 'market' ? (
-        <TradeMarketTab />
-      ) : tab === 'offers' ? (
-        <TradeOffersTab />
       ) : (
-        <LicensesTab onSelect={(id) => select({ post: id })} />
+        <TradeMarketTab />
       )}
     </main>
   );
@@ -226,7 +201,7 @@ function AccountsTab({
     );
   }
   return (
-    <div className="max-w-3xl space-y-2">
+    <div className="space-y-2">
       {overview.accountBoxes.map((box) => (
         <TradeAccountBox
           key={box.tradePostId}
@@ -237,58 +212,6 @@ function AccountsTab({
           onChanged={onChanged}
         />
       ))}
-    </div>
-  );
-}
-
-function LicensesTab({ onSelect }: { onSelect: (postId: number) => void }) {
-  const [licenses, setLicenses] = useState<TradeLicenseDto[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    api
-      .get<TradeLicenseDto[]>('/trade/licenses')
-      .then(setLicenses)
-      .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Lizenzen konnten nicht geladen werden'),
-      );
-  }, []);
-  if (error) return <p role="alert" className="text-red-300">{error}</p>;
-  if (!licenses) return <p className="text-swu-muted">Lizenzen werden geladen...</p>;
-  if (licenses.length === 0) {
-    return (
-      <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">
-        Du besitzt keine gültigen Handelslizenzen.
-      </p>
-    );
-  }
-  return (
-    <div className="max-w-3xl overflow-hidden border border-swu-border bg-black/30">
-      <table className="w-full">
-        <thead className="bg-swu-bg/60 text-left text-swu-muted">
-          <tr>
-            <th className="px-2 py-1">Handelsposten</th>
-            <th className="px-2 py-1">Handelsnetz</th>
-            <th className="px-2 py-1">Gültig bis</th>
-          </tr>
-        </thead>
-        <tbody>
-          {licenses.map((license) => (
-            <tr key={license.id} className="border-t border-swu-border/60">
-              <td className="px-2 py-1">
-                <button
-                  type="button"
-                  onClick={() => onSelect(license.tradePostId)}
-                  className="text-swu-accent hover:underline"
-                >
-                  {license.tradePostName}
-                </button>
-              </td>
-              <td className="px-2 py-1">Netz {license.networkId}</td>
-              <td className="px-2 py-1 font-mono">{formatDateTime(license.expiresAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

@@ -50,7 +50,9 @@ export function TradeLotteryTab() {
   if (!lottery) {
     return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Sabacc wird geladen...</p>;
   }
-  if (!lottery.hasLicense) return null;
+  if (!lottery.hasLicense) {
+    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{lottery.notice}</p>;
+  }
   const valid = Number.isInteger(amount) && amount >= 1;
   return (
     <div className="max-w-3xl space-y-2">

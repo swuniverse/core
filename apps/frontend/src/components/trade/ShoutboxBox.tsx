@@ -2,7 +2,7 @@ import { PlayerName } from '../PlayerName';
 import { BbCodeText } from '../BbCodeText';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import type { TradeLicenseDto, TradeShoutboxDto } from '@swuniverse/shared';
+import type { TradeShoutboxDto } from '@swuniverse/shared';
 import { formatDateTime } from '../../lib/format';
 import { api } from '../../services/api';
 
@@ -13,43 +13,7 @@ function errorText(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** „Shoutbox“: STU `ShowShoutBox` for every network the player holds a license in. */
-export function TradeShoutboxTab() {
-  const [networkIds, setNetworkIds] = useState<number[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<TradeLicenseDto[]>('/trade/licenses')
-      .then((licenses) => {
-        if (!cancelled) setNetworkIds([...new Set(licenses.map((license) => license.networkId))].sort((a, b) => a - b));
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(errorText(err, 'Lizenzen konnten nicht geladen werden'));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!networkIds) {
-    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Shoutboxen werden geladen...</p>;
-  }
-  if (networkIds.length === 0) {
-    return (
-      <p className="max-w-3xl border border-swu-border bg-black/30 p-2 text-swu-muted">
-        Die Shoutbox eines Handelsnetzes steht dir mit einer gültigen Lizenz an einem seiner Posten offen.
-      </p>
-    );
-  }
-  return (
-    <div className="grid max-w-5xl gap-2 lg:grid-cols-2">
-      {networkIds.map((networkId) => <ShoutboxBox key={networkId} networkId={networkId} />)}
-    </div>
-  );
-}
-
+/** „Schwarzes Brett“: STU `ShowShoutBox` of one trade network. */
 export function ShoutboxBox({ networkId }: { networkId: number }) {
   const [box, setBox] = useState<TradeShoutboxDto | null>(null);
   const [message, setMessage] = useState('');

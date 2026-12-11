@@ -36,7 +36,7 @@ function Bidder({ bidder }: { bidder: TradeMarketDroidDto['bidder'] }) {
 
 const headCell = 'px-2 py-1';
 
-/** „Droidenmarkt“: STU `ShowOrionSlaveTrade`, auctions for single experienced droids at the Hutt post. */
+/** „Droiden-Handel“: STU `ShowOrionSlaveTrade`, auctions for single experienced droids at the Hutt post. */
 export function TradeDroidMarket() {
   const [data, setData] = useState<TradeDroidMarketDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function TradeDroidMarket() {
     try {
       setData(await api.get<TradeDroidMarketDto>('/trade/droid-market'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Der Droidenmarkt konnte nicht geladen werden');
+      setError(err instanceof Error ? err.message : 'Der Droiden-Handel konnte nicht geladen werden');
     }
   }, []);
 
@@ -69,11 +69,15 @@ export function TradeDroidMarket() {
     }
   };
 
-  // Without a license the deals above already say what is missing.
-  if (!data?.hasLicense) return error ? <p role="alert" className="text-red-300">{error}</p> : null;
+  if (!data) {
+    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Droiden-Handel wird geladen...</p>;
+  }
+  if (!data.hasLicense) {
+    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">Handelslizenz beim Hutten-Kartell erforderlich</p>;
+  }
   return (
-    <section aria-label="Droidenmarkt" className="max-w-5xl border border-swu-border bg-black/30">
-      <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Droidenmarkt · {data.tradePostName}</h2>
+    <section aria-label="Droiden-Handel" className="max-w-5xl border border-swu-border bg-black/30">
+      <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Droiden-Handel · {data.tradePostName}</h2>
       <p className="px-2 py-1 text-swu-muted">
         Dein Gebot wird sofort abgebucht. Wirst du überboten, bekommst du es zurück. Ersteigerte Droiden holt ein Schiff am Handelsposten über das Handelsmenü ab.
       </p>

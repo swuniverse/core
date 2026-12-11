@@ -46,6 +46,13 @@ describe('TradeMarketTab', () => {
     await waitFor(() => expect(apiMocks.get).toHaveBeenLastCalledWith('/trade/offers?mode=demand&page=2&commodityId=5&postId=2'));
   });
 
+  it('lists the offers like STU', async () => {
+    render(<TradeMarketTab />);
+    const row = (await screen.findByText('Jabba')).closest('tr') as HTMLElement;
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['', 'Angebot', 'Nachfrage', 'Verfügbar', 'Handelsposten', 'Siedler']);
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Annehmen', '10 Aurodium', '4 Durastahl', '5×', 'Mos Eisley', 'Jabba']);
+  });
+
   it('marks own offers instead of offering to take them', async () => {
     render(<TradeMarketTab />);
 
