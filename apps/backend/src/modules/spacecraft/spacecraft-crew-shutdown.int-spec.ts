@@ -192,6 +192,7 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
       { calculateLocalCrewLimit: () => 10 } as never,
       dataSource,
     );
+    jest.spyOn(service, 'getLocalCrewLimit').mockResolvedValue(10);
     const loaded = await dataSource.getRepository(Spacecraft).findOneOrFail({ where: { id: own.id }, relations: { location: { galaxyField: true, systemField: true } } });
     const colonyLoaded = await dataSource.getRepository(Colony).findOneOrFail({ where: { id: colony.id }, relations: { changeable: true, systemField: true } });
 

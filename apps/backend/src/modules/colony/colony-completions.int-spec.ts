@@ -148,7 +148,7 @@ describe('Colony completions (PostgreSQL)', () => {
         },
         {
           provide: ColonyCrewService,
-          useValue: { removeExcessColonyCrew: async () => 0 },
+          useValue: { removeExcessColonyCrew: async () => 0, loadAccountLifeStandard: async () => ({ percent: 100 }) },
         },
         { provide: ColonyEconomyService, useValue: {} },
         {
