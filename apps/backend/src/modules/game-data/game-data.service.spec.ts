@@ -85,7 +85,7 @@ describe('GameDataService research ship rewards', () => {
 
   it('rejects a reward that leaves a slot unconfigured', () => {
     const reward = completeReward();
-    reward.moduleSelections.pop();
+    reward.moduleSelections.shift();
     expect(() => loadWith(reward)).toThrow('has no module');
   });
 
@@ -102,12 +102,24 @@ describe('GameDataService research ship rewards', () => {
     ]);
   });
 
-  it('ships productive research data without reward mappings', () => {
+  it('maps the free research ships of both factions', () => {
     const productive = new GameDataService();
     productive.onModuleInit();
-    expect(productive.getTechTree().filter((tech) => tech.shipReward)).toEqual(
-      [],
+    const rewards = productive
+      .getTechTree()
+      .filter((tech) => tech.shipReward)
+      .map((tech) => [tech.id, tech.shipReward!.shipClassKey]);
+    expect(rewards).toEqual(
+      expect.arrayContaining([
+        [254101, 'SALVAGE_SHUTTLE_SHEATHIPEDE'],
+        [253101, 'SALVAGE_FREIGHTER_MAXILLIPEDE'],
+        [251101, 'REBEL_CORVETTE_BRAHATOK'],
+        [254103, 'SALVAGE_SHUTTLE_SHEATHIPEDE'],
+        [253103, 'SALVAGE_FREIGHTER_MAXILLIPEDE'],
+        [251103, 'EMPIRE_CORVETTE_LISTENER'],
+      ]),
     );
+    expect(rewards).toHaveLength(6);
   });
 });
 

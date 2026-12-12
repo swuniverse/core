@@ -1249,8 +1249,11 @@ export class GameDataService implements OnModuleInit {
     const rule = this.getShipClassSlotRuleForShipClass(shipClass!);
     if (rule) {
       const slotIds = new Set(rule.slots.map((slot) => slot.slotId));
-      for (const slotId of slotIds) {
-        if (!selected.has(slotId)) fail(`slot ${slotId} has no module`);
+      // Special and weapon slots may stay empty (e.g. a droid freighter without torpedoes).
+      const optional = new Set(['SPECIAL', 'ENERGY_WEAPON', 'TORPEDO_BANK']);
+      for (const slot of rule.slots) {
+        if (optional.has(slot.moduleCategory)) continue;
+        if (!selected.has(slot.slotId)) fail(`slot ${slot.slotId} has no module`);
       }
       for (const slotId of selected) {
         if (!slotIds.has(slotId)) fail(`unknown slot ${slotId}`);
