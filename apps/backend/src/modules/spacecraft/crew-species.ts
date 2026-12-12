@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { In, type EntityManager } from 'typeorm';
-import { CREW_PORTRAIT_SLOTS, crewSpeciesPortraitUrl, droidPortraitUrl, isAlternativeDroidPortrait, type CrewSpeciesSelectionDto } from '@swuniverse/shared';
-import { DROID_CREW_SPECIES_ID } from '../../database/crew-species-catalog';
+import { CREW_PORTRAIT_SLOTS, assetCrewPortraitUrl, crewSpeciesPortraitUrl, droidPortraitUrl, isAlternativeDroidPortrait, type CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import { DROID_CREW_SPECIES_ID, catalogPortraitFolder } from '../../database/crew-species-catalog';
 import { User } from '../auth/user.entity';
 import { CrewGender, type Crew } from '../colony/entities/crew.entity';
 import { CrewSpecies } from './entities/crew-species.entity';
@@ -82,7 +82,7 @@ export async function loadCrewSpeciesRoller(
 export const portraitGenders = (maleRatio: number): Array<'m' | 'w'> =>
   [...(maleRatio > 0 ? ['m' as const] : []), ...(maleRatio < 100 ? ['w' as const] : [])];
 
-/** Only accepted species have public portraits; the catalog has none. */
+/** Accepted player species have public portraits; catalog species only via `catalogPortraitFolder`. */
 const hasPublicPortraits = (species: CrewSpecies) => species.accepted && !species.standard && species.graphicsVersion > 0;
 
 /** STU `CrewRace::getImagePath(gender, imageType)` for one crew member at its position. */
@@ -93,9 +93,23 @@ export function crewPortraitUrl(
   // Droids have no gender: one in five shows the alternative picture of its position.
   if (crew.speciesId === DROID_CREW_SPECIES_ID) return droidPortraitUrl(position ?? crew.type, isAlternativeDroidPortrait(crew.id));
   const gender = crew.gender === CrewGender.MALE ? 'm' : crew.gender === CrewGender.FEMALE ? 'w' : null;
-  if (!crew.species || !gender || !hasPublicPortraits(crew.species)) return null;
+  if (!gender) return null;
+  const folder = catalogPortraitFolder(crew.speciesId);
+  if (folder) return assetCrewPortraitUrl(folder, gender, position ?? crew.type);
+  if (!crew.species || !hasPublicPortraits(crew.species)) return null;
   const slot = CREW_PORTRAIT_SLOTS[position ?? crew.type] ?? CREW_PORTRAIT_SLOTS.CREWMAN;
   return crewSpeciesPortraitUrl(crew.species.id, `${gender}${slot}`, crew.species.graphicsVersion);
+}
+
+/** All six position portraits per gender, for the species list in the settings. */
+function speciesPortraits(species: CrewSpecies): string[] {
+  const folder = catalogPortraitFolder(species.id);
+  if (!folder && !hasPublicPortraits(species)) return [];
+  return portraitGenders(species.maleRatio).flatMap((gender) =>
+    [1, 2, 3, 4, 5, 6].map((slot) =>
+      folder ? `/assets/crew/${folder}/${gender}${slot}.png` : crewSpeciesPortraitUrl(species.id, `${gender}${slot}`, species.graphicsVersion),
+    ),
+  );
 }
 
 /** STU `ShowCrewRaceManagement`: selectable species with the player's chance, selected ones first. */
@@ -118,11 +132,7 @@ export async function listCrewSpeciesSelection(manager: EntityManager, userId: n
         maleRatio: s.maleRatio,
         chance,
         share: chance === null || !total ? null : Math.round((chance / total) * 1000) / 10,
-        portraits: hasPublicPortraits(s)
-          ? portraitGenders(s.maleRatio).flatMap((gender) =>
-              [1, 2, 3, 4, 5, 6].map((slot) => crewSpeciesPortraitUrl(s.id, `${gender}${slot}`, s.graphicsVersion)),
-            )
-          : [],
+        portraits: speciesPortraits(s),
       };
     })
     .sort((a, b) => Number(b.chance !== null) - Number(a.chance !== null));

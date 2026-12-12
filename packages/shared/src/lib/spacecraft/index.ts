@@ -366,13 +366,15 @@ export const CREW_PORTRAIT_SLOTS: Record<string, number> = {
 /** 80/20: one droid in five, by id, shows the alternative picture. */
 export const isAlternativeDroidPortrait = (id: number): boolean => id % 5 === 0;
 
-/**
- * Droid portrait by position (slot 1–6 like `CREW_PORTRAIT_SLOTS`); droids have no gender, so `m` is the
- * primary and `w` the alternative picture. Served from the assets repo at `/assets/crew/droide/`.
- */
-export function droidPortraitUrl(position: string | null | undefined, alternative: boolean): string {
+/** Portrait from the assets repo, `/assets/crew/<folder>/<m|w><slot>.png`, slot 1–6 by position like `CREW_PORTRAIT_SLOTS`. */
+export function assetCrewPortraitUrl(folder: string, gender: 'm' | 'w', position: string | null | undefined): string {
   const slot = CREW_PORTRAIT_SLOTS[position ?? 'CREWMAN'] ?? CREW_PORTRAIT_SLOTS.CREWMAN;
-  return `/assets/crew/droide/${alternative ? 'w' : 'm'}${slot}.png`;
+  return `/assets/crew/${folder}/${gender}${slot}.png`;
+}
+
+/** Droid portrait by position; droids have no gender, so `m` is the primary and `w` the alternative picture. */
+export function droidPortraitUrl(position: string | null | undefined, alternative: boolean): string {
+  return assetCrewPortraitUrl('droide', alternative ? 'w' : 'm', position);
 }
 
 /** Public portrait of an accepted species: `/api/crew-species/<id>/graphics/<m|w><slot>?v=<version>`. */

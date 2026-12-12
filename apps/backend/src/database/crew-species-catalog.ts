@@ -17,9 +17,15 @@ export const CREW_SPECIES_CATALOG = [
   { id: 6, name: "Twi'lek", faction: 'REBEL_ALLIANCE', chance: 5 },
   { id: 7, name: 'Mensch', faction: 'GALACTIC_EMPIRE', chance: 85 },
   { id: 8, name: 'Chiss', faction: 'GALACTIC_EMPIRE', chance: 5 },
-  { id: 9, name: 'Pantoraner', faction: 'GALACTIC_EMPIRE', chance: 5 },
+  { id: 9, name: 'Pantoraner', faction: 'GALACTIC_EMPIRE', chance: 5, portraits: 'pantoraner' },
   { id: 10, name: 'Duros', faction: 'GALACTIC_EMPIRE', chance: 5 },
 ] as const;
+
+/** Folder under `/assets/crew/` with the portraits of a catalog species, if it has any. */
+export function catalogPortraitFolder(speciesId: number): string | null {
+  const species = CREW_SPECIES_CATALOG.find((entry) => entry.id === speciesId);
+  return species && 'portraits' in species ? species.portraits : null;
+}
 
 /** Idempotent; also used by the integration reset, which truncates via user FKs. */
 export async function seedCrewSpeciesCatalog(q: { query(sql: string, parameters?: unknown[]): Promise<unknown> }): Promise<void> {

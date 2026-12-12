@@ -123,6 +123,14 @@ describe('crew species (PostgreSQL, soc-AUD-12e)', () => {
     expect(crewPortraitUrl({ ...member, speciesId: human.id, species: human })).toBeNull();
   });
 
+  it('links catalog portraits from the assets for Pantorans, by gender and position', () => {
+    const pantoran = { id: 3, gender: CrewGender.FEMALE, type: CrewType.CREWMAN, speciesId: 9 };
+    expect(crewPortraitUrl(pantoran)).toBe('/assets/crew/pantoraner/w6.png');
+    expect(crewPortraitUrl({ ...pantoran, gender: CrewGender.MALE }, CrewType.SECURITY)).toBe('/assets/crew/pantoraner/m2.png');
+    expect(crewPortraitUrl(pantoran, CrewType.CAPTAIN)).toBe('/assets/crew/pantoraner/w1.png');
+    expect(crewPortraitUrl({ ...pantoran, gender: CrewGender.DIVERSE })).toBeNull();
+  });
+
   it('links droid portraits by position, one in five droids with the alternative picture', () => {
     const droid = { id: 11, gender: CrewGender.DIVERSE, type: CrewType.CREWMAN, speciesId: DROID_CREW_SPECIES_ID };
     expect(crewPortraitUrl(droid)).toBe('/assets/crew/droide/m6.png');
