@@ -64,7 +64,7 @@ describe('Droid crew (PostgreSQL)', () => {
     const service = new ColonyCrewService(
       db.getRepository(Colony), db.getRepository(ColonyChangeable), db.getRepository(ColonyCrewTrainingQueue),
       db.getRepository(Crew), db.getRepository(CrewAssignment), db.getRepository(Spacecraft),
-      undefined as never, undefined as never, db,
+      undefined as never, undefined as never,
     );
     jest.spyOn(service, 'getLocalCrewLimit').mockResolvedValue(limit);
     jest.spyOn(service, 'getGlobalCrewLimit').mockResolvedValue(limit);

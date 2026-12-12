@@ -1,4 +1,3 @@
-jest.mock('../spacecraft/crew-positions', () => ({ ...jest.requireActual('../spacecraft/crew-positions'), staffCrewPositions: jest.fn() }));
 // Species rolling is covered by crew-species.int-spec.ts against PostgreSQL.
 jest.mock('../spacecraft/crew-species', () => ({
   loadCrewSpeciesRoller: async () => () => ({ speciesId: 1, gender: 'MALE' }),
@@ -16,7 +15,6 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
 }));
 
 import { ColonyCrewService } from './colony-crew.service';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { ColonySocialService } from './colony-social.service';
 
 function createService() {
@@ -88,12 +86,6 @@ function createService() {
 }
 
 describe('ColonyCrewService', () => {
-  it('cannot put crew aboard a station being scrapped', async () => {
-    const { service, crewAssignmentRepo } = createService();
-    await expect(service.transferCrewFromColonyToShip({} as any, { status: 'UNDER_SCRAPPING' } as any, 1))
-      .rejects.toThrow('kann nicht bemannt werden');
-    expect(crewAssignmentRepo.save).not.toHaveBeenCalled();
-  });
   it('calculates a STU-shaped local crew limit from workers and life standard', async () => {
     const { service } = createService();
     const colony = {
@@ -278,71 +270,5 @@ describe('ColonyCrewService', () => {
     );
     expect(ship.crew).toBe(0);
     expect(shipRepo.save).not.toHaveBeenCalled();
-  });
-
-  it('keeps one crew member aboard during a normal transfer', async () => {
-    const { service, crewAssignmentRepo } = createService();
-    crewAssignmentRepo.find.mockResolvedValue(
-      [1, 2, 3, 4].map((crewId) => ({
-        crewId,
-        userId: 5,
-        colonyId: null,
-        spacecraftId: 9,
-      })),
-    );
-    const colony = {
-      id: 1,
-      userId: 5,
-      systemFieldId: 30,
-      systemField: { starSystemId: 2, sx: 4, sy: 6 },
-    } as any;
-    const ship = {
-      id: 9,
-      userId: 5,
-      locationId: 40,
-      location: {
-        id: 40,
-        kind: 'SYSTEM_FIELD',
-        systemField: { starSystemId: 2, sx: 4, sy: 6 },
-      },
-      crew: 4,
-    } as any;
-
-    await expect(
-      service.transferCrewFromShipToColony(colony, ship, 4),
-    ).rejects.toThrow('At least one crew member must remain on ship');
-  });
-
-  it('uses the canonical system field for crew transfers', async () => {
-    const { service, crewAssignmentRepo } = createService();
-    crewAssignmentRepo.find.mockResolvedValue([
-      { crewId: 1, userId: 5, colonyId: 1, spacecraftId: null },
-    ]);
-    const colony = {
-      id: 1,
-      userId: 5,
-      systemFieldId: 30,
-      systemField: { starSystemId: 2, sx: 4, sy: 6 },
-      stats: {},
-    } as any;
-    const ship = {
-      id: 9,
-      userId: 5,
-      locationId: 40,
-      location: {
-        id: 40,
-        kind: 'SYSTEM_FIELD',
-        systemField: { starSystemId: 2, sx: 4, sy: 6 },
-      },
-      crew: 0,
-      crewMax: 2,
-    } as any;
-
-    await expect(
-      service.transferCrewFromColonyToShip(colony, ship, 1),
-    ).resolves.toBeUndefined();
-    // WP-CREW-5c: arrivals lose their colony slot and get staffed aboard.
-    expect(crewAssignmentRepo.save).toHaveBeenCalledWith(expect.objectContaining({ crewId: 1, spacecraftId: 9, slot: null }));
-    expect(jest.mocked(staffCrewPositions).mock.calls[0][2]).toEqual([9]);
   });
 });

@@ -241,7 +241,7 @@ export const SHIP_ACTIONS = {
   crewTransfer: action(
     'Crew transferieren',
     'existing',
-    'POST /colonies/:id/ships/:shipId/crew/assign|unassign',
+    'POST /transfer (transferType CREW)',
     'Transferiere Crew…',
     'Crew transferiert',
     'Crewtransfer fehlgeschlagen',

@@ -37,7 +37,6 @@ import { BadRequestException } from '@nestjs/common';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { TransferService } from './transfer.service';
 import {
   NoPersonalContactStatusPort,
@@ -105,7 +104,6 @@ function cargoTransfer(
     { chargeEnergy } as never,
     dataSource as never,
     {} as never,
-    {} as never,
     {
       getCommodity: jest.fn().mockReturnValue({
         isBeamable: true,
@@ -122,7 +120,6 @@ function cargoTransfer(
         .mockResolvedValue(ionStorm ? [{ type: 'ION_STORM' }] : []),
     } as never,
     undefined,
-    undefined,
     crewEnhancement as never,
   );
 
@@ -130,7 +127,7 @@ function cargoTransfer(
 }
 
 describe('TransferService ship transfers', () => {
-  it('offers protected provisioning, but not crew transfer, to a friend', async () => {
+  it('offers protected provisioning to a friend', async () => {
     const sourceShip = {
       id: 1,
       userId: 10,
@@ -181,7 +178,6 @@ describe('TransferService ship transfers', () => {
       {} as never,
       dataSource as never,
       {} as never,
-      {} as never,
       { getCommodity: jest.fn() } as never,
       {
         resolve: jest.fn().mockResolvedValue({
@@ -193,12 +189,11 @@ describe('TransferService ship transfers', () => {
       {
         load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
       } as never,
-    );
+  );
 
     const quote = await service.getShipTransferQuote(1, 10, 2);
 
     expect(quote.available).toBe(true);
-    expect(quote.crewTransferAvailable).toBe(true);
     expect(quote.torpedoTransferAvailable).toBe(true);
   });
 
@@ -257,7 +252,6 @@ describe('TransferService ship transfers', () => {
         {} as never,
         dataSource as never,
         {} as never,
-        {} as never,
         { getCommodity: jest.fn() } as never,
         {
           resolve: jest.fn().mockResolvedValue(relationship(status)),
@@ -265,12 +259,11 @@ describe('TransferService ship transfers', () => {
         {
           load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
         } as never,
-      );
+  );
 
       const quote = await service.getShipTransferQuote(1, 10, 2);
 
       expect(quote.available).toBe(expectedAvailable);
-      expect(quote.crewTransferAvailable).toBe(expectedAvailable);
       expect(quote.torpedoTransferAvailable).toBe(expectedAvailable);
     },
   );
@@ -449,7 +442,6 @@ describe('TransferService ship transfers', () => {
       { transaction: jest.fn(async (work) => work(manager)) } as never,
       { getCapacity: jest.fn().mockResolvedValue(10) } as never,
       {} as never,
-      {} as never,
       {
         resolve: jest.fn().mockResolvedValue({
           ...relationship('FRIEND'),
@@ -460,7 +452,7 @@ describe('TransferService ship transfers', () => {
       {
         load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
       } as never,
-    );
+  );
 
     await service.transferShipTorpedoes(1, 10, 2, 1, 'TO_TARGET');
 
@@ -489,181 +481,6 @@ describe('TransferService ship transfers', () => {
     ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
 
     expect(targetCargo.amount).toBe(0);
-  });
-
-  it('rejects crew transfer from a neutral foreign ship', async () => {
-    const sourceShip = {
-      id: 1,
-      userId: 10,
-      status: 'IDLE',
-      runtimeSystems: {},
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-    };
-    const targetShip = {
-      id: 2,
-      userId: 11,
-      status: 'IDLE',
-      runtimeSystems: {},
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-    };
-    const manager = {
-      getRepository: jest.fn((entity) =>
-        entity === Spacecraft
-          ? { find: jest.fn().mockResolvedValue([sourceShip, targetShip]) }
-          : {},
-      ),
-    };
-    const service = new TransferService(
-      {} as never,
-      {} as never,
-      { transaction: jest.fn(async (work) => work(manager)) } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {
-        resolve: jest.fn().mockResolvedValue(relationship('NEUTRAL')),
-      } as never,
-      {
-        load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
-      } as never,
-    );
-
-    await expect(
-      service.transferShipCrew(1, 10, 2, 1, 'FROM_TARGET'),
-    ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
-  });
-
-  it('lets a friend supply crew to a protected foreign ship', async () => {
-    const sourceShip = {
-      id: 1,
-      userId: 10,
-      status: 'IDLE',
-      runtimeSystems: {},
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-      crew: 2,
-      crewMax: 10,
-    };
-    const targetShip = {
-      id: 2,
-      userId: 11,
-      status: 'IDLE',
-      runtimeSystems: { SHIELDS: { active: true } },
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-      crew: 0,
-      crewMax: 10,
-    };
-    const assignments = [
-      { spacecraftId: 1, crewId: 1 },
-      { spacecraftId: 1, crewId: 2 },
-    ];
-    const crewRepo = {
-      find: jest.fn().mockResolvedValue(assignments),
-      count: jest.fn().mockResolvedValue(0),
-      save: jest.fn(),
-    };
-    const manager = {
-      getRepository: jest.fn((entity) =>
-        entity === Spacecraft
-          ? { find: jest.fn().mockResolvedValue([sourceShip, targetShip]) }
-          : entity === CrewAssignment
-            ? crewRepo
-            : {},
-      ),
-      save: jest.fn(),
-    };
-    const service = new TransferService(
-      {} as never,
-      { chargeEnergy: jest.fn() } as never,
-      { transaction: jest.fn(async (work) => work(manager)) } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {
-        resolve: jest.fn().mockResolvedValue({
-          ...relationship('FRIEND'),
-          mayTransferSafely: false,
-          mayProvisionProtectedShip: true,
-        }),
-      } as never,
-      {
-        load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
-      } as never,
-    );
-
-    await service.transferShipCrew(1, 10, 2, 1, 'TO_TARGET');
-
-    expect(assignments[0].spacecraftId).toBe(2);
-  });
-
-  it('keeps the minimum crew aboard an own source ship (STU getBeamableTroopCount)', async () => {
-    const sourceShip = {
-      id: 1,
-      userId: 10,
-      status: 'IDLE',
-      runtimeSystems: {},
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-      crew: 2,
-      crewMax: 10,
-      crewRequired: 2,
-      name: 'Falke',
-    };
-    const targetShip = {
-      id: 2,
-      userId: 11,
-      status: 'IDLE',
-      runtimeSystems: { SHIELDS: { active: true } },
-      locationId: 20,
-      location: { id: 20, kind: 'GALAXY_FIELD' },
-      crew: 0,
-      crewMax: 10,
-    };
-    const assignments = [
-      { spacecraftId: 1, crewId: 1 },
-      { spacecraftId: 1, crewId: 2 },
-    ];
-    const crewRepo = {
-      find: jest.fn().mockResolvedValue(assignments),
-      count: jest.fn().mockResolvedValue(0),
-      save: jest.fn(),
-    };
-    const manager = {
-      getRepository: jest.fn((entity) =>
-        entity === Spacecraft
-          ? { find: jest.fn().mockResolvedValue([sourceShip, targetShip]) }
-          : entity === CrewAssignment
-            ? crewRepo
-            : {},
-      ),
-      save: jest.fn(),
-    };
-    const service = new TransferService(
-      {} as never,
-      { chargeEnergy: jest.fn() } as never,
-      { transaction: jest.fn(async (work) => work(manager)) } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {
-        resolve: jest.fn().mockResolvedValue({
-          ...relationship('FRIEND'),
-          mayTransferSafely: false,
-          mayProvisionProtectedShip: true,
-        }),
-      } as never,
-      {
-        load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
-      } as never,
-    );
-
-    await expect(service.transferShipCrew(1, 10, 2, 1, 'TO_TARGET')).rejects.toThrow(
-      'Die Falke kann keine Crew unter die Minimalcrew abgeben',
-    );
-    expect(crewRepo.save).not.toHaveBeenCalled();
   });
 });
 
@@ -718,7 +535,6 @@ function shieldedTarget(
     {} as never,
     dataSource as never,
     {} as never,
-    {} as never,
     { getCommodity: jest.fn() } as never,
     (typeof status === 'string'
       ? { resolve: jest.fn().mockResolvedValue(relationship(status)) }
@@ -740,21 +556,17 @@ describe('TransferService ship transfer quote matches the transfer action', () =
     await expect(quote()).resolves.toMatchObject({
       available: false,
       reason: 'Schilde müssen deaktiviert sein',
-      crewTransferAvailable: false,
       torpedoTransferAvailable: false,
     });
   });
 
   it('reports shields as blocking a withdrawal from a shielded friend', async () => {
-    const { quote, service } = shieldedTarget('FRIEND', 11, 'FROM_TARGET');
+    const { quote } = shieldedTarget('FRIEND', 11, 'FROM_TARGET');
 
     await expect(quote()).resolves.toMatchObject({
       available: false,
       reason: 'Schilde müssen deaktiviert sein',
     });
-    await expect(
-      service.transferShipCrew(1, 10, 2, 1, 'FROM_TARGET'),
-    ).rejects.toThrow('Schilde müssen deaktiviert sein');
   });
 
   it('offers provisioning a shielded friend', async () => {
@@ -763,7 +575,6 @@ describe('TransferService ship transfer quote matches the transfer action', () =
     await expect(quote()).resolves.toMatchObject({
       available: true,
       reason: null,
-      crewTransferAvailable: true,
       torpedoTransferAvailable: true,
     });
   });
@@ -846,22 +657,16 @@ describe('TransferService friendship is decided by the target owner (STU)', () =
   });
 
   it.each(cases)(
-    'cargo, crew and torpedoes to a protected ship when %s',
+    'cargo and torpedoes to a protected ship when %s',
     async (_, build, allowed) => {
       const resolver = build();
-      const { quote, service } = shieldedTarget(resolver, 11, 'TO_TARGET');
+      const { quote } = shieldedTarget(resolver, 11, 'TO_TARGET');
 
       await expect(quote()).resolves.toMatchObject({
         available: allowed,
         reason: allowed ? null : 'Transfer nur zwischen Freunden erlaubt',
-        crewTransferAvailable: allowed,
         torpedoTransferAvailable: allowed,
       });
-      if (!allowed) {
-        await expect(
-          service.transferShipCrew(1, 10, 2, 1, 'TO_TARGET'),
-        ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
-      }
       expect(resolver.resolve).toHaveBeenCalledWith(11, 10);
       expect(resolver.resolve).not.toHaveBeenCalledWith(10, 11);
     },
@@ -901,11 +706,10 @@ describe('TransferService wreck recovery', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       {
         load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
       } as never,
-    );
+  );
 
     await expect(
       service.recoverWreckCargo(1, 2, 3, 4, 1),
@@ -958,11 +762,10 @@ describe('TransferService wreck recovery', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       {
         load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
       } as never,
-    );
+  );
 
     withHold(manager, () => [cargo]);
     await service.recoverWreckCargo(1, 10, 2, 10101, 1);
@@ -1006,7 +809,6 @@ function disposalFixture() {
     cargoRepo as never,
     {} as never,
     dataSource as never,
-    {} as never,
     {} as never,
     { getCommodity: (id: number) => ({ name: `Ware ${id}` }) } as never,
     {} as never,

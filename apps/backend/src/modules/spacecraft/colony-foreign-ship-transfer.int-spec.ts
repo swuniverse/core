@@ -7,6 +7,7 @@ import {
 } from '../../testing/integration/database';
 import { ShipColonyContextService } from './ship-colony-context.service';
 import { TransferService } from './transfer.service';
+import { CrewTransferService } from './crew-transfer.service';
 
 /** col-AUD-11c: colony-initiated beaming with foreign ships in its orbit. */
 describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
@@ -95,11 +96,9 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     const context = new ShipColonyContextService(
       source.getRepository('Spacecraft') as never,
       source.getRepository('Colony') as never,
-      source.getRepository('CrewAssignment') as never,
       source.getRepository('ColonyStorage') as never,
       source.getRepository('CargoItem') as never,
       { getFreeStorage: async () => 500 } as never,
-      {} as never,
       gameData as never,
       { calculateSummary: () => ({ effectiveStorageMax: 1000 }) } as never,
       source.getRepository('User') as never,
@@ -111,11 +110,9 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       context,
       source,
       {} as never,
-      {} as never,
       gameData as never,
       {} as never,
       {} as never,
-      undefined,
       undefined,
       undefined,
       crewEnhancement as never,
@@ -215,8 +212,15 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     await expect(
       transfer.loadCargo(ship.id, colonist.id, colony.id, COMMODITY, 1),
     ).rejects.toThrow('Schiff nicht gefunden');
+    const crewTransfer = new CrewTransferService(source, {} as never, transfer, {} as never);
     await expect(
-      transfer.loadCrew(ship.id, colonist.id, colony.id, 1),
+      crewTransfer.transfer(colonist.id, {
+        source: { type: 'COLONY', id: colony.id },
+        target: { type: 'SHIP', id: ship.id },
+        isUnload: true,
+        transferType: 'CREW',
+        amount: 1,
+      }),
     ).rejects.toThrow('Schiff nicht gefunden');
   });
 
@@ -228,7 +232,6 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       cargo: { shipUsed: 5, shipMax: 100, colonyFree: 500 },
       shipCargo: [],
       colonyCargo: [{ commodityId: COMMODITY, amount: 40 }],
-      crew: { shipCurrent: 0, shipMax: 0, colonyAvailable: 0, maxLoad: 0, maxUnload: 0 },
     });
     const toColony = await context.getQuote(ship.id, colonist.id, colony.id, 'COLONY', 'TO_COLONY');
     expect(toColony.shipCargo).toEqual([

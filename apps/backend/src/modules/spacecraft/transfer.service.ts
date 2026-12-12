@@ -1,5 +1,4 @@
 import { InteractionContextService } from './interaction-context.service';
-import { pickDepartingCrew, staffCrewPositions } from './crew-positions';
 import { checkInteraction, InteractionRule } from './interaction-policy';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
@@ -18,13 +17,7 @@ import {
 import { SETTLERS_COMMODITY_ID, settlersLimits } from './settlers';
 import { PrestigeService } from '../prestige/prestige.service';
 import { STU_PRESTIGE } from '../prestige/prestige.constants';
-import { ColonyCrewService } from '../colony/colony-crew.service';
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
-import { CrewType } from '../colony/entities/crew.entity';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
-import { sendTractorReleaseNotices } from './tractor-beam-release';
-import { MessagingService } from '../messaging/messaging.service';
 import {
   RelationshipResolverService,
   type ResolvedStance,
@@ -81,13 +74,11 @@ export class TransferService {
     private readonly contextService: ShipColonyContextService,
     private readonly dataSource: DataSource,
     private readonly torpedoService: SpacecraftTorpedoService,
-    private readonly crewService: ColonyCrewService,
     private readonly gameData: GameDataService,
     private readonly relationshipResolver: RelationshipResolverService,
     private readonly interactionContext: InteractionContextService,
     @Optional() private readonly anomalyQuery?: AnomalyQueryService,
     @Optional() private readonly prestige?: PrestigeService,
-    @Optional() private readonly messaging?: MessagingService,
     @Optional() private readonly crewEnhancement?: CrewEnhancementService,
   ) {}
 
@@ -187,34 +178,6 @@ export class TransferService {
     );
     if (reason) throw new BadRequestException(reason);
     return context;
-  }
-
-  async loadCrew(
-    shipId: number,
-    userId: number,
-    colonyId: number,
-    amount: number,
-  ): Promise<void> {
-    const { ship, colony } = await this.contextService.requireContext(
-      shipId,
-      userId,
-      colonyId,
-    );
-    await this.crewService.transferCrewFromColonyToShip(colony, ship, amount);
-  }
-
-  async unloadCrew(
-    shipId: number,
-    userId: number,
-    colonyId: number,
-    amount: number,
-  ): Promise<void> {
-    const { ship, colony } = await this.contextService.requireContext(
-      shipId,
-      userId,
-      colonyId,
-    );
-    await this.crewService.transferCrewFromShipToColony(colony, ship, amount, ship.crewRequired);
   }
 
   /** Beams unemployed colony population aboard a passenger ferry (regular cargo). */
@@ -394,13 +357,6 @@ export class TransferService {
     sourceMax: number;
     targetUsed: number;
     targetMax: number;
-    sourceCrew: number;
-    sourceCrewMax: number;
-    targetCrew: number;
-    targetCrewMax: number;
-    crewTransferAvailable: boolean;
-    crewTransferReason: string | null;
-    crewTransferMaximum: number;
     sourceTorpedoes: SpacecraftTorpedoStorage | null;
     targetTorpedoes: SpacecraftTorpedoStorage | null;
     torpedoTransferAvailable: boolean;
@@ -421,18 +377,11 @@ export class TransferService {
       targetShip,
       direction,
     );
-    const crewDirectionReason = await this.shipTransferBlockReason(sourceShip, targetShip, direction, true);
-    const from = direction === 'TO_TARGET' ? sourceShip : targetShip;
-    const to = direction === 'TO_TARGET' ? targetShip : sourceShip;
-    const crewLimit = hasStationUplink(from) || hasStationUplink(to) ? await new StationUplinkService(this.dataSource).transferLimit(this.dataSource.manager, from, to, userId) : null;
-    const crewReason = crewDirectionReason ?? crewLimit?.reason ?? null;
     const [
       sourceCargo,
       targetCargo,
       sourceUsed,
       targetUsed,
-      sourceCrew,
-      targetCrew,
       sourceTorpedoes,
       targetTorpedoes,
     ] = await Promise.all([
@@ -447,24 +396,12 @@ export class TransferService {
       holdUsed(this.dataSource.manager, sourceShip.id),
       holdUsed(this.dataSource.manager, targetShip.id),
       this.dataSource
-        .getRepository(CrewAssignment)
-        .count({ where: { spacecraftId: sourceShip.id } }),
-      this.dataSource
-        .getRepository(CrewAssignment)
-        .count({ where: { spacecraftId: targetShip.id } }),
-      this.dataSource
         .getRepository(SpacecraftTorpedoStorage)
         .findOneBy({ spacecraftId: sourceShip.id }),
       this.dataSource
         .getRepository(SpacecraftTorpedoStorage)
         .findOneBy({ spacecraftId: targetShip.id }),
     ]);
-    const crewTransferMaximum = () => {
-      const [fromCrew, toCrew] = direction === 'TO_TARGET' ? [sourceCrew, targetCrew] : [targetCrew, sourceCrew];
-      // STU getBeamableTroopCount: an own ship only gives crew above its minimum crew.
-      const beamable = from.userId === userId ? Math.max(0, fromCrew - from.crewRequired) : fromCrew;
-      return Math.min(beamable, crewLimit?.maximum ?? Math.max(0, to.crewMax - toCrew));
-    };
     return {
       available: reason === null,
       reason,
@@ -474,81 +411,11 @@ export class TransferService {
       sourceMax: sourceShip.cargoMax,
       targetUsed,
       targetMax: targetShip.cargoMax,
-      sourceCrew,
-      sourceCrewMax: sourceShip.crewMax,
-      targetCrew,
-      targetCrewMax: targetShip.crewMax,
-      crewTransferAvailable: crewReason === null,
-      crewTransferReason: crewReason,
-      crewTransferMaximum: crewReason === null ? crewTransferMaximum() : 0,
       sourceTorpedoes,
       targetTorpedoes,
       torpedoTransferAvailable: reason === null,
       torpedoTransferReason: reason,
     };
-  }
-
-  async transferShipCrew(
-    shipId: number,
-    userId: number,
-    targetShipId: number,
-    amount: number,
-    direction: ShipTransferDirection,
-  ): Promise<void> {
-    const releaseNotices = await this.dataSource.transaction(async (manager) => {
-      const ships = await manager.getRepository(Spacecraft).find({
-        where: [{ id: shipId, userId }, { id: targetShipId }],
-        order: { id: 'ASC' },
-        relations: { location: { galaxyField: true, systemField: true } },
-        lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
-      });
-      if (!ships.some((ship) => ship.id === shipId && ship.userId === userId) || shipId === targetShipId) throw new BadRequestException('Schiff nicht gefunden');
-      const { sourceShip, targetShip } = await this.assertShipTransferAllowed(
-        ships,
-        shipId,
-        targetShipId,
-        direction,
-        true,
-      );
-      const from = direction === 'TO_TARGET' ? sourceShip : targetShip;
-      const to = direction === 'TO_TARGET' ? targetShip : sourceShip;
-      const crewRepo = manager.getRepository(CrewAssignment);
-      const crew = await crewRepo.find({
-        where: { spacecraftId: from.id, userId },
-        order: { crewId: 'ASC' },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const targetCrew = await crewRepo.count({
-        where: { spacecraftId: to.id },
-      });
-      const stationTransfer = hasStationUplink(from) || hasStationUplink(to);
-      if (stationTransfer) {
-        const limit = await new StationUplinkService(this.dataSource).transferLimit(manager, from, to, userId);
-        if (limit.reason || amount > limit.maximum) throw new BadRequestException(limit.reason ?? `Höchstens ${limit.maximum} eigene Crewmitglieder können transferiert werden`);
-      }
-      if (crew.length < amount)
-        throw new BadRequestException('Nicht genug Crew an Bord');
-      // STU TroopTransferUtility::getBeamableTroopCount: an own ship keeps its minimum crew.
-      if (from.userId === userId && crew.length - amount < from.crewRequired)
-        throw new BadRequestException(`Die ${from.name} kann keine Crew unter die Minimalcrew abgeben`);
-      if (targetCrew + amount > to.crewMax)
-        throw new BadRequestException('Nicht genug Crewkapazität');
-      const leaving = pickDepartingCrew(crew, amount);
-      for (const assignment of leaving) {
-        assignment.spacecraftId = to.id;
-        assignment.slot = to.userId === userId ? null : CrewType.CREWMAN;
-      }
-      await crewRepo.save(leaving);
-      await staffCrewPositions(manager, this.gameData, [to.id]);
-      from.crew = stationTransfer ? await crewRepo.count({ where: { spacecraftId: from.id } }) : crew.length - amount;
-      to.crew = targetCrew + amount;
-      if (stationTransfer) {
-        await manager.update(Spacecraft, from.id, { crew: from.crew });
-        await manager.update(Spacecraft, to.id, { crew: to.crew });
-      } else await manager.save([from, to]);
-      return shutdownSystemsBelowMinimumCrew(manager, [from.id]);
-    });
-    if (this.messaging) await sendTractorReleaseNotices(this.messaging, releaseNotices);
   }
 
   async transferShipTorpedoes(
@@ -887,7 +754,8 @@ export class TransferService {
     return { sourceShip, targetShip };
   }
 
-  private async shipTransferBlockReason(
+  /** Shared with the generic crew transfer (`CrewTransferService`), so ship pairs check one rule set. */
+  async shipTransferBlockReason(
     sourceShip: Spacecraft,
     targetShip: Spacecraft,
     direction: ShipTransferDirection,

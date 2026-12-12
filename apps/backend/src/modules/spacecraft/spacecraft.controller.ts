@@ -54,7 +54,6 @@ import { SpacecraftCommunicationService } from './spacecraft-communication.servi
 import { SpacecraftEngineeringService } from './spacecraft-engineering.service';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
-import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewType } from '../colony/entities/crew.entity';
 import { DockingPrivilegeDto, ToggleBatteryReloadDto, ToggleDockPmAutoReadDto } from './docking-privilege.dto';
 import { DockingPrivilegeService } from './docking-privilege.service';
@@ -343,7 +342,7 @@ class CargoTransferDto {
   initiator?: TransferInitiator;
 }
 
-class ColonyCrewTransferDto {
+class ColonyAmountTransferDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -379,21 +378,6 @@ class CrewSlotDto {
   @IsInt()
   @Min(1)
   swapCrewId?: number;
-}
-
-class ShipCrewTransferDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  targetShipId: number;
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  amount: number;
-
-  @IsEnum(['TO_TARGET', 'FROM_TARGET'])
-  direction: 'TO_TARGET' | 'FROM_TARGET';
 }
 
 class EpsTransferDto {
@@ -467,9 +451,6 @@ export class SpacecraftController {
     private readonly destructionService: SpacecraftDestructionService,
     private readonly starmapVisibilityService: StarmapVisibilityService,
     private readonly crewService: SpacecraftCrewService,
-    private readonly crewEnhancementService: CrewEnhancementService = {
-      promote: async () => undefined,
-    } as unknown as CrewEnhancementService,
     private readonly repairService: SpacecraftRepairService = {
       getOptions: async () => ({
         targets: [],
@@ -900,16 +881,6 @@ export class SpacecraftController {
     return this.crewService.getCrewManagement(id, req.user.sub);
   }
 
-  @Get(':id/crew/:crewId/details')
-  getCrewmanDetails(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('crewId', ParseIntPipe) crewId: number,
-    @Request() req: { user: { sub: number } },
-    @Query('count') count?: string,
-  ) {
-    return this.crewService.getCrewmanDetails(id, crewId, req.user.sub, Number(count ?? 5));
-  }
-
   @Patch(':id/crew/:crewId/slot')
   assignCrewSlot(
     @Param('id', ParseIntPipe) id: number,
@@ -918,26 +889,6 @@ export class SpacecraftController {
     @Body() body: CrewSlotDto,
   ) {
     return this.crewService.assignSlot(id, crewId, req.user.sub, body.slot, body.swapCrewId);
-  }
-
-  @Post(':id/crew/:crewId/promote')
-  async promoteCrewMember(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('crewId', ParseIntPipe) crewId: number,
-    @Request() req: { user: { sub: number } },
-  ) {
-    await this.crewEnhancementService.promote(req.user.sub, id, crewId);
-    return this.crewService.getCrewManagement(id, req.user.sub);
-  }
-
-  @Patch(':id/crew/:crewId/name')
-  renameCrewMember(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('crewId', ParseIntPipe) crewId: number,
-    @Request() req: { user: { sub: number } },
-    @Body('name') name: string,
-  ) {
-    return this.crewService.renameCrewMember(id, crewId, req.user.sub, name);
   }
 
   @Patch(':id/crew/name')
@@ -1722,21 +1673,6 @@ export class SpacecraftController {
     );
   }
 
-  @Post(':id/crew/ship-transfer')
-  transferShipCrew(
-    @Param('id', ParseIntPipe) id: number,
-    @Request() req: { user: { sub: number } },
-    @Body() dto: ShipCrewTransferDto,
-  ) {
-    return this.transferService.transferShipCrew(
-      id,
-      req.user.sub,
-      dto.targetShipId,
-      dto.amount,
-      dto.direction,
-    );
-  }
-
   @Post(':id/nearby/:targetId/eps-transfer')
   transferEps(
     @Param('id', ParseIntPipe) id: number,
@@ -1980,39 +1916,11 @@ export class SpacecraftController {
     );
   }
 
-  @Post(':id/crew/load')
-  loadCrew(
-    @Param('id', ParseIntPipe) id: number,
-    @Request() req: { user: { sub: number } },
-    @Body() dto: ColonyCrewTransferDto,
-  ) {
-    return this.transferService.loadCrew(
-      id,
-      req.user.sub,
-      dto.colonyId,
-      dto.amount,
-    );
-  }
-
-  @Post(':id/crew/unload')
-  unloadCrew(
-    @Param('id', ParseIntPipe) id: number,
-    @Request() req: { user: { sub: number } },
-    @Body() dto: ColonyCrewTransferDto,
-  ) {
-    return this.transferService.unloadCrew(
-      id,
-      req.user.sub,
-      dto.colonyId,
-      dto.amount,
-    );
-  }
-
   @Post(':id/settlers/load')
   loadSettlers(
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
-    @Body() dto: ColonyCrewTransferDto,
+    @Body() dto: ColonyAmountTransferDto,
   ) {
     return this.transferService.loadSettlers(
       id,
@@ -2026,7 +1934,7 @@ export class SpacecraftController {
   unloadSettlers(
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
-    @Body() dto: ColonyCrewTransferDto,
+    @Body() dto: ColonyAmountTransferDto,
   ) {
     return this.transferService.unloadSettlers(
       id,

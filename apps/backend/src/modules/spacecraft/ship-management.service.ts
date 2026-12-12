@@ -5,17 +5,16 @@ import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.
 import { Spacecraft } from './entities/spacecraft.entity';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { SpacecraftTorpedoService } from './spacecraft-torpedo.service';
+import { NO_CREW_TRANSFERRED } from './crew-transfer.service';
 
 /** The side that supplies a ship: a colony (orbit) or a station (docked ships). */
 export interface ShipManagementSource {
+  /** "Kolonie X" or the station name, for STU `ManageCrew` messages. */
+  name: string;
   getEps(): number;
   lowerEps(amount: number): Promise<void>;
-  /** Crew members that may go aboard a ship. */
-  availableCrew(): Promise<number>;
-  /** Free quarters for crew returning from a ship. */
-  freeCrewQuarters(): Promise<number>;
-  moveCrewToShip(shipId: number, amount: number): Promise<void>;
-  moveCrewFromShip(shipId: number, amount: number): Promise<void>;
+  /** Beams crew to or from the ship through the generic crew transfer (`CrewTransferService.transferInManager`). */
+  beamCrew(ship: Spacecraft, toShip: boolean, amount: number): Promise<{ amount: number; message: string | null }>;
   getStock(commodityId: number): number;
   lowerStock(commodityId: number, amount: number): Promise<void>;
 }
@@ -34,6 +33,10 @@ export interface ShipManagementResult {
   applied: string[];
   rejected: string[];
 }
+
+/** A specific refusal (life support, scrapping) wins over STU's generic `ManageCrew` text. */
+const noCrewReason = (message: string | null, fallback: string) =>
+  message && message !== NO_CREW_TRANSFERRED ? message : fallback;
 
 const whole = (value: number | undefined) => Math.max(0, Math.floor(value ?? 0));
 
@@ -97,19 +100,9 @@ export class ShipManagementService {
     }
     const amount = Math.max(0, Math.floor(request.targetCrew) - ship.crew);
     if (!amount) return;
-    if (ship.status === 'UNDER_SCRAPPING')
-      throw new BadRequestException('Station wird demontiert und kann nicht bemannt werden');
-    if (
-      (await source.availableCrew()) < amount ||
-      ship.crew + amount > ship.crewMax
-    ) {
-      throw new BadRequestException(
-        'Nicht genug freie Crew oder Schiffskapazität',
-      );
-    }
-    await source.moveCrewToShip(ship.id, amount);
-    ship.crew += amount;
-    applied.push(`${amount} Crewmitglieder hochgebeamt`);
+    const result = await source.beamCrew(ship, true, amount);
+    if (!result.amount) throw new BadRequestException(noCrewReason(result.message, `Keine Crew auf der ${source.name} vorhanden`));
+    applied.push(`${result.amount} Crewman wurde(n) hochgebeamt`);
   }
 
   private async shrinkCrew(
@@ -122,13 +115,9 @@ export class ShipManagementService {
     if (foreign || request.targetCrew == null) return;
     const amount = Math.max(0, ship.crew - Math.floor(request.targetCrew));
     if (!amount) return;
-    if (ship.crew < amount) throw new BadRequestException('Nicht genug Crew an Bord');
-    if ((await source.freeCrewQuarters()) < amount) {
-      throw new BadRequestException('Kein Platz für die Crew');
-    }
-    await source.moveCrewFromShip(ship.id, amount);
-    ship.crew -= amount;
-    applied.push(`${amount} Crewmitglieder runtergebeamt`);
+    const result = await source.beamCrew(ship, false, amount);
+    if (!result.amount) throw new BadRequestException(noCrewReason(result.message, `Kein Platz für die Crew auf der ${source.name}`));
+    applied.push(`${result.amount} Crewman wurde(n) runtergebeamt`);
   }
 
   private async chargeBattery(

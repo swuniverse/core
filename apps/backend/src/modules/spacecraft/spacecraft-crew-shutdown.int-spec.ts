@@ -19,8 +19,8 @@ import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftBoardingService, TROOP_QUARTERS_MODULE_TYPE } from './spacecraft-boarding.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
-import { ColonyCrewService } from '../colony/colony-crew.service';
 import { TransferService } from './transfer.service';
+import { CrewTransferService, NO_CREW_TRANSFERRED } from './crew-transfer.service';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { StarSystem } from '../starmap/entities/star-system.entity';
@@ -128,7 +128,7 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     expect(keep.id).not.toBe(dismissed.id);
     const messaging = { sendFromPlayer: jest.fn(async () => undefined) };
 
-    await new DatabaseCrewService(dataSource, messaging as never).dismiss(me.id, [dismissed.id]);
+    await new DatabaseCrewService(dataSource, messaging as never, {} as never).dismiss(me.id, [dismissed.id]);
 
     expect((await reload(own.id)).runtimeSystems).toMatchObject({ SHIELDS: { active: false }, LIFE_SUPPORT: { active: true } });
     expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
@@ -163,19 +163,22 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     await crew(me, { spacecraftId: from.id });
     await crew(me, { spacecraftId: from.id });
     const interaction = { load: async () => ({ sourceCloaked: false, targetCloaked: false, targetOnVacation: false }) };
-    const service = new TransferService(
-      {} as never, {} as never, dataSource, {} as never, {} as never, {} as never, {} as never, interaction as never,
+    const transfers = new TransferService(
+      {} as never, {} as never, dataSource, {} as never, {} as never, {} as never, interaction as never,
     );
+    const service = new CrewTransferService(dataSource, {} as never, transfers, {} as never);
 
-    await expect(service.transferShipCrew(from.id, me.id, to.id, 1, 'TO_TARGET')).rejects.toThrow(
-      'Die Geber kann keine Crew unter die Minimalcrew abgeben',
-    );
+    await expect(
+      service.transfer(me.id, {
+        source: { type: 'SHIP', id: from.id }, target: { type: 'SHIP', id: to.id }, isUnload: true, transferType: 'CREW', amount: 1,
+      }),
+    ).rejects.toThrow(NO_CREW_TRANSFERRED);
 
     expect((await reload(from.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: true } });
     expect(await dataSource.getRepository(CrewAssignment).countBy({ spacecraftId: from.id })).toBe(2);
   });
 
-  it('runs on the colony transfer path: beaming crew down below minimum switches the ship down', async () => {
+  it('runs on the colony transfer path: beaming crew down from the colony below minimum switches the ship down', async () => {
     const layerId = (await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Kern' })).id;
     const system = await dataSource.getRepository(StarSystem).save({ name: 'Bespin', cx: 1, cy: 1, layerId, systemTypeId: 1 });
     const fieldTypeId = (await dataSource.getRepository(GalaxyFieldType).findOneByOrFail({})).id;
@@ -184,22 +187,18 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     const colony = await dataSource.getRepository(Colony).save({
       name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 1,
     } as Partial<Colony> as Colony);
-    await dataSource.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false });
-    const own = await ship(me, { locationId: orbit.id, crew: 2 });
+    await dataSource.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false, workers: 10 });
+    // Shields block beaming (STU), so the ship runs everything else.
+    const own = await ship(me, { locationId: orbit.id, crew: 2, runtimeSystems: { ...ALL_ON, SHIELDS: { active: false, integrity: 100 }, CLOAK: { active: false, integrity: 100 } } });
     await crew(me, { spacecraftId: own.id });
     await crew(me, { spacecraftId: own.id });
-    const service = new ColonyCrewService(
-      {} as never, {} as never, {} as never, {} as never, {} as never, {} as never,
-      { calculateSummary: () => ({}) } as never,
-      { calculateLocalCrewLimit: () => 10 } as never,
-      dataSource,
-    );
-    jest.spyOn(service, 'getLocalCrewLimit').mockResolvedValue(10);
-    const loaded = await dataSource.getRepository(Spacecraft).findOneOrFail({ where: { id: own.id }, relations: { location: { galaxyField: true, systemField: true } } });
-    const colonyLoaded = await dataSource.getRepository(Colony).findOneOrFail({ where: { id: colony.id }, relations: { changeable: true, systemField: true } });
+    const service = new CrewTransferService(dataSource, { getLocalCrewLimit: async () => 10 } as never, {} as never, {} as never);
 
-    await service.transferCrewFromShipToColony(colonyLoaded, loaded, 1);
+    // STU: from the colony screen the ship is the target side, so it may drop below its minimum crew.
+    await service.transfer(me.id, {
+      source: { type: 'COLONY', id: colony.id }, target: { type: 'SHIP', id: own.id }, isUnload: false, transferType: 'CREW', amount: 1,
+    });
 
-    expect((await reload(own.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, SHIELDS: { active: false } });
+    expect((await reload(own.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: false } });
   });
 });

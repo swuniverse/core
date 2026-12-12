@@ -262,12 +262,25 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
     direction = 'TO_TARGET',
     amount = 1,
   ) {
-    return request(
-      craft.id,
-      '/crew/ship-transfer',
-      'POST',
-      { targetShipId: station.id, amount, direction },
-      actor,
+    return fetch(`${await app.getUrl()}/api/transfer`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwt.sign({ sub: actor.id, username: actor.username })}`,
+      },
+      body: JSON.stringify({
+        source: { type: 'SHIP', id: craft.id },
+        target: { type: 'SHIP', id: station.id },
+        isUnload: direction === 'TO_TARGET',
+        transferType: 'CREW',
+        amount,
+      }),
+    });
+  }
+  async function crewQuote(actor = guest, craft = ship) {
+    return fetch(
+      `${await app.getUrl()}/api/transfer/quote?transferType=CREW&sourceType=SHIP&sourceId=${craft.id}&targetType=SHIP&targetId=${station.id}&isUnload=true`,
+      { headers: { Authorization: `Bearer ${jwt.sign({ sub: actor.id, username: actor.username })}` } },
     );
   }
   async function overview() {
@@ -357,11 +370,10 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
       `/cargo/ship-transfer-quote?targetShipId=${station.id}&direction=TO_TARGET`,
     );
     expect(quote.status).toBe(200);
-    expect(await quote.json()).toMatchObject({
-      available: false,
-      crewTransferAvailable: true,
-      crewTransferMaximum: 1,
-    });
+    expect(await quote.json()).toMatchObject({ available: false });
+    const crew = await crewQuote();
+    expect(crew.status).toBe(200);
+    expect(await crew.json()).toMatchObject({ available: true, maximum: 1 });
     expect((await transfer()).status).toBe(201);
     const data = await overview();
     expect(data.system).toMatchObject({ active: true, current: 1 });

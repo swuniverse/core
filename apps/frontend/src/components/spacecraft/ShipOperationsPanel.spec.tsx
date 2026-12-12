@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ShipOperationsPanel } from './ShipOperationsPanel';
 
@@ -103,7 +104,6 @@ describe('ShipOperationsPanel', () => {
               name: 'Leia',
               type: 'CAPTAIN',
               gender: 'FEMALE',
-              originColony: { id: 8, name: 'Alderaan' },
               position: 'CAPTAIN',
               rank: 'LIEUTENANT_COMMANDER',
               rankLabel: 'Oberleutnant',
@@ -133,9 +133,8 @@ describe('ShipOperationsPanel', () => {
     );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
-    expect(await screen.findByText(/Alderaan/)).toBeTruthy();
-    expect(screen.getByText(/Oberleutnant/)).toBeTruthy();
-    expect(screen.getByText(/Mensch · FEMALE/)).toBeTruthy();
+    expect(await screen.findByText(/Oberleutnant/)).toBeTruthy();
+    expect(screen.getByText('Mensch')).toBeTruthy();
     expect(screen.getByAltText('Mensch Leia').getAttribute('src')).toBe('/api/crew-species/11/graphics/w1?v=2');
     expect(screen.getByText(/10.000 Expertise/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leia zum Commander befördern' })).toBeTruthy();
@@ -153,41 +152,51 @@ describe('ShipOperationsPanel', () => {
       target: { value: 'General Leia' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Leia umbenennen' }));
+    // STU RenameCrewman goes by crew id; the ship roster reloads afterwards.
     await waitFor(() =>
       expect(apiMocks.patch).toHaveBeenCalledWith(
-        '/spacecraft/2/crew/1/name',
+        '/database/crew/1/name',
         { name: 'General Leia' },
       ),
     );
+    await waitFor(() => expect(apiMocks.get).toHaveBeenLastCalledWith('/spacecraft/2/crew'));
   });
 
   it('shows skills, the next rank and the experience log of a crew member', async () => {
     const leia = {
-      id: 1, name: 'Leia', type: 'CAPTAIN', gender: 'FEMALE', originColony: null, position: 'CAPTAIN',
+      id: 1, name: 'Leia', type: 'CAPTAIN', gender: 'FEMALE', position: 'CAPTAIN',
       rank: 'CADET', rankLabel: 'Kadett', speciesLabel: 'Mensch', portraitUrl: null,
       expertise: [{ position: 'CAPTAIN', amount: 40 }], promotion: null,
     };
     const crew = { positions: [{ slot: 'CAPTAIN', target: 1, crew: [leia] }], unassignedCrew: [] };
     const crewman = (count: number) => ({
-      member: leia,
-      shipName: 'Falke',
+      member: {
+        id: 1, name: 'Leia', rank: 'CADET', rankLabel: 'Kadett', speciesLabel: 'Mensch', portraitUrl: null, rankExpertise: 0,
+        highestExpertise: 40, skills: [], position: 'CAPTAIN', positionLabel: 'Kommandierender Offizier',
+        location: { type: 'SHIP', id: 2, name: 'Falke', own: true, shipClassId: null, shipClassKey: null, sector: null },
+        inEscapePod: false, onForeignStation: false, onForeignStationInactive: false,
+        gender: 'FEMALE', genderLabel: 'weiblich', promotion: null,
+      },
       nextRank: { label: 'Crewmitglied', missingExpertise: 60 },
-      skills: [{ position: 'CAPTAIN', rankLabel: 'Kadett', expertise: 40, next: { label: 'Crewmitglied', missingExpertise: 60 } }],
+      skills: [{ position: 'CAPTAIN', positionLabel: 'Kommandierender Offizier', rankLabel: 'Kadett', expertise: 40, next: { label: 'Crewmitglied', missingExpertise: 60 } }],
+      profile: { axes: [{ position: 'CAPTAIN', label: 'Kommandierender Offizier', expertise: 40 }], rings: [{ label: 'Admiral', expertise: 100000 }] },
       log: Array.from({ length: count === 5 ? 1 : 0 }, () => ({
         id: 7,
-        position: 'CAPTAIN',
+        positionLabel: 'Kommandierender Offizier',
         promotion: 'Beförderung Kadett -> Crewmitglied',
         description: 'Leia von der Falke hat nun 40 (+5) Expertise für das Ausrufen der Alarmstufe Gelb oder Rot',
         createdAt: '2026-12-07T10:00:00.000Z',
       })),
     });
     apiMocks.get.mockImplementation((path: string) => {
-      const match = /\/crew\/1\/details\?count=(\d+)$/.exec(path);
+      const match = /^\/database\/crew\/1\?count=(\d+)$/.exec(path);
       if (match) return Promise.resolve(crewman(Number(match[1])));
       return Promise.resolve(path.endsWith('/crew') ? crew : details);
     });
     render(
-      <ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />,
+      <MemoryRouter>
+        <ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />
+      </MemoryRouter>,
     );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
@@ -201,7 +210,7 @@ describe('ShipOperationsPanel', () => {
     fireEvent.change(screen.getByLabelText('Anzahl Einträge'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
     expect(await screen.findByText('Keine Einträge vorhanden')).toBeTruthy();
-    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/crew/1/details?count=3');
+    expect(apiMocks.get).toHaveBeenCalledWith('/database/crew/1?count=3');
   });
 
   it('shows EPS consumption in a modal when requested', async () => {
@@ -275,7 +284,7 @@ it('shows foreign crew with a release action and no personal editing controls', 
 
 describe('Crewposten verwalten (STU drag and drop)', () => {
   const member = (id: number, name: string, position: string) => ({
-    id, name, type: 'CREWMAN', gender: 'MALE', originColony: null, position, rank: 'CADET',
+    id, name, type: 'CREWMAN', gender: 'MALE', position, rank: 'CADET',
     rankLabel: 'Kadett', speciesLabel: 'Mensch', portraitUrl: null, expertise: [], promotion: null,
   });
   const crew = {

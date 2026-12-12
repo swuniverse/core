@@ -102,6 +102,21 @@ export class CrewEnhancementService {
   }
 
   /** STU `CreateEnhancementLog::createEnhancementLog`. */
+  /** Where the crew serves, for the log line (STU freezes the ship name there). */
+  private async serviceLocationName(manager: EntityManager, crewId: number): Promise<string> {
+    const assignment = await manager.findOne(CrewAssignment, { where: { crewId } });
+    const [row] = assignment
+      ? ((await manager.query(
+          `SELECT COALESCE(
+             (SELECT name FROM spacecraft WHERE id = $1),
+             (SELECT name FROM colonies WHERE id = $2),
+             (SELECT name FROM trade_posts WHERE id = $3)) AS name`,
+          [assignment.spacecraftId, assignment.colonyId, assignment.tradePostId],
+        )) as Array<{ name: string | null }>)
+      : [];
+    return row?.name ?? '';
+  }
+
   private async log(
     manager: EntityManager,
     entry: {
@@ -121,20 +136,15 @@ export class CrewEnhancementService {
     );
   }
 
-  async promote(userId: number, spacecraftId: number, crewId: number): Promise<void> {
+  /** STU `PromoteCrew`: by crew id, wherever the crew serves; only its owner may promote. */
+  async promote(userId: number, crewId: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       // Serializes all promotions of one player so the per-rank limit cannot be exceeded concurrently.
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`crew-promote:${userId}`]);
-      // STU PromoteCrew loads the crew through the player's ship.
-      const onShip =
-        (await manager.count(Spacecraft, { where: { id: spacecraftId, userId } })) > 0 &&
-        (await manager.count(CrewAssignment, { where: { crewId, userId, spacecraftId } })) > 0;
-      const crew = onShip
-        ? await manager.findOne(Crew, {
-            where: { id: crewId, userId },
-            lock: { mode: 'pessimistic_write' },
-          })
-        : null;
+      const crew = await manager.findOne(Crew, {
+        where: { id: crewId, userId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!crew) throw new NotFoundException('Crewmitglied nicht gefunden');
       const skills = await manager.find(CrewSkill, { where: { crewId } });
       const highestExpertise = Math.max(0, ...skills.map((skill) => skill.expertise));
@@ -150,14 +160,13 @@ export class CrewEnhancementService {
       const oldRank = crew.rank ?? CrewRank.CADET;
       crew.rank = next.rank;
       await manager.save(crew);
-      const ship = await manager.findOneOrFail(Spacecraft, { where: { id: spacecraftId }, select: ['id', 'name'] });
       await this.log(manager, {
         crew,
         event: null,
         position: null,
         amount: 0,
         expertiseSum: highestExpertise,
-        shipName: ship.name,
+        shipName: await this.serviceLocationName(manager, crewId),
         promotion: promotionText(await loadCrewRankNames(manager, [userId]), userId, oldRank, next.rank),
       });
     });

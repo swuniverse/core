@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
-import type { SpacecraftTransferQuoteDto } from '@swuniverse/shared';
+import type { SpacecraftTransferQuoteDto, TransferEntityRefDto } from '@swuniverse/shared';
+import { CrewTransferPanel } from './CrewTransferDialog';
+import { CrewSelectionTransfer } from './CrewSelectionTransfer';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
@@ -50,13 +52,6 @@ export function TransferDialog({
     sourceMax: number;
     targetUsed: number;
     targetMax: number;
-    sourceCrew: number;
-    sourceCrewMax: number;
-    targetCrew: number;
-    targetCrewMax: number;
-    crewTransferAvailable: boolean;
-    crewTransferReason: string | null;
-    crewTransferMaximum?: number;
     sourceTorpedoes: { torpedoTypeId: number; amount: number } | null;
     targetTorpedoes: { torpedoTypeId: number; amount: number } | null;
     torpedoTransferAvailable: boolean;
@@ -69,6 +64,7 @@ export function TransferDialog({
     'CARGO' | 'CREW' | 'TORPEDO' | 'SETTLERS'
   >('CARGO');
   const [crewAmount, setCrewAmount] = useState(1);
+  const [crewMode, setCrewMode] = useState<'AMOUNT' | 'INDIVIDUAL'>('AMOUNT');
   const [pending, setPending] = useState(false);
   const setError = useToastSetter('error');
   const setNotice = useToastSetter('info');
@@ -98,6 +94,15 @@ export function TransferDialog({
   }, [refresh, setError]);
 
   const unload = direction === 'TO_COLONY' || direction === 'TO_TARGET';
+  // STU Transfer: the acting side is the source; from the colony screen the colony acts.
+  const shipRef: TransferEntityRefDto = { type: 'SHIP', id: shipId };
+  const otherRef: TransferEntityRefDto = isShipTransfer
+    ? { type: 'SHIP', id: targetShipId ?? 0 }
+    : { type: 'COLONY', id: colonyId ?? 0 };
+  const colonyActs = !isShipTransfer && initiator === 'COLONY';
+  const crewSource = colonyActs ? otherRef : shipRef;
+  const crewTarget = colonyActs ? shipRef : otherRef;
+  const crewIsUnload = colonyActs ? !unload : unload;
   const items = unload ? shipCargo : colonyCargo;
   const plainTargetName = stripShipNameBbCode(targetName ?? '');
   const plainColonyName = stripShipNameBbCode(colonyName ?? '');
@@ -118,49 +123,6 @@ export function TransferDialog({
           (quote?.cargo?.shipMax ?? 0) - (quote?.cargo?.shipUsed ?? 0),
         )
       : (quote?.cargo?.shipUsed ?? 0);
-
-  async function transferCrew() {
-    const amount = isShipTransfer
-      ? Math.min(
-          crewAmount,
-          shipQuote?.crewTransferMaximum ?? Number.MAX_SAFE_INTEGER,
-          unload ? (shipQuote?.sourceCrew ?? 0) : (shipQuote?.targetCrew ?? 0),
-          unload
-            ? Math.max(
-                0,
-                (shipQuote?.targetCrewMax ?? 0) - (shipQuote?.targetCrew ?? 0),
-              )
-            : Math.max(
-                0,
-                (shipQuote?.sourceCrewMax ?? 0) - (shipQuote?.sourceCrew ?? 0),
-              ),
-        )
-      : Math.min(
-          crewAmount,
-          unload ? (quote?.crew.maxUnload ?? 0) : (quote?.crew.maxLoad ?? 0),
-        );
-    if (amount < 1) return;
-    setPending(true);
-    setError(null);
-    try {
-      await api.post(
-        isShipTransfer
-          ? `/spacecraft/${shipId}/crew/ship-transfer`
-          : `/spacecraft/${shipId}/crew/${unload ? 'unload' : 'load'}`,
-        isShipTransfer
-          ? { targetShipId, amount, direction }
-          : { colonyId, amount },
-      );
-      await refresh();
-      onTransfer();
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Crewtransfer fehlgeschlagen',
-      );
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function transferSettlers() {
     const settlers = quote?.settlers;
@@ -253,7 +215,11 @@ export function TransferDialog({
         if (event.target === event.currentTarget && !pending) onClose();
       }}
     >
-      <section className="w-full max-w-lg border border-swu-border bg-swu-bg shadow-xl">
+      <section
+        className={`w-full border border-swu-border bg-swu-bg shadow-xl ${
+          transferType === 'CREW' && crewMode === 'INDIVIDUAL' ? 'max-w-6xl' : 'max-w-lg'
+        }`}
+      >
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
           <h2 className="text-sm font-bold text-swu-primary">{title}</h2>
           <button
@@ -266,8 +232,8 @@ export function TransferDialog({
           </button>
         </header>
         <div className="border-b border-swu-border px-3 py-2 text-xs text-swu-muted">
-          {isShipTransfer && transferType === 'CREW'
-            ? `Eigene Crewübertragung · Maximal ${shipQuote?.crewTransferMaximum ?? '—'} Crewmitglieder`
+          {transferType === 'CREW'
+            ? 'Crew beamen · Kein Energieverbrauch'
             : isShipTransfer
             ? `Eigenes Lager: ${shipQuote?.sourceUsed ?? '—'}/${shipQuote?.sourceMax ?? '—'} · Ziel-Lager: ${shipQuote?.targetUsed ?? '—'}/${shipQuote?.targetMax ?? '—'} · Freie Kapazität: ${capacity}`
             : transferType !== 'CARGO'
@@ -275,7 +241,6 @@ export function TransferDialog({
               : `Energie: ${initiator === 'COLONY' ? 'Kolonie' : 'Schiff'} · Transferkapazität pro Energie: ${quote?.energyPerCapacity ?? '—'} · Freie Kapazität: ${capacity}`}
           {transferType === 'CARGO' && shipQuote?.reason && ` · ${shipQuote.reason}`}
           {!isShipTransfer && quote?.reason && ` · ${quote.reason}`}
-          {transferType === 'CREW' && shipQuote?.crewTransferReason && ` · ${shipQuote.crewTransferReason}`}
         </div>
         {(isShipTransfer || colonyId != null) && (
           <div className="flex border-b border-swu-border text-xs">
@@ -353,71 +318,36 @@ export function TransferDialog({
             </button>
           </div>
         ) : transferType === 'CREW' ? (
-          <div className="space-y-2 p-3 text-xs">
-            <p>
-              {isShipTransfer ? (
-                <>
-                  Eigenes Schiff: {shipQuote?.sourceCrew ?? '—'}/
-                  {shipQuote?.sourceCrewMax ?? '—'} · Zielschiff:{' '}
-                  {shipQuote?.targetCrew ?? '—'}/
-                  {shipQuote?.targetCrewMax ?? '—'}
-                </>
-              ) : (
-                <>
-                  Kolonie: {quote?.crew.colonyAvailable ?? '—'} verfügbar ·
-                  Schiff: {quote?.crew.shipCurrent ?? '—'}/
-                  {quote?.crew.shipMax ?? '—'} · Mindestcrew:{' '}
-                  {quote?.crew.shipMinimum ?? '—'}
-                </>
-              )}
-            </p>
-            <label>
-              Besatzung{' '}
-              <NumberInput
-                aria-label="Crewmenge"
-                min={1}
-                max={
-                  isShipTransfer && shipQuote?.crewTransferMaximum != null ? shipQuote.crewTransferMaximum :
-                  isShipTransfer
-                    ? unload
-                      ? shipQuote?.sourceCrew
-                      : shipQuote?.targetCrew
-                    : unload
-                      ? quote?.crew.maxUnload
-                      : quote?.crew.maxLoad
-                }
-                value={crewAmount}
-                onChange={(event) =>
-                  setCrewAmount(Math.max(1, Number(event.target.value) || 1))
-                }
-                className="ml-2 w-16 border border-swu-border bg-black px-1"
+          <>
+            <div className="flex gap-1 border-b border-swu-border px-3 py-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setCrewMode('AMOUNT')}
+                aria-pressed={crewMode === 'AMOUNT'}
+                className="border border-swu-border px-2 aria-pressed:border-swu-accent aria-pressed:text-swu-accent"
+              >
+                Anzahl
+              </button>
+              <button
+                type="button"
+                onClick={() => setCrewMode('INDIVIDUAL')}
+                aria-pressed={crewMode === 'INDIVIDUAL'}
+                className="border border-swu-border px-2 aria-pressed:border-swu-accent aria-pressed:text-swu-accent"
+              >
+                Einzelne Crewman
+              </button>
+            </div>
+            {crewMode === 'INDIVIDUAL' ? (
+              <CrewSelectionTransfer source={crewSource} target={crewTarget} onTransfer={onTransfer} />
+            ) : (
+              <CrewTransferPanel
+                source={crewSource}
+                target={crewTarget}
+                isUnload={crewIsUnload}
+                onTransfer={onTransfer}
               />
-            </label>
-            <button
-              type="button"
-              disabled={
-                pending ||
-                (isShipTransfer
-                  ? !shipQuote?.crewTransferAvailable
-                  : unload
-                    ? (quote?.crew.maxUnload ?? 0) < 1
-                    : (quote?.crew.maxLoad ?? 0) < 1)
-              }
-              onClick={() => void transferCrew()}
-              className="ml-2 border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
-            >
-              {unload
-                ? isShipTransfer
-                  ? 'Entladen'
-                  : 'Ausschiffen'
-                : isShipTransfer
-                  ? 'Verladen'
-                  : 'Einschiffen'}
-            </button>
-            {isShipTransfer && shipQuote?.crewTransferReason && (
-              <p className="text-red-300">{shipQuote.crewTransferReason}</p>
             )}
-          </div>
+          </>
         ) : transferType === 'TORPEDO' && isShipTransfer ? (
           <div className="space-y-2 p-3 text-xs">
             <p>

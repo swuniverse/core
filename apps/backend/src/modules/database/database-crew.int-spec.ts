@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
+import { NotFoundException } from '@nestjs/common';
 import { CrewRank } from '../spacecraft/crew-rank';
 import {
   connectIntegrationDatabase,
@@ -22,6 +23,7 @@ import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { RpgPlot } from '../rpg/rpg-plot.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
 import { DatabaseCrewService } from './database-crew.service';
+import { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
 
 describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
   let dataSource: DataSource;
@@ -33,7 +35,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    service = new DatabaseCrewService(dataSource, { sendFromPlayer: jest.fn(async () => undefined) } as never);
+    service = new DatabaseCrewService(dataSource, { sendFromPlayer: jest.fn(async () => undefined) } as never, new CrewEnhancementService(dataSource));
   });
   afterAll(async () => {
     if (dataSource?.isInitialized) await dataSource.destroy();
@@ -107,7 +109,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       speciesLabel: 'Mensch',
       highestExpertise: 400,
       position: CrewType.CAPTAIN,
-      positionLabel: 'Captain',
+      positionLabel: 'Kommandierender Offizier',
       location: { type: 'SHIP', id: own.id, name: 'Eigenschiff', shipClassId, shipClassKey: 'TEST_FRIGATE' },
       inEscapePod: false,
       onForeignStation: false,
@@ -118,7 +120,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     expect(members.get('Wache')).toMatchObject({ location: { type: 'STATION' }, onForeignStation: false });
     expect(members.get('Siedler')).toMatchObject({
       position: null,
-      location: { type: 'COLONY', id: myColony.id, name: 'Heimat', sector: null },
+      location: { type: 'COLONY', id: myColony.id, name: 'Heimat', sector: null, planet: { classId: 1, name: null, objectType: null } },
     });
     expect(members.get('Überlebender')).toMatchObject({
       inEscapePod: true,
@@ -149,7 +151,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     const members = await byName();
 
     expect(members.get('Versteckt')?.location).toEqual({
-      type: 'SHIP', id: 0, name: 'Verborgenes Schiff', own: false, shipClassId: null, shipClassKey: null, sector: null,
+      type: 'SHIP', id: 0, name: 'Verborgenes Schiff', own: false, shipClassId: null, shipClassKey: null, sector: null, planet: null,
     });
     expect(members.get('Offen')?.location).toMatchObject({ id: visible.id, name: 'Sichtbar', sector: null });
   });
@@ -213,6 +215,51 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       });
       expect(await left('Fremd')).not.toBeNull();
       await expect(service.dismiss(me.id, Array.from({ length: 501 }, (_, i) => i + 1))).rejects.toThrow(/höchstens 500/);
+    });
+  });
+
+  describe('crewman details, rename and promotion by crew id (STU ShowCrewmanDetails, sc-WP-CREW-8)', () => {
+    it('shows own crew wherever it serves, with labels, skill ranks, profile and location', async () => {
+      const myColony = await colony(me, 'Heimat');
+      const member = await crew(me, 'Siedler', { colonyId: myColony.id }, { rank: CrewRank.ENSIGN, skills: [[CrewType.SECURITY, 2_500]] });
+
+      const details = await service.details(me.id, member.id);
+
+      expect(details.member).toMatchObject({ name: 'Siedler', rankLabel: 'Fähnrich', location: { type: 'COLONY', name: 'Heimat' } });
+      expect(details.member.skills).toEqual([{ position: CrewType.SECURITY, positionLabel: 'Taktik', rank: 'LIEUTENANT', rankLabel: 'Leutnant', expertise: 2_500 }]);
+      expect(details.skills).toEqual([
+        { position: CrewType.SECURITY, positionLabel: 'Taktik', rank: 'LIEUTENANT', rankLabel: 'Leutnant', expertise: 2_500, next: { label: 'Oberleutnant', missingExpertise: 2_500 } },
+      ]);
+      expect(details.profile.axes.map((axis) => axis.label)).toEqual(['Kommandierender Offizier', '1. Offizier', 'Taktik', 'Wissenschaftler', 'Ingenieur', 'Navigator']);
+      expect(details.profile.axes.find((axis) => axis.position === CrewType.SECURITY)?.expertise).toBe(2_500);
+      expect(details.profile.rings.at(-1)).toEqual({ label: 'Admiral', expertise: 100_000 });
+      expect(details.log).toEqual([]);
+    });
+
+    it('hides other players’ crew, even aboard an own ship', async () => {
+      const own = await ship(me);
+      const guest = await crew(other, 'Gast', { spacecraftId: own.id, slot: CrewType.CREWMAN });
+      await expect(service.details(me.id, guest.id)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.rename(me.id, guest.id, 'Neu')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.promote(me.id, guest.id)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('renames by crew id and refuses an empty name with the STU text', async () => {
+      const member = await crew(me, 'Alt', { spacecraftId: (await pod()).id, slot: null });
+      await expect(service.rename(me.id, member.id, '   ')).rejects.toThrow('Der Crewmanname darf nicht leer sein');
+      expect((await service.rename(me.id, member.id, '  Neu  ')).member.name).toBe('Neu');
+    });
+
+    it('promotes crew on a colony and logs the colony as place', async () => {
+      const myColony = await colony(me, 'Heimat');
+      const member = await crew(me, 'Veteran', { colonyId: myColony.id }, { rank: CrewRank.LIEUTENANT_COMMANDER, skills: [[CrewType.CAPTAIN, 10_000]] });
+
+      const details = await service.promote(me.id, member.id);
+
+      expect(details.member.rankLabel).toBe('Commander');
+      expect(details.log[0]).toMatchObject({ promotion: 'Beförderung Oberleutnant -> Commander', description: null });
+      const [row] = await dataSource.query(`SELECT "shipName" FROM crew_enhancement_log WHERE "crewId" = $1`, [member.id]);
+      expect(row.shipName).toBe('Heimat');
     });
   });
 });

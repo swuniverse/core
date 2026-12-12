@@ -292,7 +292,6 @@ export interface SpacecraftCrewManagementMemberDto {
   name: string;
   type: SpacecraftCrewPosition;
   gender: 'MALE' | 'FEMALE' | 'DIVERSE';
-  originColony: { id: number; name: string } | null;
   position: SpacecraftCrewPosition | null;
   rank: string;
   rankLabel: string;
@@ -300,29 +299,6 @@ export interface SpacecraftCrewManagementMemberDto {
   portraitUrl: string | null;
   expertise: Array<{ position: SpacecraftCrewPosition; amount: number }>;
   promotion: { rank: string; label: string } | null;
-}
-
-/** STU `ShowCrewmanDetails`: one own crew member with skills, next rank and experience log. */
-export interface SpacecraftCrewmanDetailsDto {
-  member: SpacecraftCrewManagementMemberDto;
-  shipName: string;
-  /** Next crew rank and the expertise still missing in the best skill; null at the top rank. */
-  nextRank: { label: string; missingExpertise: number } | null;
-  skills: Array<{
-    position: SpacecraftCrewPosition;
-    rankLabel: string;
-    expertise: number;
-    /** Null = Maximalrang erreicht. */
-    next: { label: string; missingExpertise: number } | null;
-  }>;
-  log: Array<{
-    id: number;
-    position: SpacecraftCrewPosition | null;
-    promotion: string | null;
-    /** Null for a manual promotion without XP. */
-    description: string | null;
-    createdAt: string;
-  }>;
 }
 
 /** Settings „Crew-Ränge“: default label and the player's own name (null = default). */
@@ -1289,14 +1265,6 @@ export interface SpacecraftTransferQuoteDto {
     commodityName: string;
     amount: number;
   }>;
-  crew: {
-    shipCurrent: number;
-    shipMinimum: number;
-    shipMax: number;
-    colonyAvailable: number;
-    maxLoad: number;
-    maxUnload: number;
-  };
   /** Colony population carried as cargo on passenger ferries. */
   settlers?: {
     enabled: boolean;
@@ -1308,6 +1276,62 @@ export interface SpacecraftTransferQuoteDto {
     maxUnload: number;
   };
   energyPerCapacity: number;
+}
+
+/** STU `Transfer`: one generic action for all transfer types; crew is the first one moved here. */
+export type TransferEntityType = 'SHIP' | 'COLONY';
+export type TransferType = 'CREW';
+
+export interface TransferEntityRefDto {
+  type: TransferEntityType;
+  id: number;
+}
+
+/** `isUnload` true: source → target, false: target → source (STU). The source is the acting side. */
+export interface TransferRequestDto {
+  source: TransferEntityRefDto;
+  target: TransferEntityRefDto;
+  isUnload: boolean;
+  transferType: TransferType;
+  amount: number;
+  /**
+   * STU "Einzelne Crewman transferieren": own crew that each switch to the other side, with the
+   * target position on a ship (null = staffed automatically). Replaces `amount` when set.
+   */
+  crew?: Array<{ crewId: number; slot: SpacecraftCrewPosition | null }>;
+}
+
+export interface CrewTransferSideDto extends TransferEntityRefDto {
+  name: string;
+  /** All crew aboard (ship) or assigned (colony). */
+  crew: number;
+  /** Crew of the acting player. */
+  ownCrew: number;
+  /** Minimum crew of a ship; 0 for a colony. */
+  minimum: number;
+  /** Crew quarters (ship) or local crew limit (colony). */
+  capacity: number;
+  shipClassId: number | null;
+  shipClassKey: string | null;
+  /** Planet image input of a colony. */
+  planet: { classId: number; name: string | null; objectType: number | null } | null;
+  /** The player's own crew on this side (empty when hidden). */
+  members: SpacecraftCrewManagementMemberDto[];
+  /** Positions with their target of a ship (CREWMAN: null); empty for a colony. */
+  positions: Array<{ slot: SpacecraftCrewPosition; target: number | null }>;
+}
+
+export interface CrewTransferQuoteDto {
+  available: boolean;
+  reason: string | null;
+  maximum: number;
+  source: CrewTransferSideDto;
+  target: CrewTransferSideDto;
+}
+
+export interface TransferResultDto {
+  amount: number;
+  message: string;
 }
 
 export interface SpacecraftCommunicationLogDto {

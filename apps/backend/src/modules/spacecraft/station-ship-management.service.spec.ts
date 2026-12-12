@@ -80,8 +80,15 @@ function setup(stationOverrides: Row = {}, shipOverrides: Row = {}) {
   };
   const messaging = { sendSystem: jest.fn() };
   const management = new ShipManagementService({} as never, {} as never);
-  const service = new StationShipManagementService(dataSource as never, management, messaging as never);
-  return { service, station, ship, messaging, manager, dataSource, management, crewRows };
+  // The generic crew transfer is covered against Postgres (generic-crew-transfer.int-spec.ts); here only the delegation.
+  const crewTransfer = {
+    transferInManager: jest.fn(async (_manager: unknown, _userId: number, command: { target: { ship: { crew: number } }; amount: number }) => {
+      command.target.ship.crew += command.amount;
+      return { amount: command.amount, message: null };
+    }),
+  };
+  const service = new StationShipManagementService(dataSource as never, management, messaging as never, undefined, undefined, crewTransfer as never);
+  return { service, station, ship, messaging, manager, dataSource, management, crewRows, crewTransfer };
 }
 
 describe('StationShipManagementService', () => {
@@ -134,19 +141,17 @@ describe('StationShipManagementService', () => {
     expect(station.energy).toBe(0);
   });
 
-  it('beams station crew aboard', async () => {
-    const { service, station, ship } = setup();
+  it('beams station crew aboard through the generic crew transfer, the station as acting source (STU ManageCrew)', async () => {
+    const { service, station, ship, crewTransfer } = setup();
     const { results } = await service.execute(100, 1, [{ shipId: 7, targetCrew: 4 }]);
-    expect(results[0].applied).toEqual(['2 Crewmitglieder hochgebeamt']);
+    expect(results[0].applied).toEqual(['2 Crewman wurde(n) hochgebeamt']);
     expect(ship.crew).toBe(4);
-    expect(station.crew).toBe(6);
-  });
-
-  it('beams only own station crew aboard, officers last', async () => {
-    const { service, crewRows } = setup();
-    crewRows.unshift({ crewId: 1, spacecraftId: 100, userId: 2, slot: null }, { crewId: 2, spacecraftId: 100, userId: 1, slot: 'CAPTAIN' });
-    await service.execute(100, 1, [{ shipId: 7, targetCrew: 4 }]);
-    expect(crewRows.filter((row) => row.spacecraftId === 7).map((row) => row.crewId)).toEqual([3, 4]);
+    expect(crewTransfer.transferInManager).toHaveBeenCalledWith(expect.anything(), 1, {
+      source: { type: 'SHIP', ship: station },
+      target: { type: 'SHIP', ship },
+      isUnload: true,
+      amount: 2,
+    });
   });
 
   it('rejects ships that are not docked at the station', async () => {

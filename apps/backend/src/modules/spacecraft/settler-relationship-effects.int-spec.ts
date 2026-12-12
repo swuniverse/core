@@ -138,7 +138,6 @@ describe('Siedler relationships reach the game consumers (Postgres)', () => {
       null as never,
       dataSource,
       null as never,
-      null as never,
       { getCommodity: () => undefined } as never,
       relationships,
       interactionContext,

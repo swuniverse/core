@@ -292,6 +292,8 @@ export interface DatabaseCrewLocationDto {
   shipClassKey: string | null;
   /** Sector of ships, stations, trade posts and pods; null on colonies. */
   sector: SpaceLocationDto | null;
+  /** Planet image input for colonies; null elsewhere. */
+  planet: { classId: number; name: string | null; objectType: number | null } | null;
 }
 
 export interface DatabaseCrewMemberDto {
@@ -304,7 +306,8 @@ export interface DatabaseCrewMemberDto {
   /** Expertise the rank needs, for sorting by rank. */
   rankExpertise: number;
   highestExpertise: number;
-  skills: Array<{ position: string; positionLabel: string; expertise: number }>;
+  /** STU "Positionsexpertisen": position, skill rank, XP. */
+  skills: Array<{ position: string; positionLabel: string; rank: string; rankLabel: string; expertise: number }>;
   /** Only on ships and stations; never in pods. */
   position: string | null;
   positionLabel: string | null;
@@ -319,6 +322,40 @@ export interface DatabaseCrewDto {
   members: DatabaseCrewMemberDto[];
   ranks: Array<{ rank: string; label: string; expertise: number }>;
   positions: Array<{ position: string; label: string }>;
+}
+
+/** STU `ShowCrewmanDetails`: one own crew member wherever it serves (`GET /database/crew/:crewId`). */
+export interface DatabaseCrewmanDetailsDto {
+  member: DatabaseCrewMemberDto & {
+    gender: 'MALE' | 'FEMALE' | 'DIVERSE';
+    genderLabel: string;
+    /** Next rank a promotion reaches now; null if none is possible. */
+    promotion: { rank: string; label: string } | null;
+  };
+  /** Next crew rank and the expertise still missing in the best skill; null at the top rank. */
+  nextRank: { label: string; missingExpertise: number } | null;
+  skills: Array<{
+    position: string;
+    positionLabel: string;
+    rank: string;
+    rankLabel: string;
+    expertise: number;
+    /** Null = Maximalrang erreicht. */
+    next: { label: string; missingExpertise: number } | null;
+  }>;
+  /** STU "Fähigkeitsprofil": officer positions as radar axes and the rank thresholds as rings. */
+  profile: {
+    axes: Array<{ position: string; label: string; expertise: number }>;
+    rings: Array<{ label: string; expertise: number }>;
+  };
+  log: Array<{
+    id: number;
+    positionLabel: string | null;
+    promotion: string | null;
+    /** Null for a manual promotion without XP. */
+    description: string | null;
+    createdAt: string;
+  }>;
 }
 
 export interface DatabaseCrewDismissResultDto {

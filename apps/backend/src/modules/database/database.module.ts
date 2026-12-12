@@ -4,6 +4,7 @@ import { MapRegion } from '../starmap/entities/map-region.entity';
 import { RegionDiscovery } from '../starmap/entities/region-discovery.entity';
 import { DatabaseRegionCatalogService } from './database-region-catalog.service';
 import { DatabaseCrewService } from './database-crew.service';
+import { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
 import { DatabaseTypeDetailService } from './database-type-detail.service';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { LayerKnowledge } from '../starmap/entities/layer-knowledge.entity';
@@ -134,6 +135,7 @@ import { HuttenDailyPoints } from '../hutten-daily/entities/hutten-daily-points.
     DatabaseRegionCatalogService,
     DatabaseTypeDetailService,
     DatabaseCrewService,
+    CrewEnhancementService,
     DatabaseCompletionService,
     DatabaseDiscoveryListener,
     ColonyScanProjectionService,

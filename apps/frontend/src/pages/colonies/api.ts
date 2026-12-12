@@ -227,10 +227,6 @@ export const colonyApi = {
 
   queueCrewTraining: (colonyId: number, amount: number) =>
     api.post(`/colonies/${colonyId}/crew-training`, { amount }),
-  assignCrewToShip: (colonyId: number, shipId: number, amount: number) =>
-    api.post(`/colonies/${colonyId}/ships/${shipId}/crew/assign`, { amount }),
-  unassignCrewFromShip: (colonyId: number, shipId: number, amount: number) =>
-    api.post(`/colonies/${colonyId}/ships/${shipId}/crew/unassign`, { amount }),
 
   landShip: (colonyId: number, shipId: number) =>
     api.post(`/colonies/${colonyId}/ships/${shipId}/land`, {}),

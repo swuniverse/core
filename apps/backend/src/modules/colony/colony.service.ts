@@ -3,11 +3,14 @@ import { ShuttleService } from '../spacecraft/shuttle.service';
 import { FlightSignatureService } from '../spacecraft/flight-signature.service';
 import { ColonyTimingService } from './colony-timing.service';
 import {
+  Inject,
   Injectable,
   Optional,
   NotFoundException,
   BadRequestException,
+  forwardRef,
 } from '@nestjs/common';
+import { CrewTransferService } from '../spacecraft/crew-transfer.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { ColonyTickEvent } from '@swuniverse/shared';
 import { Repository } from 'typeorm';
@@ -145,6 +148,8 @@ export class ColonyService {
     @Optional()
     private readonly systemTypeDiscovery?: SystemTypeDiscoveryService,
     @Optional() private readonly shipClassDiscovery?: ShipClassDiscoveryService,
+    @Optional() @Inject(forwardRef(() => CrewTransferService))
+    private readonly crewTransfer?: CrewTransferService,
   ) {}
 
   giveUpColony(colonyId: number, userId: number, confirmation: string) {
@@ -1331,11 +1336,14 @@ export class ColonyService {
       this.spacecraftTorpedoService.getStorage(ship.id),
     ]);
     // STU `SpacecraftRemover` drops the cargo; it is deleted with the ship.
-    await this.colonyCrewService.transferCrewFromShipToColony(
-      colony,
-      ship,
-      ship.crew,
-    );
+    // The crew lands on the colony through the one crew transfer (STU), without beam checks.
+    if (!this.crewTransfer) throw new Error('CrewTransferService missing');
+    await this.crewTransfer.transferInManager(this.shipRepo.manager, userId, {
+      source: { type: 'COLONY', colony },
+      target: { type: 'SHIP', ship },
+      isUnload: false,
+      amount: ship.crew,
+    });
 
     const maxStorage =
       this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
@@ -1379,46 +1387,6 @@ export class ColonyService {
     deductColonyEnergy(colony, 20);
     await this.colonyRepo.save(colony);
     await this.shipRepo.remove(ship);
-    return this.findOne(colonyId, userId);
-  }
-
-  async assignCrewToShip(
-    colonyId: number,
-    userId: number,
-    shipId: number,
-    amount: number,
-  ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
-    const ship = await this.shipRepo.findOne({
-      where: { id: shipId, userId },
-      relations: ['location', 'location.systemField'],
-    });
-    if (!ship) throw new NotFoundException('Spacecraft not found');
-    await this.colonyCrewService.transferCrewFromColonyToShip(
-      colony,
-      ship,
-      amount,
-    );
-    return this.findOne(colonyId, userId);
-  }
-
-  async unassignCrewFromShip(
-    colonyId: number,
-    userId: number,
-    shipId: number,
-    amount: number,
-  ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
-    const ship = await this.shipRepo.findOne({
-      where: { id: shipId, userId },
-      relations: ['location', 'location.systemField'],
-    });
-    if (!ship) throw new NotFoundException('Spacecraft not found');
-    await this.colonyCrewService.transferCrewFromShipToColony(
-      colony,
-      ship,
-      amount,
-    );
     return this.findOne(colonyId, userId);
   }
 

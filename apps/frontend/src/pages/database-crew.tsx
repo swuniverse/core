@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type {
   DatabaseCrewDismissResultDto,
   DatabaseCrewDto,
   DatabaseCrewMemberDto,
-  SpaceLocationDto,
 } from '@swuniverse/shared';
-import { shipImage } from '../lib/assets';
 import { api } from '../services/api';
+import { CrewLocation } from '../components/crew/CrewLocation';
+import { CrewmanDetails } from '../components/crew/CrewmanDetails';
+import { CrewRankPips } from '../components/crew/CrewRankPips';
 
 type SortKey = 'expertise' | 'name' | 'rank' | 'ship' | 'position';
 
@@ -36,29 +37,6 @@ const EMPTY_FILTERS: Filters = {
 const normalize = (value: string) => value.trim().toLocaleLowerCase('de');
 const compareText = (a: string, b: string) => a.localeCompare(b, 'de');
 
-function sectorText(sector: SpaceLocationDto | null | undefined) {
-  if (!sector) return null;
-  return sector.scope === 'SYSTEM'
-    ? `System ${sector.systemId} · ${sector.x}|${sector.y}`
-    : `${sector.x}|${sector.y}`;
-}
-
-function locationLabel(member: DatabaseCrewMemberDto) {
-  switch (member.location?.type) {
-    case 'COLONY':
-      return 'Auf der Kolonie stationiert';
-    case 'ESCAPE_POD':
-      return 'In Rettungskapsel';
-    case 'TRADE_POST':
-      return 'Am Handelsposten stationiert';
-    case 'STATION':
-      return member.onForeignStation ? 'Auf fremder Station' : 'Auf Station';
-    case 'SHIP':
-      return 'Auf Schiff';
-    default:
-      return 'Keinem Schiff zugeteilt';
-  }
-}
 
 function matches(member: DatabaseCrewMemberDto, filters: Filters) {
   const place = member.location;
@@ -109,6 +87,16 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // STU opens SHOW_CREWMAN_DETAILS from the list; the list stays mounted so filters survive.
+  const [params, setParams] = useSearchParams();
+  const openId = Number(params.get('crewId')) || null;
+  const open = (crewId: number | null) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (crewId == null) next.delete('crewId');
+      else next.set('crewId', String(crewId));
+      return next;
+    });
 
   const visible = useMemo(
     () => data.members.filter((member) => matches(member, filters)).sort(sorter(sort)),
@@ -168,7 +156,19 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
   );
 
   return (
-    <div className="max-w-5xl space-y-3">
+    <>
+    {openId != null && (
+      <div className="max-w-5xl space-y-3">
+        <nav aria-label="Brotkrumen" className="text-xs text-swu-muted">
+          Datenbank / Crew / {data.members.find((member) => member.id === openId)?.name ?? 'Crewman Details'}
+        </nav>
+        <button type="button" onClick={() => open(null)} className="border border-swu-border px-2 text-sm">
+          Zurück zur Crew
+        </button>
+        <CrewmanDetails crewId={openId} onChange={onChanged} />
+      </div>
+    )}
+    <div className="space-y-3" hidden={openId != null}>
       <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">Meine Crew</h1>
       <div className="space-y-3 border border-swu-border bg-black/30 p-3 text-sm">
         <div className="flex flex-wrap gap-3">
@@ -265,90 +265,76 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
         {error && <p role="alert" className="text-red-300">{error}</p>}
       </div>
 
-      <div className="overflow-auto border border-swu-border bg-black/30">
-        <table className="w-full text-sm">
-          <thead className="bg-swu-bg/60 text-left text-xs text-swu-muted">
-            <tr>
-              {dismissMode && <th className="px-2 py-1"><span className="sr-only">Auswahl</span></th>}
-              <th className="px-2 py-1">Name</th>
-              <th className="px-2 py-1">Rang</th>
-              <th className="px-2 py-1">Spezies</th>
-              <th className="px-2 py-1">Einsatzort</th>
-              <th className="px-2 py-1">Posten</th>
-              <th className="px-2 py-1">Positionsexpertisen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((member) => {
-              const place = member.location;
-              const sector = sectorText(place?.sector);
-              return (
-                <tr key={member.id} className="border-t border-swu-border/60 align-top">
-                  {dismissMode && (
-                    <td className="px-2 py-1">
-                      <input
-                        type="checkbox"
-                        aria-label={`${member.name} auswählen`}
-                        checked={selected.has(member.id)}
-                        onChange={() => toggleSelected(member.id)}
-                      />
-                    </td>
-                  )}
-                  <td className="px-2 py-1 font-semibold">
-                    {member.portraitUrl && <img src={member.portraitUrl} width={26} height={26} alt="" className="mr-1 inline-block" />}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
+        {visible.map((member) => {
+          const chosen = selected.has(member.id);
+          return (
+            <article
+              key={member.id}
+              aria-label={member.name}
+              onClick={dismissMode ? () => toggleSelected(member.id) : undefined}
+              className={`flex min-h-[205px] flex-col gap-2 border bg-black/30 p-2 text-sm hover:bg-swu-surface ${
+                dismissMode ? 'cursor-cell select-none' : ''
+              } ${chosen ? 'border-swu-accent ring-1 ring-swu-accent' : 'border-swu-border'}`}
+            >
+              <div className="flex items-center gap-2">
+                {member.portraitUrl && <img src={member.portraitUrl} width={48} height={48} alt="" className="size-12 object-contain" />}
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      if (dismissMode) return;
+                      event.stopPropagation();
+                      open(member.id);
+                    }}
+                    aria-label={`Details zu ${member.name}`}
+                    className="text-left text-[115%] font-bold break-words text-swu-primary hover:text-swu-accent"
+                  >
                     {member.name}
-                  </td>
-                  <td className="px-2 py-1">{member.rankLabel}</td>
-                  <td className="px-2 py-1">{member.speciesLabel}</td>
-                  <td className="px-2 py-1">
-                    <div className="flex items-center gap-2">
-                      {place?.shipClassId != null && (
-                        <img src={shipImage(place.shipClassId, place.shipClassKey)} alt="" className="size-8 object-contain" />
-                      )}
-                      <div>
-                        <div className="text-xs text-swu-muted">{locationLabel(member)}</div>
-                        <div>
-                          {(place?.type === 'SHIP' || place?.type === 'STATION') && place.own ? (
-                            <Link to={`/spacecraft/${place.id}`} className="text-swu-primary hover:text-swu-accent">
-                              {place.name}
-                            </Link>
-                          ) : (
-                            place?.name ?? '—'
-                          )}
-                          {sector && <span className="ml-2 font-mono text-xs text-swu-muted">{sector}</span>}
-                        </div>
-                      </div>
+                  </button>
+                  <div className="text-swu-muted">{member.rankLabel}</div>
+                  <div className="flex items-center gap-2 text-xs text-swu-muted">
+                    <CrewRankPips rank={member.rank} />
+                    {member.speciesLabel}
+                  </div>
+                </div>
+                {dismissMode && (
+                  <input
+                    type="checkbox"
+                    aria-label={`${member.name} auswählen`}
+                    checked={chosen}
+                    onClick={(event) => event.stopPropagation()}
+                    onChange={() => toggleSelected(member.id)}
+                  />
+                )}
+              </div>
+              <CrewLocation member={member} />
+              <div className="mt-auto">
+                <div className="mb-1 font-bold text-swu-primary">Positionsexpertisen</div>
+                {member.skills.length ? (
+                  member.skills.map((skill) => (
+                    <div key={skill.position} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 border-t border-swu-border py-0.5">
+                      <span className="break-words">{skill.positionLabel}</span>
+                      <span className="text-right text-[0.7rem] leading-tight text-swu-muted">
+                        {skill.rankLabel}
+                        <br />
+                        <CrewRankPips rank={skill.rank} />
+                      </span>
+                      <strong className="whitespace-nowrap text-swu-accent">{skill.expertise.toLocaleString('de-DE')} XP</strong>
                     </div>
-                  </td>
-                  <td className="px-2 py-1">
-                    {member.positionLabel ?? (place?.type === 'SHIP' || place?.type === 'STATION' ? 'Ohne Position im Dienst' : '—')}
-                  </td>
-                  <td className="px-2 py-1">
-                    {member.skills.length ? (
-                      <ul className="text-xs">
-                        {member.skills.map((skill) => (
-                          <li key={skill.position}>
-                            {skill.positionLabel} <strong>{skill.expertise} XP</strong>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span className="text-xs text-swu-muted">Noch keine Erfahrung</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-            {!visible.length && (
-              <tr>
-                <td colSpan={dismissMode ? 7 : 6} className="px-2 py-2 text-swu-muted">
-                  {data.members.length ? 'Keine Crew für diese Filter.' : 'Keine Crew vorhanden'}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                  ))
+                ) : (
+                  <div className="text-xs italic text-swu-muted">Noch keine Erfahrung</div>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {!visible.length && (
+          <p className="italic text-swu-muted">{data.members.length ? 'Keine Crew für diese Filter.' : 'Keine Crew vorhanden'}</p>
+        )}
       </div>
     </div>
+    </>
   );
 }

@@ -599,36 +599,6 @@ export class ColonyController {
     return this.colonyService.disassembleShip(id, req.user.sub, shipId);
   }
 
-  @Post(':id/ships/:shipId/crew/assign')
-  assignCrewToShip(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('shipId', ParseIntPipe) shipId: number,
-    @Request() req: { user: { sub: number } },
-    @Body('amount') amount: number,
-  ) {
-    return this.colonyService.assignCrewToShip(
-      id,
-      req.user.sub,
-      shipId,
-      amount,
-    );
-  }
-
-  @Post(':id/ships/:shipId/crew/unassign')
-  unassignCrewFromShip(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('shipId', ParseIntPipe) shipId: number,
-    @Request() req: { user: { sub: number } },
-    @Body('amount') amount: number,
-  ) {
-    return this.colonyService.unassignCrewFromShip(
-      id,
-      req.user.sub,
-      shipId,
-      amount,
-    );
-  }
-
   @Post(':id/ships/:shipId/repair-queue')
   queueShipRepair(
     @Param('id', ParseIntPipe) id: number,

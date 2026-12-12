@@ -4,6 +4,7 @@ import type { ColonyDetailV2 } from '../types';
 import { CrewSocialSection } from './CrewSocialSection';
 import { LostCrewSection } from './LostCrewSection';
 import { NumberInput } from '../../../components/NumberInput';
+import { CrewTransferDialog } from '../../../components/spacecraft/CrewTransferDialog';
 
 // ─── Panel: Crew ─────────────────────────────────────────────
 
@@ -12,24 +13,22 @@ export function PanelCrew({
   social,
   orbitShips,
   onQueueCrewTraining,
-  onAssignCrewToShip,
-  onUnassignCrewFromShip,
+  colonyId,
+  onCrewTransferred,
   onDisassembleShip: _onDisassembleShip,
 }: {
   crew: NonNullable<ColonyDetailV2['crew']>;
   social?: ColonyDetailV2['social'];
   orbitShips: ColonyDetailV2['orbitShips'];
   onQueueCrewTraining: (amount: number) => Promise<void> | void;
-  onAssignCrewToShip: (shipId: number, amount: number) => Promise<void> | void;
-  onUnassignCrewFromShip: (
-    shipId: number,
-    amount: number,
-  ) => Promise<void> | void;
+  colonyId: number;
+  onCrewTransferred: () => void;
   onDisassembleShip: (shipId: number) => Promise<void> | void;
 }) {
   const [amount, setAmount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [beaming, setBeaming] = useState<{ shipId: number; isUnload: boolean } | null>(null);
 
   const train = async () => {
     setBusy(true);
@@ -159,19 +158,22 @@ export function PanelCrew({
                   </div>
                 </div>
                 <div className="flex gap-1">
+                  {/* STU colony menu "Zu Schiff beamen" / "Von Schiff beamen": the colony is the acting source. */}
                   <button
-                    onClick={() => onAssignCrewToShip(ship.id, 1)}
-                    disabled={crew.available <= 0 || ship.crew >= ship.crewMax}
-                    className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent disabled:opacity-40"
+                    type="button"
+                    onClick={() => setBeaming({ shipId: ship.id, isUnload: true })}
+                    aria-label={`Crew zur ${ship.name} beamen`}
+                    className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent"
                   >
-                    +
+                    Zu Schiff beamen
                   </button>
                   <button
-                    onClick={() => onUnassignCrewFromShip(ship.id, 1)}
-                    disabled={ship.crew <= 0}
-                    className="px-2 py-1 rounded bg-red-500/10 text-red-300 disabled:opacity-40"
+                    type="button"
+                    onClick={() => setBeaming({ shipId: ship.id, isUnload: false })}
+                    aria-label={`Crew von der ${ship.name} beamen`}
+                    className="px-2 py-1 rounded bg-red-500/10 text-red-300"
                   >
-                    -
+                    Von Schiff beamen
                   </button>
                 </div>
               </div>
@@ -197,6 +199,15 @@ export function PanelCrew({
           </div>
         )}
       </div>
+      {beaming && (
+        <CrewTransferDialog
+          source={{ type: 'COLONY', id: colonyId }}
+          target={{ type: 'SHIP', id: beaming.shipId }}
+          isUnload={beaming.isUnload}
+          onTransfer={onCrewTransferred}
+          onClose={() => setBeaming(null)}
+        />
+      )}
     </section>
   );
 }

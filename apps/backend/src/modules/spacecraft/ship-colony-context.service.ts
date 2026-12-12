@@ -21,8 +21,6 @@ import { CargoItem } from './entities/cargo-item.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { getColonyChangeable } from '../colony/colony-stats.service';
 import { SETTLERS_COMMODITY_ID, settlersLimits } from './settlers';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
-import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { Spacecraft, SpacecraftStatus } from './entities/spacecraft.entity';
 import {
   calculateTransferEnergyCost,
@@ -50,14 +48,11 @@ export class ShipColonyContextService {
     private readonly shipRepo: Repository<Spacecraft>,
     @InjectRepository(Colony)
     private readonly colonyRepo: Repository<Colony>,
-    @InjectRepository(CrewAssignment)
-    private readonly crewRepo: Repository<CrewAssignment>,
     @InjectRepository(ColonyStorage)
     private readonly colonyStorageRepo: Repository<ColonyStorage>,
     @InjectRepository(CargoItem)
     private readonly cargoRepo: Repository<CargoItem>,
     private readonly storageService: ColonyStorageService,
-    private readonly crewService: SpacecraftCrewService,
     private readonly gameData: GameDataService,
     private readonly statsService: ColonyStatsService,
     @InjectRepository(User)
@@ -215,14 +210,12 @@ export class ShipColonyContextService {
       if (ship.userId !== userId) {
         return this.foreignQuote(ship, colony, colonyId, direction);
       }
-      const [colonyFree, colonyCrew, assignedCrew, colonyStorage, shipCargo] =
+      const [colonyFree, colonyStorage, shipCargo] =
         await Promise.all([
           this.storageService.getFreeStorage(
             colony,
             this.getEffectiveStorageMax(colony),
           ),
-          this.crewRepo.count({ where: { colonyId: colony.id } }),
-          this.crewService.getAssignedCrewCount(ship.id),
           this.colonyStorageRepo.find({
             where: { colonyId: colony.id },
             order: { commodityId: 'ASC' },
@@ -232,7 +225,6 @@ export class ShipColonyContextService {
             order: { commodityId: 'ASC' },
           }),
         ]);
-      const shipMinimum = await this.crewService.getRequiredCrew(ship);
       return {
         available: true,
         reason: null,
@@ -258,17 +250,6 @@ export class ShipColonyContextService {
               `Ware #${item.commodityId}`,
             amount: item.amount,
           })),
-        crew: {
-          shipCurrent: assignedCrew,
-          shipMinimum,
-          shipMax: ship.crewMax,
-          colonyAvailable: colonyCrew,
-          maxLoad: Math.max(
-            0,
-            Math.min(colonyCrew, ship.crewMax - assignedCrew),
-          ),
-          maxUnload: Math.max(0, assignedCrew - shipMinimum),
-        },
         settlers: this.settlersQuote(ship, colony, shipCargo),
         energyPerCapacity: TRANSFER_CAPACITY_PER_EPS,
       };
@@ -370,14 +351,6 @@ export class ShipColonyContextService {
         cargo: { shipUsed: 0, shipMax: 0, colonyFree: 0 },
         shipCargo: [],
         colonyCargo: [],
-        crew: {
-          shipCurrent: 0,
-          shipMinimum: 0,
-          shipMax: 0,
-          colonyAvailable: 0,
-          maxLoad: 0,
-          maxUnload: 0,
-        },
         energyPerCapacity: TRANSFER_CAPACITY_PER_EPS,
     };
   }

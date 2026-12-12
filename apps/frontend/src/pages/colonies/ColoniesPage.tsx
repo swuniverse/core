@@ -493,24 +493,7 @@ export function ColoniesPage() {
           loadColonyDetail(selected.id);
         })
       }
-      onAssignCrewToShip={(shipId, amount) =>
-        act(async () => {
-          await api.post(
-            `/colonies/${selected.id}/ships/${shipId}/crew/assign`,
-            { amount },
-          );
-          loadColonyDetail(selected.id);
-        })
-      }
-      onUnassignCrewFromShip={(shipId, amount) =>
-        act(async () => {
-          await api.post(
-            `/colonies/${selected.id}/ships/${shipId}/crew/unassign`,
-            { amount },
-          );
-          loadColonyDetail(selected.id);
-        })
-      }
+      onCrewTransferred={() => loadColonyDetail(selected.id)}
       onDisassembleShip={(shipId) =>
         act(async () => {
           await api.post(
@@ -795,8 +778,7 @@ export function ColonyDetail({
   onStartFabricationBatch,
   onCancelFabrication,
   onQueueCrewTraining,
-  onAssignCrewToShip,
-  onUnassignCrewFromShip,
+  onCrewTransferred,
   onDisassembleShip,
   onDefendOrbitShip,
   onBlockadeOrbitShip,
@@ -868,11 +850,8 @@ export function ColonyDetail({
     amount?: number,
   ) => Promise<void> | void;
   onQueueCrewTraining: (amount: number) => Promise<void> | void;
-  onAssignCrewToShip: (shipId: number, amount: number) => Promise<void> | void;
-  onUnassignCrewFromShip: (
-    shipId: number,
-    amount: number,
-  ) => Promise<void> | void;
+  /** Reloads the colony after a crew transfer (STU Transfer dialog). */
+  onCrewTransferred: () => void;
   onDisassembleShip: (shipId: number) => Promise<void> | void;
   onDefendOrbitShip: (shipId: number) => Promise<void> | void;
   onBlockadeOrbitShip: (shipId: number) => Promise<void> | void;
@@ -1711,8 +1690,8 @@ export function ColonyDetail({
                 social={detail.social}
                 orbitShips={detail.orbitShips}
                 onQueueCrewTraining={onQueueCrewTraining}
-                onAssignCrewToShip={onAssignCrewToShip}
-                onUnassignCrewFromShip={onUnassignCrewFromShip}
+                colonyId={colony.id}
+                onCrewTransferred={onCrewTransferred}
                 onDisassembleShip={onDisassembleShip}
               />
             ) : (

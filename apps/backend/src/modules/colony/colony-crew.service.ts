@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import {
   AccountLifeStandard,
@@ -25,12 +25,7 @@ import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { loadCrewSpeciesRoller } from '../spacecraft/crew-species';
 import { NO_DROIDS } from '../spacecraft/droid-crew';
 import { DROID_CREW_SPECIES_ID } from '../../database/crew-species-catalog';
-import { shutdownSystemsBelowMinimumCrew } from '../spacecraft/spacecraft-crew-shutdown';
-import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
 import { isEscapePod } from '../spacecraft/escape-pod-category';
-import { MessagingService } from '../messaging/messaging.service';
-import { GameDataService } from '../game-data/game-data.service';
-import { pickDepartingCrew, staffCrewPositions } from '../spacecraft/crew-positions';
 
 @Injectable()
 export class ColonyCrewService {
@@ -49,9 +44,6 @@ export class ColonyCrewService {
     private readonly shipRepo: Repository<Spacecraft>,
     private readonly colonyStatsService: ColonyStatsService,
     private readonly colonySocialService: ColonySocialService,
-    private readonly dataSource?: DataSource,
-    private readonly messaging?: MessagingService,
-    private readonly gameData?: GameDataService,
   ) {
     void this.shipRepo;
   }
@@ -246,125 +238,6 @@ export class ColonyCrewService {
     return created;
   }
 
-  async transferCrewFromColonyToShip(
-    colony: Colony,
-    ship: Spacecraft,
-    amount: number,
-  ): Promise<void> {
-    if (ship.status === 'UNDER_SCRAPPING')
-      throw new BadRequestException('Station wird demontiert und kann nicht bemannt werden');
-    this.assertSameOwnerAndLocation(colony, ship);
-    this.assertTransferAmount(amount);
-    if (!this.dataSource) {
-      return this.transferCrewFromColonyToShipLegacy(colony, ship, amount);
-    }
-    await this.dataSource.transaction(async (manager) => {
-      const currentShip = await manager.findOneOrFail(Spacecraft, {
-        where: { id: ship.id }, lock: { mode: 'pessimistic_write' },
-      });
-      if (currentShip.status === 'UNDER_SCRAPPING')
-        throw new BadRequestException('Station wird demontiert und kann nicht bemannt werden');
-      Object.assign(ship, currentShip);
-      this.assertSameOwnerAndLocation(colony, ship);
-      const assignments = await manager.find(CrewAssignment, {
-        where: { colonyId: colony.id },
-        order: { crewId: 'ASC' },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const shipCrew = await manager.count(CrewAssignment, {
-        where: { spacecraftId: ship.id },
-      });
-      if (assignments.length < amount)
-        throw new BadRequestException('Not enough crew on colony');
-      if (shipCrew + amount > ship.crewMax)
-        throw new BadRequestException('Not enough crew capacity on ship');
-      for (const assignment of assignments.slice(0, amount)) {
-        assignment.colonyId = null;
-        assignment.spacecraftId = ship.id;
-        assignment.slot = null;
-      }
-      await manager.save(assignments.slice(0, amount));
-      await staffCrewPositions(manager, this.gameData, [ship.id]);
-      ship.crew = shipCrew + amount;
-      await manager.save(ship);
-      const changeable = getColonyChangeable(colony);
-      changeable.trainedCrew = assignments.length - amount;
-      await manager.save(changeable);
-    });
-  }
-
-  private async transferCrewFromColonyToShipLegacy(
-    colony: Colony,
-    ship: Spacecraft,
-    amount: number,
-  ) {
-    const available = await this.getAvailableColonyCrew(colony.id);
-    const shipCrew = await this.crewAssignmentRepo.count({
-      where: { spacecraftId: ship.id },
-    });
-    if (available.length < amount)
-      throw new BadRequestException('Not enough crew on colony');
-    if (shipCrew + amount > ship.crewMax)
-      throw new BadRequestException('Not enough crew capacity on ship');
-    for (const assignment of available.slice(0, amount)) {
-      assignment.colonyId = null;
-      assignment.spacecraftId = ship.id;
-      assignment.slot = null;
-      await this.crewAssignmentRepo.save(assignment);
-    }
-    await staffCrewPositions(this.crewAssignmentRepo.manager, this.gameData, [ship.id]);
-    await this.refreshColonyCrewCache(colony);
-    ship.crew = shipCrew + amount;
-    await this.shipRepo.save(ship);
-  }
-
-  /** `minimumRemaining`: crew that must stay aboard (beaming keeps the ship's minimum crew, as in STU). */
-  async transferCrewFromShipToColony(
-    colony: Colony,
-    ship: Spacecraft,
-    amount: number,
-    minimumRemaining = 1,
-  ): Promise<void> {
-    assertOwnedColony(colony);
-    this.assertSameOwnerAndLocation(colony, ship);
-    this.assertTransferAmount(amount);
-    if (!this.dataSource) {
-      return this.transferCrewFromShipToColonyLegacy(colony, ship, amount, minimumRemaining);
-    }
-    const localLimit = await this.getLocalCrewLimit(colony);
-    const releaseNotices = await this.dataSource.transaction(async (manager) => {
-      const assignments = await manager.find(CrewAssignment, {
-        where: { userId: colony.userId!, spacecraftId: ship.id },
-        order: { crewId: 'ASC' },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (assignments.length < amount)
-        throw new BadRequestException('Not enough crew on ship');
-      this.assertCrewRemains(ship, assignments.length - amount, minimumRemaining);
-      const colonyAssigned = await manager.count(CrewAssignment, {
-        where: { colonyId: colony.id },
-      });
-      if (colonyAssigned + amount > localLimit) {
-        throw new BadRequestException('Not enough crew capacity on colony');
-      }
-      const leaving = pickDepartingCrew(assignments, amount);
-      for (const assignment of leaving) {
-        assignment.spacecraftId = null;
-        assignment.colonyId = colony.id;
-        assignment.slot = null;
-      }
-      await manager.save(leaving);
-      ship.crew = assignments.length - amount;
-      await manager.save(ship);
-      const notices = await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
-      const changeable = getColonyChangeable(colony);
-      changeable.trainedCrew = colonyAssigned + amount;
-      await manager.save(changeable);
-      return notices;
-    });
-    if (this.messaging) await sendTractorReleaseNotices(this.messaging, releaseNotices);
-  }
-
   async landCrewWithShip(colony: Colony, ship: Spacecraft): Promise<void> {
     assertOwnedColony(colony);
     this.assertSameOwnerAndLocation(colony, ship);
@@ -386,45 +259,6 @@ export class ColonyCrewService {
     }
     ship.crew = 0;
     await this.refreshColonyCrewCache(colony);
-  }
-
-  private async transferCrewFromShipToColonyLegacy(
-    colony: Colony,
-    ship: Spacecraft,
-    amount: number,
-    minimumRemaining: number,
-  ) {
-    const assignments = await this.crewAssignmentRepo.find({
-      where: { userId: colony.userId!, spacecraftId: ship.id },
-      order: { crewId: 'ASC' },
-    });
-    if (assignments.length < amount)
-      throw new BadRequestException('Not enough crew on ship');
-    this.assertCrewRemains(ship, assignments.length - amount, minimumRemaining);
-    for (const assignment of pickDepartingCrew(assignments, amount)) {
-      assignment.spacecraftId = null;
-      assignment.colonyId = colony.id;
-      assignment.slot = null;
-      await this.crewAssignmentRepo.save(assignment);
-    }
-    await this.refreshColonyCrewCache(colony);
-    ship.crew = assignments.length - amount;
-    await this.shipRepo.save(ship);
-  }
-
-  private assertCrewRemains(ship: Spacecraft, remaining: number, minimum: number): void {
-    if (remaining >= Math.max(1, minimum)) return;
-    throw new BadRequestException(
-      minimum > 1
-        ? `Die ${ship.name} kann keine Crew unter die Minimalcrew abgeben`
-        : 'At least one crew member must remain on ship',
-    );
-  }
-
-  private assertTransferAmount(amount: number): void {
-    if (!Number.isInteger(amount) || amount <= 0) {
-      throw new BadRequestException('Amount must be positive');
-    }
   }
 
   private assertSameOwnerAndLocation(colony: Colony, ship: Spacecraft): void {

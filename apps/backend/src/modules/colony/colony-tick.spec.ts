@@ -1206,6 +1206,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     getStorage: jest.fn<Promise<any[]>, any[]>(async () => []),
     loadFromColony: jest.fn(async () => undefined),
   };
+  const crewTransfer = { transferInManager: jest.fn(async () => ({ amount: 0, message: null })) };
   const colonyCrewService = {
     getRemainingCount: jest.fn(async () => 999),
     getTrainableCount: jest.fn(async () => 999),
@@ -1223,9 +1224,6 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     reserveCrewForShipBuild: jest.fn(async (_colony, amount: number) =>
       Array.from({ length: amount }, (_value, index) => index + 1),
     ),
-    assignCrewToShip: jest.fn(async () => undefined),
-    transferCrewFromColonyToShip: jest.fn(async () => undefined),
-    transferCrewFromShipToColony: jest.fn(async () => undefined),
     landCrewWithShip: jest.fn(async () => undefined),
     removeExcessColonyCrew: jest.fn(async () => 0),
     createCrewOnColony: jest.fn(async () => []),
@@ -1344,8 +1342,6 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     orbitAssignmentRepo as any,
     shipRepo as any,
     cargoRepo as any,
-    crewAssignmentRepo as any,
-    shipClassRepo as any,
     ownershipService as any,
     gameData as any,
     colonyStorageService,
@@ -1601,6 +1597,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     exploration as any,
     systemTypeDiscovery as any,
     shipClassDiscovery as any,
+    crewTransfer as any,
   );
 
   return Object.assign(
@@ -1617,6 +1614,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       exploration,
       systemTypeDiscovery,
       shipClassDiscovery,
+      crewTransfer,
       locationRepo,
       cargoRepo,
       shipClassRepo,
@@ -6805,15 +6803,13 @@ describe('orbit ship operations', () => {
     });
 
     it('rejects a hull without a matching shipyard function before moving crew', async () => {
-      const { service, gameData, colonyCrewService, shipRepo } = setup();
+      const { service, gameData, crewTransfer, shipRepo } = setup();
       gameData.getShipClassSlotRule.mockReturnValue({
         allowedBuildingFunctionIds: [-1],
         slots: [],
       });
       await expect(service.disassembleShip(1, 1, 8)).rejects.toThrow();
-      expect(
-        colonyCrewService.transferCrewFromShipToColony,
-      ).not.toHaveBeenCalled();
+      expect(crewTransfer.transferInManager).not.toHaveBeenCalled();
       expect(shipRepo.remove).not.toHaveBeenCalled();
     });
   });
@@ -6824,7 +6820,7 @@ describe('orbit ship operations', () => {
       colonyRepo,
       shipRepo,
       cargoRepo,
-      colonyCrewService,
+      crewTransfer,
       storageRepo,
       shipClassRepo,
     } = createColonyService();
@@ -6865,7 +6861,11 @@ describe('orbit ship operations', () => {
     await service.disassembleShip(1, 1, 8);
 
     expect(colony.energy).toBe(30);
-    expect(colonyCrewService.transferCrewFromShipToColony).toHaveBeenCalled();
+    expect(crewTransfer.transferInManager).toHaveBeenCalledWith(
+      undefined,
+      1,
+      expect.objectContaining({ isUnload: false, source: expect.objectContaining({ type: 'COLONY' }) }),
+    );
     expect(shipRepo.remove).toHaveBeenCalledWith(
       expect.objectContaining({ id: 8 }),
     );

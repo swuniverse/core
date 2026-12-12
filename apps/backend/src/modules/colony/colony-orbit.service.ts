@@ -8,8 +8,10 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  forwardRef,
   type OnModuleInit,
 } from '@nestjs/common';
+import { CrewTransferService } from '../spacecraft/crew-transfer.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import type {
@@ -19,15 +21,12 @@ import type {
   SpacecraftOrbitOrderViewDto,
 } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
-import { CrewAssignment } from './entities/crew-assignment.entity';
 import { SpacecraftTorpedoStorage } from '../spacecraft/entities/spacecraft-torpedo-storage.entity';
 import {
   Spacecraft,
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
-import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { ColonyDefenseService } from './colony-defense.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
@@ -103,10 +102,6 @@ export class ColonyOrbitService implements OnModuleInit {
     private readonly shipRepo: Repository<Spacecraft>,
     @InjectRepository(CargoItem)
     private readonly cargoRepo: Repository<CargoItem>,
-    @InjectRepository(CrewAssignment)
-    private readonly crewRepo: Repository<CrewAssignment>,
-    @InjectRepository(ShipClassDef)
-    private readonly shipClassRepo: Repository<ShipClassDef>,
     private readonly ownership: ColonyOwnershipService,
     private readonly gameData: GameDataService,
     private readonly colonyStorageService: ColonyStorageService,
@@ -124,6 +119,8 @@ export class ColonyOrbitService implements OnModuleInit {
     private readonly messaging?: MessagingService,
     @Optional() private readonly shuttles?: ShuttleService,
     @Optional() private readonly relationships?: RelationshipResolverService,
+    @Optional() @Inject(forwardRef(() => CrewTransferService))
+    private readonly crewTransfer?: CrewTransferService,
   ) {}
 
   onModuleInit(): void {
@@ -239,16 +236,6 @@ export class ColonyOrbitService implements OnModuleInit {
             .find({ where: { spacecraftId: In(shipIds) } })
         : [],
     ]);
-    const classes = shipIds.length
-      ? await this.shipClassRepo.find({
-          where: {
-            id: In([...new Set(orbitShips.map((ship) => ship.shipClassId))]),
-          },
-        })
-      : [];
-    const crewMinimumByClass = new Map(
-      classes.map((shipClass) => [shipClass.id, shipClass.crewMin]),
-    );
     const usedByShip = new Map<number, number>();
     for (const item of cargo)
       usedByShip.set(
@@ -360,7 +347,8 @@ export class ColonyOrbitService implements OnModuleInit {
           crew: {
             current: ship.crew,
             max: ship.crewMax,
-            minimum: crewMinimumByClass.get(ship.shipClassId) ?? 0,
+            // The ship's own minimum crew, as the transfer keeps it (STU buildplan crew).
+            minimum: ship.crewRequired,
           },
           battery: { current: ship.battery, max: ship.batteryMax },
           reactor: {
@@ -401,35 +389,16 @@ export class ColonyOrbitService implements OnModuleInit {
         changeable.energy -= amount;
         await this.changeableRepo.save(changeable);
       },
-      availableCrew: () =>
-        this.crewRepo.count({ where: { colonyId: colony.id } }),
-      freeCrewQuarters: async () => Number.MAX_SAFE_INTEGER,
-      moveCrewToShip: async (shipId, amount) => {
-        const available = await this.crewRepo.find({
-          where: { colonyId: colony.id },
-          take: amount,
-          order: { crewId: 'ASC' },
+      name: `Kolonie ${colony.name}`,
+      // STU `ManageCrew`: the colony beams through the one crew transfer; a ship may be emptied from here.
+      beamCrew: (ship, toShip, amount) => {
+        if (!this.crewTransfer) throw new BadRequestException('Crewtransfer nicht verfügbar');
+        return this.crewTransfer.transferInManager(this.shipRepo.manager, userId, {
+          source: { type: 'COLONY', colony },
+          target: { type: 'SHIP', ship },
+          isUnload: toShip,
+          amount,
         });
-        for (const entry of available) {
-          entry.colonyId = null;
-          entry.spacecraftId = shipId;
-          entry.slot = null;
-        }
-        await this.crewRepo.save(available);
-        await staffCrewPositions(this.crewRepo.manager, this.gameData, [shipId]);
-      },
-      moveCrewFromShip: async (shipId, amount) => {
-        const assigned = await this.crewRepo.find({
-          where: { spacecraftId: shipId },
-          take: amount,
-          order: { crewId: 'ASC' },
-        });
-        for (const entry of assigned) {
-          entry.spacecraftId = null;
-          entry.colonyId = colony.id;
-          entry.slot = null;
-        }
-        await this.crewRepo.save(assigned);
       },
       getStock: (commodityId) =>
         (colony.storage ?? []).find((item) => item.commodityId === commodityId)

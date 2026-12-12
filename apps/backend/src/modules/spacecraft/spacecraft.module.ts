@@ -23,6 +23,8 @@ import { FlightStep } from './flight-step';
 import { departureConsequences } from './departure-consequences';
 import { CartographyArrivalConsequence } from './cartography-arrival-consequence';
 import { TransferService } from './transfer.service';
+import { TransferController } from './transfer.controller';
+import { CrewTransferService } from './crew-transfer.service';
 import { EpsTransferService } from './eps-transfer.service';
 import { SpacecraftDockingService } from './spacecraft-docking.service';
 import { ShipManagementService } from './ship-management.service';
@@ -218,7 +220,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     forwardRef(() => TradeModule),
     AccountDeletionModule,
   ],
-  controllers: [WormholeRestrictionAdminController, RpgTransponderController, SignatureMaskController, LastCombatReportController, StationScrappingController, ShuttleController, ResourceConversionController, SpacecraftController, NavicomputerJumpController, ResourceCollectionController, FieldMiningController],
+  controllers: [WormholeRestrictionAdminController, RpgTransponderController, SignatureMaskController, LastCombatReportController, StationScrappingController, ShuttleController, ResourceConversionController, SpacecraftController, NavicomputerJumpController, ResourceCollectionController, FieldMiningController, TransferController],
   providers: [
     CrewPositionStaffingService,
     SignatureMaskService,
@@ -254,6 +256,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     SpacecraftShieldRegenerationService,
     CartographyPlanService,
     TransferService,
+    CrewTransferService,
     EpsTransferService,
     SpacecraftDockingService,
     ShipManagementService,
@@ -360,6 +363,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     ShipColonyContextService,
     ShipClassService,
     TransferService,
+    CrewTransferService,
     EpsTransferService,
     SpacecraftScanService,
     SpacecraftStatsService,

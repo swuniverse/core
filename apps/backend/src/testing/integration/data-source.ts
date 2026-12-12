@@ -64,6 +64,7 @@ import { SpacecraftWreck } from '../../modules/spacecraft/entities/spacecraft-wr
 import { SpacecraftModule } from '../../modules/spacecraft/entities/spacecraft-module.entity';
 import { DockingPrivilege } from '../../modules/spacecraft/entities/docking-privilege.entity';
 import { Fleet } from '../../modules/spacecraft/entities/fleet.entity';
+import { ColonyOrbitAssignment } from '../../modules/colony/entities/colony-orbit-assignment.entity';
 import { Buoy } from '../../modules/spacecraft/entities/buoy.entity';
 import { SpacecraftTakeover } from '../../modules/spacecraft/entities/spacecraft-takeover.entity';
 import { FlightSignature } from '../../modules/spacecraft/entities/flight-signature.entity';
@@ -186,6 +187,7 @@ export const INTEGRATION_ENTITIES = [
   SpacecraftWreck,
   ShipDistressSignal,
   Fleet,
+  ColonyOrbitAssignment,
   Buoy,
   SpacecraftTakeover,
   FlightSignature,

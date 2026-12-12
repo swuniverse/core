@@ -92,8 +92,6 @@ function setup(
     empty as never,
     shipRepo as never,
     cargoRepo as never,
-    empty as never,
-    empty as never,
     { findOwnedColony: jest.fn(async () => colony) } as never,
     gameData as never,
     {} as never,

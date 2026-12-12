@@ -9,13 +9,14 @@ import {
   NotFoundException,
   ParseEnumPipe,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ArrayMaxSize, IsArray, IsInt, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsString, Max, MaxLength, Min } from 'class-validator';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { DatabaseService } from './database.service';
 import { parseSettlerListQuery } from './settler-list.query';
@@ -26,6 +27,12 @@ import { DatabaseTypeDetailService } from './database-type-detail.service';
 import { DatabaseCrewService } from './database-crew.service';
 import { LayerAccessGuard } from '../starmap/layer-access.guard';
 import { LayerAccessService, type LayerReader } from '../starmap/layer-access.service';
+
+export class RenameCrewmanRequest {
+  @IsString()
+  @MaxLength(255)
+  name: string;
+}
 
 export class DismissCrewRequest {
   @IsArray()
@@ -114,6 +121,39 @@ export class DatabaseController {
   @UseGuards(AuthGuard('jwt'))
   getCrew(@Request() req: { user: { sub: number } }) {
     return this.crewService.list(req.user.sub);
+  }
+
+  /** STU `SHOW_CREWMAN_DETAILS&id=`: one own crew member wherever it serves. */
+  @Get('crew/:crewId')
+  @RequiresGameAccess()
+  @UseGuards(AuthGuard('jwt'))
+  getCrewman(
+    @Request() req: { user: { sub: number } },
+    @Param('crewId', ParseIntPipe) crewId: number,
+    @Query('count') count?: string,
+  ) {
+    return this.crewService.details(req.user.sub, crewId, Number(count ?? 5));
+  }
+
+  @Patch('crew/:crewId/name')
+  @RequiresGameAccess()
+  @UseGuards(AuthGuard('jwt'))
+  renameCrewman(
+    @Request() req: { user: { sub: number } },
+    @Param('crewId', ParseIntPipe) crewId: number,
+    @Body() body: RenameCrewmanRequest,
+  ) {
+    return this.crewService.rename(req.user.sub, crewId, body.name);
+  }
+
+  @Post('crew/:crewId/promote')
+  @RequiresGameAccess()
+  @UseGuards(AuthGuard('jwt'))
+  promoteCrewman(
+    @Request() req: { user: { sub: number } },
+    @Param('crewId', ParseIntPipe) crewId: number,
+  ) {
+    return this.crewService.promote(req.user.sub, crewId);
   }
 
   @Post('crew/dismiss')

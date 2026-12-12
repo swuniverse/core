@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
-import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { MessageFolder } from '../messaging/message-folder';
 import { MessagingService } from '../messaging/messaging.service';
 import { CargoItem } from './entities/cargo-item.entity';
@@ -11,7 +10,7 @@ import { assertStationCanManageShips } from './station-ship-management.policy';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { ShuttleService } from './shuttle.service';
 import { GameDataService } from '../game-data/game-data.service';
-import { pickDepartingCrew, staffCrewPositions } from './crew-positions';
+import { CrewTransferService } from './crew-transfer.service';
 import {
   ShipManagementRequest,
   ShipManagementResult,
@@ -30,6 +29,7 @@ export class StationShipManagementService {
     private readonly messaging: MessagingService,
     @Optional() private readonly shuttles?: ShuttleService,
     @Optional() private readonly gameData?: GameDataService,
+    @Optional() private readonly crewTransfer?: CrewTransferService,
   ) {}
 
   async getManagement(stationId: number, userId: number) {
@@ -205,7 +205,6 @@ export class StationShipManagementService {
 
   private async source(manager: EntityManager, station: Spacecraft): Promise<ShipManagementSource> {
     assertStationCanManageShips(station);
-    const crewRepo = manager.getRepository(CrewAssignment);
     const cargoRepo = manager.getRepository(CargoItem);
     const stock = new Map(
       (await cargoRepo.find({ where: { spacecraftId: station.id } })).map((item) => [
@@ -218,33 +217,16 @@ export class StationShipManagementService {
       lowerEps: async (amount) => {
         station.energy -= amount;
       },
-      availableCrew: async () => Math.max(0, station.crew - station.crewRequired),
-      freeCrewQuarters: async () => Math.max(0, station.crewMax - station.crew),
-      moveCrewToShip: async (shipId, amount) => {
-        const members = pickDepartingCrew(
-          await crewRepo.find({ where: { spacecraftId: station.id, userId: station.userId } }),
+      name: station.name,
+      // STU `ManageCrew` with a station provider: the station keeps its own minimum crew (it is the source).
+      beamCrew: (ship, toShip, amount) => {
+        if (!this.crewTransfer) throw new BadRequestException('Crewtransfer nicht verfügbar');
+        return this.crewTransfer.transferInManager(manager, station.userId, {
+          source: { type: 'SHIP', ship: station },
+          target: { type: 'SHIP', ship },
+          isUnload: toShip,
           amount,
-        );
-        for (const member of members) {
-          member.spacecraftId = shipId;
-          member.slot = null;
-        }
-        await crewRepo.save(members);
-        await staffCrewPositions(manager, this.gameData, [shipId]);
-        station.crew -= members.length;
-      },
-      moveCrewFromShip: async (shipId, amount) => {
-        const members = pickDepartingCrew(
-          await crewRepo.find({ where: { spacecraftId: shipId, userId: station.userId } }),
-          amount,
-        );
-        for (const member of members) {
-          member.spacecraftId = station.id;
-          member.slot = null;
-        }
-        await crewRepo.save(members);
-        await staffCrewPositions(manager, this.gameData, [station.id]);
-        station.crew += members.length;
+        });
       },
       getStock: (commodityId) => stock.get(commodityId) ?? 0,
       lowerStock: async (commodityId, amount) => {

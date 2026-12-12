@@ -1151,17 +1151,17 @@ describe('DatabasePage crew overview', () => {
     ...overrides,
   });
   const place = (type: string, name: string, extra: Record<string, unknown> = {}) => ({
-    type, id: 5, name, own: true, shipClassId: null, shipClassKey: null, sector: null, ...extra,
+    type, id: 5, name, own: true, shipClassId: null, shipClassKey: null, sector: null, planet: null, ...extra,
   });
   const crewDto = () => ({
     members: [
       member({
         id: 1, name: 'Anna', rank: 'ENSIGN', rankLabel: 'Fähnrich', rankExpertise: 300, highestExpertise: 400,
-        skills: [{ position: 'CAPTAIN', positionLabel: 'Captain', expertise: 400 }],
+        skills: [{ position: 'CAPTAIN', positionLabel: 'Captain', rank: 'ENSIGN', rankLabel: 'Fähnrich', expertise: 400 }],
         position: 'CAPTAIN', positionLabel: 'Captain',
         location: place('SHIP', 'Falke', { shipClassId: 3, shipClassKey: 'X', sector: { scope: 'GALAXY', locationId: 1, layerId: 1, x: 2, y: 3 } }),
       }),
-      member({ id: 2, name: 'Bert', location: place('COLONY', 'Heimat') }),
+      member({ id: 2, name: 'Bert', location: place('COLONY', 'Heimat', { planet: { classId: 201, name: null, objectType: null } }) }),
       member({ id: 3, name: 'Cleo', location: place('ESCAPE_POD', 'Altschiff'), inEscapePod: true }),
       member({
         id: 4, name: 'Dora', location: place('STATION', 'Fremdbasis', { own: false }),
@@ -1194,21 +1194,52 @@ describe('DatabasePage crew overview', () => {
     await screen.findByText('Anna');
   };
   const names = () =>
-    screen.getAllByRole('row').slice(1).map((row) => row.querySelector('td.font-semibold')?.textContent);
+    screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'));
 
-  it('lists the crew by highest expertise with place, rank and skills', async () => {
+  it('opens a crew member\'s details from the list and returns to the filtered list (STU SHOW_CREWMAN_DETAILS)', async () => {
+    apiMocks.get.mockImplementation((url: string) =>
+      url === '/database/crew'
+        ? Promise.resolve(crewDto())
+        : url.startsWith('/database/crew/2')
+          ? Promise.resolve({
+              member: { ...member({ id: 2, name: 'Bert', location: place('COLONY', 'Heimat') }), gender: 'MALE', genderLabel: 'männlich', promotion: null },
+              nextRank: null, skills: [], profile: { axes: [], rings: [] }, log: [],
+            })
+          : Promise.resolve({ settlers: 0, colonies: 0, ships: 0, totalTechs: 0, sections: [] }),
+    );
+    await open();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ber' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Details zu Bert' }));
+
+    expect(await screen.findByRole('heading', { name: 'Bert' })).toBeTruthy();
+    expect(apiMocks.get).toHaveBeenCalledWith('/database/crew/2?count=5');
+    expect(screen.getByText('Datenbank / Crew / Bert')).toBeTruthy();
+    expect(screen.getByText('Keine Positionsexpertise vorhanden')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zur Crew' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Bert' })).toBeNull());
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Ber');
+  });
+
+  it('lists the crew as STU cards by highest expertise with place, rank and skills', async () => {
     await open();
 
     expect(names()).toEqual(['Anna', 'Bert', 'Cleo', 'Dora']);
     expect(screen.getByText('4 von 4 Crewmitgliedern')).toBeTruthy();
-    const row = screen.getByText('Anna').closest('tr') as HTMLElement;
-    expect(within(row).getByText('Fähnrich')).toBeTruthy();
+    const row = screen.getByRole('article', { name: 'Anna' });
+    expect(within(row).getAllByText('Fähnrich')).toHaveLength(2);
+    expect(within(row).getByText('Dient als Captain')).toBeTruthy();
     expect(within(row).getByText('Duros')).toBeTruthy();
     expect(within(row).getByRole('link', { name: 'Falke' }).getAttribute('href')).toBe('/spacecraft/5');
     expect(within(row).getByText('2|3')).toBeTruthy();
     expect(within(row).getByText('400 XP')).toBeTruthy();
     // Foreign station: no link to a ship the player cannot open.
-    expect(within(screen.getByText('Dora').closest('tr') as HTMLElement).queryByRole('link')).toBeNull();
+    expect(within(screen.getByRole('article', { name: 'Dora' })).queryByRole('link')).toBeNull();
+    // Colony crew shows the planet like STU.
+    const bert = screen.getByRole('article', { name: 'Bert' });
+    expect(within(bert).getByText('Auf der Kolonie stationiert')).toBeTruthy();
+    expect(bert.querySelector('img[src*="planets"], img[src*="SWU_PLANETS"]')).toBeTruthy();
+    expect(within(bert).getByText('Noch keine Erfahrung')).toBeTruthy();
   });
 
   it('filters by name, place, rank, position and the station flags, and counts the hits', async () => {
@@ -1258,7 +1289,8 @@ describe('DatabasePage crew overview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Entlassen' }));
     fireEvent.click(screen.getByLabelText('Bert auswählen'));
-    fireEvent.click(screen.getByLabelText('Cleo auswählen'));
+    // A click on the card selects like STU's dismiss mode.
+    fireEvent.click(screen.getByRole('article', { name: 'Cleo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Bestätigen (2)' }));
     expect(apiMocks.post).not.toHaveBeenCalled();
     expect(screen.getByRole('alertdialog').textContent).toContain('2 Crewmitglied(er) endgültig entlassen');

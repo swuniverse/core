@@ -123,7 +123,6 @@ describe('SpacecraftCrewService', () => {
           name: 'Leia',
           type: 'CAPTAIN',
           gender: 'FEMALE',
-          originColony: { id: 8, name: 'Alderaan' },
         },
       },
       {
@@ -134,7 +133,6 @@ describe('SpacecraftCrewService', () => {
           name: 'Han',
           type: 'CREWMAN',
           gender: 'MALE',
-          originColony: null,
         },
       },
     ] as never);
@@ -222,11 +220,6 @@ describe('SpacecraftCrewService', () => {
       { crewId: 4, userId: 7, spacecraftId: 10, crew },
       { crewId: 5, userId: 7, spacecraftId: 10, crew: { id: 5, name: 'Crew 5' } },
     ] as never);
-
-    await service.renameCrewMember(10, 4, 7, '  Luke Skywalker  ');
-    expect(crewRepo.save).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Luke Skywalker' }),
-    );
 
     await service.renameCrew(10, 7, '  Rogue  ');
     expect(crewRepo.save).toHaveBeenCalledWith(

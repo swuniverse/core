@@ -1,17 +1,30 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import type {
-  DatabaseCrewDismissResultDto,
-  DatabaseCrewDto,
-  DatabaseCrewLocationDto,
-  DatabaseCrewMemberDto,
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  SPACECRAFT_CREW_POSITION_LABELS,
+  type DatabaseCrewDismissResultDto,
+  type DatabaseCrewDto,
+  type DatabaseCrewLocationDto,
+  type DatabaseCrewMemberDto,
+  type DatabaseCrewmanDetailsDto,
 } from '@swuniverse/shared';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { Colony } from '../colony/entities/colony.entity';
-import { Crew, CrewType } from '../colony/entities/crew.entity';
-import { CrewRank, CREW_RANKS, crewRankDefinition } from '../spacecraft/crew-expertise';
-import { loadCrewRankNames } from '../spacecraft/crew-rank-names';
+import { Crew, CrewGender, CrewType } from '../colony/entities/crew.entity';
+import {
+  CREW_ENHANCEMENT_DESCRIPTIONS,
+  CrewEnhancementEvent,
+  CrewRank,
+  CREW_RANKS,
+  crewRankDefinition,
+  followingCrewRank,
+  nextPromotableRank,
+  skillRank,
+} from '../spacecraft/crew-expertise';
+import { CrewEnhancementService } from '../spacecraft/crew-enhancement.service';
+import { CREW_POSITION_ORDER } from '../spacecraft/crew-positions';
+import { loadCrewRankNames, type CrewRankName } from '../spacecraft/crew-rank-names';
 import { crewPortraitUrl } from '../spacecraft/crew-species';
 import { CrewSkill } from '../spacecraft/entities/crew-skill.entity';
 import { isEscapePod, settleEscapePods } from '../spacecraft/escape-pod.service';
@@ -26,15 +39,7 @@ import { MessagingService } from '../messaging/messaging.service';
 
 const MAX_DISMISS_IDS = 500;
 
-const POSITION_LABELS: Record<CrewType, string> = {
-  [CrewType.CAPTAIN]: 'Captain',
-  [CrewType.COMMAND]: 'Kommando',
-  [CrewType.SECURITY]: 'Sicherheit',
-  [CrewType.SCIENCE]: 'Wissenschaft',
-  [CrewType.TECHNICAL]: 'Technik',
-  [CrewType.NAVIGATION]: 'Navigation',
-  [CrewType.CREWMAN]: 'Crewman',
-};
+const POSITION_LABELS = SPACECRAFT_CREW_POSITION_LABELS as Record<CrewType, string>;
 const POSITION_ORDER = [
   CrewType.CAPTAIN,
   CrewType.COMMAND,
@@ -45,6 +50,24 @@ const POSITION_ORDER = [
   CrewType.CREWMAN,
 ];
 
+const GENDER_LABELS: Record<CrewGender, string> = {
+  [CrewGender.MALE]: 'männlich',
+  [CrewGender.FEMALE]: 'weiblich',
+  [CrewGender.DIVERSE]: 'divers',
+};
+
+interface CrewEnhancementLogRow {
+  id: number;
+  event: CrewEnhancementEvent | null;
+  position: CrewType | null;
+  amount: number;
+  expertiseSum: number;
+  crewName: string;
+  shipName: string;
+  promotion: string | null;
+  createdAt: Date;
+}
+
 const SECTOR_RELATIONS = CREW_LOCATION_RELATIONS.map((relation) => `location.${relation}`);
 
 /** STU `ShowCrewManagement` and `DismissCrew`: the player's whole crew in one list. */
@@ -53,6 +76,7 @@ export class DatabaseCrewService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly messaging: MessagingService,
+    private readonly enhancement: CrewEnhancementService,
   ) {}
 
   async list(userId: number): Promise<DatabaseCrewDto> {
@@ -62,6 +86,110 @@ export class DatabaseCrewService {
       relations: { crew: { species: true } },
       order: { crewId: 'ASC' },
     });
+    const rankName = await loadCrewRankNames(manager, [userId]);
+    return {
+      members: await this.members(manager, userId, assignments, rankName),
+      ranks: CREW_RANKS.map(({ rank, expertise }) => ({ rank, label: rankName(userId, rank), expertise })),
+      positions: POSITION_ORDER.map((position) => ({ position, label: POSITION_LABELS[position] })),
+    };
+  }
+
+  /** STU `ShowCrewmanDetails`: one own crew member wherever it serves; foreign crew stays hidden. */
+  async details(userId: number, crewId: number, count = 5): Promise<DatabaseCrewmanDetailsDto> {
+    const manager = this.dataSource.manager;
+    const assignment = await this.ownAssignment(manager, userId, crewId);
+    const limit = Math.min(100, Math.max(1, Math.trunc(count) || 5));
+    const [rankName, rows] = await Promise.all([
+      loadCrewRankNames(manager, [userId]),
+      manager.query(
+        `SELECT id, event, position, amount, "expertiseSum", "crewName", "shipName", promotion, "createdAt"
+           FROM crew_enhancement_log WHERE "crewId" = $1 ORDER BY id DESC LIMIT $2`,
+        [crewId, limit],
+      ) as Promise<CrewEnhancementLogRow[]>,
+    ]);
+    const [member] = await this.members(manager, userId, [assignment], rankName);
+    const skills = await manager.find(CrewSkill, { where: { crewId } });
+    const nextStep = (rank: CrewRank, expertise: number) => {
+      const next = followingCrewRank(rank);
+      return next ? { label: rankName(userId, next.rank), missingExpertise: Math.max(0, next.expertise - expertise) } : null;
+    };
+    const expertiseOf = (position: CrewType) => skills.find((skill) => skill.position === position)?.expertise ?? 0;
+    const promotion = nextPromotableRank(member.rank as CrewRank, member.highestExpertise);
+    return {
+      member: {
+        ...member,
+        gender: assignment.crew.gender,
+        genderLabel: GENDER_LABELS[assignment.crew.gender] ?? '',
+        promotion: promotion ? { rank: promotion.rank, label: rankName(userId, promotion.rank) } : null,
+      },
+      nextRank: nextStep(member.rank as CrewRank, member.highestExpertise),
+      skills: CREW_POSITION_ORDER.flatMap((position) =>
+        skills
+          .filter((skill) => skill.position === position)
+          .map((skill) => ({
+            position,
+            positionLabel: POSITION_LABELS[position],
+            rank: skillRank(skill.expertise),
+            rankLabel: rankName(userId, skillRank(skill.expertise)),
+            expertise: skill.expertise,
+            next: nextStep(skillRank(skill.expertise), skill.expertise),
+          })),
+      ),
+      profile: {
+        axes: CREW_POSITION_ORDER.filter((position) => position !== CrewType.CREWMAN).map((position) => ({
+          position,
+          label: POSITION_LABELS[position],
+          expertise: expertiseOf(position),
+        })),
+        rings: CREW_RANKS.filter(({ expertise }) => expertise > 0).map(({ rank, expertise }) => ({ label: rankName(userId, rank), expertise })),
+      },
+      log: rows.map((row) => ({
+        id: row.id,
+        positionLabel: row.position ? (POSITION_LABELS[row.position] ?? row.position) : null,
+        promotion: row.promotion,
+        // STU SkillEnhancementLog::getDescription
+        description: row.event
+          ? `${row.crewName} von der ${row.shipName} hat nun ${row.expertiseSum} (${row.amount >= 0 ? '+' : ''}${row.amount}) Expertise` +
+            `${row.promotion ? '' : ` (Rang ${rankName(userId, skillRank(row.expertiseSum))})`} für ${CREW_ENHANCEMENT_DESCRIPTIONS[row.event]}`
+          : null,
+        createdAt: new Date(row.createdAt).toISOString(),
+      })),
+    };
+  }
+
+  /** STU `RenameCrewman`: by crew id, wherever the crew serves. */
+  async rename(userId: number, crewId: number, name: string): Promise<DatabaseCrewmanDetailsDto> {
+    const trimmed = name?.trim();
+    if (!trimmed) throw new BadRequestException('Der Crewmanname darf nicht leer sein');
+    if (/\p{Cc}/u.test(trimmed)) throw new BadRequestException('Der Crewmanname enthält Steuerzeichen');
+    if ([...trimmed].length > 255) throw new BadRequestException('Der Crewmanname ist zu lang');
+    const assignment = await this.ownAssignment(this.dataSource.manager, userId, crewId);
+    await this.dataSource.manager.update(Crew, { id: assignment.crewId, userId }, { name: trimmed });
+    return this.details(userId, crewId);
+  }
+
+  /** STU `PromoteCrew`: by crew id, wherever the crew serves. */
+  async promote(userId: number, crewId: number): Promise<DatabaseCrewmanDetailsDto> {
+    await this.enhancement.promote(userId, crewId);
+    return this.details(userId, crewId);
+  }
+
+  private async ownAssignment(manager: EntityManager, userId: number, crewId: number): Promise<CrewAssignment> {
+    const assignment = await manager.findOne(CrewAssignment, {
+      where: { crewId, crew: { userId } },
+      relations: { crew: { species: true } },
+    });
+    if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
+    return assignment;
+  }
+
+  /** Location, labels and skills of the given assignments (STU crew cards). */
+  private async members(
+    manager: EntityManager,
+    userId: number,
+    assignments: CrewAssignment[],
+    rankName: CrewRankName,
+  ): Promise<DatabaseCrewMemberDto[]> {
     const ids = (pick: (assignment: CrewAssignment) => number | null) => [
       ...new Set(assignments.map(pick).filter((id): id is number => id != null)),
     ];
@@ -71,10 +199,9 @@ export class DatabaseCrewService {
         where: { id: In(ids((a) => a.spacecraftId)) },
         relations: ['shipClass', 'location', ...SECTOR_RELATIONS],
       }),
-      manager.find(Colony, { where: { id: In(ids((a) => a.colonyId)) } }),
+      manager.find(Colony, { where: { id: In(ids((a) => a.colonyId)) }, relations: { celestialObject: true } }),
       manager.find(TradePost, { where: { id: In(ids((a) => a.tradePostId)) } }),
     ]);
-    const rankName = await loadCrewRankNames(manager, [userId]);
     const [stations, postLocations] = await Promise.all([
       manager.find(Spacecraft, {
         where: { id: In(posts.flatMap((post) => (post.stationId == null ? [] : [post.stationId]))) },
@@ -122,6 +249,7 @@ export class DatabaseCrewService {
           shipClassId: hidden ? null : ship.shipClassId,
           shipClassKey: hidden ? null : (ship.shipClass?.key ?? null),
           sector: own ? resolveSpaceLocation(ship.location) : null,
+          planet: null,
         };
       } else if (colony) {
         location = {
@@ -132,6 +260,11 @@ export class DatabaseCrewService {
           shipClassId: null,
           shipClassKey: null,
           sector: null,
+          planet: {
+            classId: colony.celestialObject?.classId ?? colony.colonyClassId,
+            name: colony.celestialObject?.name ?? null,
+            objectType: colony.celestialObject?.objectType ?? null,
+          },
         };
       } else if (post) {
         const station = post.stationId == null ? undefined : stationById.get(post.stationId);
@@ -144,6 +277,7 @@ export class DatabaseCrewService {
           shipClassId: station?.shipClassId ?? null,
           shipClassKey: null,
           sector: resolveSpaceLocation(postLocations.find((entry) => entry.id === post.locationId)),
+          planet: null,
         };
       } else if (pod) {
         location = {
@@ -154,6 +288,7 @@ export class DatabaseCrewService {
           shipClassId: null,
           shipClassKey: null,
           sector: resolveSpaceLocation(pod.location),
+          planet: null,
         };
       }
       const position = onShip ? assignment.slot : null;
@@ -170,6 +305,8 @@ export class DatabaseCrewService {
           .map((skill) => ({
             position: skill.position,
             positionLabel: POSITION_LABELS[skill.position] ?? skill.position,
+            rank: skillRank(skill.expertise),
+            rankLabel: rankName(userId, skillRank(skill.expertise)),
             expertise: skill.expertise,
           }))
           .sort((a, b) => b.expertise - a.expertise),
@@ -181,11 +318,7 @@ export class DatabaseCrewService {
         onForeignStationInactive: foreignStation && (post !== undefined || !assignment.slot),
       };
     });
-    return {
-      members,
-      ranks: CREW_RANKS.map(({ rank, expertise }) => ({ rank, label: rankName(userId, rank), expertise })),
-      positions: POSITION_ORDER.map((position) => ({ position, label: POSITION_LABELS[position] })),
-    };
+    return members;
   }
 
   /** Dismisses the player's own crew; foreign or unknown ids are skipped and reported. */

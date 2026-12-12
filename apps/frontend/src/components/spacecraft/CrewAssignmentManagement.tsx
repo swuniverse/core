@@ -7,7 +7,7 @@ import {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
-import { CrewmanDetails } from './CrewmanDetails';
+import { CrewmanDetails } from '../crew/CrewmanDetails';
 
 type Member = SpacecraftCrewManagementMemberDto;
 type Position = SpacecraftCrewManagementDto['positions'][number];
@@ -51,6 +51,8 @@ export function CrewAssignmentManagement({
     }
   };
 
+  // Rename and promotion go through the crew (STU RenameCrewman/PromoteCrew), then the ship roster reloads.
+  const reload = () => api.get<SpacecraftCrewManagementDto>(`/spacecraft/${shipId}/crew`);
   const assign = (crewId: number, slot: SpacecraftCrewPosition, swapCrewId?: number) => {
     setSelectedId(null);
     void run(
@@ -79,17 +81,19 @@ export function CrewAssignmentManagement({
   const card = (member: Member) => (
     <CrewCard
       key={member.id}
-      shipId={shipId}
       member={member}
       selected={member.id === selectedId}
       swapCandidate={selected && selected.id !== member.id && member.position ? selected : null}
       name={names[member.id] ?? member.name}
       onNameChange={(name) => setNames((current) => ({ ...current, [member.id]: name }))}
       onRename={() =>
-        void run(api.patch(`/spacecraft/${shipId}/crew/${member.id}/name`, { name: names[member.id] }), 'Crewmitglied konnte nicht umbenannt werden')
+        void run(
+          api.patch(`/database/crew/${member.id}/name`, { name: names[member.id] }).then(reload),
+          'Crewmitglied konnte nicht umbenannt werden',
+        )
       }
       onPromote={() =>
-        void run(api.post(`/spacecraft/${shipId}/crew/${member.id}/promote`, {}), 'Crewmitglied konnte nicht befördert werden')
+        void run(api.post(`/database/crew/${member.id}/promote`, {}).then(reload), 'Crewmitglied konnte nicht befördert werden')
       }
       onSelect={() => setSelectedId((current) => (current === member.id ? null : member.id))}
       onSwap={(crewId) => swapWith(crewId, member)}
@@ -188,7 +192,6 @@ export function CrewAssignmentManagement({
 }
 
 function CrewCard({
-  shipId,
   member,
   selected,
   swapCandidate,
@@ -199,7 +202,6 @@ function CrewCard({
   onSelect,
   onSwap,
 }: {
-  shipId: number;
   member: Member;
   selected: boolean;
   swapCandidate: Member | null;
@@ -233,7 +235,7 @@ function CrewCard({
         <div className="grid gap-0.5">
           <strong>{member.name}</strong>
           <span>
-            {member.speciesLabel} · {member.gender} · {member.originColony?.name ?? 'Unbekannt'}
+            {member.speciesLabel}
           </span>
           <span>
             {member.rankLabel} ·{' '}
@@ -272,7 +274,7 @@ function CrewCard({
         </button>
       </div>
       {showDetails && (
-        <CrewmanDetails shipId={shipId} crewId={member.id} version={`${member.rank}:${member.expertise.map((skill) => skill.amount).join(',')}`} />
+        <CrewmanDetails crewId={member.id} version={`${member.rank}:${member.expertise.map((skill) => skill.amount).join(',')}`} />
       )}
       <div className="flex gap-1">
         <input

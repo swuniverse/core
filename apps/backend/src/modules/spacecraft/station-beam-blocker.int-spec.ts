@@ -232,6 +232,23 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   }
+  /** Generic crew transfer (STU B_TRANSFER) from the acting ship to the target ship. */
+  async function crewTransfer(sourceId: number, targetId: number, amount: number) {
+    return fetch(`${await app.getUrl()}/api/transfer`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwt.sign({ sub: owner.id, username: owner.username })}`,
+      },
+      body: JSON.stringify({
+        source: { type: 'SHIP', id: sourceId },
+        target: { type: 'SHIP', id: targetId },
+        isUnload: true,
+        transferType: 'CREW',
+        amount,
+      }),
+    });
+  }
   const stored = async (id = station.id) => {
     const current = await db.manager.findOneByOrFail(Spacecraft, { id });
     return current as Spacecraft & {
@@ -437,11 +454,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
   it('retains destruction on reads and restores the default mode on repair from zero integrity', async () => {
     expect(
       (
-        await request(ship.id, '/crew/ship-transfer', 'POST', {
-          targetShipId: station.id,
-          amount: 1,
-          direction: 'TO_TARGET',
-        })
+        await crewTransfer(ship.id, station.id, 1)
       ).status,
     ).toBe(201);
     const technician = await db.manager.findOneByOrFail(CrewAssignment, {
@@ -525,7 +538,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
           CrewType.TECHNICAL
         ] ?? 0),
     );
-    await app.get(CrewEnhancementService).promote(owner.id, station.id, technician.crewId);
+    await app.get(CrewEnhancementService).promote(owner.id, technician.crewId);
     expect(
       (await db.manager.findOneByOrFail(Crew, { id: technician.crewId })).rank,
     ).toBe(CrewRank.COMMANDER);
@@ -541,11 +554,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
     }
     expect(
       (
-        await request(station.id, '/crew/ship-transfer', 'POST', {
-          targetShipId: ship.id,
-          amount: 1,
-          direction: 'TO_TARGET',
-        })
+        await crewTransfer(station.id, ship.id, 1)
       ).status,
     ).toBe(201);
     await beam({ active: false, integrity: 0 });
@@ -613,11 +622,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
     await beam({ active: false, integrity: 100 });
     expect(
       (
-        await request(ship.id, '/crew/ship-transfer', 'POST', {
-          targetShipId: station.id,
-          amount: 1,
-          direction: 'TO_TARGET',
-        })
+        await crewTransfer(ship.id, station.id, 1)
       ).status,
     ).toBe(201);
     expect(await stored()).toMatchObject({
@@ -626,11 +631,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
       runtimeSystems: { BEAM_BLOCKER: { active: true } },
     });
     const beamBack = () =>
-      request(station.id, '/crew/ship-transfer', 'POST', {
-        targetShipId: ship.id,
-        amount: 1,
-        direction: 'TO_TARGET',
-      });
+      crewTransfer(station.id, ship.id, 1);
     // STU getBeamableTroopCount: the station keeps its minimum crew.
     expect((await beamBack()).status).toBe(400);
     await db.manager.update(Spacecraft, station.id, { crewRequired: 0 });
