@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { buildingImage, hasPlaceholderBuildingImage } from './assets';
+import { buildingImage, hasFixedBuildingImage } from './assets';
 import { TERRAIN_BUILDING_ART_ENABLED } from './terrain-building-art.generated';
 import type { BuildingArtContext } from './building-art-environment';
 
@@ -66,7 +66,7 @@ describe('complete terrain artwork collection', () => {
         const activePath = override
           ? `generated/swu-building-differentiation-v1/sprites/${override.prefix ?? job.id}-${state}.png`
           : path;
-        for (const id of job.ids.filter((id) => !hasPlaceholderBuildingImage(id)))
+        for (const id of job.ids.filter((id) => !hasFixedBuildingImage(id)))
           expect(
             buildingImage(id, timeState, context),
             `${id} ${job.environment} ${timeState}`,
@@ -99,7 +99,7 @@ describe('complete terrain artwork collection', () => {
           createHash('sha256').update(readFileSync(path)).digest('hex'),
           filename,
         ).toBe(override.sha256[filename]);
-        for (const id of ids.filter((id) => !hasPlaceholderBuildingImage(id)))
+        for (const id of ids.filter((id) => !hasFixedBuildingImage(id)))
           expect(
             buildingImage(id, timeState, context),
             `${id} ${override.id} ${timeState}`,

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildingImage, hasPlaceholderBuildingImage } from './assets';
+import { buildingImage, hasFixedBuildingImage } from './assets';
 import {
   DEFAULT_WATER_BUILDING_KEYS,
   TERRAIN_BUILDING_ART,
@@ -43,7 +43,7 @@ describe('FZ1 building artwork', () => {
         // registry runs; when enabled, assert the selected canonical route.
         expect(existsSync(join(assetRoot, legacyPath)), legacyPath).toBe(true);
         expect(existsSync(join(assetRoot, path)), path).toBe(true);
-        for (const id of ids.filter((id) => !hasPlaceholderBuildingImage(id))) {
+        for (const id of ids.filter((id) => !hasFixedBuildingImage(id))) {
           expect(buildingImage(id, timeState).endsWith(`/${path}`)).toBe(true);
         }
       }

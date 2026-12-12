@@ -3,7 +3,10 @@ import {
   type SwuPlanetAssetInput,
 } from '@swuniverse/shared';
 import { FZ1_BUILDING_ART } from './fz1-building-art';
-import type { BuildingArtContext } from './building-art-environment';
+import {
+  classifyBuildingArtEnvironment,
+  type BuildingArtContext,
+} from './building-art-environment';
 import { resolveTerrainBuildingArt } from './terrain-building-art';
 
 const ASSET_BASE = import.meta.env.VITE_ASSET_BASE_URL || '/assets';
@@ -725,33 +728,56 @@ const GENERATED_BUILDING_FILES: Record<number, string> = {
   100060300: '100060100-hyperraum-teleskop.png',
 };
 
-// Grundversorgung: Gebäude ohne eigene Grafik zeigen eine Platzhalter-Grafik mit
-// ihrem Namen (assets/buildings/generated/platzhalter-*.png). Der Platzhalter hat
-// Vorrang vor Sprite- und Gelände-Grafiken, weil die früheren Arenen (gleiche ID,
-// jetzt Gen-Farmen) dort noch ihre Arena-Bilder hätten.
+// Gebäude ohne eigene Grafik zeigen eine Platzhalter-Grafik mit ihrem Namen
+// (assets/buildings/generated/platzhalter-*.png). Der Platzhalter hat Vorrang vor
+// Sprite- und Gelände-Grafiken.
 const PLACEHOLDER_BUILDING_FILES: Record<number, string> = {};
 const PLACEHOLDER_BUILDINGS: ReadonlyArray<[string, readonly number[]]> = [
-  ['platzhalter-gen-gewaechshaus.png', [25010100, 25010101, 25010199, 25110100, 25110101, 25110199]],
-  ['platzhalter-gen-bantha-farm.png', [25010300, 25010301, 25010399, 25110300, 25110301, 25110399]],
-  ['platzhalter-gen-aquazucht.png', [25020100, 25020102, 25020199]],
-  ['platzhalter-gen-nerf-zucht.png', [25020300, 25020302, 25020399]],
-  ['platzhalter-gen-kryozucht.png', [25120100, 25120102, 25120199]],
-  ['platzhalter-gen-kryo-nerf-zucht.png', [25120300, 25120302, 25120399]],
-  ['platzhalter-gen-feucht-gewaechshaus.png', [28010100, 28010101, 28010199]],
-  ['platzhalter-gen-feucht-bantha-farm.png', [28010300, 28010301, 28010399]],
-  ['platzhalter-gen-feucht-aquazucht.png', [28020100, 28020102, 28020199]],
-  ['platzhalter-gen-feucht-nerf-zucht.png', [28020300, 28020302, 28020399]],
-  ['platzhalter-gen-feucht-kryozucht.png', [28120100, 28120102, 28120199]],
-  ['platzhalter-gen-feucht-kryo-nerf-zucht.png', [28120300, 28120302, 28120399]],
   ['platzhalter-klimakontrollstation.png', [23040100, 23040199, 23040300, 23040399]],
 ];
 for (const [file, ids] of PLACEHOLDER_BUILDINGS) {
   for (const id of ids) PLACEHOLDER_BUILDING_FILES[id] = file;
 }
 
-/** True while a building shows a name placeholder instead of its own art. */
-export function hasPlaceholderBuildingImage(buildingId: number): boolean {
-  return buildingId in PLACEHOLDER_BUILDING_FILES;
+// Nahrungsgebäude (alle Farmstufen): eigener Grafiksatz in
+// assets/generated/swu-nahrung-v1/sprites/<Datei>-tag|nacht.png. Er hat Vorrang vor
+// den älteren Sprite- und Gelände-Grafiken; nur unter Wasser (deepwater) bleibt die
+// Gelände-Variante, wo es eine gibt. 2311/2511 sind STU-Doubletten ohne Felder und
+// zeigen vorerst die Grafik der Basisvariante 2301/2501.
+const FOOD_BUILDING_FILES: Record<number, string> = {};
+const FOOD_BUILDINGS: ReadonlyArray<[string, readonly number[]]> = [
+  ['21010100-default', [21010100, 21010101, 21010199]],
+  ['21010300', [21010300, 21010301, 21010399]],
+  ['21020100-water', [21020100, 21020102, 21020199]],
+  ['21020300-water', [21020300, 21020302, 21020399]],
+  ['21120100-default', [21120100, 21120102, 21120199]],
+  ['21120300-default', [21120300, 21120302, 21120399]],
+  ['23010100', [23010100, 23010101, 23010199, 23110100, 23110101, 23110199]],
+  ['23010300', [23010300, 23010301, 23010399, 23110300, 23110301, 23110399]],
+  ['23020100-default', [23020100, 23020102, 23020199]],
+  ['23020300-water', [23020300, 23020302, 23020399]],
+  ['23120100-default', [23120100, 23120102, 23120199]],
+  ['23120300', [23120300, 23120302, 23120399]],
+  ['25010100-default', [25010100, 25010101, 25010199, 25110100, 25110101, 25110199]],
+  ['25010300', [25010300, 25010301, 25010399, 25110300, 25110301, 25110399]],
+  ['25020100-water', [25020100, 25020102, 25020199]],
+  ['25020300-water', [25020300, 25020302, 25020399]],
+  ['25120100-default', [25120100, 25120102, 25120199]],
+  ['25120300', [25120300, 25120302, 25120399]],
+  ['28010100', [28010100, 28010101, 28010199]],
+  ['28010300', [28010300, 28010301, 28010399]],
+  ['28020100', [28020100, 28020102, 28020199]],
+  ['28020300-water', [28020300, 28020302, 28020399]],
+  ['28120100-default', [28120100, 28120102, 28120199]],
+  ['28120300', [28120300, 28120302, 28120399]],
+];
+for (const [file, ids] of FOOD_BUILDINGS) {
+  for (const id of ids) FOOD_BUILDING_FILES[id] = file;
+}
+
+/** True for buildings whose art is fixed (food set or name placeholder), not taken from the sprite/terrain registry. */
+export function hasFixedBuildingImage(buildingId: number): boolean {
+  return buildingId in FOOD_BUILDING_FILES || buildingId in PLACEHOLDER_BUILDING_FILES;
 }
 
 // Sondererz-Linien A-E: Erz -> Zwischenprodukt -> Endprodukt (Waren-IDs aus stu-commodity-map.yaml).
@@ -818,6 +844,16 @@ export function buildingImage(
   const placeholder = PLACEHOLDER_BUILDING_FILES[buildingId];
   if (placeholder) return `${ASSET_BASE}/buildings/generated/${placeholder}`;
   const variant = timeState === 'night' ? 'nacht' : 'tag';
+  const foodFile = FOOD_BUILDING_FILES[buildingId];
+  if (foodFile) {
+    const underwater =
+      context && classifyBuildingArtEnvironment(context) === 'deepwater'
+        ? resolveTerrainBuildingArt(foodFile.slice(0, 8), context)
+        : null;
+    if (underwater?.includes('-deepwater'))
+      return `${ASSET_BASE}/${underwater}-${variant}.png`;
+    return `${ASSET_BASE}/generated/swu-nahrung-v1/sprites/${foodFile}-${variant}.png`;
+  }
   const spriteBase = `${ASSET_BASE}/generated/swu-fz1-refresh/sprites`;
   const oreFile = oreBuildingFile(buildingId, timeState);
   const generatedFile = GENERATED_BUILDING_FILES[buildingId];
