@@ -598,6 +598,73 @@ describe('TransferService ship transfers', () => {
 
     expect(assignments[0].spacecraftId).toBe(2);
   });
+
+  it('keeps the minimum crew aboard an own source ship (STU getBeamableTroopCount)', async () => {
+    const sourceShip = {
+      id: 1,
+      userId: 10,
+      status: 'IDLE',
+      runtimeSystems: {},
+      locationId: 20,
+      location: { id: 20, kind: 'GALAXY_FIELD' },
+      crew: 2,
+      crewMax: 10,
+      crewRequired: 2,
+      name: 'Falke',
+    };
+    const targetShip = {
+      id: 2,
+      userId: 11,
+      status: 'IDLE',
+      runtimeSystems: { SHIELDS: { active: true } },
+      locationId: 20,
+      location: { id: 20, kind: 'GALAXY_FIELD' },
+      crew: 0,
+      crewMax: 10,
+    };
+    const assignments = [
+      { spacecraftId: 1, crewId: 1 },
+      { spacecraftId: 1, crewId: 2 },
+    ];
+    const crewRepo = {
+      find: jest.fn().mockResolvedValue(assignments),
+      count: jest.fn().mockResolvedValue(0),
+      save: jest.fn(),
+    };
+    const manager = {
+      getRepository: jest.fn((entity) =>
+        entity === Spacecraft
+          ? { find: jest.fn().mockResolvedValue([sourceShip, targetShip]) }
+          : entity === CrewAssignment
+            ? crewRepo
+            : {},
+      ),
+      save: jest.fn(),
+    };
+    const service = new TransferService(
+      {} as never,
+      { chargeEnergy: jest.fn() } as never,
+      { transaction: jest.fn(async (work) => work(manager)) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {
+        resolve: jest.fn().mockResolvedValue({
+          ...relationship('FRIEND'),
+          mayTransferSafely: false,
+          mayProvisionProtectedShip: true,
+        }),
+      } as never,
+      {
+        load: jest.fn().mockResolvedValue({ targetOnVacation: false }),
+      } as never,
+    );
+
+    await expect(service.transferShipCrew(1, 10, 2, 1, 'TO_TARGET')).rejects.toThrow(
+      'Die Falke kann keine Crew unter die Minimalcrew abgeben',
+    );
+    expect(crewRepo.save).not.toHaveBeenCalled();
+  });
 });
 
 function shieldedTarget(

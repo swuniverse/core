@@ -156,7 +156,7 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     expect((await reload(attacker.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true } });
   });
 
-  it('runs on the ship-to-ship crew transfer path: the giving ship switches down', async () => {
+  it('refuses ship-to-ship transfers below the minimum crew, so the giving ship keeps running (STU getBeamableTroopCount)', async () => {
     const running = { LIFE_SUPPORT: ALL_ON.LIFE_SUPPORT, TRACTOR_BEAM: ALL_ON.TRACTOR_BEAM };
     const from = await ship(me, { name: 'Geber', crew: 2, runtimeSystems: running });
     const to = await ship(me, { name: 'Nehmer', crew: 0, crewMax: 5, runtimeSystems: running });
@@ -167,10 +167,12 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
       {} as never, {} as never, dataSource, {} as never, {} as never, {} as never, {} as never, interaction as never,
     );
 
-    await service.transferShipCrew(from.id, me.id, to.id, 1, 'TO_TARGET');
+    await expect(service.transferShipCrew(from.id, me.id, to.id, 1, 'TO_TARGET')).rejects.toThrow(
+      'Die Geber kann keine Crew unter die Minimalcrew abgeben',
+    );
 
-    expect((await reload(from.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: false } });
-    expect((await reload(to.id)).runtimeSystems).toMatchObject({ TRACTOR_BEAM: { active: true } });
+    expect((await reload(from.id)).runtimeSystems).toMatchObject({ LIFE_SUPPORT: { active: true }, TRACTOR_BEAM: { active: true } });
+    expect(await dataSource.getRepository(CrewAssignment).countBy({ spacecraftId: from.id })).toBe(2);
   });
 
   it('runs on the colony transfer path: beaming crew down below minimum switches the ship down', async () => {

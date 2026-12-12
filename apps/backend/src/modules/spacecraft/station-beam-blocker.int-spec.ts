@@ -625,15 +625,16 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
       energy: 50,
       runtimeSystems: { BEAM_BLOCKER: { active: true } },
     });
-    expect(
-      (
-        await request(station.id, '/crew/ship-transfer', 'POST', {
-          targetShipId: ship.id,
-          amount: 1,
-          direction: 'TO_TARGET',
-        })
-      ).status,
-    ).toBe(201);
+    const beamBack = () =>
+      request(station.id, '/crew/ship-transfer', 'POST', {
+        targetShipId: ship.id,
+        amount: 1,
+        direction: 'TO_TARGET',
+      });
+    // STU getBeamableTroopCount: the station keeps its minimum crew.
+    expect((await beamBack()).status).toBe(400);
+    await db.manager.update(Spacecraft, station.id, { crewRequired: 0 });
+    expect((await beamBack()).status).toBe(201);
     expect(await stored()).toMatchObject({
       crew: 0,
       runtimeSystems: { BEAM_BLOCKER: { active: false } },

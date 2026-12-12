@@ -18,7 +18,7 @@ export const CREW_POSITION_ORDER = [
 ] as const;
 
 export type CrewPositionTargets = Partial<Record<CrewType, number>>;
-type PositionData = Pick<GameDataService, 'getShipClassDefByKey' | 'getShipyardRumpCrew'>;
+type PositionData = Pick<GameDataService, 'getShipClassDefByKey' | 'getRumpCrewPositions'>;
 
 /** STU `stu_rumps_cat_role_crew`: positions per rump, without CREWMAN (unlimited). */
 export function crewPositionTargets(
@@ -26,7 +26,23 @@ export function crewPositionTargets(
   shipClass: Pick<ShipClassDef, 'key'> | null | undefined,
 ): CrewPositionTargets {
   const definition = shipClass ? gameData?.getShipClassDefByKey?.(shipClass.key) : undefined;
-  return gameData?.getShipyardRumpCrew?.(definition?.stuRumpId)?.positions ?? {};
+  return gameData?.getRumpCrewPositions?.(definition?.stuRumpId) ?? {};
+}
+
+/**
+ * Who leaves a ship first: CREWMAN and unassigned, then officers in reverse position order
+ * (captain last), lowest crew id first within a position. Deliberately kinder than STU,
+ * which takes the first N regardless of position.
+ */
+export function pickDepartingCrew<T extends { crewId: number; slot: CrewType | null }>(
+  crew: T[],
+  amount: number,
+): T[] {
+  const rank = (slot: CrewType | null) =>
+    slot == null ? CREW_POSITION_ORDER.length : CREW_POSITION_ORDER.indexOf(slot as never);
+  return [...crew]
+    .sort((a, b) => rank(b.slot) - rank(a.slot) || a.crewId - b.crewId)
+    .slice(0, Math.max(0, amount));
 }
 
 /**

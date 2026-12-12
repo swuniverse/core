@@ -35,7 +35,7 @@ function createService() {
   const gameData: {
     getAllFabricationItems: jest.Mock;
     getShipClassDefByKey?: jest.Mock;
-    getShipyardRumpCrew?: jest.Mock;
+    getRumpCrewPositions?: jest.Mock;
   } = {
     getAllFabricationItems: jest.fn(() => []),
   };
@@ -71,19 +71,25 @@ describe('SpacecraftCrewService', () => {
     ).resolves.toBe(true);
   });
 
-  it('returns the authoritative assigned crew roster', async () => {
-    const { service, crewAssignmentRepo } = createService();
+  it('lists own crew by position and expertise, guests last (STU ShowSpacecraftDetails)', async () => {
+    const { service, crewAssignmentRepo, crewSkillRepo } = createService();
     crewAssignmentRepo.find.mockResolvedValue([
-      {
-        crewId: 4,
-        userId: 7,
-        slot: 'COMMAND',
-        crew: { name: 'Leia', type: 'CAPTAIN', rank: 'COMMANDER' },
-      },
+      { crewId: 1, userId: 8, slot: 'CREWMAN', crew: { name: 'Gast', rank: 'CADET' } },
+      { crewId: 2, userId: 7, slot: 'CREWMAN', crew: { name: 'Biggs', rank: 'CADET' } },
+      { crewId: 3, userId: 7, slot: 'TECHNICAL', crew: { name: 'Wedge', rank: 'CADET' } },
+      { crewId: 4, userId: 7, slot: 'TECHNICAL', crew: { name: 'Han', rank: 'COMMANDER' } },
+      { crewId: 5, userId: 7, slot: 'CAPTAIN', crew: { name: 'Leia', rank: 'COMMANDER' } },
     ] as never);
-    await expect(service.getAssignedCrew(10)).resolves.toEqual([
-      { id: 4, name: 'Leia', position: 'COMMAND', rank: 'COMMANDER' },
+    crewSkillRepo.find.mockResolvedValue([{ crewId: 3, position: 'TECHNICAL', expertise: 50 }] as never);
+    const roster = await service.getAssignedCrew({ id: 10, userId: 7 });
+    expect(roster.map((member) => [member.name, member.position, member.guest])).toEqual([
+      ['Leia', 'CAPTAIN', false],
+      ['Wedge', 'TECHNICAL', false],
+      ['Han', 'TECHNICAL', false],
+      ['Biggs', 'CREWMAN', false],
+      ['Gast', 'CREWMAN', true],
     ]);
+    expect(roster[0].rankLabel).toEqual(expect.any(String));
   });
 
   it('returns crew positions with hull targets and unassigned crew', async () => {
@@ -100,16 +106,14 @@ describe('SpacecraftCrewService', () => {
       key: 'REBEL_CRUISER',
     });
     gameData.getShipClassDefByKey = jest.fn(() => ({ stuRumpId: 2101 }));
-    gameData.getShipyardRumpCrew = jest.fn(() => ({
-      positions: {
+    gameData.getRumpCrewPositions = jest.fn(() => ({
         CAPTAIN: 1,
         COMMAND: 1,
         SECURITY: 2,
         SCIENCE: 1,
         TECHNICAL: 1,
         NAVIGATION: 1,
-      },
-    }));
+      }));
     crewAssignmentRepo.find.mockResolvedValue([
       {
         crewId: 4,
@@ -148,35 +152,55 @@ describe('SpacecraftCrewService', () => {
     ]);
   });
 
-  it('rejects another owner and position assignments beyond the hull target', async () => {
-    const { service, crewAssignmentRepo, shipRepo, shipClassRepo, gameData } =
-      createService();
-    shipRepo.findOne.mockResolvedValueOnce(null).mockResolvedValue({
-      id: 10,
-      userId: 7,
-      shipClassId: 3,
-      status: 'IDLE',
-    });
-    await expect(service.assignSlot(10, 4, 99, 'CAPTAIN' as any)).rejects.toThrow(
-      'Schiff nicht gefunden',
-    );
+  describe('assignSlot', () => {
+    function withTransaction(crew: Array<{ crewId: number; slot: string | null }>, ship: unknown = { id: 10, userId: 7, shipClassId: 3 }) {
+      const ctx = createService();
+      ctx.gameData.getShipClassDefByKey = jest.fn(() => ({ stuRumpId: 3101 }));
+      ctx.gameData.getRumpCrewPositions = jest.fn(() => ({ CAPTAIN: 1, TECHNICAL: 2 }));
+      ctx.shipRepo.findOne.mockResolvedValue(ship);
+      const rows = crew.map((row) => ({ ...row, spacecraftId: 10, userId: 7 }));
+      const tx = {
+        findOne: jest.fn(async () => ship),
+        findOneBy: jest.fn(async (entity: { name: string }, where: any) =>
+          entity.name === 'CrewAssignment'
+            ? (rows.find((row) => row.crewId === where.crewId && where.userId === 7) ?? null)
+            : { id: 3, key: 'REBEL_CRUISER' },
+        ),
+        countBy: jest.fn(async (_entity: unknown, where: any) => rows.filter((row) => row.slot === where.slot).length),
+        save: jest.fn(async (value: unknown) => value),
+      };
+      (ctx.shipRepo.manager as any).transaction = jest.fn(async (work: (m: typeof tx) => unknown) => work(tx));
+      return { ...ctx, rows, tx };
+    }
 
-    shipClassRepo.findOneBy.mockResolvedValue({ id: 3, key: 'REBEL_CRUISER' });
-    gameData.getShipClassDefByKey = jest.fn(() => ({ stuRumpId: 2101 }));
-    gameData.getShipyardRumpCrew = jest.fn(() => ({
-      positions: { CAPTAIN: 1 },
-    }));
-    crewAssignmentRepo.findOne.mockResolvedValue({
-      crewId: 4,
-      userId: 7,
-      spacecraftId: 10,
-      slot: null,
+    it('rejects a ship of another owner', async () => {
+      const { service } = withTransaction([], null);
+      await expect(service.assignSlot(10, 4, 99, 'CAPTAIN' as any)).rejects.toThrow('Schiff nicht gefunden');
     });
-    crewAssignmentRepo.count.mockResolvedValue(1);
 
-    await expect(service.assignSlot(10, 4, 7, 'CAPTAIN' as any)).rejects.toThrow(
-      'Diese Crewposition ist voll besetzt',
-    );
+    it('rejects unknown positions', async () => {
+      const { service } = withTransaction([{ crewId: 4, slot: 'CREWMAN' }]);
+      await expect(service.assignSlot(10, 4, 7, 'JANITOR' as any)).rejects.toThrow('Unbekannte Crewposition');
+    });
+
+    it('moves crew into a free seat and rejects a full position', async () => {
+      const { service, rows } = withTransaction([
+        { crewId: 1, slot: 'CAPTAIN' },
+        { crewId: 4, slot: 'CREWMAN' },
+      ]);
+      await expect(service.assignSlot(10, 4, 7, 'CAPTAIN' as any)).rejects.toThrow('Diese Crewposition ist voll besetzt');
+      await service.assignSlot(10, 4, 7, 'TECHNICAL' as any);
+      expect(rows.find((row) => row.crewId === 4)?.slot).toBe('TECHNICAL');
+    });
+
+    it('swaps two crew members without a capacity check', async () => {
+      const { service, rows } = withTransaction([
+        { crewId: 1, slot: 'CAPTAIN' },
+        { crewId: 4, slot: 'CREWMAN' },
+      ]);
+      await service.assignSlot(10, 4, 7, 'CAPTAIN' as any, 1);
+      expect(rows.map((row) => row.slot)).toEqual(['CREWMAN', 'CAPTAIN']);
+    });
   });
 
   it('renames the complete crew and individual crew members with trimmed names', async () => {

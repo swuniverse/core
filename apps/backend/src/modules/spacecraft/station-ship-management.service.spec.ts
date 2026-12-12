@@ -66,8 +66,8 @@ function setup(stationOverrides: Row = {}, shipOverrides: Row = {}) {
     find: jest.fn(async (entity: { name: string }) => (entity.name === 'CargoItem' ? [] : [])),
     save: jest.fn(async (value: unknown) => value),
     getRepository: jest.fn(() => ({
-      find: jest.fn(async (options: { where: Row; take?: number }) =>
-        options.where.spacecraftId === 100 ? crewRows.slice(0, options.take) : [],
+      find: jest.fn(async (options: { where: Row }) =>
+        crewRows.filter((row) => Object.entries(options.where).every(([key, value]) => row[key] === value)),
       ),
       save: jest.fn(async (value: unknown) => value),
       remove: jest.fn(),
@@ -81,7 +81,7 @@ function setup(stationOverrides: Row = {}, shipOverrides: Row = {}) {
   const messaging = { sendSystem: jest.fn() };
   const management = new ShipManagementService({} as never, {} as never);
   const service = new StationShipManagementService(dataSource as never, management, messaging as never);
-  return { service, station, ship, messaging, manager, dataSource, management };
+  return { service, station, ship, messaging, manager, dataSource, management, crewRows };
 }
 
 describe('StationShipManagementService', () => {
@@ -140,6 +140,13 @@ describe('StationShipManagementService', () => {
     expect(results[0].applied).toEqual(['2 Crewmitglieder hochgebeamt']);
     expect(ship.crew).toBe(4);
     expect(station.crew).toBe(6);
+  });
+
+  it('beams only own station crew aboard, officers last', async () => {
+    const { service, crewRows } = setup();
+    crewRows.unshift({ crewId: 1, spacecraftId: 100, userId: 2, slot: null }, { crewId: 2, spacecraftId: 100, userId: 1, slot: 'CAPTAIN' });
+    await service.execute(100, 1, [{ shipId: 7, targetCrew: 4 }]);
+    expect(crewRows.filter((row) => row.spacecraftId === 7).map((row) => row.crewId)).toEqual([3, 4]);
   });
 
   it('rejects ships that are not docked at the station', async () => {

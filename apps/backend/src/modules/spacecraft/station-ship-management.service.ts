@@ -11,7 +11,7 @@ import { assertStationCanManageShips } from './station-ship-management.policy';
 import { reactorFuelProfile } from './reactor-fuel-profile';
 import { ShuttleService } from './shuttle.service';
 import { GameDataService } from '../game-data/game-data.service';
-import { staffCrewPositions } from './crew-positions';
+import { pickDepartingCrew, staffCrewPositions } from './crew-positions';
 import {
   ShipManagementRequest,
   ShipManagementResult,
@@ -221,25 +221,23 @@ export class StationShipManagementService {
       availableCrew: async () => Math.max(0, station.crew - station.crewRequired),
       freeCrewQuarters: async () => Math.max(0, station.crewMax - station.crew),
       moveCrewToShip: async (shipId, amount) => {
-        const members = await crewRepo.find({
-          where: { spacecraftId: station.id },
-          order: { crewId: 'ASC' },
-          take: amount,
-        });
+        const members = pickDepartingCrew(
+          await crewRepo.find({ where: { spacecraftId: station.id, userId: station.userId } }),
+          amount,
+        );
         for (const member of members) {
           member.spacecraftId = shipId;
           member.slot = null;
         }
         await crewRepo.save(members);
         await staffCrewPositions(manager, this.gameData, [shipId]);
-        station.crew -= amount;
+        station.crew -= members.length;
       },
       moveCrewFromShip: async (shipId, amount) => {
-        const members = await crewRepo.find({
-          where: { spacecraftId: shipId, userId: station.userId },
-          order: { crewId: 'ASC' },
-          take: amount,
-        });
+        const members = pickDepartingCrew(
+          await crewRepo.find({ where: { spacecraftId: shipId, userId: station.userId } }),
+          amount,
+        );
         for (const member of members) {
           member.spacecraftId = station.id;
           member.slot = null;

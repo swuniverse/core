@@ -1,5 +1,5 @@
 import { InteractionContextService } from './interaction-context.service';
-import { staffCrewPositions } from './crew-positions';
+import { pickDepartingCrew, staffCrewPositions } from './crew-positions';
 import { checkInteraction, InteractionRule } from './interaction-policy';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
@@ -214,7 +214,7 @@ export class TransferService {
       userId,
       colonyId,
     );
-    await this.crewService.transferCrewFromShipToColony(colony, ship, amount);
+    await this.crewService.transferCrewFromShipToColony(colony, ship, amount, ship.crewRequired);
   }
 
   /** Beams unemployed colony population aboard a passenger ferry (regular cargo). */
@@ -459,6 +459,12 @@ export class TransferService {
         .getRepository(SpacecraftTorpedoStorage)
         .findOneBy({ spacecraftId: targetShip.id }),
     ]);
+    const crewTransferMaximum = () => {
+      const [fromCrew, toCrew] = direction === 'TO_TARGET' ? [sourceCrew, targetCrew] : [targetCrew, sourceCrew];
+      // STU getBeamableTroopCount: an own ship only gives crew above its minimum crew.
+      const beamable = from.userId === userId ? Math.max(0, fromCrew - from.crewRequired) : fromCrew;
+      return Math.min(beamable, crewLimit?.maximum ?? Math.max(0, to.crewMax - toCrew));
+    };
     return {
       available: reason === null,
       reason,
@@ -474,7 +480,7 @@ export class TransferService {
       targetCrewMax: targetShip.crewMax,
       crewTransferAvailable: crewReason === null,
       crewTransferReason: crewReason,
-      crewTransferMaximum: crewReason === null ? (crewLimit?.maximum ?? Math.min(direction === 'TO_TARGET' ? sourceCrew : targetCrew, direction === 'TO_TARGET' ? Math.max(0, targetShip.crewMax - targetCrew) : Math.max(0, sourceShip.crewMax - sourceCrew))) : 0,
+      crewTransferMaximum: crewReason === null ? crewTransferMaximum() : 0,
       sourceTorpedoes,
       targetTorpedoes,
       torpedoTransferAvailable: reason === null,
@@ -522,13 +528,17 @@ export class TransferService {
       }
       if (crew.length < amount)
         throw new BadRequestException('Nicht genug Crew an Bord');
+      // STU TroopTransferUtility::getBeamableTroopCount: an own ship keeps its minimum crew.
+      if (from.userId === userId && crew.length - amount < from.crewRequired)
+        throw new BadRequestException(`Die ${from.name} kann keine Crew unter die Minimalcrew abgeben`);
       if (targetCrew + amount > to.crewMax)
         throw new BadRequestException('Nicht genug Crewkapazität');
-      for (const assignment of crew.slice(0, amount)) {
+      const leaving = pickDepartingCrew(crew, amount);
+      for (const assignment of leaving) {
         assignment.spacecraftId = to.id;
         assignment.slot = to.userId === userId ? null : CrewType.CREWMAN;
       }
-      await crewRepo.save(crew.slice(0, amount));
+      await crewRepo.save(leaving);
       await staffCrewPositions(manager, this.gameData, [to.id]);
       from.crew = stationTransfer ? await crewRepo.count({ where: { spacecraftId: from.id } }) : crew.length - amount;
       to.crew = targetCrew + amount;

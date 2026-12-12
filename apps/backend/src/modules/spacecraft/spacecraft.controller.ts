@@ -370,6 +370,17 @@ class ShipTorpedoTransferDto {
   direction: 'TO_TARGET' | 'FROM_TARGET';
 }
 
+class CrewSlotDto {
+  @IsEnum(CrewType)
+  slot: CrewType;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  swapCrewId?: number;
+}
+
 class ShipCrewTransferDto {
   @Type(() => Number)
   @IsInt()
@@ -904,9 +915,9 @@ export class SpacecraftController {
     @Param('id', ParseIntPipe) id: number,
     @Param('crewId', ParseIntPipe) crewId: number,
     @Request() req: { user: { sub: number } },
-    @Body('slot') slot: CrewType | null,
+    @Body() body: CrewSlotDto,
   ) {
-    return this.crewService.assignSlot(id, crewId, req.user.sub, slot);
+    return this.crewService.assignSlot(id, crewId, req.user.sub, body.slot, body.swapCrewId);
   }
 
   @Post(':id/crew/:crewId/promote')

@@ -1,3 +1,4 @@
+import { CrewPositionStaffingService } from './crew-position-staffing.service';
 import { ShuttleService } from './shuttle.service';
 import { ShipHangarService } from './ship-hangar.service';
 import { LastCombatReportService } from './last-combat-report.service';
@@ -219,6 +220,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
   ],
   controllers: [WormholeRestrictionAdminController, RpgTransponderController, SignatureMaskController, LastCombatReportController, StationScrappingController, ShuttleController, ResourceConversionController, SpacecraftController, NavicomputerJumpController, ResourceCollectionController, FieldMiningController],
   providers: [
+    CrewPositionStaffingService,
     SignatureMaskService,
     RpgTransponderService,
     RpgShipDatabaseService,

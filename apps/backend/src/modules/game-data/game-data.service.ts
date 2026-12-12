@@ -378,18 +378,12 @@ export interface ShipyardRumpCrewDef {
   stuRumpId: number;
   baseCrew: number;
   maxCrew: number;
-  positions?: Partial<
-    Record<
-      | 'CAPTAIN'
-      | 'COMMAND'
-      | 'SECURITY'
-      | 'SCIENCE'
-      | 'TECHNICAL'
-      | 'NAVIGATION',
-      number
-    >
-  >;
 }
+
+/** STU `stu_rumps_cat_role_crew`: seats per position, CREWMAN unlimited and not listed. */
+export type RumpCrewPositions = Partial<
+  Record<'CAPTAIN' | 'COMMAND' | 'SECURITY' | 'SCIENCE' | 'TECHNICAL' | 'NAVIGATION', number>
+>;
 
 export interface ShipyardRumpModuleRuleDef {
   level: number;
@@ -632,6 +626,7 @@ export class GameDataService implements OnModuleInit {
     new Map();
   private rumpStatsByStuRumpId: Map<number, ShipyardRumpStatsDef> = new Map();
   private rumpCrewByStuRumpId: Map<number, ShipyardRumpCrewDef> = new Map();
+  private rumpCrewPositionsByStuRumpId: Map<number, RumpCrewPositions> = new Map();
   private rumpSpecialsByStuRumpId: Map<number, ShipyardRumpSpecialDef> =
     new Map();
   private rumpModuleRulesByStuRumpId: Map<number, ShipyardRumpModuleRulesDef> =
@@ -661,6 +656,7 @@ export class GameDataService implements OnModuleInit {
     this.loadShipyardModuleStats();
     this.loadShipyardRumpStats();
     this.loadShipyardRumpCrew();
+    this.loadRumpCrewPositions();
     this.loadShipyardRumpSpecials();
     this.loadShipyardRumpModuleRules();
     this.loadFabricationItems();
@@ -963,6 +959,15 @@ export class GameDataService implements OnModuleInit {
       this.logger.log(
         `Loaded ${this.rumpCrewByStuRumpId.size} shipyard rump crew rows`,
       );
+    }
+  }
+
+  private loadRumpCrewPositions() {
+    const data = this.loadYaml<{
+      rumpCrewPositions: Array<{ stuRumpId: number; positions: RumpCrewPositions }>;
+    }>('ship-building/stu-rump-crew-positions.yaml');
+    for (const row of data?.rumpCrewPositions ?? []) {
+      this.rumpCrewPositionsByStuRumpId.set(row.stuRumpId, row.positions ?? {});
     }
   }
 
@@ -1636,6 +1641,10 @@ export class GameDataService implements OnModuleInit {
     return stuRumpId == null
       ? undefined
       : this.rumpCrewByStuRumpId.get(stuRumpId);
+  }
+
+  getRumpCrewPositions(stuRumpId?: number | null): RumpCrewPositions {
+    return (stuRumpId == null ? undefined : this.rumpCrewPositionsByStuRumpId.get(stuRumpId)) ?? {};
   }
 
   hasFullyLoadedStart(stuRumpId?: number | null): boolean {

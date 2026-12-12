@@ -33,7 +33,10 @@ const details = {
   },
   posX: 1,
   posY: 1,
-  crewRoster: [{ id: 1, name: 'Leia', position: 'COMMAND', rank: 'CAPTAIN' }],
+  crewRoster: [
+    { id: 1, name: 'Leia', position: 'COMMAND', rank: 'CAPTAIN', rankLabel: 'Captain', guest: false },
+    { id: 9, name: 'Lando', position: 'CREWMAN', rank: 'CADET', rankLabel: 'Kadett', guest: true },
+  ],
 };
 
 describe('ShipOperationsPanel', () => {
@@ -129,16 +132,16 @@ describe('ShipOperationsPanel', () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Crew verwalten' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
     expect(await screen.findByText(/Alderaan/)).toBeTruthy();
     expect(screen.getByText(/Oberleutnant/)).toBeTruthy();
     expect(screen.getByText(/Mensch · FEMALE/)).toBeTruthy();
     expect(screen.getByAltText('Mensch Leia').getAttribute('src')).toBe('/api/crew-species/11/graphics/w1?v=2');
     expect(screen.getByText(/10.000 Expertise/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leia zum Commander befördern' })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Position für Leia'), {
-      target: { value: 'COMMAND' },
-    });
+    // Select, then pick a position with a free seat (keyboard/touch path).
+    fireEvent.click(screen.getByRole('button', { name: 'Leia auswählen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leia als 1. Offizier einsetzen' }));
     await waitFor(() =>
       expect(apiMocks.patch).toHaveBeenCalledWith(
         '/spacecraft/2/crew/1/slot',
@@ -187,7 +190,7 @@ describe('ShipOperationsPanel', () => {
       <ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Crew verwalten' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Details zu Leia' }));
 
     expect(await screen.findByText(/Noch 60 Expertise bis Crewmitglied/)).toBeTruthy();
@@ -239,7 +242,8 @@ describe('ShipOperationsPanel', () => {
         onCloseEnergy={vi.fn()}
       />,
     );
-    expect(await screen.findByText('4 (0,2)')).toBeTruthy();
+    expect(await screen.findByText('4 / 2')).toBeTruthy();
+    expect(screen.getByText('Minimal-Crew')).toBeTruthy();
   });
 
   it('renders no inline alarm controls', async () => {
@@ -262,9 +266,70 @@ it('shows foreign crew with a release action and no personal editing controls', 
   apiMocks.get.mockImplementation((path: string) => Promise.resolve(path.endsWith('/crew') ? crew : details));
   apiMocks.post.mockResolvedValue({});
   render(<ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Crew verwalten' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
   expect(await screen.findByText('Gast')).toBeTruthy();
   expect(screen.queryByLabelText('Name von Gast')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Gast in Rettungskapsel ablegen' }));
   await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/crew/4/release', {}));
+});
+
+describe('Crewposten verwalten (STU drag and drop)', () => {
+  const member = (id: number, name: string, position: string) => ({
+    id, name, type: 'CREWMAN', gender: 'MALE', originColony: null, position, rank: 'CADET',
+    rankLabel: 'Kadett', speciesLabel: 'Mensch', portraitUrl: null, expertise: [], promotion: null,
+  });
+  const crew = {
+    positions: [
+      { slot: 'CAPTAIN', target: 1, crew: [member(1, 'Han', 'CAPTAIN')] },
+      { slot: 'TECHNICAL', target: 2, crew: [] },
+      { slot: 'CREWMAN', target: null, crew: [member(2, 'Biggs', 'CREWMAN')] },
+    ],
+    unassignedCrew: [],
+  };
+  const open = async () => {
+    apiMocks.get.mockReset();
+    apiMocks.patch.mockReset();
+    apiMocks.get.mockImplementation((path: string) => Promise.resolve(path.endsWith('/crew') ? crew : details));
+    apiMocks.patch.mockResolvedValue(crew);
+    render(<ShipOperationsPanel shipId={2} showDetails onCloseDetails={vi.fn()} showEnergy={false} onCloseEnergy={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Crewposten verwalten' }));
+    await screen.findByRole('dialog', { name: 'Crewposten verwalten' });
+  };
+  const dataTransfer = (id: number) => ({ getData: () => String(id), setData: vi.fn(), effectAllowed: '' });
+
+  it('shows German position names, seat counts and free seats', async () => {
+    await open();
+    expect(screen.getByText('Kommandierender Offizier · 1 / 1')).toBeTruthy();
+    expect(screen.getByText('Ingenieur · 0 / 2')).toBeTruthy();
+    expect(screen.getByText('Crewman · 1 zugewiesen')).toBeTruthy();
+    expect(screen.getAllByText('Freier Posten')).toHaveLength(2);
+  });
+
+  it('moves a dropped crew member into a free seat and swaps on a card', async () => {
+    await open();
+    fireEvent.drop(screen.getByRole('region', { name: 'Ingenieur' }), { dataTransfer: dataTransfer(2) });
+    await waitFor(() => expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/2/crew/2/slot', { slot: 'TECHNICAL' }));
+    fireEvent.drop(screen.getByText('Han').closest('[draggable]')!, { dataTransfer: dataTransfer(2) });
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/2/crew/2/slot', { slot: 'CAPTAIN', swapCrewId: 1 }),
+    );
+  });
+
+  it('ignores drops on a full position and offers a swap instead', async () => {
+    await open();
+    fireEvent.drop(screen.getByRole('region', { name: 'Kommandierender Offizier' }), { dataTransfer: dataTransfer(2) });
+    fireEvent.click(screen.getByRole('button', { name: 'Biggs auswählen' }));
+    expect(screen.queryByRole('button', { name: 'Biggs als Kommandierender Offizier einsetzen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Biggs mit Han tauschen' }));
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/2/crew/2/slot', { slot: 'CAPTAIN', swapCrewId: 1 }),
+    );
+    expect(apiMocks.patch).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists guest crew separately in the ship information', async () => {
+    await open();
+    expect(screen.getByRole('heading', { name: 'Gast-Crew' })).toBeTruthy();
+    expect(screen.getByText('1. Offizier · Captain')).toBeTruthy();
+  });
 });

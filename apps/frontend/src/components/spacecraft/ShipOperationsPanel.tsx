@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
-import type {
-  SpacecraftCrewManagementDto,
-  SpacecraftCrewManagementMemberDto,
-  SpacecraftCrewPosition,
-  SpacecraftDetailDto,
-  SpacecraftEnergyFlowDto,
+import {
+  SPACECRAFT_CREW_POSITION_LABELS,
+  type SpacecraftCrewManagementDto,
+  type SpacecraftCrewPosition,
+  type SpacecraftDetailDto,
+  type SpacecraftEnergyFlowDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
-import { CrewmanDetails } from './CrewmanDetails';
+import { CrewAssignmentManagement } from './CrewAssignmentManagement';
 
 interface Props {
   shipId: number;
@@ -31,8 +31,6 @@ export function ShipOperationsPanel({
   const [flow, setFlow] = useState<SpacecraftEnergyFlowDto | null>(null);
   const [crew, setCrew] = useState<SpacecraftCrewManagementDto | null>(null);
   const [showCrew, setShowCrew] = useState(false);
-  const [crewNames, setCrewNames] = useState<Record<number, string>>({});
-  const [crewName, setCrewName] = useState('');
   const setError = useToastSetter('error');
 
   useEffect(() => {
@@ -41,6 +39,10 @@ export function ShipOperationsPanel({
     setCrew(null);
     setShowCrew(false);
   }, [shipId]);
+
+  useEffect(() => {
+    if (!showDetails) setDetails(null);
+  }, [showDetails]);
 
   useEffect(() => {
     if (!showDetails || details) return;
@@ -72,90 +74,11 @@ export function ShipOperationsPanel({
 
   const loadCrew = async () => {
     try {
-      const response = await api.get<SpacecraftCrewManagementDto>(
-        `/spacecraft/${shipId}/crew`,
-      );
-      setCrew(response);
-      setCrewNames(
-        Object.fromEntries(
-          [
-            ...response.positions.flatMap((position) => position.crew),
-            ...response.unassignedCrew,
-          ].map((member) => [member.id, member.name]),
-        ),
-      );
+      setCrew(await api.get<SpacecraftCrewManagementDto>(`/spacecraft/${shipId}/crew`));
       setShowCrew(true);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Crew konnte nicht geladen werden',
-      );
-    }
-  };
-
-  const releaseForeignCrew = async (crewId: number) => {
-    try {
-      await api.post(`/spacecraft/${shipId}/crew/${crewId}/release`, {});
-      await loadCrew();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Crew konnte nicht abgelegt werden');
-    }
-  };
-
-  const updateSlot = async (
-    member: SpacecraftCrewManagementMemberDto,
-    slot: SpacecraftCrewPosition | null,
-  ) => {
-    try {
-      setCrew(
-        await api.patch(`/spacecraft/${shipId}/crew/${member.id}/slot`, {
-          slot,
-        }),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Position konnte nicht geändert werden',
-      );
-    }
-  };
-
-  const promoteMember = async (member: SpacecraftCrewManagementMemberDto) => {
-    try {
-      setCrew(
-        await api.post(`/spacecraft/${shipId}/crew/${member.id}/promote`, {}),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Crewmitglied konnte nicht befördert werden',
-      );
-    }
-  };
-
-  const renameMember = async (member: SpacecraftCrewManagementMemberDto) => {
-    try {
-      setCrew(
-        await api.patch(`/spacecraft/${shipId}/crew/${member.id}/name`, {
-          name: crewNames[member.id],
-        }),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Crewmitglied konnte nicht umbenannt werden',
-      );
-    }
-  };
-
-  const renameCompleteCrew = async () => {
-    try {
-      setCrew(
-        await api.patch(`/spacecraft/${shipId}/crew/name`, { name: crewName }),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Crew konnte nicht umbenannt werden',
       );
     }
   };
@@ -200,26 +123,28 @@ export function ShipOperationsPanel({
                 <section>
                   <InfoSection
                     title="Crew"
-                    rows={
-                      details.crewRoster?.length
-                        ? details.crewRoster.map((member) => [
-                            member.name,
-                            `${member.position} · ${member.rank}`,
-                          ])
-                        : [
-                            [
-                              'Besatzung',
-                              `${details.crew} (${details.crewRequired ?? 0},${details.crewMax || 'kA'})`,
-                            ],
-                          ]
-                    }
+                    rows={[
+                      ['Besatzung', `${details.crew} / ${details.crewMax || 'kA'}`],
+                      ['Minimal-Crew', `${details.crewRequired ?? 0}`],
+                      ...(details.crewRoster ?? [])
+                        .filter((member) => !member.guest)
+                        .map((member) => [member.name, `${crewPositionLabel(member.position)} · ${member.rankLabel ?? member.rank}`]),
+                    ]}
                   />
+                  {details.crewRoster?.some((member) => member.guest) && (
+                    <InfoSection
+                      title="Gast-Crew"
+                      rows={details.crewRoster
+                        .filter((member) => member.guest)
+                        .map((member) => [member.name, `${crewPositionLabel(member.position)} · ${member.rankLabel ?? member.rank}`])}
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => void loadCrew()}
                     className="mt-2 border border-swu-border px-2 py-1 text-swu-primary"
                   >
-                    Crew verwalten
+                    Crewposten verwalten
                   </button>
                 </section>
                 <InfoSection
@@ -268,99 +193,15 @@ export function ShipOperationsPanel({
       )}
 
       {showCrew && crew && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Crew verwalten"
-          className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4"
-        >
-          <section className="max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-swu-border bg-swu-bg p-4 text-xs shadow-xl">
-            <header className="mb-3 flex items-center justify-between">
-              <h3 className="font-bold text-swu-primary">Crewposten verwalten</h3>
-              <button type="button" onClick={() => setShowCrew(false)}>
-                Schließen
-              </button>
-            </header>
-            <div className="mb-3 flex gap-2">
-              <label>
-                Crewname
-                <input
-                  value={crewName}
-                  onChange={(event) => setCrewName(event.target.value)}
-                  className="ml-2 border border-swu-border bg-swu-surface px-2 py-1"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => void renameCompleteCrew()}
-                className="border border-swu-border px-2"
-              >
-                Gesamte Crew umbenennen
-              </button>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {crew.positions.map((position) => (
-                <section key={position.slot} className="border border-swu-border p-2">
-                  <h4 className="font-bold text-swu-primary">
-                    {position.slot} · {position.crew.length}/
-                    {position.target ?? '∞'}
-                  </h4>
-                  {position.crew.map((member) => (
-                    <CrewMemberRow
-                      key={member.id}
-                      shipId={shipId}
-                      member={member}
-                      positions={crew.positions}
-                      name={crewNames[member.id] ?? member.name}
-                      onNameChange={(name) =>
-                        setCrewNames((names) => ({ ...names, [member.id]: name }))
-                      }
-                      onRename={() => void renameMember(member)}
-                      onPromote={() => void promoteMember(member)}
-                      onSlotChange={(slot) => void updateSlot(member, slot)}
-                    />
-                  ))}
-                </section>
-              ))}
-            </div>
-            {!!crew.foreignCrew?.length && (
-              <section
-                aria-label="Fremde Crew"
-                className="mt-3 border border-swu-border p-2"
-              >
-                <h4 className="font-bold">Fremde Crew</h4>
-                {crew.foreignCrew.map((member) => (
-                  <div key={member.id}>
-                    {member.name}{' '}
-                    <button
-                      type="button"
-                      onClick={() => void releaseForeignCrew(member.id)}
-                      aria-label={`${member.name} in Rettungskapsel ablegen`}
-                      className="ml-2 text-swu-accent"
-                    >
-                      Ablegen
-                    </button>
-                  </div>
-                ))}
-              </section>
-            )}
-            {crew.unassignedCrew.map((member) => (
-              <CrewMemberRow
-                key={member.id}
-                shipId={shipId}
-                member={member}
-                positions={crew.positions}
-                name={crewNames[member.id] ?? member.name}
-                onNameChange={(name) =>
-                  setCrewNames((names) => ({ ...names, [member.id]: name }))
-                }
-                onRename={() => void renameMember(member)}
-                onPromote={() => void promoteMember(member)}
-                onSlotChange={(slot) => void updateSlot(member, slot)}
-              />
-            ))}
-          </section>
-        </div>
+        <CrewAssignmentManagement
+          shipId={shipId}
+          crew={crew}
+          onChange={(next) => {
+            setCrew(next);
+            setDetails(null);
+          }}
+          onClose={() => setShowCrew(false)}
+        />
       )}
 
       {showEnergy && (
@@ -419,101 +260,8 @@ export function ShipOperationsPanel({
   );
 }
 
-function CrewMemberRow({
-  shipId,
-  member,
-  positions,
-  name,
-  onNameChange,
-  onRename,
-  onPromote,
-  onSlotChange,
-}: {
-  shipId: number;
-  member: SpacecraftCrewManagementMemberDto;
-  positions: SpacecraftCrewManagementDto['positions'];
-  name: string;
-  onNameChange: (name: string) => void;
-  onRename: () => void;
-  onPromote: () => void;
-  onSlotChange: (slot: SpacecraftCrewPosition | null) => void;
-}) {
-  const [showDetails, setShowDetails] = useState(false);
-  return (
-    <div className="mt-2 grid gap-1 border-t border-swu-border pt-2">
-      {member.portraitUrl && <img src={member.portraitUrl} width={51} height={52} alt={`${member.speciesLabel} ${member.name}`} />}
-      <strong>{member.name}</strong>
-      <span>
-        {member.speciesLabel} · {member.gender} · {member.type} · {member.originColony?.name ?? 'Unbekannt'}
-      </span>
-      <span>
-        {member.rankLabel} ·{' '}
-        {member.expertise.map((skill) => `${skill.amount.toLocaleString('de-DE')} Expertise (${skill.position})`).join(', ') || '0 Expertise'}
-      </span>
-      {member.promotion && (
-        <button
-          type="button"
-          aria-label={`${member.name} zum ${member.promotion.label} befördern`}
-          onClick={onPromote}
-          className="w-fit border border-swu-border px-2"
-        >
-          Zum {member.promotion.label} befördern
-        </button>
-      )}
-      <button
-        type="button"
-        aria-expanded={showDetails}
-        aria-label={`Details zu ${member.name}`}
-        onClick={() => setShowDetails((open) => !open)}
-        className="w-fit border border-swu-border px-2"
-      >
-        Details
-      </button>
-      {showDetails && (
-        <CrewmanDetails
-          shipId={shipId}
-          crewId={member.id}
-          version={`${member.rank}:${member.expertise.map((skill) => skill.amount).join(',')}`}
-        />
-      )}
-      <label>
-        Position
-        <select
-          aria-label={`Position für ${member.name}`}
-          value={member.position ?? ''}
-          onChange={(event) =>
-            onSlotChange(
-              (event.target.value || null) as SpacecraftCrewPosition | null,
-            )
-          }
-          className="ml-2 border border-swu-border bg-swu-surface"
-        >
-          <option value="">Nicht zugewiesen</option>
-          {positions.map((position) => (
-            <option key={position.slot} value={position.slot}>
-              {position.slot}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex gap-1">
-        <input
-          aria-label={`Name von ${member.name}`}
-          value={name}
-          onChange={(event) => onNameChange(event.target.value)}
-          className="min-w-0 flex-1 border border-swu-border bg-swu-surface px-1"
-        />
-        <button
-          type="button"
-          aria-label={`${member.name} umbenennen`}
-          onClick={onRename}
-          className="border border-swu-border px-2"
-        >
-          Umbenennen
-        </button>
-      </div>
-    </div>
-  );
+function crewPositionLabel(position: string) {
+  return SPACECRAFT_CREW_POSITION_LABELS[position as SpacecraftCrewPosition] ?? position;
 }
 
 function InfoSection({ title, rows }: { title: string; rows: string[][] }) {

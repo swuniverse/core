@@ -260,6 +260,9 @@ export interface SpacecraftCrewMemberDto {
   name: string;
   position: string;
   rank: string;
+  rankLabel?: string;
+  /** Crew of another player aboard (STU "Gast-Crew"). */
+  guest?: boolean;
 }
 
 export const SPACECRAFT_CREW_POSITIONS = [
@@ -272,6 +275,17 @@ export const SPACECRAFT_CREW_POSITIONS = [
   'CREWMAN',
 ] as const;
 export type SpacecraftCrewPosition = (typeof SPACECRAFT_CREW_POSITIONS)[number];
+
+/** STU `CrewTypeEnum::getDescription`; STU "Taktik" is SWU security. */
+export const SPACECRAFT_CREW_POSITION_LABELS: Record<SpacecraftCrewPosition, string> = {
+  CAPTAIN: 'Kommandierender Offizier',
+  COMMAND: '1. Offizier',
+  SECURITY: 'Taktik',
+  SCIENCE: 'Wissenschaftler',
+  TECHNICAL: 'Ingenieur',
+  NAVIGATION: 'Navigator',
+  CREWMAN: 'Crewman',
+};
 
 export interface SpacecraftCrewManagementMemberDto {
   id: number;

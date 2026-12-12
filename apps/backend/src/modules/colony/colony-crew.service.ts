@@ -30,7 +30,7 @@ import { sendTractorReleaseNotices } from '../spacecraft/tractor-beam-release';
 import { isEscapePod } from '../spacecraft/escape-pod-category';
 import { MessagingService } from '../messaging/messaging.service';
 import { GameDataService } from '../game-data/game-data.service';
-import { staffCrewPositions } from '../spacecraft/crew-positions';
+import { pickDepartingCrew, staffCrewPositions } from '../spacecraft/crew-positions';
 
 @Injectable()
 export class ColonyCrewService {
@@ -318,16 +318,18 @@ export class ColonyCrewService {
     await this.shipRepo.save(ship);
   }
 
+  /** `minimumRemaining`: crew that must stay aboard (beaming keeps the ship's minimum crew, as in STU). */
   async transferCrewFromShipToColony(
     colony: Colony,
     ship: Spacecraft,
     amount: number,
+    minimumRemaining = 1,
   ): Promise<void> {
     assertOwnedColony(colony);
     this.assertSameOwnerAndLocation(colony, ship);
     this.assertTransferAmount(amount);
     if (!this.dataSource) {
-      return this.transferCrewFromShipToColonyLegacy(colony, ship, amount);
+      return this.transferCrewFromShipToColonyLegacy(colony, ship, amount, minimumRemaining);
     }
     const localLimit = await this.getLocalCrewLimit(colony);
     const releaseNotices = await this.dataSource.transaction(async (manager) => {
@@ -338,22 +340,20 @@ export class ColonyCrewService {
       });
       if (assignments.length < amount)
         throw new BadRequestException('Not enough crew on ship');
-      if (assignments.length - amount < 1)
-        throw new BadRequestException(
-          'At least one crew member must remain on ship',
-        );
+      this.assertCrewRemains(ship, assignments.length - amount, minimumRemaining);
       const colonyAssigned = await manager.count(CrewAssignment, {
         where: { colonyId: colony.id },
       });
       if (colonyAssigned + amount > localLimit) {
         throw new BadRequestException('Not enough crew capacity on colony');
       }
-      for (const assignment of assignments.slice(0, amount)) {
+      const leaving = pickDepartingCrew(assignments, amount);
+      for (const assignment of leaving) {
         assignment.spacecraftId = null;
         assignment.colonyId = colony.id;
         assignment.slot = null;
       }
-      await manager.save(assignments.slice(0, amount));
+      await manager.save(leaving);
       ship.crew = assignments.length - amount;
       await manager.save(ship);
       const notices = await shutdownSystemsBelowMinimumCrew(manager, [ship.id]);
@@ -392,6 +392,7 @@ export class ColonyCrewService {
     colony: Colony,
     ship: Spacecraft,
     amount: number,
+    minimumRemaining: number,
   ) {
     const assignments = await this.crewAssignmentRepo.find({
       where: { userId: colony.userId!, spacecraftId: ship.id },
@@ -399,11 +400,8 @@ export class ColonyCrewService {
     });
     if (assignments.length < amount)
       throw new BadRequestException('Not enough crew on ship');
-    if (assignments.length - amount < 1)
-      throw new BadRequestException(
-        'At least one crew member must remain on ship',
-      );
-    for (const assignment of assignments.slice(0, amount)) {
+    this.assertCrewRemains(ship, assignments.length - amount, minimumRemaining);
+    for (const assignment of pickDepartingCrew(assignments, amount)) {
       assignment.spacecraftId = null;
       assignment.colonyId = colony.id;
       assignment.slot = null;
@@ -412,6 +410,15 @@ export class ColonyCrewService {
     await this.refreshColonyCrewCache(colony);
     ship.crew = assignments.length - amount;
     await this.shipRepo.save(ship);
+  }
+
+  private assertCrewRemains(ship: Spacecraft, remaining: number, minimum: number): void {
+    if (remaining >= Math.max(1, minimum)) return;
+    throw new BadRequestException(
+      minimum > 1
+        ? `Die ${ship.name} kann keine Crew unter die Minimalcrew abgeben`
+        : 'At least one crew member must remain on ship',
+    );
   }
 
   private assertTransferAmount(amount: number): void {

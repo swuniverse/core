@@ -56,18 +56,42 @@ export class SpacecraftCrewService {
     return this.crewAssignmentRepo.count({ where: { spacecraftId } });
   }
 
-  async getAssignedCrew(spacecraftId: number) {
+  /** STU ShowSpacecraftDetails crew table: own crew by position, expertise there, name; then guests. */
+  async getAssignedCrew(ship: Pick<Spacecraft, 'id' | 'userId'>) {
     const assignments = await this.crewAssignmentRepo.find({
-      where: { spacecraftId },
+      where: { spacecraftId: ship.id },
       relations: ['crew'],
       order: { crewId: 'ASC' },
     });
-    return assignments.map((assignment) => ({
-      id: assignment.crewId,
-      name: assignment.crew?.name ?? `Crew ${assignment.crewId}`,
-      position: assignment.slot ?? assignment.crew?.type ?? 'CREWMAN',
-      rank: assignment.crew?.rank ?? CrewRank.CADET,
-    }));
+    const ownerIds = [...new Set(assignments.map((assignment) => assignment.userId))];
+    const [skills, rankName] = await Promise.all([
+      assignments.length
+        ? this.crewSkillRepo.find({ where: { crewId: In(assignments.map((assignment) => assignment.crewId)) } })
+        : [],
+      loadCrewRankNames(this.shipRepo.manager, ownerIds),
+    ]);
+    const rows = assignments.map((assignment) => {
+      const position = assignment.slot ?? CrewType.CREWMAN;
+      const rank = assignment.crew?.rank ?? CrewRank.CADET;
+      return {
+        id: assignment.crewId,
+        name: assignment.crew?.name ?? `Crew ${assignment.crewId}`,
+        position,
+        rank,
+        rankLabel: rankName(assignment.userId, rank),
+        guest: assignment.userId !== ship.userId,
+      };
+    });
+    const expertise = (row: { id: number; position: CrewType }) =>
+      skills.find((skill) => skill.crewId === row.id && skill.position === row.position)?.expertise ?? 0;
+    const order = (position: CrewType) => CREW_POSITION_ORDER.indexOf(position as never);
+    return rows
+      .sort((a, b) =>
+        Number(a.guest) - Number(b.guest) ||
+        order(a.position) - order(b.position) ||
+        expertise(b) - expertise(a) ||
+        a.name.localeCompare(b.name, 'de'),
+      );
   }
 
   async getCrewManagement(spacecraftId: number, userId: number) {
@@ -192,32 +216,46 @@ export class SpacecraftCrewService {
     }));
   }
 
+  /**
+   * STU `AssignCrewSlot`: move an own crew member into a position with a free seat, or swap
+   * positions with another own crew member (no capacity check, as in STU).
+   */
   async assignSlot(
     spacecraftId: number,
     crewId: number,
     userId: number,
-    slot: CrewType | null,
+    slot: CrewType,
+    swapCrewId?: number,
   ) {
-    const ship = await this.findMutableOwnedShip(spacecraftId, userId);
-    const assignment = await this.crewAssignmentRepo.findOne({
-      where: { crewId, spacecraftId, userId },
-      relations: ['crew'],
-    });
-    if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
-    if (slot != null && !(CREW_POSITION_ORDER as readonly CrewType[]).includes(slot)) {
+    if (!(CREW_POSITION_ORDER as readonly CrewType[]).includes(slot)) {
       throw new BadRequestException('Unbekannte Crewposition');
     }
-    if (slot && slot !== CrewType.CREWMAN) {
-      const targets = await this.getPositionTargets(ship);
-      const assigned = await this.crewAssignmentRepo.count({
-        where: { spacecraftId, userId, slot },
+    await this.shipRepo.manager.transaction(async (manager) => {
+      // Lock the ship so two requests cannot both take the last free seat.
+      const ship = await manager.findOne(Spacecraft, {
+        where: { id: spacecraftId, userId },
+        lock: { mode: 'pessimistic_write' },
       });
-      if (assigned >= (targets[slot] ?? 0) && assignment.slot !== slot) {
-        throw new BadRequestException('Diese Crewposition ist voll besetzt');
+      if (!ship) throw new NotFoundException('Schiff nicht gefunden');
+      const assignment = await manager.findOneBy(CrewAssignment, { crewId, spacecraftId, userId });
+      if (!assignment) throw new NotFoundException('Crewmitglied nicht gefunden');
+      if (swapCrewId != null && swapCrewId !== crewId) {
+        const other = await manager.findOneBy(CrewAssignment, { crewId: swapCrewId, spacecraftId, userId });
+        if (!other) throw new NotFoundException('Crewmitglied nicht gefunden');
+        [assignment.slot, other.slot] = [other.slot ?? CrewType.CREWMAN, assignment.slot ?? CrewType.CREWMAN];
+        await manager.save([assignment, other]);
+        return;
       }
-    }
-    assignment.slot = slot;
-    await this.crewAssignmentRepo.save(assignment);
+      if (assignment.slot === slot) return;
+      if (slot !== CrewType.CREWMAN) {
+        const shipClass = await manager.findOneBy(ShipClassDef, { id: ship.shipClassId });
+        const target = crewPositionTargets(this.gameData, shipClass)[slot] ?? 0;
+        const assigned = await manager.countBy(CrewAssignment, { spacecraftId, userId, slot });
+        if (assigned >= target) throw new BadRequestException('Diese Crewposition ist voll besetzt');
+      }
+      assignment.slot = slot;
+      await manager.save(assignment);
+    });
     return this.getCrewManagement(spacecraftId, userId);
   }
 

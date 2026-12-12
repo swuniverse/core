@@ -510,7 +510,7 @@ export class SpacecraftService {
     const ship = await this.findOne(shipId, userId);
     const [crewRoster, shipClass, sensorRange, crewRequired, dockedShips] =
       await Promise.all([
-        this.spacecraftCrewService.getAssignedCrew(ship.id),
+        this.spacecraftCrewService.getAssignedCrew(ship),
         this.shipClassService.findById(ship.shipClassId),
         this.getSensorRange(ship),
         this.spacecraftCrewService.getRequiredCrew(ship),
