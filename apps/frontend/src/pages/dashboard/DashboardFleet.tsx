@@ -20,7 +20,7 @@ export function DashboardFleet({ data }: { data: DashboardData }) {
     <section className="border border-swu-border bg-swu-surface/70">
       <header className="flex justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
         <span>Deine Flotte · {data.fleetTotal}</span>
-        <Link to="/spacecraft" className="text-swu-muted">
+        <Link to="/spacecraft" className="text-swu-muted max-lg:-my-1 max-lg:py-1">
           Alle →
         </Link>
       </header>

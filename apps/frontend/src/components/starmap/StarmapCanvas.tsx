@@ -850,7 +850,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     }), [fitView, updateView]);
 
     return (
-      <div ref={containerRef} className="relative w-full h-[calc(100vh-160px)] min-h-[400px] rounded-lg border border-swu-border overflow-hidden bg-black">
+      <div ref={containerRef} className="relative w-full h-[calc(100vh-160px)] min-h-[400px] max-lg:h-full rounded-lg border border-swu-border overflow-hidden bg-black">
         {loadingTerrain && <div role="status" className="pointer-events-none absolute bottom-2 right-2 z-20 rounded bg-black/80 px-2 py-1 text-sm text-swu-muted">Sternenkarte wird geladen …</div>}
         <div
           ref={worldOverlayRef}

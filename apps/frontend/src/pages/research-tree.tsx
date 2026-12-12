@@ -547,6 +547,7 @@ export function ResearchTreeView({
           style={{ background: '#1a1a2e', border: '1px solid #0f3460' }}
         />
         <MiniMap
+          className="max-md:hidden"
           nodeColor={(node) => {
             const data = node.data;
             if (data && typeof data === 'object' && 'tech' in data) {
@@ -620,19 +621,22 @@ export function ResearchTreePage() {
       <ResearchTreeView
         techs={techs}
         header={
-          <div className="flex items-center justify-between px-4 py-2 border-b border-swu-border">
+          <div className="flex items-center justify-between gap-2 max-md:flex-wrap px-4 py-2 border-b border-swu-border">
             <div className="flex items-center gap-2">
               <PageHeader segments={[{ label: 'Forschung', to: '/research' }, { label: 'Forschungsbaum' }]} />
               <span className="text-[10px] text-swu-muted font-mono">
                 {techs.length} Technologien
               </span>
             </div>
-            <button
-              onClick={() => navigate('/research')}
-              className="px-2 py-1 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors"
-            >
-              Listenansicht
-            </button>
+            <div className="flex items-center gap-2">
+              <span className="whitespace-nowrap text-[10px] text-swu-muted md:hidden">Am Handy besser:</span>
+              <button
+                onClick={() => navigate('/research')}
+                className="px-2 py-1 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors"
+              >
+                Listenansicht
+              </button>
+            </div>
           </div>
         }
         onStart={startResearch}

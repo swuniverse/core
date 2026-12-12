@@ -189,7 +189,7 @@ export function ShipHeaderTable({
       aria-label="Schiffskopf"
       data-tutorial="ship-header"
     >
-      <div className="hidden overflow-x-auto md:block">
+      <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] border-collapse text-center text-xs">
           <thead className="bg-black/50 text-swu-muted">
             <tr>
@@ -341,7 +341,7 @@ export function ShipHeaderTable({
             type="button"
             onClick={() => setAlertOpen(true)}
             title="Alarmstufe ändern"
-            className="flex items-center justify-between gap-3 border-b border-swu-border/30 pb-1 text-left"
+            className="flex items-center justify-between gap-3 border-b border-swu-border/30 pb-1 text-left max-lg:min-h-6"
           >
             <span className="text-swu-muted">Alarmstufe</span>
             <span className="flex items-center gap-2 text-swu-primary">

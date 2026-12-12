@@ -334,7 +334,7 @@ export function StarmapPage() {
   }
 
   return (
-    <div className="flex h-[calc(100svh-60px)] flex-col p-4 gap-3">
+    <div className="flex flex-col p-4 gap-3 max-lg:px-0 lg:h-[calc(100svh-60px)]">
       <div className="shrink-0">
         <PageHeader segments={[{ label: 'Karte' }]} />
       </div>
@@ -378,8 +378,8 @@ export function StarmapPage() {
         </div>
       )}
       {/* Main */}
-      <div className="flex flex-1 min-h-0 gap-3">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-1 min-h-0 gap-3 max-lg:flex-col">
+        <div className="flex-1 min-w-0 max-lg:h-[65svh] max-lg:flex-none">
           {selectedLayer && (
             <StarmapCanvas
               ref={canvasRef}
@@ -416,7 +416,7 @@ export function StarmapPage() {
         </div>
 
         {/* Side panel */}
-        <aside className="w-64 shrink-0 space-y-3 overflow-y-auto">
+        <aside className="w-64 shrink-0 space-y-3 lg:overflow-y-auto max-lg:w-full">
           {selectedLayer && (
             <StarmapControlPanel
               layer={selectedLayer}

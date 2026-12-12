@@ -180,7 +180,7 @@ export function StarmapShipOverlay({
             data-reason={mixed ? 'MIXED' : first.reason}
             data-stance={stances.length > 0 ? stances.join(' ') : undefined}
             onClick={() => onSelect(bundle)}
-            className="pointer-events-auto absolute flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border-2 px-1 text-[10px] font-bold text-slate-950 shadow"
+            className="pointer-events-auto absolute flex h-5 min-w-5 max-lg:h-6 max-lg:min-w-6 items-center justify-center gap-0.5 rounded-full border-2 px-1 text-[10px] font-bold text-slate-950 shadow"
             style={{
               left: bundle.left,
               top: bundle.top,

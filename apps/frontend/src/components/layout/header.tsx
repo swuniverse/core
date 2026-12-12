@@ -207,7 +207,7 @@ export function Header() {
                 to="/notes"
                 title="Notizzettel öffnen"
                 aria-label="Notizzettel öffnen"
-                className="group shrink-0"
+                className="group shrink-0 max-lg:p-0.5"
               >
                 <HoverButtonImage asset="notiz" />
               </Link>
@@ -215,7 +215,7 @@ export function Header() {
                 to="/messages?tab=compose"
                 title="Neue Nachricht schreiben"
                 aria-label="Neue Nachricht schreiben"
-                className="group shrink-0"
+                className="group shrink-0 max-lg:p-0.5"
               >
                 <HoverButtonImage asset="msg" />
               </Link>

@@ -35,7 +35,7 @@ export function SettingsPage() {
     <div className="p-6 space-y-4">
       <PageHeader segments={[{ label: 'Einstellungen' }]} />
 
-      <div className="flex gap-1 border-b border-swu-border">
+      <div className="flex gap-1 border-b border-swu-border max-lg:flex-wrap">
         {TABS.map((tab) => (
           <button
             key={tab.key}

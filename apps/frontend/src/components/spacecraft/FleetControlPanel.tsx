@@ -84,7 +84,7 @@ export function FleetControlPanel({
       aria-label={title}
       disabled={busy}
       onClick={onClick}
-      className="disabled:opacity-40"
+      className="disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center"
     >
       <img src={`/assets/buttons/${file}.png`} alt="" aria-hidden="true" />
     </button>

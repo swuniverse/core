@@ -19,6 +19,8 @@ const MODES: Array<{ value: TradeOfferSearchMode; label: string }> = [
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
 const inputClass = 'border border-swu-border bg-swu-bg px-1 py-0.5';
+// Lange Optionstexte (Warennamen) dürfen die Seite mobil nicht verbreitern.
+const filterSelectClass = `${inputClass} max-lg:min-w-0`;
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
@@ -61,31 +63,31 @@ export function TradeMarketTab() {
     <div className="space-y-2">
       {result && result.licensedPosts.length > 0 && (
         <div className="flex flex-wrap gap-2 border border-swu-border bg-black/30 p-2">
-          <label className="flex items-center gap-1">
+          <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
             <span className="text-swu-muted">Handelsposten</span>
             <select
               value={postId ?? ''}
               onChange={(event) => filter(() => setPostId(event.target.value ? Number(event.target.value) : null))}
-              className={inputClass}
+              className={filterSelectClass}
             >
               <option value="">Alle lizenzierten Posten</option>
               {result.licensedPosts.map((post) => <option key={post.id} value={post.id}>{post.name}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-1">
+          <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
             <span className="text-swu-muted">Ware</span>
             <select
               value={commodityId ?? ''}
               onChange={(event) => filter(() => setCommodityId(event.target.value ? Number(event.target.value) : null))}
-              className={inputClass}
+              className={filterSelectClass}
             >
               <option value="">Alle Waren</option>
               {result.commodities.map((commodity) => <option key={commodity.id} value={commodity.id}>{commodity.name}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-1">
+          <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
             <span className="text-swu-muted">Modus</span>
-            <select value={mode} onChange={(event) => filter(() => setMode(event.target.value as TradeOfferSearchMode))} className={inputClass}>
+            <select value={mode} onChange={(event) => filter(() => setMode(event.target.value as TradeOfferSearchMode))} className={filterSelectClass}>
               {MODES.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
             </select>
           </label>

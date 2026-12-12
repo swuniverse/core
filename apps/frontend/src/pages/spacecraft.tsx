@@ -574,7 +574,7 @@ function FleetHeader({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex flex-1 items-center gap-2">
-        <button type="button" disabled={pending} title="zuklappen/aufklappen" aria-label={`${stripShipNameBbCode(fleet.name)} ${fleet.isHidden ? 'aufklappen' : 'zuklappen'}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="disabled:opacity-40">
+        <button type="button" disabled={pending} title="zuklappen/aufklappen" aria-label={`${stripShipNameBbCode(fleet.name)} ${fleet.isHidden ? 'aufklappen' : 'zuklappen'}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="shrink-0 disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
           <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
         </button>
         <h2 className="font-bold text-swu-primary"><ShipName name={fleet.name} /></h2>
@@ -598,11 +598,11 @@ function FleetHeader({
         }}
       >
         <input aria-label={`Flottenname ${stripShipNameBbCode(fleet.name)}`} value={name} onChange={(event) => setName(event.target.value)} className="w-40 border border-swu-border bg-black/30 px-1 py-0.5" />
-        <button type="submit" title="Name ändern" aria-label={`Name von ${stripShipNameBbCode(fleet.name)} ändern`} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40">
+        <button type="submit" title="Name ändern" aria-label={`Name von ${stripShipNameBbCode(fleet.name)} ändern`} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
           <img src="/assets/buttons/knedit2.png" alt="" aria-hidden="true" />
         </button>
       </form>
-      <button type="button" title="Schiff hinzufügen" aria-label={`Schiff zu ${stripShipNameBbCode(fleet.name)} hinzufügen`} onClick={onAdd}>
+      <button type="button" title="Schiff hinzufügen" aria-label={`Schiff zu ${stripShipNameBbCode(fleet.name)} hinzufügen`} onClick={onAdd} className="max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
         <img src="/assets/buttons/fl_join2.png" alt="" aria-hidden="true" />
       </button>
     </div>

@@ -64,7 +64,7 @@ export function RecentEvents({ data }: { data: DashboardData }) {
     <section className="border border-swu-border bg-swu-surface/70">
       <header className="flex items-center justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
         <span>Letzte Ereignisse</span>
-        <Link to="/events" className="text-swu-muted hover:text-swu-accent">
+        <Link to="/events" className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1">
           Alle Ereignisse
         </Link>
       </header>
@@ -114,11 +114,11 @@ export function DashboardMessages({ data }: { data: DashboardData }) {
       <header className="flex justify-between border-b border-swu-border px-3 py-1.5 text-xs font-bold text-swu-primary">
         <Link
           to={posts[0] ? `/holonet/${posts[0].id}` : '/holonet'}
-          className="hover:text-swu-accent"
+          className="hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
         >
           Neue HoloNet-Beiträge ({data.holonetNewCount})
         </Link>
-        <Link to="/holonet" className="text-swu-muted hover:text-swu-accent">
+        <Link to="/holonet" className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1">
           HoloNet →
         </Link>
       </header>

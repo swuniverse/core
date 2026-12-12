@@ -323,7 +323,7 @@ export function NavigationPanel({
                   ? 'Langstreckensensoren deaktivieren'
                   : 'Langstreckensensoren aktivieren'
               }
-              className="border border-swu-border p-0.5"
+              className="border border-swu-border p-0.5 max-lg:min-w-6"
             >
               <img
                 src={`/assets/buttons/${lssActive ? 'lss1.png' : 'lss2.png'}`}

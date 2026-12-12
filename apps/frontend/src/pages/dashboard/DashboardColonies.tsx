@@ -8,7 +8,7 @@ export function DashboardColonies({ data }: { data: DashboardData }) {
     <section className="border border-swu-border bg-swu-surface/70">
       <header className="flex justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
         <span>Deine Kolonien · {data.colonyCount}</span>
-        <Link to="/colonies" className="text-swu-muted hover:text-swu-accent">
+        <Link to="/colonies" className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1">
           Alle →
         </Link>
       </header>

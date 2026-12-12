@@ -129,7 +129,7 @@ export function TradePage() {
   return (
     <main className="space-y-2 text-xs">
       <PageHeader segments={segments} />
-      <nav className="flex gap-1" aria-label="Handelsbereiche">
+      <nav className="flex gap-1 max-lg:flex-wrap" aria-label="Handelsbereiche">
         {TABS.map((entry) => (
           <button
             key={entry.key}
