@@ -1,6 +1,7 @@
 import { applyShipClassCrewRules } from './ship-class-crew-rules';
 import { HANGAR_MODULE_NAMES, MULTI_ROLE, isColonySphereModule, isMultiSpecialModule, maxHangarModules, specialSlotCount, weaponAllowedForRole } from './ship-class-rules';
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
 import { Faction } from '@swuniverse/shared';
 import * as yaml from 'js-yaml';
 import * as fs from 'fs';
@@ -591,9 +592,19 @@ export interface TorpedoTypeDef {
   compatibleShipCategories?: string[];
 }
 
+/** Areas whose content comes from the database instead of YAML (ADR-0010), added area by area. */
+export const DB_DOMAINS = [] as const;
+export type GameDataDomain = (typeof DB_DOMAINS)[number];
+/** Reads one area completely from the database; the returned function swaps it in. */
+type DbLoader = (manager: EntityManager) => Promise<() => void>;
+
 @Injectable()
 export class GameDataService implements OnModuleInit {
   private readonly logger = new Logger(GameDataService.name);
+  private readonly dbLoaders = new Map<GameDataDomain, DbLoader>();
+
+  // Optional: unit specs build the service without a database; DB_DOMAINS areas then fail to load.
+  constructor(@Optional() private readonly dataSource?: DataSource) {}
   private dataPath: string;
 
   private commodities: Map<number, Commodity> = new Map();
@@ -633,7 +644,7 @@ export class GameDataService implements OnModuleInit {
     new Map();
   private weaponShieldModifiers: WeaponShieldModifierDef[] = [];
 
-  onModuleInit() {
+  onModuleInit(): Promise<void> {
     this.dataPath =
       process.env.GAME_DATA_PATH ||
       path.resolve(process.cwd(), '../../game-data/data');
@@ -671,6 +682,39 @@ export class GameDataService implements OnModuleInit {
     this.loadSwuLetterResources();
     this.loadWeaponShieldModifiers();
     this.loadBasicTrade();
+    // YAML loads synchronously above, so callers that do not await still see those areas.
+    return this.loadDbDomains();
+  }
+
+  /**
+   * After an admin change has committed: loads the area anew and swaps it in.
+   * On failure the previous data stays active and the error is logged.
+   */
+  async reload(domain: GameDataDomain): Promise<boolean> {
+    try {
+      await this.loadFromDb(domain);
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Neuladen der Spieldaten "${domain}" fehlgeschlagen, alter Stand bleibt aktiv`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      return false;
+    }
+  }
+
+  private async loadDbDomains(): Promise<void> {
+    for (const domain of DB_DOMAINS) await this.loadFromDb(domain);
+  }
+
+  private async loadFromDb(domain: GameDataDomain): Promise<void> {
+    if (!this.dataSource) {
+      throw new Error(`Spieldaten "${domain}" brauchen eine Datenbankverbindung`);
+    }
+    const load = this.dbLoaders.get(domain);
+    if (!load) throw new Error(`Spieldaten "${domain}" haben keinen Datenbank-Lader`);
+    const swapIn = await load(this.dataSource.manager);
+    swapIn();
   }
 
   private loadBasicTrade() {

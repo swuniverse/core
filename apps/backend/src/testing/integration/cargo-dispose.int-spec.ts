@@ -57,7 +57,6 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       {} as never,
       source,
       {} as never,
-      {} as never,
       gameData as never,
       {} as never,
       {} as never,

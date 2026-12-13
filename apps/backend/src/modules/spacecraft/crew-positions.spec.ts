@@ -1,6 +1,7 @@
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CrewType } from '../colony/entities/crew.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { dataDir } from '../game-data/testing/real-game-data';
 import { pickCrewPositions, pickDepartingCrew, staffCrewPositions } from './crew-positions';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
@@ -95,6 +96,8 @@ describe('pickDepartingCrew', () => {
 
 describe('real game data', () => {
   it('gives STU rumps their stu_rumps_cat_role_crew seats', () => {
+    // .env's GAME_DATA_PATH is relative to the repo root and misses when jest runs in apps/backend.
+    process.env.GAME_DATA_PATH = dataDir;
     const gameData = new GameDataService();
     gameData.onModuleInit();
     // Miranda: category 3 role 1 -> 1/1/1/0/2/1

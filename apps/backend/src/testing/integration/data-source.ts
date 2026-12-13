@@ -28,6 +28,7 @@ import { ForumTopic } from '../../modules/alliance/entities/forum-topic.entity';
 import { ForumPost } from '../../modules/alliance/entities/forum-post.entity';
 import { Message } from '../../modules/messaging/entities/message.entity';
 import { AdminBroadcastDelivery } from '../../modules/messaging/entities/admin-broadcast-delivery.entity';
+import { GameDataChange } from '../../modules/game-data/entities/game-data-change.entity';
 import { Layer } from '../../modules/starmap/entities/layer.entity';
 import { Contact } from '../../modules/contacts/entities/contact.entity';
 import { DatabaseCategoryAward } from '../../modules/awards/entities/database-category-award.entity';
@@ -150,6 +151,7 @@ export const INTEGRATION_ENTITIES = [
   ForumPost,
   Message,
   AdminBroadcastDelivery,
+  GameDataChange,
   UserMessageFolder,
   Layer,
   LayerKnowledge,
