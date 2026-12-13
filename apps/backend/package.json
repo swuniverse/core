@@ -91,6 +91,22 @@
           }
         },
         "cache": false
+      },
+      "game-data-seed": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts seed",
+          "cwd": "{workspaceRoot}"
+        },
+        "cache": false
+      },
+      "game-data-export": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts export",
+          "cwd": "{workspaceRoot}"
+        },
+        "cache": false
       }
     }
   },

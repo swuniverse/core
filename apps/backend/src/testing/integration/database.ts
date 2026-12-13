@@ -4,6 +4,11 @@ import { User } from '../../modules/auth/user.entity';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { createIntegrationDataSource } from './data-source';
 import { seedCrewSpeciesCatalog } from '../../database/crew-species-catalog';
+import { requireGameDataRoot } from '../../database/migrations/support/game-data-root';
+import {
+  GAME_DATA_SYNCS,
+  seedGameData,
+} from '../../modules/game-data/game-data-sync';
 
 // Tables filled by migrations with reference data; truncating them would
 // break later tests.
@@ -35,6 +40,10 @@ export async function connectIntegrationDatabase(): Promise<DataSource> {
       await dataSource.runMigrations({ transaction: 'each' });
     }
     await ensureFactions(dataSource);
+    // Game-data seed (sh-AUD-02b); global-setup.ts runs before migrations, so it happens here.
+    await dataSource.transaction((manager) =>
+      seedGameData(manager, requireGameDataRoot()),
+    );
     return dataSource;
   } catch (error) {
     await dataSource.destroy();
@@ -47,9 +56,14 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
   const rows: Array<{ tablename: string }> = await dataSource.query(
     `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
   );
+  const gameData = new Set(
+    GAME_DATA_SYNCS.flatMap((sync) => sync.entities).map(
+      (entity) => dataSource.getMetadata(entity).tableName,
+    ),
+  );
   const tables = rows
     .map((row) => row.tablename)
-    .filter((table) => !PRESERVED_TABLES.has(table))
+    .filter((table) => !PRESERVED_TABLES.has(table) && !gameData.has(table))
     .map((table) => `"${table}"`);
   if (tables.length) {
     await dataSource.query(
