@@ -1,16 +1,18 @@
 import { ShuttleLaunchRow } from './ShuttleLaunchRow';
+import { HoverIcon } from '../HoverIcon';
 import { ShipHangarRow } from './ShipHangarRow';
 import { Dialog } from './FieldContextPanel';
 import { ResourceConversionPanel } from './ResourceConversionPanel';
 import { ResourceCollectionPanel } from './ResourceCollectionPanel';
 import { StationUplinkPanel } from './StationUplinkPanel';
-import { useEffect, useRef, useState } from 'react';
-import type { SpacecraftTrackerDto } from '@swuniverse/shared';
+import { SubspaceSensorPanel } from './SubspaceSensorPanel';
+import { ReactorChargeTransferPanel } from './ReactorChargeTransferPanel';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { type RuntimeSystemState } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
-import { combatActionResult, combatReportsLines, type CombatReport } from './CombatReportDialog';
+import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 
 interface ShipControlCenterProps {
   shipId: number;
@@ -22,6 +24,8 @@ interface ShipControlCenterProps {
   alertState?: string;
   /** Tracked attack result for the page's Meldungsbox, like a normal attack. */
   onActionResult?: (lines: string[], combatReport?: CombatReport) => void;
+  /** Extra control rows, e.g. a station's trade post (STU control_mid). */
+  children?: ReactNode;
 }
 type Torpedo = {
   torpedoTypeId: number;
@@ -68,6 +72,20 @@ export const SYSTEM_ASSETS: Record<string, string> = {
   COLONY_SPHERE: '35.png',
 };
 
+/** Systems whose row opens a settings dialog instead of toggling (STU `showSystemSettingsWindow`). */
+type SettingsSystem = 'RESOURCE_COLLECTOR' | 'RESOURCE_CONVERTER' | 'REACTOR_CHARGE_TRANSFER';
+/** STU `SpacecraftSystemTypeEnum` icons: `buttons/<icon>1.png`, hover `<icon>2.png`. */
+const SETTINGS_ICONS: Record<SettingsSystem, string> = {
+  RESOURCE_COLLECTOR: 'bussard',
+  RESOURCE_CONVERTER: 'aggsys',
+  REACTOR_CHARGE_TRANSFER: 'wct',
+};
+const SETTINGS_LABELS: Record<SettingsSystem, string> = {
+  RESOURCE_COLLECTOR: 'Bussardkollektor',
+  RESOURCE_CONVERTER: 'Aggregationssystem',
+  REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
+};
+
 export function ShipControlCenter({
   shipId,
   canBuildConstruction = false,
@@ -75,6 +93,7 @@ export function ShipControlCenter({
   onUpdate,
   alertState,
   onActionResult,
+  children,
 }: ShipControlCenterProps) {
   const unalerted =
     alertState != null && (alertState === 'GREEN' || !systems?.COMPUTER);
@@ -89,27 +108,21 @@ export function ShipControlCenter({
     toggleRequest.current = null;
   }
   const [torpedoes, setTorpedoes] = useState<TorpedoStorage | null>(null);
-  const [tracker, setTracker] = useState<SpacecraftTrackerDto | null>(null);
   const [constructionConfirm, setConstructionConfirm] = useState(false);
+  const [settingsDialog, setSettingsDialog] = useState<SettingsSystem | null>(null);
   const loadTorpedoes = () =>
     api
       .get<TorpedoStorage>(`/spacecraft/${shipId}/torpedoes`)
       .then(setTorpedoes)
       .catch(() => setTorpedoes(null));
-  const loadTracker = () =>
-    api
-      .get<SpacecraftTrackerDto | null>(`/spacecraft/${shipId}/tracker`)
-      .then(setTracker)
-      .catch(() => setTracker(null));
   useEffect(() => {
     setPending(null);
     setError(null);
+    setSettingsDialog(null);
   }, [shipId, setError]);
   useEffect(() => {
     void loadTorpedoes();
-    if (systems?.TRACKER) void loadTracker();
-    else setTracker(null);
-  }, [shipId, systems?.TRACKER?.active]);
+  }, [shipId]);
   async function toggle(key: string, active: boolean) {
     if (toggleRequest.current !== null) return;
     const requestShipId = shipId;
@@ -175,42 +188,33 @@ export function ShipControlCenter({
       </button>
     );
   };
+  /** STU `openSettingsWhenHealthy.twig`: an intact system row opens its settings dialog. */
+  const settingsRow = (key: SettingsSystem) => {
+    const state = systems?.[key];
+    if (!state) return null;
+    return (
+      <button
+        key={key}
+        type="button"
+        disabled={state.integrity <= 0}
+        onClick={() => setSettingsDialog(key)}
+        className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+      >
+        <HoverIcon
+          src={`/assets/buttons/${SETTINGS_ICONS[key]}1.png`}
+          hoverSrc={`/assets/buttons/${SETTINGS_ICONS[key]}2.png`}
+        />
+        {SETTINGS_LABELS[key]} Einstellungen
+      </button>
+    );
+  };
   const torpedoState = systems?.TORPEDO_BANK;
   const laboratory = systems?.ASTROMETRY_LAB;
   const cloak = systems?.CLOAK;
-  const trackerSystem = systems?.TRACKER;
-  const hyperdriveBooster = systems?.HYPERDRIVE_BOOSTER;
   const scanners = [
     { key: 'SUBSPACE_SCANNER', label: 'Hyperraumfeldscanner', activation: 30, tick: 15 },
     { key: 'TACHYON_SCANNER', label: 'Gravitationswellenscanner', activation: 1, tick: 3 },
   ] as const;
-  async function deactivateTracker() {
-    setPending('TRACKER');
-    setError(null);
-    try {
-      await api.delete(`/spacecraft/${shipId}/tracker`);
-      setTracker(null);
-      onUpdate();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Peilsender konnte nicht deaktiviert werden');
-    } finally {
-      setPending(null);
-    }
-  }
-  async function attackTracked() {
-    if (!tracker) return;
-    setError(null);
-    try {
-      const report = await api.post<CombatReport>('/combat/attack-tracked', {
-        attackerId: shipId,
-        targetId: tracker.targetId,
-      });
-      onActionResult?.(...combatActionResult(report, shipId));
-      onUpdate();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');
-    }
-  }
   async function buildConstruction() {
     setConstructionConfirm(false);
     setError(null);
@@ -219,18 +223,6 @@ export function ShipControlCenter({
       onUpdate();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Stationsaktion fehlgeschlagen');
-    }
-  }
-  async function boostHyperdrive() {
-    setPending('HYPERDRIVE_BOOSTER');
-    setError(null);
-    try {
-      await api.post(`/spacecraft/${shipId}/hyperdrive-boost`, {});
-      onUpdate();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Notladung fehlgeschlagen');
-    } finally {
-      setPending(null);
     }
   }
   return (
@@ -321,6 +313,9 @@ export function ShipControlCenter({
             </button>
           );
         })}
+        {systems?.SUBSPACE_SCANNER?.active && (
+          <SubspaceSensorPanel key={shipId} shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+        )}
         {cloak && (
           <button
             type="button"
@@ -338,6 +333,8 @@ export function ShipControlCenter({
             </span>
           </button>
         )}
+        {settingsRow('RESOURCE_COLLECTOR')}
+        {settingsRow('RESOURCE_CONVERTER')}
         {scanners.filter((scanner) => scanner.key === 'TACHYON_SCANNER').map(({ key, label, activation, tick }) => {
           const state = systems?.[key];
           if (!state) return null;
@@ -358,58 +355,11 @@ export function ShipControlCenter({
           );
         })}
         {systems?.UPLINK && <StationUplinkPanel shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />}
-        {systems?.RESOURCE_CONVERTER && <ResourceConversionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
-        {systems?.RESOURCE_COLLECTOR && <ResourceCollectionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />}
+        {settingsRow('REACTOR_CHARGE_TRANSFER')}
         {systems?.BEAM_BLOCKER && (
           <div className="flex items-center gap-2 border-b border-swu-border px-2 py-1.5 text-swu-primary">
             <img src="/assets/system/22.png" alt="" className="size-5" />
             Beamblocker · {systems.BEAM_BLOCKER.active ? 'aktiv' : 'inaktiv'} · {systems.BEAM_BLOCKER.integrity}% · 0 EPS
-          </div>
-        )}
-        {hyperdriveBooster && (
-          <button
-            type="button"
-            disabled={pending !== null || !hyperdriveBooster.active}
-            onClick={() => void boostHyperdrive()}
-            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-          >
-            Hyperantriebs-Notladung auslösen
-          </button>
-        )}
-        {trackerSystem && (
-          <div className="border-b border-swu-border p-2 text-swu-primary">
-            <div className="font-bold">Peilsender</div>
-            {tracker ? (
-              <>
-                <p>
-                  {tracker.targetName} · {tracker.ticksRemaining} Ticks
-                </p>
-                <p className="text-swu-muted">
-                  {tracker.location
-                    ? `${tracker.location.x}|${tracker.location.y} · Feld #${tracker.location.fieldId}`
-                    : 'Position unbekannt'}
-                </p>
-                <div className="mt-1 flex gap-2">
-                  <button
-                    type="button"
-                    disabled={pending !== null}
-                    onClick={() => void deactivateTracker()}
-                    className="text-swu-accent disabled:opacity-40"
-                  >
-                    Peilsender deaktivieren
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void attackTracked()}
-                    className="text-swu-accent"
-                  >
-                    Getracktes Ziel angreifen
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="text-swu-muted">Kein Ziel markiert.</p>
-            )}
           </div>
         )}
         {systems?.SHUTTLE_RAMP && (
@@ -418,6 +368,7 @@ export function ShipControlCenter({
             <ShuttleLaunchRow shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
           </>
         )}
+        {children}
         {canBuildConstruction && (
           <button
             type="button"
@@ -447,6 +398,23 @@ export function ShipControlCenter({
           </button>
         )}
       </div>
+      {settingsDialog && (
+        <Dialog
+          title={`${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
+          label={`${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
+          onClose={() => setSettingsDialog(null)}
+        >
+          {settingsDialog === 'RESOURCE_COLLECTOR' && (
+            <ResourceCollectionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />
+          )}
+          {settingsDialog === 'RESOURCE_CONVERTER' && (
+            <ResourceConversionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />
+          )}
+          {settingsDialog === 'REACTOR_CHARGE_TRANSFER' && (
+            <ReactorChargeTransferPanel shipId={shipId} onUpdate={onUpdate} onDone={() => setSettingsDialog(null)} />
+          )}
+        </Dialog>
+      )}
       {constructionConfirm && (
         <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(false)}>
           <p>Konstrukt für 5 Workbees, 100 Doonium und 50 Durastahl-Legierung errichten?</p>

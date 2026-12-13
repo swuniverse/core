@@ -81,14 +81,4 @@ describe('StationShipManagementPanel', () => {
     );
     expect(await screen.findByText('Transferiert: 1 Shuttle zur Adler')).toBeTruthy();
   });
-
-  it('toggles the battery reload switch', async () => {
-    apiMocks.post.mockResolvedValue({ reloadBattery: true, message: 'Die automatische Ladung der Ersatzbatterie ist nun aktiv' });
-    render(<StationShipManagementPanel ship={station} />);
-    fireEvent.click(screen.getByLabelText(/Batterie automatisch nachladen/));
-    await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/battery-reload', { enabled: true }),
-    );
-    expect(await screen.findByText(/nun aktiv/)).toBeTruthy();
-  });
 });

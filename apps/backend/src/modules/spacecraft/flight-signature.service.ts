@@ -14,6 +14,14 @@ import { isCloaked } from './spacecraft-cloak';
 
 const HOUR = 60 * 60 * 1000;
 export const FLIGHT_SIGNATURE_RETENTION_MS = 48 * HOUR;
+/** STU `SubspaceSystemData`: fixed 180 s analysis (no minigame), trace highlighted until 10 min. */
+export const SUBSPACE_ANALYSIS_MS = 3 * 60 * 1000;
+export const SUBSPACE_TRACE_AVAILABLE_MS = 10 * 60 * 1000;
+export function isSubspaceTraceHighlighted(startedAt: Date | null, now = Date.now()): boolean {
+  if (!startedAt) return false;
+  const elapsed = now - startedAt.getTime();
+  return elapsed >= SUBSPACE_ANALYSIS_MS && elapsed <= SUBSPACE_TRACE_AVAILABLE_MS;
+}
 
 export interface VisibleFlightSignature {
   id: number;
@@ -113,9 +121,41 @@ export class FlightSignatureService {
     now = new Date(),
   ): Promise<Map<number, number>> {
     const counts = new Map<number, number>();
-    if (locationIds.length === 0) return counts;
+    for (const [locationId, { signatures, fadedSignatures }] of await this.classifyAt(
+      locationIds,
+      userId,
+      now,
+      true,
+    )) {
+      counts.set(
+        locationId,
+        signatures.length + fadedSignatures.uncloaked + fadedSignatures.cloaked,
+      );
+    }
+    return counts;
+  }
+
+  /** `getVisibleAt` (without cloaked signatures) for several locations, flattened. */
+  async getVisibleAtLocations(
+    locationIds: number[],
+    userId: number,
+    now = new Date(),
+  ): Promise<VisibleFlightSignature[]> {
+    return [...(await this.classifyAt(locationIds, userId, now, false)).values()].flatMap(
+      (result) => result.signatures,
+    );
+  }
+
+  private async classifyAt(
+    locationIds: number[],
+    userId: number,
+    now: Date,
+    includeCloaked: boolean,
+  ) {
+    const results = new Map<number, ReturnType<FlightSignatureService['classify']>>();
+    if (locationIds.length === 0) return results;
     // Rows older than the longest window (48 h uncloaked) never count; the list
-    // must not load the whole flight history of every colony location.
+    // must not load the whole flight history of every location.
     const rows = await this.signatureRepo.find({
       where: {
         locationId: In(locationIds),
@@ -133,18 +173,9 @@ export class FlightSignatureService {
       byLocation.set(row.locationId, list);
     }
     for (const [locationId, list] of byLocation) {
-      const { signatures, fadedSignatures } = this.classify(
-        list,
-        userId,
-        now,
-        true,
-      );
-      counts.set(
-        locationId,
-        signatures.length + fadedSignatures.uncloaked + fadedSignatures.cloaked,
-      );
+      results.set(locationId, this.classify(list, userId, now, includeCloaked));
     }
-    return counts;
+    return results;
   }
 
   /** `rows` are the rows of ONE location, newest first. */

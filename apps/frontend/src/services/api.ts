@@ -83,7 +83,8 @@ async function request<T>(
   }
 
   const text = await res.text();
-  return text ? JSON.parse(text) : ({} as T);
+  // Nest sends an empty body for `null`; `{}` would turn "none" into a truthy object.
+  return text ? JSON.parse(text) : (null as T);
 }
 
 export class ApiError extends Error {

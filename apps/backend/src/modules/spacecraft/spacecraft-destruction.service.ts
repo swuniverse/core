@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   Inject,
@@ -52,6 +53,11 @@ import { releaseTractorBeam, sendTractorReleaseNotices, tractorReleaseNotice } f
 import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { MessageFolder } from '../messaging/message-folder';
 import { FieldTransitionExecutor } from './field-transition-executor';
+
+/** STU `ShowSelfDestruct`/`SelfDestruct`: the first six hex digits of md5(ship name). */
+export function selfDestructCode(shipName: string): string {
+  return createHash('md5').update(shipName).digest('hex').slice(0, 6);
+}
 
 /** STU `SpacecraftDestructionCauseEnum::getHistoryEntryText`. */
 function destructionHistoryText(
@@ -126,9 +132,18 @@ export class SpacecraftDestructionService {
     @Optional() private readonly transitions?: FieldTransitionExecutor,
   ) {}
 
+  async selfDestructCode(shipId: number, userId: number): Promise<{ code: string }> {
+    const ship = await this.dataSource
+      .getRepository(Spacecraft)
+      .findOne({ where: { id: shipId, userId }, select: { id: true, name: true } });
+    if (!ship) throw new NotFoundException('Schiff nicht gefunden');
+    return { code: selfDestructCode(ship.name) };
+  }
+
   async selfDestruct(
     shipId: number,
     userId: number,
+    code: string,
   ): Promise<SpacecraftSelfDestructResultDto> {
     let prestigeNote = '';
     let afterCommit: () => Promise<void> = async () => undefined;
@@ -147,6 +162,9 @@ export class SpacecraftDestructionService {
           status: 'DESTROYED' as const,
           alreadyDestroyed: true,
         };
+      }
+      if (code.trim() !== selfDestructCode(ship.name)) {
+        throw new BadRequestException('Der Selbstzerstörungscode war fehlerhaft');
       }
       const assignments = await manager.find(CrewAssignment, {
         where: { spacecraftId: ship.id },

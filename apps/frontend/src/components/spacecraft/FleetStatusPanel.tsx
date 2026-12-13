@@ -5,6 +5,10 @@ import type { SpacecraftListDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { ShipStorageTooltip } from './ShipStoragePanel';
+import { SYSTEM_ASSETS } from './ShipControlCenter';
+import { systemIntegrityBorder } from './ShipHeaderTable';
+import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
 
 /** STU `control_right.twig` macro `fleetInfo`. */
 export function FleetStatusPanel({
@@ -110,17 +114,15 @@ export function FleetStatusPanel({
       <ul className="divide-y divide-swu-border/60">
         {members.map((member) => (
           <li key={member.id} className="flex items-center gap-2 py-1">
-            <Link
-              to={`/spacecraft/${member.id}`}
-              title={stripShipNameBbCode(member.name)}
-              className="w-20 shrink-0 bg-black"
-            >
-              <img
-                src={shipImage(member.shipClassId, member.shipClassKey)}
-                alt={stripShipNameBbCode(member.name)}
-                className="max-h-8"
+            <span className="w-20 shrink-0 bg-black">
+              <ShipStorageTooltip
+                shipId={member.id}
+                shipName={member.name}
+                imageSrc={shipImage(member.shipClassId, member.shipClassKey)}
+                cargoMax={member.cargoMax}
+                to={`/spacecraft/${member.id}`}
               />
-            </Link>
+            </span>
             {/* STU fleetInfo: four equal boxes, empty when the system is missing. */}
             <div className="grid flex-1 grid-cols-4 gap-1">
               <Bar
@@ -152,6 +154,23 @@ export function FleetStatusPanel({
                 max={member.warpdriveMax}
               />
             </div>
+            {/* STU fleetInfo: icons of damaged systems with their integrity. */}
+            {(member.damagedSystems ?? []).length > 0 && (
+              <span className="flex flex-wrap gap-0.5" role="group" aria-label="Beschädigte Systeme">
+                {member.damagedSystems!.map(({ key, integrity }) => {
+                  const label = SHIP_SYSTEM_PRESENTATION.get(key)?.label ?? key;
+                  return (
+                    <img
+                      key={key}
+                      src={`/assets/system/${SYSTEM_ASSETS[key] ?? '1.png'}`}
+                      alt={label}
+                      title={`${label}: ${integrity}%`}
+                      className={`box-content size-5 border ${systemIntegrityBorder(integrity)}`}
+                    />
+                  );
+                })}
+              </span>
+            )}
             <button
               type="button"
               aria-label={`Flottenführung an ${stripShipNameBbCode(member.name)} übergeben`}
@@ -177,7 +196,7 @@ export function FleetStatusPanel({
   );
 }
 
-function Bar({
+export function Bar({
   icon,
   label,
   color,

@@ -55,6 +55,79 @@ describe('ShipControlCenter', () => {
 
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/construction', {}));
   });
+  it('lists Bussard and Aggregation after the cloak and before the tachyon scanner like STU', () => {
+    apiMocks.get.mockResolvedValue(null);
+    render(
+      <ShipControlCenter
+        shipId={2}
+        onUpdate={onUpdate}
+        systems={{
+          CLOAK: { active: false, cooldown: 0, integrity: 100 },
+          TACHYON_SCANNER: { active: false, cooldown: 0, integrity: 100 },
+          UPLINK: { active: false, cooldown: 0, integrity: 100 },
+          RESOURCE_CONVERTER: { active: false, cooldown: 0, integrity: 100 },
+          RESOURCE_COLLECTOR: { active: false, cooldown: 0, integrity: 0 },
+          REACTOR_CHARGE_TRANSFER: { active: true, cooldown: 0, integrity: 100 },
+        }}
+      />,
+    );
+    const labels = screen.getAllByRole('button').map((button) => button.textContent ?? '');
+    const at = (text: string) => labels.findIndex((label) => label.includes(text));
+    expect(at('Tarnung')).toBeLessThan(at('Bussardkollektor Einstellungen'));
+    expect(at('Bussardkollektor Einstellungen')).toBeLessThan(at('Aggregationssystem Einstellungen'));
+    expect(at('Aggregationssystem Einstellungen')).toBeLessThan(at('Gravitationswellenscanner'));
+    expect(at('Gravitationswellenscanner')).toBeLessThan(at('Reaktorladungstransfer Einstellungen'));
+    // A destroyed system cannot open its settings.
+    expect(screen.getByRole('button', { name: 'Bussardkollektor Einstellungen' }).hasAttribute('disabled')).toBe(true);
+  });
+  it('opens the Bussard collector settings as a dialog', async () => {
+    apiMocks.get.mockResolvedValue(null);
+    render(
+      <ShipControlCenter
+        shipId={2}
+        onUpdate={onUpdate}
+        systems={{ RESOURCE_COLLECTOR: { active: false, cooldown: 0, integrity: 100 } }}
+      />,
+    );
+    expect(screen.queryByText('Ressourcen-Kollektor')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bussardkollektor Einstellungen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Bussardkollektor Einstellungen' });
+    expect(dialog.textContent).toContain('Ressourcen-Kollektor');
+    await waitFor(() => expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/resource-collection'));
+  });
+  it('opens the reactor charge transfer dialog and sends selected charges together', async () => {
+    apiMocks.get.mockImplementation(async (path: string) =>
+      path.endsWith('/reactor-transfer-targets')
+        ? [
+            { shipId: 3, name: 'Gamma', reactorFuel: 2, reactorFuelMax: 10 },
+            { shipId: 4, name: 'Delta', reactorFuel: 0, reactorFuelMax: 5 },
+          ]
+        : null,
+    );
+    apiMocks.post.mockResolvedValue({ transferred: 9 });
+    const update = vi.fn();
+    render(
+      <ShipControlCenter
+        shipId={2}
+        onUpdate={update}
+        systems={{ REACTOR_CHARGE_TRANSFER: { active: true, cooldown: 0, integrity: 100 } }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reaktorladungstransfer Einstellungen' }));
+    fireEvent.change(await screen.findByLabelText('Gamma Transfermenge'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Delta Transfermenge'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Transfer ausführen' }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/reactor-charge/transfer', {
+        transfers: [
+          { targetShipId: 3, amount: 4 },
+          { targetShipId: 4, amount: 5 },
+        ],
+      }),
+    );
+    expect(update).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
   it('shows the built-in beamblocker without an activation or deactivation button', async () => {
     render(<ShipControlCenter shipId={2} onUpdate={onUpdate} systems={{ BEAM_BLOCKER: { active: true, cooldown: 0, integrity: 72 } }} />);
     expect(screen.getByText(/Beamblocker · aktiv · 72% · 0 EPS/)).toBeTruthy();
@@ -302,50 +375,6 @@ describe('ShipControlCenter', () => {
     expect(deactivate.querySelector('span')?.className).toContain('leading-5');
   });
 
-  it('shows a tracked target location and attacks it from the control center', async () => {
-    apiMocks.get.mockImplementation((path: string) =>
-      path.endsWith('/tracker')
-        ? Promise.resolve({
-            targetId: 7,
-            targetName: 'Vagrant Hope',
-            ticksRemaining: 42,
-            location: { scope: 'GALAXY', x: 12, y: 9, fieldId: 33 },
-          })
-        : Promise.resolve(null),
-    );
-    const member = (id: number) => ({ id, name: `S${id}`, destroyed: false });
-    const fleetFight = {
-      parties: { attacker: [member(2), member(4)], defender: [member(7)] },
-      rounds: [],
-      outcome: { winner: 'draw', destroyedShipIds: [] },
-    };
-    apiMocks.post.mockResolvedValue(fleetFight);
-    const onActionResult = vi.fn();
-
-    render(
-      <ShipControlCenter
-        shipId={baseProps.shipId}
-        onUpdate={baseProps.onUpdate}
-        onActionResult={onActionResult}
-        systems={{ TRACKER: { active: true, cooldown: 0, integrity: 100 } }}
-      />,
-    );
-
-    expect(await screen.findByText(/Vagrant Hope/)).toBeTruthy();
-    expect(screen.getByText(/12\|9.*Feld #33/)).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Getracktes Ziel angreifen' }),
-    );
-    await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/combat/attack-tracked', {
-        attackerId: 2,
-        targetId: 7,
-      }),
-    );
-    // Same presentation as a normal attack (NearbySensorPanel).
-    await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Angriff durchgeführt'], fleetFight));
-  });
-
   it('shows empty torpedo storage when a torpedo bank is present', async () => {
     apiMocks.get.mockResolvedValue({
       capacity: 6,
@@ -387,5 +416,92 @@ describe('ShipControlCenter', () => {
       <ShipControlCenter shipId={2} onUpdate={vi.fn()} systems={withoutComputer} alertState="YELLOW" />,
     );
     expect(screen.getByText('Strahlenwaffen bei Alarmstufe deaktiviert')).toBeTruthy();
+  });
+  it('shows the subspace sensor box under the active scanner and starts an analysis by clicking a signature', async () => {
+    const signature = { id: 41, spacecraftName: 'Falke', shipClassId: 7, shipClassName: 'Jäger', createdAt: '2026-12-13T10:00:00.000Z' };
+    const startedAt = Date.now();
+    apiMocks.get
+      .mockResolvedValueOnce({ systemWarning: false, signatures: [signature], analysis: null })
+      .mockResolvedValue({
+        systemWarning: false,
+        signatures: [signature],
+        analysis: {
+          signature,
+          startedAt: new Date(startedAt).toISOString(),
+          completesAt: new Date(startedAt + 180_000).toISOString(),
+          expiresAt: new Date(startedAt + 600_000).toISOString(),
+        },
+      });
+    apiMocks.post.mockResolvedValue({ signatureId: 41 });
+    const update = vi.fn();
+    render(
+      <ShipControlCenter
+        shipId={2}
+        onUpdate={update}
+        systems={{
+          SUBSPACE_SCANNER: { active: true, cooldown: 0, integrity: 100 },
+          MATRIX_SCANNER: { active: false, cooldown: 0, integrity: 100 },
+        }}
+      />,
+    );
+
+    const box = await screen.findByRole('region', { name: 'Subraum-Sensor Erfassung' });
+    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/subspace-signatures', { cache: 'no-store' });
+    expect(box.textContent).toContain('Zuletzt erfasst');
+    expect(box.querySelector('img')?.getAttribute('src')).toContain('/ships/7.png');
+    fireEvent.click(screen.getByRole('button', { name: /Falke/ }));
+
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/subspace-analysis/41', {}));
+    await waitFor(() => expect(box.textContent).toContain('wird analysiert...'));
+    expect(box.textContent).toMatch(/[23]:\d\d/);
+    expect(update).toHaveBeenCalled();
+  });
+  it('shows the STU warning and the empty text in the subspace sensor box', async () => {
+    apiMocks.get.mockResolvedValueOnce({ systemWarning: true, signatures: [], analysis: null });
+    const systems = {
+      SUBSPACE_SCANNER: { active: true, cooldown: 0, integrity: 100 },
+    };
+    const { unmount } = render(<ShipControlCenter shipId={2} onUpdate={vi.fn()} systems={systems} />);
+    expect((await screen.findByRole('region', { name: 'Subraum-Sensor Erfassung' })).textContent).toContain(
+      'aktive Matrixsensoren und Subraumfeldsensoren',
+    );
+    unmount();
+    apiMocks.get.mockResolvedValueOnce({ systemWarning: false, signatures: [], analysis: null });
+    render(<ShipControlCenter shipId={2} onUpdate={vi.fn()} systems={systems} />);
+    expect(await screen.findByText('Keine Raumschiff-Signaturen im Erfassungsbereich')).toBeTruthy();
+  });
+  it('refreshes the subspace sensor box when the analysis countdown ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const signature = { id: 41, spacecraftName: 'Falke', shipClassId: 7, shipClassName: 'Jäger', createdAt: '2026-12-13T10:00:00.000Z' };
+      const startedAt = Date.now() - 175_000;
+      apiMocks.get.mockResolvedValue({
+        systemWarning: false,
+        signatures: [signature],
+        analysis: {
+          signature,
+          startedAt: new Date(startedAt).toISOString(),
+          completesAt: new Date(startedAt + 180_000).toISOString(),
+          expiresAt: new Date(startedAt + 600_000).toISOString(),
+        },
+      });
+      const update = vi.fn();
+      render(
+        <ShipControlCenter
+          shipId={2}
+          onUpdate={update}
+          systems={{ SUBSPACE_SCANNER: { active: true, cooldown: 0, integrity: 100 } }}
+        />,
+      );
+      expect(await screen.findByText(/wird analysiert/)).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2/subspace-signatures')).toHaveLength(2);
+      expect(update).toHaveBeenCalled();
+      expect(screen.getByText(/wurde analysiert/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

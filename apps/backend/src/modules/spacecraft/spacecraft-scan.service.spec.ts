@@ -83,7 +83,14 @@ function createService() {
   };
   const systemFieldRepo = { find: jest.fn(), findOne: jest.fn() };
   const galaxyFieldRepo = { find: jest.fn() };
-  const locationRepo = { findOne: jest.fn() };
+  const locationQuery = {
+    select: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    getRawMany: jest.fn().mockResolvedValue([]),
+  };
+  const locationRepo = { findOne: jest.fn(), createQueryBuilder: jest.fn(() => locationQuery) };
   const planetGenerator = { generateAndPersist: jest.fn() };
   const gameData = {
     getAllModules: jest.fn().mockReturnValue([
@@ -115,6 +122,7 @@ function createService() {
   };
   const flightSignatureService = {
     getVisibleAt: jest.fn().mockResolvedValue({ signatures: [], fadedSignatures: { uncloaked: 0, cloaked: 0 } }),
+    getVisibleAtLocations: jest.fn().mockResolvedValue([]),
   };
   const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
   const service = new SpacecraftScanService(
@@ -140,6 +148,7 @@ function createService() {
     foreignCrewExperience as any,
   );
   return {
+    locationQuery,
     foreignCrewExperience,
     service,
     flightSignatureService,
@@ -158,35 +167,61 @@ function createService() {
   };
 }
 
-describe('SpacecraftScanService subspace analysis', () => {
-  function fixture() {
-    const f = createService();
-    const ship = {
-      id: 10, userId: 1, locationId: 9, energy: 150, modules: [],
-      runtimeSystems: {
-        SUBSPACE_SCANNER: { active: true, integrity: 100 },
-        MATRIX_SCANNER: { active: false, integrity: 100 },
-      },
-      analyzedFlightSignatureId: null,
-    };
-    f.shipRepo.findOne.mockResolvedValue(ship);
-    f.flightSignatureService.getVisibleAt.mockResolvedValue({ signatures: [
-      { id: 41, spacecraftId: 20, spacecraftName: 'Falke' },
-      { id: 42, spacecraftId: 20, spacecraftName: 'Falke' },
-    ], fadedSignatures: { uncloaked: 0, cloaked: 0 } } as never);
-    return { ...f, ship };
-  }
+function subspaceFixture() {
+  const f = createService();
+  const ship = {
+    id: 10, userId: 1, locationId: 9, energy: 150, modules: [],
+    location: { kind: 'GALAXY_FIELD', galaxyField: { layerId: 1, cx: 10, cy: 10 } },
+    runtimeSystems: {
+      LONG_RANGE_SENSORS: { active: true, integrity: 100 },
+      SUBSPACE_SCANNER: { active: true, integrity: 100 },
+      MATRIX_SCANNER: { active: false, integrity: 100 },
+    },
+    analyzedFlightSignatureId: null as number | null,
+    subspaceAnalysisStartedAt: null as Date | null,
+  };
+  f.shipRepo.findOne.mockResolvedValue(ship);
+  // Location 9 = own field, 12 = another field within LSS range.
+  f.locationQuery.getRawMany.mockResolvedValue([{ id: 9 }, { id: 12 }]);
+  f.flightSignatureService.getVisibleAtLocations.mockResolvedValue([
+    { id: 40, spacecraftId: 20, shipClassId: 7, shipClassName: 'Jäger', spacecraftName: 'Falke', createdAt: '2026-12-13T09:00:00.000Z' },
+    { id: 41, spacecraftId: 20, shipClassId: 7, shipClassName: 'Jäger', spacecraftName: 'Falke', createdAt: '2026-12-13T10:00:00.000Z' },
+    { id: 42, spacecraftId: 22, shipClassId: 9, shipClassName: 'Korvette', spacecraftName: 'Adler', createdAt: '2026-12-13T08:00:00.000Z' },
+    { id: 43, spacecraftId: 21, shipClassId: 8, shipClassName: 'Frachter', spacecraftName: null, createdAt: '2026-12-12T10:00:00.000Z' },
+  ] as never);
+  return { ...f, ship };
+}
 
-  it('analyzes the exact visible signature ID and deducts 100 EPS with passive matrix sensors', async () => {
-    const { service, ship, shipRepo, flightSignatureService } = fixture();
-    await expect(service.analyzeSubspace(10, 1, 42)).resolves.toEqual({ signatureId: 42, spacecraftId: 20, spacecraftName: 'Falke', energy: 50 });
+const SUBSPACE_RELATIONS = ['modules', 'location', 'location.galaxyField', 'location.systemField'];
+
+describe('SpacecraftScanService subspace analysis', () => {
+  const fixture = subspaceFixture;
+
+  it('analyzes a signature within LSS range and deducts 100 EPS with passive matrix sensors', async () => {
+    const { service, ship, shipRepo, flightSignatureService, locationQuery } = fixture();
+    await expect(service.analyzeSubspace(10, 1, 42)).resolves.toEqual({ signatureId: 42, spacecraftId: 22, spacecraftName: 'Adler', energy: 50 });
     expect(ship.analyzedFlightSignatureId).toBe(42);
-    expect(shipRepo.findOne).toHaveBeenCalledWith({ where: { id: 10, userId: 1 }, relations: ['modules', 'location'] });
-    expect(flightSignatureService.getVisibleAt).toHaveBeenCalledWith(9, 1);
+    expect(ship.subspaceAnalysisStartedAt).toBeInstanceOf(Date);
+    expect(shipRepo.findOne).toHaveBeenCalledWith({ where: { id: 10, userId: 1 }, relations: SUBSPACE_RELATIONS });
+    // No sensor module: 3 fields at full LSS integrity, same layer as the ship.
+    expect(locationQuery.innerJoin).toHaveBeenCalledWith('l.galaxyField', 'f');
+    expect(locationQuery.where).toHaveBeenCalledWith('f.layerId = :scopeId', { scopeId: 1 });
+    expect(locationQuery.andWhere).toHaveBeenCalledWith('f.cx BETWEEN :minX AND :maxX', { minX: 7, maxX: 13, minY: 7, maxY: 13 });
+    expect(flightSignatureService.getVisibleAtLocations).toHaveBeenCalledWith([9, 12], 1);
     expect(shipRepo.save).toHaveBeenCalledWith(ship);
   });
 
-  it.each(['scanner-off', 'scanner-destroyed', 'matrix-destroyed', 'eps', 'unknown-signature', 'foreign-ship'])(
+  it('searches system fields of the own system and only the own field without active LSS', async () => {
+    const { service, ship, locationQuery } = fixture();
+    ship.location = { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 5, sx: 4, sy: 6 } } as never;
+    ship.runtimeSystems.LONG_RANGE_SENSORS.active = false;
+    await service.analyzeSubspace(10, 1, 42);
+    expect(locationQuery.innerJoin).toHaveBeenCalledWith('l.systemField', 'f');
+    expect(locationQuery.where).toHaveBeenCalledWith('f.starSystemId = :scopeId', { scopeId: 5 });
+    expect(locationQuery.andWhere).toHaveBeenCalledWith('f.sx BETWEEN :minX AND :maxX', { minX: 4, maxX: 4, minY: 6, maxY: 6 });
+  });
+
+  it.each(['scanner-off', 'scanner-destroyed', 'matrix-destroyed', 'eps', 'out-of-range', 'unnamed', 'foreign-ship'])(
     'rejects %s without charging or persisting analysis', async (reason) => {
       const { service, ship, shipRepo } = fixture();
       if (reason === 'scanner-off') ship.runtimeSystems.SUBSPACE_SCANNER.active = false;
@@ -195,12 +230,63 @@ describe('SpacecraftScanService subspace analysis', () => {
       if (reason === 'eps') ship.energy = 99;
       if (reason === 'foreign-ship') shipRepo.findOne.mockResolvedValue(null);
       const initial = ship.energy;
-      await expect(service.analyzeSubspace(10, 1, reason === 'unknown-signature' ? 99 : 42)).rejects.toThrow();
+      // 99: not returned for the fields in range; 43: name already faded (> 12 h).
+      const signatureId = reason === 'out-of-range' ? 99 : reason === 'unnamed' ? 43 : 42;
+      await expect(service.analyzeSubspace(10, 1, signatureId)).rejects.toThrow();
       expect(ship.energy).toBe(initial);
       expect(ship.analyzedFlightSignatureId).toBeNull();
       expect(shipRepo.save).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('SpacecraftScanService subspace signatures', () => {
+  const fixture = subspaceFixture;
+
+  it('lists named signatures in LSS range, newest per ship first, for the owner', async () => {
+    const { service, shipRepo } = fixture();
+    await expect(service.getSubspaceSignatures(10, 1)).resolves.toEqual({
+      systemWarning: false,
+      signatures: [
+        { id: 41, spacecraftId: 20, spacecraftName: 'Falke', shipClassId: 7, shipClassName: 'Jäger', createdAt: '2026-12-13T10:00:00.000Z' },
+        { id: 42, spacecraftId: 22, spacecraftName: 'Adler', shipClassId: 9, shipClassName: 'Korvette', createdAt: '2026-12-13T08:00:00.000Z' },
+      ],
+      analysis: null,
+    });
+    expect(shipRepo.findOne).toHaveBeenCalledWith({ where: { id: 10, userId: 1 }, relations: SUBSPACE_RELATIONS });
+  });
+
+  it('rejects foreign or hidden ships', async () => {
+    const { service, shipRepo, ship } = fixture();
+    shipRepo.findOne.mockResolvedValueOnce(null);
+    await expect(service.getSubspaceSignatures(10, 2)).rejects.toThrow('Schiff nicht gefunden');
+    shipRepo.findOne.mockResolvedValueOnce({ ...ship, rpgHidden: true });
+    await expect(service.getSubspaceSignatures(10, 1)).rejects.toThrow('Schiff nicht gefunden');
+  });
+
+  it.each(['scanner-off', 'matrix-destroyed'])('returns only the system warning when %s', async (reason) => {
+    const { service, ship, flightSignatureService } = fixture();
+    if (reason === 'scanner-off') ship.runtimeSystems.SUBSPACE_SCANNER.active = false;
+    else ship.runtimeSystems.MATRIX_SCANNER.integrity = 0;
+    await expect(service.getSubspaceSignatures(10, 1)).resolves.toEqual({ systemWarning: true, signatures: [], analysis: null });
+    expect(flightSignatureService.getVisibleAtLocations).not.toHaveBeenCalled();
+  });
+
+  it('returns the running analysis with its fixed 180 s / 10 min window', async () => {
+    const { service, ship, shipRepo } = fixture();
+    ship.analyzedFlightSignatureId = 41;
+    ship.subspaceAnalysisStartedAt = new Date('2026-12-13T12:00:00.000Z');
+    shipRepo.manager.findOne.mockResolvedValue({
+      id: 41, spacecraftId: 20, spacecraftName: 'Falke', shipClassId: 7, shipClassName: 'Jäger', createdAt: new Date('2026-12-13T10:00:00.000Z'),
+    });
+    const result = await service.getSubspaceSignatures(10, 1);
+    expect(result.analysis).toEqual({
+      signature: { id: 41, spacecraftId: 20, spacecraftName: 'Falke', shipClassId: 7, shipClassName: 'Jäger', createdAt: '2026-12-13T10:00:00.000Z' },
+      startedAt: '2026-12-13T12:00:00.000Z',
+      completesAt: '2026-12-13T12:03:00.000Z',
+      expiresAt: '2026-12-13T12:10:00.000Z',
+    });
+  });
 });
 
 describe('SpacecraftScanService systemFieldScan', () => {

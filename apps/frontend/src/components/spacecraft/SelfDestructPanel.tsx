@@ -6,38 +6,46 @@ import { useToastSetter } from '../Toast';
 
 interface Props {
   shipId: number;
-  shipName: string;
   destroyed: boolean;
   open: boolean;
   onClose: () => void;
   onDestroyed: () => void;
 }
 
+/** STU `selfdestruct.twig`: type the shown code to confirm. */
 export function SelfDestructPanel({
   shipId,
-  shipName,
   destroyed,
   open,
   onClose,
   onDestroyed,
 }: Props) {
-  const [confirmed, setConfirmed] = useState(false);
-  const [typedName, setTypedName] = useState('');
+  const [code, setCode] = useState<string | null>(null);
+  const [typedCode, setTypedCode] = useState('');
   const [pending, setPending] = useState(false);
   const setError = useToastSetter('error');
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setConfirmed(false);
-    setTypedName('');
+    setCode(null);
+    setTypedCode('');
     setError(null);
-  }, [shipId, open, setError]);
+    if (!open || destroyed) return;
+    let alive = true;
+    api
+      .get<{ code: string }>(`/spacecraft/${shipId}/self-destruct`)
+      .then((result) => alive && setCode(result.code))
+      .catch((err: unknown) =>
+        setError(err instanceof Error ? err.message : 'Selbstzerstörungscode nicht verfügbar'),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [shipId, open, destroyed, setError]);
 
   useEffect(() => {
-    if (open) {
-      dialogRef.current?.querySelector<HTMLElement>('button, input')?.focus();
-    }
-  }, [open, confirmed]);
+    if (open) dialogRef.current?.querySelector<HTMLElement>('input, button')?.focus();
+  }, [open, code]);
 
   async function execute() {
     setPending(true);
@@ -45,7 +53,7 @@ export function SelfDestructPanel({
     try {
       await api.post<SpacecraftSelfDestructResultDto>(
         `/spacecraft/${shipId}/self-destruct`,
-        {},
+        { code: typedCode },
       );
       onClose();
       onDestroyed();
@@ -76,42 +84,37 @@ export function SelfDestructPanel({
           <ShipSymbol kind="self-destruct" className="size-4" />
           Selbstzerstörung
         </h2>
-        <div className="space-y-3">
-          {!confirmed ? (
-            <>
-              <p className="text-xs text-red-200">
-                Die Zerstörung ist sofort und kann nicht abgebrochen werden.
-              </p>
-              <button
-                type="button"
-                onClick={() => setConfirmed(true)}
-                className="rounded border border-red-500 px-2 py-1 text-xs"
-              >
-                Risiko verstanden
-              </button>
-            </>
-          ) : (
-            <>
-              <label className="block text-xs text-swu-muted">
-                Schiffsname zur Bestätigung
-                <input
-                  value={typedName}
-                  onChange={(event) => setTypedName(event.target.value)}
-                  className="mt-1 block w-full rounded border border-red-700 bg-swu-bg px-2 py-1 text-swu-primary"
-                />
-              </label>
-              <button
-                type="button"
-                disabled={pending || typedName !== shipName}
-                onClick={() => void execute()}
-                className="rounded bg-red-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-40"
-              >
-                {pending
-                  ? 'Zerstörung läuft…'
-                  : 'Jetzt unwiderruflich zerstören'}
-              </button>
-            </>
-          )}
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!pending && typedCode.trim()) void execute();
+          }}
+        >
+          <p className="text-xs text-red-200">
+            Die Zerstörung ist sofort und kann nicht abgebrochen werden.
+          </p>
+          <label className="block text-xs text-swu-muted">
+            Tippe folgenden Code in das Feld um die Selbstzerstörung zu bestätigen.
+            <span className="mt-1 flex items-center gap-2">
+              <span data-testid="self-destruct-code" className="font-bold text-red-400">
+                {code ?? '…'}
+              </span>
+              <input
+                value={typedCode}
+                size={8}
+                onChange={(event) => setTypedCode(event.target.value)}
+                className="w-24 rounded border border-red-700 bg-swu-bg px-2 py-1 text-swu-primary"
+              />
+            </span>
+          </label>
+          <button
+            type="submit"
+            disabled={pending || !code || !typedCode.trim()}
+            className="rounded bg-red-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-40"
+          >
+            {pending ? 'Zerstörung läuft…' : 'Bestätigen'}
+          </button>
           <div>
             <button
               type="button"
@@ -122,7 +125,7 @@ export function SelfDestructPanel({
               Schließen
             </button>
           </div>
-        </div>
+        </form>
       </section>
     </div>
   );

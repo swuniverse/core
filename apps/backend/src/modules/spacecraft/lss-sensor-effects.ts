@@ -1,4 +1,29 @@
 import { FieldEffect, knownFieldEffects } from '@swuniverse/shared';
+import type { SpacecraftRuntimeSystemStateDto } from '@swuniverse/shared';
+
+/**
+ * LSS map range: the best sensor module (3 fields without any, for old ships),
+ * scaled by LSS integrity; 0 while the LSS is off or destroyed.
+ */
+export function lssSensorRange(
+  lss: SpacecraftRuntimeSystemStateDto | undefined,
+  modules: Array<{ moduleType: string; level: number }>,
+  moduleDefs: Array<{ name: string; category?: string; public?: unknown }>,
+): number {
+  if (!lss?.active || lss.integrity <= 0) return 0;
+  let maxRange = 0;
+  let hasSensor = false;
+  for (const mod of modules) {
+    const def = moduleDefs.find((m) => m.name === mod.moduleType);
+    if (def?.category === 'SENSORS') {
+      const base = (def.public as Record<string, number> | undefined)?.baseSensorRange ?? 2;
+      hasSensor = true;
+      maxRange = Math.max(maxRange, base + (mod.level - 1));
+    }
+  }
+  if (!hasSensor) maxRange = 3;
+  return Math.ceil((maxRange * lss.integrity) / 100);
+}
 
 export type LssSignatureFaction = 'EMPIRE' | 'REBELS' | 'NEUTRAL' | 'UNKNOWN';
 export type LssSignatureGroup = { faction: LssSignatureFaction; count: number };

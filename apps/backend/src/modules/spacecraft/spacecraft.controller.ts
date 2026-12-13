@@ -137,6 +137,11 @@ class JoinFleetDto {
   shipId: number;
 }
 
+class SelfDestructDto {
+  @IsString()
+  code: string;
+}
+
 class RenameFleetDto {
   @IsString()
   name: string;
@@ -1055,6 +1060,14 @@ export class SpacecraftController {
     return this.scanService.sectorScan(id, req.user.sub);
   }
 
+  @Get(':id/subspace-signatures')
+  getSubspaceSignatures(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.scanService.getSubspaceSignatures(id, req.user.sub);
+  }
+
   @Post(':id/subspace-analysis/:signatureId')
   analyzeSubspace(
     @Param('id', ParseIntPipe) id: number,
@@ -1272,12 +1285,21 @@ export class SpacecraftController {
     );
   }
 
+  @Get(':id/self-destruct')
+  getSelfDestructCode(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+  ) {
+    return this.destructionService.selfDestructCode(id, req.user.sub);
+  }
+
   @Post(':id/self-destruct')
   selfDestruct(
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
+    @Body() dto: SelfDestructDto,
   ) {
-    return this.destructionService.selfDestruct(id, req.user.sub);
+    return this.destructionService.selfDestruct(id, req.user.sub, dto.code);
   }
 
   @Patch(':id/systems/:systemKey')

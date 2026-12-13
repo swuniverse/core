@@ -57,6 +57,7 @@ it('chooses a field resource through ship control, starts and stops collection',
       onUpdate={update}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Bussardkollektor Einstellungen' }));
   await screen.findByRole('option', { name: 'Phrik-Erz · Vorrat 340/10000' });
   fireEvent.change(screen.getByLabelText('Ressource'), {
     target: { value: '9' },
@@ -85,6 +86,7 @@ it('explains blocked collection and rejects submission', async () => {
       onUpdate={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Bussardkollektor Einstellungen' }));
   expect(
     await screen.findByText('Schilde müssen deaktiviert sein'),
   ).toBeTruthy();
@@ -110,6 +112,7 @@ it('keeps API errors visible without reporting success', async () => {
       onUpdate={update}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Bussardkollektor Einstellungen' }));
   await screen.findByRole('option', { name: /Tibanna/ });
   fireEvent.click(screen.getByRole('button', { name: 'Sammeln' }));
   expect(await screen.findByRole('alert')).toBeTruthy();

@@ -7,6 +7,7 @@ import { shipImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { Tooltip } from '../Tooltip';
 import { ShipQuickActions } from './ShipQuickActions';
+import { RegionInfoDialog } from './FieldContextPanel';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEMS } from './ship-system-presentation';
 import { validateShipName } from '@swuniverse/shared';
@@ -51,6 +52,8 @@ interface ShipHeaderTableProps {
   energyFlow?: SpacecraftEnergyFlowDto | null;
   onUpdate?: () => void;
   onSelfDestruct: () => void;
+  /** STU `canBeScrapped`: station scrapping (construction: removal) dialog. */
+  onScrap?: () => void;
   onInfo: () => void;
   onEnergy: () => void;
   standby: boolean;
@@ -67,6 +70,7 @@ export function ShipHeaderTable({
   energyFlow,
   onUpdate,
   onSelfDestruct,
+  onScrap,
   onInfo,
   onEnergy,
   standby,
@@ -170,9 +174,9 @@ export function ShipHeaderTable({
     },
     {
       label: 'Crew',
-      value: `${ship.crew} (${ship.crewRequired ?? 0}/${ship.crewMax || 'kA'})`,
+      value: `${ship.crew} (${ship.crewRequired ?? 0},${ship.crewMax || 'kA'})`,
       icon: 'crew.png',
-      tooltip: 'Aktuell (Minimum/Maximum)',
+      tooltip: 'Aktuell (Minimum, Maximum)',
       valueClassName: crewClassName,
     },
   ];
@@ -283,6 +287,8 @@ export function ShipHeaderTable({
                   saving={saving}
                   disabled={!draftName.trim() || draftName.trim() === ship.name}
                   onSelfDestruct={isConstruction ? undefined : onSelfDestruct}
+                  onScrap={onScrap}
+                  scrapLabel={isConstruction ? 'Konstrukt entfernen' : 'Station demontieren'}
                 />
               </td>
             </tr>
@@ -401,6 +407,8 @@ export function ShipHeaderTable({
           saving={saving}
           disabled={!draftName.trim() || draftName.trim() === ship.name}
           onSelfDestruct={isConstruction ? undefined : onSelfDestruct}
+          onScrap={onScrap}
+          scrapLabel={isConstruction ? 'Konstrukt entfernen' : 'Station demontieren'}
         />
         <ShipQuickActions
           hasLastCombatReport={ship.hasLastCombatReport}
@@ -427,27 +435,11 @@ export function ShipHeaderTable({
       )}
 
       {regionOpen && ship.region && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Regionsinfo"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
-        >
-          <section className="w-full max-w-md border border-swu-border bg-swu-bg p-3 text-xs">
-            <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
-              <h3 className="font-bold text-swu-primary">{ship.region.name}</h3>
-              <button type="button" onClick={() => setRegionOpen(false)}>
-                Schließen
-              </button>
-            </header>
-            <p className="whitespace-pre-wrap text-swu-muted">
-              {ship.region.description ?? 'Keine Beschreibung vorhanden.'}
-            </p>
-            {ship.adminRegion && (
-              <p className="mt-2">Verwaltungsregion: {ship.adminRegion.name}</p>
-            )}
-          </section>
-        </div>
+        <RegionInfoDialog
+          region={ship.region}
+          adminRegion={ship.adminRegion}
+          onClose={() => setRegionOpen(false)}
+        />
       )}
     </section>
   );
@@ -481,7 +473,7 @@ const HEADER_SYSTEMS = [...SHIP_SYSTEMS].sort(
     headerSystemOrder(SYSTEM_ASSETS[b.key]),
 );
 
-function systemIntegrityBorder(integrity: number): string {
+export function systemIntegrityBorder(integrity: number): string {
   // sTU SpacecraftSystem::getCssClass and stu.css (sysStatus0 … sysStatus76to100).
   if (integrity < 1) return 'border-[#ff0000]';
   if (integrity < 26) return 'border-[#ffa200]';
@@ -607,6 +599,8 @@ function RenameForm({
   saving,
   disabled,
   onSelfDestruct,
+  onScrap,
+  scrapLabel,
 }: {
   draftName: string;
   onDraftName: (value: string) => void;
@@ -615,6 +609,8 @@ function RenameForm({
   disabled: boolean;
   /** Missing on a construction, where STU offers no self-destruct. */
   onSelfDestruct?: () => void;
+  onScrap?: () => void;
+  scrapLabel: string;
 }) {
   const nameError = draftName.trim() ? validateShipName(draftName) : null;
   return (
@@ -652,6 +648,17 @@ function RenameForm({
           title="Selbstzerstörung"
         >
           <AssetIcon file="selfdes1.png" />
+        </button>
+      )}
+      {onScrap && (
+        <button
+          type="button"
+          onClick={onScrap}
+          className="rounded border border-red-700/70 bg-black/30 p-1 hover:border-red-400 focus:outline-none focus:ring-1 focus:ring-red-400"
+          aria-label={scrapLabel}
+          title={scrapLabel}
+        >
+          <AssetIcon file="scrap1.png" />
         </button>
       )}
     </div>

@@ -6,7 +6,7 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 
-const REPAIRING_ROLES = ['SHIPYARD', 'BASE'];
+export const REPAIRING_ROLES = ['SHIPYARD', 'BASE'];
 
 const STATUS_LABEL = { ACTIVE: 'In Reparatur', WAITING: 'Wartet', STOPPED: 'Angehalten' } as const;
 
@@ -69,7 +69,7 @@ export function StationRepairPanel({
   const { selfRepair } = overview;
 
   return (
-    <section className="mt-2 border border-swu-border bg-swu-surface text-xs">
+    <section id="station-repair" className="mt-2 border border-swu-border bg-swu-surface text-xs">
       <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
         <h2 className="font-bold text-swu-primary">Reparatur</h2>
         {stopped && (

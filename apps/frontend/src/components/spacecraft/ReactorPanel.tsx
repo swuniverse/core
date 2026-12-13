@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SpacecraftReactorTransferTargetDto } from '@swuniverse/shared';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { api } from '../../services/api';
 import { SignatureMaskRow } from './SignatureMaskRow';
-import { ShipName } from '../ShipName';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { formatDateTime } from '../../lib/format';
+import { NavicomputerJumpPanel } from './NavicomputerJumpPanel';
 import type { ReactorDistributionControls } from './useReactorDistribution';
 
 interface ReactorPanelProps {
@@ -20,7 +20,6 @@ interface ReactorPanelProps {
   distribution: ReactorDistributionControls;
   hyperdriveActive: boolean;
   inSystem: boolean;
-  canTransferReactorCharge?: boolean;
   /** STU control_right.twig: reactor block only with a reactor system. */
   hasReactor?: boolean;
   /** STU control_right.twig: warp block only with a warp drive (`hasWarpDrive`). */
@@ -30,6 +29,12 @@ interface ReactorPanelProps {
   onUpdate: () => void;
   /** Alert fight after switching the hyperdrive off. */
   onActionResult?: (lines: string[]) => void;
+  /** STU WARPDRIVE_BOOSTER row. */
+  hyperdriveBooster?: { active: boolean; cooldown?: number };
+  /** STU TRANSWARP_COIL row: galaxy and an intact hyperspace coil. */
+  navicomputer?: Omit<ComponentProps<typeof NavicomputerJumpPanel>, 'shipId'>;
+  /** Stations only (STU control_right "reload"): the tick recharges the battery from the reactor. */
+  reloadBattery?: boolean;
 }
 
 type FleetCommand = 'reactor' | 'split' | 'battery';
@@ -49,13 +54,16 @@ export function ReactorPanel({
   distribution,
   hyperdriveActive,
   inSystem,
-  canTransferReactorCharge = false,
   hasReactor = true,
   hasWarpdrive = true,
   fleetMembers,
   onUpdate,
   onActionResult,
+  hyperdriveBooster,
+  navicomputer,
+  reloadBattery,
 }: ReactorPanelProps) {
+  const [reload, setReload] = useState(reloadBattery ?? false);
   const [fleetFlags, setFleetFlags] = useState<Record<FleetCommand, boolean>>({
     reactor: false,
     split: false,
@@ -107,13 +115,6 @@ export function ReactorPanel({
   const [amount, setAmount] = useState(1);
   const [batteryAmount, setBatteryAmount] = useState(1);
   const [warpToggleHover, setWarpToggleHover] = useState(false);
-  const [transferTargets, setTransferTargets] = useState<
-    SpacecraftReactorTransferTargetDto[] | null
-  >(null);
-  const [transferAmounts, setTransferAmounts] = useState<
-    Record<number, number>
-  >({});
-  const [transferringCharge, setTransferringCharge] = useState(false);
   const setError = useToastSetter('error');
   const { reactorWarpSplit: split, reactorAutoCarryOver: autoCarryOver } =
     distribution.value;
@@ -210,43 +211,37 @@ export function ReactorPanel({
     }
   }
 
-  async function openReactorTransfer() {
+  async function toggleReload(enabled: boolean) {
     setError(null);
     try {
-      const targets = await api.get<SpacecraftReactorTransferTargetDto[]>(
-        `/spacecraft/${shipId}/reactor-transfer-targets`,
+      const result = await api.post<{ reloadBattery: boolean; message: string }>(
+        `/spacecraft/${shipId}/battery-reload`,
+        { enabled },
       );
-      setTransferTargets(targets);
-      setTransferAmounts(
-        Object.fromEntries(targets.map((target) => [target.shipId, 0])),
-      );
+      setReload(result.reloadBattery);
+      showFleetResult(result.message);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transferziele fehlen');
+      setError(err instanceof Error ? err.message : 'Umschalten fehlgeschlagen');
     }
   }
 
-  async function transferReactorCharge() {
-    const transfers = Object.entries(transferAmounts)
-      .map(([targetShipId, transferAmount]) => ({
-        targetShipId: Number(targetShipId),
-        amount: transferAmount,
-      }))
-      .filter((transfer) => transfer.amount > 0);
-    if (!transfers.length) return;
-    setTransferringCharge(true);
+  const [boosting, setBoosting] = useState(false);
+  async function boostHyperdrive() {
+    setBoosting(true);
     setError(null);
     try {
-      await api.post(`/spacecraft/${shipId}/reactor-charge/transfer`, {
-        transfers,
-      });
-      setTransferTargets(null);
+      await api.post(`/spacecraft/${shipId}/hyperdrive-boost`, {});
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : 'Notladung fehlgeschlagen');
     } finally {
-      setTransferringCharge(false);
+      setBoosting(false);
     }
   }
+  const boosterCooldown =
+    hyperdriveBooster?.cooldown && hyperdriveBooster.cooldown > Date.now()
+      ? hyperdriveBooster.cooldown
+      : 0;
 
   async function toggleHyperdrive() {
     setError(null);
@@ -319,55 +314,7 @@ export function ReactorPanel({
                 onAmount={setAmount}
                 onSubmit={(value) => transferEngineering('reactor/load', value)}
               />
-              {canTransferReactorCharge && (
-                <button
-                  type="button"
-                  onClick={() => void openReactorTransfer()}
-                  className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5"
-                >
-                  Reaktorladung übertragen
-                </button>
-              )}
               {fleetBox('reactor')}
-            </div>
-          )}
-
-          {transferTargets && (
-            <div className="space-y-1 p-2">
-              {transferTargets.map((target) => (
-                <label key={target.shipId} className="flex items-center gap-2">
-                  <span className="flex-1">
-                    <ShipName name={target.name} /> {target.reactorFuel}/{target.reactorFuelMax}
-                  </span>
-                  <NumberInput
-                    aria-label={`${stripShipNameBbCode(target.name)} Transfermenge`}
-                    min={0}
-                    max={target.reactorFuelMax - target.reactorFuel}
-                    value={transferAmounts[target.shipId] || ''}
-                    onChange={(event) =>
-                      setTransferAmounts((current) => ({
-                        ...current,
-                        [target.shipId]: Math.max(
-                          0,
-                          Math.min(
-                            target.reactorFuelMax - target.reactorFuel,
-                            Number(event.target.value) || 0,
-                          ),
-                        ),
-                      }))
-                    }
-                    className="w-14 border border-swu-border bg-swu-bg px-1"
-                  />
-                </label>
-              ))}
-              <button
-                type="button"
-                disabled={transferringCharge}
-                onClick={() => void transferReactorCharge()}
-                className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
-              >
-                Transfer ausführen
-              </button>
             </div>
           )}
 
@@ -466,6 +413,33 @@ export function ReactorPanel({
           {hasWarpdrive && !inSystem && (
             <SignatureMaskRow shipId={shipId} onRefresh={onUpdate} />
           )}
+
+          {hyperdriveBooster && hasWarpdrive && !inSystem && (
+            <div className={row}>
+              {boosterCooldown ? (
+                <>
+                  <img src="/assets/buttons/gebact1.png" alt="" aria-hidden="true" className="size-5" />
+                  Notladung hat Cooldown bis {formatDateTime(new Date(boosterCooldown).toISOString())}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={boosting || !hyperdriveBooster.active}
+                  onClick={() => void boostHyperdrive()}
+                  className="inline-flex items-center gap-1 text-swu-primary hover:text-swu-accent disabled:opacity-40"
+                >
+                  <img src="/assets/buttons/gebact2.png" alt="" aria-hidden="true" className="size-5" />
+                  Hyperantriebs-Notladung auslösen
+                </button>
+              )}
+            </div>
+          )}
+
+          {navicomputer && (
+            <div className="px-2 pb-2">
+              <NavicomputerJumpPanel shipId={shipId} {...navicomputer} />
+            </div>
+          )}
         </div>
       )}
 
@@ -492,6 +466,22 @@ export function ReactorPanel({
                 transferEngineering('battery/discharge', value)
               }
             />
+            {reloadBattery !== undefined && (
+              <label className="ml-auto inline-flex items-center gap-1 text-[10px]">
+                <input
+                  type="checkbox"
+                  checked={reload}
+                  onChange={(event) => void toggleReload(event.target.checked)}
+                />
+                reload
+                <img
+                  src="/assets/buttons/info2.png"
+                  alt=""
+                  title="Ersatzbatterie wird vom Reaktor geladen"
+                  className="size-4"
+                />
+              </label>
+            )}
             {fleetBox('battery')}
           </div>
         </div>

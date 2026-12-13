@@ -1,4 +1,5 @@
 import { isRpgHidden } from './rpg-visibility';
+import { lssSensorRange } from './lss-sensor-effects';
 import {
   TACHYON_SCAN_ENERGY,
   TACHYON_SCAN_DURATION_MS,
@@ -20,6 +21,8 @@ import type {
   SpacecraftScanPageDto,
   SpacecraftScanResultDto,
   StationSensorScanDto,
+  SubspaceSensorDto,
+  SubspaceSignatureDto,
   StationSystemSensorScanDto,
 } from '@swuniverse/shared';
 import { CelestialObject } from '../starmap/entities/celestial-object.entity';
@@ -56,9 +59,14 @@ import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.servic
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ColonyScanProjectionService } from './colony-scan-projection.service';
-import { FlightSignatureService } from './flight-signature.service';
+import {
+  FlightSignatureService,
+  SUBSPACE_ANALYSIS_MS,
+  SUBSPACE_TRACE_AVAILABLE_MS,
+} from './flight-signature.service';
 
 const STATION_SENSOR_SCAN_EPS = 15;
+const SUBSPACE_SHIP_RELATIONS = ['modules', 'location', 'location.galaxyField', 'location.systemField'];
 
 @Injectable()
 export class SpacecraftScanService {
@@ -494,7 +502,7 @@ export class SpacecraftScanService {
   async analyzeSubspace(shipId: number, userId: number, signatureId: number) {
     const ship = await this.shipRepo.findOne({
       where: { id: shipId, userId },
-      relations: ['modules', 'location'],
+      relations: SUBSPACE_SHIP_RELATIONS,
     });
     if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const systems = this.runtimeState.initialize(ship);
@@ -509,14 +517,14 @@ export class SpacecraftScanService {
     if (ship.energy < 100) {
       throw new BadRequestException('Es wird 100 EPS für die Analyse benötigt');
     }
-    const visible = ship.locationId
-      ? await this.flightSignatureService.getVisibleAt(ship.locationId, userId)
-      : { signatures: [], fadedSignatures: { uncloaked: 0, cloaked: 0 } };
-    const signature = visible.signatures.find((entry) => entry.id === signatureId);
+    const signature = (await this.findSubspaceSignatures(ship, userId)).find(
+      (entry) => entry.id === signatureId,
+    );
     if (!signature) throw new BadRequestException('Subraumspur nicht gefunden');
     ship.energy -= 100;
     (ship as Spacecraft & { analyzedFlightSignatureId?: number | null }).analyzedFlightSignatureId =
       signatureId;
+    ship.subspaceAnalysisStartedAt = new Date();
     ship.runtimeSystems = systems;
     await this.shipRepo.save(ship);
     await this.grantSubspaceAnalysis(ship, signatureId).catch((error: unknown) =>
@@ -527,6 +535,108 @@ export class SpacecraftScanService {
       spacecraftId: signature.spacecraftId,
       spacecraftName: signature.spacecraftName,
       energy: ship.energy,
+    };
+  }
+
+  /**
+   * STU `getSignaturesInSensorRange`: foreign, named and uncloaked signatures
+   * (< 12 h) within the LSS range of the ship, newest per ship and hull.
+   */
+  private async findSubspaceSignatures(
+    ship: Spacecraft,
+    userId: number,
+  ): Promise<SubspaceSignatureDto[]> {
+    const location = resolveSpacecraftLocation(ship);
+    if (!location) return [];
+    // Same range as the LSS map; without active LSS only the own field (range 0).
+    const range = lssSensorRange(
+      this.runtimeState.initialize(ship).LONG_RANGE_SENSORS,
+      ship.modules ?? (await this.moduleRepo.find({ where: { spacecraftId: ship.id } })),
+      this.gameData.getAllModules(),
+    );
+    const bounds = {
+      minX: location.x - range,
+      maxX: location.x + range,
+      minY: location.y - range,
+      maxY: location.y + range,
+    };
+    const query = this.locationRepo.createQueryBuilder('l').select('l.id', 'id');
+    if (location.scope === 'SYSTEM') {
+      query
+        .innerJoin('l.systemField', 'f')
+        .where('f.starSystemId = :scopeId', { scopeId: location.systemId })
+        .andWhere('f.sx BETWEEN :minX AND :maxX', bounds)
+        .andWhere('f.sy BETWEEN :minY AND :maxY', bounds);
+    } else {
+      query
+        .innerJoin('l.galaxyField', 'f')
+        .where('f.layerId = :scopeId', { scopeId: location.layerId })
+        .andWhere('f.cx BETWEEN :minX AND :maxX', bounds)
+        .andWhere('f.cy BETWEEN :minY AND :maxY', bounds);
+    }
+    const locationIds = (await query.getRawMany<{ id: number }>()).map((row) => Number(row.id));
+    const latest = new Map<string, SubspaceSignatureDto>();
+    for (const signature of await this.flightSignatureService.getVisibleAtLocations(
+      locationIds,
+      userId,
+    )) {
+      // The name fades after 12 h; cloaked signatures are never listed (STU).
+      if (signature.spacecraftName === null || signature.shipClassId === null) continue;
+      const key = `${signature.spacecraftId}_${signature.shipClassId}`;
+      const known = latest.get(key);
+      if (known && known.createdAt >= signature.createdAt) continue;
+      latest.set(key, {
+        id: signature.id,
+        spacecraftId: signature.spacecraftId,
+        spacecraftName: signature.spacecraftName,
+        shipClassId: signature.shipClassId,
+        shipClassName: signature.shipClassName ?? '',
+        createdAt: signature.createdAt,
+      });
+    }
+    return [...latest.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  /** STU `SubspaceSensorSystemSettings`: signatures in LSS range plus the running analysis. */
+  async getSubspaceSignatures(shipId: number, userId: number): Promise<SubspaceSensorDto> {
+    const ship = await this.shipRepo.findOne({
+      where: { id: shipId, userId },
+      relations: SUBSPACE_SHIP_RELATIONS,
+    });
+    if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
+    const systems = this.runtimeState.initialize(ship);
+    const subspace = systems.SUBSPACE_SCANNER;
+    const matrix = systems.MATRIX_SCANNER;
+    if (!subspace?.active || subspace.integrity <= 0 || !matrix || matrix.integrity <= 0) {
+      return { systemWarning: true, signatures: [], analysis: null };
+    }
+    const signatures = await this.findSubspaceSignatures(ship, userId);
+    const startedAt = ship.subspaceAnalysisStartedAt;
+    const analyzed =
+      ship.analyzedFlightSignatureId != null && startedAt
+        ? await this.shipRepo.manager.findOne(FlightSignature, {
+            where: { id: ship.analyzedFlightSignatureId },
+          })
+        : null;
+    return {
+      systemWarning: false,
+      signatures,
+      analysis:
+        analyzed && startedAt
+          ? {
+              signature: {
+                id: analyzed.id,
+                spacecraftId: analyzed.spacecraftId,
+                spacecraftName: analyzed.spacecraftName,
+                shipClassId: analyzed.shipClassId,
+                shipClassName: analyzed.shipClassName,
+                createdAt: analyzed.createdAt.toISOString(),
+              },
+              startedAt: startedAt.toISOString(),
+              completesAt: new Date(startedAt.getTime() + SUBSPACE_ANALYSIS_MS).toISOString(),
+              expiresAt: new Date(startedAt.getTime() + SUBSPACE_TRACE_AVAILABLE_MS).toISOString(),
+            }
+          : null,
     };
   }
 

@@ -102,6 +102,16 @@ describe('Spacecraft sensor operations', () => {
         ],
         fadedSignatures: { uncloaked: 0, cloaked: 0 },
       }),
+      getVisibleAtLocations: jest.fn().mockResolvedValue([
+        { id: 77, spacecraftId: 9, spacecraftName: 'Ziel', shipClassId: 4, shipClassName: 'Korvette', createdAt: new Date().toISOString() },
+      ]),
+    };
+    const locationQuery = {
+      select: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue([{ id: 42 }]),
     };
     const galaxyFieldRepo = {
       findOne: jest.fn().mockResolvedValue({
@@ -123,9 +133,9 @@ describe('Spacecraft sensor operations', () => {
       scanRepo as never,
       { find: jest.fn(), findOne: jest.fn() } as never,
       galaxyFieldRepo as never,
-      { findOne: jest.fn() } as never,
+      { findOne: jest.fn(), createQueryBuilder: jest.fn(() => locationQuery) } as never,
       {} as never,
-      { getAllModules: jest.fn() } as never,
+      { getAllModules: jest.fn().mockReturnValue([]) } as never,
       crew as never,
       { initialize: jest.fn(() => ship.runtimeSystems), requireActivation: runtime.requireActivation.bind(runtime) } as never,
       exploration as never,

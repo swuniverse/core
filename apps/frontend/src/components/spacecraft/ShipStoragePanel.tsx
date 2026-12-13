@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { commodityImage } from '../../lib/assets';
 import { Tooltip, TooltipTable } from '../Tooltip';
@@ -33,11 +34,14 @@ export function ShipStorageTooltip({
   shipName,
   imageSrc,
   cargoMax,
+  to,
 }: {
   shipId: number;
   shipName: string;
   imageSrc: string;
   cargoMax: number;
+  /** STU fleetInfo: the image links to the ship and opens the storage on hover. */
+  to?: string;
 }) {
   const [cargoState, setCargoState] = useState<{
     shipId: number;
@@ -128,13 +132,19 @@ export function ShipStorageTooltip({
         </div>
       }
     >
-      <button
-        type="button"
-        aria-label={`Lager von ${stripShipNameBbCode(shipName)}`}
-        className="block cursor-help"
-      >
-        <img src={imageSrc} alt={stripShipNameBbCode(shipName)} className="h-8 w-auto object-contain" />
-      </button>
+      {to ? (
+        <Link to={to} title={stripShipNameBbCode(shipName)} className="block">
+          <img src={imageSrc} alt={stripShipNameBbCode(shipName)} className="h-8 w-auto object-contain" />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Lager von ${stripShipNameBbCode(shipName)}`}
+          className="block cursor-help"
+        >
+          <img src={imageSrc} alt={stripShipNameBbCode(shipName)} className="h-8 w-auto object-contain" />
+        </button>
+      )}
     </Tooltip>
   );
 }

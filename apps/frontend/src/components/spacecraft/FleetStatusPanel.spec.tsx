@@ -4,7 +4,7 @@ import { FleetStatusPanel } from './FleetStatusPanel';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
-vi.mock('../../lib/assets', () => ({ shipImage: () => '/ship.png' }));
+vi.mock('../../lib/assets', () => ({ shipImage: () => '/ship.png', commodityImage: () => '/c.png' }));
 
 const member = (id: number, name: string, fleetId: number | null) => ({
   id, name, fleetId, shipClassId: 1, shipClassKey: null,
@@ -60,5 +60,22 @@ describe('FleetStatusPanel', () => {
     const { container } = renderPanel();
     await waitFor(() => expect(apiMocks.get).toHaveBeenCalled());
     expect(container.innerHTML).toBe('');
+  });
+
+  it('shows damaged systems and opens the storage on hover like STU fleetInfo', async () => {
+    apiMocks.get.mockImplementation((url: string) =>
+      url === '/spacecraft'
+        ? Promise.resolve([
+            member(1, 'Defiant', 4),
+            { ...member(2, 'Antares', 4), cargoMax: 50, damagedSystems: [{ key: 'SHIELDS', integrity: 40 }] },
+          ])
+        : Promise.resolve([{ id: 9, commodityId: 1, commodityName: 'Erz', amount: 7 }]),
+    );
+    renderPanel();
+    const damaged = await screen.findByRole('group', { name: 'Beschädigte Systeme' });
+    expect(damaged.querySelector('img')?.getAttribute('title')).toMatch(/: 40%$/);
+    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Antares' }));
+    expect(await screen.findByText('Erz')).toBeTruthy();
+    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/cargo');
   });
 });

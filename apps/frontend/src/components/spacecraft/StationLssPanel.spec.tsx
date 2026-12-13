@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StationLssPanel } from './StationLssPanel';
 
-const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
 vi.mock('../../lib/assets', () => ({
   anomalyImage: () => '/anomaly.png',
@@ -100,5 +100,18 @@ describe('StationLssPanel', () => {
 
     expect(screen.getByText('Sensorscans sind nur mit einer Sensorphalanx möglich.')).toBeTruthy();
     expect(apiMocks.post).not.toHaveBeenCalled();
+  });
+
+  it('switches the station LSS on like STU control_nav', async () => {
+    apiMocks.patch.mockResolvedValue({});
+    const onUpdate = vi.fn();
+    render(<StationLssPanel stationId={4} isSensorArray={false} lssActive={false} onUpdate={onUpdate} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Langstreckensensoren aktivieren' }));
+
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/4/systems/LONG_RANGE_SENSORS', { active: true }),
+    );
+    expect(onUpdate).toHaveBeenCalled();
   });
 });

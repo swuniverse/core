@@ -26,7 +26,7 @@ jest.mock('./escape-pod.service', () => ({
 }));
 
 import { BadRequestException } from '@nestjs/common';
-import { SpacecraftDestructionService } from './spacecraft-destruction.service';
+import { SpacecraftDestructionService, selfDestructCode } from './spacecraft-destruction.service';
 import { SpacecraftDestructionCause } from './spacecraft-destruction-cause';
 
 function setup(
@@ -226,16 +226,34 @@ describe('SpacecraftDestructionService', () => {
       runtimeSystems: { WARPDRIVE: { active: warped, cooldown: 0, integrity: 100 } },
     });
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     expect(transitions.reactInPlace).toHaveBeenCalledTimes(checks);
     if (checks) expect(transitions.reactInPlace).toHaveBeenCalledWith(towed);
   });
 
+  it('derives the STU confirmation code from the ship name', () => {
+    expect(selfDestructCode('Opfer')).toBe('5b0e56'); // md5('Opfer') starts with 5b0e56
+  });
+
+  it('refuses a wrong confirmation code and keeps the ship', async () => {
+    const { service, ship } = setup();
+    await expect(service.selfDestruct(2, 1, 'falsch')).rejects.toThrow(
+      'Der Selbstzerstörungscode war fehlerhaft',
+    );
+    expect(ship.status).not.toBe('DESTROYED');
+  });
+
+  it('accepts the code with surrounding spaces like STU trim()', async () => {
+    const { service } = setup();
+    const result = await service.selfDestruct(2, 1, ` ${selfDestructCode('Opfer')} `);
+    expect(result.alreadyDestroyed).toBe(false);
+  });
+
   it('replaces a crewed ship with a wreck at its current field', async () => {
     const { service, ship, distress, manager, escapePods } =
       setup();
-    const result = await service.selfDestruct(2, 1);
+    const result = await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
     expect(result).toEqual({
       spacecraftId: 2,
       status: 'DESTROYED',
@@ -271,7 +289,7 @@ describe('SpacecraftDestructionService', () => {
       entity.name === 'CargoItem' ? [{ commodityId: 5, amount: 2 }] : entity.name === 'CrewAssignment' ? [{ crewId: 9 }] : [],
     );
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(playerTradePosts.destroyForStation).toHaveBeenCalledWith(
       manager,
@@ -291,7 +309,7 @@ describe('SpacecraftDestructionService', () => {
   it('leaves trade posts alone when a ship is destroyed', async () => {
     const { service, ship, playerTradePosts } = setup();
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(playerTradePosts.destroyForStation).not.toHaveBeenCalled();
   });
@@ -300,7 +318,7 @@ describe('SpacecraftDestructionService', () => {
     const { service, ship } = setup();
     const trackerService = (service as any).trackerService;
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(trackerService.clearTrackingTarget).toHaveBeenCalledWith(
       expect.anything(),
@@ -320,7 +338,7 @@ describe('SpacecraftDestructionService', () => {
       return null;
     });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect((ship as typeof ship & { tractoredShipId: number | null }).tractoredShipId).toBeNull();
     expect(puller.tractoredShipId).toBeNull();
@@ -337,7 +355,7 @@ describe('SpacecraftDestructionService', () => {
       return null;
     });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
       1,
@@ -462,7 +480,7 @@ describe('SpacecraftDestructionService', () => {
       SpacecraftTorpedoStorage: [{ torpedoTypeId: 1, commodityId: 30, amount: 4 }],
     });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(wreckOf(manager)).toMatchObject({ cargo: [{ commodityId: 5, amount: 2 }], torpedoes: [] });
   });
@@ -471,7 +489,7 @@ describe('SpacecraftDestructionService', () => {
     const { service, ship, manager } = setup();
     withRows(manager as never, { SpacecraftModule: [laser, { ...laser }] });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(wreckOf(manager).modules).toEqual([{ commodityId: 10_101, amount: 1 }]);
   });
@@ -480,7 +498,7 @@ describe('SpacecraftDestructionService', () => {
     const { service, ship, manager } = setup({ shipClass: { name: 'Shuttle', prestige: 0, role: 'SHUTTLE' } });
     withRows(manager as never, { SpacecraftModule: [laser, shield] });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(wreckOf(manager).modules).toEqual([]);
   });
@@ -509,7 +527,7 @@ describe('SpacecraftDestructionService', () => {
       Spacecraft: [{ id: 30, userId: 8, name: 'Gast', kind: 'SHIP' }],
     });
 
-    await service.selfDestruct(ship.id, ship.userId);
+    await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
     expect(manager.find).toHaveBeenCalledWith(expect.anything(), { where: { dockedAtId: ship.id } });
     expect(messaging.sendFromPlayer).toHaveBeenCalledWith(
@@ -608,7 +626,7 @@ describe('SpacecraftDestructionService', () => {
   it('sends the STU self-destruction prestige message and history text', async () => {
     const { service, messaging, gameEvents } = setup();
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     expect(messaging.sendSystem).toHaveBeenCalledWith(
       1,
@@ -626,7 +644,7 @@ describe('SpacecraftDestructionService', () => {
       shipClass: { name: 'X-Wing Jäger', prestige: 6 },
     });
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     // STU: no gain for anyone, only the owner's loss.
     expect(prestige.change).toHaveBeenCalledTimes(1);
@@ -643,7 +661,7 @@ describe('SpacecraftDestructionService', () => {
       shipClass: { name: 'Shuttle', prestige: 0 },
     });
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     expect(prestige.change).not.toHaveBeenCalled();
   });
@@ -651,7 +669,7 @@ describe('SpacecraftDestructionService', () => {
   it('locks the ship row without loading nullable location relations', async () => {
     const { service, manager } = setup();
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     expect(manager.findOne).toHaveBeenCalledWith(expect.anything(), {
       where: { id: 2, userId: 1 },
@@ -662,7 +680,7 @@ describe('SpacecraftDestructionService', () => {
 
   it('requires an actual crew assignment', async () => {
     const { service } = setup({ crewRequired: 1 }, []);
-    await expect(service.selfDestruct(2, 1)).rejects.toBeInstanceOf(
+    await expect(service.selfDestruct(2, 1, selfDestructCode('Opfer'))).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
@@ -670,7 +688,7 @@ describe('SpacecraftDestructionService', () => {
   it('allows a crew-free ship to self-destruct without assignments', async () => {
     const { service, manager } = setup({ crewRequired: 0 }, []);
 
-    await expect(service.selfDestruct(2, 1)).resolves.toMatchObject({
+    await expect(service.selfDestruct(2, 1, selfDestructCode('Opfer'))).resolves.toMatchObject({
       spacecraftId: 2,
       status: 'DESTROYED',
     });
@@ -686,7 +704,7 @@ describe('SpacecraftDestructionService', () => {
       },
     });
 
-    await service.selfDestruct(2, 1);
+    await service.selfDestruct(2, 1, selfDestructCode('Opfer'));
 
     expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -703,14 +721,14 @@ describe('SpacecraftDestructionService', () => {
   it('propagates persistence failure so the transaction can roll back', async () => {
     const { service, manager } = setup();
     manager.save.mockRejectedValueOnce(new Error('database failure'));
-    await expect(service.selfDestruct(2, 1)).rejects.toThrow(
+    await expect(service.selfDestruct(2, 1, selfDestructCode('Opfer'))).rejects.toThrow(
       'database failure',
     );
   });
 
   it('is idempotent for an already destroyed ship', async () => {
     const { service, manager } = setup({ status: 'DESTROYED' });
-    await expect(service.selfDestruct(2, 1)).resolves.toEqual({
+    await expect(service.selfDestruct(2, 1, selfDestructCode('Opfer'))).resolves.toEqual({
       spacecraftId: 2,
       status: 'DESTROYED',
       alreadyDestroyed: true,

@@ -12,6 +12,14 @@ import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { useToastSetter } from '../Toast';
+import { shipImage } from '../../lib/assets';
+import { Dialog } from './FieldContextPanel';
+import { Bar } from './FleetStatusPanel';
+import { DockingPrivilegesPanel } from './DockingPrivilegesPanel';
+import { MANAGING_ROLES, StationShipManagementPanel } from './StationShipManagementPanel';
+import { REPAIRING_ROLES } from './StationRepairPanel';
+
+type DockedShip = NonNullable<SpacecraftDetailDto['dockedShips']>[number];
 
 type DockingPanelProps = {
   ship: SpacecraftDetailDto;
@@ -27,6 +35,8 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
     target: { id: number; name: string };
     direction: 'TO_TARGET' | 'FROM_TARGET';
   } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [dialog, setDialog] = useState<'list' | 'dock' | 'manage' | null>(null);
 
   async function run(path: string) {
     setBusy(true);
@@ -47,94 +57,194 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
   const docked = ship.dockedShips ?? [];
   if (!isStation && ship.dockedAtId == null) return null;
 
+  const undockButton = (entry: DockedShip) => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void run(`/spacecraft/${ship.id}/docked/${entry.id}/undock`)}
+      title={`${stripShipNameBbCode(entry.name)} abdocken`}
+      aria-label={`${stripShipNameBbCode(entry.name)} abdocken`}
+      className="group disabled:opacity-40"
+    >
+      <HoverIcon src="/assets/buttons/dock2.png" hoverSrc="/assets/buttons/dock1.png" />
+    </button>
+  );
+  const beamButtons = (entry: DockedShip) => (
+    <>
+      <button
+        type="button"
+        onClick={() => setTransfer({ target: entry, direction: 'TO_TARGET' })}
+        title={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
+        className="group"
+      >
+        <HoverIcon
+          src="/assets/buttons/b_down1.png"
+          hoverSrc="/assets/buttons/b_down2.png"
+          className="size-4"
+        />
+        <span className="sr-only">Fracht an {stripShipNameBbCode(entry.name)} beamen</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setTransfer({ target: entry, direction: 'FROM_TARGET' })}
+        title={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
+        className="group"
+      >
+        <HoverIcon
+          src="/assets/buttons/b_up1.png"
+          hoverSrc="/assets/buttons/b_up2.png"
+          className="size-4"
+        />
+        <span className="sr-only">Fracht von {stripShipNameBbCode(entry.name)} beamen</span>
+      </button>
+    </>
+  );
+  const undockAll = docked.length > 0 && (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void run(`/spacecraft/${ship.id}/docked/undock-all`)}
+      className="border border-swu-border px-2 py-0.5 font-normal disabled:opacity-40"
+    >
+      Alle abdocken
+    </button>
+  );
+  // STU FIRST_MANAGE_SHIP; SWU prefers the owner's own ships (ticket sc-AUD-32).
+  const selected =
+    docked.find((entry) => entry.id === selectedId) ??
+    docked.find((entry) => entry.owned) ??
+    docked[0];
+  const role = ship.stationRole ?? '';
+
   return (
     <section className="mt-2 border border-swu-border bg-swu-surface text-xs">
-      <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
+      <header className="border-b border-swu-border bg-black/30 px-3 py-2">
         <h2 className="font-bold text-swu-primary">
-          {isStation ? 'Angedockte Schiffe' : 'Angedockt'}
-          {isStation && (
-            <span className="ml-2 font-normal text-swu-muted">
-              {docked.length}/{ship.dockCapacity ?? 0}
-            </span>
+          {isStation ? (
+            <>
+              Angedockte Schiffe (
+              <span className={docked.length === (ship.dockCapacity ?? 0) ? 'text-red-500' : ''}>
+                {docked.length}/{ship.dockCapacity ?? 0}
+              </span>
+              )
+            </>
+          ) : (
+            'Angedockt'
           )}
         </h2>
-        {isStation && docked.length > 0 && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void run(`/spacecraft/${ship.id}/docked/undock-all`)}
-            className="border border-swu-border px-2 py-0.5 font-normal disabled:opacity-40"
-          >
-            Alle abdocken
-          </button>
-        )}
       </header>
       {isStation ? (
-        docked.length > 0 ? (
-          <ul>
-            {docked.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex items-center justify-between gap-2 border-b border-swu-border/50 px-3 py-2 last:border-0"
-              >
-                <Link
-                  to={`/spacecraft/${entry.id}`}
-                  className="text-swu-primary"
-                >
-                  <ShipName name={entry.name} />
+        <div className="space-y-2 px-3 py-2">
+          {selected ? (
+            // STU colony/component/shipSelector.twig
+            <div className="border border-swu-border/60" aria-label="Gewähltes Schiff">
+              <div className="bg-black/30 px-2 py-1">
+                <Link to={`/spacecraft/${selected.id}`} className="text-swu-primary">
+                  <ShipName name={selected.name} />
                 </Link>
-                <span className="flex items-center gap-2">
-                  {entry.shipClassName} · Hülle {entry.hull}/{entry.hullMax}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 p-1">
+                {undockButton(selected)}
+                <img
+                  src={shipImage(selected.shipClassId, selected.shipClassKey)}
+                  alt={selected.shipClassName ?? ''}
+                  className="h-10 w-24 object-contain"
+                />
+                <div className="grid min-w-40 flex-1 grid-cols-3 gap-1">
+                  <Bar icon="modul_1.png" label="Hülle" color="bg-green-500" current={selected.hull} max={selected.hullMax} />
+                  <Bar icon="modul_2.png" label="Schilde" color="bg-blue-600" current={selected.shields ?? 0} max={selected.shieldsMax ?? 0} />
+                  <Bar icon="modul_8.png" label="EPS" color="bg-yellow-400" current={selected.energy ?? 0} max={selected.energyMax ?? 0} />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-center text-swu-muted">Keine Schiffe angedockt</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {selected && (
+              <>
+                {beamButtons(selected)}
+                <button
+                  type="button"
+                  onClick={() => setDialog('list')}
+                  title="Schiffsliste aufklappen"
+                  aria-label="Schiffsliste aufklappen"
+                >
+                  <img src="/assets/buttons/fleet.png" alt="" className="inline size-4" />
+                </button>
+                {MANAGING_ROLES.includes(role) && (
+                  <button type="button" onClick={() => setDialog('manage')} className="ml-6 text-swu-primary underline">
+                    Management
+                  </button>
+                )}
+                {REPAIRING_ROLES.includes(role) && (
                   <button
                     type="button"
-                    disabled={busy}
                     onClick={() =>
-                      void run(
-                        `/spacecraft/${ship.id}/docked/${entry.id}/undock`,
-                      )
+                      document
+                        .getElementById('station-repair')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                     }
-                    title={`${stripShipNameBbCode(entry.name)} abdocken`}
-                    aria-label={`${stripShipNameBbCode(entry.name)} abdocken`}
-                    className="group disabled:opacity-40"
+                    className="text-swu-primary underline"
                   >
-                    <HoverIcon
-                      src="/assets/buttons/dock2.png"
-                      hoverSrc="/assets/buttons/dock1.png"
-                    />
+                    Reparatur
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTransfer({ target: entry, direction: 'TO_TARGET' })
-                    }
-                    title={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
+                )}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setDialog('dock')}
+              title="Dockkontrolle bearbeiten"
+              className="group ml-auto inline-flex items-center gap-1"
+            >
+              <HoverIcon src="/assets/buttons/dock1.png" hoverSrc="/assets/buttons/dock2.png" className="size-4" />
+              Dockkontrolle
+            </button>
+          </div>
+          {dialog === 'list' && (
+            <Dialog title="Angedockte Schiffe" label="Schiffsliste" onClose={() => setDialog(null)}>
+              <div className="mb-2 text-right">{undockAll}</div>
+              <ul>
+                {docked.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between gap-2 border-b border-swu-border/50 py-2 last:border-0"
                   >
-                    <img
-                      src="/assets/buttons/b_down1.png"
-                      alt={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
-                      className="inline size-4"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTransfer({ target: entry, direction: 'FROM_TARGET' })
-                    }
-                    title={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
-                  >
-                    <img
-                      src="/assets/buttons/b_up1.png"
-                      alt={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
-                      className="inline size-4"
-                    />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-3 py-2 text-swu-muted">Keine Schiffe angedockt</p>
-        )
+                    {/* STU shipSelectorChoose: picking a ship in the list selects it. */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(entry.id);
+                        setDialog(null);
+                      }}
+                      title="Auswählen"
+                      className="text-left text-swu-primary"
+                    >
+                      <ShipName name={entry.name} />
+                    </button>
+                    <span className="flex items-center gap-2">
+                      {entry.shipClassName} · Hülle {entry.hull}/{entry.hullMax}
+                      {undockButton(entry)}
+                      {beamButtons(entry)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Dialog>
+          )}
+          {dialog === 'dock' && (
+            <Dialog title="Dockkontrolle" label="Dockkontrolle" onClose={() => setDialog(null)}>
+              {undockAll}
+              <DockingPrivilegesPanel stationId={ship.id} />
+            </Dialog>
+          )}
+          {dialog === 'manage' && (
+            <Dialog title="Schiffsmanagement" label="Schiffsmanagement" onClose={() => setDialog(null)}>
+              <StationShipManagementPanel ship={ship} />
+            </Dialog>
+          )}
+        </div>
       ) : (
         <div className="flex items-center gap-1 px-3 py-2">
           <button

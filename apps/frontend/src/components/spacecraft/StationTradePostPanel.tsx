@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { Dialog } from './FieldContextPanel';
 
 const inputClass = 'border border-swu-border bg-swu-bg px-1 py-0.5';
 const buttonClass = 'border border-swu-border px-2 py-0.5 disabled:opacity-40';
@@ -14,9 +15,10 @@ function errorText(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
 }
 
-/** Owner box of a station's trade post: data, renaming and license condition (STU station trade post box). */
+/** Station control row of the own trade post (STU control_mid 77–88); opens data, renaming and license condition. */
 export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
   const [post, setPost] = useState<StationTradePostDto | null>(null);
+  const [open, setOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const toast = useToast();
   const relevant = ship.kind === 'STATION';
@@ -49,45 +51,59 @@ export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
   }
 
   return (
-    <section aria-label="Handelsposten" className="mt-2 border border-swu-border bg-swu-surface text-xs">
-      <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
-        <h2 className="font-bold text-swu-primary">Handelsposten</h2>
-        <Link to={`/trade?post=${post.tradePostId}`} className="text-swu-accent hover:underline">
-          Zum Handel
-        </Link>
-      </header>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 border-b border-swu-border/50 px-3 py-2">
-        <dt className="text-swu-muted">Name</dt>
-        <dd>{post.name}</dd>
-        <dt className="text-swu-muted">Netz</dt>
-        <dd>{post.networkName}</dd>
-        <dt className="text-swu-muted">Lager</dt>
-        <dd className="font-mono">
-          {formatNumber(post.storage.used)} / {formatNumber(post.storage.capacity)}
-        </dd>
-        <dt className="text-swu-muted">Lizenz</dt>
-        <dd>
-          {post.condition
-            ? `${formatNumber(post.condition.amount)} ${post.condition.commodityName} für ${post.condition.durationDays} Tage`
-            : 'Keine Lizenzvergabe'}
-        </dd>
-        <dt className="text-swu-muted">Lizenznehmer</dt>
-        <dd>{formatNumber(post.licenseeCount)}</dd>
-      </dl>
-      <RenameForm
-        key={`${post.name}\u0000${post.description}`}
-        post={post}
-        onSubmit={(input) =>
-          run(() => api.patch(`/trade/posts/${post.tradePostId}`, input), 'Der Name des Handelspostens wurde geändert', 'Umbenennen fehlgeschlagen')
-        }
-      />
-      <ConditionForm
-        post={post}
-        onSubmit={(input) =>
-          run(() => api.put(`/trade/posts/${post.tradePostId}/license-info`, input), 'Lizenzbedingung gespeichert', 'Speichern fehlgeschlagen')
-        }
-      />
-    </section>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5"
+      >
+        <img src="/assets/buttons/menu_trade0.png" alt="" className="size-5" />
+        Warenkontotransfer
+      </button>
+      {open && (
+        <Dialog title="Handelsposten" label="Handelsposten" onClose={() => setOpen(false)}>
+        <section aria-label="Handelsposten" className="border border-swu-border bg-swu-surface text-xs">
+          <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
+            <h2 className="font-bold text-swu-primary">Handelsposten</h2>
+            <Link to={`/trade?post=${post.tradePostId}`} className="text-swu-accent hover:underline">
+              Zum Handel
+            </Link>
+          </header>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 border-b border-swu-border/50 px-3 py-2">
+            <dt className="text-swu-muted">Name</dt>
+            <dd>{post.name}</dd>
+            <dt className="text-swu-muted">Netz</dt>
+            <dd>{post.networkName}</dd>
+            <dt className="text-swu-muted">Lager</dt>
+            <dd className="font-mono">
+              {formatNumber(post.storage.used)} / {formatNumber(post.storage.capacity)}
+            </dd>
+            <dt className="text-swu-muted">Lizenz</dt>
+            <dd>
+              {post.condition
+                ? `${formatNumber(post.condition.amount)} ${post.condition.commodityName} für ${post.condition.durationDays} Tage`
+                : 'Keine Lizenzvergabe'}
+            </dd>
+            <dt className="text-swu-muted">Lizenznehmer</dt>
+            <dd>{formatNumber(post.licenseeCount)}</dd>
+          </dl>
+          <RenameForm
+            key={`${post.name}\u0000${post.description}`}
+            post={post}
+            onSubmit={(input) =>
+              run(() => api.patch(`/trade/posts/${post.tradePostId}`, input), 'Der Name des Handelspostens wurde geändert', 'Umbenennen fehlgeschlagen')
+            }
+          />
+          <ConditionForm
+            post={post}
+            onSubmit={(input) =>
+              run(() => api.put(`/trade/posts/${post.tradePostId}/license-info`, input), 'Lizenzbedingung gespeichert', 'Speichern fehlgeschlagen')
+            }
+          />
+        </section>
+        </Dialog>
+      )}
+    </>
   );
 }
 

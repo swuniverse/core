@@ -185,6 +185,16 @@ describe('SpacecraftStatsService', () => {
     expect(stats.crewMax).toBe(40);
   });
 
+  it('never lowers the maximum crew below the required crew (STU getMaxCrewCountByShip)', () => {
+    const service = createService();
+    const ship = { hull: 1, shields: 1, energy: 1, crew: 20, battery: 0, crewRequired: 25 } as any;
+
+    service.applyStats(ship, shipClass, []);
+
+    expect(ship.crewMax).toBe(25);
+    expect(ship.crew).toBe(20);
+  });
+
   it('keeps drive families separate from legacy warp speed and projects custom fields', () => {
     const service = createService();
     const ship = {

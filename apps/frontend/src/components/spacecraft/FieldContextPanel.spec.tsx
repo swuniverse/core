@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState, type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { FieldContextPanel, gradientColor } from './FieldContextPanel';
 
@@ -13,6 +14,21 @@ vi.mock('../../services/api', () => ({
 }));
 
 const onActionResult = vi.fn();
+
+/** Stands in for the page, which owns the cartography plan. */
+function CartographyPanel({
+  cartography: initial,
+  ...props
+}: ComponentProps<typeof FieldContextPanel>) {
+  const [cartography, setCartography] = useState(initial);
+  return (
+    <FieldContextPanel
+      {...props}
+      cartography={cartography}
+      onCartographyChange={setCartography}
+    />
+  );
+}
 beforeEach(() => onActionResult.mockReset());
 
 describe('FieldContextPanel', () => {
@@ -54,6 +70,7 @@ describe('FieldContextPanel', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('heading', { name: 'Sternensystem' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'einfliegen' }));
 
     await waitFor(() => expect(onActionResult).toHaveBeenCalledWith(['Alarm Rot', 'Treffer']));
@@ -299,15 +316,25 @@ describe('FieldContextPanel', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Region: Kernwelten' }));
+    // STU control_mid.twig: no system or wormhole, so Informationen spans the full width.
+    expect(screen.queryByRole('heading', { name: 'Sternensystem' })).toBeNull();
+    expect(screen.queryByText(/Verwaltungsregion:/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kernwelten' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Regionsinfo' });
     expect(dialog.textContent).toContain('Das politische Zentrum der Galaxis.');
     expect(dialog.textContent).toContain('Verwaltungsregion: Kernregion');
+    fireEvent.click(within(dialog).getByRole('button', { name: /schließen/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kernregion' }));
+    const adminDialog = screen.getByRole('dialog', { name: 'Regionsinfo' });
+    expect(adminDialog.textContent).toContain('Kernregion');
+    expect(adminDialog.textContent).not.toContain('Kernwelten');
   });
 
   it('offers the STU finalization with an active laboratory', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'MEASURED',
@@ -321,11 +348,11 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: null },
         finalize: { available: true, reason: null },
       },
-    });
+    } as never;
 
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -354,7 +381,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('shows a measured system as planned without an active laboratory (STU)', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'MEASURED',
@@ -364,11 +391,11 @@ describe('FieldContextPanel', () => {
       finalizationTick: null,
       finalizingSpacecraftId: null,
       completedAt: null,
-    });
+    } as never;
 
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -394,7 +421,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('shows a planned system as planned without an active laboratory (STU)', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'PLANNED',
@@ -408,11 +435,11 @@ describe('FieldContextPanel', () => {
       finalizingSpacecraftId: null,
       completedAt: null,
       actions: { plan: { available: false, reason: 'Labor nicht aktiv' } },
-    });
+    } as never;
 
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={2}
           context={{
             wormholePassages: [],
@@ -436,8 +463,65 @@ describe('FieldContextPanel', () => {
     expect(screen.queryByRole('button', { name: /Kartographie/ })).toBeNull();
   });
 
+  it('starts the tachyon scan from "Informationen" while the scanner runs', async () => {
+    apiMocks.get.mockResolvedValue({ tachyonScanExpiresAt: null });
+    apiMocks.post.mockResolvedValue({});
+    const onUpdate = vi.fn();
+    const context = {
+      wormholePassages: [],
+      coordinates: { x: 3, y: 4 },
+      starSystem: null,
+      colony: null,
+      information: { canSectorScan: false, cartographyKnown: false },
+    } as never;
+    const { rerender } = render(
+      <MemoryRouter>
+        <FieldContextPanel onActionResult={onActionResult} shipId={7} context={context} runtimeSystems={{}} onUpdate={onUpdate} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Tachyon-Scan/)).toBeNull();
+
+    rerender(
+      <MemoryRouter>
+        <FieldContextPanel
+          onActionResult={onActionResult}
+          shipId={7}
+          context={context}
+          runtimeSystems={{ TACHYON_SCANNER: { active: true, cooldown: 0, integrity: 100 } } as never}
+          onUpdate={onUpdate}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Tachyon-Scan in Sektor 3|4 starten' }));
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/tachyon-scan', {}));
+    expect(onUpdate).toHaveBeenCalled();
+  });
+
+  it('shows a fresh tachyon scan as still active', async () => {
+    apiMocks.get.mockResolvedValue({ tachyonScanExpiresAt: Date.now() + 300_000 });
+    render(
+      <MemoryRouter>
+        <FieldContextPanel
+          onActionResult={onActionResult}
+          shipId={7}
+          context={{
+            wormholePassages: [],
+            coordinates: { x: 3, y: 4 },
+            starSystem: null,
+            colony: null,
+            information: { canSectorScan: false, cartographyKnown: false },
+          } as never}
+          runtimeSystems={{ TACHYON_SCANNER: { active: true, cooldown: 0, integrity: 100 } } as never}
+          onUpdate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Tachyon-Scan in Sektor 3|4 noch aktiv')).toBeTruthy();
+    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/7/lss-mode');
+  });
+
   it('shows planned cartography as a non-interactive remaining-point count', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'PLANNED',
@@ -454,10 +538,10 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: null },
         finalize: { available: false, reason: null },
       },
-    });
+    } as never;
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -496,7 +580,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('does not make a non-plannable state actionable', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: null,
       starSystemId: 8,
       status: 'PLANNABLE',
@@ -511,10 +595,10 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: 'Labor nicht aktiv' },
         finalize: { available: false, reason: null },
       },
-    });
+    } as never;
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -540,7 +624,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('requires confirmation before planning and sends the request only after confirmation', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: null,
       starSystemId: 8,
       status: 'PLANNABLE',
@@ -555,7 +639,7 @@ describe('FieldContextPanel', () => {
         plan: { available: true, reason: null },
         finalize: { available: false, reason: null },
       },
-    });
+    } as never;
     apiMocks.post.mockResolvedValue({
       id: 4,
       starSystemId: 8,
@@ -573,7 +657,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -612,7 +696,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('confirms finalization and displays finalization and done statuses', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'MEASURED',
@@ -626,7 +710,7 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: null },
         finalize: { available: true, reason: null },
       },
-    });
+    } as never;
     apiMocks.post.mockResolvedValue({
       id: 4,
       starSystemId: 8,
@@ -644,7 +728,7 @@ describe('FieldContextPanel', () => {
     });
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -685,7 +769,7 @@ describe('FieldContextPanel', () => {
   });
 
   it('renders success only for an explicitly successful terminal plan', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'DONE',
@@ -700,10 +784,10 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: null },
         finalize: { available: false, reason: null },
       },
-    });
+    } as never;
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -729,6 +813,7 @@ describe('FieldContextPanel', () => {
     expect(successRow?.querySelector('img')?.getAttribute('src')).toBe(
       '/assets/buttons/map1.png',
     );
+    expect(screen.getByRole('heading', { name: 'Sternensystem' })).toBeTruthy();
     const systemLink = screen.getByRole('link', { name: '✦ Testsystem' });
     expect(systemLink.getAttribute('href')).toBe('/database/systems/8');
     const systemActions = systemLink.parentElement;
@@ -738,15 +823,12 @@ describe('FieldContextPanel', () => {
         screen.getByRole('button', { name: 'System verlassen' }),
       ),
     ).toBe(true);
-    expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/1/cartography', {
-      cache: 'no-store',
-    });
   });
 
   it.each([['INVALIDATED', 'Kartographie ohne Belohnung beendet']])(
     'does not render success for a terminal plan with outcome %s',
     async (completionOutcome, expectedStatus) => {
-      apiMocks.get.mockResolvedValue({
+      const cartography = {
         id: 4,
         starSystemId: 8,
         status: 'DONE',
@@ -761,10 +843,10 @@ describe('FieldContextPanel', () => {
           plan: { available: false, reason: null },
           finalize: { available: false, reason: null },
         },
-      });
+      } as never;
       render(
         <MemoryRouter>
-          <FieldContextPanel onActionResult={onActionResult}
+          <CartographyPanel cartography={cartography} onActionResult={onActionResult}
             shipId={1}
             context={{
             wormholePassages: [],
@@ -792,7 +874,7 @@ describe('FieldContextPanel', () => {
   );
 
   it('treats a legacy terminal plan without an outcome as successful', async () => {
-    apiMocks.get.mockResolvedValue({
+    const cartography = {
       id: 4,
       starSystemId: 8,
       status: 'DONE',
@@ -807,10 +889,10 @@ describe('FieldContextPanel', () => {
         plan: { available: false, reason: null },
         finalize: { available: false, reason: null },
       },
-    });
+    } as never;
     render(
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult}
+        <CartographyPanel cartography={cartography} onActionResult={onActionResult}
           shipId={1}
           context={{
             wormholePassages: [],
@@ -841,31 +923,19 @@ describe('FieldContextPanel', () => {
     expect(screen.queryByText('Kartographiestatus unbekannt')).toBeNull();
   });
 
-  it('clears a stale cartography plan when a refresh fails', async () => {
-    let rejectRefresh!: (error: Error) => void;
-    apiMocks.get
-      .mockResolvedValueOnce({
-        id: 4,
-        starSystemId: 8,
-        status: 'DONE',
-        remainingFieldIds: [],
-        remainingCoordinates: [],
-        finalizationStartedAt: null,
-        finalizationTick: null,
-        finalizingSpacecraftId: null,
-        completedAt: '2026-10-16T10:00:00.000Z',
-        completionOutcome: 'SUCCESS',
-        actions: {
-          plan: { available: false, reason: null },
-          finalize: { available: false, reason: null },
-        },
-      })
-      .mockImplementationOnce(
-        () =>
-          new Promise((_, reject) => {
-            rejectRefresh = reject;
-          }),
-      );
+  it('clears a stale cartography plan while loading and shows a load error', async () => {
+    const done = {
+      id: 4,
+      starSystemId: 8,
+      status: 'DONE',
+      remainingFieldIds: [],
+      remainingCoordinates: [],
+      finalizationStartedAt: null,
+      finalizationTick: null,
+      finalizingSpacecraftId: null,
+      completedAt: '2026-10-16T10:00:00.000Z',
+      completionOutcome: 'SUCCESS',
+    } as never;
     const context = {
       wormholePassages: [],
       coordinates: { x: 5, y: 23 },
@@ -878,25 +948,20 @@ describe('FieldContextPanel', () => {
       colony: null,
       information: { canSectorScan: false, cartographyKnown: false },
     };
-    const { rerender } = render(
+    const panel = (props: Partial<ComponentProps<typeof FieldContextPanel>>) => (
       <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} onUpdate={vi.fn()} />
-      </MemoryRouter>,
+        <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} onUpdate={vi.fn()} {...props} />
+      </MemoryRouter>
     );
+    const { rerender } = render(panel({ cartography: done }));
 
-    expect(await screen.findByText('System ist kartographiert')).toBeTruthy();
+    expect(screen.getByText('System ist kartographiert')).toBeTruthy();
 
-    rerender(
-      <MemoryRouter>
-        <FieldContextPanel onActionResult={onActionResult} shipId={2} context={context} onUpdate={vi.fn()} />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('Kartographie wird geladen…')).toBeTruthy();
+    rerender(panel({ cartography: null, cartographyLoading: true }));
+    expect(screen.getByText('Kartographie wird geladen…')).toBeTruthy();
     expect(screen.queryByText('System ist kartographiert')).toBeNull();
 
-    rejectRefresh(new Error('Status nicht verfügbar'));
-
+    rerender(panel({ cartography: null, cartographyError: 'Status nicht verfügbar' }));
     expect(
       await screen.findByRole('dialog', { name: 'Kartographie' }),
     ).toBeTruthy();
@@ -1629,6 +1694,7 @@ describe('FieldContextPanel', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('heading', { name: 'Wurmloch' })).toBeTruthy();
     const selector = screen.getByRole('combobox', { name: 'Wurmlochpassage' });
     expect(
       within(selector)
@@ -2025,17 +2091,16 @@ describe('FieldContextPanel', () => {
       ...overrides,
     });
     const labOn = { ASTROMETRY_LAB: { active: true, integrity: 100, cooldown: 0 } };
-    const renderRegion = (context = regionContext(), runtimeSystems: object = labOn) =>
+    const renderRegion = (cartography: object, context = regionContext(), runtimeSystems: object = labOn) =>
       render(
         <MemoryRouter>
-          <FieldContextPanel onActionResult={onActionResult} shipId={1} context={context} runtimeSystems={runtimeSystems as never} onUpdate={vi.fn()} />
+          <CartographyPanel cartography={cartography as never} onActionResult={onActionResult} shipId={1} context={context} runtimeSystems={runtimeSystems as never} onUpdate={vi.fn()} />
         </MemoryRouter>,
       );
 
     it('offers "Region kartographieren" on a region field and plans after confirmation', async () => {
-      apiMocks.get.mockResolvedValue(regionPlan({ id: null }));
       apiMocks.post.mockResolvedValue(regionPlan({ status: 'PLANNED', remainingFieldIds: [11, 12] }));
-      renderRegion();
+      renderRegion(regionPlan({ id: null }));
 
       fireEvent.click(await screen.findByRole('button', { name: 'Region kartographieren' }));
       expect(screen.getByText('Kartographie für diese Region planen?')).toBeTruthy();
@@ -2046,7 +2111,8 @@ describe('FieldContextPanel', () => {
     });
 
     it('offers the action with an active laboratory and reports a server rejection on click (STU)', async () => {
-      apiMocks.get.mockResolvedValue(
+      apiMocks.post.mockRejectedValue(new Error('Nicht genug Crew für die Kartographie'));
+      renderRegion(
         regionPlan({
           id: null,
           actions: {
@@ -2055,8 +2121,6 @@ describe('FieldContextPanel', () => {
           },
         }),
       );
-      apiMocks.post.mockRejectedValue(new Error('Nicht genug Crew für die Kartographie'));
-      renderRegion();
 
       fireEvent.click(await screen.findByRole('button', { name: 'Region kartographieren' }));
       fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
@@ -2064,37 +2128,32 @@ describe('FieldContextPanel', () => {
     });
 
     it('shows nothing for a plannable region without an active laboratory (STU)', async () => {
-      apiMocks.get.mockResolvedValue(regionPlan({ id: null }));
-      renderRegion(regionContext(), {});
+      renderRegion(regionPlan({ id: null }), regionContext(), {});
 
-      await waitFor(() => expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/1/cartography', expect.anything()));
       expect(screen.queryByText(/kartograph/i)).toBeNull();
     });
 
     it('hides cartography outside of systems and regions', async () => {
-      renderRegion({ ...regionContext(), region: null });
+      renderRegion(regionPlan({}), { ...regionContext(), region: null });
 
-      await waitFor(() => expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/1/cartography', expect.anything()));
       expect(screen.queryByText(/kartograph/i)).toBeNull();
     });
 
     it('starts the finalization and shows progress and completion', async () => {
-      apiMocks.get.mockResolvedValue(
+      apiMocks.post.mockResolvedValue(regionPlan({ status: 'FINISHING', finalizationTick: 1 }));
+      const view = renderRegion(
         regionPlan({ status: 'MEASURED', actions: { plan: { available: false, reason: null }, finalize: { available: true, reason: null } } }),
       );
-      apiMocks.post.mockResolvedValue(regionPlan({ status: 'FINISHING', finalizationTick: 1 }));
-      const view = renderRegion();
 
       fireEvent.click(await screen.findByRole('button', { name: 'Kartographierung finalisieren (Region)' }));
       fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
       await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/1/cartography/finalize', {}));
       expect(await screen.findByText('Kartographierung wird finalisiert (noch 2 Ticks)')).toBeTruthy();
 
-      // A field change reloads the status without a manual reload.
-      apiMocks.get.mockResolvedValue(regionPlan({ status: 'DONE', completionOutcome: 'SUCCESS' }));
+      // A field change shows the status the page reloaded.
       view.rerender(
         <MemoryRouter>
-          <FieldContextPanel onActionResult={onActionResult} shipId={1} context={regionContext(5)} onUpdate={vi.fn()} />
+          <FieldContextPanel onActionResult={onActionResult} shipId={1} context={regionContext(5)} onUpdate={vi.fn()} cartography={regionPlan({ status: 'DONE', completionOutcome: 'SUCCESS' }) as never} />
         </MemoryRouter>,
       );
       expect(await screen.findByText('Region ist kartographiert')).toBeTruthy();

@@ -1,4 +1,3 @@
-import { NavicomputerJumpPanel } from './NavicomputerJumpPanel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type CartographyPlanDto,
@@ -283,27 +282,6 @@ export function NavigationPanel({
       aria-labelledby="navigation-panel-heading"
       data-tutorial="ship-navigation"
     >
-      {!inSystem &&
-        ship.runtimeSystems?.HYPERSPACE_COIL &&
-        (ship.runtimeSystems.HYPERSPACE_COIL.integrity ?? 0) > 0 && (
-          <NavicomputerJumpPanel
-            shipId={ship.id}
-            cooldown={ship.runtimeSystems.HYPERSPACE_COIL.cooldown}
-            disabled={
-              moving ||
-              changingSystem ||
-              ship.status !== 'IDLE' ||
-              ship.energy < (ship.dockedAtId != null ? 56 : 55) ||
-              !ship.runtimeSystems?.WARPDRIVE?.active
-            }
-            onJump={async (result) => {
-              const lines = combatReportsLines(result.combatReports);
-              if (lines.length) onActionResult(lines);
-              await onShipUpdate();
-              await fetchLocalMap();
-            }}
-          />
-        )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-swu-border/60 pb-1">
         <h3
           id="navigation-panel-heading"

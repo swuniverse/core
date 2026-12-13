@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationTradePostDto } from '@swuniverse/shared';
 import { StationTradePostPanel } from './StationTradePostPanel';
@@ -28,6 +28,10 @@ const renderPanel = (ship = station) =>
       <StationTradePostPanel ship={ship} />
     </MemoryRouter>,
   );
+const openPanel = async () => {
+  renderPanel();
+  fireEvent.click(await screen.findByRole('button', { name: 'Warenkontotransfer' }));
+};
 
 describe('StationTradePostPanel', () => {
   beforeEach(() => {
@@ -49,9 +53,12 @@ describe('StationTradePostPanel', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('shows name, network, storage, condition and licensees with a link to the trade page', async () => {
+  it('opens name, network, storage, condition and licensees from the control row in a dialog', async () => {
     renderPanel();
-    const box = await screen.findByRole('region', { name: 'Handelsposten' });
+    expect(screen.queryByRole('region', { name: 'Handelsposten' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Warenkontotransfer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Handelsposten' });
+    const box = within(dialog).getByRole('region', { name: 'Handelsposten' });
     expect(box.textContent).toContain('Handelsnetz von Lando');
     expect(box.textContent).toContain('1.200 / 10.000');
     expect(box.textContent).toContain('5 Aurodium für 7 Tage');
@@ -60,7 +67,7 @@ describe('StationTradePostPanel', () => {
   });
 
   it('renames the post and reloads it', async () => {
-    renderPanel();
+    await openPanel();
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Bespin' } });
     fireEvent.change(screen.getByLabelText('Beschreibung'), { target: { value: 'Wolkenstadt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Umbenennen' }));
@@ -73,7 +80,7 @@ describe('StationTradePostPanel', () => {
 
   it('saves the license condition and shows server errors', async () => {
     apiMocks.put.mockRejectedValueOnce(new Error('Ware ist nicht handelbar'));
-    renderPanel();
+    await openPanel();
     fireEvent.change(await screen.findByLabelText('Ware'), { target: { value: '10101' } });
     fireEvent.change(screen.getByLabelText('Menge'), { target: { value: '20' } });
     fireEvent.change(screen.getByLabelText('Tage'), { target: { value: '14' } });

@@ -9,10 +9,13 @@ import { useToastSetter } from '../Toast';
 export function StationLssPanel({
   stationId,
   isSensorArray,
+  lssActive,
   onUpdate,
 }: {
   stationId: number;
   isSensorArray: boolean;
+  /** Undefined when the station has no long-range sensors. */
+  lssActive?: boolean;
   onUpdate: () => Promise<void> | void;
 }) {
   const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
@@ -35,7 +38,17 @@ export function StationLssPanel({
 
   useEffect(() => {
     void fetchLocalMap();
-  }, [fetchLocalMap]);
+  }, [fetchLocalMap, lssActive]);
+
+  // STU control_nav: the LSS on/off button sits in the corner of the sensor box.
+  async function toggleLss() {
+    try {
+      await api.patch(`/spacecraft/${stationId}/systems/LONG_RANGE_SENSORS`, { active: !lssActive });
+      await onUpdate();
+    } catch (err: unknown) {
+      setScanError(err instanceof Error ? err.message : 'Langstreckensensoren konnten nicht umgeschaltet werden');
+    }
+  }
 
   async function loadSystemScan(x: number, y: number) {
     try {
@@ -66,7 +79,20 @@ export function StationLssPanel({
 
   return (
     <section className="border border-swu-border bg-swu-surface p-2 text-xs" aria-label="Langstreckensensoren">
-      <h3 className="mb-2 font-bold text-swu-primary">Langstreckensensoren</h3>
+      <h3 className="mb-2 flex items-center gap-2 font-bold text-swu-primary">
+        {lssActive !== undefined && (
+          <button
+            type="button"
+            onClick={() => void toggleLss()}
+            title={lssActive ? 'Langstreckensensoren deaktivieren' : 'Langstreckensensoren aktivieren'}
+            aria-label={lssActive ? 'Langstreckensensoren deaktivieren' : 'Langstreckensensoren aktivieren'}
+            className="border border-swu-border p-0.5 max-lg:min-w-6"
+          >
+            <img src={`/assets/buttons/${lssActive ? 'lss1.png' : 'lss2.png'}`} alt="" className="size-5 object-contain" />
+          </button>
+        )}
+        Langstreckensensoren
+      </h3>
       {localMap ? (
         <LssMap
           localMap={localMap}

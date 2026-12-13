@@ -1,4 +1,4 @@
-import { FlightSignatureService } from './flight-signature.service';
+import { FlightSignatureService, isSubspaceTraceHighlighted } from './flight-signature.service';
 
 describe('FlightSignatureService', () => {
   const repo = {
@@ -105,6 +105,23 @@ describe('FlightSignatureService', () => {
     expect(await service.countVisibleAt([], 1, now)).toEqual(new Map());
   });
 
+  it('getVisibleAtLocations flattens the uncloaked visible signatures of several locations', async () => {
+    const now = new Date('2026-10-22T12:00:00Z');
+    const at = (loc: number, r: any) => ({ ...r, locationId: loc });
+    const rows = [
+      at(8, row(1, 2, false, 2, now)),
+      at(8, row(3, 4, true, 1, now)), // cloaked: never listed
+      at(9, row(2, 3, false, 5, now)),
+    ];
+    repo.find.mockImplementation(async (q: any) => {
+      const ids: number[] = [].concat(q.where.locationId.value ?? q.where.locationId);
+      return rows.filter((r) => ids.includes(r.locationId));
+    });
+    const visible = await service.getVisibleAtLocations([8, 9], 1, now);
+    expect(visible.map((s) => s.spacecraftId).sort()).toEqual([1, 2]);
+    expect(await service.getVisibleAtLocations([], 1, now)).toEqual([]);
+  });
+
   it('deletes signatures older than 48 hours', async () => {
     const now = new Date('2026-10-22T12:00:00Z');
     await service.deleteExpired(now);
@@ -134,3 +151,15 @@ function row(
     createdAt: new Date(now.getTime() - ageHours * 60 * 60 * 1000),
   };
 }
+
+describe('isSubspaceTraceHighlighted', () => {
+  it('highlights the analysed trace only between 3 and 10 minutes after the start (STU)', () => {
+    const start = new Date('2026-12-13T12:00:00.000Z');
+    const at = (minutes: number) => start.getTime() + minutes * 60_000;
+    expect(isSubspaceTraceHighlighted(null, at(5))).toBe(false);
+    expect(isSubspaceTraceHighlighted(start, at(2.9))).toBe(false);
+    expect(isSubspaceTraceHighlighted(start, at(3))).toBe(true);
+    expect(isSubspaceTraceHighlighted(start, at(10))).toBe(true);
+    expect(isSubspaceTraceHighlighted(start, at(10.1))).toBe(false);
+  });
+});

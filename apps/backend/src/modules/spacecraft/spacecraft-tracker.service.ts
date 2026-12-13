@@ -1,3 +1,4 @@
+import { isCloaked } from './spacecraft-cloak';
 import { isRpgHidden } from './rpg-visibility';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { SpacecraftTrackerDto } from '@swuniverse/shared';
@@ -40,7 +41,7 @@ export class SpacecraftTrackerService {
     return this.dataSource.transaction(async (manager) => {
       const ships = await manager.find(Spacecraft, {
         where: [{ id: sourceId }, { id: targetId }],
-        relations: { modules: true, location: { galaxyField: true, systemField: true } },
+        relations: { modules: true, shipClass: true, location: { galaxyField: true, systemField: true } },
         lock: { mode: 'pessimistic_write', tables: ['spacecraft'] },
       });
       const source = ships.find((ship) => ship.id === sourceId);
@@ -109,7 +110,7 @@ export class SpacecraftTrackerService {
     if (!tracker?.active || tracker.targetId == null) return null;
     const target = await this.dataSource.manager.findOne(Spacecraft, {
       where: { id: tracker.targetId },
-      relations: { location: { galaxyField: true, systemField: true } },
+      relations: { shipClass: true, location: { galaxyField: true, systemField: true } },
     });
     if (!target || isRpgHidden(target)) return null;
     return this.toDto(source, target);
@@ -175,6 +176,17 @@ export class SpacecraftTrackerService {
       targetId: target.id,
       targetName: target.name,
       ticksRemaining: tracker.ticksRemaining ?? 0,
+      // Only the tracker owner reaches this; STU shows the marked target's condition.
+      hull: target.hull,
+      hullMax: target.hullMax,
+      shields: target.shields,
+      shieldsMax: target.shieldsMax,
+      energy: target.energy,
+      energyMax: target.energyMax,
+      shipClassId: target.shipClassId,
+      shipClassKey: target.shipClass?.key ?? null,
+      // STU TrackerSystemData::canAttackCloakedTarget: same location and the target is cloaked.
+      canAttack: source.locationId === target.locationId && isCloaked(target),
       location: location
         ? {
             scope: location.systemField ? 'SYSTEM' : 'GALAXY',

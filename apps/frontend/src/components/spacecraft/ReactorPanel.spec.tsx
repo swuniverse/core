@@ -24,7 +24,6 @@ const props = {
   reactorFuelMax: 12,
   hyperdriveActive: true,
   inSystem: false,
-  canTransferReactorCharge: true,
   onUpdate: vi.fn(),
 };
 
@@ -276,42 +275,6 @@ describe('ReactorPanel', () => {
     );
   });
 
-  it('loads transfer targets and sends selected reactor charges together', async () => {
-    apiMocks.get.mockImplementation(async (path: string) =>
-      path.endsWith('/reactor-transfer-targets')
-        ? [
-            { shipId: 3, name: 'Gamma', reactorFuel: 2, reactorFuelMax: 10 },
-            { shipId: 4, name: 'Delta', reactorFuel: 0, reactorFuelMax: 5 },
-          ]
-        : baseFlow,
-    );
-    apiMocks.post.mockResolvedValue({ transferred: 9 });
-    render(<TestReactorPanel {...props} />);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Reaktorladung übertragen' }),
-    );
-    fireEvent.change(await screen.findByLabelText('Gamma Transfermenge'), {
-      target: { value: '4' },
-    });
-    fireEvent.change(screen.getByLabelText('Delta Transfermenge'), {
-      target: { value: '5' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Transfer ausführen' }));
-
-    await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith(
-        '/spacecraft/2/reactor-charge/transfer',
-        {
-          transfers: [
-            { targetShipId: 3, amount: 4 },
-            { targetShipId: 4, amount: 5 },
-          ],
-        },
-      ),
-    );
-  });
-
   it('reports reactor loading failures and clears pending state', async () => {
     apiMocks.post.mockImplementation(async () => {
       throw new Error('Reaktor offline');
@@ -344,6 +307,25 @@ describe('ReactorPanel', () => {
     await act(async () => Promise.resolve());
     expect(container.innerHTML).toBe('');
   });
+  it('toggles the station battery reload in the battery box (STU control_right "reload")', async () => {
+    apiMocks.post.mockResolvedValue({
+      reloadBattery: true,
+      message: 'Die automatische Ladung der Ersatzbatterie ist nun aktiv',
+    });
+    render(<TestReactorPanel {...props} reloadBattery={false} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /reload/ }));
+    await waitFor(() =>
+      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/battery-reload', { enabled: true }),
+    );
+    expect(await screen.findByText(/nun aktiv/)).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: /reload/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('offers no reload switch on a ship', () => {
+    render(<TestReactorPanel {...props} />);
+    expect(screen.queryByRole('checkbox', { name: /reload/ })).toBeNull();
+  });
+
   describe('STU "Flotte" checkboxes for the fleet leader', () => {
     const fleetMembers = [
       { id: 2, name: 'Defiant' },
@@ -423,5 +405,50 @@ describe('ReactorPanel', () => {
       expect(carryOver.checked).toBe(true);
       expect(screen.queryByRole('status')).toBeNull();
     });
+  });
+});
+
+describe('ReactorPanel booster and navicomputer', () => {
+  beforeEach(() => {
+    apiMocks.get.mockReset().mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith('/energy-flow') ? baseFlow : []),
+    );
+    apiMocks.post.mockReset().mockResolvedValue({});
+    props.onUpdate.mockReset();
+  });
+
+  it('triggers the hyperdrive booster below the warp rows (STU WARPDRIVE_BOOSTER)', async () => {
+    render(<TestReactorPanel {...props} hyperdriveBooster={{ active: true, cooldown: 0 }} />);
+    const button = screen.getByRole('button', { name: 'Hyperantriebs-Notladung auslösen' });
+    const toggle = screen.getByRole('button', { name: /Hyperantrieb deaktivieren/ });
+    expect(toggle.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(button);
+    await waitFor(() => expect(props.onUpdate).toHaveBeenCalled());
+    expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/hyperdrive-boost', {});
+  });
+
+  it('shows the booster cooldown instead of the button', () => {
+    render(
+      <TestReactorPanel
+        {...props}
+        hyperdriveBooster={{ active: false, cooldown: Date.now() + 60_000 }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /Notladung/ })).toBeNull();
+    expect(screen.getByText(/Notladung hat Cooldown bis/)).toBeTruthy();
+  });
+
+  it('renders the navicomputer jump as the last reactor row (STU TRANSWARP_COIL)', () => {
+    render(
+      <TestReactorPanel
+        {...props}
+        hyperdriveBooster={{ active: true, cooldown: 0 }}
+        navicomputer={{ onJump: vi.fn() }}
+      />,
+    );
+    const form = screen.getByRole('form', { name: 'Navicomputer-Sprung' });
+    const booster = screen.getByRole('button', { name: 'Hyperantriebs-Notladung auslösen' });
+    expect(booster.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(form.closest('div.divide-y')?.lastElementChild?.contains(form)).toBe(true);
   });
 });

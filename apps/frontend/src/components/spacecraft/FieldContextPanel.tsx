@@ -1,7 +1,7 @@
 import { OpenSeasonalAnomalyButton } from './OpenSeasonalAnomalyButton';
 import { ShipName } from '../ShipName';
 import { BbCodeText, COLONY_MESSAGE_BB_TAGS } from '../BbCodeText';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type {
   CartographyPlanDto,
@@ -131,6 +131,10 @@ export function FieldContextPanel({
   canDropBuoy = true,
   isShuttle = false,
   onActionResult,
+  cartography = null,
+  cartographyLoading = false,
+  cartographyError = null,
+  onCartographyChange,
 }: {
   shipId: number;
   context: SpacecraftFieldContextDto | null;
@@ -145,6 +149,11 @@ export function FieldContextPanel({
   isShuttle?: boolean;
   /** Colony attack results go to the page's Meldungsbox. */
   onActionResult: (lines: string[]) => void;
+  /** Loaded once by the page, which also feeds the navigation panel. */
+  cartography?: CartographyPlanDto | null;
+  cartographyLoading?: boolean;
+  cartographyError?: string | null;
+  onCartographyChange?: (plan: CartographyPlanDto) => void;
 }) {
   const navigate = useNavigate();
   const [transfer, setTransfer] = useState<'TO_SHIP' | 'TO_COLONY' | null>(
@@ -189,14 +198,10 @@ export function FieldContextPanel({
   const [landing, setLanding] = useState(false);
   const setError = useToastSetter('error');
   const setWarning = useToastSetter('warning');
-  const [cartography, setCartography] = useState<CartographyPlanDto | null>(
-    null,
-  );
-  const [cartographyLoading, setCartographyLoading] = useState(false);
   const [cartographyDialog, setCartographyDialog] = useState<
     'PLAN' | 'FINALIZE' | null
   >(null);
-  const [regionOpen, setRegionOpen] = useState(false);
+  const [regionOpen, setRegionOpen] = useState<'MAP' | 'ADMIN' | null>(null);
   const [selectedWormholeId, setSelectedWormholeId] = useState<number | null>(
     null,
   );
@@ -220,45 +225,14 @@ export function FieldContextPanel({
     setSelectedSignatureId(null);
     setAnalysis(null);
     setAnalysisError(null);
+    setCartographyDialog(null);
   }, [contextIdentity]);
 
+  const showsCartography = Boolean(context?.starSystem || context?.region);
   useEffect(() => {
-    setCartographyDialog(null);
-    if (!context?.starSystem && !context?.region) {
-      setCartography(null);
-      setCartographyLoading(false);
-      return;
-    }
-    let current = true;
-    setCartography(null);
-    setCartographyLoading(true);
-    void api
-      .get<CartographyPlanDto>(`/spacecraft/${shipId}/cartography`, {
-        cache: 'no-store',
-      })
-      .then((plan) => {
-        if (current) setCartography(plan);
-      })
-      .catch((err: unknown) => {
-        if (current) {
-          setCartography(null);
-          setActionMessage({
-            title: 'Kartographie',
-            message:
-              err instanceof Error
-                ? err.message
-                : 'Kartographiestatus konnte nicht geladen werden',
-          });
-        }
-      })
-      .finally(() => {
-        if (current) setCartographyLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-    // Reload per field so reached measure points show without a manual reload.
-  }, [shipId, context?.starSystem?.id, context?.region?.id, context?.coordinates.x, context?.coordinates.y]);
+    if (cartographyError && showsCartography)
+      setActionMessage({ title: 'Kartographie', message: cartographyError });
+  }, [cartographyError, showsCartography]);
 
   useEffect(() => {
     const availableIds =
@@ -277,7 +251,7 @@ export function FieldContextPanel({
         `/spacecraft/${shipId}/cartography${finalizing ? '/finalize' : ''}`,
         {},
       );
-      setCartography(plan);
+      onCartographyChange?.(plan);
       setCartographyDialog(null);
       await onUpdate();
     } catch (err: unknown) {
@@ -607,18 +581,28 @@ export function FieldContextPanel({
   }
 
   if (!context) return null;
+  // STU control_mid.twig: the right cell exists only in/over a system or over a wormhole.
+  const hasSystemColumn = Boolean(
+    context.starSystem ||
+      context.information.entrySystem ||
+      context.wormholePassages?.length,
+  );
+  const regionInfo =
+    regionOpen === 'MAP' ? context.region : regionOpen === 'ADMIN' ? context.adminRegion : null;
   return (
     <section className="space-y-3 text-xs">
       <div className="border border-swu-border bg-swu-surface">
-        <div className="grid grid-cols-2 border-b border-swu-border">
+        <div className={`grid border-b border-swu-border ${hasSystemColumn ? 'grid-cols-2' : ''}`}>
           <h3 className="px-3 py-1 text-center font-bold text-swu-primary">
             Informationen
           </h3>
-          <h3 className="border-l border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-            Sternensystem
-          </h3>
+          {hasSystemColumn && (
+            <h3 className="border-l border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
+              {context.starSystem || context.information.entrySystem ? 'Sternensystem' : 'Wurmloch'}
+            </h3>
+          )}
         </div>
-        <div className="grid grid-cols-2">
+        <div className={`grid ${hasSystemColumn ? 'grid-cols-2' : ''}`}>
           <div className="min-w-0 space-y-2 p-2">
             <button
               type="button"
@@ -650,49 +634,19 @@ export function FieldContextPanel({
                 onFinalize={() => setCartographyDialog('FINALIZE')}
               />
             )}
-            {context.wormholePassages?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="wormhole-passage" className="text-swu-muted">
-                  Wurmlochpassage
-                </label>
-                <select
-                  id="wormhole-passage"
-                  value={selectedWormholeId ?? ''}
-                  disabled={enteringWormhole}
-                  onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                    setSelectedWormholeId(Number(event.target.value))
-                  }
-                  className="max-w-full border border-swu-border bg-swu-bg px-1 py-0.5 text-swu-primary"
-                >
-                  {context.wormholePassages.map((passage) => (
-                    <option key={passage.id} value={passage.id}>
-                      {passage.name ?? `Wurmloch ${passage.id}`} — {passage.targetLayer.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={selectedWormholeId == null || enteringWormhole}
-                  onClick={() => void enterWormhole()}
-                  className="text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {enteringWormhole ? 'Wurmlochpassage läuft…' : 'Wurmloch betreten'}
-                </button>
-              </div>
+            {runtimeSystems?.TACHYON_SCANNER?.active && runtimeSystems.TACHYON_SCANNER.integrity > 0 && (
+              <TachyonScanLine
+                key={contextIdentity}
+                shipId={shipId}
+                coordinates={context.coordinates}
+                onUpdate={onUpdate}
+              />
+            )}
+            {context.adminRegion && (
+              <RegionInfoButton name={context.adminRegion.name} onClick={() => setRegionOpen('ADMIN')} />
             )}
             {context.region && (
-              <button
-                type="button"
-                onClick={() => setRegionOpen(true)}
-                className="block text-swu-primary hover:text-swu-accent hover:underline"
-              >
-                Region: {context.region.name}
-              </button>
-            )}
-            {context.adminRegion && !context.region && (
-              <span className="block text-swu-muted">
-                Verwaltungsregion: {context.adminRegion.name}
-              </span>
+              <RegionInfoButton name={context.region.name} onClick={() => setRegionOpen('MAP')} />
             )}
             {context.information.territory && (
               <TerritoryLine territory={context.information.territory} />
@@ -722,7 +676,8 @@ export function FieldContextPanel({
               </span>
             )}
           </div>
-          <div className="min-w-0 border-l border-swu-border p-2">
+          {hasSystemColumn && (
+          <div className="min-w-0 space-y-2 border-l border-swu-border p-2">
             {context.starSystem ? (
               <div className="flex flex-col items-start gap-1">
                 <Link
@@ -779,7 +734,38 @@ export function FieldContextPanel({
                 )}
               </>
             ) : null}
+            {context.wormholePassages?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="wormhole-passage" className="text-swu-muted">
+                  Wurmlochpassage
+                </label>
+                <select
+                  id="wormhole-passage"
+                  value={selectedWormholeId ?? ''}
+                  disabled={enteringWormhole}
+                  onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                    setSelectedWormholeId(Number(event.target.value))
+                  }
+                  className="max-w-full border border-swu-border bg-swu-bg px-1 py-0.5 text-swu-primary"
+                >
+                  {context.wormholePassages.map((passage) => (
+                    <option key={passage.id} value={passage.id}>
+                      {passage.name ?? `Wurmloch ${passage.id}`} — {passage.targetLayer.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={selectedWormholeId == null || enteringWormhole}
+                  onClick={() => void enterWormhole()}
+                  className="text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {enteringWormhole ? 'Wurmlochpassage läuft…' : 'Wurmloch betreten'}
+                </button>
+              </div>
+            )}
           </div>
+          )}
         </div>
       </div>
       {buoys.length > 0 && (
@@ -1054,27 +1040,12 @@ export function FieldContextPanel({
           </form>
         </Dialog>
       )}
-      {regionOpen && context.region && (
-        <Dialog
-          title={context.region.name}
-          label="Regionsinfo"
-          onClose={() => setRegionOpen(false)}
-        >
-          <p className="whitespace-pre-wrap text-swu-muted">
-            {context.region.description ?? 'Keine Beschreibung vorhanden.'}
-          </p>
-          {context.adminRegion && (
-            <p className="mt-2">
-              Verwaltungsregion: {context.adminRegion.name}
-            </p>
-          )}
-          <Link
-            to="/database?view=regions"
-            className="mt-3 inline-block text-swu-primary hover:text-swu-accent hover:underline"
-          >
-            Datenbankeintrag öffnen
-          </Link>
-        </Dialog>
+      {regionInfo && (
+        <RegionInfoDialog
+          region={regionInfo}
+          adminRegion={regionOpen === 'MAP' ? context.adminRegion : null}
+          onClose={() => setRegionOpen(null)}
+        />
       )}
       {actionMessage && (
         <Dialog
@@ -1210,6 +1181,59 @@ function CartographyStatus({
     return mapLine('Kartographie ohne Belohnung beendet');
   if (plan.status === 'DONE') return mapLine(`${type} ist kartographiert`, 'map1.png');
   return mapLine('Kartographiestatus unbekannt');
+}
+
+/** STU control_mid.twig: Tachyon-Scan line in "Informationen" while the tachyon scanner runs. */
+function TachyonScanLine({
+  shipId,
+  coordinates,
+  onUpdate,
+}: {
+  shipId: number;
+  coordinates: { x: number; y: number };
+  onUpdate: () => Promise<void> | void;
+}) {
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [pending, setPending] = useState(false);
+  const setError = useToastSetter('error');
+  const load = useCallback(
+    () =>
+      api
+        .get<{ tachyonScanExpiresAt?: number | null }>(`/spacecraft/${shipId}/lss-mode`)
+        .then((result) => setExpiresAt(result?.tachyonScanExpiresAt ?? null))
+        .catch(() => setExpiresAt(null)),
+    [shipId],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  async function scan() {
+    setPending(true);
+    setError(null);
+    try {
+      await api.post(`/spacecraft/${shipId}/tachyon-scan`, {});
+      await load();
+      await onUpdate();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Scan fehlgeschlagen');
+    } finally {
+      setPending(false);
+    }
+  }
+  const fresh = expiresAt != null && expiresAt > Date.now();
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => void scan()}
+      className="flex items-start gap-1 text-left text-swu-primary hover:text-swu-accent disabled:opacity-40"
+    >
+      <img src={`/assets/buttons/${fresh ? 'ascan1.png' : 'ascan.png'}`} alt="" className="size-5 shrink-0" />
+      <span className="leading-5">
+        Tachyon-Scan in Sektor {coordinates.x}|{coordinates.y} {fresh ? 'noch aktiv' : 'starten'}
+      </span>
+    </button>
+  );
 }
 
 function CartographyDialog({
@@ -1533,6 +1557,46 @@ function formatSignatureAge(createdAt: string): string {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h`;
+}
+
+function RegionInfoButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-1 text-swu-primary hover:text-swu-accent hover:underline"
+    >
+      <img src="/assets/buttons/info1.png" alt="" className="size-5" />
+      {name}
+    </button>
+  );
+}
+
+export function RegionInfoDialog({
+  region,
+  adminRegion,
+  onClose,
+}: {
+  region: { name: string; description?: string | null };
+  adminRegion?: { name: string } | null;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog title={region.name} label="Regionsinfo" onClose={onClose}>
+      <p className="whitespace-pre-wrap text-swu-muted">
+        {region.description ?? 'Keine Beschreibung vorhanden.'}
+      </p>
+      {adminRegion && (
+        <p className="mt-2">Verwaltungsregion: {adminRegion.name}</p>
+      )}
+      <Link
+        to="/database?view=regions"
+        className="mt-3 inline-block text-swu-primary hover:text-swu-accent hover:underline"
+      >
+        Datenbankeintrag öffnen
+      </Link>
+    </Dialog>
+  );
 }
 
 export function Dialog({

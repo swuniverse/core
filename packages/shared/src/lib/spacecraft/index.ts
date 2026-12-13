@@ -171,13 +171,46 @@ export interface SpacecraftRuntimeSystemStateDto {
 
 export interface SpacecraftTrackerDto {
   targetId: number;
+  /** STU `canAttackCloakedTarget`: target cloaked in the tracker's own sector. */
+  canAttack: boolean;
   targetName: string;
   ticksRemaining: number;
+  /** Marked target condition (STU TRACKER.twig); owner's tracker only. */
+  hull: number;
+  hullMax: number;
+  shields: number;
+  shieldsMax: number;
+  energy: number;
+  energyMax: number;
+  shipClassId: number;
+  shipClassKey: string | null;
   location: {
     scope: 'SYSTEM' | 'GALAXY';
     x: number;
     y: number;
     fieldId: number;
+  } | null;
+}
+
+/** STU `subspaceScanner.twig` box „Subraum-Sensor Erfassung“. */
+export interface SubspaceSignatureDto {
+  id: number;
+  spacecraftId: number;
+  spacecraftName: string;
+  shipClassId: number;
+  shipClassName: string;
+  createdAt: string;
+}
+
+export interface SubspaceSensorDto {
+  /** Matrix sensors or the subspace scanner are not operational. */
+  systemWarning: boolean;
+  signatures: SubspaceSignatureDto[];
+  analysis: {
+    signature: SubspaceSignatureDto;
+    startedAt: string;
+    completesAt: string;
+    expiresAt: string;
   } | null;
 }
 
@@ -558,6 +591,8 @@ export interface SpacecraftListDto {
     'SHORT_RANGE_SENSORS' | 'LONG_RANGE_SENSORS' | 'WEAPONS' | 'TORPEDO_BANK',
     SpacecraftListSystemDto
   > & { CLOAK?: SpacecraftListSystemDto; WARPDRIVE?: SpacecraftListSystemDto };
+  /** Systems below 100 % integrity (STU fleet status). */
+  damagedSystems?: Array<{ key: SpacecraftRuntimeSystemKey; integrity: number }>;
 }
 
 export interface StationRepairJobDto {
@@ -648,8 +683,15 @@ export interface SpacecraftDetailDto {
     name: string;
     shipClassId: number;
     shipClassName?: string;
+    shipClassKey?: string | null;
+    /** The docked ship belongs to the station owner (STU ship selector preselects one). */
+    owned?: boolean;
     hull: number;
     hullMax: number;
+    shields?: number;
+    shieldsMax?: number;
+    energy?: number;
+    energyMax?: number;
   }>;
   constructionTicksRemaining?: number;
   status: string;

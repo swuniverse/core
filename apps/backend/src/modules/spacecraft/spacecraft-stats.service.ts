@@ -91,7 +91,8 @@ export class SpacecraftStatsService {
     ship.shieldsMax = stats.shieldsMax;
     ship.energyMax = stats.energyMax;
     ship.warpSpeed = stats.warpSpeed;
-    ship.crewMax = stats.crewMax;
+    // STU SpacecraftCrewCalculator::getMaxCrewCountByShip: never below the crew the ship needs.
+    ship.crewMax = Math.max(stats.crewMax, ship.crewRequired ?? 0);
     ship.cargoMax = stats.cargoMax;
     ship.batteryMax = stats.batteryMax;
     ship.epsMax = stats.epsMax;

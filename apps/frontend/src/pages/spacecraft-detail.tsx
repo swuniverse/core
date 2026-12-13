@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -23,11 +24,12 @@ import {
 } from '../components/spacecraft/useReactorDistribution';
 import { TractorBeamPanel } from '../components/spacecraft/TractorBeamPanel';
 import { FleetStatusPanel } from '../components/spacecraft/FleetStatusPanel';
+import { TrackerPanel } from '../components/spacecraft/TrackerPanel';
 import { FleetControlPanel } from '../components/spacecraft/FleetControlPanel';
 import { SpacecraftMessageBar } from '../components/spacecraft/SpacecraftMessageBar';
 import { ShipStoragePanel } from '../components/spacecraft/ShipStoragePanel';
 import { NearbySensorPanel } from '../components/spacecraft/NearbySensorPanel';
-import { FieldContextPanel } from '../components/spacecraft/FieldContextPanel';
+import { Dialog, FieldContextPanel } from '../components/spacecraft/FieldContextPanel';
 import { ShipModulesPanel } from '../components/spacecraft/ShipModulesPanel';
 import { ShipOperationsPanel } from '../components/spacecraft/ShipOperationsPanel';
 import { SelfDestructPanel } from '../components/spacecraft/SelfDestructPanel';
@@ -35,11 +37,9 @@ import { StationScrappingPanel } from '../components/spacecraft/StationScrapping
 import { AllianceDepotPanel } from '../components/spacecraft/AllianceDepotPanel';
 import { SensorOperationsPanel } from '../components/spacecraft/SensorOperationsPanel';
 import { DockingPanel } from '../components/spacecraft/DockingPanel';
-import { StationShipManagementPanel } from '../components/spacecraft/StationShipManagementPanel';
 import { StationRepairPanel } from '../components/spacecraft/StationRepairPanel';
 import { StationTradePostPanel } from '../components/spacecraft/StationTradePostPanel';
 import { StationShipyardPanel } from '../components/spacecraft/StationShipyardPanel';
-import { DockingPrivilegesPanel } from '../components/spacecraft/DockingPrivilegesPanel';
 import { StationExpansionPanel } from '../components/spacecraft/StationExpansionPanel';
 import { StationConstructionProgressPanel } from '../components/spacecraft/StationConstructionProgressPanel';
 import {
@@ -96,8 +96,12 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
   const [cartography, setCartography] = useState<CartographyPlanDto | null>(
     null,
   );
+  const [cartographyLoading, setCartographyLoading] = useState(false);
+  const [cartographyError, setCartographyError] = useState<string | null>(null);
+  const cartographyLocation = useRef('');
   const [loading, setLoading] = useState(true);
   const [selfDestructOpen, setSelfDestructOpen] = useState(false);
+  const [scrapOpen, setScrapOpen] = useState(false);
   const [shipInfoOpen, setShipInfoOpen] = useState(false);
   const [energyFlowOpen, setEnergyFlowOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -169,7 +173,14 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       return;
     }
     let current = true;
-    setCartography(null);
+    // Only a new field shows the loading state; refreshes after actions keep the plan.
+    const location = `${ship.id}:${locationKey}`;
+    if (cartographyLocation.current !== location) {
+      cartographyLocation.current = location;
+      setCartography(null);
+      setCartographyLoading(true);
+    }
+    setCartographyError(null);
     void api
       .get<CartographyPlanDto>(`/spacecraft/${ship.id}/cartography`, {
         cache: 'no-store',
@@ -177,8 +188,18 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       .then((plan) => {
         if (current) setCartography(plan);
       })
-      .catch(() => {
-        if (current) setCartography(null);
+      .catch((err: unknown) => {
+        if (current) {
+          setCartography(null);
+          setCartographyError(
+            err instanceof Error
+              ? err.message
+              : 'Kartographiestatus konnte nicht geladen werden',
+          );
+        }
+      })
+      .finally(() => {
+        if (current) setCartographyLoading(false);
       });
     return () => {
       current = false;
@@ -227,6 +248,136 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       </div>
     );
 
+  const isStation = ship.kind === 'STATION';
+  const controlCenter = (
+    <ShipControlCenter
+      shipId={ship.id}
+      canBuildConstruction={fieldContext?.construction?.canBuild === true}
+      systems={ship.runtimeSystems}
+      onUpdate={refreshShipAndStorage}
+      alertState={ship.alertState}
+      onActionResult={actionResult.show}
+    >
+      {isStation && <StationTradePostPanel ship={ship} />}
+    </ShipControlCenter>
+  );
+  const fieldContextPanel = (
+    <FieldContextPanel
+      shipId={ship.id}
+      context={fieldContext}
+      onUpdate={refreshShipAndStorage}
+      canColonize={ship.isColonizer === true}
+      onColonized={(colonyId) =>
+        navigate(`/colonies?selected=${colonyId}`)
+      }
+      onLanded={(colonyId) => navigate(`/colonies?selected=${colonyId}`)}
+      runtimeSystems={ship.runtimeSystems}
+      canDropBuoy={ship.actions?.dropBuoy?.available ?? true}
+      isShuttle={ship.isShuttle === true}
+      onActionResult={actionResult.show}
+      cartography={cartography}
+      cartographyLoading={cartographyLoading}
+      cartographyError={cartographyError}
+      onCartographyChange={setCartography}
+    />
+  );
+  const operationsPanel = (
+    <ShipOperationsPanel
+      shipId={ship.id}
+      showDetails={shipInfoOpen}
+      onCloseDetails={() => setShipInfoOpen(false)}
+      showEnergy={energyFlowOpen}
+      onCloseEnergy={() => setEnergyFlowOpen(false)}
+    />
+  );
+  const reactorPanel = (
+    <div id="ship-reactor">
+      <ReactorWithDistribution
+        shipId={ship.id}
+        battery={ship.battery}
+        batteryMax={ship.batteryMax}
+        reloadBattery={isStation ? (ship.reloadBattery ?? false) : undefined}
+        reactorFuel={ship.reactorFuel ?? 0}
+        reactorFuelMax={ship.reactorFuelMax ?? 0}
+        reactorOutput={ship.reactorOutput}
+        hyperdriveActive={ship.runtimeSystems?.WARPDRIVE?.active === true}
+        inSystem={ship.location.scope === 'SYSTEM'}
+        hasReactor={ship.runtimeSystems?.REACTOR != null}
+        hasWarpdrive={ship.runtimeSystems?.WARPDRIVE != null}
+        fleetMembers={
+          ship.fleetId != null && ship.fleetLeaderId === ship.id
+            ? ship.fleetMembers
+            : undefined
+        }
+        onUpdate={refreshShipAndStorage}
+        onActionResult={actionResult.show}
+        hyperdriveBooster={ship.runtimeSystems?.HYPERDRIVE_BOOSTER}
+        navicomputer={
+          ship.location.scope !== 'SYSTEM' &&
+          (ship.runtimeSystems?.HYPERSPACE_COIL?.integrity ?? 0) > 0
+            ? {
+                cooldown: ship.runtimeSystems?.HYPERSPACE_COIL?.cooldown,
+                // shortcut: the navigation panel's in-flight flags are not visible here; status covers flights.
+                disabled:
+                  ship.status !== 'IDLE' ||
+                  ship.energy < (ship.dockedAtId != null ? 56 : 55) ||
+                  !ship.runtimeSystems?.WARPDRIVE?.active,
+                onJump: async (result) => {
+                  const lines = combatReportsLines(result.combatReports);
+                  if (lines.length) actionResult.show(lines);
+                  await refreshShipAndStorage();
+                },
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+  const tractorPanel = (
+    <div className="mt-2">
+      <TractorBeamPanel
+        holding={ship.tractor?.holding ?? null}
+        heldBy={ship.tractor?.heldBy ?? null}
+        isStation={ship.kind === 'STATION'}
+        deflectorHealthy={
+          (ship.runtimeSystems?.SHIELDS?.integrity ?? 0) > 0
+        }
+        onDock={() =>
+          void runTractorAction(() =>
+            api.post<{ message: string }>(
+              `/spacecraft/${ship.id}/tractor/dock`,
+              {},
+            ),
+          )
+        }
+        onDeactivate={() =>
+          void runTractorAction(async () => {
+            await api.delete(`/spacecraft/${ship.id}/tractor`);
+            return { message: 'Traktorstrahl deaktiviert' };
+          })
+        }
+        onEscape={() =>
+          void runTractorAction(() =>
+            api.post<{ message: string; combatReports?: CombatReport[] }>(
+              `/spacecraft/${ship.id}/tractor/escape`,
+              {},
+            ),
+          )
+        }
+      />
+    </div>
+  );
+  const trackerPanel = (
+    <div className="mt-2">
+      <TrackerPanel
+        shipId={ship.id}
+        system={ship.runtimeSystems?.TRACKER}
+        onUpdate={refreshShipAndStorage}
+        onActionResult={actionResult.show}
+      />
+    </div>
+  );
+
   const content = (
     <div className="p-2 pb-[calc(56px+env(safe-area-inset-bottom,0px)+8px)] md:p-4 md:pb-4">
       <div className="mb-2">
@@ -243,19 +394,6 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       </div>
 
       <SpacecraftMessageBar shipId={ship.id} />
-      {ship.kind === 'STATION' && ship.stationRole === 'CONSTRUCTION' && (
-        <div className="mb-2">
-          <StationExpansionPanel
-            stationId={ship.id}
-            onExpanded={refreshShipAndStorage}
-          />
-        </div>
-      )}
-      {ship.kind === 'STATION' && ship.status === 'UNDER_CONSTRUCTION' && (
-        <div className="mb-2">
-          <StationConstructionProgressPanel stationId={ship.id} refreshKey={ship} />
-        </div>
-      )}
       <HeaderWithEnergy
         ship={{
           ...ship,
@@ -264,6 +402,13 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         }}
         onUpdate={refreshShipAndStorage}
         onSelfDestruct={() => setSelfDestructOpen(true)}
+        onScrap={
+          // STU `canBeScrapped`; a construction always shows scrap instead of self-destruct.
+          isStation &&
+          (ship.stationRole === 'CONSTRUCTION' || ship.status !== 'UNDER_SCRAPPING')
+            ? () => setScrapOpen(true)
+            : undefined
+        }
         onInfo={() => setShipInfoOpen(true)}
         onEnergy={() => setEnergyFlowOpen(true)}
         standby={ship.operatingMode === 'STANDBY'}
@@ -276,8 +421,48 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         <ShipModulesPanel shipId={ship.id} compact />
       </HeaderWithEnergy>
 
-      <div className="mt-2 grid gap-2 xl:grid-cols-[minmax(min-content,1.2fr)_minmax(240px,0.9fr)_minmax(220px,0.75fr)] xl:items-start">
-        {ship.kind !== 'STATION' ? (
+      {isStation ? (
+        // STU station view (spacecraft.twig 201–271): control 1/3, LSS and yards 2/3.
+        <div className="mt-2 grid gap-2 xl:grid-cols-[1fr_2fr] xl:items-start">
+          <div className="flex min-w-0 flex-col gap-2 [&>*]:mt-0">
+            <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
+            {controlCenter}
+            {fieldContextPanel}
+            {operationsPanel}
+            {reactorPanel}
+            {tractorPanel}
+            {trackerPanel}
+            {ship.status === 'UNDER_CONSTRUCTION' && (
+              <StationConstructionProgressPanel stationId={ship.id} refreshKey={ship} />
+            )}
+            {/* STU control_right "Demontagefortschritt": the scrap icon is hidden while it runs. */}
+            {ship.status === 'UNDER_SCRAPPING' && (
+              <StationScrappingPanel
+                stationId={ship.id}
+                refreshKey={shipRefreshVersion}
+                onChanged={refreshShipAndStorage}
+                onRemoved={() => navigate('/spacecraft')}
+              />
+            )}
+            {ship.stationRole === 'CONSTRUCTION' && (
+              <StationExpansionPanel stationId={ship.id} onExpanded={refreshShipAndStorage} />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-2 [&>*]:mt-0">
+            <StationLssPanel
+              stationId={ship.id}
+              isSensorArray={ship.stationRole === 'SENSOR'}
+              lssActive={ship.runtimeSystems?.LONG_RANGE_SENSORS?.active}
+              onUpdate={refreshShipAndStorage}
+            />
+            <StationRepairPanel ship={ship} onChanged={refreshShipAndStorage} />
+            {ship.stationRole === 'SHIPYARD' && (
+              <StationShipyardPanel stationId={ship.id} onChanged={refreshShipAndStorage} />
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2 grid gap-2 xl:grid-cols-[minmax(min-content,1.2fr)_minmax(240px,0.9fr)_minmax(220px,0.75fr)] xl:items-start">
           <div id="ship-navigation">
             <NavigationPanel
               ship={ship}
@@ -287,125 +472,38 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
               onActionResult={actionResult.show}
             />
           </div>
-        ) : (
-          <StationLssPanel
-            stationId={ship.id}
-            isSensorArray={ship.stationRole === 'SENSOR'}
-            onUpdate={refreshShipAndStorage}
-          />
-        )}
-        <div className="space-y-2">
-          <ShipControlCenter
-            shipId={ship.id}
-            canBuildConstruction={fieldContext?.construction?.canBuild === true}
-            systems={ship.runtimeSystems}
-            onUpdate={refreshShipAndStorage}
-            alertState={ship.alertState}
-            onActionResult={actionResult.show}
-          />
-          <FleetControlPanel
-            shipId={ship.id}
-            fleetId={ship.fleetId ?? null}
-            fleetLeaderId={ship.fleetLeaderId ?? null}
-            hasWarpdrive={ship.runtimeSystems?.WARPDRIVE != null}
-            inSystem={ship.location.scope === 'SYSTEM'}
-            onUpdate={refreshShipAndStorage}
-            onActionResult={actionResult.show}
-          />
-          {ship.kind !== 'STATION' && (
-            <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
-          )}
-          <FieldContextPanel
-            shipId={ship.id}
-            context={fieldContext}
-            onUpdate={refreshShipAndStorage}
-            canColonize={ship.isColonizer === true}
-            onColonized={(colonyId) =>
-              navigate(`/colonies?selected=${colonyId}`)
-            }
-            onLanded={(colonyId) => navigate(`/colonies?selected=${colonyId}`)}
-            runtimeSystems={ship.runtimeSystems}
-            canDropBuoy={ship.actions?.dropBuoy?.available ?? true}
-            isShuttle={ship.isShuttle === true}
-            onActionResult={actionResult.show}
-          />
-        </div>
-        <div>
-          <ShipOperationsPanel
-            shipId={ship.id}
-            showDetails={shipInfoOpen}
-            onCloseDetails={() => setShipInfoOpen(false)}
-            showEnergy={energyFlowOpen}
-            onCloseEnergy={() => setEnergyFlowOpen(false)}
-          />
-          <div id="ship-reactor">
-            <ReactorWithDistribution
-              shipId={ship.id}
-              battery={ship.battery}
-              batteryMax={ship.batteryMax}
-              reactorFuel={ship.reactorFuel ?? 0}
-              reactorFuelMax={ship.reactorFuelMax ?? 0}
-              reactorOutput={ship.reactorOutput}
-              hyperdriveActive={ship.runtimeSystems?.WARPDRIVE?.active === true}
-              inSystem={ship.location.scope === 'SYSTEM'}
-              canTransferReactorCharge={
-                ship.runtimeSystems?.REACTOR_CHARGE_TRANSFER?.active === true
-              }
-              hasReactor={ship.runtimeSystems?.REACTOR != null}
-              hasWarpdrive={ship.runtimeSystems?.WARPDRIVE != null}
-              fleetMembers={
-                ship.fleetId != null && ship.fleetLeaderId === ship.id
-                  ? ship.fleetMembers
-                  : undefined
-              }
-              onUpdate={refreshShipAndStorage}
-              onActionResult={actionResult.show}
-            />
-          </div>
-          <div className="mt-2">
-            <TractorBeamPanel
-              holding={ship.tractor?.holding ?? null}
-              heldBy={ship.tractor?.heldBy ?? null}
-              isStation={ship.kind === 'STATION'}
-              deflectorHealthy={
-                (ship.runtimeSystems?.SHIELDS?.integrity ?? 0) > 0
-              }
-              onDock={() =>
-                void runTractorAction(() =>
-                  api.post<{ message: string }>(
-                    `/spacecraft/${ship.id}/tractor/dock`,
-                    {},
-                  ),
-                )
-              }
-              onDeactivate={() =>
-                void runTractorAction(async () => {
-                  await api.delete(`/spacecraft/${ship.id}/tractor`);
-                  return { message: 'Traktorstrahl deaktiviert' };
-                })
-              }
-              onEscape={() =>
-                void runTractorAction(() =>
-                  api.post<{ message: string; combatReports?: CombatReport[] }>(
-                    `/spacecraft/${ship.id}/tractor/escape`,
-                    {},
-                  ),
-                )
-              }
-            />
-          </div>
-          <div className="mt-2">
-            <FleetStatusPanel
+          <div className="space-y-2">
+            {controlCenter}
+            <FleetControlPanel
               shipId={ship.id}
               fleetId={ship.fleetId ?? null}
               fleetLeaderId={ship.fleetLeaderId ?? null}
-              fleetIsFixed={ship.fleetIsFixed ?? false}
-              refreshKey={shipRefreshVersion}
+              hasWarpdrive={ship.runtimeSystems?.WARPDRIVE != null}
+              inSystem={ship.location.scope === 'SYSTEM'}
               onUpdate={refreshShipAndStorage}
+              onActionResult={actionResult.show}
             />
+            <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
+            {fieldContextPanel}
+          </div>
+          <div>
+            {operationsPanel}
+            {reactorPanel}
+            {tractorPanel}
+            {trackerPanel}
+            <div className="mt-2">
+              <FleetStatusPanel
+                shipId={ship.id}
+                fleetId={ship.fleetId ?? null}
+                fleetLeaderId={ship.fleetLeaderId ?? null}
+                fleetIsFixed={ship.fleetIsFixed ?? false}
+                refreshKey={shipRefreshVersion}
+                onUpdate={refreshShipAndStorage}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {navigationOpen && (
         <StarMapDialog
@@ -422,29 +520,26 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
 
       <SelfDestructPanel
         shipId={ship.id}
-        shipName={ship.name}
         destroyed={ship.status === 'DESTROYED'}
         open={selfDestructOpen}
         onClose={() => setSelfDestructOpen(false)}
         onDestroyed={() => navigate('/spacecraft')}
       />
 
-      {ship.kind === 'STATION' && (
-        <StationScrappingPanel
-          stationId={ship.id}
-          refreshKey={shipRefreshVersion}
-          onChanged={refreshShipAndStorage}
-          onRemoved={() => navigate('/spacecraft')}
-        />
-      )}
-      {ship.kind === 'STATION' &&
-        ['DEPOT_SMALL', 'DEPOT_LARGE'].includes(ship.stationRole ?? '') && (
-          <AllianceDepotPanel
+      {scrapOpen && (
+        <Dialog
+          title={ship.stationRole === 'CONSTRUCTION' ? 'Konstrukt entfernen' : 'Station demontieren'}
+          label="Station demontieren"
+          onClose={() => setScrapOpen(false)}
+        >
+          <StationScrappingPanel
             stationId={ship.id}
             refreshKey={shipRefreshVersion}
             onChanged={refreshShipAndStorage}
+            onRemoved={() => navigate('/spacecraft')}
           />
-        )}
+        </Dialog>
+      )}
 
       <NearbySensorPanel
         shipId={ship.id}
@@ -454,23 +549,14 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         onUpdate={refreshShipAndStorage}
         onActionResult={actionResult.show}
       />
-      {ship.kind === 'STATION' && (
-        <DockingPanel ship={ship} onChanged={refreshShipAndStorage} />
-      )}
-      <StationShipManagementPanel ship={ship} />
-      {ship.kind === 'STATION' && ship.stationRole === 'SHIPYARD' && (
-        <div className="mb-2">
-          <StationShipyardPanel
+      {isStation &&
+        ['DEPOT_SMALL', 'DEPOT_LARGE'].includes(ship.stationRole ?? '') && (
+          <AllianceDepotPanel
             stationId={ship.id}
+            refreshKey={shipRefreshVersion}
             onChanged={refreshShipAndStorage}
           />
-        </div>
-      )}
-      <StationRepairPanel ship={ship} onChanged={refreshShipAndStorage} />
-      <StationTradePostPanel ship={ship} />
-      {ship.kind === 'STATION' && (
-        <DockingPrivilegesPanel stationId={ship.id} />
-      )}
+        )}
       <div className="mt-2">
         <div id="ship-storage">
           <ShipStoragePanel

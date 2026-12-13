@@ -166,6 +166,41 @@ describe('SpacecraftDetailPage', () => {
     );
   });
 
+  it('loads cartography once and shows it in the field context', async () => {
+    apiMocks.get.mockClear();
+    apiMocks.get.mockImplementation((path: string) => {
+      if (path === '/spacecraft/2') return Promise.resolve(ship);
+      if (path === '/spacecraft/2/local-map') return Promise.resolve(map);
+      if (path === '/spacecraft/2/field-context')
+        return Promise.resolve({
+          coordinates: { x: 5, y: 5 },
+          wormholePassages: [],
+          starSystem: { id: 8, name: 'Testsystem', canLeave: true, leaveReason: null },
+          region: null,
+          colony: null,
+          information: { canSectorScan: false, cartographyKnown: true },
+        });
+      if (path === '/spacecraft/2/torpedoes') return Promise.resolve(null);
+      if (path === '/spacecraft/2/cartography')
+        return Promise.resolve({ status: 'DONE', completionOutcome: 'SUCCESS', remainingFieldIds: [] });
+      return Promise.resolve([]);
+    });
+    render(
+      <MemoryRouter initialEntries={['/spacecraft/2']}>
+        <Routes>
+          <Route path="/spacecraft/:id" element={<SpacecraftDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('System ist kartographiert')).toBeTruthy();
+    expect(
+      apiMocks.get.mock.calls.filter(([path]) => path === '/spacecraft/2/cartography'),
+    ).toHaveLength(1);
+    // Later tests count calls on the shared mock.
+    apiMocks.get.mockClear();
+  });
+
   it('shows a live reactor preview in both header layouts and isolates a ship switch from a late save', async () => {
     const first = {
       ...ship,
@@ -349,6 +384,82 @@ describe('SpacecraftDetailPage', () => {
     expect(screen.queryByText('Fracht')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Torpedos' })).toBeNull();
     expect(screen.queryByText('STU-Parität')).toBeNull();
+    // Station-only layout and header icon stay away from ships.
+    expect(document.querySelector('.xl\\:grid-cols-\\[1fr_2fr\\]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Station demontieren' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Selbstzerstörung', hidden: true }).length).toBeGreaterThan(0);
+  });
+
+  it('lays a station out in two columns like STU with trade post row and scrap icon', async () => {
+    apiMocks.get.mockImplementation((path: string) => {
+      if (path === '/spacecraft/2')
+        return Promise.resolve({
+          ...ship,
+          kind: 'STATION',
+          stationRole: 'OUTPOST',
+          shipClassName: 'Außenposten',
+          dockCapacity: 2,
+          dockedShips: [],
+          tractor: undefined,
+        });
+      if (path === '/spacecraft/2/modules' || path === '/spacecraft/2/cargo')
+        return Promise.resolve([]);
+      if (path === '/spacecraft/2/torpedoes') return Promise.resolve(null);
+      if (path === '/colonies') return Promise.resolve([]);
+      if (path === '/trade/stations/2/post')
+        return Promise.resolve({
+          tradePostId: 7,
+          name: 'Bespin-Posten',
+          description: '',
+          networkId: 1,
+          networkName: 'Netz',
+          storage: { used: 0, capacity: 100 },
+          condition: null,
+          licenseeCount: 0,
+          tradeableCommodities: [],
+        });
+      if (path === '/spacecraft/2/scrapping')
+        return Promise.resolve({
+          confirmationCode: 'ABC',
+          active: false,
+          immediate: false,
+          remainingTicks: 12,
+          requiredWorkbees: 3,
+          dockedWorkbees: 0,
+          blockReason: null,
+        });
+      return Promise.reject(new Error(`unexpected ${path}`));
+    });
+    render(
+      <MemoryRouter initialEntries={['/spacecraft/2']}>
+        <Routes>
+          <Route path="/spacecraft/:id" element={<SpacecraftDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Außenposten')).toBeTruthy();
+    const grid = document.querySelector('.xl\\:grid-cols-\\[1fr_2fr\\]');
+    expect(grid?.children).toHaveLength(2);
+    const [left, right] = Array.from(grid?.children ?? []) as HTMLElement[];
+    const docking = within(left).getByRole('heading', { name: /Angedockte Schiffe/ });
+    const trade = await within(left).findByRole('button', { name: 'Warenkontotransfer' });
+    const reactor = within(left).getByRole('heading', { name: /Reaktor/ });
+    expect(docking.compareDocumentPosition(trade) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(trade.compareDocumentPosition(reactor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(right).getByRole('region', { name: 'Langstreckensensoren' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Station demontieren' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Handelsposten' })).toBeNull();
+
+    fireEvent.click(trade);
+    const tradeDialog = screen.getByRole('dialog', { name: 'Handelsposten' });
+    expect(tradeDialog.textContent).toContain('Bespin-Posten');
+    fireEvent.click(within(tradeDialog).getByRole('button', { name: 'Schließen' }));
+
+    // Header icon next to self-destruct (desktop and mobile header).
+    fireEvent.click(screen.getAllByRole('button', { name: 'Station demontieren', hidden: true })[0]);
+    const scrapDialog = screen.getByRole('dialog', { name: 'Station demontieren' });
+    expect((await within(scrapDialog).findByText(/Dauer: 12 Ticks/)).textContent).toContain('3 einsatzfähige');
   });
 
   it('renders station systems and storage without wormhole rules but hides flight controls', async () => {

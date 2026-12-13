@@ -27,6 +27,14 @@ function setup() {
     name: 'Ziel',
     status: 'IDLE',
     locationId: 40,
+    hull: 80,
+    hullMax: 100,
+    shields: 20,
+    shieldsMax: 50,
+    energy: 9,
+    energyMax: 30,
+    shipClassId: 12,
+    shipClass: { key: 'rebel-x-wing' },
     runtimeSystems: {
       SHIELDS: { active: false, cooldown: 0, integrity: 100 },
       CLOAK: { active: false, cooldown: 0, integrity: 100 },
@@ -37,7 +45,11 @@ function setup() {
   const manager = {
     find: jest.fn(async () => ships),
     findOne: jest.fn(async (_entity, options) =>
-      ships.find((ship) => ship.id === options.where.id) ?? null,
+      ships.find(
+        (ship) =>
+          ship.id === options.where.id &&
+          (options.where.userId == null || ship.userId === options.where.userId),
+      ) ?? null,
     ),
     save: jest.fn(async (value) => value),
   };
@@ -105,12 +117,40 @@ describe('SpacecraftTrackerService', () => {
 
     const result = await service.track(source.id, target.id, source.userId);
 
-    expect(result).toMatchObject({ targetId: target.id, ticksRemaining: 70 });
+    // Uncloaked target: STU canAttackCloakedTarget is false.
+    expect(result).toMatchObject({ targetId: target.id, ticksRemaining: 70, canAttack: false });
     expect(source.energy).toBe(15);
     expect(source.runtimeSystems.TRACKER).toMatchObject({
       active: true,
       targetId: target.id,
       ticksRemaining: 70,
     });
+  });
+
+  it('returns the marked target condition only to the tracker owner', async () => {
+    const { service, source, target } = setup();
+    source.runtimeSystems.TRACKER = {
+      active: true,
+      cooldown: 0,
+      integrity: 100,
+      targetId: target.id,
+      ticksRemaining: 12,
+    } as never;
+
+    await expect(service.get(source.id, source.userId)).resolves.toMatchObject({
+      targetId: target.id,
+      ticksRemaining: 12,
+      hull: 80,
+      hullMax: 100,
+      shields: 20,
+      shieldsMax: 50,
+      energy: 9,
+      energyMax: 30,
+      shipClassId: 12,
+      shipClassKey: 'rebel-x-wing',
+    });
+    await expect(service.get(source.id, target.userId)).rejects.toThrow(
+      'Schiff nicht gefunden',
+    );
   });
 });

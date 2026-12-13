@@ -72,6 +72,7 @@ it('chooses a conversion with batch sizes through shared ship/station control an
       onUpdate={update}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Aggregationssystem Einstellungen' }));
   await screen.findByRole('option', { name: '100 Mineralgas → 8 Erz' });
   fireEvent.change(screen.getByLabelText('Umwandlung'), {
     target: { value: '68' },
@@ -100,6 +101,7 @@ it('explains blocked conversion and rejects submission', async () => {
       onUpdate={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Aggregationssystem Einstellungen' }));
   expect(
     await screen.findByText('Mindestens 15 EPS erforderlich'),
   ).toBeTruthy();
@@ -125,6 +127,7 @@ it('keeps API errors visible without reporting success', async () => {
       onUpdate={update}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Aggregationssystem Einstellungen' }));
   await screen.findByRole('option', { name: /Rohgas/ });
   fireEvent.click(screen.getByRole('button', { name: 'Umwandeln' }));
   expect(await screen.findByRole('alert')).toBeTruthy();
@@ -139,6 +142,7 @@ it('disables unresearched target commodities and refuses their submission', asyn
       onUpdate={vi.fn()}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Aggregationssystem Einstellungen' }));
   const option = await screen.findByRole('option', {
     name: '150 Partikel → 3 Brennstoff (Forschung fehlt)',
   });

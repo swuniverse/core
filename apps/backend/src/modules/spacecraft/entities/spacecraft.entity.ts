@@ -244,6 +244,9 @@ export class Spacecraft {
   @Column({ type: 'int', nullable: true })
   analyzedFlightSignatureId: number | null;
 
+  @Column({ type: 'timestamp', nullable: true })
+  subspaceAnalysisStartedAt: Date | null;
+
   /** Wall-clock outage caused by a short-range sensor field malfunction. */
   @Column({ type: 'timestamp', nullable: true })
   shortRangeSensorsCooldownUntil: Date | null;

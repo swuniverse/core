@@ -148,7 +148,7 @@ import {
   resolveContextualCelestialObjectId,
   resolveSpacecraftLocation,
 } from './spacecraft-field';
-import { FlightSignatureService } from './flight-signature.service';
+import { FlightSignatureService, isSubspaceTraceHighlighted } from './flight-signature.service';
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import { StationScrappingService } from './station-scrapping.service';
 import { LastCombatReportService } from './last-combat-report.service';
@@ -172,6 +172,7 @@ import {
 } from '../database/database-discovery.port';
 import {
   applyLssSensorEffects,
+  lssSensorRange,
   type LssSignatureFaction,
   type LssSignatureGroup,
 } from './lss-sensor-effects';
@@ -528,6 +529,8 @@ export class SpacecraftService {
           ship.modules ?? [],
         )
       : null;
+    // STU SpacecraftCrewCalculator::getMaxCrewCountByShip: never below the crew the ship needs.
+    const crewMax = Math.max(effective?.crewMax ?? ship.crewMax, crewRequired);
     const location = resolveSpacecraftLocation(ship);
     const galaxyField =
       location?.scope === 'GALAXY'
@@ -582,7 +585,7 @@ export class SpacecraftService {
       dockedAtOwned: dockedAt?.userId === userId,
       crew: crewRoster.length,
       shieldRegeneration: await this.shieldRegenerationFor(ship, crewRoster.length, crewRequired),
-      crewMax: effective?.crewMax ?? ship.crewMax,
+      crewMax,
       operatingMode: ship.operatingMode ?? SpacecraftOperatingMode.NORMAL,
       alertState: ship.alertState,
       location: location!,
@@ -618,8 +621,14 @@ export class SpacecraftService {
         name: docked.name,
         shipClassId: docked.shipClassId,
         shipClassName: docked.shipClass?.name,
+        shipClassKey: docked.shipClass?.key ?? null,
+        owned: docked.userId === userId,
         hull: docked.hull,
         hullMax: docked.hullMax,
+        shields: docked.shields,
+        shieldsMax: docked.shieldsMax,
+        energy: docked.energy,
+        energyMax: docked.epsMax || docked.energyMax,
       })),
       effectiveStats: effective
         ? {
@@ -632,7 +641,7 @@ export class SpacecraftService {
             sensorRange,
             cargoMax: effective.cargoMax,
             crewMin: shipClass?.crewMin ?? 0,
-            crewMax: effective.crewMax,
+            crewMax,
             evadeChance: effective.evadeChance,
           }
         : undefined,
@@ -1786,6 +1795,10 @@ export class SpacecraftService {
         ...(runtimeSystems.WARPDRIVE ? { WARPDRIVE: system('WARPDRIVE') } : {}),
         ...(runtimeSystems.CLOAK ? { CLOAK: system('CLOAK') } : {}),
       },
+      // STU SpacecraftWrapper::getDamagedSystems (fleet status icons).
+      damagedSystems: (Object.entries(runtimeSystems) as [SpacecraftRuntimeSystemKey, { integrity: number }][])
+        .filter(([, state]) => state.integrity < 100)
+        .map(([key, state]) => ({ key, integrity: state.integrity })),
       specialStatus: finalization
         ? 'CARTOGRAPHY_FINALIZATION'
         : ship.operatingMode === SpacecraftOperatingMode.STANDBY
@@ -2592,32 +2605,16 @@ export class SpacecraftService {
   }
 
   async getSensorRange(ship: Spacecraft): Promise<number> {
-    const lss =
-      this.spacecraftRuntimeStateService.initialize(ship).LONG_RANGE_SENSORS;
-    if (!lss?.active || lss.integrity <= 0) return 0;
     const modules =
       ship.modules ??
       (await this.moduleRepo.find({
         where: { spacecraftId: ship.id },
       }));
-    // The ship reaches as far as its best sensor module; a worse module means a worse ship. Without any (old
-    // ships) it keeps 3 fields.
-    let maxRange = 0;
-    let hasSensor = false;
-    for (const mod of modules) {
-      const def = this.gameData
-        .getAllModules()
-        .find((m) => m.name === mod.moduleType);
-      if (def?.category === 'SENSORS') {
-        const base =
-          (def.public as Record<string, number>)?.baseSensorRange ?? 2;
-        const range = base + (mod.level - 1);
-        hasSensor = true;
-        if (range > maxRange) maxRange = range;
-      }
-    }
-    if (!hasSensor) maxRange = 3;
-    return Math.ceil((maxRange * lss.integrity) / 100);
+    return lssSensorRange(
+      this.spacecraftRuntimeStateService.initialize(ship).LONG_RANGE_SENSORS,
+      modules,
+      this.gameData.getAllModules(),
+    );
   }
 
   private hasSurfaceScanner(modules: SpacecraftModule[]): boolean {
@@ -3778,7 +3775,9 @@ export class SpacecraftService {
               (direction): direction is NonNullable<typeof direction> =>
                 direction != null,
             ),
-            analyzed: ship.analyzedFlightSignatureId === signature.id,
+            analyzed:
+              ship.analyzedFlightSignatureId === signature.id &&
+              isSubspaceTraceHighlighted(ship.subspaceAnalysisStartedAt),
           })),
         ),
       },

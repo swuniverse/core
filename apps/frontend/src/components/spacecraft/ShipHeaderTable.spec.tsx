@@ -82,7 +82,7 @@ describe('ShipHeaderTable', () => {
     expect(screen.getByText('Korvette')).toBeTruthy();
     expect(screen.getAllByText('90/100').length).toBeGreaterThan(0);
     expect(screen.getAllByText('8/20').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('4 (2/8)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('4 (2,8)').length).toBeGreaterThan(0);
     expect(screen.getAllByText('40/50 +4')[0].className).toContain(
       'text-cyan-400',
     );
@@ -168,8 +168,8 @@ describe('ShipHeaderTable', () => {
 
     expect(await screen.findAllByText('70/100 +9 (3/12)')).toHaveLength(2);
     expect(screen.getAllByText('40/50 +4')).toHaveLength(2);
-    expect(screen.getAllByText('4 (2/8)')).toHaveLength(2);
-    expect(screen.getAllByText('4 (2/8)')[0].className).toContain(
+    expect(screen.getAllByText('4 (2,8)')).toHaveLength(2);
+    expect(screen.getAllByText('4 (2,8)')[0].className).toContain(
       'text-green-400',
     );
     fireEvent.mouseEnter(screen.getAllByText('Schilde')[0]);
@@ -223,7 +223,7 @@ describe('ShipHeaderTable', () => {
       />,
     );
 
-    expect(screen.getAllByText('1 (2/8)')[0].className).toContain('text-red-400');
+    expect(screen.getAllByText('1 (2,8)')[0].className).toContain('text-red-400');
   });
 
   it('opens repair options and starts a repair', async () => {
@@ -293,7 +293,7 @@ describe('ShipHeaderTable', () => {
       />,
     );
 
-    expect(screen.getAllByText('0 (0/kA)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0 (0,kA)').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Crew').length).toBeGreaterThan(0);
   });
 
