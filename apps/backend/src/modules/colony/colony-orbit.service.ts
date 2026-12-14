@@ -761,7 +761,11 @@ export class ColonyOrbitService implements OnModuleInit {
       colony,
     );
     if (!colony && !fleetOrder) return null;
-    const action = (decision: { allowed: boolean; reason: string | null }) => ({
+    // STU control_mid: only fleet leaders see orders, and only at occupied colonies.
+    if (!context.isFleetLeader || (!fleetOrder && !context.colonyOccupied)) {
+      return null;
+    }
+    const action =(decision: { allowed: boolean; reason: string | null }) => ({
       available: decision.allowed,
       reason: decision.reason,
     });
