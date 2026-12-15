@@ -99,3 +99,5 @@ node --test scripts/deployment/*.test.mjs
 ```
 
 Der GitHub-Workflow prüft zusätzlich einen befüllten Katalog-Upgrade-/Dump-/Restore-Lauf und führt das tatsächlich gebaute Release auf einer ausschließlich lokalen `swu_release_test`-Datenbank aus. `release-smoke.mjs` verweigert andere DB-Namen oder externe DB-Hosts. Die Linux-Rehearsal-Umgebung verwendet einen eigenen systemd-Host mit eigenem Docker-Daemon und eigenen Daten.
+
+Die Linux-Probe wartet nach dem Containerstart bis zu 60 Sekunden auf systemd und prüft den eigenen Docker-Daemon vor dem Deployment-Test. Docker startet dort erst nach dem Schreiben seiner Probe-Konfiguration. Bei einem Startfehler bricht der Lauf vor dem PROD-Zugriff ab. Boot-, Containerstatus-, Migrations- und Backend-Logs stehen im GitHub-Artifact `linux-rehearsal-diagnostics` bereit.

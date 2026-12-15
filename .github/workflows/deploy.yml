@@ -95,7 +95,18 @@ jobs:
 
       - name: Verify real Linux systemd deployment and recovery before PROD
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        env:
+          SWU_REHEARSAL_LOG_DIR: ${{ runner.temp }}/swu-hybrid-rehearsal-logs
         run: bash scripts/deployment/rehearsal-linux.sh output/release
+
+      - name: Upload Linux rehearsal diagnostics
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-rehearsal-diagnostics
+          path: ${{ runner.temp }}/swu-hybrid-rehearsal-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Archive verified application package
         run: tar -czf output/release.tar.gz -C output/release .
