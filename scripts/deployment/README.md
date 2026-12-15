@@ -7,7 +7,7 @@ PostgreSQL, Redis und Caddy bleiben in Docker. Genau ein Backend läuft als Benu
 ## Das spätere PROD-Update in drei Schritten
 
 1. Die freizugebenden Änderungen und die passenden Submodulstände in Git versionieren. Ein Push auf `main` baut und prüft lediglich das Release. **Ein Push aktualisiert PROD nicht.**
-2. In GitHub Actions **Build release and manually deploy → Run workflow → action: prepare** auswählen. Der optionale `commit` ist der vollständige SHA; ohne Eingabe wird der gewählte Workflow-Stand gebaut. `prepare` überträgt das Release, richtet eine zunächst deaktivierte systemd-Unit ein und führt den Preflight aus. Es stoppt keine laufenden Dienste und führt keine DB-Migration aus.
+2. In GitHub Actions **Build application package / manual PROD update → Run workflow → action: prepare** auswählen. Der optionale `commit` ist der vollständige SHA; ohne Eingabe wird der gewählte Workflow-Stand gebaut. `prepare` überträgt das Release, richtet eine zunächst deaktivierte systemd-Unit ein und führt den Preflight aus. Es stoppt keine laufenden Dienste und führt keine DB-Migration aus.
 3. Für den tatsächlichen Wartungstermin denselben Commit mit **action: deploy** starten. Dieser Lauf prüft und überträgt zuerst die fertigen Dateien. Erst danach setzt er Wartung, sichert die DB, probt die Umstellung auf einer wiederhergestellten Kopie, migriert die Originaldatenbank und startet/prüft die neue Version. Danach gibt er das Spiel frei.
 
 Ein erneuter Build desselben Commits muss denselben bereits installierten Dateiinhalt liefern. Ein abweichendes Release mit demselben SHA wird abgelehnt. Verwende keine wechselnden Tags oder manuell bearbeiteten Release-Dateien.

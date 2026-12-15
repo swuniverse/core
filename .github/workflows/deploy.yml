@@ -1,4 +1,5 @@
-name: Build release and manually deploy
+name: Build application package / manual PROD update
+run-name: ${{ inputs.action == 'deploy' && 'Deploy PROD' || inputs.action == 'prepare' && 'Prepare PROD (no update)' || 'Build & verify (no PROD update)' }}
 
 on:
   push:
@@ -6,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'build: nur Release; prepare: Host/Preflight; deploy: PROD aktualisieren'
+        description: 'build: nur Anwendungspaket; prepare: Host/Preflight; deploy: PROD aktualisieren'
         type: choice
         options: [build, prepare, deploy]
         default: build
@@ -24,6 +25,7 @@ permissions:
 
 jobs:
   release:
+    name: Build & verify application package
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     services:
@@ -71,7 +73,7 @@ jobs:
 
       - run: npm ci --ignore-scripts
 
-      - name: Verify deployment and release failure handling
+      - name: Verify deployment and package failure handling
         run: node --test scripts/deployment/*.test.mjs
 
       - name: Typecheck and lint
@@ -80,7 +82,7 @@ jobs:
       - name: Verify populated catalog upgrade and migration history
         run: npx nx run backend:test-integration -- --runInBand --runTestsByPath apps/backend/src/testing/integration/catalog-rehearsal.int-spec.ts apps/backend/src/testing/integration/catalog-migration-history.int-spec.ts
 
-      - name: Build complete Linux release
+      - name: Build complete Linux application package
         env:
           DEPLOYMENT_NODE_BIN: ${{ env.nodeLocation }}/bin/node
         run: |
@@ -88,14 +90,14 @@ jobs:
           node scripts/deployment/build-release.mjs --output output/release --node-bin "$(command -v node)"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
 
-      - name: Exercise the actual compiled release
+      - name: Verify compiled application package
         run: node scripts/deployment/release-smoke.mjs output/release
 
       - name: Verify real Linux systemd deployment and recovery before PROD
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
         run: bash scripts/deployment/rehearsal-linux.sh output/release
 
-      - name: Package verified release
+      - name: Archive verified application package
         run: tar -czf output/release.tar.gz -C output/release .
 
       - uses: actions/upload-artifact@v4
