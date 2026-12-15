@@ -16,7 +16,7 @@ import { deductColonyEnergy, getColonyChangeable } from './colony-stats.service'
 import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 import { isCloaked } from '../spacecraft/spacecraft-cloak';
 
-const TELESCOPE_FUNCTION_ID = 31;
+const TELESCOPE_FUNCTION_ID = 800400023;
 
 export type ColonyTelescopeQuery = {
   centerX?: number;

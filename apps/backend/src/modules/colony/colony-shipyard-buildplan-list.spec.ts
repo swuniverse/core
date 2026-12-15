@@ -24,8 +24,8 @@ describe('shipyard buildplan list DTO', () => {
         shipClassId: 4,
         name: 'A',
         signature: 's1',
-        moduleSelections: [{ slotId: 'x', commodityId: 50 }],
-        moduleCommodityIds: [50],
+        moduleSelections: [{ slotId: 'x', commodityId: 800000354 }],
+        moduleCommodityIds: [800000354],
         moduleTypes: ['T'],
       },
       {
@@ -81,7 +81,7 @@ describe('shipyard buildplan list DTO', () => {
       shipCount: 2,
       buildSeconds: 1200,
       crewRequired: 15,
-      moduleNames: ['Modul 50'],
+      moduleNames: ['Modul 800000354'],
       canDelete: false,
     });
     expect(rows[1]).toMatchObject({

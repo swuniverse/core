@@ -5,6 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Faction } from '@swuniverse/shared';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { AdminGuard } from '../auth/admin.guard';
@@ -30,13 +31,17 @@ type HttpResponse = { status: number; body: unknown };
 describe('admin awards HTTP access (Postgres, HTTP)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
+  let container: StartedPostgreSqlContainer;
   let users: Record<Exclude<Actor, 'anonymous'>, User>;
   const jwt = new JwtService({ secret: JWT_SECRET });
 
   beforeAll(async () => {
+    // This small HTTP fixture synchronizes its own tables, not the migrated
+    // shared catalog schema with additional faction foreign keys.
+    container = await new PostgreSqlContainer('postgres:16-alpine').withTmpFs({ '/var/lib/postgresql/data': 'rw' }).start();
     dataSource = await new DataSource({
       type: 'postgres',
-      url: process.env.INTEGRATION_DATABASE_URL,
+      url: container.getConnectionUri(),
       entities: [
         User,
         FactionEntity,
@@ -102,8 +107,9 @@ describe('admin awards HTTP access (Postgres, HTTP)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
-    await dataSource.destroy();
+    await app?.close();
+    if (dataSource?.isInitialized) await dataSource.destroy();
+    await container?.stop();
   });
 
   beforeEach(async () => {

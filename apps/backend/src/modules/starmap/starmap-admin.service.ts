@@ -1,3 +1,4 @@
+import { GameDataService } from '../game-data/game-data.service';
 import { nebulaVisualForField } from './nebula-generation';
 import { isStuClassColonizable } from './generator/stu-class-colonizable';
 import { asteroidClassIdForFieldTypeKey } from './asteroid-field-type';
@@ -183,6 +184,7 @@ type SwuInstanceFields = {
 @Injectable()
 export class StarmapAdminService {
   constructor(
+    private readonly gameData: GameDataService,
     @InjectRepository(Layer)
     private readonly layerRepo: Repository<Layer>,
     @InjectRepository(GalaxyField)
@@ -327,7 +329,7 @@ export class StarmapAdminService {
     const missing = defaults.filter((entry) => !existingKeys.has(entry.key));
     if (missing.length > 0) {
       await this.fieldTypeRepo.save(
-        missing.map((entry) => this.fieldTypeRepo.create({ ...entry, miningResources: entry.key === 'NEBULA' ? [{ commodityId: 3, rate: 100, maxStock: DEFAULT_FIELD_STOCK }] : ['ASTEROID_FIELD', 'ASTEROID_CLUSTER'].includes(entry.key) ? [{ commodityId: 9, rate: 100, maxStock: DEFAULT_FIELD_STOCK }, { commodityId: 10, rate: 100, maxStock: DEFAULT_FIELD_STOCK }] : [] })),
+        missing.map((entry) => this.fieldTypeRepo.create({ ...entry, miningResources: entry.key === 'NEBULA' ? [{ commodityId: 800000336, rate: 100, maxStock: DEFAULT_FIELD_STOCK }] : [] })),
       );
     }
     for (const entry of defaults) {
@@ -2019,7 +2021,7 @@ export class StarmapAdminService {
    * zurueckstellen kann.
    */
   async setEmptyPlanetsToSwu(): Promise<StarmapSetEmptyToSwuResultDto> {
-    const mappedClassIds = getMappedStuClassIds();
+    const mappedClassIds = getMappedStuClassIds(this.gameData.getSurfaceCatalog());
     if (mappedClassIds.length === 0) {
       return { converted: 0, skippedInhabited: 0, skippedNoMapping: 0 };
     }
@@ -2050,7 +2052,7 @@ export class StarmapAdminService {
     let converted = 0;
     let skippedNoMapping = 0;
     for (const object of candidates) {
-      if (!convertObjectToSwu(object)) {
+      if (!convertObjectToSwu(object, this.gameData.getSurfaceCatalog())) {
         skippedNoMapping++;
         continue;
       }

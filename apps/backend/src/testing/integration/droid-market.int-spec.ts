@@ -16,7 +16,7 @@ import { TradeDeletionHandler } from '../../modules/trade/trade-deletion.handler
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const DOONIUM = 2;
+const DOONIUM = 800000276;
 const DAY_MS = 86_400_000;
 
 describe('Droid market (PostgreSQL)', () => {
@@ -34,7 +34,7 @@ describe('Droid market (PostgreSQL)', () => {
 
   beforeAll(async () => {
     db = await connectIntegrationDatabase();
-    gameData = new GameDataService();
+    gameData = new GameDataService(db);
     await gameData.onModuleInit();
   });
   afterAll(async () => db?.destroy());

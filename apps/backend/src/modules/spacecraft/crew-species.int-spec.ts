@@ -72,7 +72,7 @@ describe('crew species (PostgreSQL, soc-AUD-12e)', () => {
   });
 
   it('gives new colony crew a rolled species', async () => {
-    const colony = await dataSource.getRepository(Colony).save({ name: 'Yavin', userId: imperial.id, colonyClassId: 1 } as Colony);
+    const colony = await dataSource.getRepository(Colony).save({ name: 'Yavin', userId: imperial.id, colonyClassId: 800800001 } as Colony);
     const service = new ColonyCrewService(
       dataSource.getRepository(Colony), undefined as never, undefined as never,
       dataSource.getRepository(Crew), dataSource.getRepository(CrewAssignment),

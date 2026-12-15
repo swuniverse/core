@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In, IsNull, LessThanOrEqual, MoreThan } from 'typeorm';
 import { User } from '../auth/user.entity';
@@ -24,7 +25,7 @@ export class TradeDealNotificationService {
   ) {}
 
   /** STU runs this with every process tick; one minute matches its 60-second window. */
-  @Cron(CronExpression.EVERY_MINUTE)
+  @GatedCron(CronExpression.EVERY_MINUTE)
   async handleCron(): Promise<void> {
     try {
       const { deals, recipients } = await this.notifyStarted();

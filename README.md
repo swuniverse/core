@@ -122,7 +122,7 @@ scripts/         Entwicklungsstarter
 
 ## Deployment
 
-Der Workflow `.github/workflows/deploy.yml` baut die Docker-Images und führt das Deployment mit `deploy-remote.sh` aus. Die Produktionskonfiguration liegt in `docker-compose.prod.yml`, `docker-compose.migrate.prod.yml` und `Caddyfile`; `.env.production.example` dokumentiert die benötigten Variablen.
+Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) baut geprüfte Linux-Releases. Das Backend läuft unter systemd, Caddy liefert das Frontend aus; DB, Redis und Caddy bleiben in Docker. Ein Push baut ausschließlich. Die manuellen Aktionen `prepare` und `deploy` bereiten den Host vor beziehungsweise führen das PROD-Update mit DB-Sicherung und Migrationsprobelauf aus. Einrichtung, Wartungsmodus und Wiederherstellung stehen in der [Deployment-Anleitung](scripts/deployment/README.md). `.env.production.example` ist die Vorlage für die geschützte Konfiguration auf dem Produktionshost.
 
 ## Lokales Arbeitsmaterial
 

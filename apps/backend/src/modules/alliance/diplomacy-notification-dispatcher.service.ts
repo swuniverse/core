@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
+import { GatedInterval } from '../deployment/gated-schedule.decorator';
 
 export const DIPLOMACY_NOTIFICATION_RETRY = Symbol(
   'DIPLOMACY_NOTIFICATION_RETRY',
@@ -25,7 +25,7 @@ export class DiplomacyNotificationDispatcherService {
     private readonly retry: DiplomacyNotificationRetry,
   ) {}
 
-  @Interval(10_000)
+  @GatedInterval(10_000)
   async dispatch(): Promise<void> {
     if (this.dispatching) return;
 

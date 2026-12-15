@@ -54,7 +54,7 @@ describe('Station scrapping (PostgreSQL)', () => {
         moduleType: 'Sensoren',
         moduleCategory: 'SENSORS',
         moduleLevel: 1,
-        outputCommodityId: 10101,
+        outputCommodityId: 800000010,
       },
     ],
     getCommodity: () => ({ name: 'Sensormodul' }),
@@ -160,7 +160,7 @@ describe('Station scrapping (PostgreSQL)', () => {
       .getRepository(StationScrapping)
       .update(station.id, {
         remainingTicks: 1,
-        modules: [{ commodityId: 10101, count: 1, guaranteed: true }],
+        modules: [{ commodityId: 800000010, count: 1, guaranteed: true }],
       });
     return service.processTick(station.id);
   }
@@ -264,7 +264,7 @@ describe('Station scrapping (PostgreSQL)', () => {
     await db.getRepository(Spacecraft).update(worker.id, { userId: other.id });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: station.id, commodityId: 5, amount: 20 });
+      .save({ spacecraftId: station.id, commodityId: 800000353, amount: 20 });
     await start();
     expect(await finalTick()).toBe(true);
     expect(
@@ -276,7 +276,7 @@ describe('Station scrapping (PostgreSQL)', () => {
     ).toBe(0);
     const cargo = await db
       .getRepository(CargoItem)
-      .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 10101 });
+      .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 800000010 });
     expect(cargo.amount).toBe(1);
     expect(
       (await db.getRepository(Spacecraft).findOneByOrFail({ id: worker.id }))
@@ -291,7 +291,7 @@ describe('Station scrapping (PostgreSQL)', () => {
       if (mode === 'full') {
         await db
           .getRepository(CargoItem)
-          .save({ spacecraftId: carrier.id, commodityId: 5, amount: 10 });
+          .save({ spacecraftId: carrier.id, commodityId: 800000353, amount: 10 });
       } else if (mode === 'foreign') {
         const other = await createUser(db);
         await db
@@ -308,7 +308,7 @@ describe('Station scrapping (PostgreSQL)', () => {
         await db.getRepository(Spacecraft).findOneBy({ id: station.id }),
       ).toBeNull();
       expect(
-        await db.getRepository(CargoItem).countBy({ commodityId: 10101 }),
+        await db.getRepository(CargoItem).countBy({ commodityId: 800000010 }),
       ).toBe(0);
     },
   );
@@ -330,12 +330,12 @@ describe('Station scrapping (PostgreSQL)', () => {
     await start();
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: carrier.id, commodityId: 5, amount: 9 });
+      .save({ spacecraftId: carrier.id, commodityId: 800000353, amount: 9 });
     await db.getRepository(StationScrapping).update(station.id, {
       remainingTicks: 1,
       modules: [
-        { commodityId: 10101, count: 1, guaranteed: true },
-        { commodityId: 10102, count: 1, guaranteed: true },
+        { commodityId: 800000010, count: 1, guaranteed: true },
+        { commodityId: 800000011, count: 1, guaranteed: true },
       ],
     });
     await service.processTick(station.id);
@@ -343,8 +343,8 @@ describe('Station scrapping (PostgreSQL)', () => {
       .getRepository(CargoItem)
       .findBy({ spacecraftId: carrier.id });
     expect(cargo.reduce((sum, row) => sum + row.amount, 0)).toBe(10);
-    expect(cargo.find((row) => row.commodityId === 10101)?.amount).toBe(1);
-    expect(cargo.some((row) => row.commodityId === 10102)).toBe(false);
+    expect(cargo.find((row) => row.commodityId === 800000010)?.amount).toBe(1);
+    expect(cargo.some((row) => row.commodityId === 800000011)).toBe(false);
   });
   it('rolls back module removal on a failed start notification', async () => {
     send.mockRejectedValueOnce(new Error('message failed'));
@@ -370,7 +370,7 @@ describe('Station scrapping (PostgreSQL)', () => {
       await db.getRepository(Spacecraft).findOneBy({ id: station.id }),
     ).not.toBeNull();
     expect(
-      await db.getRepository(CargoItem).countBy({ commodityId: 10101 }),
+      await db.getRepository(CargoItem).countBy({ commodityId: 800000010 }),
     ).toBe(0);
     expect(
       (await db.getRepository(Spacecraft).findOneByOrFail({ id: carrier.id }))

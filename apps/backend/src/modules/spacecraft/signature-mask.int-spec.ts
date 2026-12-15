@@ -100,9 +100,9 @@ describe('signature masking (PostgreSQL)', () => {
       getShipClassDefByKey: (key: string) =>
         key === 'MASK_UNLISTED'
           ? undefined
-          : { stuRumpId: key === 'MASK_TARGET' ? 2 : 1 },
-      getShipyardRumpModuleRules: (id: number) => ({
-        moduleRules: { HYPERDRIVE: { level: id === 2 ? 3 : 1 } },
+          : { key },
+      getShipyardRumpModuleRules: (id: string) => ({
+        moduleRules: { HYPERDRIVE: { level: id === 'MASK_TARGET' ? 3 : 1 } },
       }),
     } as unknown as GameDataService;
     now = Date.UTC(2030, 0, 1);

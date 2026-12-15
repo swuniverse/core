@@ -133,7 +133,7 @@ describe('ShipControlCenter', () => {
     expect(screen.getByText(/Beamblocker · aktiv · 72% · 0 EPS/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Beamblocker/ })).toBeNull();
   });
-  it('toggles scanner systems, shows their activation costs and reports backend errors', async () => {
+  it('opens the STU subspace sensor popup, toggles the scanner without EPS hints and reports backend errors', async () => {
     apiMocks.patch.mockRejectedValueOnce(new Error('Nicht genug EPS'));
     render(
       <ShipControlCenter
@@ -146,9 +146,14 @@ describe('ShipControlCenter', () => {
       />,
     );
 
-    expect(screen.getByText('30 EPS beim Aktivieren · 15 EPS/Tick')).toBeTruthy();
-    expect(screen.getByText('3 EPS/Tick')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Hyperraumfeldscanner aktivieren/ }));
+    expect(screen.queryByText(/EPS/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Gravitationswellenscanner deaktivieren/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
+    const popup = screen.getByRole('dialog');
+    // Inactive scanner: STU shows only the toggle, not the capture box.
+    expect(screen.queryByRole('region', { name: 'Subraum-Sensor Erfassung' })).toBeNull();
+    expect(popup.textContent).not.toMatch(/EPS/);
+    fireEvent.click(screen.getByRole('button', { name: /Subraumfeldsensoren aktivieren/ }));
 
     await waitFor(() =>
       expect(apiMocks.patch).toHaveBeenCalledWith(
@@ -445,6 +450,7 @@ describe('ShipControlCenter', () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
     const box = await screen.findByRole('region', { name: 'Subraum-Sensor Erfassung' });
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/2/subspace-signatures', { cache: 'no-store' });
     expect(box.textContent).toContain('Zuletzt erfasst');
@@ -457,17 +463,19 @@ describe('ShipControlCenter', () => {
     expect(update).toHaveBeenCalled();
   });
   it('shows the STU warning and the empty text in the subspace sensor box', async () => {
-    apiMocks.get.mockResolvedValueOnce({ systemWarning: true, signatures: [], analysis: null });
     const systems = {
       SUBSPACE_SCANNER: { active: true, cooldown: 0, integrity: 100 },
     };
     const { unmount } = render(<ShipControlCenter shipId={2} onUpdate={vi.fn()} systems={systems} />);
+    apiMocks.get.mockResolvedValueOnce({ systemWarning: true, signatures: [], analysis: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
     expect((await screen.findByRole('region', { name: 'Subraum-Sensor Erfassung' })).textContent).toContain(
       'aktive Matrixsensoren und Subraumfeldsensoren',
     );
     unmount();
-    apiMocks.get.mockResolvedValueOnce({ systemWarning: false, signatures: [], analysis: null });
     render(<ShipControlCenter shipId={2} onUpdate={vi.fn()} systems={systems} />);
+    apiMocks.get.mockResolvedValueOnce({ systemWarning: false, signatures: [], analysis: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
     expect(await screen.findByText('Keine Raumschiff-Signaturen im Erfassungsbereich')).toBeTruthy();
   });
   it('refreshes the subspace sensor box when the analysis countdown ends', async () => {
@@ -493,6 +501,7 @@ describe('ShipControlCenter', () => {
           systems={{ SUBSPACE_SCANNER: { active: true, cooldown: 0, integrity: 100 } }}
         />,
       );
+      fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
       expect(await screen.findByText(/wird analysiert/)).toBeTruthy();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(6_000);

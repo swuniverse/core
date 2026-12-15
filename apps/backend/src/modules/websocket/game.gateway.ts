@@ -11,6 +11,7 @@ import { Logger, Optional } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { WsEventType } from '@swuniverse/shared';
+import { isDeploymentPaused } from '../deployment/deployment-maintenance';
 
 @WebSocketGateway({ namespace: '/game', cors: { origin: '*' } })
 export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
@@ -26,6 +27,11 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
 
   handleConnection(client: Socket) {
+    if (isDeploymentPaused()) {
+      client.disconnect();
+      return;
+    }
+
     try {
       const token =
         client.handshake.auth?.token ||

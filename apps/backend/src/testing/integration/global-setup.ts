@@ -28,6 +28,10 @@ export default async function globalSetup(): Promise<void> {
     if (process.env.INTEGRATION_DATABASE_URL) return;
     const container = await new PostgreSqlContainer('postgres:16-alpine')
       .withDatabase('swuniverse_test')
+      // Each test resets hundreds of tables. Keep this disposable database on
+      // tmpfs so Docker Desktop disk synchronisation does not dominate the run.
+      // PostgreSQL still uses its normal transaction and fsync settings.
+      .withTmpFs({ '/var/lib/postgresql/data': 'rw' })
       .start();
     globalThis.__INTEGRATION_CONTAINER__ = container;
     process.env.INTEGRATION_DATABASE_URL = container.getConnectionUri();

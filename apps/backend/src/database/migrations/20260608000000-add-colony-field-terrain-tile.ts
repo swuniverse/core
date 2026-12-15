@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 import {
   normalizeStuTerrainType,
-  stuColonySurfaceGenerator,
-} from '../../modules/colony/stu-colony-surface.generator';
+  stuPlanetSurfaceGenerator as stuColonySurfaceGenerator,
+} from './support/historical-stu-planet-surface.generator';
 
 interface ColonyRow {
   id: number;

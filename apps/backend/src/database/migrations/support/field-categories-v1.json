@@ -1,0 +1,404 @@
+{
+  "generatedFrom": "SWU-Tiles_Stand_0926.xlsx (Spalten Bebaubarkeit: Standard/Bergbau/Wasser/Orbit/Geothermal/Aufzug)",
+  "fieldBuildCategories": [
+    {
+      "id": "standard",
+      "semantics": "Default-Kategorie: nahezu alle Standard-Gebaeude bebaubar, keine Sonderfreigabe noetig",
+      "tiles": [
+        "A438",
+        "A540",
+        "A550",
+        "B119",
+        "B129",
+        "B140",
+        "B212",
+        "B335",
+        "B610",
+        "B640",
+        "B648",
+        "C119",
+        "C219",
+        "C229",
+        "C239",
+        "C319",
+        "C359",
+        "C438",
+        "C640",
+        "C648",
+        "D119",
+        "D640",
+        "D648",
+        "D680",
+        "D688",
+        "D819",
+        "E119",
+        "E219",
+        "E438",
+        "E658",
+        "E659",
+        "E822",
+        "F552",
+        "F558",
+        "F640",
+        "F648",
+        "F719",
+        "F73O",
+        "F73P",
+        "F73Q",
+        "F73R",
+        "F73S",
+        "F73T",
+        "F73U",
+        "F73V",
+        "F73W",
+        "F73X",
+        "F745",
+        "F749",
+        "F74K",
+        "F74L",
+        "F74M",
+        "F74N",
+        "F819",
+        "G648",
+        "G649",
+        "H919",
+        "H929",
+        "H939",
+        "H949",
+        "I119",
+        "I640",
+        "I648",
+        "I819",
+        "I910",
+        "J610",
+        "J640",
+        "J648",
+        "J819",
+        "J840",
+        "K119",
+        "K140",
+        "K610",
+        "K640",
+        "K648",
+        "K819",
+        "K840"
+      ]
+    },
+    {
+      "id": "bergbau",
+      "semantics": "Minen bebaubar (bestehende Minen-Gebaeudegruppe, unveraendert)",
+      "tiles": [
+        "B640",
+        "C640",
+        "D640",
+        "D680",
+        "E659",
+        "F335",
+        "F552",
+        "F640",
+        "G649",
+        "I640",
+        "J640",
+        "K640"
+      ]
+    },
+    {
+      "id": "plasma_feld_a",
+      "semantics": "Plasma-Extraktor, Basis-Feld (bisheriger numerischer Feldtyp 942)",
+      "note": "Gebaeudegruppe: Plasma-Extraktor id 86000100 rebels / 86000300 imperials",
+      "tiles": [
+        "H9A0"
+      ]
+    },
+    {
+      "id": "plasma_feld_b",
+      "semantics": "Plasma-Extraktor, Feldvariante (bisheriger numerischer Feldtyp 943)",
+      "note": "Gebaeudegruppe: Plasma-Extraktor id 86000101 rebels / 86000301 imperials",
+      "tiles": [
+        "H9B0"
+      ]
+    },
+    {
+      "id": "plasma_feld_c",
+      "semantics": "Plasma-Extraktor, Feldvariante (bisheriger numerischer Feldtyp 944)",
+      "note": "Gebaeudegruppe: Plasma-Extraktor id 86000103 rebels / 86000303 imperials",
+      "tiles": [
+        "H9C0"
+      ]
+    },
+    {
+      "id": "plasma_feld_d",
+      "semantics": "Plasma-Extraktor, Feldvariante (bisheriger numerischer Feldtyp 945)",
+      "note": "Gebaeudegruppe: Plasma-Extraktor id 86000102 rebels / 86000302 imperials",
+      "tiles": [
+        "H9D0"
+      ]
+    },
+    {
+      "id": "ladungskollektor_feld",
+      "semantics": "Exklusivfeld fuer den Hochenergetischen Ladungskollektor",
+      "note": "Gebaeudegruppe: Hochenergetischer Ladungskollektor id 16070100 rebels / 16070103 imperials",
+      "tiles": [
+        "H990"
+      ]
+    },
+    {
+      "id": "bergbau_spezial",
+      "semantics": "Eigener Minen-Kreis (Sondergebaeude)",
+      "note": "Gebaeudegruppe: Beskar-Mine (buildings/stu-buildings.yaml, id 16060100 rebels / 16060103 imperials, researchId 251901/251903)",
+      "tiles": [
+        "F740",
+        "F74A",
+        "F74B",
+        "F74C",
+        "F74D",
+        "U7F2"
+      ]
+    },
+    {
+      "id": "bergbau_tiefsee",
+      "semantics": "Bebaubar, sobald das jeweilige Gebaeude seine eigene researchId erfuellt - kein zusaetzliches Feld-Research noetig (Gebaeude selbst schaltet sich per Forschung frei)",
+      "tiles": [
+        "A410",
+        "A520",
+        "C410",
+        "E430",
+        "U401"
+      ]
+    },
+    {
+      "id": "bergbau_untergrund",
+      "semantics": "Wie bergbau_tiefsee: Freischaltung laeuft ueber die researchId des Gebaeudes selbst",
+      "tiles": [
+        "U6B1",
+        "U6C1",
+        "U6C2",
+        "U6D1",
+        "U6D2",
+        "U6D3",
+        "U6D4",
+        "U6F1",
+        "U6G1",
+        "U6I1",
+        "U6I2",
+        "U7F1"
+      ]
+    },
+    {
+      "id": "wasser_alles",
+      "semantics": "Wasserflaeche, uneingeschraenkt bebaubar",
+      "todo": "Nutzer teilt Wasser noch in zwei eigene Kategorien auf - aktuelle Rohwerte (Alles/Limitiert) als Zwischenstand",
+      "tiles": [
+        "A410",
+        "A436",
+        "A520",
+        "C410",
+        "C436",
+        "E430",
+        "E436"
+      ]
+    },
+    {
+      "id": "wasser_limitiert",
+      "semantics": "Wasserflaeche, eingeschraenkt bebaubar",
+      "todo": "siehe wasser_alles",
+      "tiles": [
+        "A430",
+        "A530",
+        "A550",
+        "B140",
+        "B610",
+        "C430",
+        "D310",
+        "E433",
+        "E434",
+        "F550",
+        "J610",
+        "J840",
+        "K140",
+        "K610",
+        "K840"
+      ]
+    },
+    {
+      "id": "wasser_synthesizer",
+      "semantics": "Sumpf, Moor, Geysir und Wasserloch: zusaetzlich zu den Wasserfeldern erlaubt fuer den Hypermaterie-Synthesizer (eigene Kategorie, damit andere Wasser-Gebaeude hier nicht baubar werden)",
+      "tiles": [
+        "B310",
+        "B320",
+        "C310",
+        "C350",
+        "D310",
+        "E310",
+        "E313"
+      ]
+    },
+    {
+      "id": "wasser_tiefsee",
+      "semantics": "Wasserflaeche + Tiefsee-Kombination",
+      "todo": "siehe wasser_alles; Freischaltung vermutlich ueber Gebaeude-eigene researchId wie bei bergbau_tiefsee",
+      "tiles": [
+        "U401"
+      ]
+    },
+    {
+      "id": "wasser_untergrund",
+      "semantics": "Wasserflaeche + Untergrund-Kombination",
+      "todo": "siehe wasser_tiefsee",
+      "tiles": [
+        "U501"
+      ]
+    },
+    {
+      "id": "orbit",
+      "semantics": "Orbitalgebaeude - wie bisher (bestehende Orbital-Gebaeudegruppe, unveraendert)",
+      "tiles": [
+        "OO10",
+        "OO1F",
+        "OO1G",
+        "OO1H",
+        "OO1I",
+        "OO1J",
+        "OO1K",
+        "OO1L",
+        "OO1M",
+        "OO1N",
+        "OO20",
+        "OO30",
+        "OO40",
+        "OU1A",
+        "OU1B",
+        "OU1C",
+        "OU1D",
+        "OU1E",
+        "OU2A",
+        "OU2B",
+        "OU2C",
+        "OU2D",
+        "OU2E",
+        "OU3A",
+        "OU3B",
+        "OU3C",
+        "OU3D",
+        "OU3E",
+        "OU4A",
+        "OU4B",
+        "OU4C",
+        "OU4D",
+        "OU4E",
+        "OU9A",
+        "OU9B",
+        "OU9C",
+        "OU9D",
+        "OU9E"
+      ]
+    },
+    {
+      "id": "geothermal",
+      "semantics": "Geothermie-Gebaeude",
+      "tiles": [
+        "B335",
+        "U7F2"
+      ]
+    },
+    {
+      "id": "aufzug",
+      "semantics": "Schacht/Aufzug-Gebaeude",
+      "tiles": [
+        "B644",
+        "C644",
+        "D644",
+        "D684",
+        "E654",
+        "F554",
+        "F644",
+        "G644",
+        "H914",
+        "H924",
+        "H934",
+        "H944",
+        "I644",
+        "J644",
+        "K644"
+      ]
+    },
+    {
+      "id": "wrack",
+      "semantics": "Abgestuerztes Wrack: statt Bebauung ist eine Reparatur moeglich (Ersatzteile + Zeit), danach landet zufaellig ein Jaeger (SALVAGE_FIGHTER_*) im Planeteninventar. Tile-IDs hier eintragen.",
+      "tiles": [
+        "G910"
+      ]
+    }
+  ],
+  "fieldBuildRules": [
+    {
+      "fieldCategory": "standard",
+      "mode": "additional",
+      "buildings": "all",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "bergbau",
+      "mode": "additional",
+      "buildings": "buildingGroup:mines",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "bergbau_spezial",
+      "mode": "additional",
+      "buildings": "buildingGroup:beskarMine",
+      "researchId": null
+    },
+    {
+      "fieldCategory": [
+        "plasma_feld_a",
+        "plasma_feld_b",
+        "plasma_feld_c",
+        "plasma_feld_d"
+      ],
+      "mode": "additional",
+      "buildings": "buildingGroup:plasmaExtraktor",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "ladungskollektor_feld",
+      "mode": "additional",
+      "buildings": "buildingGroup:ladungskollektor",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "bergbau_tiefsee",
+      "mode": "additional",
+      "buildings": "buildingGroup:undergroundMines",
+      "researchId": "perBuildingOwnResearch"
+    },
+    {
+      "fieldCategory": [
+        "bergbau_untergrund",
+        "wasser_tiefsee",
+        "wasser_untergrund"
+      ],
+      "mode": "additional",
+      "buildings": "any",
+      "researchId": "perBuildingOwnResearch"
+    },
+    {
+      "fieldCategory": "orbit",
+      "mode": "additional",
+      "buildings": "buildingGroup:orbital",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "geothermal",
+      "mode": "additional",
+      "buildings": "buildingGroup:geothermal",
+      "researchId": null
+    },
+    {
+      "fieldCategory": "aufzug",
+      "mode": "additional",
+      "buildings": "buildingGroup:aufzug",
+      "researchId": null
+    }
+  ]
+}

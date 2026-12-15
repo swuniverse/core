@@ -7,6 +7,9 @@ import { BadRequestException } from '@nestjs/common';
 import { ColonyStorageService } from './colony-storage.service';
 import type { ColonyStorage } from './entities/colony-storage.entity';
 import type { Colony } from './entities/colony.entity';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 type StorageRow = Pick<ColonyStorage, 'colonyId' | 'commodityId' | 'amount'>;
 type TestColony = Pick<Colony, 'id' | 'storageUsed'> & {
@@ -73,23 +76,23 @@ describe('ColonyStorageService', () => {
 
   it('partially stores positive production when storage is nearly full', async () => {
     const { service, rows, colonyUpdates } = createStorageService();
-    const loadedStorage = { colonyId: 1, commodityId: 2, amount: 95 };
+    const loadedStorage = { colonyId: 1, commodityId: 800000276, amount: 95 };
     const colonyWithStorage = {
       id: 1,
       storageUsed: 95,
       storage: [loadedStorage],
     } satisfies TestColony;
-    rows.set(2, { colonyId: 1, commodityId: 2, amount: 95 });
+    rows.set(catalogCommodity(2), { colonyId: 1, commodityId: catalogCommodity(2), amount: 95 });
 
     const stored = await service.upperStorage(
       colonyWithStorage as unknown as Colony,
-      2,
+      catalogCommodity(2),
       10,
       100,
     );
 
     expect(stored).toBe(5);
-    expect(rows.get(2)?.amount).toBe(100);
+    expect(rows.get(catalogCommodity(2))?.amount).toBe(100);
     expect(loadedStorage.amount).toBe(100);
     expect(colonyWithStorage.storageUsed).toBe(100);
     expect(colonyUpdates).toContainEqual({ storageUsed: 100 });
@@ -97,25 +100,25 @@ describe('ColonyStorageService', () => {
 
   it('does not create negative storage', async () => {
     const { service, rows } = createStorageService();
-    rows.set(2, { colonyId: 1, commodityId: 2, amount: 3 });
+    rows.set(catalogCommodity(2), { colonyId: 1, commodityId: catalogCommodity(2), amount: 3 });
 
     await expect(
-      service.lowerStorage(colony as unknown as Colony, 2, 4),
+      service.lowerStorage(colony as unknown as Colony, catalogCommodity(2), 4),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(rows.get(2)?.amount).toBe(3);
+    expect(rows.get(catalogCommodity(2))?.amount).toBe(3);
   });
 
   it('keeps loaded colony storage in sync after deduction', async () => {
     const { service, rows, colonyUpdates } = createStorageService();
-    const loadedStorage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const loadedStorage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     const colonyWithStorage = {
       id: 1,
       storageUsed: 10,
       storage: [loadedStorage],
     } satisfies TestColony;
-    rows.set(2, { colonyId: 1, commodityId: 2, amount: 10 });
+    rows.set(catalogCommodity(2), { colonyId: 1, commodityId: catalogCommodity(2), amount: 10 });
 
-    await service.lowerStorage(colonyWithStorage as unknown as Colony, 2, 5);
+    await service.lowerStorage(colonyWithStorage as unknown as Colony, catalogCommodity(2), 5);
 
     expect(loadedStorage.amount).toBe(5);
     expect(colonyWithStorage.storageUsed).toBe(5);
@@ -130,10 +133,10 @@ describe('ColonyStorageService', () => {
       storage: [],
     } satisfies TestColony;
 
-    await service.upperStorage(colonyWithStorage as unknown as Colony, 2, 10, 100);
+    await service.upperStorage(colonyWithStorage as unknown as Colony, catalogCommodity(2), 10, 100);
 
-    expect(rows.get(2)?.amount).toBe(10);
-    expect(colonyWithStorage.storage).toEqual([rows.get(2)]);
+    expect(rows.get(catalogCommodity(2))?.amount).toBe(10);
+    expect(colonyWithStorage.storage).toEqual([rows.get(catalogCommodity(2))]);
     expect(colonyWithStorage.storageUsed).toBe(10);
   });
 
@@ -141,7 +144,7 @@ describe('ColonyStorageService', () => {
     const { service } = createStorageService();
 
     await expect(
-      service.lowerStorage(colony as unknown as Colony, 2, 1),
+      service.lowerStorage(colony as unknown as Colony, catalogCommodity(2), 1),
     ).rejects.toThrow('Not enough resources');
   });
 });

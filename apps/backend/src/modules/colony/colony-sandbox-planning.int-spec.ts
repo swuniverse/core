@@ -45,13 +45,13 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
   let colonyId: number;
   let sandboxId: number;
   const definition: BuildingDef = {
-    id: 10,
+    id: 800300259,
     name: 'Generator',
     category: 'energy',
     isUnique: false,
-    allowedFieldTypes: [101],
+    allowedFieldTypes: [801000001],
     costs: { buildTime: 999 },
-    resourceCosts: [{ commodityId: 1, amount: 999 }],
+    resourceCosts: [{ commodityId: 800000001, amount: 999 }],
     epsCost: 999,
     epsProc: 20,
     bevPro: 0,
@@ -91,8 +91,9 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
   beforeAll(async () => {
     source = await connectIntegrationDatabase();
     const gameData = {
-      getBuilding: (id: number) => (id === 10 ? definition : undefined),
+      getBuilding: (id: number) => (id === 800300259 ? definition : undefined),
       getAllBuildings: () => [definition],
+      getSurfaceCatalog: () => ({ normalize: (id: number) => id, tiles: new Map() }),
       getFieldBuildRuleForFieldTypes: () => undefined,
       getBuildingFunctions: () => [],
       getCategoriesForTerrainTile: () => [],
@@ -100,7 +101,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       getCommodity: () => undefined,
       getBuildingUpgradesForBuilding: () => [],
       getAllTerraforming: () => [],
-      getSocialEffects: () => undefined,
+      getSocialEffects: () => ({ lifeStandardCommodityId: 800000211, fallback: { primaryEffectCommodityId: 800000005, secondaryEffectCommodityId: 800000241 }, factions: {} }),
     };
     const unlocks = {
       hasTechByName: async () => true,
@@ -206,7 +207,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       await source.getRepository(Colony).save({
         userId: ownerId,
         name: 'Naboo',
-        colonyClassId: 1,
+        colonyClassId: 800800001,
         energy: 0,
         population: 10,
       })
@@ -215,7 +216,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       [20, 21, 22, 23].map((fieldIndex) => ({
         colonyId,
         fieldIndex,
-        fieldType: 101,
+        fieldType: 801000001,
         layer: 'SURFACE',
         buildingId: null,
         isActive: false,
@@ -238,14 +239,14 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       'POST',
       actionUrl(),
       undefined,
-      { action: 'build', fieldIndex: 20, buildingId: 10 },
+      { action: 'build', fieldIndex: 20, buildingId: 800300259 },
       401,
     );
     await http(
       'POST',
       actionUrl(),
       otherId,
-      { action: 'build', fieldIndex: 20, buildingId: 10 },
+      { action: 'build', fieldIndex: 20, buildingId: 800300259 },
       404,
     );
     for (const body of [
@@ -254,7 +255,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       { action: 'toggle', fieldIndex: -1 },
       { action: 'mass-toggle', mode: 2 },
       { action: 'mass-toggle', mode: 2, activate: 'false' },
-      { action: 'build', fieldIndex: 20, buildingId: 10, activate: null },
+      { action: 'build', fieldIndex: 20, buildingId: 800300259, activate: null },
     ]) {
       await http('POST', actionUrl(), ownerId, body, 400);
     }
@@ -279,7 +280,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
           'POST',
           actionUrl(),
           ownerId,
-          { action: 'build', fieldIndex, buildingId: 10 },
+          { action: 'build', fieldIndex, buildingId: 800300259 },
           201,
         ),
       ),
@@ -290,7 +291,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
     expect(
       sandbox.snapshot.fields.every(
         (field) =>
-          field.buildingId === 10 &&
+          field.buildingId === 800300259 &&
           !field.isBuilding &&
           field.isActive &&
           field.buildFinishesAt === null,
@@ -317,7 +318,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       200,
     );
     expect(options.body).toEqual({
-      buildingIds: [10],
+      buildingIds: [800300259],
       upgrades: [],
       terraformingIds: [],
     });
@@ -325,7 +326,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       'POST',
       actionUrl(),
       ownerId,
-      { action: 'build', fieldIndex: 20, buildingId: 10 },
+      { action: 'build', fieldIndex: 20, buildingId: 800300259 },
       201,
     );
     const result = await http(
@@ -363,7 +364,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       'POST',
       actionUrl(),
       ownerId,
-      { action: 'build', fieldIndex: 20, buildingId: 10 },
+      { action: 'build', fieldIndex: 20, buildingId: 800300259 },
       201,
     );
     const changed = await http('GET', path, ownerId, undefined, 200);
@@ -389,14 +390,14 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
     Object.assign(definition, {
       bevPro: 10,
       bevUse: 2,
-      production: [{ commodityId: 1300, amount: 5 }],
+      production: [{ commodityId: 800000211, amount: 5 }],
     });
     try {
       await source
         .getRepository(ColonyField)
         .update(
           { colonyId, fieldIndex: 20 },
-          { buildingId: 10, isActive: true },
+          { buildingId: 800300259, isActive: true },
         );
       await source
         .getRepository(ColonyChangeable)
@@ -452,7 +453,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
             .getRepository(ColonyField)
             .findOneByOrFail({ colonyId, fieldIndex: 20 })
         ).buildingId,
-      ).toBe(10);
+      ).toBe(800300259);
     } finally {
       Object.assign(definition, original);
     }

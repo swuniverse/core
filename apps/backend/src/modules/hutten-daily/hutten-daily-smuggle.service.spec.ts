@@ -92,7 +92,7 @@ describe('HuttenDailySmuggleService', () => {
   const assignmentWith = (extra: object = {}) => ({
     id: 1, userId: 7, status: 'ACCEPTED',
     params: {
-      courier: { shipId: 99, locationId: 11, commodityId: 94, handedOver: true, dealId: 3 },
+      courier: { shipId: 99, locationId: 11, commodityId: 800000394, handedOver: true, dealId: 3 },
       chase: { plan: [2, 3], spawned: 0, shipIds: [], ...extra },
     },
   });

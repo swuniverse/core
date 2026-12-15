@@ -1,7 +1,8 @@
 import { ForcePointsService } from './force-points.service';
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
 import type { ColonyTickEvent } from '@swuniverse/shared';
 import { ColonyService } from '../colony/colony.service';
@@ -95,7 +96,7 @@ export class TickService {
     private readonly gameRounds?: GameRoundService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR, {
+  @GatedCron(CronExpression.EVERY_HOUR, {
     timeZone: process.env.GAME_TIMEZONE?.trim() || DEFAULT_GAME_TIMEZONE,
   })
   async handleScheduledMainTick(): Promise<
@@ -298,7 +299,7 @@ export class TickService {
     return { tickNumber, status: GameTickStatus.COMPLETED };
   }
 
-  @Cron(CronExpression.EVERY_MINUTE, {
+  @GatedCron(CronExpression.EVERY_MINUTE, {
     timeZone: process.env.GAME_TIMEZONE?.trim() || DEFAULT_GAME_TIMEZONE,
   })
   async checkBuildingCompletions(recordEmptyRun = false) {

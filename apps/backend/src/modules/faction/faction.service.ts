@@ -7,7 +7,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Faction } from '@swuniverse/shared';
 import { FactionEntity } from './entities/faction.entity';
-import { FactionModifier } from './entities/faction-modifier.entity';
 import { User } from '../auth/user.entity';
 import { nonNpcUsers } from '../auth/non-npc-users';
 
@@ -21,48 +20,6 @@ export const NON_PLAYER_FACTIONS: ReadonlyArray<{ key: string; name: string; col
 export function isPlayerFactionKey(key: string): boolean {
   return (Object.values(Faction) as string[]).includes(key);
 }
-
-const DEFAULT_FACTIONS: Array<{
-  key: Faction;
-  name: string;
-  colorPrimary: string;
-  colorSecondary: string;
-  homeZone: string;
-  starterShipClassId: number;
-  starterProfileKey: string;
-  startResearchTechId: number;
-  startBuildingId: number;
-  modifiers: Pick<FactionModifier, 'researchMultiplier'>;
-}> = [
-  {
-    key: Faction.REBEL_ALLIANCE,
-    name: 'Rebellenallianz',
-    colorPrimary: '#2563eb',
-    colorSecondary: '#bfdbfe',
-    homeZone: 'REBEL',
-    starterShipClassId: 1001,
-    starterProfileKey: 'rebel-starter',
-    startResearchTechId: 1001,
-    startBuildingId: 82010100,
-    modifiers: {
-      researchMultiplier: 1,
-    },
-  },
-  {
-    key: Faction.GALACTIC_EMPIRE,
-    name: 'Galaktisches Imperium',
-    colorPrimary: '#dc2626',
-    colorSecondary: '#fecaca',
-    homeZone: 'EMPIRE',
-    starterShipClassId: 2001,
-    starterProfileKey: 'empire-starter',
-    startResearchTechId: 1003,
-    startBuildingId: 82010300,
-    modifiers: {
-      researchMultiplier: 1,
-    },
-  },
-];
 
 /** STU `FactionItem::hasFreePlayerSlots`. */
 export function hasFreePlayerSlots(
@@ -107,59 +64,9 @@ export class FactionService {
   constructor(
     @InjectRepository(FactionEntity)
     private readonly factionRepo: Repository<FactionEntity>,
-    @InjectRepository(FactionModifier)
-    private readonly factionModifierRepo: Repository<FactionModifier>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
   ) {}
-
-  async seedDefaults(): Promise<void> {
-    // Seed by key so databases that predate a faction (or a migration-created one) get it too.
-    for (const definition of NON_PLAYER_FACTIONS) {
-      if (await this.factionRepo.existsBy({ key: definition.key })) continue;
-      const faction = await this.factionRepo.save(
-        this.factionRepo.create({ ...definition, isSelectable: false }),
-      );
-      await this.factionModifierRepo.save(
-        this.factionModifierRepo.create({ factionId: faction.id, researchMultiplier: 1 }),
-      );
-    }
-    for (const definition of DEFAULT_FACTIONS) {
-      if (await this.factionRepo.existsBy({ key: definition.key })) continue;
-      const faction = await this.factionRepo.save(
-        this.factionRepo.create({
-          key: definition.key,
-          name: definition.name,
-          colorPrimary: definition.colorPrimary,
-          colorSecondary: definition.colorSecondary,
-          homeZone: definition.homeZone,
-          starterShipClassId: definition.starterShipClassId,
-          starterProfileKey: definition.starterProfileKey,
-          startResearchTechId: definition.startResearchTechId,
-          startBuildingId: definition.startBuildingId,
-        }),
-      );
-
-      await this.factionModifierRepo.save(
-        this.factionModifierRepo.create({
-          factionId: faction.id,
-          ...definition.modifiers,
-        }),
-      );
-    }
-  }
-
-  async syncStarterShipClassIds(): Promise<void> {
-    // ponytail: legacy stub, remove when starterShipClassId column dropped
-  }
-
-  async syncModifiers(): Promise<void> {
-    for (const definition of DEFAULT_FACTIONS) {
-      const faction = await this.factionRepo.findOne({ where: { key: definition.key } });
-      if (!faction) continue;
-      await this.factionModifierRepo.update({ factionId: faction.id }, definition.modifiers);
-    }
-  }
 
   async findAll(): Promise<
     (FactionEntity & { playerCount: number; hasFreePlayerSlots: boolean })[]

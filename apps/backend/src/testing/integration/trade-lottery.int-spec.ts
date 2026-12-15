@@ -10,7 +10,7 @@ import { AwardService } from '../../modules/awards/award.service';
 import { AWARD_CATALOG } from '../../modules/awards/award.catalog';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
-const AURODIUM = 50;
+const AURODIUM = 800000354;
 const HOUR_MS = 60 * 60 * 1000;
 
 /** tmw-T9: Hutt Cartel lottery (STU `BuyLotteryTickets`, `EndLotteryPeriod`). */

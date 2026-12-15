@@ -2,8 +2,7 @@ import { ColonyProjectionService } from './colony-projection.service';
 
 describe('ColonyProjectionService shipyard designer base stats', () => {
   const rump = {
-    stuRumpId: 1201,
-    stuName: 'STU fighter',
+    key: 'REBEL_FIGHTER_X_WING',
     moduleLevel: 1,
     baseCrew: 0,
     maxCrew: 5,
@@ -21,9 +20,10 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
   };
   const service = Object.assign(Object.create(ColonyProjectionService.prototype), {
     gameData: {
-      getShipClassDefByKey: (key: string) => (key === 'REBEL_FIGHTER_X_WING' ? { stuRumpId: 1201 } : undefined),
+      getShipClassDefByKey: (key: string) => (key === 'REBEL_FIGHTER_X_WING' ? { key: 'REBEL_FIGHTER_X_WING' } : undefined),
       getCombatFormulas: () => ({ damage: { base_multiplier: 1 }, ship_class_modifiers: { FIGHTER: { damage: 2 } } }),
-      getShipyardRumpStats: (id?: number | null) => (id === 1201 ? rump : undefined),
+      getShipyardRumpStats: (key?: string | null) => (key === 'REBEL_FIGHTER_X_WING' ? rump : undefined),
+      isDesignFighter: () => true,
     },
   }) as { shipyardBaseStats: (shipClass: unknown) => unknown };
 
@@ -40,9 +40,13 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
         sensorRangeBase: 3,
         warpdriveBase: 90,
         evadeBase: 40,
+        crewMin: 1,
       }),
     ).toEqual({
       ...rump,
+      baseCrew: 1,
+      baseModuleCrew: 0,
+      fixedCrew: 1,
       baseHull: 150,
       baseShield: 60,
       baseEps: 70,
@@ -50,12 +54,13 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       baseSensorRange: 3,
       baseWarpdrive: 90,
       baseEvadeChance: 40,
+      baseDamage: 0,
       damageFactor: 2,
       standardLevel: 1,
     });
   });
 
-  it('has no preview without an STU rump', () => {
+  it('has no preview without a class rump', () => {
     expect(service.shipyardBaseStats({ key: 'UNKNOWN' })).toBeNull();
   });
 });

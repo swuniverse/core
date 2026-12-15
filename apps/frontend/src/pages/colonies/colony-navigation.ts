@@ -28,9 +28,9 @@ export type BuildingContextAction = {
   reason?: string;
 };
 
-export const TORPEDO_FAB_FUNCTION_ID = 9;
-export const MODULE_FAB_FUNCTION_IDS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
-export const COMPONENT_FAB_FUNCTION_IDS = [29, 30];
+export const TORPEDO_FAB_FUNCTION_ID = 800400030;
+export const MODULE_FAB_FUNCTION_IDS = [800400002, 800400003, 800400004, 800400005, 800400006, 800400007, 800400008, 800400009, 800400010];
+export const COMPONENT_FAB_FUNCTION_IDS = [800400021, 800400022];
 
 /** STU menu kind of a fabrication building function. */
 export function getFabricationMenuKind(
@@ -48,18 +48,18 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   functionIds: readonly number[];
   requiresActiveField?: boolean;
 }> = [
-  { view: 'hangar', label: 'Hangar öffnen', functionIds: [4] },
+  { view: 'hangar', label: 'Hangar öffnen', functionIds: [800400025] },
   {
     view: 'shipyard',
     label: 'Werft öffnen',
-    functionIds: [5, 6, 7, 8, 21],
+    functionIds: [800400026, 800400027, 800400028, 800400029, 800400013],
     // STU opens shipyard menus for deactivated buildings too (disassembly needs no active yard).
     requiresActiveField: false,
   },
   {
     view: 'waste',
     label: 'Müllverbrennung',
-    functionIds: [23],
+    functionIds: [800400015],
     requiresActiveField: false,
   },
   {
@@ -80,12 +80,12 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   {
     view: 'defense',
     label: 'Verteidigung öffnen',
-    functionIds: [24, 25, 26, 27, 28],
+    functionIds: [800400016, 800400017, 800400018, 800400019, 800400020],
   },
   {
     view: 'telescope',
     label: 'Subraumteleskop',
-    functionIds: [31],
+    functionIds: [800400023],
     requiresActiveField: false,
   },
 ];

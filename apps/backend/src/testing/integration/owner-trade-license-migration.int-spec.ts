@@ -6,7 +6,7 @@ import { connectIntegrationDatabase, createUser, resetDatabase } from './databas
 describe('owner trade license migration (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
-  beforeEach(async () => resetDatabase(source));
+  beforeEach(async () => resetDatabase(source, { withoutShipClasses: true }));
   afterAll(async () => source?.destroy());
 
   it('backfills permanent owner licenses idempotently, leaving NPC and abandoned posts alone', async () => {

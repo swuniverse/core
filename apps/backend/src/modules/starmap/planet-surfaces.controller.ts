@@ -1,3 +1,4 @@
+import { GameDataService } from '../game-data/game-data.service';
 import {
   Body,
   Controller,
@@ -29,6 +30,7 @@ import type {
 @UseGuards(AuthGuard('jwt'))
 export class PlanetSurfacesController {
   constructor(
+    private readonly gameData: GameDataService,
     private readonly starmapService: StarmapService,
     private readonly planetGenerator: PlanetGeneratorService,
   ) {}
@@ -106,11 +108,11 @@ export class PlanetSurfacesController {
     const obj = await this.starmapService.getCelestialObject(
       body.celestialObjectId,
     );
-    if (body.classId && supportsStuSurface(body.classId)) {
+    if (body.classId && supportsStuSurface(body.classId, this.gameData.getSurfaceCatalog())) {
       obj.classId = body.classId;
     }
     obj.terrainSeed = body.terrainSeed ?? `planet-${obj.id}-${Date.now()}`;
-    const classDef = obj.classId ? getStuSurfaceClassConfig(obj.classId) : null;
+    const classDef = obj.classId ? getStuSurfaceClassConfig(obj.classId, this.gameData.getSurfaceCatalog()) : null;
     if (classDef) {
       obj.surfaceWidth = classDef.width;
       obj.surfaceHeight = classDef.surfaceHeight;

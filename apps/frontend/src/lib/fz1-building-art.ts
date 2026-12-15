@@ -2,429 +2,429 @@
 export const FZ1_BUILDING_ART: Readonly<
   Record<string, { sprite: string; refreshed?: true } | undefined>
 > = {
-  '100010100-deflektorschild-generator.png': {
-    sprite: '100010100',
+  '800300001-deflektorschild-generator.png': {
+    sprite: '800300001',
   },
-  '100020100-schildbatterie.png': {
-    sprite: '100020100',
+  '800300003-schildbatterie.png': {
+    sprite: '800300003',
   },
-  '100030100-orbitale-ionenkanonen-batterie.png': {
-    sprite: '100030100',
+  '800300005-orbitale-ionenkanonen-batterie.png': {
+    sprite: '800300005',
   },
-  '100030300-orbitale-turbolaser-batterie.png': {
-    sprite: '100030300',
+  '800300006-orbitale-turbolaser-batterie.png': {
+    sprite: '800300006',
   },
-  '100040100-orbitales-torpedogeschutz.png': {
-    sprite: '100040100',
+  '800300007-orbitales-torpedogeschutz.png': {
+    sprite: '800300007',
   },
-  '100050100-punkt-abwehrsystem.png': {
-    sprite: '100050100',
+  '800300009-punkt-abwehrsystem.png': {
+    sprite: '800300009',
   },
-  '100060100-hyperraum-teleskop.png': {
-    sprite: '100060100',
+  '800300011-hyperraum-teleskop.png': {
+    sprite: '800300011',
   },
-  '11010100-rebel-wohnkomplex-map-v1.png': {
-    sprite: '11010100',
+  '800300013-rebel-wohnkomplex-map-v1.png': {
+    sprite: '800300013',
     refreshed: true,
   },
-  '11010300-imperial-wohnkomplex-map-v1.png': {
-    sprite: '11010300',
+  '800300016-imperial-wohnkomplex-map-v1.png': {
+    sprite: '800300016',
     refreshed: true,
   },
-  '11910100-rebel-orbital-habitat-map-v2.png': {
-    sprite: '11910100',
+  '800300019-rebel-orbital-habitat-map-v2.png': {
+    sprite: '800300019',
   },
-  '11910300-imperial-orbital-habitat-map-v2.png': {
-    sprite: '11910300',
+  '800300021-imperial-orbital-habitat-map-v2.png': {
+    sprite: '800300021',
   },
-  '12010100-rebel-habitatkuppel-map-v1.png': {
-    sprite: '12010100',
+  '800300023-rebel-habitatkuppel-map-v1.png': {
+    sprite: '800300023',
     refreshed: true,
   },
-  '12010300-imperial-habitatkuppel-map-v1.png': {
-    sprite: '12010300',
+  '800300026-imperial-habitatkuppel-map-v1.png': {
+    sprite: '800300026',
     refreshed: true,
   },
-  '12020100-rebel-versorgungskuppel-map-v1.png': {
-    sprite: '12020100',
+  '800300029-rebel-versorgungskuppel-map-v1.png': {
+    sprite: '800300029',
     refreshed: true,
   },
-  '12020300-imperial-versorgungskuppel-map-v1.png': {
-    sprite: '12020300',
+  '800300031-imperial-versorgungskuppel-map-v1.png': {
+    sprite: '800300031',
     refreshed: true,
   },
-  '13010100-rebel-siedlung-map-v2.png': {
-    sprite: '13010100',
+  '800300033-rebel-siedlung-map-v2.png': {
+    sprite: '800300033',
   },
-  '13010300-imperial-siedlung-map-v2.png': {
-    sprite: '13010300',
+  '800300036-imperial-siedlung-map-v2.png': {
+    sprite: '800300036',
   },
-  '14010100-hauptkuppel.png': {
-    sprite: '14010100',
+  '800300039-hauptkuppel.png': {
+    sprite: '800300039',
   },
-  '15010100-stadtkomplex.png': {
-    sprite: '15010100',
+  '800300043-stadtkomplex.png': {
+    sprite: '800300043',
   },
-  '16060100.png': {
-    sprite: '16060100',
+  '800300079.png': {
+    sprite: '800300079',
   },
-  '16060103.png': {
-    sprite: '16060103',
+  '800300080.png': {
+    sprite: '800300080',
   },
-  '16070100.png': {
-    sprite: '16070100',
+  '800300081.png': {
+    sprite: '800300081',
   },
-  '16070103.png': {
-    sprite: '16070103',
+  '800300082.png': {
+    sprite: '800300082',
   },
-  '18060100.png': {
-    sprite: '18060100',
+  '800300093.png': {
+    sprite: '800300093',
   },
-  '18060103.png': {
-    sprite: '18060103',
+  '800300094.png': {
+    sprite: '800300094',
   },
-  '21010100-rebel-hydrokultur-map-v1.png': {
-    sprite: '21010100',
+  '800300105-rebel-hydrokultur-map-v1.png': {
+    sprite: '800300105',
     refreshed: true,
   },
-  '21010300-imperial-bantha-farm-map-v1.png': {
-    sprite: '21010300',
+  '800300108-imperial-bantha-farm-map-v1.png': {
+    sprite: '800300108',
     refreshed: true,
   },
-  '21020100-rebel-aqua-zuchtanlage-map-v1.png': {
-    sprite: '21020100',
+  '800300111-rebel-aqua-zuchtanlage-map-v1.png': {
+    sprite: '800300111',
     refreshed: true,
   },
-  '21020300-imperial-nerf-zucht-map-v1.png': {
-    sprite: '21020300',
+  '800300114-imperial-nerf-zucht-map-v1.png': {
+    sprite: '800300114',
     refreshed: true,
   },
-  '21120100-rebel-kryo-zuchtanlage-map-v1.png': {
-    sprite: '21120100',
+  '800300117-rebel-kryo-zuchtanlage-map-v1.png': {
+    sprite: '800300117',
     refreshed: true,
   },
-  '21120300-imperial-kryo-nerf-zucht-map-v1.png': {
-    sprite: '21120300',
+  '800300120-imperial-kryo-nerf-zucht-map-v1.png': {
+    sprite: '800300120',
     refreshed: true,
   },
-  '21910100-rebel-orbital-fallstation-map-v2.png': {
-    sprite: '21910100',
+  '800300123-rebel-orbital-fallstation-map-v2.png': {
+    sprite: '800300123',
   },
-  '21910300-imperial-anti-grav-trainingszentrum-map-v2.png': {
-    sprite: '21910300',
+  '800300125-imperial-anti-grav-trainingszentrum-map-v2.png': {
+    sprite: '800300125',
   },
-  '22010100-rebel-cantina-map-v1.png': {
-    sprite: '22010100',
+  '800300127-rebel-cantina-map-v1.png': {
+    sprite: '800300127',
     refreshed: true,
   },
-  '22010300-imperial-cantina-map-v1.png': {
-    sprite: '22010300',
+  '800300129-imperial-cantina-map-v1.png': {
+    sprite: '800300129',
     refreshed: true,
   },
-  '22020100-rebel-blaue-milch-brauerei-map-v1.png': {
-    sprite: '22020100',
+  '800300131-rebel-blaue-milch-brauerei-map-v1.png': {
+    sprite: '800300131',
     refreshed: true,
   },
-  '22020300-imperial-mandalorianischer-grog-destille-map-v1.png': {
-    sprite: '22020300',
+  '800300133-imperial-mandalorianischer-grog-destille-map-v1.png': {
+    sprite: '800300133',
     refreshed: true,
   },
-  '23010100-rebel-klimakontroll-farm-map-v2.png': {
-    sprite: '23010100',
+  '800300135-rebel-klimakontroll-farm-map-v2.png': {
+    sprite: '800300135',
   },
-  '23010300-imperial-klimakontroll-bantha-farm-map-v2.png': {
-    sprite: '23010300',
+  '800300138-imperial-klimakontroll-bantha-farm-map-v2.png': {
+    sprite: '800300138',
   },
-  '23020100-rebel-klimakontroll-zuchtanlage-map-v2.png': {
-    sprite: '23020100',
+  '800300141-rebel-klimakontroll-zuchtanlage-map-v2.png': {
+    sprite: '800300141',
   },
-  '23020300-imperial-klimakontroll-nerf-zucht-map-v2.png': {
-    sprite: '23020300',
+  '800300144-imperial-klimakontroll-nerf-zucht-map-v2.png': {
+    sprite: '800300144',
   },
-  '23030100-rebel-klimakontrollzentrum-map-v2.png': {
-    sprite: '23030100',
+  '800300147-rebel-klimakontrollzentrum-map-v2.png': {
+    sprite: '800300147',
   },
-  '23030300-imperial-klimakontrollzentrum-map-v2.png': {
-    sprite: '23030300',
+  '800300149-imperial-klimakontrollzentrum-map-v2.png': {
+    sprite: '800300149',
   },
-  '24010100-campingplatz.png': {
-    sprite: '24010100',
+  '800300167-campingplatz.png': {
+    sprite: '800300167',
   },
-  '24010300-kampfsport-arena.png': {
-    sprite: '24010300',
+  '800300169-kampfsport-arena.png': {
+    sprite: '800300169',
   },
-  '24020100-exotarium.png': {
-    sprite: '24020100',
+  '800300171-exotarium.png': {
+    sprite: '800300171',
   },
-  '24020300-vibro-klingen-halle.png': {
-    sprite: '24020300',
+  '800300173-vibro-klingen-halle.png': {
+    sprite: '800300173',
   },
-  '24030100-freizeitpark.png': {
-    sprite: '24030100',
+  '800300175-freizeitpark.png': {
+    sprite: '800300175',
   },
-  '24030300-arena.png': {
-    sprite: '24030300',
+  '800300177-arena.png': {
+    sprite: '800300177',
   },
-  '25010100-grav-ball-arena.png': {
-    sprite: '25010100',
+  '800300179-grav-ball-arena.png': {
+    sprite: '800300179',
   },
-  '25010300-jagdgrunde.png': {
-    sprite: '25010300',
+  '800300182-jagdgrunde.png': {
+    sprite: '800300182',
   },
-  '25020100-sport-arena.png': {
-    sprite: '25020100',
+  '800300185-sport-arena.png': {
+    sprite: '800300185',
   },
-  '25020300-fischgrunde.png': {
-    sprite: '25020300',
+  '800300188-fischgrunde.png': {
+    sprite: '800300188',
   },
-  '25030100-trainingshalle.png': {
-    sprite: '25030100',
+  '800300191-trainingshalle.png': {
+    sprite: '800300191',
   },
-  '25030300-blaster-schiessstand.png': {
-    sprite: '25030300',
+  '800300193-blaster-schiessstand.png': {
+    sprite: '800300193',
   },
-  '26060100.png': {
-    sprite: '26060100',
+  '800300237.png': {
+    sprite: '800300237',
   },
-  '26060103.png': {
-    sprite: '26060103',
+  '800300238.png': {
+    sprite: '800300238',
   },
-  '26070100.png': {
-    sprite: '26070100',
+  '800300239.png': {
+    sprite: '800300239',
   },
-  '26070103.png': {
-    sprite: '26070103',
+  '800300240.png': {
+    sprite: '800300240',
   },
-  '31010100-rebel-ionensegel-map-v1.png': {
-    sprite: '31010100',
+  '800300259-rebel-ionensegel-map-v1.png': {
+    sprite: '800300259',
     refreshed: true,
   },
-  '31010300-imperial-ionensegel-kollektor-map-v1.png': {
-    sprite: '31010300',
+  '800300262-imperial-ionensegel-kollektor-map-v1.png': {
+    sprite: '800300262',
     refreshed: true,
   },
-  '31020100-rebel-gezeitenkraftwerk-map-v1.png': {
-    sprite: '31020100',
+  '800300265-rebel-gezeitenkraftwerk-map-v1.png': {
+    sprite: '800300265',
     refreshed: true,
   },
-  '31020300-imperial-gezeitenkraftwerk-map-v1.png': {
-    sprite: '31020300',
+  '800300268-imperial-gezeitenkraftwerk-map-v1.png': {
+    sprite: '800300268',
     refreshed: true,
   },
-  '31910100-rebel-orbital-solarkollektor-map-v1.png': {
-    sprite: '31910100',
+  '800300271-rebel-orbital-solarkollektor-map-v1.png': {
+    sprite: '800300271',
     refreshed: true,
   },
-  '31910300-imperial-orbital-solarkollektor-map-v1.png': {
-    sprite: '31910300',
+  '800300273-imperial-orbital-solarkollektor-map-v1.png': {
+    sprite: '800300273',
     refreshed: true,
   },
-  '32010100-rebel-fusionsreaktor-map-v2.png': {
-    sprite: '32010100',
+  '800300275-rebel-fusionsreaktor-map-v2.png': {
+    sprite: '800300275',
   },
-  '32010300-imperial-fusionsreaktor-map-v2.png': {
-    sprite: '32010300',
+  '800300277-imperial-fusionsreaktor-map-v2.png': {
+    sprite: '800300277',
   },
-  '33010100-rebel-solarspiegel-map-v1.png': {
-    sprite: '33010100',
+  '800300279-rebel-solarspiegel-map-v1.png': {
+    sprite: '800300279',
     refreshed: true,
   },
-  '33010300-imperial-solarspiegel-map-v1.png': {
-    sprite: '33010300',
+  '800300282-imperial-solarspiegel-map-v1.png': {
+    sprite: '800300282',
     refreshed: true,
   },
-  '33020100-rebel-solarfokus-map-v1.png': {
-    sprite: '33020100',
+  '800300285-rebel-solarfokus-map-v1.png': {
+    sprite: '800300285',
     refreshed: true,
   },
-  '33020300-imperial-solarfokus-map-v1.png': {
-    sprite: '33020300',
+  '800300287-imperial-solarfokus-map-v1.png': {
+    sprite: '800300287',
     refreshed: true,
   },
-  '33030100-rebel-stroemungsanker-map-v1.png': {
-    sprite: '33030100',
+  '800300289-rebel-stroemungsanker-map-v1.png': {
+    sprite: '800300289',
     refreshed: true,
   },
-  '33030300-imperial-stroemungsanker-map-v1.png': {
-    sprite: '33030300',
+  '800300291-imperial-stroemungsanker-map-v1.png': {
+    sprite: '800300291',
     refreshed: true,
   },
-  '33040100-rebel-stroemungsturbinen-map-v1.png': {
-    sprite: '33040100',
+  '800300293-rebel-stroemungsturbinen-map-v1.png': {
+    sprite: '800300293',
     refreshed: true,
   },
-  '33040300-imperial-stroemungsturbinen-map-v1.png': {
-    sprite: '33040300',
+  '800300296-imperial-stroemungsturbinen-map-v1.png': {
+    sprite: '800300296',
     refreshed: true,
   },
-  '34010100-plasmareaktor.png': {
-    sprite: '34010100',
+  '800300299-plasmareaktor.png': {
+    sprite: '800300299',
   },
-  '35010100-hypermaterie-reaktor.png': {
-    sprite: '35010100',
+  '800300303-hypermaterie-reaktor.png': {
+    sprite: '800300303',
   },
-  '36010100-rebel-thermal-extraktor-map-v2.png': {
-    sprite: '36010100',
+  '800300307-rebel-thermal-extraktor-map-v2.png': {
+    sprite: '800300307',
   },
-  '36010300-imperial-thermal-extraktor-map-v2.png': {
-    sprite: '36010300',
+  '800300308-imperial-thermal-extraktor-map-v2.png': {
+    sprite: '800300308',
   },
-  '36020100-rebel-thermalkraftwerk-map-v2.png': {
-    sprite: '36020100',
+  '800300309-rebel-thermalkraftwerk-map-v2.png': {
+    sprite: '800300309',
   },
-  '36020300-imperial-thermalkraftwerk-map-v2.png': {
-    sprite: '36020300',
+  '800300310-imperial-thermalkraftwerk-map-v2.png': {
+    sprite: '800300310',
   },
-  '37060100.png': {
-    sprite: '37060100',
+  '800300341.png': {
+    sprite: '800300341',
   },
-  '37060103.png': {
-    sprite: '37060103',
+  '800300342.png': {
+    sprite: '800300342',
   },
-  '37070100.png': {
-    sprite: '37070100',
+  '800300343.png': {
+    sprite: '800300343',
   },
-  '37070103.png': {
-    sprite: '37070103',
+  '800300344.png': {
+    sprite: '800300344',
   },
-  '41010100-rebel-allianz-schule-map-v2.png': {
-    sprite: '41010100',
+  '800300345-rebel-allianz-schule-map-v2.png': {
+    sprite: '800300345',
   },
-  '41010300-imperial-kampftrainingslager-map-v2.png': {
-    sprite: '41010300',
+  '800300347-imperial-kampftrainingslager-map-v2.png': {
+    sprite: '800300347',
   },
-  '42010100-rebel-holo-simulator-map-v2.png': {
-    sprite: '42010100',
+  '800300349-rebel-holo-simulator-map-v2.png': {
+    sprite: '800300349',
   },
-  '42010300-imperial-holo-simulator-map-v2.png': {
-    sprite: '42010300',
+  '800300351-imperial-holo-simulator-map-v2.png': {
+    sprite: '800300351',
   },
-  '42020100-rebel-holo-generator-map-v2.png': {
-    sprite: '42020100',
+  '800300353-rebel-holo-generator-map-v2.png': {
+    sprite: '800300353',
   },
-  '42020300-imperial-holo-generator-map-v2.png': {
-    sprite: '42020300',
+  '800300355-imperial-holo-generator-map-v2.png': {
+    sprite: '800300355',
   },
-  '43010100-holo-kern.png': {
-    sprite: '43010100',
+  '800300357-holo-kern.png': {
+    sprite: '800300357',
   },
-  '44010100-holo-komplex.png': {
-    sprite: '44010100',
+  '800300361-holo-komplex.png': {
+    sprite: '800300361',
   },
-  '45010100-freie-universitat.png': {
-    sprite: '45010100',
+  '800300365-freie-universitat.png': {
+    sprite: '800300365',
   },
-  '45010300-halle-der-krieger.png': {
-    sprite: '45010300',
+  '800300367-halle-der-krieger.png': {
+    sprite: '800300367',
   },
-  '51010100-rebel-allianz-akademie-map-v1.png': {
-    sprite: '51010100',
+  '800300369-rebel-allianz-akademie-map-v1.png': {
+    sprite: '800300369',
     refreshed: true,
   },
-  '51010300-imperial-imperiale-militaerakademie-map-v1.png': {
-    sprite: '51010300',
+  '800300371-imperial-imperiale-militaerakademie-map-v1.png': {
+    sprite: '800300371',
     refreshed: true,
   },
-  '61010100-rebel-doonium-schmelze-map-v1.png': {
-    sprite: '61010100',
+  '800300373-rebel-doonium-schmelze-map-v1.png': {
+    sprite: '800300373',
     refreshed: true,
   },
-  '61010300-imperial-doonium-schmelze-map-v1.png': {
-    sprite: '61010300',
+  '800300375-imperial-doonium-schmelze-map-v1.png': {
+    sprite: '800300375',
     refreshed: true,
   },
-  '61020100-rebel-hypermaterie-synthesizer-map-v1.png': {
-    sprite: '61020100',
+  '800300377-rebel-hypermaterie-synthesizer-map-v1.png': {
+    sprite: '800300377',
     refreshed: true,
   },
-  '61020300-imperial-hypermaterie-synthesizer-map-v1.png': {
-    sprite: '61020300',
+  '800300380-imperial-hypermaterie-synthesizer-map-v1.png': {
+    sprite: '800300380',
     refreshed: true,
   },
-  '61030100-rebel-tibanna-extraktor-map-v1.png': {
-    sprite: '61030100',
+  '800300383-rebel-tibanna-extraktor-map-v1.png': {
+    sprite: '800300383',
     refreshed: true,
   },
-  '61030300-imperial-tibanna-extraktor-map-v1.png': {
-    sprite: '61030300',
+  '800300385-imperial-tibanna-extraktor-map-v1.png': {
+    sprite: '800300385',
     refreshed: true,
   },
-  '61040100-rebel-hypermaterie-pumpe-map-v1.png': {
-    sprite: '61040100',
+  '800300387-rebel-hypermaterie-pumpe-map-v1.png': {
+    sprite: '800300387',
     refreshed: true,
   },
-  '61040300-imperial-hypermaterie-pumpe-map-v1.png': {
-    sprite: '61040300',
+  '800300389-imperial-hypermaterie-pumpe-map-v1.png': {
+    sprite: '800300389',
     refreshed: true,
   },
-  '61110100-rebel-phrik-mine-map-v1.png': {
-    sprite: '61110100',
+  '800300391-rebel-phrik-mine-map-v1.png': {
+    sprite: '800300391',
     refreshed: true,
   },
-  '61110300-imperial-phrik-mine-map-v1.png': {
-    sprite: '61110300',
+  '800300394-imperial-phrik-mine-map-v1.png': {
+    sprite: '800300394',
     refreshed: true,
   },
-  '61170100-rebel-aurodium-mine-map-v1.png': {
-    sprite: '61170100',
+  '800300397-rebel-aurodium-mine-map-v1.png': {
+    sprite: '800300397',
     refreshed: true,
   },
-  '61170300-imperial-aurodium-mine-map-v1.png': {
-    sprite: '61170300',
+  '800300398-imperial-aurodium-mine-map-v1.png': {
+    sprite: '800300398',
     refreshed: true,
   },
-  '61210100-rebel-kyber-kristallmine-map-v1.png': {
-    sprite: '61210100',
+  '800300399-rebel-kyber-kristallmine-map-v1.png': {
+    sprite: '800300399',
     refreshed: true,
   },
-  '61210300-imperial-kyber-kristallmine-map-v1.png': {
-    sprite: '61210300',
+  '800300402-imperial-kyber-kristallmine-map-v1.png': {
+    sprite: '800300402',
     refreshed: true,
   },
-  '62010100-rebel-partikel-beschleuniger-map-v1.png': {
-    sprite: '62010100',
+  '800300405-rebel-partikel-beschleuniger-map-v1.png': {
+    sprite: '800300405',
     refreshed: true,
   },
-  '62010300-imperial-partikel-beschleuniger-map-v1.png': {
-    sprite: '62010300',
+  '800300407-imperial-partikel-beschleuniger-map-v1.png': {
+    sprite: '800300407',
     refreshed: true,
   },
-  '62020100-rebel-transparistahl-manufaktur-map-v1.png': {
-    sprite: '62020100',
+  '800300409-rebel-transparistahl-manufaktur-map-v1.png': {
+    sprite: '800300409',
     refreshed: true,
   },
-  '62020300-imperial-transparistahl-manufaktur-map-v1.png': {
-    sprite: '62020300',
+  '800300411-imperial-transparistahl-manufaktur-map-v1.png': {
+    sprite: '800300411',
     refreshed: true,
   },
-  '63010100-rebel-plasmakonverter-map-v2.png': {
-    sprite: '63010100',
+  '800300413-rebel-plasmakonverter-map-v2.png': {
+    sprite: '800300413',
   },
-  '63010300-imperial-plasmakonverter-map-v2.png': {
-    sprite: '63010300',
+  '800300415-imperial-plasmakonverter-map-v2.png': {
+    sprite: '800300415',
   },
-  '63100100-rebel-phrik-raffinerie-map-v1.png': {
-    sprite: '63100100',
+  '800300417-rebel-phrik-raffinerie-map-v1.png': {
+    sprite: '800300417',
     refreshed: true,
   },
-  '63100300-imperial-phrik-raffinerie-map-v1.png': {
-    sprite: '63100300',
+  '800300419-imperial-phrik-raffinerie-map-v1.png': {
+    sprite: '800300419',
     refreshed: true,
   },
-  '63110100-rebel-durastahl-schmiede-map-v1.png': {
-    sprite: '63110100',
+  '800300421-rebel-durastahl-schmiede-map-v1.png': {
+    sprite: '800300421',
     refreshed: true,
   },
-  '63110300-imperial-durastahl-schmiede-map-v1.png': {
-    sprite: '63110300',
+  '800300423-imperial-durastahl-schmiede-map-v1.png': {
+    sprite: '800300423',
     refreshed: true,
   },
-  '63170100-rebel-aurodium-presse-map-v1.png': {
-    sprite: '63170100',
+  '800300425-rebel-aurodium-presse-map-v1.png': {
+    sprite: '800300425',
     refreshed: true,
   },
-  '63170300-imperial-aurodium-presse-map-v1.png': {
-    sprite: '63170300',
+  '800300426-imperial-aurodium-presse-map-v1.png': {
+    sprite: '800300426',
     refreshed: true,
   },
   '71010300-forschungslabor.png': {
@@ -436,231 +436,231 @@ export const FZ1_BUILDING_ART: Readonly<
   '71910300-imperial-orbitales-forschungslabor-map-v2.png': {
     sprite: '71910300',
   },
-  '72010100-rebel-forschungszentrum-i-map-v1.png': {
-    sprite: '72010100',
+  '800300435-rebel-forschungszentrum-i-map-v1.png': {
+    sprite: '800300435',
     refreshed: true,
   },
-  '72010300-imperial-forschungszentrum-i-map-v1.png': {
-    sprite: '72010300',
+  '800300437-imperial-forschungszentrum-i-map-v1.png': {
+    sprite: '800300437',
     refreshed: true,
   },
-  '73010100-rebel-forschungszentrum-ii-map-v1.png': {
-    sprite: '73010100',
+  '800300439-rebel-forschungszentrum-ii-map-v1.png': {
+    sprite: '800300439',
     refreshed: true,
   },
-  '73010300-imperial-forschungszentrum-ii-map-v1.png': {
-    sprite: '73010300',
+  '800300441-imperial-forschungszentrum-ii-map-v1.png': {
+    sprite: '800300441',
     refreshed: true,
   },
-  '74010100-rebel-forschungszentrum-stufe-iii-map-v2.png': {
-    sprite: '74010100',
+  '800300443-rebel-forschungszentrum-stufe-iii-map-v2.png': {
+    sprite: '800300443',
   },
-  '74010300-imperial-forschungszentrum-stufe-iii-map-v2.png': {
-    sprite: '74010300',
+  '800300445-imperial-forschungszentrum-stufe-iii-map-v2.png': {
+    sprite: '800300445',
   },
-  '74020100-forschungszentrum-iii-mit-hypermaterie-labor.png': {
-    sprite: '74020100',
+  '800300447-forschungszentrum-iii-mit-hypermaterie-labor.png': {
+    sprite: '800300447',
   },
-  '75210100-modul-forschungszentrum.png': {
-    sprite: '75210100',
+  '800300451-modul-forschungszentrum.png': {
+    sprite: '800300451',
   },
-  '75220100-modul-fz-mit-hypermaterie-labor.png': {
-    sprite: '75220100',
+  '800300455-modul-fz-mit-hypermaterie-labor.png': {
+    sprite: '800300455',
   },
-  '75230100-modul-fz-mit-legierungslabor.png': {
-    sprite: '75230100',
+  '800300459-modul-fz-mit-legierungslabor.png': {
+    sprite: '800300459',
   },
-  '75310100-gebaude-forschungszentrum.png': {
-    sprite: '75310100',
+  '800300463-gebaude-forschungszentrum.png': {
+    sprite: '800300463',
   },
-  '75320100-gebaude-fz-mit-hypermaterie-labor.png': {
-    sprite: '75320100',
+  '800300467-gebaude-fz-mit-hypermaterie-labor.png': {
+    sprite: '800300467',
   },
-  '75330100-gebaude-fz-mit-legierungslabor.png': {
-    sprite: '75330100',
+  '800300471-gebaude-fz-mit-legierungslabor.png': {
+    sprite: '800300471',
   },
-  '75410100-untergrund-forschungszentrum.png': {
-    sprite: '75410100',
+  '800300475-untergrund-forschungszentrum.png': {
+    sprite: '800300475',
   },
-  '75420100-untergrund-fz-mit-hypermaterie-labor.png': {
-    sprite: '75420100',
+  '800300479-untergrund-fz-mit-hypermaterie-labor.png': {
+    sprite: '800300479',
   },
-  '75430100-untergrund-fz-mit-legierungslabor.png': {
-    sprite: '75430100',
+  '800300483-untergrund-fz-mit-legierungslabor.png': {
+    sprite: '800300483',
   },
-  '75440100-raumkonstrukt-forschungszentrum.png': {
-    sprite: '75440100',
+  '800300487-raumkonstrukt-forschungszentrum.png': {
+    sprite: '800300487',
   },
-  '75450100-raumkonstrukt-fz-mit-hypermaterie-labor.png': {
-    sprite: '75450100',
+  '800300491-raumkonstrukt-fz-mit-hypermaterie-labor.png': {
+    sprite: '800300491',
   },
-  '75460100-raumkonstrukt-fz-mit-legierungslabor.png': {
-    sprite: '75460100',
+  '800300495-raumkonstrukt-fz-mit-legierungslabor.png': {
+    sprite: '800300495',
   },
-  '81010100-rebel-aussenposten-map-v1.png': {
-    sprite: '81010100',
+  '800300499-rebel-aussenposten-map-v1.png': {
+    sprite: '800300499',
     refreshed: true,
   },
-  '81010300-imperial-aussenposten-map-v1.png': {
-    sprite: '81010300',
+  '800300501-imperial-aussenposten-map-v1.png': {
+    sprite: '800300501',
     refreshed: true,
   },
-  '81110100-rebel-landeplattform-map-v1.png': {
-    sprite: '81110100',
+  '800300503-rebel-landeplattform-map-v1.png': {
+    sprite: '800300503',
     refreshed: true,
   },
-  '81110300-imperial-landeplattform-map-v1.png': {
-    sprite: '81110300',
+  '800300505-imperial-landeplattform-map-v1.png': {
+    sprite: '800300505',
     refreshed: true,
   },
-  '81120100-rebel-raumbahnhof-map-v1.png': {
-    sprite: '81120100',
+  '800300507-rebel-raumbahnhof-map-v1.png': {
+    sprite: '800300507',
     refreshed: true,
   },
-  '81120300-imperial-raumbahnhof-map-v1.png': {
-    sprite: '81120300',
+  '800300509-imperial-raumbahnhof-map-v1.png': {
+    sprite: '800300509',
     refreshed: true,
   },
-  '81130100-rebel-raumhafen-map-v2.png': {
-    sprite: '81130100',
+  '800300511-rebel-raumhafen-map-v2.png': {
+    sprite: '800300511',
   },
-  '81130300-imperial-raumhafen-map-v2.png': {
-    sprite: '81130300',
+  '800300513-imperial-raumhafen-map-v2.png': {
+    sprite: '800300513',
   },
-  '81210100-rebel-versorgungslager-map-v1.png': {
-    sprite: '81210100',
+  '800300515-rebel-versorgungslager-map-v1.png': {
+    sprite: '800300515',
     refreshed: true,
   },
-  '81210300-imperial-versorgungslager-map-v1.png': {
-    sprite: '81210300',
+  '800300517-imperial-versorgungslager-map-v1.png': {
+    sprite: '800300517',
     refreshed: true,
   },
-  '81810100-rebel-waffenmodulfertigung-map-v1.png': {
-    sprite: '81810100',
+  '800300519-rebel-waffenmodulfertigung-map-v1.png': {
+    sprite: '800300519',
     refreshed: true,
   },
-  '81810300-imperial-waffenmodulfertigung-map-v1.png': {
-    sprite: '81810300',
+  '800300521-imperial-waffenmodulfertigung-map-v1.png': {
+    sprite: '800300521',
     refreshed: true,
   },
-  '81820100-rebel-schildmodulfertigung-map-v1.png': {
-    sprite: '81820100',
+  '800300523-rebel-schildmodulfertigung-map-v1.png': {
+    sprite: '800300523',
     refreshed: true,
   },
-  '81820300-imperial-schildmodulfertigung-map-v1.png': {
-    sprite: '81820300',
+  '800300525-imperial-schildmodulfertigung-map-v1.png': {
+    sprite: '800300525',
     refreshed: true,
   },
-  '81830100-rebel-antriebsmodulfertigung-map-v1.png': {
-    sprite: '81830100',
+  '800300527-rebel-antriebsmodulfertigung-map-v1.png': {
+    sprite: '800300527',
     refreshed: true,
   },
-  '81830300-imperial-antriebsmodulfertigung-map-v1.png': {
-    sprite: '81830300',
+  '800300529-imperial-antriebsmodulfertigung-map-v1.png': {
+    sprite: '800300529',
     refreshed: true,
   },
-  '81990100-rebel-protonentorpedo-fabrik-map-v1.png': {
-    sprite: '81990100',
+  '800300531-rebel-protonentorpedo-fabrik-map-v1.png': {
+    sprite: '800300531',
     refreshed: true,
   },
-  '81990300-imperial-protonentorpedo-fabrik-map-v1.png': {
-    sprite: '81990300',
+  '800300533-imperial-protonentorpedo-fabrik-map-v1.png': {
+    sprite: '800300533',
     refreshed: true,
   },
-  '82010100-rebel-kommandozentrale-map-v1.png': {
-    sprite: '82010100',
+  '800300535-rebel-kommandozentrale-map-v1.png': {
+    sprite: '800300535',
     refreshed: true,
   },
-  '82010300-imperial-kommandozentrale-map-v1.png': {
-    sprite: '82010300',
+  '800300537-imperial-kommandozentrale-map-v1.png': {
+    sprite: '800300537',
     refreshed: true,
   },
-  '82810100-rebel-waffenmodulfabrik-map-v2.png': {
-    sprite: '82810100',
+  '800300539-rebel-waffenmodulfabrik-map-v2.png': {
+    sprite: '800300539',
   },
-  '82810300-imperial-waffenmodulfabrik-map-v2.png': {
-    sprite: '82810300',
+  '800300541-imperial-waffenmodulfabrik-map-v2.png': {
+    sprite: '800300541',
   },
-  '82820100-rebel-schildmodulfabrik-map-v2.png': {
-    sprite: '82820100',
+  '800300543-rebel-schildmodulfabrik-map-v2.png': {
+    sprite: '800300543',
   },
-  '82820300-imperial-schildmodulfabrik-map-v2.png': {
-    sprite: '82820300',
+  '800300545-imperial-schildmodulfabrik-map-v2.png': {
+    sprite: '800300545',
   },
-  '82830100-rebel-antriebsmodulfabrik-map-v2.png': {
-    sprite: '82830100',
+  '800300547-rebel-antriebsmodulfabrik-map-v2.png': {
+    sprite: '800300547',
   },
-  '82830300-imperial-antriebsmodulfabrik-map-v2.png': {
-    sprite: '82830300',
+  '800300549-imperial-antriebsmodulfabrik-map-v2.png': {
+    sprite: '800300549',
   },
-  '83810100-waffenmodulkomplex.png': {
-    sprite: '83810100',
+  '800300551-waffenmodulkomplex.png': {
+    sprite: '800300551',
   },
-  '83820100-schildmodulkomplex.png': {
-    sprite: '83820100',
+  '800300555-schildmodulkomplex.png': {
+    sprite: '800300555',
   },
-  '83830100-antriebsmodulkomplex.png': {
-    sprite: '83830100',
+  '800300559-antriebsmodulkomplex.png': {
+    sprite: '800300559',
   },
-  '84800100-rebel-produktionshalle-map-v2.png': {
-    sprite: '84800100',
+  '800300563-rebel-produktionshalle-map-v2.png': {
+    sprite: '800300563',
   },
-  '84800300-imperial-produktionshalle-map-v2.png': {
-    sprite: '84800300',
+  '800300565-imperial-produktionshalle-map-v2.png': {
+    sprite: '800300565',
   },
-  '85010100-rebel-werftkomplex-map-v1.png': {
-    sprite: '85010100',
+  '800300567-rebel-werftkomplex-map-v1.png': {
+    sprite: '800300567',
     refreshed: true,
   },
-  '85010300-imperial-werftkomplex-map-v1.png': {
-    sprite: '85010300',
+  '800300569-imperial-werftkomplex-map-v1.png': {
+    sprite: '800300569',
     refreshed: true,
   },
-  '85120100-rebel-fregattenwerft-map-v1.png': {
-    sprite: '85120100',
+  '800300575-rebel-fregattenwerft-map-v1.png': {
+    sprite: '800300575',
     refreshed: true,
   },
-  '85120300-imperial-fregattenwerft-map-v1.png': {
-    sprite: '85120300',
+  '800300577-imperial-fregattenwerft-map-v1.png': {
+    sprite: '800300577',
     refreshed: true,
   },
-  '85130100-rebel-korvetten-werft-map-v2.png': {
-    sprite: '85130100',
+  '800300579-rebel-korvetten-werft-map-v2.png': {
+    sprite: '800300579',
   },
-  '85130300-imperial-korvetten-werft-map-v2.png': {
-    sprite: '85130300',
+  '800300581-imperial-korvetten-werft-map-v2.png': {
+    sprite: '800300581',
   },
-  '85140100-mc-kreuzer-werft.png': {
-    sprite: '85140100',
+  '800300583-mc-kreuzer-werft.png': {
+    sprite: '800300583',
   },
-  '85150100-kreuzer-werft.png': {
-    sprite: '85150100',
+  '800300587-kreuzer-werft.png': {
+    sprite: '800300587',
   },
-  '85190100-reparaturstation.png': {
-    sprite: '85190100',
+  '800300591-reparaturstation.png': {
+    sprite: '800300591',
   },
-  '85800100-technologie-komplex.png': {
-    sprite: '85800100',
+  '800300595-technologie-komplex.png': {
+    sprite: '800300595',
   },
-  '85900100-rebel-frachtkontainer-depot-map-v2.png': {
-    sprite: '85900100',
+  '800300599-rebel-frachtkontainer-depot-map-v2.png': {
+    sprite: '800300599',
   },
-  '85900300-imperial-frachtkontainer-depot-map-v2.png': {
-    sprite: '85900300',
+  '800300601-imperial-frachtkontainer-depot-map-v2.png': {
+    sprite: '800300601',
   },
-  '86000100-rebel-plasma-extraktor-map-v2.png': {
-    sprite: '86000100',
+  '800300603-rebel-plasma-extraktor-map-v2.png': {
+    sprite: '800300603',
   },
-  '86000300-imperial-plasma-extraktor-map-v2.png': {
-    sprite: '86000300',
+  '800300607-imperial-plasma-extraktor-map-v2.png': {
+    sprite: '800300607',
   },
-  '90100100-untergrundlift-oben.png': {
-    sprite: '90100100',
+  '800300611-untergrundlift-oben.png': {
+    sprite: '800300611',
   },
-  '90200100-untergrundlift-unten.png': {
-    sprite: '90200100',
+  '800300627-untergrundlift-unten.png': {
+    sprite: '800300627',
   },
-  '90650100-geothermalkraftwerk.png': {
-    sprite: '90650100',
+  '800300671-geothermalkraftwerk.png': {
+    sprite: '800300671',
   },
 };

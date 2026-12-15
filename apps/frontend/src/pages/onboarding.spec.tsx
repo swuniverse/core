@@ -72,7 +72,7 @@ const planet = {
   name: 'Claimed World',
   posX: 4,
   posY: 5,
-  classId: 201,
+  classId: 800800001,
   systemId: 12,
 };
 

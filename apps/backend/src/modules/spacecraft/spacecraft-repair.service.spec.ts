@@ -33,8 +33,8 @@ function setup() {
     },
     task: null as any,
     cargo: new Map([
-      [10001, { spacecraftId: 1, commodityId: 10001, amount: 20 }],
-      [10002, { spacecraftId: 1, commodityId: 10002, amount: 20 }],
+      [800000003, { spacecraftId: 1, commodityId: 800000003, amount: 20 }],
+      [800000004, { spacecraftId: 1, commodityId: 800000004, amount: 20 }],
     ]),
     module: { id: 4, spacecraftId: 1, moduleType: 'SENSOR', integrity: 10 },
     finalizing: false,
@@ -110,15 +110,15 @@ describe('SpacecraftRepairService', () => {
     const ctx = setup();
     const result = await ctx.service.start(1, 7, normal);
     expect(result).toEqual({ completed: false, targetIntegrity: 35 });
-    expect(ctx.state.cargo.get(10001)?.amount).toBe(18);
-    expect(ctx.state.cargo.get(10002)?.amount).toBe(18);
+    expect(ctx.state.cargo.get(800000003)?.amount).toBe(18);
+    expect(ctx.state.cargo.get(800000004)?.amount).toBe(18);
     expect(ctx.state.task).toMatchObject({ spacecraftId: 1, targetIntegrity: 35 });
     expect(ctx.dataSource.transaction).toHaveBeenCalledTimes(1);
   });
 
   it('rolls back through the transaction when a selected cargo type is missing', async () => {
     const ctx = setup();
-    ctx.state.cargo.delete(10002);
+    ctx.state.cargo.delete(800000004);
     await expect(ctx.service.start(1, 7, normal)).rejects.toBeInstanceOf(BadRequestException);
     expect(ctx.dataSource.transaction).toHaveBeenCalledTimes(1);
   });

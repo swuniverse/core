@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
 import { MessagingService } from '../../modules/messaging/messaging.service';
 import { TradeLicenseMaintenanceService } from '../../modules/trade/trade-license-maintenance.service';
 import { TradeLicensePurchaseService } from '../../modules/trade/trade-license-purchase.service';
@@ -7,7 +8,7 @@ import { TradeLicenseService } from '../../modules/trade/trade-license.service';
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const COMMODITY = 5;
+const COMMODITY = AURODIUM_COMMODITY_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe('trade license renewal, expiry and queries (PostgreSQL)', () => {

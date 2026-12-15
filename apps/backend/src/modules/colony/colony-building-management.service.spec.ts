@@ -24,8 +24,8 @@ function createService() {
       epsCost: 10,
       bevUse: 2,
       bevPro: 0,
-      resourceCosts: [{ commodityId: 2, amount: 10 }],
-      production: [{ commodityId: 2, amount: 5 }],
+      resourceCosts: [{ commodityId: 800000276, amount: 10 }],
+      production: [{ commodityId: 800000276, amount: 5 }],
     },
     200: {
       id: 200,
@@ -49,7 +49,7 @@ function createService() {
       epsProc: -1,
       bevUse: 0,
       bevPro: 0,
-      production: [{ commodityId: 3, amount: -1 }],
+      production: [{ commodityId: 800000336, amount: -1 }],
     },
   };
   const gameData = { getBuilding: jest.fn((id: number) => buildings[id]) };
@@ -108,12 +108,12 @@ describe('ColonyBuildingManagementService', () => {
     id: 1,
     energy: 50,
     stats: { workless: 10 },
-    storage: [{ commodityId: 2, amount: 100 }],
+    storage: [{ commodityId: 800000276, amount: 100 }],
     fields: [
       {
         id: 1,
         fieldIndex: 1,
-        buildingId: 82010100,
+        buildingId: 800300535,
         isActive: true,
         isBuilding: false,
         integrity: 100,
@@ -209,14 +209,14 @@ describe('ColonyBuildingManagementService', () => {
     expect(
       service
         .selectFields(c, BuildingMassActionMode.COMMODITY_PRODUCERS, {
-          commodityId: 2,
+          commodityId: 800000276,
         })
         .map((f: any) => f.fieldIndex),
     ).toEqual([2]);
     expect(
       service
         .selectFields(c, BuildingMassActionMode.COMMODITY_CONSUMERS, {
-          commodityId: 3,
+          commodityId: 800000336,
         })
         .map((f: any) => f.fieldIndex),
     ).toEqual([5]);
@@ -262,10 +262,10 @@ describe('ColonyBuildingManagementService', () => {
       fieldIndex: 2,
       repairable: true,
       energyCost: 5,
-      costs: [{ commodityId: 2, amount: 5 }],
+      costs: [{ commodityId: 800000276, amount: 5 }],
     });
     expect(preview.totalEnergyCost).toBe(5);
-    expect(preview.totalCosts).toEqual([{ commodityId: 2, amount: 5 }]);
+    expect(preview.totalCosts).toEqual([{ commodityId: 800000276, amount: 5 }]);
   });
 
   it('repairs affordable damaged buildings and skips invalid ones', async () => {

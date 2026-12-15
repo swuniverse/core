@@ -1,5 +1,17 @@
 import { MessageTargetKind } from '@swuniverse/shared';
 import { GameDataService } from '../game-data/game-data.service';
+import { catalogIds, loadRealGameData } from '../game-data/testing/real-game-data';
+
+const catalogId = (domain: string, sourceId: number) => catalogIds[domain].map[String(sourceId)];
+const catalogFixture = loadRealGameData();
+const catalogBuilding = (sourceId: number) => catalogId('building', sourceId);
+const catalogFunction = (sourceId: number) => catalogId('buildingFunction', sourceId);
+const catalogSurface = (sourceId: number) => catalogId('surface', sourceId);
+const catalogCommodity = (sourceId: number) => catalogId('commodity', sourceId);
+const catalogTerraforming = (sourceId: number) => catalogId('terraforming', sourceId);
+const catalogTorpedo = (sourceId: number) => catalogId('torpedo', sourceId);
+const catalogUpgrade = (sourceId: number) => catalogId('upgrade', sourceId);
+const catalogTechnology = (faction: string, sourceId: number) => catalogIds.technology.map[`${faction}/${sourceId}`];
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 jest.mock('./entities/colony-field.entity', () => ({
   ColonyField: class ColonyField {},
@@ -229,10 +241,13 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const gameData: any = {
     isDesignFighter: (shipClass: { key?: string; category: string }) =>
       GameDataService.prototype.isDesignFighter.call(gameData, shipClass),
+    getSurfaceCatalog: jest.fn(() => catalogFixture.getSurfaceCatalog()),
+    researchRequirementMet: jest.fn((entry: any, completed: ReadonlySet<number>, faction?: string | null) =>
+      GameDataService.prototype.researchRequirementMet.call(gameData, entry, completed, faction)),
     getBuilding: jest.fn((id: number) => {
       const buildings: Record<number, any> = {
-        72010100: {
-          id: 72010100,
+        [catalogBuilding(72010100)]: {
+          id: catalogBuilding(72010100),
           name: 'Forschungszentrum Stufe I',
           epsProc: 3,
           researchPoints: 0,
@@ -240,15 +255,15 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 120 },
           resourceCosts: [],
           production: [],
           functions: [],
         },
-        73010100: {
-          id: 73010100,
+        [catalogBuilding(73010100)]: {
+          id: catalogBuilding(73010100),
           name: 'Forschungszentrum Stufe II',
           epsProc: 6,
           researchPoints: 0,
@@ -263,8 +278,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           production: [],
           functions: [],
         },
-        82010100: {
-          id: 82010100,
+        [catalogBuilding(82010100)]: {
+          id: catalogBuilding(82010100),
           name: 'HQ',
           epsProc: 16,
           researchPoints: 2,
@@ -277,13 +292,13 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           costs: { buildTime: 60 },
           resourceCosts: [],
           production: [
-            { commodityId: 2, amount: 5 },
-            { commodityId: 1300, amount: 84 },
+            { commodityId: 800000276, amount: 5 },
+            { commodityId: 800000211, amount: 84 },
           ],
-          functions: [1],
+          functions: [800400001],
         },
-        81110100: {
-          id: 81110100,
+        [catalogBuilding(81110100)]: {
+          id: catalogBuilding(81110100),
           name: 'Landeplattform',
           epsProc: 0,
           epsCost: 100,
@@ -292,18 +307,18 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [
-            { commodityId: 2, amount: 100 },
-            { commodityId: 4, amount: 36 },
+            { commodityId: 800000276, amount: 100 },
+            { commodityId: 800000343, amount: 36 },
           ],
           production: [],
-          functions: [4],
+          functions: [800400025],
         },
-        81120100: {
-          id: 81120100,
+        [catalogBuilding(81120100)]: {
+          id: catalogBuilding(81120100),
           name: 'Raumbahnhof',
           epsProc: -5,
           epsCost: 170,
@@ -312,19 +327,19 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 7200 },
           resourceCosts: [
-            { commodityId: 2, amount: 170 },
-            { commodityId: 4, amount: 56 },
-            { commodityId: 21, amount: 40 },
+            { commodityId: 800000276, amount: 170 },
+            { commodityId: 800000343, amount: 56 },
+            { commodityId: 800000284, amount: 40 },
           ],
-          production: [{ commodityId: 1801, amount: 14 }],
-          functions: [4],
+          production: [{ commodityId: 800000256, amount: 14 }],
+          functions: [800400025],
         },
-        81130100: {
-          id: 81130100,
+        [catalogBuilding(81130100)]: {
+          id: catalogBuilding(81130100),
           name: 'Raumhafen',
           epsProc: -7,
           epsCost: 240,
@@ -333,19 +348,19 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 14400 },
           resourceCosts: [
-            { commodityId: 2, amount: 71 },
-            { commodityId: 4, amount: 96 },
-            { commodityId: 21, amount: 62 },
+            { commodityId: 800000276, amount: 71 },
+            { commodityId: 800000343, amount: 96 },
+            { commodityId: 800000284, amount: 62 },
           ],
-          production: [{ commodityId: 1801, amount: 20 }],
-          functions: [4],
+          production: [{ commodityId: 800000256, amount: 20 }],
+          functions: [800400025],
         },
-        85130100: {
-          id: 85130100,
+        [catalogBuilding(85130100)]: {
+          id: catalogBuilding(85130100),
           name: 'Korvettenwerft',
           epsProc: -5,
           researchPoints: 0,
@@ -358,10 +373,10 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           costs: { buildTime: 60 },
           resourceCosts: [],
           production: [],
-          functions: [6],
+          functions: [800400027],
         },
-        81810100: {
-          id: 81810100,
+        [catalogBuilding(81810100)]: {
+          id: catalogBuilding(81810100),
           name: 'Waffenmodulfertigung',
           epsProc: -5,
           researchPoints: 0,
@@ -374,7 +389,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           costs: { buildTime: 60 },
           resourceCosts: [],
           production: [],
-          functions: [10],
+          functions: [800400002],
         },
         81910100: {
           id: 81910100,
@@ -390,7 +405,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           costs: { buildTime: 60 },
           resourceCosts: [],
           production: [],
-          functions: [13],
+          functions: [800400005],
         },
         100: {
           id: 100,
@@ -403,11 +418,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
-          resourceCosts: [{ commodityId: 2, amount: 5 }],
-          production: [{ commodityId: 2, amount: 10 }],
+          resourceCosts: [{ commodityId: 800000276, amount: 5 }],
+          production: [{ commodityId: 800000276, amount: 10 }],
         },
         101: {
           id: 101,
@@ -420,11 +435,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 120 },
-          resourceCosts: [{ commodityId: 2, amount: 10 }],
-          production: [{ commodityId: 2, amount: 20 }],
+          resourceCosts: [{ commodityId: 800000276, amount: 10 }],
+          production: [{ commodityId: 800000276, amount: 20 }],
         },
         200: {
           id: 200,
@@ -435,11 +450,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
-          production: [{ commodityId: 2, amount: 10 }],
+          production: [{ commodityId: 800000276, amount: 10 }],
         },
         300: {
           id: 300,
@@ -452,7 +467,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           colonyLimit: 1,
           globalLimit: 2,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
@@ -467,7 +482,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [900],
+          allowedFieldTypes: [801000266],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
@@ -482,11 +497,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [900],
+          allowedFieldTypes: [801000266],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
-          production: [{ commodityId: 1801, amount: -1 }],
+          production: [{ commodityId: catalogCommodity(1801), amount: -1 }],
         },
         500: {
           id: 500,
@@ -497,11 +512,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
-          production: [{ commodityId: 1505, amount: -3 }],
+          production: [{ commodityId: 800000224, amount: -3 }],
         },
         550: {
           id: 550,
@@ -512,11 +527,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
-          production: [{ commodityId: 1801, amount: 1 }],
+          production: [{ commodityId: catalogCommodity(1801), amount: 1 }],
         },
         650: {
           id: 650,
@@ -527,11 +542,11 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
-          production: [{ commodityId: 1201, amount: 1 }],
+          production: [{ commodityId: 800000207, amount: 1 }],
         },
         400: {
           id: 400,
@@ -542,7 +557,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 12,
           lager: 0,
           bonuses: { population: 12, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
@@ -557,7 +572,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           bevPro: 0,
           lager: 0,
           bonuses: { population: 0, storage: 0 },
-          allowedFieldTypes: [101],
+          allowedFieldTypes: [catalogSurface(101)],
           isUnique: false,
           costs: { buildTime: 60 },
           resourceCosts: [],
@@ -566,51 +581,53 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       };
       return buildings[id];
     }),
-    getBuildingFunctions: jest.fn((buildingId: number) =>
-      buildingId === 82010100
-        ? [1]
-        : buildingId === 81110100
-          ? [4]
-          : buildingId === 81120100
-            ? [4, 5, 32]
-            : buildingId === 81130100
-              ? [4, 5, 32]
-              : buildingId === 85110100
-                ? [5]
-                : buildingId === 85130100
-                  ? [6]
+    getBuildingFunctions: jest.fn((buildingId: number) => {
+      const catalogFunctions = catalogFixture.getBuildingFunctions(buildingId);
+      if (catalogFunctions.length > 0) return catalogFunctions;
+      return buildingId === catalogBuilding(82010100)
+        ? [catalogFunction(1)]
+        : buildingId === catalogBuilding(81110100)
+          ? [catalogFunction(4)]
+          : buildingId === catalogBuilding(81120100)
+            ? [catalogFunction(4), catalogFunction(5), catalogFunction(32)]
+            : buildingId === catalogBuilding(81130100)
+              ? [catalogFunction(4), catalogFunction(5), catalogFunction(32)]
+              : buildingId === catalogBuilding(85110100)
+                ? [catalogFunction(5)]
+                : buildingId === catalogBuilding(85130100)
+                  ? [catalogFunction(6)]
                   : buildingId === 550
-                    ? [4]
-                    : buildingId === 85190100
-                      ? [22]
+                    ? [catalogFunction(4)]
+                    : buildingId === catalogBuilding(85190100)
+                      ? [catalogFunction(22)]
                       : buildingId === 85210100
-                        ? [6]
+                        ? [catalogFunction(6)]
                         : buildingId === 85310100
-                          ? [7]
-                          : buildingId === 81810100
-                            ? [10]
+                          ? [catalogFunction(7)]
+                          : buildingId === catalogBuilding(81810100)
+                            ? [catalogFunction(10)]
                             : buildingId === 81910100
-                              ? [13]
+                              ? [catalogFunction(13)]
                               : buildingId === 82010101
-                                ? [16]
+                                ? [catalogFunction(16)]
                                 : buildingId === 81710100
-                                  ? [9]
-                                  : buildingId === 84800100
-                                    ? [29]
-                                    : buildingId === 51010100
-                                      ? [20]
-                                      : buildingId === 100010100
-                                        ? [24]
-                                        : buildingId === 100020100
-                                          ? [25]
-                                          : buildingId === 100030100
-                                            ? [26]
-                                            : buildingId === 100040100
-                                              ? [27]
-                                              : buildingId === 100050100
-                                                ? [28]
-                                                : [],
-    ),
+                                  ? [catalogFunction(9)]
+                                  : buildingId === catalogBuilding(84800100)
+                                    ? [catalogFunction(29)]
+                                    : buildingId === catalogBuilding(51010100)
+                                      ? [catalogFunction(20)]
+                                      : buildingId === catalogBuilding(100010100)
+                                        ? [catalogFunction(24)]
+                                        : buildingId === catalogBuilding(100020100)
+                                          ? [catalogFunction(25)]
+                                          : buildingId === catalogBuilding(100030100)
+                                            ? [catalogFunction(26)]
+                                            : buildingId === catalogBuilding(100040100)
+                                              ? [catalogFunction(27)]
+                                              : buildingId === catalogBuilding(100050100)
+                                                ? [catalogFunction(28)]
+                                                : [];
+    }),
     getBuildingFunction: jest.fn((id: number) => ({
       id,
       key: `FUNCTION_${id}`,
@@ -620,23 +637,12 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       [
         1, 2, 4, 5, 6, 7, 8, 9, 10, 13, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28,
         29,
-      ].map((id) => ({ id, key: `FUNCTION_${id}`, name: `Function ${id}` })),
+      ].map((id) => ({ id: catalogFunction(id), key: `FUNCTION_${id}`, name: `Function ${id}` })),
     ),
     buildingHasFunction: jest.fn(
       (buildingId: number, functionId: number) =>
-        (buildingId === 81810100 && functionId === 10) ||
-        (buildingId === 81910100 && functionId === 13) ||
-        (buildingId === 82010101 && functionId === 16) ||
-        (buildingId === 81710100 && functionId === 9) ||
-        (buildingId === 84800100 && functionId === 29) ||
-        (buildingId === 51010100 && functionId === 20) ||
-        ([81110100, 81120100, 81130100].includes(buildingId) &&
-          functionId === 4) ||
-        (buildingId === 85110100 && functionId === 5) ||
-        (buildingId === 85190100 && functionId === 22) ||
-        (buildingId === 85210100 && functionId === 6) ||
-        (buildingId === 100010100 && functionId === 24) ||
-        (buildingId === 100020100 && functionId === 25),
+        catalogFixture.buildingHasFunction(buildingId, functionId) ||
+        gameData.getBuildingFunctions(buildingId).includes(functionId),
     ),
     getBuildingsForFieldType: jest.fn(() => []),
     getBuildingsForFieldTypes: jest.fn(() => []),
@@ -652,40 +658,44 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     })),
     getTerraforming: jest.fn((id: string | number) =>
       String(id) === '101201' ||
-      String(id) === '111101' ||
-      String(id) === '11110103'
+      String(id) === String(catalogTerraforming(111101)) ||
+      String(id) === String(catalogTerraforming(11110103))
         ? String(id) === '101201'
           ? {
               id: 101201,
-              fromFieldType: '101',
-              toFieldType: '201',
+              fromFieldType: String(catalogSurface(101)),
+              toFieldType: String(catalogSurface(201)),
               energyCost: 5,
               duration: 60,
               researchId: null,
-              costs: [{ commodityId: 2, amount: 4 }],
+              costs: [{ commodityId: 800000276, amount: 4 }],
             }
           : {
               id: Number(id),
-              fromFieldType: String(id) === '11110103' ? '11103' : '111',
-              toFieldType: String(id) === '11110103' ? '10103' : '101',
+              fromFieldType: String(id) === String(catalogTerraforming(11110103))
+                ? String(catalogSurface(11103))
+                : String(catalogSurface(111)),
+              toFieldType: String(id) === String(catalogTerraforming(11110103))
+                ? String(catalogSurface(10103))
+                : String(catalogSurface(101)),
               energyCost: 5,
               duration: 60,
               researchId: null,
-              costs: [{ commodityId: 2, amount: 4 }],
+              costs: [{ commodityId: 800000276, amount: 4 }],
             }
         : undefined,
     ),
     getTerraformingForFieldType: jest.fn((fieldType: string | number) =>
-      String(fieldType) === '11103'
+      String(fieldType) === String(catalogSurface(11103))
         ? [
             {
-              id: 11110103,
-              fromFieldType: '11103',
-              toFieldType: '10103',
+              id: catalogTerraforming(11110103),
+              fromFieldType: String(catalogSurface(11103)),
+              toFieldType: String(catalogSurface(10103)),
               energyCost: 5,
               duration: 60,
               researchId: null,
-              costs: [{ commodityId: 2, amount: 4 }],
+              costs: [{ commodityId: 800000276, amount: 4 }],
             },
           ]
         : [],
@@ -693,21 +703,24 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     getAllTerraforming: jest.fn(() => [
       {
         id: 101201,
-        fromFieldType: 101,
-        toFieldType: 201,
+        fromFieldType: catalogSurface(101),
+        toFieldType: catalogSurface(201),
         energyCost: 5,
         duration: 60,
         researchId: null,
-        costs: [{ commodityId: 2, amount: 4 }],
+        costs: [{ commodityId: 800000276, amount: 4 }],
       },
       {
-        id: 201231,
-        fromFieldType: 201,
-        toFieldType: 231,
+        id: catalogTerraforming(201231),
+        fromFieldType: catalogSurface(201),
+        toFieldType: catalogSurface(231),
         energyCost: 50,
         duration: 9000,
-        researchId: 101300,
-        costs: [{ commodityId: 2, amount: 30 }],
+        researchRequirements: [
+          { faction: 'REBEL_ALLIANCE', techId: catalogTechnology('REBEL_ALLIANCE', 101300) },
+          { faction: 'GALACTIC_EMPIRE', techId: catalogTechnology('GALACTIC_EMPIRE', 101300) },
+        ],
+        costs: [{ commodityId: 800000276, amount: 30 }],
       },
     ]),
     getBuildingUpgrade: jest.fn((id: number) =>
@@ -719,32 +732,32 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
             researchId: null,
             description: 'Improve mine',
             energyCost: 5,
-            costs: [{ commodityId: 2, amount: 4 }],
+            costs: [{ commodityId: 800000276, amount: 4 }],
           }
         : undefined,
     ),
     getBuildingUpgradesForBuilding: jest.fn((buildingId: number) =>
-      buildingId === 72010100
+      buildingId === catalogBuilding(72010100)
         ? [
             {
-              id: 7201010073,
-              fromBuildingId: 72010100,
-              toBuildingId: 73010100,
-              researchId: 200201,
+              id: catalogUpgrade(7201010073),
+              fromBuildingId: 800300435,
+              toBuildingId: 800300439,
+              researchId: catalogTechnology('REBEL_ALLIANCE', 200201),
               description: 'Ausbau auf FZ II',
               energyCost: 7,
-              costs: [{ commodityId: 1, amount: 4 }],
+              costs: [{ commodityId: 800000001, amount: 4 }],
             },
           ]
         : [],
     ),
     getColonyClass: jest.fn(() => ({
-      classId: 201,
+      classId: 800800001,
       bevGrowthRate: 100,
-      baseProduction: [{ commodityId: 1505, amount: 12 }],
+      baseProduction: [{ commodityId: 800000224, amount: 12 }],
     })),
     getColonyClassDeposits: jest.fn(() => [
-      { commodityId: 1505, minAmount: 12, maxAmount: 12 },
+      { commodityId: 800000224, minAmount: 12, maxAmount: 12 },
     ]),
     getAllModules: jest.fn(() => [
       { name: 'Laser Cannon', category: 'WEAPONS' },
@@ -756,114 +769,114 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           itemKey: 'module.weapon.turbolaser-k1',
           queueType: 'MODULE',
           displayName: 'Turbolaser (Klasse 1)',
-          outputCommodityId: 10701,
+          outputCommodityId: 800000104,
           outputAmount: 1,
           moduleType: 'Laser Cannon',
           moduleCategory: 'WEAPONS',
           shipyardGroup: 'OFFENSE_SYSTEMS',
           shipyardType: 'ENERGY_WEAPON',
           moduleLevel: 1,
-          buildingFunctionIds: [10],
+          buildingFunctionIds: [800400002],
           energyCost: 20,
           durationSeconds: 60,
-          costs: [{ commodityId: 2, amount: 10 }],
+          costs: [{ commodityId: 800000276, amount: 10 }],
         },
         'module.shield.particle-k1': {
           itemKey: 'module.shield.particle-k1',
           queueType: 'MODULE',
           displayName: 'Partikelschild (Klasse 1)',
-          outputCommodityId: 10201,
+          outputCommodityId: 800000033,
           outputAmount: 1,
           moduleType: 'Shield Generator',
           moduleCategory: 'SHIELDS',
           shipyardGroup: 'DEFENSE_SYSTEMS',
           shipyardType: 'SHIELDS',
           moduleLevel: 1,
-          buildingFunctionIds: [13],
+          buildingFunctionIds: [800400005],
           durationSeconds: 60,
-          costs: [{ commodityId: 2, amount: 8 }],
+          costs: [{ commodityId: 800000276, amount: 8 }],
         },
         'torpedo.micro-proton': {
           itemKey: 'torpedo.micro-proton',
           queueType: 'TORPEDO',
           displayName: 'Micro-Protonentorpedo',
-          outputCommodityId: 81,
+          outputCommodityId: 800000382,
           outputAmount: 1,
-          buildingFunctionIds: [9],
+          buildingFunctionIds: [800400030],
           energyCost: 4,
           durationSeconds: 30,
-          costs: [{ commodityId: 2, amount: 4 }],
+          costs: [{ commodityId: 800000276, amount: 4 }],
         },
       };
       return items[itemKey];
     }),
     getFabricationItemByOutputCommodity: jest.fn((commodityId: number) => {
       const byOutput = {
-        10701: {
+        [catalogCommodity(10701)]: {
           itemKey: 'module.weapon.turbolaser-k1',
           queueType: 'MODULE',
           displayName: 'Turbolaser (Klasse 1)',
-          outputCommodityId: 10701,
+          outputCommodityId: 800000104,
           outputAmount: 1,
           moduleType: 'Laser Cannon',
           moduleCategory: 'WEAPONS',
           faction: 'REBEL_ALLIANCE',
           shipyardType: 'ENERGY_WEAPON',
           moduleLevel: 1,
-          buildingFunctionIds: [10],
+          buildingFunctionIds: [800400002],
           durationSeconds: 60,
-          costs: [{ commodityId: 2, amount: 10 }],
+          costs: [{ commodityId: 800000276, amount: 10 }],
         },
-        10201: {
+        [catalogCommodity(10201)]: {
           itemKey: 'module.shield.particle-k1',
           queueType: 'MODULE',
           displayName: 'Partikelschild (Klasse 1)',
-          outputCommodityId: 10201,
+          outputCommodityId: 800000033,
           outputAmount: 1,
           moduleType: 'Shield Generator',
           moduleCategory: 'SHIELDS',
           shipyardGroup: 'DEFENSE_SYSTEMS',
           shipyardType: 'SHIELDS',
           moduleLevel: 1,
-          buildingFunctionIds: [13],
+          buildingFunctionIds: [800400005],
           durationSeconds: 60,
-          costs: [{ commodityId: 2, amount: 8 }],
+          costs: [{ commodityId: 800000276, amount: 8 }],
         },
-        10301: {
+        [catalogCommodity(10301)]: {
           itemKey: 'module.eps.k1',
           queueType: 'MODULE',
           displayName: 'Energieverteiler (Klasse 1)',
-          outputCommodityId: 10301,
+          outputCommodityId: 800000062,
           moduleType: 'Energieverteiler',
           moduleCategory: 'SPECIAL',
           shipyardType: 'EPS',
           moduleLevel: 1,
         },
-        10401: {
+        [catalogCommodity(10401)]: {
           itemKey: 'module.sublight.k1',
           queueType: 'MODULE',
           displayName: 'Sublicht-Ionenantrieb (Klasse 1)',
-          outputCommodityId: 10401,
+          outputCommodityId: 800000072,
           moduleType: 'Sublicht-Ionenantrieb',
           moduleCategory: 'SUBLIGHT_ENGINE',
           shipyardType: 'SUBLIGHT_DRIVE',
           moduleLevel: 1,
         },
-        10501: {
+        [catalogCommodity(10501)]: {
           itemKey: 'module.reactor.k1',
           queueType: 'MODULE',
           displayName: 'Hypermaterie-Reaktor (Klasse 1)',
-          outputCommodityId: 10501,
+          outputCommodityId: 800000086,
           moduleType: 'Hypermaterie-Reaktor',
           moduleCategory: 'SPECIAL',
           shipyardType: 'REACTOR',
           moduleLevel: 1,
         },
-        10801: {
+        [catalogCommodity(10801)]: {
           itemKey: 'module.torpedo.k1',
           queueType: 'MODULE',
           displayName: 'Protonentorpedo-Werfer (Klasse 1)',
-          outputCommodityId: 10801,
+          outputCommodityId: 800000122,
           moduleType: 'Protonenraketen-System',
           moduleCategory: 'WEAPONS',
           shipyardType: 'TORPEDO_BANK',
@@ -872,14 +885,14 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       } as Record<number, any>;
       return byOutput[commodityId];
     }),
-    getShipClassDefByKey: jest.fn((key: string) => ({ key, buildCosts: [] })),
+    getShipClassDefByKey: jest.fn((key: string) => ({ key, buildCosts: [], allowedBuildingFunctionIds: /CORVETTE/.test(key) ? [5, 6, 22].map(catalogFunction) : undefined })),
     hasFullyLoadedStart: jest.fn(() => false),
     getShipyardRumpStats: jest.fn(() => null),
-    getShipClassSlotRule: jest.fn((category: string) => {
+    getShipClassSlotRuleForShipClass: jest.fn(({ category }: { category: string }) => {
       const rules = [
         {
           category: 'CORVETTE',
-          allowedBuildingFunctionIds: [5, 6, 22],
+          allowedBuildingFunctionIds: [800400026, 800400027, 800400014],
           moduleSlots: { ENERGY_WEAPON: 2, SHIELDS: 1 },
           layoutKey: 'corvette-layout',
           imageKey: 'corvette-layout',
@@ -915,7 +928,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         },
         {
           category: 'FRIGATE',
-          allowedBuildingFunctionIds: [7, 22],
+          allowedBuildingFunctionIds: [800400028, 800400014],
           moduleSlots: { ENERGY_WEAPON: 4, SHIELDS: 2 },
           layoutKey: 'frigate-layout',
           imageKey: 'frigate-layout',
@@ -983,13 +996,16 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       {
         shipClassKey: 'REBEL_SHUTTLE_LAAT',
         crewRequired: 5,
-        hangarCommodityId: 21401,
+        hangarCommodityId: 800000314,
         displayName: 'LAAT Shuttle Rumpf',
-        airfieldFunctionId: 4,
+        airfieldFunctionId: catalogFunction(4),
         startEnergyCost: 90,
         buildEnergyCost: 90,
-        buildCosts: [],
-        defaultModuleCommodityIds: [10201, 10301, 10401, 10501, 10701, 10801],
+        buildCosts: [
+          { commodityId: 800000276, amount: 18 },
+          ...[10301, 10401, 10501, 10801].map(id => ({ commodityId: catalogCommodity(id), amount: 1 })),
+        ],
+        defaultModuleCommodityIds: [10201, 10301, 10401, 10501, 10701, 10801].map(catalogCommodity),
         defaultTorpedoCommodityId: null,
         defaultTorpedoAmount: 0,
       },
@@ -999,34 +1015,36 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         ? {
             shipClassKey: 'REBEL_SHUTTLE_LAAT',
             crewRequired: 5,
-            hangarCommodityId: 21401,
+            hangarCommodityId: 800000314,
             displayName: 'LAAT Shuttle Rumpf',
-            airfieldFunctionId: 4,
+            airfieldFunctionId: catalogFunction(4),
             startEnergyCost: 90,
             buildEnergyCost: 90,
-            buildCosts: [],
-            defaultModuleCommodityIds: [
-              10201, 10301, 10401, 10501, 10701, 10801,
+            buildCosts: [
+              { commodityId: 800000276, amount: 18 },
+              ...[10301, 10401, 10501, 10801].map(id => ({ commodityId: catalogCommodity(id), amount: 1 })),
             ],
+            defaultModuleCommodityIds: [10201, 10301, 10401, 10501, 10701, 10801].map(catalogCommodity),
             defaultTorpedoCommodityId: null,
             defaultTorpedoAmount: 0,
           }
         : undefined,
     ),
     getHangarShipDefByCommodity: jest.fn((commodityId: number) =>
-      commodityId === 21401
+      commodityId === catalogCommodity(21401)
         ? {
             shipClassKey: 'REBEL_SHUTTLE_LAAT',
             crewRequired: 5,
-            hangarCommodityId: 21401,
+            hangarCommodityId: 800000314,
             displayName: 'LAAT Shuttle Rumpf',
-            airfieldFunctionId: 4,
+            airfieldFunctionId: catalogFunction(4),
             startEnergyCost: 90,
             buildEnergyCost: 90,
-            buildCosts: [],
-            defaultModuleCommodityIds: [
-              10201, 10301, 10401, 10501, 10701, 10801,
+            buildCosts: [
+              { commodityId: 800000276, amount: 18 },
+              ...[10301, 10401, 10501, 10801].map(id => ({ commodityId: catalogCommodity(id), amount: 1 })),
             ],
+            defaultModuleCommodityIds: [10201, 10301, 10401, 10501, 10701, 10801].map(catalogCommodity),
             defaultTorpedoCommodityId: null,
             defaultTorpedoAmount: 0,
           }
@@ -1035,7 +1053,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     getAllShipClassSlotRules: jest.fn(() => [
       {
         category: 'CORVETTE',
-        allowedBuildingFunctionIds: [5, 6, 22],
+        allowedBuildingFunctionIds: [800400026, 800400027, 800400014],
         layoutKey: 'corvette-layout',
         imageKey: 'corvette-layout',
         moduleSlots: { ENERGY_WEAPON: 2, SHIELDS: 1 },
@@ -1076,70 +1094,57 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         itemKey: 'module.weapon.turbolaser-k1',
         queueType: 'MODULE',
         displayName: 'Turbolaser (Klasse 1)',
-        outputCommodityId: 10701,
+        outputCommodityId: 800000104,
         moduleType: 'Laser Cannon',
         moduleCategory: 'WEAPONS',
         shipyardGroup: 'OFFENSE_SYSTEMS',
         faction: 'REBEL_ALLIANCE',
         moduleLevel: 1,
-        buildingFunctionIds: [10],
+        buildingFunctionIds: [800400002],
       },
       {
         itemKey: 'module.shield.particle-k1',
         queueType: 'MODULE',
         displayName: 'Partikelschild (Klasse 1)',
-        outputCommodityId: 10201,
+        outputCommodityId: 800000033,
         moduleType: 'Shield Generator',
         moduleCategory: 'SHIELDS',
         shipyardGroup: 'DEFENSE_SYSTEMS',
         shipyardType: 'SHIELDS',
         moduleLevel: 1,
-        buildingFunctionIds: [13],
+        buildingFunctionIds: [800400005],
       },
     ]),
     getSocialEffects: jest.fn(() => ({
-      lifeStandardCommodityId: 1300,
+      lifeStandardCommodityId: 800000211,
       fallback: {
-        primaryEffectCommodityId: 1001,
-        secondaryEffectCommodityId: 1601,
+        primaryEffectCommodityId: 800000005,
+        secondaryEffectCommodityId: 800000241,
       },
       factions: {},
     })),
     getTorpedoType: jest.fn((id: number) =>
-      id === 81
-        ? { id: 81, commodityId: 81, name: 'Micro', baseDamage: 90 }
+      id === catalogTorpedo(81)
+        ? { id: catalogTorpedo(81), commodityId: catalogCommodity(81), name: 'Micro', baseDamage: 90 }
         : undefined,
     ),
     getAllTorpedoTypes: jest.fn(() => [
-      { id: 81, commodityId: 81, name: 'Micro', baseDamage: 90 },
+      { id: catalogTorpedo(81), commodityId: catalogCommodity(81), name: 'Micro', baseDamage: 90 },
     ]),
     getTorpedoTypeByCommodity: jest.fn((commodityId: number) =>
-      commodityId === 81
-        ? { id: 81, commodityId: 81, name: 'Micro', baseDamage: 90 }
+      commodityId === catalogCommodity(81)
+        ? { id: catalogTorpedo(81), commodityId: catalogCommodity(81), name: 'Micro', baseDamage: 90 }
         : undefined,
     ),
-    getAllCommodities: jest.fn(() => [
-      { id: 2, name: 'Doonium', nameShort: 'DOO' },
-      { id: 3, name: 'Tibanna-Gas', nameShort: 'TIB' },
-      { id: 7, name: 'Plasma', nameShort: 'PLA' },
-      { id: 81, name: 'Micro-Protonentorpedo', nameShort: 'MPT' },
-      { id: 10001, name: 'Ersatzteil', nameShort: 'ERS' },
-      { id: 10002, name: 'Systemkomponente', nameShort: 'SYS' },
-      {
-        id: 21601,
-        name: 'GR-75 Transportschiff Rumpf',
-        nameShort: 'GR75',
-        isShuttle: true,
-      },
-    ]),
-    getCommodity: jest.fn((id: number) => ({
+    getAllCommodities: jest.fn(() => catalogFixture.getAllCommodities()),
+    getCommodity: jest.fn((id: number) => catalogFixture.getCommodity(id) ?? ({
       id,
       name: String(id),
-      isTradeOnly: id >= 1000,
-      isEffect: id >= 1000,
-      isSaveable: id < 1000,
-      isDeposit: id === 1505,
-      isShuttle: id >= 21600 && id < 21700,
+      isTradeOnly: false,
+      isEffect: false,
+      isSaveable: true,
+      isDeposit: false,
+      isShuttle: false,
     })),
   };
 
@@ -1236,12 +1241,12 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
         colony: Parameters<typeof getLocalLifeStandardPercent>[0],
         summary?: { productionDelta: Map<number, number> },
       ) => ({
-        absolute: summary?.productionDelta.get(1300) ?? 0,
+        absolute: summary?.productionDelta.get(catalogCommodity(1300)) ?? 0,
         population: 0,
         workers: 0,
         percent: getLocalLifeStandardPercent(
           colony,
-          summary?.productionDelta.get(1300) ?? 0,
+          summary?.productionDelta.get(catalogCommodity(1300)) ?? 0,
         ),
       }),
     ),
@@ -1256,9 +1261,20 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   };
   const unlockResolver = {
     isBuildingUnlocked: jest.fn(async () => true),
-    hasTech: jest.fn(async () => true),
+    hasTech: jest.fn(async (_userId: number, _techId: number) => true),
     hasTechByName: jest.fn(async () => true),
     getCompletedTechIds: jest.fn(async () => new Set<number>()),
+    getUserFaction: jest.fn(async (_userId: number) => 'REBEL_ALLIANCE'),
+    hasResearchRequirement: jest.fn(async (userId: number, entry: any): Promise<boolean> => {
+      const faction = await unlockResolver.getUserFaction(userId);
+      const requirements = entry.researchRequirements?.filter((row: any) =>
+        row.faction === faction || row.faction === 'SHARED',
+      );
+      if (requirements?.length) {
+        return requirements.some((row: any) => unlockResolver.hasTech(userId, row.techId));
+      }
+      return entry.researchId == null || unlockResolver.hasTech(userId, entry.researchId);
+    }),
     isShipClassUnlocked: jest.fn(
       async (_userId: number, _shipClassId: number): Promise<boolean> => true,
     ),
@@ -1309,6 +1325,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     ),
   };
   const abandonmentService = new ColonyAbandonmentService(
+    gameData as any,
     colonyRepo as any,
     userRepo as any,
     colonyEventService as any,
@@ -1668,7 +1685,7 @@ describe('colony give up', () => {
     const { service, colonyRepo, userRepo, colonyEventService } = createColonyService();
     const field = {
       id: 1,
-      buildingId: 82010100,
+      buildingId: 800300535,
       isBuilding: false,
       isActive: true,
       activateAfterBuild: true,
@@ -1682,7 +1699,7 @@ describe('colony give up', () => {
       isBlockaded: true,
       shields: 50,
       shieldFrequency: 123,
-      torpedoTypeId: 81,
+      torpedoTypeId: catalogTorpedo(81),
       immigrationEnabled: true,
     };
     const colony = {
@@ -1693,7 +1710,7 @@ describe('colony give up', () => {
       fields: [field],
       stats,
       changeable: getColonyChangeable({ id: 1, stats } as any),
-      storage: [{ commodityId: 2, amount: 500 }],
+      storage: [{ commodityId: 800000276, amount: 500 }],
     };
     colonyRepo.findOne.mockResolvedValue(colony);
     userRepo.findOneBy.mockResolvedValue({ id: 1, starterColonyId: 99 });
@@ -1728,7 +1745,7 @@ describe('colony give up', () => {
     expect(tx.find).toHaveBeenCalledWith(expect.anything(), { where: { colonyId: 1, userId: 1 } });
     expect(tx.save).toHaveBeenCalledWith([
       expect.objectContaining({
-        buildingId: 82010100,
+        buildingId: 800300535,
         isBuilding: false,
         isActive: false,
         terraformingId: null,
@@ -1814,11 +1831,11 @@ describe('colony tick shortage priority', () => {
   it('handles a commodity shortage before simultaneous energy shortage', async () => {
     const { run, events } = setup({
       1: { name: 'Energieverbraucher', epsProc: -1 },
-      2: { name: 'Warenverbraucher', epsProc: -1, production: [{ commodityId: 2, amount: -1 }] },
+      2: { name: 'Warenverbraucher', epsProc: -1, production: [{ commodityId: 800000276, amount: -1 }] },
     }, [field(1, 0), field(2, 10)]);
     await run();
     expect(events.map((event) => event.fieldIndex)).toEqual([10, 0]);
-    expect(events[0]).toMatchObject({ buildingName: 'Warenverbraucher', commodityId: 2 });
+    expect(events[0]).toMatchObject({ buildingName: 'Warenverbraucher', commodityId: 800000276 });
     expect(events[1]).toMatchObject({ buildingName: 'Energieverbraucher', reason: 'Energie' });
   });
 
@@ -1826,7 +1843,7 @@ describe('colony tick shortage priority', () => {
     const { run, colony, events } = setup({
       1: { name: 'Energieverbraucher', epsProc: -1 },
       2: { name: 'Arbeitgeber', bevUse: 6 },
-      3: { name: 'Wohngebäude', bevPro: 10, production: [{ commodityId: 2, amount: -1 }] },
+      3: { name: 'Wohngebäude', bevPro: 10, production: [{ commodityId: 800000276, amount: -1 }] },
     }, [field(1, 0), field(2, 10), field(3, 20)], 10);
     await run();
     expect(events.map((event) => event.fieldIndex)).toEqual([20, 10, 0]);
@@ -1836,9 +1853,9 @@ describe('colony tick shortage priority', () => {
 
   it('checks every commodity once per round before energy and then repeats', async () => {
     const { run, events } = setup({
-      1: { name: 'Verbraucher A1', production: [{ commodityId: 2, amount: -1 }] },
-      2: { name: 'Verbraucher A2', production: [{ commodityId: 2, amount: -1 }] },
-      3: { name: 'Verbraucher B', production: [{ commodityId: 3, amount: -1 }] },
+      1: { name: 'Verbraucher A1', production: [{ commodityId: 800000276, amount: -1 }] },
+      2: { name: 'Verbraucher A2', production: [{ commodityId: 800000276, amount: -1 }] },
+      3: { name: 'Verbraucher B', production: [{ commodityId: 800000336, amount: -1 }] },
       4: { name: 'Energieverbraucher', epsProc: -1 },
     }, [field(4, 4), field(3, 3), field(2, 2), field(1, 1)]);
     await run();
@@ -1847,9 +1864,9 @@ describe('colony tick shortage priority', () => {
 
   it('recalculates later commodity balances after a multi-commodity consumer is removed', async () => {
     const { run, colony, events } = setup({
-      1: { name: 'Mehrfachverbraucher', production: [{ commodityId: 2, amount: -1 }, { commodityId: 3, amount: -1 }] },
-      2: { name: 'Verbraucher B', production: [{ commodityId: 3, amount: -1 }] },
-      3: { name: 'Erzeuger B', production: [{ commodityId: 3, amount: 1 }] },
+      1: { name: 'Mehrfachverbraucher', production: [{ commodityId: 800000276, amount: -1 }, { commodityId: 800000336, amount: -1 }] },
+      2: { name: 'Verbraucher B', production: [{ commodityId: 800000336, amount: -1 }] },
+      3: { name: 'Erzeuger B', production: [{ commodityId: 800000336, amount: 1 }] },
     }, [field(1, 1), field(2, 2), field(3, 3)]);
     await run();
     expect(events.map((event) => event.fieldIndex)).toEqual([1]);
@@ -1859,12 +1876,12 @@ describe('colony tick shortage priority', () => {
   it.each(['commodity', 'housing', 'energy'] as const)(
     'allows the colony central to deactivate for %s shortage', async (shortage) => {
       const { run, colony, events } = setup({
-        82010100: { name: 'Koloniezentrale',
-          ...(shortage === 'commodity' ? { production: [{ commodityId: 2, amount: -1 }] } : {}),
+        [catalogBuilding(82010100)]: { name: 'Koloniezentrale',
+          ...(shortage === 'commodity' ? { production: [{ commodityId: 800000276, amount: -1 }] } : {}),
           ...(shortage === 'housing' ? { bevUse: 1 } : {}),
           ...(shortage === 'energy' ? { epsProc: -1 } : {}),
         },
-      }, [field(1, 1, 82010100)], shortage === 'housing' ? 0 : 20);
+      }, [field(1, 1, catalogBuilding(82010100))], shortage === 'housing' ? 0 : 20);
       await run();
       expect(colony.fields[0].isActive).toBe(false);
       expect(events).toEqual([expect.objectContaining({ buildingName: 'Koloniezentrale' })]);
@@ -1874,12 +1891,12 @@ describe('colony tick shortage priority', () => {
   it('treats an exhausted deposit as a commodity shortage before energy', async () => {
     const { run, depositMiningRepo, events } = setup({
       1: { name: 'Energieverbraucher', epsProc: -1 },
-      2: { name: 'Förderanlage', production: [{ commodityId: 1505, amount: -3 }] },
+      2: { name: 'Förderanlage', production: [{ commodityId: 800000224, amount: -3 }] },
     }, [field(1, 1), field(2, 2)]);
     depositMiningRepo.findOne.mockResolvedValue({ amountLeft: 0 });
     await run();
     expect(events.map((event) => event.fieldIndex)).toEqual([2, 1]);
-    expect(events[0]).toMatchObject({ buildingName: 'Förderanlage', commodityId: 1505 });
+    expect(events[0]).toMatchObject({ buildingName: 'Förderanlage', commodityId: 800000224 });
   });
 
   it('continues until energy is balanced even when more than 100 removals are needed', async () => {
@@ -1896,20 +1913,20 @@ describe('colony tick calculations', () => {
     const { statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       populationMax: 100,
       storageMax: 3000,
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
     const summary = statsService.calculateSummary(colony as any);
 
     expect(summary.energyDelta).toBe(16);
-    expect(summary.productionDelta.get(2)).toBe(5);
-    expect(summary.productionDelta.get(1300)).toBe(84);
-    expect(summary.depositDelta.get(1505)).toBe(12);
+    expect(summary.productionDelta.get(catalogCommodity(2))).toBe(5);
+    expect(summary.productionDelta.get(catalogCommodity(1300))).toBe(84);
+    expect(summary.depositDelta.get(catalogCommodity(1505))).toBe(12);
     expect(summary.researchPoints).toBe(2);
     expect(summary.effectivePopulationMax).toBe(100);
     expect(summary.effectiveStorageMax).toBe(4000);
@@ -1923,7 +1940,7 @@ describe('colony tick calculations', () => {
       const colony = {
         id: 1,
         userId: 7,
-        colonyClassId: 201,
+        colonyClassId: 800800001,
         population: 84,
         populationMax: 168,
         storageMax: 3000,
@@ -1935,7 +1952,7 @@ describe('colony tick calculations', () => {
           immigrationEnabled: true,
         },
         fields: [
-          { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+          { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
         ],
       };
 
@@ -1951,7 +1968,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 7,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 60,
       storageMax: 3000,
@@ -1963,7 +1980,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -1977,7 +1994,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 0,
       storageMax: 3000,
@@ -1989,7 +2006,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2007,13 +2024,13 @@ describe('colony tick calculations', () => {
     const { statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 0,
       storageMax: 3000,
       stats: { workers: 24, workless: 60, maxPopulation: 168 },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2028,7 +2045,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 999,
       populationMax: 0,
       storageMax: 3000,
@@ -2040,7 +2057,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2055,7 +2072,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 184,
       populationMax: 100,
       storageMax: 3000,
@@ -2067,7 +2084,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2083,7 +2100,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 168,
       populationMax: 0,
       storageMax: 3000,
@@ -2095,7 +2112,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2130,7 +2147,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 168,
       storageMax: 3000,
@@ -2151,7 +2168,7 @@ describe('colony tick calculations', () => {
         maxStorage: 3000,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2167,7 +2184,7 @@ describe('colony tick calculations', () => {
     const { service, statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 168,
       storageMax: 3000,
@@ -2188,7 +2205,7 @@ describe('colony tick calculations', () => {
         maxStorage: 3000,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2207,7 +2224,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 7,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 30,
       populationMax: 20,
       storageMax: 3000,
@@ -2258,7 +2275,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 7,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 30,
       populationMax: 60,
       storageMax: 3000,
@@ -2290,7 +2307,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 7,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 30,
       populationMax: 60,
       storageMax: 3000,
@@ -2322,7 +2339,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 7,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 30,
       populationMax: 20,
       storageMax: 3000,
@@ -2347,7 +2364,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 4,
-      buildingId: 82010100,
+      buildingId: 800300535,
       isBuilding: true,
       isActive: false,
       activateAfterBuild: true,
@@ -2359,7 +2376,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 84,
       energy: 0,
@@ -2403,7 +2420,7 @@ describe('colony tick calculations', () => {
       expect.objectContaining({
         type: 'BUILDING_FINISHED',
         fieldIndex: 4,
-        buildingId: 82010100,
+        buildingId: 800300535,
         activated: true,
       }),
     );
@@ -2531,7 +2548,7 @@ describe('colony tick calculations', () => {
     const { service, colonyRepo } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 0,
       storageMax: 3000,
@@ -2543,7 +2560,7 @@ describe('colony tick calculations', () => {
         immigrationEnabled: true,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2559,7 +2576,7 @@ describe('colony tick calculations', () => {
     const { statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 0,
       storageMax: 3000,
@@ -2574,7 +2591,7 @@ describe('colony tick calculations', () => {
         maxStorage: 3000,
       },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2596,18 +2613,18 @@ describe('colony tick calculations', () => {
     });
     expect(state.storage.free).toBe(3900);
     expect(state.functions.active).toContainEqual(
-      expect.objectContaining({ id: 1, name: 'Function 1' }),
+      expect.objectContaining({ id: catalogFunction(1), name: `Function ${catalogFunction(1)}` }),
     );
     expect(state.production.storage).toContainEqual({
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 5,
     });
     expect(state.production.effects).toContainEqual({
-      commodityId: 1300,
+      commodityId: 800000211,
       amount: 84,
     });
     expect(state.production.deposits).toContainEqual({
-      commodityId: 1505,
+      commodityId: 800000224,
       amount: 12,
     });
   });
@@ -2618,7 +2635,7 @@ describe('colony tick calculations', () => {
       id: 1,
       colonyClassId: 999,
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
       ],
     };
 
@@ -2634,72 +2651,72 @@ describe('colony tick calculations', () => {
       ...base,
       fields: [
         ...base.fields,
-        { id: 2, buildingId: 84800100, isBuilding: false, isActive: false },
-        { id: 3, buildingId: 85110100, isBuilding: false, isActive: false },
-        { id: 4, buildingId: 85190100, isBuilding: false, isActive: false },
+        { id: 2, buildingId: 800300563, isBuilding: false, isActive: false },
+        { id: 3, buildingId: 800300571, isBuilding: false, isActive: false },
+        { id: 4, buildingId: 800300591, isBuilding: false, isActive: false },
       ],
     } as any);
     expect(access.tabs.fabrication.visible).toBe(true);
-    expect(access.tabs.fabrication.presentFunctionIds).toContain(29);
-    expect(access.tabs.fabrication.activeFunctionIds).not.toContain(29);
+    expect(access.tabs.fabrication.presentFunctionIds).toContain(catalogFunction(29));
+    expect(access.tabs.fabrication.activeFunctionIds).not.toContain(catalogFunction(29));
     expect(access.tabs.shipyard.visible).toBe(true);
     expect(access.tabs.shipyard.presentFunctionIds).toEqual(
-      expect.arrayContaining([5]),
+      expect.arrayContaining([catalogFunction(5)]),
     );
-    expect(access.tabs.shipyard.presentFunctionIds).not.toContain(22);
+    expect(access.tabs.shipyard.presentFunctionIds).not.toContain(catalogFunction(22));
     expect(access.tabs.shipyard.activeFunctionIds).toHaveLength(0);
     // The Jägerwerft is obsolete: only an airfield opens the hangar.
     expect(access.tabs.hangar.visible).toBe(false);
     expect(access.tabs.hangar.presentFunctionIds).toEqual([]);
     expect(access.functions.groups.fighterShipyards.presentFunctionIds).toEqual(
-      [5],
+      [catalogFunction(5)],
     );
     expect(access.functions.groups.shipyards.presentFunctionIds).toEqual([]);
     expect(access.functions.groups.repairShipyards.presentFunctionIds).toEqual([
-      22,
+      catalogFunction(22),
     ]);
     expect(access.functions.groups.fabrication.presentFunctionIds).toEqual([]);
     expect(
       access.functions.groups.fabricationSupport.presentFunctionIds,
-    ).toEqual([29]);
+    ).toEqual([catalogFunction(29)]);
 
     access = colonyEconomyService.buildFeatureAccess({
       ...base,
       fields: [
         ...base.fields,
-        { id: 2, buildingId: 84800100, isBuilding: false, isActive: true },
-        { id: 3, buildingId: 85110100, isBuilding: false, isActive: true },
-        { id: 4, buildingId: 85190100, isBuilding: false, isActive: true },
+        { id: 2, buildingId: 800300563, isBuilding: false, isActive: true },
+        { id: 3, buildingId: 800300571, isBuilding: false, isActive: true },
+        { id: 4, buildingId: 800300591, isBuilding: false, isActive: true },
       ],
     } as any);
-    expect(access.tabs.fabrication.activeFunctionIds).toContain(29);
+    expect(access.tabs.fabrication.activeFunctionIds).toContain(catalogFunction(29));
     expect(access.tabs.shipyard.activeFunctionIds).toEqual(
-      expect.arrayContaining([5]),
+      expect.arrayContaining([catalogFunction(5)]),
     );
-    expect(access.tabs.shipyard.activeFunctionIds).not.toContain(22);
+    expect(access.tabs.shipyard.activeFunctionIds).not.toContain(catalogFunction(22));
     expect(access.tabs.hangar.activeFunctionIds).toEqual([]);
     expect(access.functions.groups.fighterShipyards.activeFunctionIds).toEqual([
-      5,
+      catalogFunction(5),
     ]);
     expect(access.functions.groups.shipyards.activeFunctionIds).toEqual([]);
     expect(access.functions.groups.repairShipyards.activeFunctionIds).toEqual([
-      22,
+      catalogFunction(22),
     ]);
     expect(access.functions.groups.fabrication.activeFunctionIds).toEqual([]);
     expect(
       access.functions.groups.fabricationSupport.activeFunctionIds,
-    ).toEqual([29]);
+    ).toEqual([catalogFunction(29)]);
   });
 
   it('keeps a typical STU HQ + mine fixture consistent', () => {
     const { statsService } = createColonyService();
     const colony = {
       id: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       populationMax: 100,
       storageMax: 3000,
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
         { id: 2, buildingId: 100, isBuilding: false, isActive: true },
       ],
     };
@@ -2708,8 +2725,8 @@ describe('colony tick calculations', () => {
 
     expect({
       energyDelta: summary.energyDelta,
-      dooniumDelta: summary.productionDelta.get(2),
-      baseDepositDelta: summary.depositDelta.get(1505),
+      dooniumDelta: summary.productionDelta.get(catalogCommodity(2)),
+      baseDepositDelta: summary.depositDelta.get(catalogCommodity(1505)),
       researchPoints: summary.researchPoints,
       effectiveStorageMax: summary.effectiveStorageMax,
     }).toMatchInlineSnapshot(`
@@ -2725,7 +2742,7 @@ describe('colony tick calculations', () => {
 
   it('caps positive storage production at effective storage max', async () => {
     const { service, storageRepo } = createColonyService();
-    const storage = { id: 1, colonyId: 1, commodityId: 2, amount: 95 };
+    const storage = { id: 1, colonyId: 1, commodityId: 800000276, amount: 95 };
     storageRepo.findOne.mockResolvedValue(storage);
     storageRepo.createQueryBuilder.mockReturnValue({
       select: jest.fn().mockReturnThis(),
@@ -2757,7 +2774,7 @@ describe('colony tick calculations', () => {
         id: 1,
         userId: 1,
         name: 'Home',
-        colonyClassId: 201,
+        colonyClassId: 800800001,
         population: 84,
         populationMax: 100,
         energy: 50,
@@ -2837,11 +2854,13 @@ describe('colony tick calculations', () => {
       expect.objectContaining({ id: 101201 }),
     ]);
 
-    unlockResolver.getCompletedTechIds.mockResolvedValueOnce(new Set([101300]));
+    unlockResolver.getCompletedTechIds.mockResolvedValueOnce(
+      new Set([catalogTechnology('REBEL_ALLIANCE', 101300)]),
+    );
     await expect(service.getAvailableTerraforming(1)).resolves.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 101201 }),
-        expect.objectContaining({ id: 201231 }),
+        expect.objectContaining({ id: catalogTerraforming(201231) }),
       ]),
     );
   });
@@ -2857,7 +2876,7 @@ describe('colony tick calculations', () => {
         {
           id: 1,
           fieldIndex: 5,
-          fieldType: 101,
+          fieldType: 801000001,
           buildingId: 100,
           isBuilding: false,
         },
@@ -2878,7 +2897,7 @@ describe('colony tick calculations', () => {
         {
           id: 1,
           fieldIndex: 5,
-          fieldType: 101,
+          fieldType: 801000001,
           buildingId: null,
           isBuilding: false,
         },
@@ -2897,8 +2916,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      terrainTileId: 101,
+      fieldType: 801000001,
+      terrainTileId: catalogSurface(101),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -2917,7 +2936,7 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
 
@@ -2931,8 +2950,8 @@ describe('colony tick calculations', () => {
     field.terraformingFinishesAt = new Date(Date.now() - 1000);
     await service.checkBuildingCompletions(colony as any);
 
-    expect(field.fieldType).toBe(201);
-    expect(field.terrainTileId).toBe('201');
+    expect(field.fieldType).toBe(catalogSurface(201));
+    expect(field.terrainTileId).toBe(String(catalogSurface(201)));
     expect(field.terraformingId).toBeNull();
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
   });
@@ -2943,8 +2962,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 111,
-      terrainTileId: 11103,
+      fieldType: 801000004,
+      terrainTileId: catalogSurface(11103),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -2966,18 +2985,18 @@ describe('colony tick calculations', () => {
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 10,
     });
 
-    await service.terraformField(1, 1, 5, '111101');
-    expect(field.terraformingId).toBe(11110103);
+    await service.terraformField(1, 1, 5, String(catalogTerraforming(111101)));
+    expect(field.terraformingId).toBe(catalogTerraforming(11110103));
 
     field.terraformingFinishesAt = new Date(Date.now() - 1000);
     await service.checkBuildingCompletions(colony as any);
 
-    expect(field.fieldType).toBe(101);
-    expect(field.terrainTileId).toBe('10103');
+    expect(field.fieldType).toBe(catalogSurface(101));
+    expect(field.terrainTileId).toBe(String(catalogSurface(10103)));
     expect(field.terraformingId).toBeNull();
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
   });
@@ -2995,7 +3014,7 @@ describe('colony tick calculations', () => {
       const field = {
         id: 1,
         fieldIndex: 5,
-        fieldType: 101,
+        fieldType: 801000001,
         terrainTileId: 101,
         buildingId: null,
         isBuilding: false,
@@ -3013,7 +3032,7 @@ describe('colony tick calculations', () => {
       });
       storageRepo.findOne.mockResolvedValue({
         colonyId: 1,
-        commodityId: 2,
+        commodityId: 800000276,
         amount: 10,
       });
 
@@ -3039,7 +3058,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: true,
@@ -3061,7 +3080,7 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
 
@@ -3082,7 +3101,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: true,
@@ -3121,7 +3140,7 @@ describe('colony tick calculations', () => {
         trainedCrew: 0,
       },
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
 
@@ -3149,7 +3168,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: true,
@@ -3168,7 +3187,7 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
 
@@ -3190,7 +3209,7 @@ describe('colony tick calculations', () => {
         {
           id: 1,
           fieldIndex: 0,
-          buildingId: 82010100,
+          buildingId: 800300535,
           isBuilding: false,
           isActive: true,
         },
@@ -3209,14 +3228,14 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: true,
       integrity: 1000,
       maxIntegrity: 1000,
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 0 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 0 };
     const colony = {
       id: 1,
       userId: 1,
@@ -3241,7 +3260,7 @@ describe('colony tick calculations', () => {
     expect(colonyEventService.createActionEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({
-          recycled: [{ commodityId: 2, amount: 3 }],
+          recycled: [{ commodityId: 800000276, amount: 3 }],
         }),
       }),
     );
@@ -3253,14 +3272,14 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 101,
       isBuilding: false,
       isActive: false,
       integrity: 1200,
       maxIntegrity: 1200,
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 99 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 99 };
     const colony = {
       id: 1,
       userId: 1,
@@ -3283,7 +3302,7 @@ describe('colony tick calculations', () => {
     expect(colonyEventService.createActionEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({
-          recycled: [{ commodityId: 2, amount: 1 }],
+          recycled: [{ commodityId: 800000276, amount: 1 }],
         }),
       }),
     );
@@ -3302,7 +3321,7 @@ describe('colony tick calculations', () => {
         {
           id: 1,
           fieldIndex: 5,
-          fieldType: 900,
+          fieldType: 801000266,
           buildingId: null,
           isBuilding: false,
           isActive: true,
@@ -3320,7 +3339,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3338,7 +3357,7 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
 
@@ -3358,7 +3377,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3393,7 +3412,7 @@ describe('colony tick calculations', () => {
         trainedCrew: 0,
       },
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
     const building = { ...gameData.getBuilding(100), epsCost: 5 };
@@ -3423,7 +3442,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3437,7 +3456,7 @@ describe('colony tick calculations', () => {
       storage: [],
       changeable: { energy: 4 },
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
     const building = { ...gameData.getBuilding(100), epsCost: 5 };
@@ -3460,14 +3479,14 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: false,
       integrity: 1000,
       maxIntegrity: 1000,
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 8 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 8 };
     const colony = {
       id: 1,
       userId: 1,
@@ -3499,7 +3518,7 @@ describe('colony tick calculations', () => {
         type: 'BUILDING_DESTROYED',
         payload: expect.objectContaining({
           buildingId: 100,
-          recycled: [{ commodityId: 2, amount: 3 }],
+          recycled: [{ commodityId: 800000276, amount: 3 }],
         }),
       }),
     );
@@ -3510,14 +3529,14 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: true,
       isActive: false,
       buildProgress: 20,
       buildFinishesAt: new Date(Date.now() + 60_000),
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 8 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 8 };
     const colony = {
       id: 1,
       userId: 1,
@@ -3548,14 +3567,14 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: false,
       integrity: 1000,
       maxIntegrity: 1000,
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 6 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 6 };
     const colony = {
       id: 1,
       userId: 1,
@@ -3573,7 +3592,7 @@ describe('colony tick calculations', () => {
     storageRepo.findOne.mockResolvedValue(storage);
 
     await expect(service.build(1, 1, 5, 101)).rejects.toThrow(
-      'Not enough 2: need 10, have 9',
+      'Not enough Doonium: need 10, have 9',
     );
 
     expect(field).toMatchObject({
@@ -3605,7 +3624,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 100,
       isBuilding: false,
       isActive: true,
@@ -3650,8 +3669,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      buildingId: 82010100 as number | null,
+      fieldType: 801000001,
+      buildingId: 800300535 as number | null,
       isBuilding: false,
       isActive: true,
       terraformingId: null as number | null,
@@ -3682,8 +3701,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      terrainTileId: 10103,
+      fieldType: 801000001,
+      terrainTileId: String(catalogSurface(10103)),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3700,19 +3719,19 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     const bonusBuilding = {
       ...gameData.getBuilding(100),
-      allowedFieldTypes: [10103],
-      fieldAlternatives: [{ fieldtype: 10103, alternateBuildingId: 100050100 }],
+      allowedFieldTypes: [catalogSurface(10103)],
+      fieldAlternatives: [{ fieldtype: catalogSurface(10103), alternateBuildingId: 800300009 }],
     };
 
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue(storage);
     gameData.getBuilding.mockImplementation((id: number) => {
       if (id === 100) return bonusBuilding;
-      if (id === 100050100) {
-        return { ...bonusBuilding, id: 100050100, fieldAlternatives: [] };
+      if (id === catalogBuilding(100050100)) {
+        return { ...bonusBuilding, id: catalogBuilding(100050100), fieldAlternatives: [] };
       }
       return undefined;
     });
@@ -3720,16 +3739,16 @@ describe('colony tick calculations', () => {
       id: number,
       fieldType: number,
     ) =>
-      id === 100 && fieldType === 10103
-        ? { buildingsId: 100, type: 10103, researchId: 9999 }
+      id === 100 && fieldType === catalogSurface(10103)
+        ? { buildingsId: 100, type: catalogSurface(10103), researchId: 9999 }
         : id === 100 && fieldType === 101
           ? { buildingsId: 100, type: 101, researchId: 5555 }
           : null) as any);
 
     await service.build(1, 1, 5, 100);
 
-    expect(gameData.getFieldBuildRule).toHaveBeenNthCalledWith(1, 100, 10103);
-    expect(field.buildingId).toBe(100050100);
+    expect(gameData.getFieldBuildRule).toHaveBeenNthCalledWith(1, 100, catalogSurface(10103));
+    expect(field.buildingId).toBe(catalogBuilding(100050100));
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
   });
 
@@ -3739,8 +3758,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      terrainTileId: 10103,
+      fieldType: 801000001,
+      terrainTileId: String(catalogSurface(10103)),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3757,10 +3776,10 @@ describe('colony tick calculations', () => {
       fields: [field],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     const baseBuilding = {
       ...gameData.getBuilding(100),
-      allowedFieldTypes: [101],
+      allowedFieldTypes: [catalogSurface(101)],
       fieldAlternatives: [],
     };
 
@@ -3780,8 +3799,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      terrainTileId: 10103,
+      fieldType: 801000001,
+      terrainTileId: String(catalogSurface(10103)),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3804,7 +3823,7 @@ describe('colony tick calculations', () => {
       id === 100
         ? {
             ...defaultBuilding,
-            allowedFieldTypes: [201],
+            allowedFieldTypes: [catalogSurface(201)],
             fieldAlternatives: [],
           }
         : undefined,
@@ -3821,8 +3840,8 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
-      terrainTileId: 10103,
+      fieldType: 801000001,
+      terrainTileId: String(catalogSurface(10103)),
       buildingId: null,
       isBuilding: false,
       isActive: true,
@@ -3841,26 +3860,26 @@ describe('colony tick calculations', () => {
         {
           id: 2,
           fieldIndex: 6,
-          fieldType: 101,
-          terrainTileId: 10103,
-          buildingId: 100050100,
+          fieldType: 801000001,
+          terrainTileId: String(catalogSurface(10103)),
+          buildingId: 800300009,
           isBuilding: false,
           isActive: true,
         },
       ],
       storage: [],
     };
-    const storage = { colonyId: 1, commodityId: 2, amount: 10 };
+    const storage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     const bonusBuilding = {
       ...gameData.getBuilding(100),
-      allowedFieldTypes: [10103],
-      fieldAlternatives: [{ fieldtype: 10103, alternateBuildingId: 100050100 }],
+      allowedFieldTypes: [catalogSurface(10103)],
+      fieldAlternatives: [{ fieldtype: catalogSurface(10103), alternateBuildingId: 800300009 }],
       colonyLimit: 0,
       bclimit: 0,
     };
     const alternateBuilding = {
       ...bonusBuilding,
-      id: 100050100,
+      id: catalogBuilding(100050100),
       fieldAlternatives: [],
       colonyLimit: 1,
       bclimit: 1,
@@ -3870,7 +3889,7 @@ describe('colony tick calculations', () => {
     storageRepo.findOne.mockResolvedValue(storage);
     gameData.getBuilding.mockImplementation((id: number) => {
       if (id === 100) return bonusBuilding;
-      if (id === 100050100) return alternateBuilding;
+      if (id === catalogBuilding(100050100)) return alternateBuilding;
       return undefined;
     });
 
@@ -3884,13 +3903,13 @@ describe('colony tick calculations', () => {
     const baseBuilding = {
       ...gameData.getBuilding(100),
       id: 100,
-      allowedFieldTypes: [101],
+      allowedFieldTypes: [catalogSurface(101)],
       visible: true,
     };
     const bonusOnlyBuilding = {
       ...gameData.getBuilding(100),
       id: 101,
-      allowedFieldTypes: [10103],
+      allowedFieldTypes: [catalogSurface(10103)],
       visible: true,
     };
 
@@ -3900,10 +3919,10 @@ describe('colony tick calculations', () => {
     ] as any);
     unlockResolver.isBuildingUnlocked.mockResolvedValue(true);
 
-    const result = await service.getAvailableBuildings(1, 10103);
+    const result = await service.getAvailableBuildings(1, catalogSurface(10103));
 
     expect(gameData.getBuildingsForFieldTypes).toHaveBeenCalledWith([
-      10103, 101,
+      catalogSurface(10103), catalogSurface(101),
     ]);
     expect(result).toEqual([baseBuilding, bonusOnlyBuilding]);
   });
@@ -3955,7 +3974,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 4,
-      buildingId: 82010100,
+      buildingId: 800300535,
       isBuilding: true,
       isActive: false,
       activateAfterBuild: false,
@@ -3967,7 +3986,7 @@ describe('colony tick calculations', () => {
     const colony = {
       id: 1,
       userId: 1,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 84,
       populationMax: 84,
       energy: 0,
@@ -4024,7 +4043,9 @@ describe('colony tick calculations', () => {
       ],
     } as never) as any;
 
-    expect(summary.fields[0].terraformingTargetTileId).toBe('201');
+    expect(summary.fields[0].terraformingTargetTileId).toBe(
+      String(catalogSurface(201)),
+    );
     expect(Math.abs(summary.fields[0].terraformingProgressPercent - 75)).toBeLessThanOrEqual(1);
     expect(summary.fields[1]).not.toHaveProperty('terraformingProgressPercent');
   });
@@ -4047,7 +4068,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 400,
       isBuilding: false,
       isActive: false,
@@ -4079,7 +4100,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 401,
       isBuilding: false,
       isActive: false,
@@ -4110,7 +4131,7 @@ describe('colony tick calculations', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 900,
+      fieldType: 801000266,
       buildingId: 600,
       isBuilding: false,
       isActive: false,
@@ -4132,7 +4153,7 @@ describe('colony tick calculations', () => {
     });
 
     await expect(service.toggleBuilding(1, 1, 5)).rejects.toThrow(
-      'Nicht genug 1801 verfügbar',
+      'Nicht genug Orbitale Logistik verfügbar',
     );
   });
 
@@ -4193,7 +4214,7 @@ describe('colony tick calculations', () => {
     const mining = {
       userId: 1,
       colonyId: 1,
-      commodityId: 1505,
+      commodityId: 800000224,
       amountLeft: 10,
     };
     depositMiningRepo.findOne.mockResolvedValue(mining);
@@ -4270,7 +4291,7 @@ describe('colony tick calculations', () => {
     depositMiningRepo.findOne.mockResolvedValue({
       userId: 1,
       colonyId: 1,
-      commodityId: 1505,
+      commodityId: 800000224,
       amountLeft: 1,
     });
     const field = { id: 1, buildingId: 500, isBuilding: false, isActive: true };
@@ -4298,12 +4319,12 @@ describe('colony tick calculations', () => {
     gameData.getColonyClass.mockReturnValue({
       classId: 999,
       bevGrowthRate: 100,
-      baseProduction: [{ commodityId: 1505, amount: 10 }],
+      baseProduction: [{ commodityId: 800000224, amount: 10 }],
     });
     depositMiningRepo.findOne.mockResolvedValue({
       userId: 1,
       colonyId: 1,
-      commodityId: 1505,
+      commodityId: 800000224,
       amountLeft: 5,
     });
     const fields = Array.from({ length: 13 }, (_, i) => ({
@@ -4340,16 +4361,16 @@ describe('colony tick calculations', () => {
     gameData.getColonyClass.mockReturnValue({
       classId: 999,
       bevGrowthRate: 100,
-      baseProduction: [{ commodityId: 1505, amount: 2 }],
+      baseProduction: [{ commodityId: 800000224, amount: 2 }],
     });
     gameData.getColonyClassDeposits.mockReturnValue([
-      { commodityId: 1505, minAmount: 12, maxAmount: 12 },
+      { commodityId: 800000224, minAmount: 12, maxAmount: 12 },
     ]);
     depositMiningRepo.findOne.mockResolvedValue(null);
     depositMiningRepo.create.mockReturnValue({
       userId: 1,
       colonyId: 1,
-      commodityId: 1505,
+      commodityId: 800000224,
       amountLeft: 12,
     });
     const colony = {
@@ -4369,7 +4390,7 @@ describe('colony tick calculations', () => {
 
     // netDelta = 2 - 3 = -1, shortfall = 1, auto-created amountLeft(12) >= 1 → no deactivation
     expect(depositMiningRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ commodityId: 1505, amountLeft: 12 }),
+      expect.objectContaining({ commodityId: 800000224, amountLeft: 12 }),
     );
     expect(colony.fields[0].isActive).toBe(true);
     expect(fieldRepo.save).not.toHaveBeenCalled();
@@ -4411,21 +4432,21 @@ describe('colony tick calculations', () => {
 
   it('exposes airfield progression orbital maintenance values', () => {
     const { statsService, gameData } = createColonyService();
-    const raumbahnhof = gameData.getBuilding(81120100);
-    const raumhafen = gameData.getBuilding(81130100);
+    const raumbahnhof = gameData.getBuilding(catalogBuilding(81120100));
+    const raumhafen = gameData.getBuilding(catalogBuilding(81130100));
 
-    expect(gameData.buildingHasFunction(81110100, 4)).toBe(true);
-    expect(gameData.buildingHasFunction(81120100, 4)).toBe(true);
-    expect(gameData.buildingHasFunction(81130100, 4)).toBe(true);
+    expect(gameData.buildingHasFunction(catalogBuilding(81110100), catalogFunction(4))).toBe(true);
+    expect(gameData.buildingHasFunction(catalogBuilding(81120100), catalogFunction(4))).toBe(true);
+    expect(gameData.buildingHasFunction(catalogBuilding(81130100), catalogFunction(4))).toBe(true);
     expect(raumhafen).toMatchObject({
       epsProc: -7,
       bevUse: 18,
       epsCost: 240,
       costs: { buildTime: 14400 },
       resourceCosts: [
-        { commodityId: 2, amount: 71 },
-        { commodityId: 4, amount: 96 },
-        { commodityId: 21, amount: 62 },
+        { commodityId: 800000276, amount: 71 },
+        { commodityId: 800000343, amount: 96 },
+        { commodityId: 800000284, amount: 62 },
       ],
     });
 
@@ -4438,7 +4459,7 @@ describe('colony tick calculations', () => {
       populationMax: 100,
       storageMax: 100,
       fields: [
-        { id: 1, buildingId: 81120100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300507, isBuilding: false, isActive: true },
       ],
     } as any).effectiveState;
     expect(raumbahnhofState.orbitalMaintenance).toEqual({
@@ -4456,7 +4477,7 @@ describe('colony tick calculations', () => {
       populationMax: 100,
       storageMax: 100,
       fields: [
-        { id: 1, buildingId: 81130100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300511, isBuilding: false, isActive: true },
       ],
     } as any).effectiveState;
     expect(raumhafenState.orbitalMaintenance).toEqual({
@@ -4499,7 +4520,7 @@ describe('colony tick calculations', () => {
     const support = {
       id: 1,
       fieldIndex: 1,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 550,
       isBuilding: false,
       isActive: true,
@@ -4509,7 +4530,7 @@ describe('colony tick calculations', () => {
     const consumer = {
       id: 2,
       fieldIndex: 2,
-      fieldType: 900,
+      fieldType: 801000266,
       buildingId: 600,
       isBuilding: false,
       isActive: true,
@@ -4544,7 +4565,7 @@ describe('colony tick calculations', () => {
     const unrelatedBuilding = {
       id: 1,
       fieldIndex: 1,
-      fieldType: 101,
+      fieldType: 801000001,
       buildingId: 650,
       isBuilding: false,
       isActive: true,
@@ -4554,7 +4575,7 @@ describe('colony tick calculations', () => {
     const unsupportedConsumer = {
       id: 2,
       fieldIndex: 2,
-      fieldType: 900,
+      fieldType: 801000266,
       buildingId: 600,
       isBuilding: false,
       isActive: true,
@@ -4606,7 +4627,7 @@ describe('colony tick calculations', () => {
         {
           id: 2,
           fieldIndex: 2,
-          buildingId: 81120100,
+          buildingId: 800300507,
           isBuilding: false,
           isActive: true,
         },
@@ -4640,7 +4661,7 @@ describe('colony tick calculations', () => {
       storageUsed: 0,
       stats: { workers: 3, workless: 2, maxPopulation: 100 },
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
         workerField,
       ],
     };
@@ -4658,7 +4679,7 @@ describe('colony tick calculations', () => {
     storageRepo.findOne.mockResolvedValue({
       id: 1,
       colonyId: 1,
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 0,
     });
     const consumerField = {
@@ -4677,7 +4698,7 @@ describe('colony tick calculations', () => {
       storageMax: 100,
       storageUsed: 0,
       fields: [
-        { id: 1, buildingId: 82010100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
         consumerField,
       ],
     };
@@ -4700,7 +4721,7 @@ describe('colony shields', () => {
       colonyClassId: 999,
       stats: { torpedoTypeId: null },
       fields: [
-        { id: 1, buildingId: 100040100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300007, isBuilding: false, isActive: true },
       ],
       storage: [],
     };
@@ -4709,14 +4730,14 @@ describe('colony shields', () => {
       id === 81
         ? {
             id: 81,
-            commodityId: 81,
+            commodityId: 800000382,
             name: 'Micro',
             baseDamage: 90,
             researchId: 501100,
           }
         : {
             id: 82,
-            commodityId: 82,
+            commodityId: 800000383,
             name: 'Photon',
             baseDamage: 100,
             researchId: null,
@@ -4737,7 +4758,7 @@ describe('colony shields', () => {
       'unresearched',
       {
         id: 81,
-        commodityId: 81,
+        commodityId: 800000382,
         name: 'Micro',
         baseDamage: 90,
         researchId: 501100,
@@ -4753,7 +4774,7 @@ describe('colony shields', () => {
       colonyClassId: 999,
       stats: { torpedoTypeId: null },
       fields: [
-        { id: 1, buildingId: 100040100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300007, isBuilding: false, isActive: true },
       ],
       storage: [],
     });
@@ -4778,8 +4799,8 @@ describe('colony shields', () => {
         shieldFrequency: null,
       },
       fields: [
-        { id: 1, buildingId: 100010100, isBuilding: false, isActive: true },
-        { id: 2, buildingId: 100020100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300001, isBuilding: false, isActive: true },
+        { id: 2, buildingId: 800300003, isBuilding: false, isActive: true },
       ],
       storage: [],
     };
@@ -4809,7 +4830,7 @@ describe('crew training queues', () => {
       fields: [
         {
           id: 1,
-          buildingId: 82010100,
+          buildingId: 800300535,
           isBuilding: false,
           isActive: true,
         },
@@ -4841,7 +4862,7 @@ describe('crew training queues', () => {
       fields: [
         {
           id: 1,
-          buildingId: 51010100,
+          buildingId: 800300369,
           isBuilding: false,
           isActive: true,
         },
@@ -4876,7 +4897,7 @@ describe('crew training queues', () => {
     stats: { trainedCrew: 0 },
     fields: [
       {
-        buildingId: 51010100,
+        buildingId: 800300369,
         isBuilding: false,
         isActive: active,
       },
@@ -4988,7 +5009,7 @@ describe('fabrication queues', () => {
     fields: [
       {
         id: 1,
-        buildingId: 81810100,
+        buildingId: 800300519,
         isBuilding: false,
         isActive: true,
       },
@@ -4997,7 +5018,7 @@ describe('fabrication queues', () => {
   };
 
   const storedCommodity2 = (amount: number) => [
-    { id: 1, colonyId: 1, commodityId: 2, amount },
+    { id: 1, colonyId: 1, commodityId: 800000276, amount },
   ];
   const fabColony = (energy: number, stored: number) => ({
     ...activeWeaponFabColony,
@@ -5014,7 +5035,7 @@ describe('fabrication queues', () => {
     storageRepo.findOne.mockResolvedValue({
       id: 1,
       colonyId: 1,
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 999,
     });
     fabricationQueueRepo.findOne.mockResolvedValue(null);
@@ -5025,11 +5046,11 @@ describe('fabrication queues', () => {
       'MODULE' as any,
       'module.weapon.turbolaser-k1',
       2,
-      10,
+      catalogFunction(10),
     );
 
     expect(storageRepo.save).toHaveBeenCalledWith(
-      expect.objectContaining({ commodityId: 2, amount: 979 }),
+      expect.objectContaining({ commodityId: 800000276, amount: 979 }),
     );
     expect(colony.energy).toBe(60);
     expect(fabricationQueueRepo.create).toHaveBeenCalledWith(
@@ -5037,7 +5058,7 @@ describe('fabrication queues', () => {
         queueType: 'MODULE',
         itemKey: 'module.weapon.turbolaser-k1',
         amount: 2,
-        buildingFunctionId: 10,
+        buildingFunctionId: catalogFunction(10),
       }),
     );
     expect(result).toMatchObject({ requested: 2, accepted: 2 });
@@ -5049,7 +5070,7 @@ describe('fabrication queues', () => {
       createColonyService();
     const colony = fabColony(45, 999);
     colonyRepo.findOne.mockResolvedValue(colony);
-    storageRepo.findOne.mockResolvedValue({ commodityId: 2, amount: 999 });
+    storageRepo.findOne.mockResolvedValue({ commodityId: 800000276, amount: 999 });
     fabricationQueueRepo.findOne.mockResolvedValue(null);
 
     const result = await service.queueFabrication(
@@ -5058,7 +5079,7 @@ describe('fabrication queues', () => {
       'MODULE' as any,
       'module.weapon.turbolaser-k1',
       5,
-      10,
+      catalogFunction(10),
     );
 
     expect(result).toMatchObject({ requested: 5, accepted: 2 });
@@ -5070,7 +5091,7 @@ describe('fabrication queues', () => {
     const { service, colonyRepo, fabricationQueueRepo, storageRepo } =
       createColonyService();
     colonyRepo.findOne.mockResolvedValue(fabColony(500, 25));
-    storageRepo.findOne.mockResolvedValue({ commodityId: 2, amount: 25 });
+    storageRepo.findOne.mockResolvedValue({ commodityId: 800000276, amount: 25 });
     fabricationQueueRepo.findOne.mockResolvedValue(null);
 
     const result = await service.queueFabrication(
@@ -5079,7 +5100,7 @@ describe('fabrication queues', () => {
       'MODULE' as any,
       'module.weapon.turbolaser-k1',
       5,
-      10,
+      catalogFunction(10),
     );
 
     expect(result.accepted).toBe(2);
@@ -5095,7 +5116,7 @@ describe('fabrication queues', () => {
       'MODULE' as any,
       'module.weapon.turbolaser-k1',
       3,
-      10,
+      catalogFunction(10),
     );
 
     expect(result).toMatchObject({ queue: null, accepted: 0 });
@@ -5106,7 +5127,7 @@ describe('fabrication queues', () => {
     const { service, colonyRepo, fabricationQueueRepo, storageRepo } =
       createColonyService();
     colonyRepo.findOne.mockResolvedValue(fabColony(100, 999));
-    storageRepo.findOne.mockResolvedValue({ commodityId: 2, amount: 999 });
+    storageRepo.findOne.mockResolvedValue({ commodityId: 800000276, amount: 999 });
     const existing = { id: 5, amount: 3, legacyAmount: 0, status: 'QUEUED' };
     fabricationQueueRepo.findOne.mockResolvedValue(existing);
 
@@ -5116,7 +5137,7 @@ describe('fabrication queues', () => {
       'MODULE' as any,
       'module.weapon.turbolaser-k1',
       2,
-      10,
+      catalogFunction(10),
     );
 
     expect(existing.amount).toBe(5);
@@ -5135,7 +5156,7 @@ describe('fabrication queues', () => {
     };
     colonyRepo.findOne.mockResolvedValue(colony);
     const rows: Record<number, any> = {
-      2: { commodityId: 2, amount: 999 },
+      [catalogCommodity(2)]: { commodityId: catalogCommodity(2), amount: 999 },
     };
     storageRepo.findOne.mockImplementation(async ({ where }: any) =>
       rows[where.commodityId] ?? null,
@@ -5147,7 +5168,7 @@ describe('fabrication queues', () => {
       'TORPEDO' as any,
       'torpedo.micro-proton',
       10,
-      9,
+      catalogFunction(9),
     );
 
     expect(result.queue).toBeNull();
@@ -5156,7 +5177,7 @@ describe('fabrication queues', () => {
     expect(colony.energy).toBe(2);
     expect(storageRepo.create).toHaveBeenCalledWith({
       colonyId: 1,
-      commodityId: 81,
+      commodityId: 800000382,
       amount: 7,
     });
   });
@@ -5164,7 +5185,7 @@ describe('fabrication queues', () => {
   it('rejects unknown fabrication items', async () => {
     const { service } = createColonyService();
     await expect(
-      service.queueFabrication(1, 1, 'MODULE' as any, 'unknown', 1, 10),
+      service.queueFabrication(1, 1, 'MODULE' as any, 'unknown', 1, catalogFunction(10)),
     ).rejects.toThrow('Unknown fabrication item');
   });
 
@@ -5177,7 +5198,7 @@ describe('fabrication queues', () => {
         'MODULE' as any,
         'module.weapon.turbolaser-k1',
         1,
-        13,
+        catalogFunction(13),
       ),
     ).rejects.toThrow('cannot be produced');
   });
@@ -5187,18 +5208,18 @@ describe('fabrication queues', () => {
     gameData.getFabricationItem.mockReturnValueOnce({
       itemKey: 'torpedo.proton',
       queueType: 'TORPEDO',
-      outputCommodityId: 83,
+      outputCommodityId: 800000384,
       outputAmount: 1,
       researchId: 500300,
       researchRequired: 'Protonentorpedo',
-      buildingFunctionIds: [9],
+      buildingFunctionIds: [800400030],
       durationSeconds: 60,
       costs: [],
     });
     unlockResolver.hasTech.mockResolvedValueOnce(false);
 
     await expect(
-      service.queueFabrication(1, 1, 'TORPEDO' as any, 'torpedo.proton', 1, 9),
+      service.queueFabrication(1, 1, 'TORPEDO' as any, 'torpedo.proton', 1, catalogFunction(9)),
     ).rejects.toThrow('Research required: Protonentorpedo');
   });
 
@@ -5207,7 +5228,7 @@ describe('fabrication queues', () => {
     colonyRepo.findOne.mockResolvedValue({
       ...activeWeaponFabColony,
       fields: [
-        { id: 1, buildingId: 81810100, isBuilding: false, isActive: false },
+        { id: 1, buildingId: 800300519, isBuilding: false, isActive: false },
       ],
     });
 
@@ -5218,7 +5239,7 @@ describe('fabrication queues', () => {
         'MODULE' as any,
         'module.weapon.turbolaser-k1',
         1,
-        10,
+        catalogFunction(10),
       ),
     ).rejects.toThrow('Required fabrication building is not active');
   });
@@ -5234,7 +5255,7 @@ describe('fabrication queues', () => {
       itemKey: 'module.weapon.turbolaser-k1',
       amount: 2,
       legacyAmount: 0,
-      buildingFunctionId: 10,
+      buildingFunctionId: catalogFunction(10),
       finishesAt: new Date(Date.now() + 60_000),
       status: 'QUEUED',
     };
@@ -5252,7 +5273,7 @@ describe('fabrication queues', () => {
       storageMax: 100,
       fields: [
         {
-          buildingId: 81810100,
+          buildingId: 800300519,
           isBuilding: false,
           isActive: true,
         },
@@ -5266,7 +5287,7 @@ describe('fabrication queues', () => {
 
     expect(storageRepo.create).toHaveBeenCalledWith({
       colonyId: 1,
-      commodityId: 10701,
+      commodityId: 800000104,
       amount: 2,
     });
     expect(job.status).toBe('COMPLETED');
@@ -5288,7 +5309,7 @@ describe('fabrication queues', () => {
       colonyId: 1,
       itemKey: 'module.weapon.turbolaser-k1',
       amount: 2,
-      buildingFunctionId: 10,
+      buildingFunctionId: catalogFunction(10),
       status: 'QUEUED',
     };
     fabricationQueueRepo.find.mockResolvedValue([job]);
@@ -5298,7 +5319,7 @@ describe('fabrication queues', () => {
       colonyClassId: 999,
       storageMax: 100,
       fields: [
-        { buildingId: 81810100, isBuilding: false, isActive: false },
+        { buildingId: 800300519, isBuilding: false, isActive: false },
       ],
     });
 
@@ -5314,7 +5335,7 @@ describe('fabrication queues', () => {
     itemKey: 'module.weapon.turbolaser-k1',
     amount: 3,
     legacyAmount: 0,
-    buildingFunctionId: 10,
+    buildingFunctionId: catalogFunction(10),
     finishesAt: new Date(),
     status: 'QUEUED',
     ...overrides,
@@ -5338,7 +5359,7 @@ describe('fabrication queues', () => {
 
     expect(storageRepo.create).toHaveBeenCalledWith({
       colonyId: 1,
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 20,
     });
     expect(colony.energy).toBe(50);
@@ -5364,7 +5385,7 @@ describe('fabrication queues', () => {
 
     expect(storageRepo.create).toHaveBeenCalledWith({
       colonyId: 1,
-      commodityId: 2,
+      commodityId: 800000276,
       amount: 30,
     });
     expect(colony.energy).toBe(30);
@@ -5373,8 +5394,8 @@ describe('fabrication queues', () => {
   });
 });
 
-const weaponSelection = { slotId: 'corvette-weapons-1', commodityId: 10701 };
-const shieldSelection = { slotId: 'corvette-shields-1', commodityId: 10201 };
+const weaponSelection = { slotId: 'corvette-weapons-1', commodityId: 800000104 };
+const shieldSelection = { slotId: 'corvette-shields-1', commodityId: 800000033 };
 const orbitColonyLocation = {
   systemFieldId: 301,
   systemField: { id: 301, starSystemId: 10, sx: 3, sy: 4 },
@@ -5428,7 +5449,7 @@ describe('ship building compatibility', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -5445,7 +5466,7 @@ describe('ship building compatibility', () => {
     };
     const imperialSelection = {
       slotId: 'corvette-weapons-1',
-      commodityId: 10731,
+      commodityId: 800000110,
     };
     colonyRepo.findOne.mockResolvedValue(colony);
     shipRepo.findOne.mockResolvedValue({
@@ -5462,17 +5483,17 @@ describe('ship building compatibility', () => {
       itemKey: 'module.weapons.turbolaser-k1',
       queueType: 'MODULE',
       displayName: 'Turbolaser (Klasse 1)',
-      outputCommodityId: 10731,
+      outputCommodityId: 800000110,
       moduleType: 'Laser Cannon',
       shipyardType: 'ENERGY_WEAPON',
       faction: 'GALACTIC_EMPIRE',
     });
 
     await expect(
-      service.buildShip(1, 1, 1, 'Imperial Build', [imperialSelection], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Imperial Build', [imperialSelection], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('Dieses Modul ist einer anderen Fraktion vorbehalten');
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [imperialSelection], undefined, 6),
+      service.queueShipRetrofit(1, 1, 7, [imperialSelection], undefined, catalogFunction(6)),
     ).rejects.toThrow('Dieses Modul ist einer anderen Fraktion vorbehalten');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Imperial Plan', [
@@ -5483,16 +5504,16 @@ describe('ship building compatibility', () => {
       itemKey: 'module.neutral.eps-k1',
       queueType: 'MODULE',
       displayName: 'Neutral System',
-      outputCommodityId: 10301,
+      outputCommodityId: 800000062,
       moduleType: 'Neutral System',
       shipyardType: 'ENERGY_WEAPON',
     });
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Neutral Plan', [
-        { slotId: 'corvette-weapons-1', commodityId: 10301 },
+        { slotId: 'corvette-weapons-1', commodityId: 800000062 },
       ]),
     ).resolves.toEqual(
-      expect.objectContaining({ moduleCommodityIds: [10301] }),
+      expect.objectContaining({ moduleCommodityIds: [catalogCommodity(10301)] }),
     );
   });
 
@@ -5508,7 +5529,7 @@ describe('ship building compatibility', () => {
       fields: [
         {
           id: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -5558,7 +5579,7 @@ describe('ship building compatibility', () => {
       fields: [
         {
           id: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -5584,13 +5605,13 @@ describe('ship building compatibility', () => {
     shipClassRepo.findOneBy.mockResolvedValue(shipClass);
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
-      commodityId: 10701,
+      commodityId: 800000104,
       amount: 1,
     });
     gameData.getFabricationItemByOutputCommodity.mockReturnValue({
       itemKey: 'module.weapon.crew-heavy',
       queueType: 'MODULE',
-      outputCommodityId: 10701,
+      outputCommodityId: 800000104,
       moduleType: 'Laser Cannon',
       moduleLevel: 1,
       shipyardType: 'ENERGY_WEAPON',
@@ -5600,7 +5621,7 @@ describe('ship building compatibility', () => {
       {
         itemKey: 'module.weapon.crew-heavy',
         queueType: 'MODULE',
-        outputCommodityId: 10701,
+        outputCommodityId: 800000104,
         moduleType: 'Laser Cannon',
         moduleLevel: 1,
         shipyardType: 'ENERGY_WEAPON',
@@ -5609,13 +5630,13 @@ describe('ship building compatibility', () => {
     ]);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Overcrewed', [weaponSelection], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Overcrewed', [weaponSelection], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('Crew-Maximum überschritten');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Overcrewed', [weaponSelection]),
     ).rejects.toThrow('Crew-Maximum überschritten');
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, 6),
+      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, catalogFunction(6)),
     ).rejects.toThrow('Crew-Maximum überschritten');
   });
 
@@ -5630,7 +5651,7 @@ describe('ship building compatibility', () => {
       fields: [
         {
           id: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -5647,8 +5668,8 @@ describe('ship building compatibility', () => {
       crewMax: 5,
     };
     const selections = [
-      { slotId: 'corvette-special-1', commodityId: 10801 },
-      { slotId: 'corvette-special-2', commodityId: 10802 },
+      { slotId: 'corvette-special-1', commodityId: 800000122 },
+      { slotId: 'corvette-special-2', commodityId: 800000123 },
     ];
     colonyRepo.findOne.mockResolvedValue(colony);
     shipRepo.findOne.mockResolvedValue({
@@ -5658,7 +5679,7 @@ describe('ship building compatibility', () => {
       ...orbitShipLocation,
     });
     shipClassRepo.findOneBy.mockResolvedValue(shipClass);
-    gameData.getShipClassSlotRule.mockReturnValue({
+    gameData.getShipClassSlotRuleForShipClass.mockReturnValue({
       category: 'CORVETTE',
       moduleSlots: { SPECIAL: 1 },
       slots: [
@@ -5666,11 +5687,6 @@ describe('ship building compatibility', () => {
           slotId: 'corvette-special-1',
           moduleCategory: 'SPECIAL',
           label: 'Special I',
-        },
-        {
-          slotId: 'corvette-special-2',
-          moduleCategory: 'SPECIAL',
-          label: 'Special II',
         },
       ],
     });
@@ -5686,14 +5702,14 @@ describe('ship building compatibility', () => {
     );
 
     await expect(
-      service.buildShip(1, 1, 1, 'Too Special', selections, undefined, undefined, 6),
-    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
+      service.buildShip(1, 1, 1, 'Too Special', selections, undefined, undefined, catalogFunction(6)),
+    ).rejects.toThrow('Ungültige Modulauswahl');
     await expect(
       service.createShipBuildplan(1, 1, 1, 'Too Special', selections),
-    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
+    ).rejects.toThrow('Ungültige Modulauswahl');
     await expect(
-      service.queueShipRetrofit(1, 1, 7, selections, undefined, 6),
-    ).rejects.toThrow('Mehr Spezialmodule gewählt, als die Hülle erlaubt');
+      service.queueShipRetrofit(1, 1, 7, selections, undefined, catalogFunction(6)),
+    ).rejects.toThrow('Ungültige Modulauswahl');
   });
 
   it('finishes queued ship builds through the explicit queue processor', async () => {
@@ -5780,7 +5796,7 @@ describe('ship building compatibility', () => {
       userId: 1,
       shipClassId: 1,
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
       moduleTypes: ['Laser Cannon'],
       finishesAt: new Date(Date.now() - 1000),
       status: 'QUEUED',
@@ -5846,7 +5862,7 @@ describe('ship building compatibility', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -5885,10 +5901,10 @@ describe('ship building compatibility', () => {
       [],
       'Starter Plan',
       undefined,
-      6,
+      catalogFunction(6),
     );
 
-    expect(gameData.getBuildingFunctions).toHaveBeenCalledWith(85130100);
+    expect(gameData.getBuildingFunctions).toHaveBeenCalledWith(catalogBuilding(85130100));
     expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Red One',
@@ -5938,7 +5954,7 @@ describe('ship building compatibility', () => {
           {
             id: 1,
             fieldIndex: 1,
-            buildingId: 85130100,
+            buildingId: 800300579,
             isBuilding: false,
             isActive: true,
           },
@@ -5964,7 +5980,7 @@ describe('ship building compatibility', () => {
         buildTimeTicks: 9600,
       });
 
-      await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6);
+      await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6));
 
       expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -5999,7 +6015,7 @@ describe('ship building compatibility', () => {
           {
             id: 1,
             fieldIndex: 1,
-            buildingId: 85130100,
+            buildingId: 800300579,
             isBuilding: false,
             isActive: true,
           },
@@ -6025,7 +6041,7 @@ describe('ship building compatibility', () => {
         buildTimeTicks: 9600,
       });
 
-      await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6);
+      await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6));
 
       expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -6038,7 +6054,7 @@ describe('ship building compatibility', () => {
   });
 
   it('rejects ship classes that do not match the active shipyard function', async () => {
-    const { service, colonyRepo, storageRepo, shipClassRepo } =
+    const { gameData, service, colonyRepo, storageRepo, shipClassRepo } =
       createColonyService();
     colonyRepo.findOne.mockResolvedValue({
       id: 1,
@@ -6072,6 +6088,7 @@ describe('ship building compatibility', () => {
       batteryBase: 5,
     });
 
+    gameData.getShipClassDefByKey.mockReturnValue({ allowedBuildingFunctionIds: [999] });
     await expect(
       service.buildShip(1, 1, 1, 'Wrong Yard', [], 'Plan'),
     ).rejects.toThrow('Active matching shipyard required');
@@ -6088,7 +6105,7 @@ describe('ship building compatibility', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -6118,10 +6135,10 @@ describe('ship building compatibility', () => {
         1,
         1,
         'Too Many Lasers',
-        [weaponSelection, { slotId: 'corvette-weapons-2', commodityId: 10701 }],
+        [weaponSelection, { slotId: 'corvette-weapons-2', commodityId: 800000104 }],
         'Plan',
         undefined,
-        6,
+        catalogFunction(6),
       ),
     ).rejects.toThrow('Duplicate module selection for ENERGY_WEAPON');
   });
@@ -6149,7 +6166,7 @@ describe('ship building compatibility', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -6160,7 +6177,7 @@ describe('ship building compatibility', () => {
     storageRepo.findOne.mockImplementation(async ({ where }: any) => ({
       colonyId: 1,
       commodityId: where.commodityId,
-      amount: where.commodityId === 10701 ? 1 : 999,
+      amount: where.commodityId === catalogCommodity(10701) ? 1 : 999,
     }));
     shipClassRepo.findOneBy.mockResolvedValue({
       id: 1,
@@ -6186,23 +6203,23 @@ describe('ship building compatibility', () => {
       [weaponSelection],
       'Module Plan',
       undefined,
-      6,
+      catalogFunction(6),
     );
 
     expect(shipBuildplanRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({
         moduleSelections: [weaponSelection],
-        moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
         moduleTypes: ['Laser Cannon'],
       }),
     );
     expect(storageRepo.save).toHaveBeenCalledWith(
-      expect.objectContaining({ commodityId: 10701, amount: 0 }),
+      expect.objectContaining({ commodityId: catalogCommodity(10701), amount: 0 }),
     );
     expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
         moduleSelections: [weaponSelection],
-        moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
         moduleTypes: ['Laser Cannon'],
         buildPlanName: 'Module Plan',
       }),
@@ -6217,7 +6234,7 @@ describe('ship building compatibility', () => {
       userId: 1,
       colonyClassId: 999,
       fields: [
-        { id: 1, buildingId: 85130100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300579, isBuilding: false, isActive: true },
       ],
       storage: [],
     });
@@ -6233,7 +6250,7 @@ describe('ship building compatibility', () => {
       itemKey: 'module.weapon.locked',
       queueType: 'MODULE',
       displayName: 'Laser Cannon',
-      outputCommodityId: 10701,
+      outputCommodityId: 800000104,
       moduleType: 'Laser Cannon',
       moduleCategory: 'WEAPONS',
       shipyardType: 'ENERGY_WEAPON',
@@ -6243,7 +6260,7 @@ describe('ship building compatibility', () => {
     unlockResolver.hasTech.mockResolvedValueOnce(false);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Locked Module', [weaponSelection], 'Plan', undefined, 6),
+      service.buildShip(1, 1, 1, 'Locked Module', [weaponSelection], 'Plan', undefined, catalogFunction(6)),
     ).rejects.toThrow('Forschung erforderlich: Lasertechnik');
   });
 
@@ -6399,7 +6416,7 @@ describe('ship building compatibility', () => {
       shipClassId: 1,
       name: 'Scout Plan',
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
       moduleTypes: ['Laser Cannon'],
     });
     expect(shipBuildplanRepo.save).toHaveBeenCalledWith(
@@ -6415,7 +6432,7 @@ describe('ship building compatibility', () => {
         name: 'Scout Plan',
         signature: created.signature,
         moduleSelections: [weaponSelection],
-        moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
       })
       .mockResolvedValueOnce(null);
 
@@ -6430,7 +6447,7 @@ describe('ship building compatibility', () => {
       name: 'Scout II',
       signature: created.signature,
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
     });
 
     await expect(service.deleteShipBuildplan(1, 1, 1)).resolves.toEqual({
@@ -6463,7 +6480,7 @@ describe('ship building compatibility', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 85130100,
+          buildingId: 800300579,
           isBuilding: false,
           isActive: true,
         },
@@ -6480,7 +6497,7 @@ describe('ship building compatibility', () => {
       name: 'Snapshot Plan',
       signature: 'stable-signature',
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
     };
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue({ amount: 999 });
@@ -6500,7 +6517,7 @@ describe('ship building compatibility', () => {
     });
     shipBuildplanRepo.findOne.mockResolvedValue(buildplan);
 
-    const queue = await service.buildShipFromBuildplan(1, 1, 7, 'Planned Ship', 6);
+    const queue = await service.buildShipFromBuildplan(1, 1, 7, 'Planned Ship', catalogFunction(6));
 
     expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -6509,7 +6526,7 @@ describe('ship building compatibility', () => {
         buildPlanId: 7,
         buildPlanSignature: expect.any(String),
         moduleSelections: [weaponSelection],
-        moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
       }),
     );
     expect(queue).toMatchObject({
@@ -6517,7 +6534,7 @@ describe('ship building compatibility', () => {
       buildPlanName: 'Snapshot Plan',
       buildPlanId: 7,
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
     });
 
     shipBuildplanRepo.findOne.mockResolvedValueOnce(buildplan);
@@ -6531,7 +6548,7 @@ describe('ship building compatibility', () => {
       buildPlanName: 'Snapshot Plan',
       buildPlanId: 7,
       moduleSelections: [weaponSelection],
-      moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
     });
     expect(shipBuildQueueRepo.save).toHaveBeenCalledTimes(1);
   });
@@ -6561,7 +6578,7 @@ describe('orbit ship operations', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 81130100,
+          buildingId: 800300511,
           isBuilding: false,
           isActive: true,
         },
@@ -6579,7 +6596,7 @@ describe('orbit ship operations', () => {
       crew: 2,
       cargoMax: 20,
     }));
-    cargoRepo.find.mockResolvedValue([{ commodityId: 2, amount: 5 }]);
+    cargoRepo.find.mockResolvedValue([{ commodityId: 800000276, amount: 5 }]);
     shipClassRepo.findOneBy.mockResolvedValue({
       id: 1,
       key: 'REBEL_SHUTTLE_LAAT',
@@ -6611,7 +6628,7 @@ describe('orbit ship operations', () => {
         {
           id: 1,
           fieldIndex: 1,
-          buildingId: 81130100,
+          buildingId: 800300511,
           isBuilding: false,
           isActive: true,
         },
@@ -6651,7 +6668,7 @@ describe('orbit ship operations', () => {
         colonyClassId: 999,
         energy: 50,
         storageMax,
-        fields: [{ id: 1, buildingId: 85130100, isBuilding: false, isActive: true }],
+        fields: [{ id: 1, buildingId: 800300579, isBuilding: false, isActive: true }],
         storage: [],
         stats: { workless: 0, trainedCrew: 0 },
       };
@@ -6685,10 +6702,10 @@ describe('orbit ship operations', () => {
         })),
       );
       context.spacecraftTorpedoService.getStorage.mockResolvedValue([
-        { commodityId: 81, amount: 3 },
-        { commodityId: 82, amount: 5 },
+        { commodityId: 800000382, amount: 3 },
+        { commodityId: 800000383, amount: 5 },
       ]);
-      context.cargoRepo.find.mockResolvedValue([{ commodityId: 2, amount: 4 }]);
+      context.cargoRepo.find.mockResolvedValue([{ commodityId: 800000276, amount: 4 }]);
       const stored = new Map<number, number>();
       context.storageRepo.findOne.mockImplementation(async ({ where }) =>
         stored.has(where.commodityId)
@@ -6722,11 +6739,11 @@ describe('orbit ship operations', () => {
       expect(cargoRepo.save).not.toHaveBeenCalled();
       expect([...stored]).toEqual([
         [100, 1],
-        [8, 2],
-        [6, 4],
-        [5, 4],
-        [81, 3],
-        [82, 5],
+        [catalogCommodity(8), 2],
+        [catalogCommodity(6), 4],
+        [catalogCommodity(5), 4],
+        [catalogCommodity(81), 3],
+        [catalogCommodity(82), 5],
       ]);
       expect(colony.energy).toBe(30);
       expect(shipRepo.remove).toHaveBeenCalled();
@@ -6739,8 +6756,8 @@ describe('orbit ship operations', () => {
       spacecraftModuleRepo.find.mockResolvedValue([]);
       const detail = await service.findOne(1, 1);
       expect((detail as unknown as { detailV2: { orbitShips: Array<{ disassemblyReturns: unknown }> } }).detailV2.orbitShips[0].disassemblyReturns).toEqual({
-        reactorFuel: [{ commodityId: 8, amount: 2 }, { commodityId: 6, amount: 4 }, { commodityId: 5, amount: 4 }],
-        torpedoes: [{ commodityId: 81, amount: 3 }, { commodityId: 82, amount: 5 }],
+        reactorFuel: [{ commodityId: 800000381, amount: 2 }, { commodityId: 800000363, amount: 4 }, { commodityId: 800000353, amount: 4 }],
+        torpedoes: [{ commodityId: 800000382, amount: 3 }, { commodityId: 800000383, amount: 5 }],
         lostCargo: [],
       });
     });
@@ -6750,10 +6767,10 @@ describe('orbit ship operations', () => {
       shipRepo.find.mockResolvedValue([{ id: 8, userId: 1, shipClassId: 1, ...orbitShipLocation, reactorFuel: 0, crew: 1 } as never]);
       shipClassRepo.findBy.mockResolvedValue([{ id: 1, category: 'CORVETTE' } as never]);
       spacecraftModuleRepo.find.mockResolvedValue([]);
-      cargoRepo.find.mockResolvedValue([{ spacecraftId: 8, commodityId: 2, amount: 4 }] as never);
+      cargoRepo.find.mockResolvedValue([{ spacecraftId: 8, commodityId: 800000276, amount: 4 }] as never);
       const detail = await service.findOne(1, 1);
       const ship = (detail as unknown as { detailV2: { orbitShips: Array<{ disassemblyReturns: { lostCargo: unknown } }> } }).detailV2.orbitShips[0];
-      expect(ship.disassemblyReturns.lostCargo).toEqual([{ commodityId: 2, amount: 4 }]);
+      expect(ship.disassemblyReturns.lostCargo).toEqual([{ commodityId: 800000276, amount: 4 }]);
     });
 
     it('caps all recovered supplies together to the remaining colony storage', async () => {
@@ -6762,9 +6779,9 @@ describe('orbit ship operations', () => {
       await service.disassembleShip(1, 1, 8);
       expect([...stored]).toEqual([
         [100, 1],
-        [8, 2],
-        [6, 4],
-        [5, 1],
+        [catalogCommodity(8), 2],
+        [catalogCommodity(6), 4],
+        [catalogCommodity(5), 1],
       ]);
     });
 
@@ -6787,15 +6804,15 @@ describe('orbit ship operations', () => {
       ]);
       jest.spyOn(Math, 'random').mockReturnValue(0.99);
       await service.disassembleShip(1, 1, 8);
-      expect(stored.get(5)).toBe(2);
+      expect(stored.get(catalogCommodity(5))).toBe(2);
       expect(stored.has(100)).toBe(false);
     });
 
     it('accepts a deactivated shipyard building (STU ColonySurface::hasShipyard)', async () => {
       const { service, colony, gameData, shipRepo } = setup();
       colony.fields[0].isActive = false;
-      gameData.getShipClassSlotRule.mockReturnValue({
-        allowedBuildingFunctionIds: gameData.getBuildingFunctions(85130100),
+      gameData.getShipClassDefByKey.mockReturnValue({
+        allowedBuildingFunctionIds: gameData.getBuildingFunctions(catalogBuilding(85130100)),
         slots: [],
       });
       await service.disassembleShip(1, 1, 8);
@@ -6804,8 +6821,8 @@ describe('orbit ship operations', () => {
 
     it('rejects a hull without a matching shipyard function before moving crew', async () => {
       const { service, gameData, crewTransfer, shipRepo } = setup();
-      gameData.getShipClassSlotRule.mockReturnValue({
-        allowedBuildingFunctionIds: [-1],
+      gameData.getShipClassDefByKey.mockReturnValue({
+        allowedBuildingFunctionIds: [-800400001],
         slots: [],
       });
       await expect(service.disassembleShip(1, 1, 8)).rejects.toThrow();
@@ -6904,9 +6921,9 @@ describe('faction shipyard visibility', () => {
         moduleCategory: 'WEAPONS',
         shipyardGroup: 'WEAPONS',
         moduleLevel: 1,
-        outputCommodityId: 10701,
+        outputCommodityId: 800000104,
         shipyardType: 'ENERGY_WEAPON',
-        buildingFunctionIds: [10],
+        buildingFunctionIds: [800400002],
         faction: 'REBEL_ALLIANCE',
       },
       {
@@ -6917,9 +6934,9 @@ describe('faction shipyard visibility', () => {
         moduleCategory: 'WEAPONS',
         shipyardGroup: 'WEAPONS',
         moduleLevel: 1,
-        outputCommodityId: 10731,
+        outputCommodityId: 800000110,
         shipyardType: 'ENERGY_WEAPON',
-        buildingFunctionIds: [10],
+        buildingFunctionIds: [800400002],
         faction: 'GALACTIC_EMPIRE',
       },
       {
@@ -6930,9 +6947,9 @@ describe('faction shipyard visibility', () => {
         moduleCategory: 'SPECIAL',
         shipyardGroup: 'UTILITY',
         moduleLevel: 1,
-        outputCommodityId: 10301,
+        outputCommodityId: 800000062,
         shipyardType: 'EPS',
-        buildingFunctionIds: [10],
+        buildingFunctionIds: [800400002],
       },
     ] as never);
 
@@ -6942,7 +6959,7 @@ describe('faction shipyard visibility', () => {
 
     expect(
       detail.detailV2?.availableShipModules?.map((item) => item.commodityId),
-    ).toEqual([10701, 10301]);
+    ).toEqual([catalogCommodity(10701), catalogCommodity(10301)]);
   });
 });
 
@@ -6962,7 +6979,7 @@ describe('fabrication catalog', () => {
       storageMax: 100,
       colonyClassId: 999,
       fields: [
-        { id: 2, buildingId: 84800100, isBuilding: false, isActive: true },
+        { id: 2, buildingId: 800300563, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: { workless: 5, trainedCrew: 0, maxStorage: 100 },
@@ -6980,8 +6997,8 @@ describe('fabrication catalog', () => {
         itemKey: 'component.repair.spare-part',
         queueType: 'MODULE',
         displayName: 'Instandhaltungsset',
-        outputCommodityId: 10001,
-        buildingFunctionIds: [29],
+        outputCommodityId: catalogCommodity(10001),
+        buildingFunctionIds: [800400021],
         costs: [],
       },
     ] as never);
@@ -7009,9 +7026,9 @@ describe('fabrication catalog', () => {
         itemKey: 'component.repair.spare-part',
         queueType: 'MODULE',
         displayName: 'Hülle',
-        outputCommodityId: 10002,
+        outputCommodityId: catalogCommodity(10002),
         shipyardType: 'HULL',
-        buildingFunctionIds: [29],
+        buildingFunctionIds: [800400021],
         costs: [],
       },
     ] as never);
@@ -7049,8 +7066,8 @@ describe('orbit dto blockers', () => {
         {
           id: 1,
           fieldIndex: 1,
-          fieldType: 900,
-          buildingId: 81130100,
+          fieldType: 801000266,
+          buildingId: 800300511,
           isBuilding: false,
           isActive: true,
           integrity: 100,
@@ -7243,10 +7260,10 @@ describe('colony projection upgrades', () => {
     const field = {
       id: 1,
       fieldIndex: 5,
-      fieldType: 101,
+      fieldType: 801000001,
       terrainTileId: null,
       layer: 'SURFACE',
-      buildingId: 72010100,
+      buildingId: 800300435,
       isBuilding: false,
       isActive: true,
       integrity: 100,
@@ -7281,7 +7298,9 @@ describe('colony projection upgrades', () => {
       },
     };
     colonyRepo.findOne.mockResolvedValue(colony);
-    unlockResolver.getCompletedTechIds.mockResolvedValue(new Set([200201]));
+    unlockResolver.getCompletedTechIds.mockResolvedValue(
+      new Set([catalogTechnology('REBEL_ALLIANCE', 200201)]),
+    );
 
     const withResearch = (await service.findOne(1, 1)) as {
       detailV2?: {
@@ -7293,13 +7312,13 @@ describe('colony projection upgrades', () => {
 
     expect(withResearchFields[0]).toEqual(
       expect.objectContaining({
-        buildingId: 72010100,
+        buildingId: 800300435,
         availableUpgrades: [
           expect.objectContaining({
-            id: 7201010073,
-            fromBuildingId: 72010100,
-            toBuildingId: 73010100,
-            researchId: 200201,
+            id: catalogUpgrade(7201010073),
+            fromBuildingId: 800300435,
+            toBuildingId: 800300439,
+            researchId: catalogTechnology('REBEL_ALLIANCE', 200201),
           }),
         ],
       }),
@@ -7316,7 +7335,7 @@ describe('colony projection upgrades', () => {
 
     expect(withoutResearchFields[0]).toEqual(
       expect.objectContaining({
-        buildingId: 72010100,
+        buildingId: 800300435,
         availableUpgrades: [],
       }),
     );
@@ -7424,11 +7443,12 @@ describe('research tick semantics', () => {
       save: jest.fn(async (value) => value),
     };
     const gameData = {
+      isResearchRoot: jest.fn(() => false),
       getTech: jest.fn(() => ({
         id: 210103,
         effort: 10,
-        commodityId: 1702,
-        mappedCommodityId: 1702,
+        commodityId: 800000249,
+        mappedCommodityId: 800000249,
         dependencies: [],
       })),
     };
@@ -7462,11 +7482,12 @@ describe('research tick semantics', () => {
       save: jest.fn(async (value) => value),
     };
     const gameData = {
+      isResearchRoot: jest.fn(() => false),
       getTech: jest.fn(() => ({
         id: 210103,
         effort: 10,
-        commodityId: 1702,
-        mappedCommodityId: 1702,
+        commodityId: 800000249,
+        mappedCommodityId: 800000249,
         dependencies: [],
       })),
     };
@@ -7477,7 +7498,7 @@ describe('research tick semantics', () => {
       { emitToUser: jest.fn() } as any,
     );
 
-    await service.processTick(1, 0, new Map([[1702, 3]]));
+    await service.processTick(1, 0, new Map([[catalogCommodity(1702), 3]]));
 
     expect(research.spentPoints).toBe(3);
     expect(research.remainingPoints).toBe(7);
@@ -7511,11 +7532,12 @@ describe('research tick semantics', () => {
       save: jest.fn(async (value) => value),
     };
     const gameData = {
+      isResearchRoot: jest.fn(() => false),
       getTech: jest.fn((techId) => ({
         id: techId,
         effort: 10,
-        commodityId: techId === 1 ? 1701 : 1702,
-        mappedCommodityId: techId === 1 ? 1701 : 1702,
+        commodityId: techId === 1 ? catalogCommodity(1701) : catalogCommodity(1702),
+        mappedCommodityId: techId === 1 ? catalogCommodity(1701) : catalogCommodity(1702),
         dependencies: [],
       })),
     };
@@ -7526,7 +7548,7 @@ describe('research tick semantics', () => {
       { emitToUser: jest.fn() } as any,
     );
 
-    await service.processTick(1, 0, new Map([[1701, 3]]));
+    await service.processTick(1, 0, new Map([[catalogCommodity(1701), 3]]));
 
     expect(current.status).toBe(ResearchStatus.COMPLETED);
     expect(queued.status).toBe(ResearchStatus.IN_PROGRESS);
@@ -7548,11 +7570,12 @@ describe('research tick semantics', () => {
       save: jest.fn(async (value) => value),
     };
     const gameData = {
+      isResearchRoot: jest.fn(() => false),
       getTech: jest.fn(() => ({
         id: 220101,
         effort: 10,
-        commodityId: 2,
-        mappedCommodityId: 2,
+        commodityId: 800000276,
+        mappedCommodityId: 800000276,
         researchMode: 'commodity',
         dependencies: [],
       })),
@@ -7564,13 +7587,13 @@ describe('research tick semantics', () => {
       { emitToUser: jest.fn() } as any,
     );
 
-    await service.processTick(1, 99, new Map([[4, 5]]));
+    await service.processTick(1, 99, new Map([[catalogCommodity(4), 5]]));
 
     expect(research.spentPoints).toBe(0);
     expect(research.remainingPoints).toBe(10);
     expect(research.blockedReason).toBe('NO_COMMODITY_PRODUCTION');
 
-    await service.processTick(1, 0, new Map([[2, 4]]));
+    await service.processTick(1, 0, new Map([[catalogCommodity(2), 4]]));
 
     expect(research.spentPoints).toBe(4);
     expect(research.remainingPoints).toBe(6);
@@ -8640,14 +8663,14 @@ describe('ship repair queues', () => {
       {
         id: 1,
         fieldIndex: 1,
-        buildingId: 85110100,
+        buildingId: 800300571,
         isBuilding: false,
         isActive: true,
       },
       {
         id: 2,
         fieldIndex: 2,
-        buildingId: 85190100,
+        buildingId: 800300591,
         isBuilding: false,
         isActive: true,
       },
@@ -8689,8 +8712,8 @@ describe('ship repair queues', () => {
       { id: 11, spacecraftId: 7, integrity: 40, moduleType: 'Laser Cannon' },
     ]);
     const storage: Record<number, any> = {
-      10001: { colonyId: 1, commodityId: 10001, amount: 5 },
-      10002: { colonyId: 1, commodityId: 10002, amount: 5 },
+      [catalogCommodity(10001)]: { colonyId: 1, commodityId: catalogCommodity(10001), amount: 5 },
+      [catalogCommodity(10002)]: { colonyId: 1, commodityId: catalogCommodity(10002), amount: 5 },
     };
     storageRepo.findOne.mockImplementation(
       async ({ where }: any) => storage[where.commodityId] ?? null,
@@ -8698,8 +8721,8 @@ describe('ship repair queues', () => {
 
     const queue = await service.queueShipRepair(1, 1, 7);
 
-    expect(storage[10001].amount).toBe(5);
-    expect(storage[10002].amount).toBe(5);
+    expect(storage[catalogCommodity(10001)].amount).toBe(5);
+    expect(storage[catalogCommodity(10002)].amount).toBe(5);
     expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'REPAIR',
@@ -8708,8 +8731,8 @@ describe('ship repair queues', () => {
           hullBefore: 50,
           hullAfter: 250,
           costs: [
-            { commodityId: 10001, amount: 2 },
-            { commodityId: 10002, amount: 1 },
+            { commodityId: catalogCommodity(10001), amount: 2 },
+            { commodityId: catalogCommodity(10002), amount: 1 },
           ],
         }),
       }),
@@ -8809,8 +8832,8 @@ describe('ship repair queues', () => {
     );
 
     const repairStorage: Record<number, any> = {
-      10001: { colonyId: 1, commodityId: 10001, amount: 5 },
-      10002: { colonyId: 1, commodityId: 10002, amount: 5 },
+      [catalogCommodity(10001)]: { colonyId: 1, commodityId: catalogCommodity(10001), amount: 5 },
+      [catalogCommodity(10002)]: { colonyId: 1, commodityId: catalogCommodity(10002), amount: 5 },
     };
     storageRepo.findOne.mockImplementation(
       async ({ where }: any) => repairStorage[where.commodityId] ?? null,
@@ -8888,8 +8911,8 @@ describe('ship repair queues', () => {
     };
     spacecraftModuleRepo.find.mockResolvedValue([module]);
     const storage: Record<number, any> = {
-      10001: { colonyId: 1, commodityId: 10001, amount: 5 },
-      10002: { colonyId: 1, commodityId: 10002, amount: 5 },
+      [catalogCommodity(10001)]: { colonyId: 1, commodityId: catalogCommodity(10001), amount: 5 },
+      [catalogCommodity(10002)]: { colonyId: 1, commodityId: catalogCommodity(10002), amount: 5 },
     };
     storageRepo.findOne.mockImplementation(
       async ({ where }: any) => storage[where.commodityId] ?? null,
@@ -8923,8 +8946,8 @@ describe('ship repair queues', () => {
       isActive: true,
     });
     expect(ship.hull).toBe(220);
-    expect(storage[10001].amount).toBe(4);
-    expect(storage[10002].amount).toBe(4);
+    expect(storage[catalogCommodity(10001)].amount).toBe(4);
+    expect(storage[catalogCommodity(10002)].amount).toBe(4);
     expect(spacecraftStatsService.applyStats).toHaveBeenCalled();
     expect(messagingService.sendSystem).not.toHaveBeenCalledWith(
       expect.anything(),
@@ -9023,7 +9046,7 @@ describe('ship retrofit queues', () => {
     shipClassRepo.findOneBy.mockResolvedValue(shipClass);
     spacecraftModuleRepo.find.mockResolvedValue([]);
     const storage: Record<number, any> = {
-      10701: { colonyId: 1, commodityId: 10701, amount: 2 },
+      [catalogCommodity(10701)]: { colonyId: 1, commodityId: catalogCommodity(10701), amount: 2 },
     };
     storageRepo.findOne.mockImplementation(
       async ({ where }: any) => storage[where.commodityId] ?? null,
@@ -9035,21 +9058,21 @@ describe('ship retrofit queues', () => {
       7,
       [weaponSelection],
       'Retro',
-      6,
+      catalogFunction(6),
     );
 
-    expect(storage[10701].amount).toBe(1);
+    expect(storage[catalogCommodity(10701)].amount).toBe(1);
     expect(shipBuildQueueRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'RETROFIT',
         spacecraftId: 7,
         buildPlanName: 'Retro',
         moduleSelections: [weaponSelection],
-        moduleCommodityIds: [10701],
+        moduleCommodityIds: [catalogCommodity(10701)],
         retrofitSnapshot: expect.objectContaining({
           oldModuleSelections: [],
           newModuleSelections: [weaponSelection],
-          consumedModuleCommodityIds: [10701],
+          consumedModuleCommodityIds: [catalogCommodity(10701)],
         }),
       }),
     );
@@ -9080,7 +9103,7 @@ describe('ship retrofit queues', () => {
       itemKey: 'module.weapon.locked',
       queueType: 'MODULE',
       displayName: 'Laser Cannon',
-      outputCommodityId: 10701,
+      outputCommodityId: 800000104,
       moduleType: 'Laser Cannon',
       moduleCategory: 'WEAPONS',
       shipyardType: 'ENERGY_WEAPON',
@@ -9090,7 +9113,7 @@ describe('ship retrofit queues', () => {
     unlockResolver.hasTech.mockResolvedValueOnce(false);
 
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, 6),
+      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, catalogFunction(6)),
     ).rejects.toThrow('Forschung erforderlich: Lasertechnik');
   });
 
@@ -9126,12 +9149,12 @@ describe('ship retrofit queues', () => {
     ]);
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
-      commodityId: 10701,
+      commodityId: 800000104,
       amount: 1,
     });
 
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, 6),
+      service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, catalogFunction(6)),
     ).rejects.toThrow('No retrofit changes selected');
   });
 
@@ -9193,14 +9216,14 @@ describe('ship retrofit queues', () => {
       mode: 'RETROFIT',
       shipClass,
       moduleSelections: [shieldSelection],
-      moduleCommodityIds: [10201],
+      moduleCommodityIds: [catalogCommodity(10201)],
       moduleTypes: ['Shield Generator'],
       retrofitSnapshot: {
         oldModuleSelections: [weaponSelection],
         newModuleSelections: [shieldSelection],
         newModuleTypes: ['Shield Generator'],
         returnedModuleCommodityIds: [],
-        consumedModuleCommodityIds: [10201],
+        consumedModuleCommodityIds: [catalogCommodity(10201)],
       },
       status: 'QUEUED',
       finishesAt: new Date('2000-01-01T00:00:00.000Z'),
@@ -9223,7 +9246,7 @@ describe('ship retrofit queues', () => {
         integrity: 100,
       }),
     );
-    expect(storage[10701]?.amount ?? 1).toBe(1);
+    expect(storage[catalogCommodity(10701)]?.amount ?? 1).toBe(1);
     expect(spacecraftStatsService.applyStats).toHaveBeenCalled();
     expect(shipBuildQueueRepo.save).toHaveBeenCalled();
   });
@@ -9254,7 +9277,7 @@ describe('shipyard queue cancellation', () => {
         newModuleSelections: [weaponSelection],
         newModuleTypes: ['Laser Cannon'],
         returnedModuleCommodityIds: [],
-        consumedModuleCommodityIds: [10701],
+        consumedModuleCommodityIds: [catalogCommodity(10701)],
       },
     });
     const storage: Record<number, any> = {};
@@ -9268,7 +9291,7 @@ describe('shipyard queue cancellation', () => {
 
     const queue = await service.cancelShipyardQueue(1, 1, 77);
 
-    expect(storage[10701].amount).toBe(1);
+    expect(storage[catalogCommodity(10701)].amount).toBe(1);
     expect(queue.status).toBe('CANCELLED');
     expect(shipBuildQueueRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 77, status: 'CANCELLED' }),
@@ -9292,7 +9315,7 @@ describe('shipyard queue cancellation', () => {
       userId: 1,
       mode: 'REPAIR',
       status: 'QUEUED',
-      repairSnapshot: { costs: [{ commodityId: 10001, amount: 1 }] },
+      repairSnapshot: { costs: [{ commodityId: catalogCommodity(10001), amount: 1 }] },
     });
 
     const queue = await service.cancelShipyardQueue(1, 1, 78);
@@ -9317,7 +9340,7 @@ describe('airfield hangar loop', () => {
       {
         id: 1,
         fieldIndex: 1,
-        buildingId: 81130100,
+        buildingId: 800300511,
         isBuilding: false,
         isActive: true,
       },
@@ -9347,21 +9370,21 @@ describe('airfield hangar loop', () => {
    * raw resources; modules without a recipe in the mock stay as module commodities.
    */
   const laatHullCosts = (hulls: number): Record<number, number> => ({
-    2: 18 * hulls,
-    10301: hulls,
-    10401: hulls,
-    10501: hulls,
-    10801: hulls,
+    [catalogCommodity(2)]: 18 * hulls,
+    [catalogCommodity(10301)]: hulls,
+    [catalogCommodity(10401)]: hulls,
+    [catalogCommodity(10501)]: hulls,
+    [catalogCommodity(10801)]: hulls,
   });
 
-  it('builds hangar rump commodities from the raw value of their default modules', async () => {
+  it('builds hangar rumps for the explicitly stored material costs', async () => {
     const { service, colonyRepo, shipClassRepo, storageRepo } =
       createColonyService();
     const colony = airfieldColony();
     colonyRepo.findOne.mockResolvedValue(colony);
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     const storage: Record<number, any> = Object.fromEntries(
-      Object.entries({ ...laatHullCosts(1), 10201: 1, 10701: 1 }).map(
+      Object.entries({ ...laatHullCosts(1), [catalogCommodity(10201)]: 1, [catalogCommodity(10701)]: 1 }).map(
         ([commodityId, amount]) => [
           commodityId,
           { colonyId: 1, commodityId: Number(commodityId), amount },
@@ -9379,15 +9402,15 @@ describe('airfield hangar loop', () => {
     await service.buildAirfieldRump(1, 1, 1, 1);
 
     expect(colony.energy).toBe(10);
-    expect(storage[2].amount).toBe(0);
-    expect(storage[10301].amount).toBe(0);
-    expect(storage[10401].amount).toBe(0);
-    expect(storage[10501].amount).toBe(0);
-    expect(storage[10801].amount).toBe(0);
+    expect(storage[catalogCommodity(2)].amount).toBe(0);
+    expect(storage[catalogCommodity(10301)].amount).toBe(0);
+    expect(storage[catalogCommodity(10401)].amount).toBe(0);
+    expect(storage[catalogCommodity(10501)].amount).toBe(0);
+    expect(storage[catalogCommodity(10801)].amount).toBe(0);
     // Modules with a raw-resource recipe are not consumed.
-    expect(storage[10201].amount).toBe(1);
-    expect(storage[10701].amount).toBe(1);
-    expect(storage[21401].amount).toBe(1);
+    expect(storage[catalogCommodity(10201)].amount).toBe(1);
+    expect(storage[catalogCommodity(10701)].amount).toBe(1);
+    expect(storage[catalogCommodity(21401)].amount).toBe(1);
   });
 
   it('builds STU colonizer rumps from resources and installs their modules on start', async () => {
@@ -9409,19 +9432,19 @@ describe('airfield hangar loop', () => {
     const hangarDef = {
       shipClassKey: colonizerClass.key,
       crewRequired: 0,
-      hangarCommodityId: 21501,
+      hangarCommodityId: catalogCommodity(21501),
       displayName: 'I-TS Klasse Kolonieschiff Rumpf',
-      airfieldFunctionId: 4,
+      airfieldFunctionId: catalogFunction(4),
       startEnergyCost: 125,
       buildEnergyCost: 90,
       buildCosts: [
-        { commodityId: 2, amount: 30 },
-        { commodityId: 21, amount: 12 },
-        { commodityId: 5, amount: 100 },
-        { commodityId: 4, amount: 12 },
+        { commodityId: catalogCommodity(2), amount: 30 },
+        { commodityId: catalogCommodity(21), amount: 12 },
+        { commodityId: catalogCommodity(5), amount: 100 },
+        { commodityId: catalogCommodity(4), amount: 12 },
       ],
       defaultModuleCommodityIds: [
-        10101, 10201, 10301, 10401, 10501, 10601, 10901,
+        ...[10101, 10201, 10301, 10401, 10501, 10601, 10901].map(catalogCommodity),
       ],
       defaultTorpedoCommodityId: null,
       defaultTorpedoAmount: 0,
@@ -9458,12 +9481,12 @@ describe('airfield hangar loop', () => {
 
     await service.buildAirfieldRump(1, 1, 1, 1);
 
-    expect(storage[2].amount).toBe(0);
-    expect(storage[21].amount).toBe(0);
-    expect(storage[5].amount).toBe(0);
-    expect(storage[4].amount).toBe(0);
-    expect(storage[10101]).toBeUndefined();
-    expect(storage[21501].amount).toBe(1);
+    expect(storage[catalogCommodity(2)].amount).toBe(0);
+    expect(storage[catalogCommodity(21)].amount).toBe(0);
+    expect(storage[catalogCommodity(5)].amount).toBe(0);
+    expect(storage[catalogCommodity(4)].amount).toBe(0);
+    expect(storage[catalogCommodity(10101)]).toBeUndefined();
+    expect(storage[catalogCommodity(21501)].amount).toBe(1);
   });
 
   it('stores four built hangar rumps exactly once', async () => {
@@ -9488,11 +9511,11 @@ describe('airfield hangar loop', () => {
 
     await service.buildAirfieldRump(1, 1, 1, 4);
 
-    expect(storage[21401].amount).toBe(4);
+    expect(storage[catalogCommodity(21401)].amount).toBe(4);
     expect(
       colony.storage.find(
         (item: { commodityId: number; amount: number }) =>
-          item.commodityId === 21401,
+          item.commodityId === catalogCommodity(21401),
       )?.amount,
     ).toBe(4);
   });
@@ -9524,23 +9547,23 @@ describe('airfield hangar loop', () => {
       const { service, colony, storage } = rumpSetup(200, goods(4));
       const result = await service.buildAirfieldRump(1, 1, 1, 4);
       expect(result.message).toContain('Es wurden daher nur 2 Stück gebaut');
-      expect(storage[21401].amount).toBe(2);
-      expect(storage[2].amount).toBe(36);
-      expect(storage[10301].amount).toBe(2);
+      expect(storage[catalogCommodity(21401)].amount).toBe(2);
+      expect(storage[catalogCommodity(2)].amount).toBe(36);
+      expect(storage[catalogCommodity(10301)].amount).toBe(2);
       expect(colony.energy).toBe(20);
     });
 
     it('builds only what the goods allow and reports it', async () => {
       const { service, colony, storage } = rumpSetup(500, {
         ...goods(4),
-        10301: 3,
+        [catalogCommodity(10301)]: 3,
       });
       const result = await service.buildAirfieldRump(1, 1, 1, 4);
       expect(result.message).toContain('Es wurden daher nur 3 Stück gebaut');
-      expect(storage[21401].amount).toBe(3);
-      expect(storage[10301].amount).toBe(0);
-      expect(storage[10401].amount).toBe(1);
-      expect(storage[2].amount).toBe(18);
+      expect(storage[catalogCommodity(21401)].amount).toBe(3);
+      expect(storage[catalogCommodity(10301)].amount).toBe(0);
+      expect(storage[catalogCommodity(10401)].amount).toBe(1);
+      expect(storage[catalogCommodity(2)].amount).toBe(18);
       expect(colony.energy).toBe(230);
     });
 
@@ -9550,9 +9573,9 @@ describe('airfield hangar loop', () => {
         'Nicht genug Energie',
       );
       expect(colony.energy).toBe(50);
-      expect(storage[2].amount).toBe(72);
-      expect(storage[10301].amount).toBe(4);
-      const goodsShort = rumpSetup(500, { ...goods(4), 10301: 0 });
+      expect(storage[catalogCommodity(2)].amount).toBe(72);
+      expect(storage[catalogCommodity(10301)].amount).toBe(4);
+      const goodsShort = rumpSetup(500, { ...goods(4), [catalogCommodity(10301)]: 0 });
       await expect(
         goodsShort.service.buildAirfieldRump(1, 1, 1, 2),
       ).rejects.toThrow('Nicht genug');
@@ -9560,7 +9583,7 @@ describe('airfield hangar loop', () => {
     });
   });
 
-  it('rejects hangar rump construction without default modules', async () => {
+  it('rejects hangar construction when material for the stored costs is missing', async () => {
     const { service, colonyRepo, shipClassRepo, storageRepo } =
       createColonyService();
     const colony = airfieldColony();
@@ -9577,7 +9600,7 @@ describe('airfield hangar loop', () => {
     const { service, colonyRepo, shipClassRepo, gameData } = createColonyService();
     // The fighter shipyard counts as a queue shipyard (fighter designer); hulls that need a real yard still fail.
     shipClassRepo.findOneBy.mockResolvedValue({ id: 1, key: 'FRIGATE', category: 'FRIGATE', isNpc: false });
-    gameData.getShipClassSlotRule.mockReturnValue({ category: 'FRIGATE', allowedBuildingFunctionIds: [7] });
+    gameData.getShipClassDefByKey.mockReturnValue({ allowedBuildingFunctionIds: [catalogFunction(7)] });
     colonyRepo.findOne.mockResolvedValue({
       ...airfieldColony(),
       fields: [
@@ -9591,7 +9614,7 @@ describe('airfield hangar loop', () => {
       ],
     });
     gameData.getBuildingFunctions.mockImplementation((buildingId: number) =>
-      buildingId === 85020100 ? [5] : [],
+      buildingId === 85020100 ? [catalogFunction(5)] : [],
     );
 
     await expect(service.buildShip(1, 1, 1, 'Queued fighter')).rejects.toThrow(
@@ -9610,7 +9633,7 @@ describe('airfield hangar loop', () => {
     colonyRepo.findOne.mockResolvedValue(singleBuildingColony(85020100));
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     gameData.getBuildingFunctions.mockImplementation((buildingId: number) =>
-      buildingId === 85020100 ? [5] : [],
+      buildingId === 85020100 ? [catalogFunction(5)] : [],
     );
     const storage: Record<number, any> = Object.fromEntries(
       Object.entries(laatHullCosts(1)).map(([commodityId, amount]) => [
@@ -9628,14 +9651,14 @@ describe('airfield hangar loop', () => {
 
     await service.buildAirfieldRump(1, 1, 1, 1);
 
-    expect(storage[21401].amount).toBe(1);
+    expect(storage[catalogCommodity(21401)].amount).toBe(1);
   });
 
   it('does not build fighter rumps at a Landefeld without a fighter shipyard', async () => {
     const { service, colonyRepo, shipClassRepo, storageRepo } =
       createColonyService();
-    // 81110100 is a plain Landefeld (airfield function only).
-    colonyRepo.findOne.mockResolvedValue(singleBuildingColony(81110100));
+    // catalogBuilding(81110100) is a plain Landefeld (airfield function only).
+    colonyRepo.findOne.mockResolvedValue(singleBuildingColony(catalogBuilding(81110100)));
     shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
     storageRepo.findOne.mockResolvedValue(null);
 
@@ -9732,7 +9755,7 @@ describe('airfield hangar loop', () => {
 
     await service.landShip(1, 1, 7);
 
-    expect(storage[21401].amount).toBe(1);
+    expect(storage[catalogCommodity(21401)].amount).toBe(1);
     expect(colonyCrewService.landCrewWithShip).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1 }),
       expect.objectContaining({ id: 7 }),
@@ -9781,12 +9804,12 @@ describe('colony waste discard', () => {
       id: 1,
       userId: 1,
       fields: [],
-      storage: [{ id: 1, colonyId: 1, commodityId: 2, amount: 5 }],
+      storage: [{ id: 1, colonyId: 1, commodityId: 800000276, amount: 5 }],
       stats: {},
     });
 
     await expect(
-      service.discardStorage(1, 1, [{ commodityId: 2, amount: 1 }]),
+      service.discardStorage(1, 1, [{ commodityId: 800000276, amount: 1 }]),
     ).rejects.toThrow('Warehouse required');
   });
 
@@ -9794,7 +9817,7 @@ describe('colony waste discard', () => {
     const { service, colonyRepo, storageRepo, colonyEventService, gameData } =
       createColonyService();
     gameData.getBuildingFunctions.mockImplementation((buildingId: number) =>
-      buildingId === 9000 ? [23] : [],
+      buildingId === 9000 ? [catalogFunction(23)] : [],
     );
     gameData.getCommodity.mockImplementation((id: number) => ({
       id,
@@ -9805,7 +9828,7 @@ describe('colony waste discard', () => {
       isDeposit: false,
       isShuttle: false,
     }));
-    const storage = { id: 1, colonyId: 1, commodityId: 2, amount: 5 };
+    const storage = { id: 1, colonyId: 1, commodityId: 800000276, amount: 5 };
     colonyRepo.findOne.mockResolvedValue({
       id: 1,
       userId: 1,
@@ -9816,11 +9839,15 @@ describe('colony waste discard', () => {
     storageRepo.findOne.mockResolvedValue(storage);
 
     const result = await service.discardStorage(1, 1, [
-      { commodityId: 2, amount: 99 },
+      { commodityId: 800000276, amount: 99 },
     ]);
 
     expect(result.discarded).toEqual([
-      { commodityId: 2, amount: 5, name: 'Ware 2' },
+      {
+        commodityId: catalogCommodity(2),
+        amount: 5,
+        name: `Ware ${catalogCommodity(2)}`,
+      },
     ]);
     expect(storageRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 0 }),
@@ -9833,18 +9860,18 @@ describe('colony waste discard', () => {
   it('rejects discard requests without valid positive amounts', async () => {
     const { service, colonyRepo, gameData } = createColonyService();
     gameData.getBuildingFunctions.mockImplementation((buildingId: number) =>
-      buildingId === 9000 ? [23] : [],
+      buildingId === 9000 ? [catalogFunction(23)] : [],
     );
     colonyRepo.findOne.mockResolvedValue({
       id: 1,
       userId: 1,
       fields: [{ id: 1, buildingId: 9000, isBuilding: false, isActive: false }],
-      storage: [{ id: 1, colonyId: 1, commodityId: 2, amount: 5 }],
+      storage: [{ id: 1, colonyId: 1, commodityId: 800000276, amount: 5 }],
       stats: {},
     });
 
     await expect(
-      service.discardStorage(1, 1, [{ commodityId: 2, amount: 0 }]),
+      service.discardStorage(1, 1, [{ commodityId: 800000276, amount: 0 }]),
     ).rejects.toThrow('No valid commodity amounts selected');
   });
 });
@@ -9867,7 +9894,7 @@ describe('ship repair queue reactivation', () => {
       starSystemId: 10,
       celestialObjectId: 20,
       fields: [
-        { id: 1, buildingId: 85110100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300571, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: {},
@@ -9928,7 +9955,7 @@ describe('ship repair queue reactivation', () => {
       id: 1,
       userId: 1,
       fields: [
-        { id: 1, buildingId: 85110100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300571, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: { isBlockaded: false },
@@ -9970,7 +9997,7 @@ describe('ship repair queue reactivation', () => {
       id: 1,
       userId: 1,
       fields: [
-        { id: 1, buildingId: 85110100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300571, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: { isBlockaded: false },
@@ -10001,7 +10028,7 @@ describe('ship repair queue reactivation', () => {
       id: 1,
       userId: 1,
       fields: [
-        { id: 1, buildingId: 85110100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300571, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: { isBlockaded: false },
@@ -10048,7 +10075,7 @@ describe('ship repair queue reactivation', () => {
       id: 1,
       userId: 1,
       fields: [
-        { id: 1, buildingId: 85110100, isBuilding: false, isActive: true },
+        { id: 1, buildingId: 800300571, isBuilding: false, isActive: true },
       ],
       storage: [],
       stats: { isBlockaded: false },
@@ -10391,7 +10418,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
       {
         id: 1,
         fieldIndex: 1,
-        buildingId: 85130100,
+        buildingId: 800300579,
         isBuilding: false,
         isActive: true,
       },
@@ -10413,8 +10440,8 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
       buildCosts: [],
       stuRumpId: 6501,
     }));
-    ctx.gameData.getShipyardRumpStats.mockImplementation((id: number) =>
-      id === 6501 ? { epsCost } : null,
+    ctx.gameData.getShipyardRumpStats.mockImplementation((key: string) =>
+      key === corvette.key ? { epsCost } : null,
     );
     ctx.shipRepo.findOne.mockResolvedValue({
       id: 7,
@@ -10430,7 +10457,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
   };
   const weaponSelection = {
     slotId: 'corvette-weapons-1',
-    commodityId: 10701,
+    commodityId: 800000104,
   };
 
   it('deducts the hull EPS cost when a build is queued', async () => {
@@ -10444,10 +10471,10 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
       [],
       undefined,
       undefined,
-      6,
+      catalogFunction(6),
     );
 
-    expect(queue.buildingFunctionId).toBe(6);
+    expect(queue.buildingFunctionId).toBe(catalogFunction(6));
     expect(transactionManager.update).toHaveBeenCalledWith(
       expect.anything(),
       { colonyId: 1 },
@@ -10459,7 +10486,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
     const { service, shipBuildQueueRepo, transactionManager } = setup(30);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('need 50 energy, have 30');
     expect(transactionManager.save).not.toHaveBeenCalled();
     expect(shipBuildQueueRepo.save).not.toHaveBeenCalled();
@@ -10470,7 +10497,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
     storageRepo.save.mockClear();
 
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [weaponSelection], 'Retro', 6),
+      service.queueShipRetrofit(1, 1, 7, [weaponSelection], 'Retro', catalogFunction(6)),
     ).rejects.toThrow('need 50 energy, have 10');
     expect(storageRepo.save).not.toHaveBeenCalled();
   });
@@ -10484,10 +10511,10 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
       7,
       [weaponSelection],
       'Retro',
-      6,
+      catalogFunction(6),
     );
 
-    expect(queue.buildingFunctionId).toBe(6);
+    expect(queue.buildingFunctionId).toBe(catalogFunction(6));
     expect(queue.mode).toBe('RETROFIT');
     expect(transactionManager.update).toHaveBeenCalledWith(
       expect.anything(),
@@ -10503,7 +10530,7 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
       'Shipyard function required',
     );
     await expect(
-      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 7),
+      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(7)),
     ).rejects.toThrow('Selected shipyard function is not active');
   });
 
@@ -10512,10 +10539,10 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
     shipyardSlotCount.mockResolvedValue(1);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('already building or retrofitting');
     await expect(
-      service.queueShipRetrofit(1, 1, 7, [weaponSelection], 'Retro', 6),
+      service.queueShipRetrofit(1, 1, 7, [weaponSelection], 'Retro', catalogFunction(6)),
     ).rejects.toThrow('already building or retrofitting');
     expect(shipBuildQueueRepo.save).not.toHaveBeenCalled();
   });
@@ -10523,11 +10550,11 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
   it('counts only active BUILD/RETROFIT jobs bound to the function', async () => {
     const { service, shipyardSlotCount } = setup(500);
 
-    await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6);
+    await service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6));
 
     const where = (shipyardSlotCount.mock.calls[0][1] as any).where;
     expect(where.colonyId).toBe(1);
-    expect(where.buildingFunctionId).toBe(6);
+    expect(where.buildingFunctionId).toBe(catalogFunction(6));
     // REPAIR jobs and unbound legacy jobs (NULL function) never match.
     expect(where.mode.value).toEqual(['BUILD', 'RETROFIT']);
     expect(where.status.value).toEqual(['QUEUED', 'PAUSED']);
@@ -10537,23 +10564,23 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
     const { service, colonyRepo, storageRepo, shipBuildQueueRepo, gameData } =
       setup(120);
     const colony = yardColony(120);
-    const loadedStorage = { colonyId: 1, commodityId: 1, amount: 20 };
+    const loadedStorage = { colonyId: 1, commodityId: 800000001, amount: 20 };
     colony.storage = [loadedStorage] as never;
     colonyRepo.findOne.mockResolvedValue(colony);
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
-      commodityId: 1,
+      commodityId: 800000001,
       amount: 20,
     });
     gameData.getShipClassDefByKey.mockReturnValue({
       stuRumpId: 6501,
-      buildCosts: [{ commodityId: 1, amount: 5 }],
+      buildCosts: [{ commodityId: 800000001, amount: 5 }],
     });
     shipBuildQueueRepo.save.mockRejectedValueOnce(
       new Error('Queue persistence failed'),
     );
     await expect(
-      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('Queue persistence failed');
     expect(colony.energy).toBe(120);
     expect(loadedStorage.amount).toBe(20);
@@ -10564,16 +10591,16 @@ describe('shipyard EPS cost and one job per shipyard function', () => {
     gameData.getShipClassDefByKey.mockImplementation((key: string) => ({
       key,
       stuRumpId: 6501,
-      buildCosts: [{ commodityId: 1, amount: 5 }],
+      buildCosts: [{ commodityId: 800000001, amount: 5 }],
     }));
     storageRepo.findOne.mockResolvedValue({
       colonyId: 1,
-      commodityId: 1,
+      commodityId: 800000001,
       amount: 0,
     });
 
     await expect(
-      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, 6),
+      service.buildShip(1, 1, 1, 'Red One', [], undefined, undefined, catalogFunction(6)),
     ).rejects.toThrow('Nicht genügend');
     expect(transactionManager.update).not.toHaveBeenCalled();
   });
@@ -10585,7 +10612,7 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
       id,
       userId: 1,
       name: `C${id}`,
-      colonyClassId: 201,
+      colonyClassId: 800800001,
       population: 10,
       populationMax: 100,
       energy: 0,
@@ -10651,11 +10678,11 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     const { service, colonyRepo, colonyCrewService, fabricationQueueRepo, gameData, statsService } =
       createColonyService();
     const commodities: Record<number, any> = {
-      1: { isSaveable: true, sort: 20 },
-      2: { isSaveable: true, sort: 10 },
-      3: { isSaveable: true, sort: 30 },
-      4: { isSaveable: true, sort: 40 },
-      5: { isSaveable: false, sort: 5 },
+      [catalogCommodity(1)]: { isSaveable: true, sort: 20 },
+      [catalogCommodity(2)]: { isSaveable: true, sort: 10 },
+      [catalogCommodity(3)]: { isSaveable: true, sort: 30 },
+      [catalogCommodity(4)]: { isSaveable: true, sort: 40 },
+      [catalogCommodity(5)]: { isSaveable: false, sort: 5 },
     };
     gameData.getCommodity.mockImplementation((id: number) => commodities[id]);
     gameData.getTerraforming.mockReturnValue({ description: 'Wueste zu Wiese' });
@@ -10663,9 +10690,9 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     const colony = {
       ...listColony(1, null),
       storage: [
-        { commodityId: 1, amount: 25 },
-        { commodityId: 2, amount: 0 },
-        { commodityId: 4, amount: 50 },
+        { commodityId: 800000001, amount: 25 },
+        { commodityId: 800000276, amount: 0 },
+        { commodityId: 800000343, amount: 50 },
       ],
       fields: [
         { fieldIndex: 7, terraformingId: 'T1', terraformingFinishesAt: new Date('2026-11-20T10:00:00Z') },
@@ -10682,11 +10709,11 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     jest.spyOn(statsService, 'calculateSummary').mockImplementation((c: any) => ({
       ...real(c),
       productionDelta: new Map([
-        [1, -10],
-        [2, -4],
-        [3, 6],
-        [4, -2],
-        [5, -9],
+        [catalogCommodity(1), -10],
+        [catalogCommodity(2), -4],
+        [catalogCommodity(3), 6],
+        [catalogCommodity(4), -2],
+        [catalogCommodity(5), -9],
       ]),
     }));
 
@@ -10694,9 +10721,9 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
 
     // sort order 2,1,4; stock 0 -> 0 rounds; 25/10 -> 2; positive and unsaveable skipped
     expect(result[0].consumption).toEqual([
-      { commodityId: 2, amount: -4, rounds: 0 },
-      { commodityId: 1, amount: -10, rounds: 2 },
-      { commodityId: 4, amount: -2, rounds: 25 },
+      { commodityId: 800000276, amount: -4, rounds: 0 },
+      { commodityId: 800000001, amount: -10, rounds: 2 },
+      { commodityId: 800000343, amount: -2, rounds: 25 },
     ]);
     expect(result[0].terraformingJobs).toEqual([
       // Without a timing service the duration is unknown.

@@ -1,44 +1,20 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as yaml from 'js-yaml';
 import { SWU_PLANET_ARCHETYPES } from './swu-planet-archetypes.generator';
 import { getArchetypeGeneratorBundle } from './swu-archetype-registry';
+import { catalogDomains, catalogIds } from '../../game-data/testing/real-game-data';
 
 const root = path.resolve(__dirname, '../../../../../..');
-const dataRoots = [
-  path.join(root, 'game-data'),
-  path.join(root, 'apps/backend/src/modules/game-data'),
-];
-const miningDataPaths = {
-  categories: 'data/buildings/swu-field-build-categories.yaml',
-  resources: 'data/colony-classes/swu-letter-resources.yaml',
-};
 const constantsPath = path.join(
   root,
   'apps/frontend/src/pages/colonies/constants.ts',
 );
 
-const dataRoot = dataRoots.find((candidate) =>
-  Object.values(miningDataPaths).every((relativePath) =>
-    fs.existsSync(path.join(candidate, relativePath)),
-  ),
-);
-const miningFixturesAvailable =
-  !!dataRoot && fs.existsSync(constantsPath);
-const miningFixtureSkipMessage =
-  'SKIPPED: SWU mining-field fixture data is unavailable; restore the game-data gitlink or provide the repository fixture data to run this coverage test.';
-if (!miningFixturesAvailable) console.warn(miningFixtureSkipMessage);
-
- type MiningCategoryData = {
-  fieldBuildCategories: Array<{ tiles: string[]; id: string }>;
-};
-type LetterResource = { commodityId: number; planet: number };
-type LetterResourceData = {
-  letterResources: Array<{ letter: string; resources: LetterResource[] }>;
-};
+const commodityId = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
+type LetterResource = { commodityId: number; planet: number; moon: number };
 
 /**
- * Erzquellen Q = Phrik + Kyber + Sondererz der Zonen-Buchstaben (swu-letter-resources.yaml).
+ * Erzquellen Q = Phrik + Kyber + Sondererz der Zonen-Buchstaben (colonies.resources in catalog-v1.json).
  * Mining-Felder X/Y/Z: X = Oberflaeche direkt bergbaubar, Y = Oberflaeche geoengineerbar
  * (bewachsene/bedeckte Felsplatte), Z = Wasser-/Untergrundfeld. Regel: X+Y+Z >= Q und X >= Q/3.
  * Ausnahmen (kein passendes Tile bzw. keine Startplaneten): rein polare A-Zonen, H, Ozean, Archipel.
@@ -49,31 +25,13 @@ const EXEMPT_X = (typeId: number, letter: string) =>
   ([9, 10].includes(typeId) && letter === 'A');
 const EXEMPT_SUM = (letter: string) => letter === 'H';
 
-(miningFixturesAvailable ? describe : describe.skip)(
-  'SWU mining-field fixture coverage',
-  () => {
-    it('covers ore sources and keeps generation deterministic', () => {
-      const categories = yaml.load(
-        fs.readFileSync(
-          path.join(dataRoot!, miningDataPaths.categories),
-          'utf8',
-        ),
-      ) as MiningCategoryData;
-      const tileCats = new Map<string, string[]>();
-      for (const category of categories.fieldBuildCategories) {
-        for (const tile of category.tiles) {
-          tileCats.set(tile, [...(tileCats.get(tile) ?? []), category.id]);
-        }
-      }
-      const resources = yaml.load(
-        fs.readFileSync(path.join(dataRoot!, miningDataPaths.resources), 'utf8'),
-      ) as LetterResourceData;
-      const letter = new Map(
-        resources.letterResources.map((resource) => [
-          resource.letter,
-          resource.resources,
-        ]),
+describe('SWU mining-field fixture coverage', () => {
+  it('covers ore sources and keeps generation deterministic', () => {
+      const tileCats = new Map(
+        Object.entries(catalogDomains.field_rules.tiles as Record<string, string[]>),
       );
+      const resources = catalogDomains.colonies.resources as Record<string, LetterResource[]>;
+      const letter = new Map(Object.entries(resources));
       const constants = fs.readFileSync(constantsPath, 'utf8');
       const rockNames = new Set<string>(
         [
@@ -84,10 +42,7 @@ const EXEMPT_SUM = (letter: string) => letter === 'H';
       );
       ['B610', 'J610', 'K610'].forEach((tile) => rockNames.add(tile));
 
-      const quantity = (
-        zoneLetter: string,
-        factor = 1,
-      ): Map<number, number> => {
+      const quantity = (zoneLetter: string, factor = 1): Map<number, number> => {
         const quantities = new Map<number, number>();
         for (const resource of letter.get(zoneLetter) ?? []) {
           quantities.set(
@@ -133,7 +88,7 @@ const EXEMPT_SUM = (letter: string) => letter === 'H';
                 );
               }
             }
-            const baseCommodities = [1511, 1508, 1505];
+            const baseCommodities = [1511, 1508, 1505].map(commodityId);
             const specialOre =
               [...amounts.entries()]
                 .filter(
@@ -212,6 +167,5 @@ const EXEMPT_SUM = (letter: string) => letter === 'H';
 
       expect(warns).toBe(0);
       expect(diagnostics).not.toHaveLength(0);
-    });
-  },
-);
+  });
+});

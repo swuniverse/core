@@ -13,17 +13,15 @@ describe('PanelShipyard passive repair', () => {
           inProgress: false,
           buildingId: 85130100,
           buildingName: 'Korvettenwerft',
-          presentFunctionIds: [6],
-          activeFunctionIds: [6],
-          repairPresentFunctionIds: [22],
-          repairActiveFunctionIds: [22],
-          slotRules: [],
+          presentFunctionIds: [800400027],
+          activeFunctionIds: [800400027],
+          repairPresentFunctionIds: [800400014],
+          repairActiveFunctionIds: [800400014],
           shipClassLayouts: [],
         }}
         shipClasses={[]}
         queue={[]}
         availableModules={[]}
-        slotRules={[]}
         availableCrew={0}
         commodityMap={{}}
         orbitShips={[]}
@@ -63,7 +61,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     hullBase: 10,
     shieldBase: 5,
     cargoCapacity: 1,
-    allowedBuildingFunctionIds: [6],
+    allowedBuildingFunctionIds: [800400027],
   };
   const shipyard = {
     unlocked: true,
@@ -71,11 +69,10 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     inProgress: false,
     buildingId: 85130100,
     buildingName: 'Korvettenwerft',
-    presentFunctionIds: [6],
-    activeFunctionIds: [6],
+    presentFunctionIds: [800400027],
+    activeFunctionIds: [800400027],
     repairPresentFunctionIds: [],
     repairActiveFunctionIds: [],
-    slotRules: [],
     shipClassLayouts: [
       {
         shipClassId: 1,
@@ -84,10 +81,12 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         imageKey: 'x',
         layoutKey: 'x',
         slots: [],
-        stuRumpId: 6501,
+        resourceOnly: false,
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
+          baseModuleCrew: 0,
+          fixedCrew: null,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,
@@ -106,7 +105,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     shipClassId: 1,
     name: 'Bauauftrag',
     mode: 'BUILD',
-    buildingFunctionId: 6,
+    buildingFunctionId: 800400027,
     buildPlanName: null,
     moduleSelections: [],
     moduleTypes: [],
@@ -121,14 +120,15 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     orbitShips: unknown[] = [],
     onDisassembleShip = noop,
     yard: Record<string, unknown> = shipyard,
+    classes: unknown[] = [shipClass],
+    modules: unknown[] = [],
   ) =>
     render(
       <PanelShipyard
         shipyard={yard as never}
-        shipClasses={[shipClass as never]}
+        shipClasses={classes as never}
         queue={queue as never}
-        availableModules={[]}
-        slotRules={[]}
+        availableModules={modules as never}
         availableCrew={0}
         availableEnergy={availableEnergy}
         commodityMap={{}}
@@ -150,6 +150,14 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
     fireEvent.click(screen.getByRole('button', { name: /Test Corvette/ }));
+  };
+
+  const openShipDesigner = (shipClassName: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+    fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(shipClassName) }),
+    );
   };
 
   it('previews recovered supplies and confirms before disassembly', () => {
@@ -251,19 +259,208 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       'Test Corvette',
       expect.anything(),
       expect.anything(),
-      6,
+      800400027,
     );
   });
 
-  it('shows hull image, German type, counters and German labels on the hull tile', () => {
+  it('shows edited X-Wing crew limits and keeps the B-Wing crew values independent', () => {
+    const xWing = {
+      ...shipClass,
+      id: 1,
+      key: 'REBEL_FIGHTER_X_WING',
+      name: 'X-Wing',
+      category: 'FIGHTER',
+      role: 'PULSE',
+      crewMin: 1,
+      crewMax: 5,
+    };
+    const bWing = {
+      ...shipClass,
+      id: 2,
+      key: 'REBEL_FIGHTER_B_WING',
+      name: 'B-Wing',
+      category: 'FIGHTER',
+      role: 'TORPEDO',
+      crewMin: 1,
+      crewMax: 2,
+    };
+    const layout = (shipClassId: number, fixedCrew: number) => ({
+      ...shipyard.shipClassLayouts[0],
+      shipClassId,
+      slots: [],
+      baseStats: {
+        ...shipyard.shipClassLayouts[0].baseStats,
+        baseCrew: 1,
+        baseModuleCrew: 0,
+        fixedCrew,
+      },
+    });
+    renderPanel(
+      [],
+      vi.fn(),
+      0,
+      [],
+      noop,
+      {
+        ...shipyard,
+        presentFunctionIds: [800400027],
+        activeFunctionIds: [800400027],
+        shipClassLayouts: [layout(1, 1), layout(2, 1)],
+      },
+      [xWing, bWing],
+    );
+
+    openShipDesigner('X-Wing');
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'Crew: 1/5'),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    fireEvent.click(screen.getByRole('button', { name: /B-Wing/ }));
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'Crew: 1/2'),
+    ).toBeTruthy();
+  });
+
+  it('shows zero fixed crew and preserves empty hull slots without fallback modules', () => {
+    const freighter = {
+      ...shipClass,
+      category: 'FREIGHTER',
+      role: 'COLONIZER',
+      crewMin: 0,
+      crewMax: 0,
+    };
+    renderPanel(
+      [],
+      vi.fn(),
+      0,
+      [],
+      noop,
+      {
+        ...shipyard,
+        shipClassLayouts: [
+          {
+            ...shipyard.shipClassLayouts[0],
+            slots: [],
+            baseStats: {
+              ...shipyard.shipClassLayouts[0].baseStats,
+              baseCrew: 0,
+              baseModuleCrew: 0,
+              fixedCrew: 0,
+            },
+          },
+        ],
+      },
+      [freighter],
+    );
+
+    openShipDesigner('Test Corvette');
+
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'Crew: 0/0'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'Module: 0/0'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Computer' })).toBeNull();
+    expect(screen.queryByText('Keine Module verfügbar')).toBeNull();
+  });
+
+  it('adds computer automation after clamping the selected module crew to the standard baseline', () => {
+    const modules = [
+      {
+        commodityId: 101,
+        amount: 3,
+        moduleType: 'Astromechdroide',
+        moduleCategory: 'COMPUTER',
+        shipyardGroup: 'COMPUTER',
+        shipyardType: 'COMPUTER',
+        moduleLevel: 2,
+        moduleClass: 1,
+        researchRequired: null,
+        faction: null,
+        displayName: 'Astromechdroide II',
+        crewRequired: 2,
+        effects: [],
+        shipyardModuleStats: null,
+        compatibleShipClassIds: [1],
+      },
+      {
+        commodityId: 102,
+        amount: 3,
+        moduleType: 'Astromechdroide',
+        moduleCategory: 'COMPUTER',
+        shipyardGroup: 'COMPUTER',
+        shipyardType: 'COMPUTER',
+        moduleLevel: 1,
+        moduleClass: 1,
+        researchRequired: null,
+        faction: null,
+        displayName: 'Astromechdroide I',
+        crewRequired: 99,
+        effects: [],
+        shipyardModuleStats: null,
+        compatibleShipClassIds: [1],
+      },
+    ];
+    renderPanel(
+      [],
+      vi.fn(),
+      0,
+      [],
+      noop,
+      {
+        ...shipyard,
+        shipClassLayouts: [
+          {
+            ...shipyard.shipClassLayouts[0],
+            slots: [
+              {
+                slotId: 'computer_1',
+                moduleCategory: 'COMPUTER',
+                label: 'Computer',
+                anchorX: 0,
+                anchorY: 0,
+                calloutSide: 'left',
+                order: 0,
+              },
+            ],
+            baseStats: {
+              ...shipyard.shipClassLayouts[0].baseStats,
+              baseCrew: 1,
+              baseModuleCrew: 3,
+              fixedCrew: null,
+              standardLevel: 2,
+            },
+          },
+        ],
+      },
+      [{ ...shipClass, crewMax: 5 }],
+      modules,
+    );
+
+    openDesigner();
+    fireEvent.click(screen.getByRole('button', { name: /Computer/ }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /^Astromechdroide I Automatisierung: \+2 Crew/,
+      }),
+    );
+
+    expect(
+      screen.getByText((_, element) => element?.textContent === 'Crew: 3/5'),
+    ).toBeTruthy();
+    expect(screen.getByText('benötigt 3 / maximal 5')).toBeTruthy();
+    expect(screen.getByText(/Automatisierung \+2/)).toBeTruthy();
+  });
+
+  it('shows type, counters and labels without a broken portrait for an unmapped hull', () => {
     renderPanel([]);
     fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
     fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
 
     const tile = screen.getByRole('button', { name: /Test Corvette/ });
-    expect(tile.querySelector('img')?.getAttribute('src')).toMatch(
-      /\/ships\/.+/,
-    );
+    expect(tile.querySelector('img')?.getAttribute('src')).toBeNull();
     const text = tile.textContent ?? '';
     expect(text).toContain('Typ: Korvette');
     expect(text).toContain('Hülle 10');
@@ -306,7 +503,7 @@ describe('PanelShipyard buildplan list and rename', () => {
     hullBase: 10,
     shieldBase: 5,
     cargoCapacity: 1,
-    allowedBuildingFunctionIds: [6],
+    allowedBuildingFunctionIds: [800400027],
   };
   const shipyard = {
     unlocked: true,
@@ -314,11 +511,10 @@ describe('PanelShipyard buildplan list and rename', () => {
     inProgress: false,
     buildingId: 85130100,
     buildingName: 'Korvettenwerft',
-    presentFunctionIds: [6],
-    activeFunctionIds: [6],
+    presentFunctionIds: [800400027],
+    activeFunctionIds: [800400027],
     repairPresentFunctionIds: [],
     repairActiveFunctionIds: [],
-    slotRules: [],
     shipClassLayouts: [
       {
         shipClassId: 1,
@@ -327,10 +523,12 @@ describe('PanelShipyard buildplan list and rename', () => {
         imageKey: 'x',
         layoutKey: 'x',
         slots: [],
-        stuRumpId: 6501,
+        resourceOnly: false,
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
+          baseModuleCrew: 0,
+          fixedCrew: null,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,
@@ -372,7 +570,6 @@ describe('PanelShipyard buildplan list and rename', () => {
         shipClasses={[shipClass as never]}
         queue={[]}
         availableModules={[]}
-        slotRules={[]}
         availableCrew={0}
         commodityMap={{}}
         orbitShips={[]}

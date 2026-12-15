@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import {
   Faction,
   WsEventType,
@@ -44,6 +45,7 @@ export class DatabaseCompletionService implements OnApplicationBootstrap {
   ) {}
 
   /** New catalog entries (e.g. hulls) can make a completed category incomplete: re-check all holders. */
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     try {
       const revoked = await this.revokeIncomplete();

@@ -35,7 +35,7 @@ describe('ForcePointsService', () => {
   });
 
   it('covers the Jedi and Sith temples with their hidden variants', () => {
-    expect(TEMPLE_BUILDING_IDS).toEqual([45010100, 45010199, 45010300, 45010399]);
+    expect(TEMPLE_BUILDING_IDS).toEqual([800300365, 800300366, 800300367, 800300368]);
     expect(TEMPLE_ACCOUNT_LIMIT).toBe(2);
     expect(FORCE_POINTS_PER_TEMPLE).toBe(1);
   });

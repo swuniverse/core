@@ -45,7 +45,7 @@ describe('Colony sandboxes (PostgreSQL)', () => {
       await source.getRepository(Colony).save({
         userId: ownerId,
         name: 'Naboo',
-        colonyClassId: 1,
+        colonyClassId: 800800001,
         energy: 75,
         storageUsed: 10,
         surfaceWidth: 6,
@@ -55,15 +55,15 @@ describe('Colony sandboxes (PostgreSQL)', () => {
       {
         colonyId,
         fieldIndex: 0,
-        fieldType: 901,
+        fieldType: 801000267,
         layer: 'ORBIT',
-        buildingId: 7,
+        buildingId: 800300535,
         isActive: false,
       },
       {
         colonyId,
         fieldIndex: 20,
-        fieldType: 101,
+        fieldType: 801000001,
         layer: 'SURFACE',
         buildingId: null,
         isActive: true,
@@ -71,9 +71,9 @@ describe('Colony sandboxes (PostgreSQL)', () => {
       {
         colonyId,
         fieldIndex: 30,
-        fieldType: 801,
+        fieldType: 801000249,
         layer: 'UNDERGROUND',
-        buildingId: 8,
+        buildingId: 800300537,
         isActive: true,
       },
     ]);
@@ -86,8 +86,8 @@ describe('Colony sandboxes (PostgreSQL)', () => {
     const result = await service.create(ownerId, colonyId, 'Plan');
     expect(result.snapshot.fields).toHaveLength(3);
     expect(result.snapshot.fields[0]).toMatchObject({
-      fieldType: 901,
-      buildingId: 7,
+      fieldType: 801000267,
+      buildingId: 800300535,
       isActive: false,
     });
     expect(
@@ -96,17 +96,17 @@ describe('Colony sandboxes (PostgreSQL)', () => {
     expect(await source.getRepository(Colony).count()).toBe(1);
     await source
       .getRepository(ColonyField)
-      .update({ colonyId, fieldIndex: 0 }, { buildingId: 99, isActive: true });
+      .update({ colonyId, fieldIndex: 0 }, { buildingId: 800300536, isActive: true });
     expect(
       (await service.get(ownerId, result.id)).snapshot.fields[0],
-    ).toMatchObject({ buildingId: 7, isActive: false });
+    ).toMatchObject({ buildingId: 800300535, isActive: false });
   });
 
   it('has no per-player limit across concurrent requests and different source colonies', async () => {
     const secondId = (
       await source
         .getRepository(Colony)
-        .save({ userId: ownerId, name: 'Bespin', colonyClassId: 1 })
+        .save({ userId: ownerId, name: 'Bespin', colonyClassId: 800800001 })
     ).id;
     const results = await Promise.allSettled(
       Array.from({ length: 5 }, (_, index) =>
@@ -174,10 +174,10 @@ describe('Colony sandboxes (PostgreSQL)', () => {
     const ruin = await service.create(ownerId, colonyId, 'Ruin');
     const orphan = await service.create(ownerId, colonyId, 'Orphan');
     const otherColonyId = (
-      await source.getRepository(Colony).save({ userId: otherId, name: 'Hoth', colonyClassId: 1 })
+      await source.getRepository(Colony).save({ userId: otherId, name: 'Hoth', colonyClassId: 800800001 })
     ).id;
     const ruinColonyId = (
-      await source.getRepository(Colony).save({ userId: ownerId, name: 'Ruine', colonyClassId: 1, isAbandoned: true })
+      await source.getRepository(Colony).save({ userId: ownerId, name: 'Ruine', colonyClassId: 800800001, isAbandoned: true })
     ).id;
     const runner = source.createQueryRunner();
     try {

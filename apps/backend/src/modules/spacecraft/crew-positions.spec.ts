@@ -1,7 +1,6 @@
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { CrewType } from '../colony/entities/crew.entity';
-import { GameDataService } from '../game-data/game-data.service';
-import { dataDir } from '../game-data/testing/real-game-data';
 import { pickCrewPositions, pickDepartingCrew, staffCrewPositions } from './crew-positions';
 import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
@@ -96,18 +95,15 @@ describe('pickDepartingCrew', () => {
 
 describe('real game data', () => {
   it('gives STU rumps their stu_rumps_cat_role_crew seats', () => {
-    // .env's GAME_DATA_PATH is relative to the repo root and misses when jest runs in apps/backend.
-    process.env.GAME_DATA_PATH = dataDir;
-    const gameData = new GameDataService();
-    gameData.onModuleInit();
+    const gameData = loadRealGameData();
     // Miranda: category 3 role 1 -> 1/1/1/0/2/1
-    expect(gameData.getRumpCrewPositions(3101)).toEqual({
+    expect(gameData.getRumpCrewPositions('REBEL_CORVETTE_HAMMERHEAD')).toEqual({
       CAPTAIN: 1, COMMAND: 1, SECURITY: 1, TECHNICAL: 2, NAVIGATION: 1,
     });
-    expect(gameData.getRumpCrewPositions(10061)).toMatchObject({ SECURITY: 25 });
+    expect(gameData.getRumpCrewPositions('REBEL_BASE')).toMatchObject({ SECURITY: 25 });
     const withPositions = gameData
       .getShipClassDefs()
-      .filter((def) => Object.keys(gameData.getRumpCrewPositions(def.stuRumpId)).length > 0);
+      .filter((def) => Object.keys(gameData.getRumpCrewPositions(def.key)).length > 0);
     expect(withPositions.length).toBeGreaterThan(40);
   });
 });

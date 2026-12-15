@@ -1,28 +1,34 @@
+import { CatalogEditorService } from './catalog-editor.service';
+import { loadRealGameData } from './testing/real-game-data';
+import { FabricationEditorService } from './fabrication-editor.service';
+import { ShipEditorService } from './ship-editor.service';
 import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
-import path from 'node:path';
 import { AdminGuard } from '../auth/admin.guard';
 import { AdminGameDataController } from './admin-game-data.controller';
 import { GameDataChangeLogService } from './game-data-change-log.service';
 import { GameDataModule } from './game-data.module';
 import { GameDataDomain, GameDataService } from './game-data.service';
 
-process.env.GAME_DATA_PATH = path.resolve(
-  process.cwd(),
-  process.cwd().endsWith('apps/backend') ? '../../game-data/data' : 'game-data/data',
-);
-
-// No area is in the database yet (02c adds the first); a test area stands in for it.
-const TEST_DOMAIN = 'test' as GameDataDomain;
+// The real area with a stubbed loader: the swap logic is what these tests are about.
+const TEST_DOMAIN: GameDataDomain = 'ship_building';
 
 function serviceWithTestDomain(load: () => Promise<() => void>) {
   const service = new GameDataService({ manager: {} } as never);
+  for (const domain of service['dbLoaders'].keys()) service['dbLoaders'].set(domain, async () => () => undefined);
   service['dbLoaders'].set(TEST_DOMAIN, load);
   return service;
 }
 
 describe('GameDataService.reload', () => {
+  it('requires the fabrication migration instead of reading YAML when the table is absent', async () => {
+    const service = serviceWithTestDomain(async () => () => undefined);
+    service['dbLoaders'].set('fabrication', async () => { throw Object.assign(new Error('missing table'), { code: '42P01' }); });
+    const apply = jest.spyOn(service as never, 'applyFabrication');
+    await expect(service['loadDbDomains']()).rejects.toThrow('Spieldaten fabrication fehlen. Ausstehende Datenbankmigration ausführen.');
+    expect(apply).not.toHaveBeenCalled();
+  });
   it('swaps the area in only after it was read completely', async () => {
     let active = 'old';
     let readDone = false;
@@ -65,6 +71,7 @@ describe('GameDataModule start order', () => {
     );
     let seenByConsumer: boolean | undefined;
     let classCount = 0;
+    jest.spyOn(GameDataService.prototype, 'getShipClassDefs').mockReturnValue(loadRealGameData().getShipClassDefs());
 
     @Injectable()
     class Consumer implements OnModuleInit {
@@ -79,6 +86,9 @@ describe('GameDataModule start order', () => {
     class ConsumerModule {}
 
     const moduleRef = await Test.createTestingModule({ imports: [ConsumerModule, GameDataModule] })
+      .overrideProvider(CatalogEditorService).useValue({})
+      .overrideProvider(FabricationEditorService).useValue({})
+      .overrideProvider(ShipEditorService).useValue({})
       .overrideProvider(GameDataChangeLogService)
       .useValue({})
       .compile();
@@ -97,10 +107,11 @@ describe('AdminGameDataController', () => {
 
   it('passes domain and key filters to the change log', async () => {
     const list = jest.fn(async () => []);
-    const controller = new AdminGameDataController({ list } as never);
+    const controller = new AdminGameDataController({ list } as never, {} as never);
 
     await controller.listChanges('rump', '161');
 
     expect(list).toHaveBeenCalledWith({ domain: 'rump', entityKey: '161' });
   });
+
 });

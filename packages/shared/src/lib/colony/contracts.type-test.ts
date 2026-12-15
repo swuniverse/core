@@ -14,7 +14,7 @@ const environmentScanContract: ColonyEnvironmentScanDto = {
 };
 
 const commodityLocationsContract: CommodityLocationsDto = {
-  commodityId: 2,
+  commodityId: 800000276,
   commodityName: 'Duranium',
   colonies: [],
   spacecraft: [],

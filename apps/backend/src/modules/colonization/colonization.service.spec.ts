@@ -28,6 +28,13 @@ import { ColonizationService } from './colonization.service';
 import { ColonyEventType } from '../messaging/colony-event.types';
 import { buildSwuTestClassId } from '../starmap/generator/swu-system-generator';
 import { solarOutputTJ } from '../starmap/generator/swu-solar';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogId = (domain: string, sourceId: number) => catalogIds[domain].map[String(sourceId)];
+const classId = (sourceId: number) => catalogId('colonyClass', sourceId);
+const buildingId = (sourceId: number) => catalogId('building', sourceId);
+const surfaceId = (sourceId: number) => catalogId('surface', sourceId);
+const commodityId = (sourceId: number) => catalogId('commodity', sourceId);
 
 function repo(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -65,8 +72,8 @@ describe('ColonizationService', () => {
         fields: [
           {
             fieldIndex: 0,
-            fieldType: 101,
-            terrainTileId: 101,
+            fieldType: surfaceId(101),
+            terrainTileId: surfaceId(101),
             layer: 'SURFACE',
           },
         ],
@@ -95,7 +102,7 @@ describe('ColonizationService', () => {
         getCommodity: jest.fn(),
         getCategoriesForTerrainTile: jest.fn(() => []),
         getColonizeableFields: jest.fn((classId: number) =>
-          classId === 401 ? [101] : undefined,
+          classId === catalogId('colonyClass', 401) ? [surfaceId(101)] : undefined,
         ),
         getTechTree: jest.fn(() => [
           {
@@ -189,7 +196,7 @@ describe('ColonizationService', () => {
       id: 5,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+        classId: classId(401),
       systemId: 44,
       posX: 3,
       posY: 7,
@@ -225,7 +232,7 @@ describe('ColonizationService', () => {
       id: 6,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 8,
       posY: 9,
@@ -248,7 +255,7 @@ describe('ColonizationService', () => {
       id: 55,
       isColonizer: true,
       colonizerTier: 1,
-      colonizationBuildingId: 81010100,
+      colonizationBuildingId: 800300499,
     });
     unlockResolver.hasTech.mockResolvedValue(true);
 
@@ -282,7 +289,7 @@ describe('ColonizationService', () => {
       id: 6,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 8,
       posY: 9,
@@ -305,7 +312,7 @@ describe('ColonizationService', () => {
       id: 55,
       isColonizer: true,
       colonizerTier: 1,
-      colonizationBuildingId: 81010100,
+      colonizationBuildingId: 800300499,
     });
     unlockResolver.hasTech.mockResolvedValue(true);
 
@@ -343,7 +350,7 @@ describe('ColonizationService', () => {
       id: 7,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 8,
       posY: 9,
@@ -353,7 +360,7 @@ describe('ColonizationService', () => {
       id: 7,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 8,
       posY: 9,
@@ -375,7 +382,7 @@ describe('ColonizationService', () => {
       id: 56,
       isColonizer: true,
       colonizerTier: 2,
-      colonizationBuildingId: 82010100,
+      colonizationBuildingId: buildingId(82010100),
     });
     unlockResolver.hasTech.mockResolvedValue(true);
     colonySeedService.createFollowUpColony.mockResolvedValue({
@@ -388,7 +395,7 @@ describe('ColonizationService', () => {
     expect(colonySeedService.createFollowUpColony).toHaveBeenCalledWith(
       expect.objectContaining({
         celestialObjectId: 7,
-        buildingId: 82010100,
+        buildingId: buildingId(82010100),
       }),
     );
     expect(shipRepo.delete).toHaveBeenCalledWith({ id: 15, userId: 1 });
@@ -555,7 +562,7 @@ describe('ColonizationService', () => {
       id: 56,
       isColonizer: true,
       colonizerTier: 2,
-      colonizationBuildingId: 82010100,
+      colonizationBuildingId: 800300535,
     });
     unlockResolver.hasTech.mockResolvedValue(true);
     colonySeedService.createFollowUpSwuColony.mockResolvedValue({
@@ -568,7 +575,7 @@ describe('ColonizationService', () => {
     expect(colonySeedService.createFollowUpSwuColony).toHaveBeenCalledWith(
       expect.objectContaining({
         celestialObjectId: 9,
-        buildingId: 82010100,
+        buildingId: 800300535,
         rotation: 'rotating',
         bodyFeature: 'ring',
         zoneSlot: 1,
@@ -632,7 +639,7 @@ describe('ColonizationService', () => {
       id: 56,
       isColonizer: true,
       colonizerTier: 2,
-      colonizationBuildingId: 82010100,
+      colonizationBuildingId: 800300535,
     });
     unlockResolver.hasTech.mockResolvedValue(true);
     colonySeedService.createFollowUpSwuColony.mockResolvedValue({
@@ -695,7 +702,7 @@ describe('ColonizationService', () => {
       id: 56,
       isColonizer: true,
       colonizerTier: 2,
-      colonizationBuildingId: 82010100,
+      colonizationBuildingId: 800300535,
     });
     unlockResolver.hasTech.mockResolvedValue(true);
 
@@ -830,7 +837,7 @@ describe('ColonizationService', () => {
       id: 57,
       userId: 1,
       swuZoneSlot: null,
-      celestialObject: { classId: 401, name: 'M-Klasse Planet' },
+      celestialObject: { classId: 800800029, name: 'M-Klasse Planet' },
     });
     expect(await service.getSwuColonyEcosystem(57, 1)).toBeNull();
   });
@@ -850,7 +857,7 @@ describe('ColonizationService', () => {
       id: 88,
       objectType: 1,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 1,
       posY: 1,
@@ -886,7 +893,7 @@ describe('ColonizationService', () => {
       id: 89,
       objectType: 1,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 1,
       posY: 1,
@@ -918,7 +925,7 @@ describe('ColonizationService', () => {
       id: 90,
       objectType: 1,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 1,
       posY: 1,
@@ -960,7 +967,7 @@ describe('ColonizationService', () => {
       id: 8,
       objectType: 2,
       isColonizable: true,
-      classId: 401,
+      classId: 800800029,
       systemId: 44,
       posX: 1,
       posY: 1,
@@ -981,7 +988,7 @@ describe('ColonizationService', () => {
       colonyRepo.find.mockResolvedValue([]);
       colonyRepo.findOne.mockResolvedValue({
         id: 99,
-        colonyClassId: 401,
+        colonyClassId: 800800029,
         isAbandoned: true,
         energy: 0,
         surfaceWidth: 2,
@@ -991,7 +998,7 @@ describe('ColonizationService', () => {
       colonyRepo.save.mockImplementation(async (v: unknown) => v);
       colonyRepo.createQueryBuilder.mockReturnValue(colonyLayerCountQuery(0));
       const target = {
-        id: 7, objectType: 2, isColonizable: true, classId: 401,
+        id: 7, objectType: 2, isColonizable: true, classId: classId(401),
         systemId: 44, posX: 8, posY: 9,
         starSystem: { layer: { id: 2, name: 'Outer Rim', isNoobzone: false } },
       };
@@ -1002,19 +1009,19 @@ describe('ColonizationService', () => {
         name: 'Aerie',
       });
       shipClassRepo.findOneBy.mockResolvedValue({
-        id: 56, isColonizer: true, colonizerTier: 2, colonizationBuildingId: 82010100,
+        id: 56, isColonizer: true, colonizerTier: 2, colonizationBuildingId: buildingId(82010100),
       });
       unlockResolver.hasTech.mockResolvedValue(true);
       fieldRepo.find.mockResolvedValue(fields);
       return ctx;
     }
     const field = (fieldIndex: number, buildingId: number | null = null) => ({
-      colonyId: 99, fieldIndex, fieldType: 101, terrainTileId: '101', layer: 'SURFACE',
+      colonyId: 99, fieldIndex, fieldType: surfaceId(101), terrainTileId: String(surfaceId(101)), layer: 'SURFACE',
       buildingId, isBuilding: false,
     });
 
     it('keeps a headquarters of the own faction', async () => {
-      const { service, fieldRepo } = setupRuins([field(0, 82010100), field(1)]);
+      const { service, fieldRepo } = setupRuins([field(0, buildingId(82010100)), field(1)]);
       const check = await service.explainTarget(1, 7, 15);
       expect(check.ruins).toMatchObject({ needsHeadquarters: false, replacesForeignHeadquarters: false });
       await service.colonize(1, 15, 7);
@@ -1022,12 +1029,12 @@ describe('ColonizationService', () => {
     });
 
     it('replaces a headquarters of a foreign faction', async () => {
-      const { service, fieldRepo } = setupRuins([field(0, 82010300), field(1, 81010300)]);
+      const { service, fieldRepo } = setupRuins([field(0, buildingId(82010300)), field(1, buildingId(81010300))]);
       const check = await service.explainTarget(1, 7, 15);
       expect(check.ruins).toMatchObject({ needsHeadquarters: false, replacesForeignHeadquarters: true });
       await service.colonize(1, 15, 7);
       const saved = fieldRepo.save.mock.calls[0][0];
-      expect(saved.map((f: { buildingId: number }) => f.buildingId)).toEqual([82010100, 81010100]);
+      expect(saved.map((f: { buildingId: number }) => f.buildingId)).toEqual([buildingId(82010100), buildingId(81010100)]);
     });
 
     it('asks for a field when no headquarters exists and builds it there', async () => {
@@ -1041,13 +1048,13 @@ describe('ColonizationService', () => {
 
       await service.colonize(1, 15, 7, 2);
       expect(fieldRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldIndex: 2, buildingId: 82010100, buildProgress: 100 }),
+        expect.objectContaining({ fieldIndex: 2, buildingId: buildingId(82010100), buildProgress: 100 }),
       );
     });
   });
 
   describe('STU start rules (col-AUD-09a)', () => {
-    function setupFounding(existingColonies: unknown[], surfaceFieldType = 101) {
+    function setupFounding(existingColonies: unknown[], surfaceFieldType = surfaceId(101)) {
       const ctx = createService();
       const { userRepo, colonyRepo, objectRepo, shipRepo, shipClassRepo, unlockResolver, colonySeedService } = ctx;
       userRepo.findOne.mockResolvedValue({ ...rebelUser, createdAt: new Date(), factionId: 1 });
@@ -1055,7 +1062,7 @@ describe('ColonizationService', () => {
       colonyRepo.findOne.mockResolvedValue(null);
       colonyRepo.createQueryBuilder.mockReturnValue(colonyLayerCountQuery(0));
       objectRepo.findOne.mockResolvedValue({
-        id: 7, objectType: 2, isColonizable: true, classId: 401,
+        id: 7, objectType: 2, isColonizable: true, classId: classId(401),
         systemId: 44, posX: 8, posY: 9,
         starSystem: { layer: { id: 2, name: 'Outer Rim', isNoobzone: false } },
       });
@@ -1065,7 +1072,7 @@ describe('ColonizationService', () => {
         name: 'Aerie',
       });
       shipClassRepo.findOneBy.mockResolvedValue({
-        id: 56, isColonizer: true, colonizerTier: 2, colonizationBuildingId: 82010100,
+        id: 56, isColonizer: true, colonizerTier: 2, colonizationBuildingId: buildingId(82010100),
       });
       unlockResolver.hasTech.mockResolvedValue(true);
       colonySeedService.createFollowUpColony.mockResolvedValue({ id: 123, name: 'Kolonie' });
@@ -1073,7 +1080,7 @@ describe('ColonizationService', () => {
         width: 2,
         fields: [
           { fieldIndex: 0, fieldType: surfaceFieldType, terrainTileId: surfaceFieldType, layer: 'SURFACE' },
-          { fieldIndex: 1, fieldType: 201, terrainTileId: 201, layer: 'SURFACE' },
+          { fieldIndex: 1, fieldType: surfaceId(201), terrainTileId: surfaceId(201), layer: 'SURFACE' },
         ],
       });
       return ctx;
@@ -1089,24 +1096,24 @@ describe('ColonizationService', () => {
       const { service, colonySeedService } = setupFounding([]);
       await service.colonize(1, 15, 7, 0);
       expect(colonySeedService.createFollowUpColony.mock.calls[0][0].resources).toEqual([
-        { commodityId: 2, amount: 150 },
-        { commodityId: 4, amount: 150 },
-        { commodityId: 21, amount: 150 },
-        { commodityId: 5, amount: 100 },
+        { commodityId: commodityId(2), amount: 150 },
+        { commodityId: commodityId(4), amount: 150 },
+        { commodityId: commodityId(21), amount: 150 },
+        { commodityId: commodityId(5), amount: 100 },
       ]);
     });
 
     it('allows only the class start field types', async () => {
       const { service, colonySeedService } = setupFounding([{ celestialObject: { objectType: 1 } }]);
       const check = await service.explainTarget(1, 7, 15);
-      expect(check.surface?.allowedFieldTypes).toEqual([101]);
+      expect(check.surface?.allowedFieldTypes).toEqual([surfaceId(101)]);
       expect(check.surface?.fields.map((f) => f.selectable)).toEqual([true, false]);
       await expect(service.colonize(1, 15, 7, 1)).rejects.toThrow('Ungültiges Startfeld');
       expect(colonySeedService.createFollowUpColony).not.toHaveBeenCalled();
     });
 
     it('refuses colonization when the surface has no allowed field', async () => {
-      const { service } = setupFounding([{ celestialObject: { objectType: 1 } }], 201);
+      const { service } = setupFounding([{ celestialObject: { objectType: 1 } }], surfaceId(201));
       const check = await service.explainTarget(1, 7, 15);
       expect(check.canColonize).toBe(false);
       expect(check.reasons.join(' ')).toContain('kein Feld');

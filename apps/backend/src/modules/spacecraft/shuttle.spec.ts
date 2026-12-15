@@ -1,4 +1,6 @@
-import path from 'node:path';
+import { catalogIds, loadRealGameData } from '../game-data/testing/real-game-data';
+
+const commodityId = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 import { validate } from 'class-validator';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import {
@@ -13,7 +15,6 @@ import { Spacecraft } from './entities/spacecraft.entity';
 import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
-import { GameDataService } from '../game-data/game-data.service';
 
 describe('Shuttle API and system', () => {
   it.each([0, -1, 1.5, '21401', null, 2147483648])(
@@ -45,11 +46,11 @@ describe('Shuttle API and system', () => {
     );
     const req = { user: { sub: 7 } };
     controller.get(9, req);
-    controller.launch(9, req, { commodityId: 21401 });
+    controller.launch(9, req, { commodityId: 800000314 });
     await controller.store(9, req, { targetId: 10 });
     await controller.land(9, req, { colonyId: 11 });
     expect(service.get).toHaveBeenCalledWith(9, 7);
-    expect(service.launch).toHaveBeenCalledWith(9, 7, 21401);
+    expect(service.launch).toHaveBeenCalledWith(9, 7, commodityId(21401));
     expect(service.store).toHaveBeenCalledWith(9, 7, 10);
     expect(service.land).toHaveBeenCalledWith(9, 7, 11);
   });
@@ -85,7 +86,7 @@ describe('Shuttle API and system', () => {
   });
   it('keeps life support but removes the ordinary default deflector for small craft', () => {
     for (const identity of [
-      { shuttleCommodityId: 21401 },
+      { shuttleCommodityId: 800000314 },
       { shipClass: { role: 'WORKBEE' } },
     ]) {
       const ship = {
@@ -107,25 +108,14 @@ describe('Shuttle API and system', () => {
     ).toBeDefined();
   });
   it('classifies real shuttle and Workbee hull commodities and excludes freighter hulls', () => {
-    const previous = process.env.GAME_DATA_PATH;
-    process.env.GAME_DATA_PATH = path.resolve(
-      __dirname,
-      '../../../../../game-data/data',
-    );
-    const data = new GameDataService();
-    try {
-      data.onModuleInit();
-    } finally {
-      if (previous == null) delete process.env.GAME_DATA_PATH;
-      else process.env.GAME_DATA_PATH = previous;
-    }
-    expect(data.getCommodity(21401)?.isShuttle).toBe(false);
-    expect(data.getCommodity(21491)?.isShuttle).toBe(true);
-    expect(data.getCommodity(20061)).toMatchObject({
+    const data = loadRealGameData();
+    expect(data.getCommodity(commodityId(21401))?.isShuttle).toBe(false);
+    expect(data.getCommodity(commodityId(21491))?.isShuttle).toBe(true);
+    expect(data.getCommodity(commodityId(20061))).toMatchObject({
       isShuttle: true,
       isWorkbee: true,
     });
-    expect(data.getCommodity(21601)?.isShuttle).toBe(false);
-    expect(data.getCommodity(19010)?.isShuttle).toBe(false);
+    expect(data.getCommodity(commodityId(21601))?.isShuttle).toBe(false);
+    expect(data.getCommodity(commodityId(19010))?.isShuttle).toBe(false);
   });
 });

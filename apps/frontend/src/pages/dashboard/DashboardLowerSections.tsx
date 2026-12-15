@@ -167,13 +167,13 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
           </thead>
           <tbody>
             {([
-              { label: 'Planeten', image: '/assets/planets/201s.png', limit: limits?.planet },
-              { label: 'Monde', image: '/assets/planets/401s.png', limit: limits?.moon },
+              { label: 'Planeten', image: '/assets/planets/800800001s.png', limit: limits?.planet },
+              { label: 'Monde', image: '/assets/planets/800800029s.png', limit: limits?.moon },
               ...(limits?.asteroid?.limit
                 ? [
                     {
                       label: 'Asteroiden',
-                      image: '/assets/planets/701s.png',
+                      image: '/assets/planets/800800044s.png',
                       limit: limits.asteroid,
                     },
                   ]

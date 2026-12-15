@@ -8,8 +8,8 @@ vi.mock('../../services/api', () => ({ api: apiMocks }));
 const offers = [
   {
     id: 3, tradePostId: 1, tradePostName: 'Mos Eisley',
-    offeredCommodityId: 5, offeredCommodityName: 'Aurodium', offeredAmount: 10,
-    wantedCommodityId: 6, wantedCommodityName: 'Durastahl', wantedAmount: 5,
+    offeredCommodityId: 800000353, offeredCommodityName: 'Aurodium', offeredAmount: 10,
+    wantedCommodityId: 800000363, wantedCommodityName: 'Durastahl', wantedAmount: 5,
     offerCount: 3, reservedAmount: 30, createdAt: '2026-11-12T10:00:00.000Z',
   },
 ];
@@ -19,8 +19,8 @@ const options = {
   hasLicense: true,
   isNpcPost: false,
   accountFree: 40,
-  accountGoods: [{ commodityId: 5, commodityName: 'Aurodium', amount: 25 }],
-  tradeableCommodities: [{ id: 5, name: 'Aurodium' }, { id: 6, name: 'Durastahl' }],
+  accountGoods: [{ commodityId: 800000353, commodityName: 'Aurodium', amount: 25 }],
+  tradeableCommodities: [{ id: 800000353, name: 'Aurodium' }, { id: 800000363, name: 'Durastahl' }],
 };
 
 function serve(overrides: Record<string, unknown> = {}) {
@@ -67,7 +67,7 @@ describe('TradeOffersTab', () => {
     render(<TradeOffersTab />);
     const dialog = await openDialog();
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Verlangte Ware' }), { target: { value: '5' } });
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Verlangte Ware' }), { target: { value: '800000353' } });
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Angebotene Menge' }), { target: { value: '30' } });
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: 'Anzahl' }), { target: { value: '100' } });
 
@@ -84,10 +84,10 @@ describe('TradeOffersTab', () => {
         ...options,
         isNpcPost: true,
         accountGoods: [
-          { commodityId: 6, commodityName: 'Durastahl', amount: 25 },
-          { commodityId: 50, commodityName: 'Aurodium', amount: 25 },
+          { commodityId: 800000363, commodityName: 'Durastahl', amount: 25 },
+          { commodityId: 800000354, commodityName: 'Aurodium', amount: 25 },
         ],
-        tradeableCommodities: [{ id: 50, name: 'Aurodium' }, { id: 6, name: 'Durastahl' }, { id: 7, name: 'Tibanna' }],
+        tradeableCommodities: [{ id: 800000354, name: 'Aurodium' }, { id: 800000363, name: 'Durastahl' }, { id: 800000374, name: 'Tibanna' }],
       },
     });
     render(<TradeOffersTab />);
@@ -98,10 +98,10 @@ describe('TradeOffersTab', () => {
     expect(Array.from(wanted.options).map((option) => option.text)).toEqual(['Aurodium']);
     expect(wanted.disabled).toBe(true);
 
-    fireEvent.change(offered, { target: { value: '50' } });
+    fireEvent.change(offered, { target: { value: '800000354' } });
     expect(Array.from(wanted.options).map((option) => option.text)).toEqual(['Aurodium', 'Durastahl', 'Tibanna']);
     expect(wanted.disabled).toBe(false);
-    expect(wanted.value).toBe('6');
+    expect(wanted.value).toBe('800000363');
   });
 
   it('previews the ratio and truncation and creates the offer', async () => {
@@ -120,7 +120,7 @@ describe('TradeOffersTab', () => {
 
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith('/trade/posts/1/offers', {
-        offeredCommodityId: 5, offeredAmount: 10, wantedCommodityId: 6, wantedAmount: 4, offerCount: 5,
+        offeredCommodityId: 800000353, offeredAmount: 10, wantedCommodityId: 800000363, wantedAmount: 4, offerCount: 5,
       }),
     );
     expect((await screen.findByRole('status')).textContent).toBe('Das Angebot wurde erstellt (Anzahl auf 2 gekürzt)');

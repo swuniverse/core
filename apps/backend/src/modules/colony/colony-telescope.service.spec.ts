@@ -17,10 +17,13 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
 jest.mock('./entities/colony.entity', () => ({ Colony: class Colony {} }));
 
 import { ColonyTelescopeService, calculateTelescopeEnergyCost } from './colony-telescope.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const telescopeFunctionId = catalogIds.buildingFunction.map['31'];
 
 const colony = {
   id: 1,
-  fields: [{ id: 1, buildingId: 100060100, isBuilding: false, isActive: true }],
+  fields: [{ id: 1, buildingId: 800300011, isBuilding: false, isActive: true }],
   starSystem: { id: 7, cx: 1, cy: 1, layerId: 3 },
   changeable: { energy: 123 },
 } as any;
@@ -41,7 +44,7 @@ function createService(active = true) {
   };
   const service = new ColonyTelescopeService(
     { findOwnedColony: jest.fn().mockResolvedValue(colony) } as any,
-    { getPresentFunctionIds: jest.fn().mockReturnValue(active ? [31] : []) } as any,
+    { getPresentFunctionIds: jest.fn().mockReturnValue(active ? [telescopeFunctionId] : []) } as any,
     {
       findOneBy: jest
         .fn()

@@ -54,7 +54,7 @@ describe('MigrateColonyEvents20261013120000 migration (Postgres)', () => {
       }),
     ]);
     await dataSource.query(
-      `INSERT INTO colonies (id, name, "userId", "colonyClassId") VALUES (44, 'Leia colony', $1, 1), (55, 'Han colony', $2, 1)`,
+      `INSERT INTO colonies (id, name, "userId", "colonyClassId") VALUES (44, 'Leia colony', $1, 800800001), (55, 'Han colony', $2, 800800001)`,
       [leia.id, han.id],
     );
     const createdAt = new Date('2026-10-12T08:15:00.000Z');

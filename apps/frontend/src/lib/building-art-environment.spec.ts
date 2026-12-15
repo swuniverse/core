@@ -16,7 +16,7 @@ function context(
 
 describe('classifyBuildingArtEnvironment', () => {
   const legacyOrbitFieldTypes = [
-    900, 901, 903, 905, 913, 915, 931, 948, 961, 962, 963,
+    801000266, 801000267, 801000270, 801000272, 801000280, 801000282, 801000290, 801000299, 801000300, 801000301, 801000302,
   ];
 
   it('prioritizes orbit layers and orbit tile codes', () => {
@@ -55,7 +55,7 @@ describe('classifyBuildingArtEnvironment', () => {
   ])('classifies wet tile %s as water', (terrainTileId) => {
     expect(
       classifyBuildingArtEnvironment(
-        context({ terrainTileId, fieldType: 101 }),
+        context({ terrainTileId, fieldType: 801000001 }),
       ),
     ).toBe('water');
   });
@@ -79,7 +79,7 @@ describe('classifyBuildingArtEnvironment', () => {
     ]) {
       expect(
         classifyBuildingArtEnvironment(
-          context({ terrainTileId, fieldType: 201 }),
+          context({ terrainTileId, fieldType: 801000019 }),
         ),
       ).toBe('default');
     }
@@ -88,17 +88,17 @@ describe('classifyBuildingArtEnvironment', () => {
   it('uses SWU codes before numeric legacy field types', () => {
     expect(
       classifyBuildingArtEnvironment(
-        context({ terrainTileId: 'A540', fieldType: 201 }),
+        context({ terrainTileId: 'A540', fieldType: 801000019 }),
       ),
     ).toBe('default');
     expect(
       classifyBuildingArtEnvironment(
-        context({ terrainTileId: 'UNKNOWN', fieldType: 121 }),
+        context({ terrainTileId: 'UNKNOWN', fieldType: 801000012 }),
       ),
     ).toBe('default');
   });
 
-  it.each([121, 126, 201, 210, 211, 212, 222, 232])(
+  it.each([801000012, 801000017, 801000019, 801000023, 801000025, 801000029, 801000037, 801000044])(
     'classifies legacy water field type %i',
     (fieldType) => {
       expect(classifyBuildingArtEnvironment(context({ fieldType }))).toBe(
@@ -109,15 +109,15 @@ describe('classifyBuildingArtEnvironment', () => {
 
   it('normalizes legacy bonus types and limits numeric orbit types', () => {
     expect(classifyBuildingArtEnvironment(context({ fieldType: 12103 }))).toBe(
-      'water',
-    );
-    expect(
-      classifyBuildingArtEnvironment(context({ terrainTileId: '10103' })),
-    ).toBe('default');
-    expect(classifyBuildingArtEnvironment(context({ fieldType: 919 }))).toBe(
       'default',
     );
-    expect(classifyBuildingArtEnvironment(context({ fieldType: 920 }))).toBe(
+    expect(
+      classifyBuildingArtEnvironment(context({ terrainTileId: '801000003' })),
+    ).toBe('default');
+    expect(classifyBuildingArtEnvironment(context({ fieldType: 801000285 }))).toBe(
+      'default',
+    );
+    expect(classifyBuildingArtEnvironment(context({ fieldType: 801000286 }))).toBe(
       'default',
     );
   });
@@ -154,26 +154,26 @@ describe('classifyBuildingArtEnvironment', () => {
   );
 
   it.each(legacyOrbitFieldTypes)(
-    'normalizes bonus orbit field type %i',
+    'does not infer orbit from an unregistered derived identity for type %i',
     (fieldType) => {
       const bonusFieldType = fieldType * 100 + 3;
       expect(
         classifyBuildingArtEnvironment(context({ fieldType: bonusFieldType })),
-      ).toBe('orbit');
+      ).toBe('default');
       expect(
         classifyBuildingArtEnvironment(
           context({ terrainTileId: String(bonusFieldType), fieldType: null }),
         ),
-      ).toBe('orbit');
+      ).toBe('default');
       expect(
         classifyBuildingArtEnvironment(
           context({ terrainTileId: bonusFieldType, fieldType: null }),
         ),
-      ).toBe('orbit');
+      ).toBe('default');
     },
   );
 
-  it.each([916, 946, 919, 920])(
+  it.each([801000283, 801000297, 801000285, 801000286])(
     'keeps legacy surface type %i on land',
     (fieldType) => {
       expect(classifyBuildingArtEnvironment(context({ fieldType }))).toBe(

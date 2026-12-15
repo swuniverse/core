@@ -52,7 +52,7 @@ export class ColonySandboxPlanningService {
     if (!field) throw new NotFoundException('Feld nicht gefunden.');
     if (
       (field.layer === 'UNDERGROUND' ||
-        (!field.layer && field.fieldType >= 800 && field.fieldType < 900)) &&
+        (!field.layer && this.gameData.getSurfaceCatalog().tiles.get(String(field.fieldType))?.layer === 'UNDERGROUND')) &&
       !(await this.unlocks.hasTechByName(userId, 'Untergrund-Wissen'))
     ) {
       throw new BadRequestException('Untergrund-Wissen erforderlich.');

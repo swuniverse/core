@@ -152,9 +152,9 @@ describe('Layer access through the authenticated production application (Postgre
       surfaceWidth: 1, surfaceHeight: 1,
     });
     await source.getRepository(PlanetField).save([
-      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.ORBIT, px: 1, py: 1, fieldType: 1, terrainTileId: 101 },
-      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.SURFACE, px: 1, py: 1, fieldType: 2, terrainTileId: 202 },
-      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.UNDERGROUND, px: 1, py: 1, fieldType: 3, terrainTileId: 303 },
+      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.ORBIT, px: 1, py: 1, fieldType: 801000266, terrainTileId: 801000266 },
+      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.SURFACE, px: 1, py: 1, fieldType: 801000001, terrainTileId: 801000001 },
+      { celestialObjectId: planet.id, fieldLayer: PlanetFieldLayer.UNDERGROUND, px: 1, py: 1, fieldType: 801000249, terrainTileId: 801000249 },
     ]);
     return planet;
   }
@@ -173,9 +173,9 @@ describe('Layer access through the authenticated production application (Postgre
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({
         celestialObject: { id: planet.id, name: 'Surface planet', description: 'Populated planet details', classId: 90010 },
-        orbit: [{ celestialObjectId: planet.id, fieldLayer: 'ORBIT', px: 1, py: 1, terrainTileId: 101 }],
-        surface: [{ celestialObjectId: planet.id, fieldLayer: 'SURFACE', px: 1, py: 1, terrainTileId: 202 }],
-        underground: [{ celestialObjectId: planet.id, fieldLayer: 'UNDERGROUND', px: 1, py: 1, terrainTileId: 303 }],
+        orbit: [{ celestialObjectId: planet.id, fieldLayer: 'ORBIT', px: 1, py: 1, terrainTileId: 801000266 }],
+        surface: [{ celestialObjectId: planet.id, fieldLayer: 'SURFACE', px: 1, py: 1, terrainTileId: 801000001 }],
+        underground: [{ celestialObjectId: planet.id, fieldLayer: 'UNDERGROUND', px: 1, py: 1, terrainTileId: 801000249 }],
       });
     }
   });

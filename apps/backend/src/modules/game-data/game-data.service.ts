@@ -1,11 +1,24 @@
-import { applyShipClassCrewRules } from './ship-class-crew-rules';
-import { HANGAR_MODULE_NAMES, MULTI_ROLE, isColonySphereModule, isMultiSpecialModule, maxHangarModules, specialSlotCount, weaponAllowedForRole } from './ship-class-rules';
+import type { ShipyardGroup, ShipyardType } from './shipyard-types';
+export { SHIPYARD_TYPE_TO_GROUP } from './shipyard-types';
+export type { ShipyardGroup, ShipyardType } from './shipyard-types';
+import { SurfaceCatalog, type SurfaceCatalogDocument } from './surface-catalog';
+import { loadFabricationDocs, type FabricationDocs } from './fabrication-sync';
+import {
+  loadShipBuildingDocs,
+  type ShipBuildingDocs,
+} from './ship-building-sync';
+import {
+  HANGAR_MODULE_NAMES,
+  MULTI_ROLE,
+  isColonySphereModule,
+  isMultiSpecialModule,
+  maxHangarModules,
+  weaponAllowedForRole,
+} from './ship-class-rules';
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Faction } from '@swuniverse/shared';
-import * as yaml from 'js-yaml';
-import * as fs from 'fs';
-import * as path from 'path';
+import { CATALOG_SYNCS, type CatalogDocument } from './catalog-sync';
 
 export interface Commodity {
   id: number;
@@ -25,10 +38,11 @@ export interface Commodity {
   isDeposit: boolean;
   isShuttle?: boolean;
   isWorkbee?: boolean;
+  isSmallCraft?: boolean;
   sort: number;
 }
 
-/** `trade/basic-trade.yaml`: basic trade per faction network (STU `BasicTrade`). */
+/** Stored basic trade configuration per faction network. */
 export interface BasicTradeConfig {
   networks: number[];
   commodities: Array<{ commodityId: number; startValue: number }>;
@@ -39,6 +53,8 @@ export interface BuildingCosts {
 }
 
 export interface ModuleCosts {
+  buildTime?: number;
+  energiemodule?: number;
   credits: number;
   durastahl: number;
   tibannaGas: number;
@@ -58,7 +74,16 @@ export interface BuildingBonuses {
   storage: number;
 }
 
-export interface BuildingFieldAlternative {
+export interface ResearchRequirement {
+  faction: Faction | 'SHARED';
+  techId: number;
+}
+export interface ResearchGated {
+  researchId?: number | null;
+  researchRequirements?: ResearchRequirement[];
+}
+
+export interface BuildingFieldAlternative extends ResearchGated {
   fieldtype: number;
   alternateBuildingId: number;
   researchId: number | null;
@@ -70,13 +95,12 @@ export interface BuildingFunctionDef {
   name: string;
 }
 
-export interface BuildingDef {
+export interface BuildingDef extends ResearchGated {
   id: number;
   name: string;
-  rawName?: string;
-  source?: 'stu' | 'swu';
-  sourceId?: number;
   category: string;
+  /** Explicit stored status; the final DB loader rejects a missing value. */
+  isRetired?: boolean;
   /** Zahlen (alte STU-Feldtypen) und/oder SWU-Feldkategorie-Strings (z.B. "standard", "orbit"). */
   allowedFieldTypes: Array<number | string>;
   isUnique: boolean;
@@ -166,10 +190,8 @@ export interface TechDependency {
 }
 
 export interface ResearchUnlocks {
-  buildings?: Array<
-    number | { id: number; name?: string; rawName?: string; visible?: boolean }
-  >;
-  shipClasses?: number[];
+  buildings?: Array<number | { id: number; name?: string; visible?: boolean }>;
+  shipClasses?: string[];
   modules?: string[];
   colonyTypes?: number[];
 }
@@ -190,9 +212,6 @@ export interface TechColonyLimit {
 export interface TechDef {
   id: number;
   key?: string;
-  source?: 'stu' | 'swu';
-  sourceId?: number;
-  rawName?: string;
   name: string;
   description?: string;
   category?: string;
@@ -216,7 +235,7 @@ export interface TechDef {
   neededAwardKey?: string;
 }
 
-export interface TerraformingDef {
+export interface TerraformingDef extends ResearchGated {
   /** String, damit sowohl alte STU-Zahlen-IDs als auch neue SWU-IDs (z.B. "J810J840") passen. */
   id: string;
   description: string;
@@ -254,7 +273,7 @@ export interface FieldCategoriesSummary {
   anyCategories: string[];
 }
 
-export interface BuildingUpgradeDef {
+export interface BuildingUpgradeDef extends ResearchGated {
   id: number;
   fromBuildingId: number;
   toBuildingId: number;
@@ -266,7 +285,7 @@ export interface BuildingUpgradeDef {
   downgrade?: boolean;
 }
 
-export interface FieldBuildRuleDef {
+export interface FieldBuildRuleDef extends ResearchGated {
   id: number;
   type: number;
   buildingsId: number;
@@ -280,7 +299,7 @@ export interface ColonyClassDepositDef {
   maxAmount: number;
 }
 
-/** Rohstoff-Betrag/Tick fuer einen SWU-Biom-Buchstaben (siehe swu-letter-resources.yaml). */
+/** Gespeicherter Rohstoff-Betrag pro Tick für einen SWU-Biom-Buchstaben. */
 export interface SwuLetterResourceEntry {
   commodityId: number;
   planet: number;
@@ -296,7 +315,6 @@ export interface ColonyClassDef {
   bevGrowthRate: number;
   /** STU field types a colony may be founded on; absent for asteroid classes. */
   colonizeableFields?: number[];
-  colonizeableFieldsSource?: 'stu' | 'swu-derived';
 }
 
 export interface FabricationCostDef {
@@ -304,69 +322,26 @@ export interface FabricationCostDef {
   amount: number;
 }
 
-export type ShipyardGroup =
-  | 'CORE_SYSTEMS'
-  | 'OFFENSE_SYSTEMS'
-  | 'DEFENSE_SYSTEMS';
-
-export type ShipyardType =
-  | 'HULL'
-  | 'SHIELDS'
-  | 'COMPUTER'
-  | 'SUBLIGHT_DRIVE'
-  | 'SENSORS'
-  | 'HYPERDRIVE'
-  | 'REACTOR'
-  | 'EPS'
-  | 'ENERGY_WEAPON'
-  | 'TORPEDO_BANK'
-  | 'SPECIAL';
-
-const SHIPYARD_TYPE_TO_GROUP: Record<ShipyardType, ShipyardGroup> = {
-  HULL: 'DEFENSE_SYSTEMS',
-  COMPUTER: 'CORE_SYSTEMS',
-  SUBLIGHT_DRIVE: 'CORE_SYSTEMS',
-  SENSORS: 'CORE_SYSTEMS',
-  HYPERDRIVE: 'CORE_SYSTEMS',
-  REACTOR: 'CORE_SYSTEMS',
-  EPS: 'CORE_SYSTEMS',
-  SPECIAL: 'CORE_SYSTEMS',
-  SHIELDS: 'DEFENSE_SYSTEMS',
-  ENERGY_WEAPON: 'OFFENSE_SYSTEMS',
-  TORPEDO_BANK: 'OFFENSE_SYSTEMS',
-};
-
 export interface ShipyardModuleStatsDef {
   outputCommodityId: number;
-  stuModuleId: number;
-  stuName: string;
   level: number;
+  shipyardType?: ShipyardType | null;
+  shipyardGroup?: ShipyardGroup | null;
   upgradeFactor: number;
   downgradeFactor: number;
   crew: number;
-  type: number;
   energyCost: number;
   defaultFactor: number;
   factionId: number | null;
   systemType: number | null;
+  npcCommodity?: boolean;
+  bound?: boolean;
 }
 
 export interface ShipyardRumpStatsDef {
-  stuRumpId: number;
-  stuName: string;
+  shipClassKey: string;
+  resourceOnly?: boolean;
   moduleLevel: number;
-  baseCrew: number;
-  maxCrew: number;
-  baseEps: number;
-  baseReactor: number;
-  baseHull: number;
-  baseShield: number;
-  baseDamage: number;
-  baseSensorRange: number;
-  baseEvadeChance: number;
-  baseHitChance: number;
-  baseWarpdrive: number;
-  specialSlots: number;
   /** EPS the colony pays to build or retrofit this hull (STU `eps_cost`). */
   epsCost?: number;
   /** Damage factor of the ship class (category times base multiplier); set for the designer. */
@@ -375,15 +350,12 @@ export interface ShipyardRumpStatsDef {
   standardLevel?: number;
 }
 
-export interface ShipyardRumpCrewDef {
-  stuRumpId: number;
-  baseCrew: number;
-  maxCrew: number;
-}
-
 /** STU `stu_rumps_cat_role_crew`: seats per position, CREWMAN unlimited and not listed. */
 export type RumpCrewPositions = Partial<
-  Record<'CAPTAIN' | 'COMMAND' | 'SECURITY' | 'SCIENCE' | 'TECHNICAL' | 'NAVIGATION', number>
+  Record<
+    'CAPTAIN' | 'COMMAND' | 'SECURITY' | 'SCIENCE' | 'TECHNICAL' | 'NAVIGATION',
+    number
+  >
 >;
 
 export interface ShipyardRumpModuleRuleDef {
@@ -394,11 +366,11 @@ export interface ShipyardRumpModuleRuleDef {
 }
 
 export interface ShipyardRumpModuleRulesDef {
-  stuRumpId: number;
+  shipClassKey: string;
   moduleRules: Partial<Record<ShipyardType, ShipyardRumpModuleRuleDef>>;
 }
 
-export interface FabricationItemDef {
+export interface FabricationItemDef extends ResearchGated {
   itemKey: string;
   queueType: 'MODULE' | 'TORPEDO';
   displayName: string;
@@ -407,12 +379,12 @@ export interface FabricationItemDef {
   moduleType?: string;
   moduleCategory?: string;
   fabricationCategory?: string;
-  shipyardGroup?: ShipyardGroup;
-  shipyardType?: ShipyardType;
+  shipyardGroup?: ShipyardGroup | null;
+  shipyardType?: ShipyardType | null;
   /** Restricts the module to these ship classes (SPECIAL modules on corvettes need an entry). */
   allowedShipClassKeys?: string[];
   shipyardModuleStats?: ShipyardModuleStatsDef;
-  moduleLevel?: number;
+  moduleLevel?: number | null;
   moduleClass?: number;
   moduleTier?: number;
   researchId?: number | null;
@@ -425,13 +397,6 @@ export interface FabricationItemDef {
   populationCost?: number;
   /** Legacy timed-queue field; no longer evaluated. */
   durationSeconds: number;
-  source?: string;
-  costSource?: string;
-  durationSource?: string;
-  stuModuleId?: number;
-  stuSourceCommodityId?: number;
-  stuSourceTechId?: number | null;
-  stuRawName?: string;
   costs: FabricationCostDef[];
 }
 
@@ -447,9 +412,7 @@ export interface ShipClassLayoutSlotDef {
 }
 
 export interface ShipClassSlotRuleDef {
-  category: string;
-  allowedBuildingFunctionIds: number[];
-  moduleSlots: Record<ShipyardType, number>;
+  shipClassKey: string;
   layoutKey: string;
   imageKey: string;
   slots: ShipClassLayoutSlotDef[];
@@ -474,7 +437,7 @@ export interface HangarShipDef {
 }
 
 export interface ShipyardRumpSpecialDef {
-  stuRumpId: number;
+  shipClassKey: string;
   fullyLoadedStart: boolean;
 }
 
@@ -487,7 +450,7 @@ export interface ShipClassYamlDef {
   buildMode?: string;
   /** Size 0..6, see ship-class-rules.ts. Stations carry none. */
   sizeClass?: number;
-  /** TODO flag: not offered and not buildable in the yard menu until the flag is taken out of ship-classes.yaml. */
+  /** Explicit flag: hidden and unavailable in the shipyard while enabled. */
   hiddenInYard?: boolean;
   factionKey?: string | null;
   allowedBuildingFunctionIds?: number[];
@@ -503,7 +466,6 @@ export interface ShipClassYamlDef {
   crewMin: number;
   crewMax: number;
   /** Keep crewMin/crewMax from the class instead of the STU rump (e.g. droid fighters). */
-  crewFromClass?: boolean;
   /** Crew of the standard modules, already part of crewMin: only modules above it add crew. */
   baseModuleCrew?: number;
   hullBase: number;
@@ -525,7 +487,6 @@ export interface ShipClassYamlDef {
   isColonizer?: boolean;
   colonizerTier?: number | null;
   colonizationBuildingId?: number | null;
-  stuRumpId?: number;
   prestige: number;
   buildCosts?: FabricationCostDef[];
   station?: {
@@ -533,6 +494,7 @@ export interface ShipClassYamlDef {
     buildLimit: number | null;
     requiredWorkbees: number;
     dockCapacity: number;
+    specialModuleCommodityIds: number[];
   };
 }
 
@@ -562,11 +524,7 @@ export interface SocialEffectsDef {
 }
 
 export type TorpedoDamageType =
-  | 'PROTON'
-  | 'QUANTUM'
-  | 'HEAVY_QUANTUM'
-  | 'PLASMA'
-  | 'HEAVY_PLASMA';
+  'PROTON' | 'QUANTUM' | 'HEAVY_QUANTUM' | 'PLASMA' | 'HEAVY_PLASMA';
 
 export interface WeaponShieldModifierDef {
   weaponFamily: string;
@@ -574,7 +532,7 @@ export interface WeaponShieldModifierDef {
   modifier: number; // percent, 100 = neutral
 }
 
-export interface TorpedoTypeDef {
+export interface TorpedoTypeDef extends ResearchGated {
   id: number;
   commodityId: number;
   name: string;
@@ -592,8 +550,20 @@ export interface TorpedoTypeDef {
   compatibleShipCategories?: string[];
 }
 
-/** Areas whose content comes from the database instead of YAML (ADR-0010), added area by area. */
-export const DB_DOMAINS = [] as const;
+/** Gameplay catalogs loaded exclusively from PostgreSQL (ADR-0010). */
+export const DB_DOMAINS = [
+  'surfaces',
+  'commodities',
+  'buildings',
+  'field_rules',
+  'upgrades',
+  'colonies',
+  'research',
+  'combat',
+  'trade_torpedoes',
+  'ship_building',
+  'fabrication',
+] as const;
 export type GameDataDomain = (typeof DB_DOMAINS)[number];
 /** Reads one area completely from the database; the returned function swaps it in. */
 type DbLoader = (manager: EntityManager) => Promise<() => void>;
@@ -604,8 +574,30 @@ export class GameDataService implements OnModuleInit {
   private readonly dbLoaders = new Map<GameDataDomain, DbLoader>();
 
   // Optional: unit specs build the service without a database; DB_DOMAINS areas then fail to load.
-  constructor(@Optional() private readonly dataSource?: DataSource) {}
-  private dataPath: string;
+  constructor(@Optional() private readonly dataSource?: DataSource) {
+    for (const sync of CATALOG_SYNCS)
+      this.dbLoaders.set(sync.domain as GameDataDomain, async (manager) => {
+        const docs = await manager.transaction('REPEATABLE READ', (m) =>
+          sync.read(m),
+        );
+        if (sync.domain === 'buildings' && (docs.buildings as BuildingDef[]).some(row => typeof row.isRetired !== 'boolean')) throw new Error('Gebäudestatus fehlt; Datenbankmigration ausführen');
+        return () => this.applyCatalog(sync.domain, docs);
+      });
+    this.dbLoaders.set('fabrication', async (manager) => {
+      const docs = await manager.transaction(
+        'REPEATABLE READ',
+        loadFabricationDocs,
+      );
+      return () => this.applyFabrication(docs);
+    });
+    this.dbLoaders.set('ship_building', async (manager) => {
+      const docs = await manager.transaction(
+        'REPEATABLE READ',
+        loadShipBuildingDocs,
+      );
+      return () => this.applyShipBuilding(docs);
+    });
+  }
 
   private commodities: Map<number, Commodity> = new Map();
   private buildings: Map<number, BuildingDef> = new Map();
@@ -614,6 +606,13 @@ export class GameDataService implements OnModuleInit {
   private combatFormulas: CombatFormulas;
   private modules: Map<string, ModuleDef[]> = new Map();
   private techTree: TechDef[] = [];
+  private researchRoots = new Map<string, number[]>();
+  getResearchRoots(faction?: string | null): number[] {
+    return faction ? [...(this.researchRoots.get(faction) ?? [])] : [...this.researchRoots.values()].flat();
+  }
+  isResearchRoot(techId: number, faction?: string | null): boolean {
+    return this.getResearchRoots(faction).includes(techId);
+  }
   private colonyClasses: Map<number, ColonyClassDef> = new Map();
   private swuLetterResources: Map<string, SwuLetterResourceEntry[]> = new Map();
   private fieldBuildRules: FieldBuildRuleDef[] = [];
@@ -622,6 +621,11 @@ export class GameDataService implements OnModuleInit {
     new Map();
   private terraforming: Map<string, TerraformingDef> = new Map();
   private terraformingBySourceField: Map<string, TerraformingDef[]> = new Map();
+  private surfaceCatalog: SurfaceCatalog;
+  getSurfaceCatalog(): SurfaceCatalog {
+    if (!this.surfaceCatalog) throw new Error('Oberflächenkatalog fehlt');
+    return this.surfaceCatalog;
+  }
   private fieldTileCategories: Map<string, string[]> = new Map();
   private fieldCategoryRules: Map<string, FieldCategoryRuleDef> = new Map();
   private fabricationItems: Map<string, FabricationItemDef> = new Map();
@@ -635,55 +639,146 @@ export class GameDataService implements OnModuleInit {
   private basicTrade: BasicTradeConfig = { networks: [], commodities: [] };
   private moduleStatsByOutputCommodity: Map<number, ShipyardModuleStatsDef> =
     new Map();
-  private rumpStatsByStuRumpId: Map<number, ShipyardRumpStatsDef> = new Map();
-  private rumpCrewByStuRumpId: Map<number, ShipyardRumpCrewDef> = new Map();
-  private rumpCrewPositionsByStuRumpId: Map<number, RumpCrewPositions> = new Map();
-  private rumpSpecialsByStuRumpId: Map<number, ShipyardRumpSpecialDef> =
+  private rumpStatsByClassKey: Map<string, ShipyardRumpStatsDef> = new Map();
+  private rumpCrewPositionsByClassKey: Map<string, RumpCrewPositions> =
     new Map();
-  private rumpModuleRulesByStuRumpId: Map<number, ShipyardRumpModuleRulesDef> =
+  private rumpSpecialsByClassKey: Map<string, ShipyardRumpSpecialDef> =
+    new Map();
+  private rumpModuleRulesByClassKey: Map<string, ShipyardRumpModuleRulesDef> =
     new Map();
   private weaponShieldModifiers: WeaponShieldModifierDef[] = [];
 
   onModuleInit(): Promise<void> {
-    this.dataPath =
-      process.env.GAME_DATA_PATH ||
-      path.resolve(process.cwd(), '../../game-data/data');
-    if (!fs.existsSync(this.dataPath)) {
-      this.dataPath = path.resolve(process.cwd(), '../game-data/data');
-    }
-    if (!fs.existsSync(this.dataPath)) {
-      this.dataPath = path.resolve(process.cwd(), 'game-data/data');
-    }
-    this.logger.log(`Loading game data from: ${this.dataPath}`);
-    this.loadCommodities();
-    this.loadBuildings();
-    this.loadFieldBuildRules();
-    this.loadFieldBuildCategories();
-    this.loadBuildingFunctions();
-    this.loadBuildingUpgrades();
-    this.loadTerraforming();
-    this.loadCombatFormulas();
-    this.loadModules();
-    this.loadShipyardModuleStats();
-    this.loadShipyardRumpStats();
-    this.loadShipyardRumpCrew();
-    this.loadRumpCrewPositions();
-    this.loadShipyardRumpSpecials();
-    this.loadShipyardRumpModuleRules();
-    this.loadFabricationItems();
-
-    this.loadShipClassSlotRules();
-    this.loadSocialEffects();
-    this.loadTorpedoTypes();
-    this.loadShipClasses();
-    this.loadHangarShipDefs();
-    this.loadTechTree();
-    this.loadColonyClasses();
-    this.loadSwuLetterResources();
-    this.loadWeaponShieldModifiers();
-    this.loadBasicTrade();
-    // YAML loads synchronously above, so callers that do not await still see those areas.
     return this.loadDbDomains();
+  }
+
+  /** Explicit synchronous fixture; production initialization always requires PostgreSQL. */
+  static fromFixture(domains: Record<string, unknown>): GameDataService {
+    const service = new GameDataService();
+    for (const domain of DB_DOMAINS) {
+      if (!Object.hasOwn(domains, domain))
+        throw new Error(`Fixture-Bereich fehlt: ${domain}`);
+      if (domain === 'ship_building')
+        service.applyShipBuilding(domains[domain] as ShipBuildingDocs);
+      else if (domain === 'fabrication') {
+        const docs = domains[domain] as Omit<FabricationDocs, 'modules'> & {
+          modules: Record<string, ModuleDef[]>;
+        };
+        service.applyFabrication({
+          ...docs,
+          modules: new Map(Object.entries(docs.modules)),
+        });
+      } else service.applyCatalog(domain, domains[domain] as CatalogDocument);
+    }
+    return service;
+  }
+
+  private applyCatalog(domain: string, docs: CatalogDocument): void {
+    const map = <T extends object>(
+      rows: unknown,
+      key: keyof T,
+    ): Map<T[typeof key], T> =>
+      new Map((rows as T[]).map((row) => [row[key], row]));
+    if (domain === 'surfaces') this.surfaceCatalog = new SurfaceCatalog(docs as unknown as SurfaceCatalogDocument);
+    else if (domain === 'commodities')
+      this.commodities = map<Commodity>(docs.commodities, 'id') as Map<
+        number,
+        Commodity
+      >;
+    else if (domain === 'trade_torpedoes') {
+      const torpedoes = docs.torpedoes as TorpedoTypeDef[];
+      this.basicTrade = docs.trade as BasicTradeConfig;
+      this.torpedoTypes = new Map(torpedoes.map((row) => [row.id, row]));
+      this.torpedoTypesByCommodity = new Map(
+        torpedoes.map((row) => [row.commodityId, row]),
+      );
+    } else if (domain === 'buildings') {
+      const functions = new Map(
+        Object.entries(docs.buildingFunctions as Record<string, number[]>).map(
+          ([id, rows]) => [Number(id), rows],
+        ),
+      );
+      const buildings = (docs.buildings as BuildingDef[]).map((row) => ({
+        ...row,
+        ...(functions.has(row.id) ? { functions: functions.get(row.id) } : {}),
+      }));
+      this.buildings = new Map(buildings.map((row) => [row.id, row]));
+      this.buildingFunctions = new Map(
+        (docs.functions as BuildingFunctionDef[]).map((row) => [row.id, row]),
+      );
+      this.buildingFunctionMap = functions;
+    } else if (domain === 'field_rules') {
+      this.fieldBuildRules = docs.rules as FieldBuildRuleDef[];
+      this.fieldTileCategories = new Map(
+        Object.entries(docs.tiles as Record<string, string[]>),
+      );
+      this.fieldCategoryRules = new Map(
+        Object.entries(docs.categories as Record<string, FieldCategoryRuleDef>),
+      );
+    } else if (domain === 'upgrades') {
+      const upgrades = docs.upgrades as BuildingUpgradeDef[],
+        terraforming = docs.terraforming as TerraformingDef[];
+      const byBuilding = new Map<number, BuildingUpgradeDef[]>(),
+        byField = new Map<string, TerraformingDef[]>();
+      for (const row of upgrades)
+        byBuilding.set(row.fromBuildingId, [
+          ...(byBuilding.get(row.fromBuildingId) ?? []),
+          row,
+        ]);
+      for (const row of terraforming)
+        byField.set(row.fromFieldType, [
+          ...(byField.get(row.fromFieldType) ?? []),
+          row,
+        ]);
+      this.buildingUpgrades = new Map(upgrades.map((row) => [row.id, row]));
+      this.buildingUpgradesBySource = byBuilding;
+      this.terraforming = new Map(terraforming.map((row) => [row.id, row]));
+      this.terraformingBySourceField = byField;
+    } else if (domain === 'colonies') {
+      this.colonyClasses = new Map(
+        (docs.classes as ColonyClassDef[]).map((row) => [row.classId, row]),
+      );
+      this.swuLetterResources = new Map(
+        Object.entries(
+          docs.resources as Record<string, SwuLetterResourceEntry[]>,
+        ),
+      );
+      this.socialEffects = docs.social as SocialEffectsDef;
+    } else if (domain === 'research') {
+      this.techTree = docs.technologies as TechDef[];
+      this.researchRoots = new Map((docs.roots as {faction:string;techIds:number[]}[]).map(row => [row.faction,row.techIds]));
+    }
+    else if (domain === 'combat') {
+      this.combatFormulas = docs.formulas as CombatFormulas;
+      this.weaponShieldModifiers = docs.modifiers as WeaponShieldModifierDef[];
+    } else throw new Error(`Unbekannter Spieldaten-Bereich: ${domain}`);
+  }
+
+  researchRequirementMet(
+    entry: ResearchGated,
+    completed: ReadonlySet<number>,
+    faction?: string | null,
+  ): boolean {
+    if (entry.researchRequirements?.length) {
+      const required = entry.researchRequirements.filter(
+        (row) =>
+          !faction || row.faction === faction || row.faction === 'SHARED',
+      );
+      return (
+        required.length > 0 && required.some((row) => completed.has(row.techId))
+      );
+    }
+    return entry.researchId == null || completed.has(entry.researchId);
+  }
+
+  researchRequirementId(entry: ResearchGated, faction: string): number | null {
+    if (entry.researchRequirements?.length)
+      return (
+        entry.researchRequirements.find(
+          (row) => row.faction === faction || row.faction === 'SHARED',
+        )?.techId ?? null
+      );
+    return entry.researchId ?? null;
   }
 
   /**
@@ -704,555 +799,189 @@ export class GameDataService implements OnModuleInit {
   }
 
   private async loadDbDomains(): Promise<void> {
-    for (const domain of DB_DOMAINS) await this.loadFromDb(domain);
-  }
-
-  private async loadFromDb(domain: GameDataDomain): Promise<void> {
-    if (!this.dataSource) {
-      throw new Error(`Spieldaten "${domain}" brauchen eine Datenbankverbindung`);
-    }
-    const load = this.dbLoaders.get(domain);
-    if (!load) throw new Error(`Spieldaten "${domain}" haben keinen Datenbank-Lader`);
-    const swapIn = await load(this.dataSource.manager);
-    swapIn();
-  }
-
-  private loadBasicTrade() {
-    const data = this.loadYaml<Partial<BasicTradeConfig>>(
-      'trade/basic-trade.yaml',
-    );
-    this.basicTrade = {
-      networks: data?.networks ?? [],
-      commodities: data?.commodities ?? [],
-    };
-  }
-
-  /** Basic trade networks and commodities with their start rates. */
-  getBasicTradeConfig(): BasicTradeConfig {
-    return this.basicTrade;
-  }
-
-  private loadYaml<T>(relativePath: string): T | null {
-    const fullPath = path.join(this.dataPath, relativePath);
-    if (!fs.existsSync(fullPath)) {
-      this.logger.warn(`Game data file not found: ${fullPath}`);
-      return null;
-    }
-    const content = fs.readFileSync(fullPath, 'utf8');
-    return yaml.load(content) as T;
-  }
-
-  private loadCommodities() {
-    const data = this.loadYaml<{
-      commodities: Array<{
-        id: number;
-        name: string;
-        rawName?: string;
-        visible?: boolean;
-        type?: number;
-        bound?: boolean;
-        npcCommodity?: boolean;
-        sort?: number;
-      }>;
-    }>('commodities/stu-commodity-map.yaml');
-    if (data?.commodities?.length) {
-      for (const c of data.commodities) {
-        const type = c.type ?? 1;
-        const visible = c.visible !== false;
-        const npcCommodity = c.npcCommodity === true;
-        const isBeamable = type === 1 && visible;
-        this.commodities.set(c.id, {
-          id: c.id,
-          name: c.name,
-          nameShort: c.name.slice(0, 3).toUpperCase(),
-          description: c.name,
-          density: 1,
-          type,
-          visible,
-          npcCommodity,
-          bound: c.bound === true,
-          isBeamable,
-          isTradeable: isBeamable && !npcCommodity,
-          isTradeOnly: !isBeamable,
-          isSaveable: type === 1,
-          isEffect: type !== 1,
-          isDeposit: c.id >= 1500 && c.id < 1700,
-          isShuttle: c.id >= 21600 && c.id < 21700,
-          isWorkbee: c.id >= 21650 && c.id < 21660,
-          sort: c.sort ?? c.id,
-        });
+    if (!this.dataSource)
+      throw new Error('Spieldaten brauchen eine Datenbankverbindung');
+    for (const domain of DB_DOMAINS) {
+      try {
+        await this.loadFromDb(domain);
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === '42P01' || code === '42703') {
+          throw new Error(
+            `Spieldaten ${domain} fehlen. Ausstehende Datenbankmigration ausführen.`,
+            { cause: error },
+          );
+        }
+        throw error;
       }
-      this.logger.log(`Loaded ${this.commodities.size} commodities`);
-    }
-  }
-
-  private loadBuildings() {
-    const data = this.loadYaml<{ buildings: BuildingDef[] }>(
-      'buildings/stu-buildings.yaml',
-    );
-    if (data?.buildings?.length) {
-      for (const b of data.buildings) {
-        b.globalLimit = b.blimit ?? 0;
-        b.colonyLimit = b.bclimit ?? (b.isUnique ? 1 : 0);
-        b.production = this.normalizeBuildingProduction(b);
-        this.buildings.set(b.id, b);
-      }
-      this.logger.log(`Loaded ${this.buildings.size} buildings`);
-    }
-  }
-
-  private normalizeBuildingProduction(building: BuildingDef) {
-    const production = building.production ?? [];
-    const producesResearchPoints = production.some(
-      (entry) => entry.commodityId >= 1701 && entry.commodityId <= 1722,
-    );
-    if (!producesResearchPoints) return production;
-
-    return production.filter(
-      (entry) => !(entry.commodityId === 1700 && entry.amount < 0),
-    );
-  }
-
-  private loadFieldBuildRules() {
-    const data = this.loadYaml<{ fieldBuildRules: FieldBuildRuleDef[] }>(
-      'buildings/stu-field-build.yaml',
-    );
-    this.fieldBuildRules = data?.fieldBuildRules ?? [];
-    if (this.fieldBuildRules.length > 0) {
-      this.logger.log(
-        `Loaded ${this.fieldBuildRules.length} field build rules`,
-      );
     }
   }
 
   /**
-   * Laedt die SWU-Feldkategorien (bergbau/orbit/standard/...) und deren
-   * Bauregeln - Ergaenzung zum alten, flachen stu-field-build.yaml. Ein Tile
-   * kann mehreren Kategorien angehoeren (additiv, siehe Datei-Kommentar).
+   * Swaps rumps, ship classes, slot rules and hangar hulls in at once. If the new data fails the checks against
+   * the research tree, the previous data stays.
    */
-  private loadFieldBuildCategories() {
-    const data = this.loadYaml<{
-      fieldBuildCategories: FieldBuildCategoryDef[];
-      fieldBuildRules: FieldCategoryRuleDef[];
-    }>('buildings/swu-field-build-categories.yaml');
-    if (!data) return;
-
-    for (const category of data.fieldBuildCategories ?? []) {
-      for (const tile of category.tiles ?? []) {
-        const list = this.fieldTileCategories.get(tile) ?? [];
-        list.push(category.id);
-        this.fieldTileCategories.set(tile, list);
-      }
-    }
-    for (const rule of data.fieldBuildRules ?? []) {
-      const categories = Array.isArray(rule.fieldCategory)
-        ? rule.fieldCategory
-        : [rule.fieldCategory];
-      for (const category of categories) {
-        this.fieldCategoryRules.set(category, rule);
-      }
-    }
-    if (this.fieldTileCategories.size > 0) {
-      this.logger.log(
-        `Loaded ${this.fieldTileCategories.size} field build category tile mappings`,
-      );
-    }
-  }
-
-  private loadBuildingFunctions() {
-    const data = this.loadYaml<{
-      functionDefs: BuildingFunctionDef[];
-      buildingFunctions: Array<{ buildingId: number; functions: number[] }>;
-    }>('buildings/stu-building-functions.yaml');
-    if (!data) return;
-
-    for (const def of data.functionDefs ?? []) {
-      this.buildingFunctions.set(def.id, def);
-    }
-    for (const mapping of data.buildingFunctions ?? []) {
-      const functions = [...new Set(mapping.functions)].sort((a, b) => a - b);
-      this.buildingFunctionMap.set(mapping.buildingId, functions);
-      const building = this.buildings.get(mapping.buildingId);
-      if (building) {
-        building.functions = functions;
-      }
-    }
-    this.logger.log(
-      `Loaded ${this.buildingFunctions.size} building functions for ${this.buildingFunctionMap.size} buildings`,
-    );
-  }
-
-  private loadBuildingUpgrades() {
-    const data = this.loadYaml<{ upgrades: BuildingUpgradeDef[] }>(
-      'buildings/stu-building-upgrades.yaml',
-    );
-    for (const upgrade of data?.upgrades ?? []) {
-      this.buildingUpgrades.set(upgrade.id, upgrade);
-      const list =
-        this.buildingUpgradesBySource.get(upgrade.fromBuildingId) ?? [];
-      list.push(upgrade);
-      this.buildingUpgradesBySource.set(upgrade.fromBuildingId, list);
-    }
-    if (this.buildingUpgrades.size > 0) {
-      this.logger.log(`Loaded ${this.buildingUpgrades.size} building upgrades`);
-    }
-  }
-
-  private loadTerraforming() {
-    const data = this.loadYaml<{ terraforming: TerraformingDef[] }>(
-      'terraforming/stu-terraforming.yaml',
-    );
-    for (const raw of data?.terraforming ?? []) {
-      // id/fromFieldType/toFieldType kommen aus YAML teils als number (alte STU-
-      // Eintraege, z.B. 111) und teils als string (SWU-Codes, z.B. "E432") -
-      // hier einheitlich auf string normalisieren, damit ein Lookup-Typ reicht.
-      const option: TerraformingDef = {
-        ...raw,
-        id: String(raw.id),
-        fromFieldType: String(raw.fromFieldType),
-        toFieldType: String(raw.toFieldType),
-      };
-      this.terraforming.set(option.id, option);
-      const list =
-        this.terraformingBySourceField.get(option.fromFieldType) ?? [];
-      list.push(option);
-      this.terraformingBySourceField.set(option.fromFieldType, list);
-    }
-    if (this.terraforming.size > 0) {
-      this.logger.log(`Loaded ${this.terraforming.size} terraforming options`);
-    }
-  }
-
-  private loadCombatFormulas() {
-    const data = this.loadYaml<{ combat: CombatFormulas }>(
-      'combat/formulas.yaml',
-    );
-    if (data?.combat) {
-      this.combatFormulas = data.combat;
-      this.logger.log('Loaded combat formulas');
-    }
-  }
-
-  private loadModules() {
-    const moduleFiles = [
-      'weapons',
-      'shields',
-      'engines',
-      'hull',
-      'sensors',
-      'computer',
-      'cargo',
-      'life-support',
-      'tractor-beam',
-      'hyperdrive',
-      'special',
-    ];
-    for (const file of moduleFiles) {
-      const data = this.loadYaml<{ modules: ModuleDef[] }>(
-        `modules/${file}.yaml`,
-      );
-      if (data?.modules) {
-        this.modules.set(file, data.modules);
-      }
-    }
-    const total = Array.from(this.modules.values()).reduce(
-      (sum, m) => sum + m.length,
-      0,
-    );
-    this.logger.log(
-      `Loaded ${total} ship modules across ${this.modules.size} categories`,
-    );
-  }
-
-  private loadShipyardModuleStats() {
-    const data = this.loadYaml<{ moduleStats: ShipyardModuleStatsDef[] }>(
-      'fabrication/stu-module-stats.yaml',
-    );
-    for (const stats of data?.moduleStats ?? []) {
-      this.moduleStatsByOutputCommodity.set(stats.outputCommodityId, stats);
-    }
-    if (this.moduleStatsByOutputCommodity.size > 0) {
-      this.logger.log(
-        `Loaded ${this.moduleStatsByOutputCommodity.size} shipyard module stat rows`,
-      );
-    }
-  }
-
-  private loadShipyardRumpStats() {
-    const data = this.loadYaml<{ rumpStats: ShipyardRumpStatsDef[] }>(
-      'ship-building/stu-rump-stats.yaml',
-    );
-    for (const stats of data?.rumpStats ?? []) {
-      this.rumpStatsByStuRumpId.set(stats.stuRumpId, stats);
-    }
-    if (this.rumpStatsByStuRumpId.size > 0) {
-      this.logger.log(
-        `Loaded ${this.rumpStatsByStuRumpId.size} shipyard rump stat rows`,
-      );
-    }
-  }
-
-  private loadShipyardRumpCrew() {
-    const data = this.loadYaml<{ rumpCrew: ShipyardRumpCrewDef[] }>(
-      'ship-building/stu-rump-crew.yaml',
-    );
-    for (const crew of data?.rumpCrew ?? []) {
-      this.rumpCrewByStuRumpId.set(crew.stuRumpId, crew);
-    }
-    if (this.rumpCrewByStuRumpId.size > 0) {
-      this.logger.log(
-        `Loaded ${this.rumpCrewByStuRumpId.size} shipyard rump crew rows`,
-      );
-    }
-  }
-
-  private loadRumpCrewPositions() {
-    const data = this.loadYaml<{
-      rumpCrewPositions: Array<{ stuRumpId: number; positions: RumpCrewPositions }>;
-    }>('ship-building/stu-rump-crew-positions.yaml');
-    for (const row of data?.rumpCrewPositions ?? []) {
-      this.rumpCrewPositionsByStuRumpId.set(row.stuRumpId, row.positions ?? {});
-    }
-  }
-
-  private loadShipyardRumpSpecials() {
-    const data = this.loadYaml<{
-      rumpSpecials: ShipyardRumpSpecialDef[];
-    }>('ship-building/stu-rump-specials.yaml');
-    for (const special of data?.rumpSpecials ?? []) {
-      this.rumpSpecialsByStuRumpId.set(special.stuRumpId, special);
-    }
-  }
-
-  private loadShipyardRumpModuleRules() {
-    const data = this.loadYaml<{
-      rumpModuleRules: ShipyardRumpModuleRulesDef[];
-    }>('ship-building/stu-rump-module-rules.yaml');
-    for (const rules of data?.rumpModuleRules ?? []) {
-      this.rumpModuleRulesByStuRumpId.set(rules.stuRumpId, rules);
-    }
-    if (this.rumpModuleRulesByStuRumpId.size > 0) {
-      this.logger.log(
-        `Loaded ${this.rumpModuleRulesByStuRumpId.size} shipyard rump module rule rows`,
-      );
-    }
-  }
-
-  private loadFabricationItems() {
-    const data = this.loadYaml<{ fabricationItems: FabricationItemDef[] }>(
-      'fabrication/stu-fabrication.yaml',
-    );
-    for (const rawItem of data?.fabricationItems ?? []) {
-      const item = this.applyShipyardClassification(rawItem);
-      this.fabricationItems.set(item.itemKey, item);
-    }
-    if (this.fabricationItems.size > 0) {
-      this.logger.log(`Loaded ${this.fabricationItems.size} fabrication items`);
-    }
-  }
-
-  private classifyShipyardType(
-    item: Pick<
-      FabricationItemDef,
-      'displayName' | 'moduleType' | 'moduleCategory' | 'fabricationCategory'
-    >,
-  ): ShipyardType | null {
-    const displayName = item.displayName ?? '';
-    const moduleType = item.moduleType ?? '';
-    const moduleCategory = item.moduleCategory ?? '';
-    const fabricationCategory = item.fabricationCategory ?? moduleCategory;
-    const haystack = `${displayName} ${moduleType}`;
-
-    if (fabricationCategory === 'WEAPONS') {
-      if (
-        haystack.includes('Torpedorampe') ||
-        haystack.includes('Torpedo-Werfer') ||
-        haystack.includes('Protonenraketen-System')
-      ) {
-        return 'TORPEDO_BANK';
-      }
-      return 'ENERGY_WEAPON';
-    }
-
-    if (fabricationCategory === 'SHIELDS') return 'SHIELDS';
-
-    if (fabricationCategory === 'DRIVE') {
-      if (moduleCategory === 'HYPERDRIVE') return 'HYPERDRIVE';
-      if (moduleCategory === 'SUBLIGHT_ENGINE') return 'SUBLIGHT_DRIVE';
-      if (haystack.includes('Hypermaterie-Reaktor')) return 'REACTOR';
-      if (haystack.includes('Hyperantrieb')) return 'HYPERDRIVE';
-      if (haystack.includes('Ionenantrieb')) return 'SUBLIGHT_DRIVE';
-      return null;
-    }
-
-    if (moduleCategory === 'HULL' || haystack.includes('Panzerung')) {
-      return 'HULL';
-    }
-    if (moduleCategory === 'SENSORS' || haystack.includes('Sensor')) {
-      return 'SENSORS';
-    }
-    if (moduleCategory === 'COMPUTER' || haystack.includes('Astromechdroide')) {
-      return 'COMPUTER';
-    }
-    if (haystack.includes('Energieverteiler')) return 'EPS';
-    if (moduleCategory === 'SPECIAL') return 'SPECIAL';
-
-    return null;
-  }
-
-  private applyShipyardClassification(
-    item: FabricationItemDef,
-  ): FabricationItemDef {
-    const shipyardType = item.shipyardType ?? this.classifyShipyardType(item);
-    const shipyardModuleStats = this.moduleStatsByOutputCommodity.get(
-      item.outputCommodityId,
-    );
-    return {
-      ...item,
-      shipyardType: shipyardType ?? undefined,
-      shipyardGroup:
-        item.shipyardGroup ??
-        (shipyardType ? SHIPYARD_TYPE_TO_GROUP[shipyardType] : undefined),
-      shipyardModuleStats,
+  private applyShipBuilding(docs: ShipBuildingDocs): void {
+    const previous = {
+      rumpStatsByClassKey: this.rumpStatsByClassKey,
+      rumpCrewPositionsByClassKey: this.rumpCrewPositionsByClassKey,
+      rumpSpecialsByClassKey: this.rumpSpecialsByClassKey,
+      rumpModuleRulesByClassKey: this.rumpModuleRulesByClassKey,
+      shipClassSlotRules: this.shipClassSlotRules,
+      shipClassDefs: this.shipClassDefs,
+      hangarShipDefsByClassKey: this.hangarShipDefsByClassKey,
+      hangarShipDefsByCommodity: this.hangarShipDefsByCommodity,
     };
+    Object.assign(this, {
+      rumpStatsByClassKey: new Map(
+        docs.rumpStats.map((stats) => [stats.shipClassKey, stats]),
+      ),
+      rumpCrewPositionsByClassKey: new Map(
+        docs.rumpCrewPositions.map((row) => [
+          row.shipClassKey,
+          row.positions ?? {},
+        ]),
+      ),
+      rumpSpecialsByClassKey: new Map(
+        docs.rumpSpecials.map((special) => [special.shipClassKey, special]),
+      ),
+      rumpModuleRulesByClassKey: new Map(
+        docs.rumpModuleRules.map((rules) => [rules.shipClassKey, rules]),
+      ),
+      shipClassSlotRules: new Map(),
+      hangarShipDefsByClassKey: new Map(),
+      hangarShipDefsByCommodity: new Map(),
+    });
+    try {
+      for (const definition of docs.shipClasses) {
+        if (definition.category !== 'STATION') continue;
+        const station = definition.station;
+        if (
+          !station ||
+          !Array.isArray(station.specialModuleCommodityIds) ||
+          ![
+            'EVERYWHERE',
+            'OVER_SYSTEM',
+            'INSIDE_SYSTEM',
+            'OUTSIDE_SYSTEM',
+          ].includes(station.location) ||
+          !Number.isInteger(station.requiredWorkbees) ||
+          station.requiredWorkbees < 0 ||
+          !Number.isInteger(station.dockCapacity) ||
+          station.dockCapacity < 0 ||
+          (station.buildLimit !== null &&
+            (!Number.isInteger(station.buildLimit) ||
+              station.buildLimit < 0)) ||
+          station.specialModuleCommodityIds.some(
+            (id) => !Number.isInteger(id) || id <= 0,
+          ) ||
+          new Set(station.specialModuleCommodityIds).size !==
+            station.specialModuleCommodityIds.length
+        ) {
+          throw new Error(
+            `Unvollständige explizite Stationswerte: ${definition.key}`,
+          );
+        }
+      }
+      this.loadShipClassSlotRules(docs.shipClassSlotRules);
+      this.loadShipClasses(docs.shipClasses);
+      this.loadHangarShipDefs(docs.hangarShips);
+      this.validateShipRewards();
+    } catch (error) {
+      Object.assign(this, previous);
+
+      throw error;
+    }
+    this.logger.log(
+      `Loaded ${this.rumpStatsByClassKey.size} rumps, ${this.shipClassDefs.length} ship classes, ` +
+        `${this.shipClassSlotRules.size} slot rules, ${this.hangarShipDefsByClassKey.size} hangar hulls`,
+    );
   }
 
-  private loadShipClassSlotRules() {
-    const data = this.loadYaml<{
-      shipClassSlotRules: ShipClassSlotRuleDef[];
-    }>('ship-building/ship-class-slots.yaml');
-    for (const rule of data?.shipClassSlotRules ?? []) {
-      rule.moduleSlots ??= this.buildModuleSlotCounts(rule.slots ?? []);
-      rule.slots = (rule.slots ?? []).map((slot, index) => ({
-        ...slot,
-        order: slot.order ?? index,
-      }));
-      rule.layoutKey ??= `${rule.category.toLowerCase()}-layout`;
-      rule.imageKey ??= rule.layoutKey;
-      this.shipClassSlotRules.set(rule.category, rule);
-    }
-    if (this.shipClassSlotRules.size > 0) {
-      this.logger.log(
-        `Loaded ${this.shipClassSlotRules.size} ship class slot rules`,
+  private async loadFromDb(domain: GameDataDomain): Promise<void> {
+    if (!this.dataSource) {
+      throw new Error(
+        `Spieldaten "${domain}" brauchen eine Datenbankverbindung`,
       );
     }
+    const load = this.dbLoaders.get(domain);
+    if (!load)
+      throw new Error(`Spieldaten "${domain}" haben keinen Datenbank-Lader`);
+    const swapIn = await load(this.dataSource.manager);
+    swapIn();
   }
 
-  private buildModuleSlotCounts(
-    slots: ShipClassLayoutSlotDef[],
-  ): Record<ShipyardType, number> {
-    return slots.reduce<Record<ShipyardType, number>>(
-      (counts, slot) => {
-        counts[slot.moduleCategory] = (counts[slot.moduleCategory] ?? 0) + 1;
-        return counts;
-      },
-      {} as Record<ShipyardType, number>,
-    );
+  /** Basic trade networks and commodities with their stored start rates. */
+  getBasicTradeConfig(): BasicTradeConfig {
+    return this.basicTrade;
   }
 
-  private loadSocialEffects() {
-    this.socialEffects = this.loadYaml<SocialEffectsDef>(
-      'colony-social/stu-social-effects.yaml',
-    );
-    if (this.socialEffects) {
-      this.logger.log('Loaded colony social effects');
+  private applyFabrication(docs: FabricationDocs) {
+    for (const item of docs.fabricationItems) {
+      if (
+        item.moduleLevel === undefined ||
+        item.shipyardType === undefined ||
+        item.shipyardGroup === undefined ||
+        (item.moduleType &&
+          (item.moduleLevel === null ||
+            item.shipyardType === null ||
+            item.shipyardGroup === null))
+      )
+        throw new Error(`Unvollständige explizite Modulwerte: ${item.itemKey}`);
     }
+    for (const stat of docs.moduleStats) {
+      if (!Number.isInteger(stat.level) || stat.level < 1 || stat.level > 10)
+        throw new Error(
+          `Unvollständige explizite Modulstufe: ${stat.outputCommodityId}`,
+        );
+    }
+    const stats = new Map(
+      docs.moduleStats.map((row) => [row.outputCommodityId, row]),
+    );
+    const items = new Map<string, FabricationItemDef>();
+    for (const raw of docs.fabricationItems) {
+      items.set(raw.itemKey, {
+        ...raw,
+        shipyardModuleStats: stats.get(raw.outputCommodityId),
+      });
+    }
+    this.modules = docs.modules;
+    this.moduleStatsByOutputCommodity = stats;
+    this.fabricationItems = items;
+    this.logger.log(
+      `Loaded ${this.getAllModules().length} ship modules, ${stats.size} stat rows, ${items.size} fabrication items`,
+    );
   }
 
-  private loadTorpedoTypes() {
-    const data = this.loadYaml<{ torpedoTypes: TorpedoTypeDef[] }>(
-      'torpedoes/stu-torpedoes.yaml',
-    );
-    for (const torpedo of data?.torpedoTypes ?? []) {
-      this.torpedoTypes.set(torpedo.id, torpedo);
-      this.torpedoTypesByCommodity.set(torpedo.commodityId, torpedo);
-    }
-    if (this.torpedoTypes.size > 0) {
-      this.logger.log(`Loaded ${this.torpedoTypes.size} torpedo types`);
-    }
+  private loadShipClassSlotRules(rules: ShipClassSlotRuleDef[]) {
+    for (const rule of rules)
+      this.shipClassSlotRules.set(rule.shipClassKey, rule);
   }
 
-  private loadHangarShipDefs() {
-    const data = this.loadYaml<{ hangarShips: HangarShipDef[] }>(
-      'ship-building/ship-class-hangar.yaml',
-    );
-    for (const def of data?.hangarShips ?? []) {
-      const shipClass = this.getShipClassDefByKey(def.shipClassKey);
-      const sourceCosts = shipClass?.buildCosts ?? [];
-      def.buildCosts =
-        def.buildCosts.length > 0
-          ? def.buildCosts
-          : sourceCosts.filter((cost) => cost.commodityId < 10_000);
-      if (def.defaultModuleCommodityIds.length === 0) {
-        def.defaultModuleCommodityIds = sourceCosts
-          .filter((cost) => cost.commodityId >= 10_000)
-          .flatMap((cost) =>
-            Array.from({ length: cost.amount }, () => cost.commodityId),
-          );
-      }
-      def.defaultTorpedoCommodityId ??= null;
-      def.defaultTorpedoAmount ??= 0;
+  private loadHangarShipDefs(hangarShips: HangarShipDef[]) {
+    for (const def of hangarShips) {
       this.hangarShipDefsByClassKey.set(def.shipClassKey, def);
       this.hangarShipDefsByCommodity.set(def.hangarCommodityId, def);
     }
-    if (this.hangarShipDefsByClassKey.size > 0) {
-      this.logger.log(
-        `Loaded ${this.hangarShipDefsByClassKey.size} hangar ship definitions`,
-      );
-    }
-    for (const commodity of this.commodities.values()) {
-      commodity.isShuttle = this.isSmallCraftCommodity(commodity.id);
-      commodity.isWorkbee = commodity.id >= 20061 && commodity.id <= 20065;
-    }
   }
 
-  private loadShipClasses() {
-    const data = this.loadYaml<{ shipClasses: ShipClassYamlDef[] }>(
-      'ship-building/ship-classes.yaml',
-    );
-    this.shipClassDefs = (data?.shipClasses ?? []).map((definition) => {
-      // Design fighters always carry exactly their class crew (1), never the STU rump range.
-      const isDesignFighter =
-        definition.category === 'FIGHTER' &&
-        ['PULSE', 'STANDARD', 'TORPEDO'].includes(definition.role);
-      const crew = definition.crewFromClass || isDesignFighter
-        ? undefined
-        : this.getShipyardRumpCrew(definition.stuRumpId);
-      const sized = crew
-        ? { ...definition, crewMin: crew.baseCrew, crewMax: crew.maxCrew }
-        : definition;
-      return applyShipClassCrewRules(sized, isDesignFighter);
-    });
-    if (this.shipClassDefs.length > 0) {
-      this.logger.log(
-        `Loaded ${this.shipClassDefs.length} ship class definitions`,
-      );
-    }
+  private loadShipClasses(shipClasses: ShipClassYamlDef[]) {
+    this.shipClassDefs = shipClasses;
   }
 
-  private loadTechTree() {
-    this.techTree = [];
-    const files = ['research/rebels.yaml', 'research/imperials.yaml'];
-    const validFactions = new Set<string>([
-      Faction.REBEL_ALLIANCE,
-      Faction.GALACTIC_EMPIRE,
-      'SHARED',
-    ]);
-    for (const file of files) {
-      const data = this.loadYaml<{ technologies: TechDef[] }>(file);
-      for (const tech of data?.technologies ?? []) {
-        if (!validFactions.has(tech.faction)) {
+  /** Ship rewards name classes and slots, so they are checked once rumps and classes are loaded. */
+  private validateShipRewards() {
+    for (const tech of this.techTree) {
+      if (tech.shipReward !== undefined)
+        this.validateShipReward(tech, `research (${tech.faction})`);
+      for (const key of tech.unlocks?.shipClasses ?? []) {
+        if (typeof key !== 'string' || !this.getShipClassDefByKey(key)) {
           throw new Error(
-            `Technology ${tech.id} in ${file} has invalid or missing faction`,
+            `Technology ${tech.id} refers to unknown ship class ${key}`,
           );
         }
-        if (tech.shipReward !== undefined) {
-          this.validateShipReward(tech, file);
-        }
-        this.techTree.push(tech);
       }
     }
-    this.logger.log(`Loaded ${this.techTree.length} technologies`);
   }
 
   private validateShipReward(tech: TechDef, file: string) {
@@ -1302,57 +1031,12 @@ export class GameDataService implements OnModuleInit {
       const optional = new Set(['SPECIAL', 'ENERGY_WEAPON', 'TORPEDO_BANK']);
       for (const slot of rule.slots) {
         if (optional.has(slot.moduleCategory)) continue;
-        if (!selected.has(slot.slotId)) fail(`slot ${slot.slotId} has no module`);
+        if (!selected.has(slot.slotId))
+          fail(`slot ${slot.slotId} has no module`);
       }
       for (const slotId of selected) {
         if (!slotIds.has(slotId)) fail(`unknown slot ${slotId}`);
       }
-    }
-  }
-
-  private loadColonyClasses() {
-    const data = this.loadYaml<{ colonyClasses: ColonyClassDef[] }>(
-      'colony-classes/stu-colony-classes.yaml',
-    );
-    if (data?.colonyClasses?.length) {
-      for (const cc of data.colonyClasses) {
-        cc.bevGrowthRate ??= 100;
-        cc.deposits ??= [];
-        this.colonyClasses.set(cc.classId, cc);
-      }
-      this.logger.log(`Loaded ${this.colonyClasses.size} colony classes`);
-    }
-  }
-
-  private loadSwuLetterResources() {
-    const data = this.loadYaml<{
-      letterResources: Array<{
-        letter: string;
-        resources: SwuLetterResourceEntry[];
-      }>;
-    }>('colony-classes/swu-letter-resources.yaml');
-    if (data?.letterResources?.length) {
-      for (const entry of data.letterResources) {
-        this.swuLetterResources.set(
-          entry.letter.toUpperCase(),
-          entry.resources,
-        );
-      }
-      this.logger.log(
-        `Loaded SWU letter resource profiles for ${this.swuLetterResources.size} letters`,
-      );
-    }
-  }
-
-  private loadWeaponShieldModifiers() {
-    const data = this.loadYaml<{ modifiers: WeaponShieldModifierDef[] }>(
-      'combat/weapon-shield-modifiers.yaml',
-    );
-    this.weaponShieldModifiers = data?.modifiers ?? [];
-    if (this.weaponShieldModifiers.length > 0) {
-      this.logger.log(
-        `Loaded ${this.weaponShieldModifiers.length} weapon-shield modifiers`,
-      );
     }
   }
 
@@ -1503,64 +1187,31 @@ export class GameDataService implements OnModuleInit {
     return Array.from(this.fabricationItems.values());
   }
 
-  getShipClassSlotRule(category: string): ShipClassSlotRuleDef | undefined {
-    return this.shipClassSlotRules.get(category);
-  }
-
   getShipClassSlotRuleForShipClass(shipClass: {
-    category: string;
     key?: string;
-  }): ShipClassSlotRuleDef | undefined {
-    const rule = this.getShipClassSlotRule(shipClass.category);
-    if (!rule) return undefined;
-    const definition = shipClass.key
-      ? this.getShipClassDefByKey(shipClass.key)
+    category?: string;
+  }) {
+    return shipClass.key
+      ? this.shipClassSlotRules.get(shipClass.key)
       : undefined;
-    const specialSlots = this.specialSlotsFor(definition);
-    if (specialSlots == null) return rule;
-
-    const templates = rule.slots.filter((slot) => slot.moduleCategory === 'SPECIAL');
-    const special = Array.from({ length: specialSlots }, (_, index) => {
-      const template = templates[Math.min(index, templates.length - 1)];
-      if (!template) return undefined;
-      if (index < templates.length) return template;
-      // The category template only draws two special slots: further ones reuse the last position.
-      return {
-        ...template,
-        slotId: `${template.slotId.replace(/-\d+$/, '')}-extra-${index + 1}`,
-        label: `Spezial ${index + 1}`,
-      };
-    }).filter((slot): slot is NonNullable<typeof slot> => slot !== undefined);
-    const slots = [
-      ...rule.slots.filter((slot) => slot.moduleCategory !== 'SPECIAL'),
-      ...special,
-    ].map((slot, index) => ({ ...slot, order: index }));
-
-    return {
-      ...rule,
-      moduleSlots: {
-        ...rule.moduleSlots,
-        SPECIAL: specialSlots,
-      },
-      slots,
-    };
   }
 
-  /** Special slots follow the size (ship-class-rules.ts); classes without a size fall back to the STU rump. */
-  private specialSlotsFor(definition?: ShipClassYamlDef): number | undefined {
-    if (!definition) return undefined;
-    if (definition.sizeClass != null) {
-      return specialSlotCount(definition.sizeClass, definition.role);
-    }
-    return this.getShipyardRumpStats(definition.stuRumpId)?.specialSlots;
+  private specialSlotsFor(definition?: ShipClassYamlDef): number {
+    return (
+      (definition &&
+        this.getShipClassSlotRuleForShipClass(definition)?.slots.filter(
+          (slot) => slot.moduleCategory === 'SPECIAL',
+        ).length) ||
+      0
+    );
   }
 
   getShipyardRumpModuleRules(
-    stuRumpId?: number | null,
+    shipClassKey?: string | null,
   ): ShipyardRumpModuleRulesDef | undefined {
-    return stuRumpId == null
+    return shipClassKey == null
       ? undefined
-      : this.rumpModuleRulesByStuRumpId.get(stuRumpId);
+      : this.rumpModuleRulesByClassKey.get(shipClassKey);
   }
 
   isShipyardModuleAllowedForShipClass(
@@ -1572,21 +1223,36 @@ export class GameDataService implements OnModuleInit {
       ? this.getShipClassDefByKey(shipClass.key)
       : undefined;
     // The role fixes the weapon profile: only its blasters and launchers can be fitted.
-    if (definition && !weaponAllowedForRole(definition.role, item.moduleType)) return false;
+    if (definition && !weaponAllowedForRole(definition.role, item.moduleType))
+      return false;
     // Multi ships take only the ship hangar and the colonization sphere as special modules (nothing else for now).
-    if (definition?.role === MULTI_ROLE && item.shipyardType === 'SPECIAL' && !isMultiSpecialModule(item.moduleType)) {
+    if (
+      definition?.role === MULTI_ROLE &&
+      item.shipyardType === 'SPECIAL' &&
+      !isMultiSpecialModule(item.moduleType)
+    ) {
       return false;
     }
     // The ship hangar fits corvettes and larger (corvettes and frigates one, destroyers and cruisers several).
-    if (item.moduleType && HANGAR_MODULE_NAMES.has(item.moduleType.toLowerCase())) {
-      return maxHangarModules(definition?.sizeClass, definition?.role ?? '') > 0 && (this.specialSlotsFor(definition) ?? 0) > 0;
+    if (
+      item.moduleType &&
+      HANGAR_MODULE_NAMES.has(item.moduleType.toLowerCase())
+    ) {
+      return (
+        maxHangarModules(definition?.sizeClass, definition?.role ?? '') > 0 &&
+        (this.specialSlotsFor(definition) ?? 0) > 0
+      );
     }
     // The colonization sphere fits only multi ships (role MULTI), in one of their special slots.
     if (isColonySphereModule(item.moduleType)) {
-      return definition?.role === MULTI_ROLE && (this.specialSlotsFor(definition) ?? 0) > 0;
+      return (
+        definition?.role === MULTI_ROLE &&
+        (this.specialSlotsFor(definition) ?? 0) > 0
+      );
     }
-    const stuRumpId = definition?.stuRumpId;
-    const moduleRules = this.getShipyardRumpModuleRules(stuRumpId)?.moduleRules;
+    const shipClassKey = definition?.key;
+    const moduleRules =
+      this.getShipyardRumpModuleRules(shipClassKey)?.moduleRules;
     const rule = moduleRules?.[item.shipyardType];
     if (item.allowedShipClassKeys?.length) {
       if (
@@ -1633,14 +1299,7 @@ export class GameDataService implements OnModuleInit {
   }
 
   isSmallCraftCommodity(commodityId: number): boolean {
-    if (commodityId >= 20061 && commodityId <= 20065) return true;
-    const hangar = this.getHangarShipDefByCommodity(commodityId);
-    return (
-      !!hangar &&
-      ['SHUTTLE', 'WORKBEE'].includes(
-        this.getShipClassDefByKey(hangar.shipClassKey)?.role ?? '',
-      )
-    );
+    return this.commodities.get(commodityId)?.isSmallCraft === true;
   }
 
   /**
@@ -1648,9 +1307,15 @@ export class GameDataService implements OnModuleInit {
    * crew fixed at crewMin). Shuttles, workbees and colonizers keep fixed hangar layouts.
    */
   /** Design fighters and hangar hulls flagged `fighterYardDesign` use the fighter shipyard's designer with 1 crew. */
-  buildsLikeFighterInYard(shipClass: { key?: string; category: string }): boolean {
+  buildsLikeFighterInYard(shipClass: {
+    key?: string;
+    category: string;
+  }): boolean {
     if (this.isDesignFighter(shipClass)) return true;
-    return !!shipClass.key && this.getShipClassDefByKey(shipClass.key)?.fighterYardDesign === true;
+    return (
+      !!shipClass.key &&
+      this.getShipClassDefByKey(shipClass.key)?.fighterYardDesign === true
+    );
   }
 
   isDesignFighter(shipClass: { key?: string; category: string }): boolean {
@@ -1672,29 +1337,25 @@ export class GameDataService implements OnModuleInit {
   }
 
   getShipyardRumpStats(
-    stuRumpId?: number | null,
+    shipClassKey?: string | null,
   ): ShipyardRumpStatsDef | undefined {
-    return stuRumpId == null
+    return shipClassKey == null
       ? undefined
-      : this.rumpStatsByStuRumpId.get(stuRumpId);
+      : this.rumpStatsByClassKey.get(shipClassKey);
   }
 
-  getShipyardRumpCrew(
-    stuRumpId?: number | null,
-  ): ShipyardRumpCrewDef | undefined {
-    return stuRumpId == null
-      ? undefined
-      : this.rumpCrewByStuRumpId.get(stuRumpId);
-  }
-
-  getRumpCrewPositions(stuRumpId?: number | null): RumpCrewPositions {
-    return (stuRumpId == null ? undefined : this.rumpCrewPositionsByStuRumpId.get(stuRumpId)) ?? {};
-  }
-
-  hasFullyLoadedStart(stuRumpId?: number | null): boolean {
+  getRumpCrewPositions(shipClassKey?: string | null): RumpCrewPositions {
     return (
-      stuRumpId != null &&
-      this.rumpSpecialsByStuRumpId.get(stuRumpId)?.fullyLoadedStart === true
+      (shipClassKey == null
+        ? undefined
+        : this.rumpCrewPositionsByClassKey.get(shipClassKey)) ?? {}
+    );
+  }
+
+  hasFullyLoadedStart(shipClassKey?: string | null): boolean {
+    return (
+      shipClassKey != null &&
+      this.rumpSpecialsByClassKey.get(shipClassKey)?.fullyLoadedStart === true
     );
   }
 
@@ -1716,7 +1377,7 @@ export class GameDataService implements OnModuleInit {
     if (!faction) return this.getTech(id);
     return (
       this.techTree.find((t) => t.id === id && t.faction === faction) ??
-      this.getTech(id)
+      this.techTree.find((t) => t.id === id && t.faction === 'SHARED')
     );
   }
 
@@ -1746,6 +1407,8 @@ export class GameDataService implements OnModuleInit {
     const entry = this.weaponShieldModifiers.find(
       (m) => m.weaponFamily === weaponFamily && m.shieldFamily === shieldFamily,
     );
-    return entry?.modifier ?? 100;
+    if (!entry)
+      throw new Error(`Waffen-/Schildmodifikator fehlt: ${weaponFamily}/${shieldFamily}`);
+    return entry.modifier;
   }
 }

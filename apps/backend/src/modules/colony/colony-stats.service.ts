@@ -294,13 +294,13 @@ export interface ColonyInternalSummary {
 }
 
 /** STU `COMMODITY_EFFECT_UNDERGROUND_LOGISTICS`. */
-const UNDERGROUND_LOGISTICS_COMMODITY_ID = 1552;
+const UNDERGROUND_LOGISTICS_COMMODITY_ID = 800000239;
 
 /** Kyber-Kristall-Vorkommen (Dilithium-Vorkommen), siehe colonization/swu-zone-ores.ts. */
-const SWU_KYBER_COMMODITY_ID = 1508;
+const SWU_KYBER_COMMODITY_ID = 800000225;
 
 /** Sondererze (Linien A-E), Beskar und Tibanna - alles ausser Phrik, Kyber, Hypermaterie. */
-const SWU_SPECIAL_ORE_IDS = [1512, 1513, 1514, 1515, 1516, 1519, 1520];
+const SWU_SPECIAL_ORE_IDS = [800000227, 800000228, 800000229, 800000230, 800000231, 800000232, 800000233];
 
 @Injectable()
 export class ColonyStatsService {
@@ -432,7 +432,7 @@ export class ColonyStatsService {
         (output) => output.commodityId === UNDERGROUND_LOGISTICS_COMMODITY_ID && output.amount < 0,
       );
       if (needsLogistics && !hasUndergroundLogistics) continue;
-      storageBonus += definition.lager || definition.bonuses.storage || 0;
+      storageBonus += definition.bonuses.storage;
       energyBonus += definition.bonuses.energy || 0;
     }
 
@@ -487,7 +487,7 @@ export class ColonyStatsService {
     const depositProduction = Array.from(depositDelta.entries()).map(
       ([commodityId, amount]) => ({ commodityId, amount }),
     );
-    const orbitalMaintenanceAmount = productionDelta.get(1801) ?? 0;
+    const orbitalMaintenanceAmount = productionDelta.get(800000256) ?? 0;
     const orbitalMaintenance = {
       production: Math.max(0, orbitalMaintenanceAmount),
       consumption: Math.abs(Math.min(0, orbitalMaintenanceAmount)),

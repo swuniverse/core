@@ -1,39 +1,27 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import * as yaml from 'js-yaml';
+import {
+  catalogDomains,
+  classes,
+  fabricationItems,
+} from './testing/real-game-data';
 import { hasReactorProfile } from '../spacecraft/reactor-fuel-profile';
 import { validateFit, validateShipClassRules } from './ship-class-rules';
 
-/**
- * Consistency check of the real game-data files. It fails when classes lose their build mode or size,
- * or when a standard configuration has no reactor or one the code cannot load, for example after a
- * game-data pointer that moved backwards.
- */
-// Always the real files: GAME_DATA_PATH from .env is relative to the repo root, and other specs point it at fixtures.
-const dataDir = path.resolve(__dirname, '../../../../../game-data/data');
-const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
-
-interface ClassRow { key: string; category: string; role: string; isNpc?: boolean; unlockTechId?: number | null; factionKey?: string | null; buildMode?: string; sizeClass?: number; starterAllowed?: boolean }
 interface HangarRow { shipClassKey: string; defaultModuleCommodityIds: number[] }
-interface FabricationRow { outputCommodityId: number; moduleType?: string; displayName?: string; faction?: string | null }
+interface TechnologyRow { id: number; dependencies?: Array<{ techIds?: number[] }> }
 
 describe('ship class data', () => {
-  const classes = load<{ shipClasses: ClassRow[] }>('ship-building/ship-classes.yaml').shipClasses;
-  const hangar = load<{ hangarShips: HangarRow[] }>('ship-building/ship-class-hangar.yaml').hangarShips;
+  const hangar = catalogDomains.ship_building.hangarShips as HangarRow[];
   const fabrication = new Map(
-    load<{ fabricationItems: FabricationRow[] }>('fabrication/stu-fabrication.yaml').fabricationItems.map((item) => [item.outputCommodityId, item]),
+    fabricationItems.map((item) => [item.outputCommodityId, item]),
   );
+  const technologies = catalogDomains.research.technologies as TechnologyRow[];
 
   it('gives every non-station class a valid build mode and size', () => {
     expect(classes.flatMap((def) => validateShipClassRules(def))).toEqual([]);
   });
 
   it('links every buildable Rebel and Imperial class to a research that exists, and no research to two classes', () => {
-    const techIds = new Set(
-      ['research/rebels.yaml', 'research/imperials.yaml'].flatMap((file) =>
-        load<{ technologies: Array<{ id: number }> }>(file).technologies.map((tech) => tech.id),
-      ),
-    );
+    const techIds = new Set(technologies.map((tech) => tech.id));
     const playerClasses = classes.filter(
       (def) =>
         ['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'].includes(def.factionKey ?? '') &&
@@ -51,9 +39,6 @@ describe('ship class data', () => {
   });
 
   it('has no research that requires or excludes a research that does not exist', () => {
-    const technologies = ['research/rebels.yaml', 'research/imperials.yaml'].flatMap(
-      (file) => load<{ technologies: Array<{ id: number; dependencies?: Array<{ techIds?: number[] }> }> }>(file).technologies,
-    );
     const ids = new Set(technologies.map((tech) => tech.id));
     const dangling = technologies.flatMap((tech) =>
       (tech.dependencies ?? []).flatMap((dependency) => (dependency.techIds ?? []).filter((id) => !ids.has(id)).map((id) => `${tech.id} -> ${id}`)),

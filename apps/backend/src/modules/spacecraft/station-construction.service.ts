@@ -28,38 +28,39 @@ import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
 import { takeFromHold } from './ship-hold';
 
-const BUILDING_MATERIALS_ID = 2;
-const DURANIUM_ID = 21;
-const WORKBEE_COMMODITY_IDS = [20061, 20062, 20063, 20064, 20065];
-const WORKBEE_COUNT = 5;
-const CONSTRUCTION_LIMIT = 2;
-const TACHYON_SCANNER_ID = 19003;
-const SENSOR_SPECIAL_MODULE_IDS = [TACHYON_SCANNER_ID, 19007, 19008];
-const BASE_SPECIAL_MODULE_IDS = [TACHYON_SCANNER_ID, 19005, 19007, 19008, 19009, 19010];
-/** STU `stu_rumps_module_special` per station rump; depots and shipyards take none. */
-const STATION_SPECIAL_MODULE_IDS: Partial<Record<`${StationRole}`, number[]>> = {
-  SENSOR: SENSOR_SPECIAL_MODULE_IDS,
-  OUTPOST: BASE_SPECIAL_MODULE_IDS,
-  BASE: BASE_SPECIAL_MODULE_IDS,
-};
+const WORKBEE_COMMODITY_IDS = [800000278, 800000279, 800000280, 800000281, 800000282];
+
+function stationLocationAllowed(
+  ship: Partial<Pick<Spacecraft, 'location'>>,
+  rule: NonNullable<ShipClassYamlDef['station']>['location'],
+): boolean {
+  if (rule === 'EVERYWHERE') return true;
+  const inside = ship.location?.kind === 'SYSTEM_FIELD';
+  const over = ship.location?.kind === 'GALAXY_FIELD' && Boolean(ship.location.galaxyField?.starSystem);
+  if (rule === 'INSIDE_SYSTEM') return inside;
+  if (rule === 'OVER_SYSTEM') return over;
+  return !inside && !over;
+}
 
 /**
  * STU `StationUtility::canShipBuildConstruction`: whether the ship view offers
  * "Konstrukt errichten". `build()` still runs every check with its own message.
  */
 export function canShipBuildConstruction(
-  ship: Pick<Spacecraft, 'kind' | 'runtimeSystems'>,
+  ship: Pick<Spacecraft, 'kind' | 'runtimeSystems'> & Partial<Pick<Spacecraft, 'location'>>,
   cargo: Pick<CargoItem, 'commodityId' | 'amount'>[],
+  definition: Pick<ShipClassYamlDef, 'station' | 'buildCosts'> | undefined,
 ): boolean {
+  if (!definition?.station || !definition.buildCosts) return false;
   const amount = (ids: number[]) =>
     cargo.filter((item) => ids.includes(item.commodityId)).reduce((sum, item) => sum + item.amount, 0);
   const shuttleRamp = ship.runtimeSystems?.SHUTTLE_RAMP as { integrity?: number } | undefined;
   return (
     ship.kind !== SpacecraftKind.STATION &&
+    stationLocationAllowed(ship, definition.station.location) &&
     (shuttleRamp?.integrity ?? 0) > 0 &&
-    amount(WORKBEE_COMMODITY_IDS) >= WORKBEE_COUNT &&
-    amount([BUILDING_MATERIALS_ID]) >= 100 &&
-    amount([DURANIUM_ID]) >= 50
+    amount(WORKBEE_COMMODITY_IDS) >= definition.station.requiredWorkbees &&
+    definition.buildCosts.every(cost => amount([cost.commodityId]) >= cost.amount)
   );
 }
 
@@ -105,15 +106,6 @@ export class StationConstructionService {
       if (stations.length > 0) {
         throw new BadRequestException('Hier ist bereits eine Station errichtet');
       }
-      if (
-        (await shipRepo.countBy({
-          userId,
-          kind: SpacecraftKind.STATION,
-          stationRole: StationRole.CONSTRUCTION,
-        })) >= CONSTRUCTION_LIMIT
-      ) {
-        throw new BadRequestException('Es können nur 2 Konstrukte errichtet werden');
-      }
 
       const classRepo = manager.getRepository(ShipClassDef);
       const factionPrefix = ship.user?.faction === Faction.GALACTIC_EMPIRE ? 'EMPIRE' : 'REBEL';
@@ -122,37 +114,48 @@ export class StationConstructionService {
       if (!workbeeClass || !constructionClass) {
         throw new BadRequestException('Stationsklassen sind nicht verfügbar');
       }
+      const constructionDefinition = this.getStationDefinition(constructionClass);
+      if (!stationLocationAllowed(ship, constructionDefinition.location)) {
+        throw new BadRequestException(`Dieses Konstrukt kann ${this.locationMessage(constructionDefinition.location)} errichtet werden`);
+      }
+      const workbeeCount = constructionDefinition.requiredWorkbees;
+      if (constructionDefinition.buildLimit !== null && (await shipRepo.countBy({
+        userId, kind: SpacecraftKind.STATION, stationRole: StationRole.CONSTRUCTION,
+      })) >= constructionDefinition.buildLimit) {
+        throw new BadRequestException(`Es können nur ${constructionDefinition.buildLimit} Konstrukte errichtet werden`);
+      }
+      const constructionCosts = this.getBuildCosts(constructionClass);
 
       const cargoRepo = manager.getRepository(CargoItem);
       const cargo = await cargoRepo.find({ where: { spacecraftId: ship.id } });
       const workbeeCargo = cargo.filter((item) => WORKBEE_COMMODITY_IDS.includes(item.commodityId));
-      if (workbeeCargo.reduce((sum, item) => sum + item.amount, 0) < WORKBEE_COUNT) {
-        throw new BadRequestException('Es werden 5 Workbees im Lager benötigt');
+      if (workbeeCargo.reduce((sum, item) => sum + item.amount, 0) < workbeeCount) {
+        throw new BadRequestException(`Es werden ${workbeeCount} Workbees im Lager benötigt`);
       }
-      this.requireCargo(cargo, BUILDING_MATERIALS_ID, 100, '100 Doonium werden benötigt');
-      this.requireCargo(cargo, DURANIUM_ID, 50, '50 Durastahl-Legierung werden benötigt');
+      for (const cost of constructionCosts) {
+        this.requireCargo(cargo, cost.commodityId, cost.amount, `${cost.amount} ${this.moduleName(cost.commodityId)} werden benötigt`);
+      }
       const launch = prepareSmallCraft(workbeeClass, this.gameData);
-      const energyCost = launch.energyCost * WORKBEE_COUNT;
+      const energyCost = launch.energyCost * workbeeCount;
       if (ship.energy < energyCost) {
-        throw new BadRequestException(`Es wird insgesamt ${energyCost} Energie für den Start der 5 Workbees benötigt`);
+        throw new BadRequestException(`Es wird insgesamt ${energyCost} Energie für den Start der ${workbeeCount} Workbees benötigt`);
       }
-      const requiredCrew = launch.crewRequired * WORKBEE_COUNT;
+      const requiredCrew = launch.crewRequired * workbeeCount;
       const assignedCrew = await manager.getRepository(CrewAssignment).find({
         where: { spacecraftId: ship.id },
       });
       const excessCrew = Math.max(0, assignedCrew.length - (ship.crewRequired ?? 0));
       if (excessCrew < requiredCrew) {
-        throw new BadRequestException(`Nicht genügend Crew für den Start der 5 Workbees vorhanden, benötigt wird ${requiredCrew}`);
+        throw new BadRequestException(`Nicht genügend Crew für den Start der ${workbeeCount} Workbees vorhanden, benötigt wird ${requiredCrew}`);
       }
 
       ship.energy -= energyCost;
       await shipRepo.save(ship);
-      await takeFromHold(manager, ship.id, BUILDING_MATERIALS_ID, 100);
-      await takeFromHold(manager, ship.id, DURANIUM_ID, 50);
+      for (const cost of constructionCosts) await takeFromHold(manager, ship.id, cost.commodityId, cost.amount);
       const launchedCommodities = workbeeCargo.flatMap((row) => Array.from(
-        { length: Math.min(WORKBEE_COUNT, Math.max(0, row.amount)) },
+        { length: Math.min(workbeeCount, Math.max(0, row.amount)) },
         () => row.commodityId,
-      )).slice(0, WORKBEE_COUNT);
+      )).slice(0, workbeeCount);
       for (const commodityId of launchedCommodities) await takeFromHold(manager, ship.id, commodityId, 1);
 
       const station = await shipRepo.save(
@@ -164,7 +167,7 @@ export class StationConstructionService {
           location: ship.location,
           kind: SpacecraftKind.STATION,
           stationRole: StationRole.CONSTRUCTION,
-          dockCapacity: 50,
+          dockCapacity: constructionDefinition.dockCapacity,
           status: SpacecraftStatus.IDLE,
           alertState: AlertState.GREEN,
           operatingMode: SpacecraftOperatingMode.NORMAL,
@@ -190,7 +193,7 @@ export class StationConstructionService {
 
       const workbees: Spacecraft[] = [];
       const workbeeCrew = requiredCrew ? assignedCrew.slice(-requiredCrew) : [];
-      for (let index = 0; index < WORKBEE_COUNT; index++) {
+      for (let index = 0; index < workbeeCount; index++) {
         workbees.push(
           await commissionShip(manager, this.gameData, {
             hull: workbeeClass,
@@ -445,7 +448,7 @@ export class StationConstructionService {
         sufficient: stored >= cost.amount,
       };
     });
-    const specialModules = this.specialModuleIds(station, shipClass).map((commodityId) => ({
+    const specialModules = definition.specialModuleCommodityIds.map((commodityId) => ({
       commodityId,
       name: this.moduleName(commodityId),
       stored: cargo.find((item) => item.commodityId === commodityId)?.amount ?? 0,
@@ -465,12 +468,6 @@ export class StationConstructionService {
       specialModules,
       canStart: locationAllowed && !reached && enoughWorkbees && modules.every((module) => module.sufficient),
     };
-  }
-
-  /** Tachyon scanner for rebels only: imperial ships cloak, rebels track them (PO 2026-12-01). */
-  private specialModuleIds(station: Spacecraft, shipClass: ShipClassDef): number[] {
-    const ids = STATION_SPECIAL_MODULE_IDS[shipClass.role as StationRole] ?? [];
-    return this.factionPrefix(station) === 'REBEL' ? ids : ids.filter((id) => id !== TACHYON_SCANNER_ID);
   }
 
   /** STU `BuildStation`: allowed for the rump, each once, at least one in storage. */
@@ -517,35 +514,21 @@ export class StationConstructionService {
 
   private getStationDefinition(shipClass: ShipClassDef): NonNullable<ShipClassYamlDef['station']> {
     const definition = this.gameData.getShipClassDefByKey(shipClass.key)?.station;
-    if (definition) return definition;
-    const defaults: Record<string, NonNullable<ShipClassYamlDef['station']>> = {
-      DEPOT_SMALL: { location: 'INSIDE_SYSTEM', buildLimit: null, requiredWorkbees: 15, dockCapacity: 15 },
-      DEPOT_LARGE: { location: 'INSIDE_SYSTEM', buildLimit: 1, requiredWorkbees: 20, dockCapacity: 20 },
-      SHIPYARD: { location: 'INSIDE_SYSTEM', buildLimit: 2, requiredWorkbees: 10, dockCapacity: 2 },
-      SENSOR: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 5, dockCapacity: 2 },
-      OUTPOST: { location: 'OUTSIDE_SYSTEM', buildLimit: null, requiredWorkbees: 30, dockCapacity: 30 },
-      BASE: { location: 'OVER_SYSTEM', buildLimit: null, requiredWorkbees: 40, dockCapacity: 40 },
-    };
-    const value = defaults[shipClass.role];
-    if (!value) throw new BadRequestException('Stationsrolle ist nicht verfügbar');
-    return value;
+    if (definition && Array.isArray(definition.specialModuleCommodityIds)) return definition;
+    throw new BadRequestException(`Stationsdaten fehlen: ${shipClass.key}`);
   }
 
   private getBuildCosts(shipClass: ShipClassDef): Array<{ commodityId: number; amount: number }> {
-    return this.gameData.getShipClassDefByKey(shipClass.key)?.buildCosts ??
-      (shipClass.role === 'DEPOT_SMALL' ? [{ commodityId: 10101, amount: 4 }] : []);
+    const definition = this.gameData.getShipClassDefByKey(shipClass.key);
+    if (!definition?.buildCosts) throw new BadRequestException(`Stationsbaukosten fehlen: ${shipClass.key}`);
+    return definition.buildCosts;
   }
 
   private isExpansionLocationAllowed(
     station: Spacecraft,
     rule: NonNullable<ShipClassYamlDef['station']>['location'],
   ): boolean {
-    if (rule === 'EVERYWHERE') return true;
-    const inside = station.location?.kind === 'SYSTEM_FIELD';
-    const over = station.location?.kind === 'GALAXY_FIELD' && Boolean(station.location.galaxyField?.starSystem);
-    if (rule === 'INSIDE_SYSTEM') return inside;
-    if (rule === 'OVER_SYSTEM') return over;
-    return !inside && !over;
+    return stationLocationAllowed(station, rule);
   }
 
   private locationMessage(rule: NonNullable<ShipClassYamlDef['station']>['location']): string {

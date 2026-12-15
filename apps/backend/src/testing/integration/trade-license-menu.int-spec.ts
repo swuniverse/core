@@ -1,9 +1,10 @@
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
 import { TradeLicenseMenuService } from '../../modules/trade/trade-license-menu.service';
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const COMMODITY = 5;
+const COMMODITY = AURODIUM_COMMODITY_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHANGED_AT = new Date('2026-11-01T10:00:00.000Z');
 
@@ -27,9 +28,9 @@ describe('trade license menu (PostgreSQL)', () => {
     const gameData = {
       getCommodity: (id: number) => (id === COMMODITY ? { name: 'Aurodium' } : undefined),
       getAllCommodities: () => [
-        { id: 7, name: 'Tibanna', isTradeable: true },
+        { id: 800000338, name: 'Tibanna', isTradeable: true },
         { id: COMMODITY, name: 'Aurodium', isTradeable: true },
-        { id: 9, name: 'Gefangene', isTradeable: false },
+        { id: PRISONER_COMMODITY_ID, name: 'Gefangene', isTradeable: false },
       ],
     };
     menus = new TradeLicenseMenuService(source, new TradePostPresencePolicy(), gameData as never);
@@ -132,7 +133,7 @@ describe('trade license menu (PostgreSQL)', () => {
     expect(menu.isOwner).toBe(true);
     expect(menu.tradeableCommodities).toEqual([
       { id: COMMODITY, name: 'Aurodium' },
-      { id: 7, name: 'Tibanna' },
+      { id: 800000338, name: 'Tibanna' },
     ]);
   });
 

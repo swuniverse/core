@@ -29,16 +29,16 @@ import { putInHold, takeFromHold } from './ship-hold';
 
 // STU CommodityTypeConstants::COMMODITY_CONVERSIONS, unchanged batch sizes.
 export const RESOURCE_CONVERSIONS = [
-  [63, 5, 100, 10, 1],
-  [64, 6, 150, 3, 1],
-  [65, 7, 150, 2, 1],
-  [66, 32, 1000, 1, 1],
-  [67, 19, 300, 3, 1],
-  [68, 16, 100, 8, 2],
-  [69, 13, 100, 8, 1],
-  [70, 14, 100, 8, 2],
-  [71, 12, 100, 8, 2],
-  [72, 15, 100, 8, 2],
+  [800000367, 800000353, 100, 10, 1],
+  [800000368, 800000363, 150, 3, 1],
+  [800000369, 800000374, 150, 2, 1],
+  [800000370, 800000338, 1000, 1, 1],
+  [800000371, 800000260, 300, 3, 1],
+  [800000372, 800000240, 100, 8, 2],
+  [800000373, 800000210, 100, 8, 1],
+  [800000375, 800000219, 100, 8, 2],
+  [800000376, 800000206, 100, 8, 2],
+  [800000377, 800000220, 100, 8, 2],
 ] as const;
 
 @Injectable()
@@ -209,12 +209,13 @@ export class ResourceConversionService {
         : {}),
     });
     const completed = new Set(research.map((row) => row.techId));
+    const [user]=await manager.query('SELECT faction FROM users WHERE id=$1',[userId]);
     return new Set(
       this.gameData
         .getAllBuildings()
         .filter(
           (building) =>
-            building.researchId == null || completed.has(building.researchId),
+            this.gameData.researchRequirementMet(building, completed,user?.faction),
         )
         .flatMap((building) =>
           building.production

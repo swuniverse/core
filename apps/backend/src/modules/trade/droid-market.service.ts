@@ -32,10 +32,10 @@ type Stage = 1 | 2 | 3 | 4;
 
 /** STU `OrionSlaveTrade::STAGE_COMMODITIES`; the commodity ids are the same here. */
 const STAGE_COMMODITIES: Record<Stage, readonly number[]> = {
-  1: [2, 3, 5, 4, 20, 11, 12, 13, 14, 15, 19, 10001, 81],
-  2: [6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 10002, 82, 83],
-  3: [29, 31, 32, 33, 34, 35, 84, 86, 36],
-  4: [50, 85, 87],
+  1: [2, 3, 5, 4, 20, 11, 12, 13, 14, 15, 19, 800000003, 800000382],
+  2: [6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 800000004, 800000383, 800000384],
+  3: [29, 31, 32, 33, 34, 35, 800000385, 800000387, 36],
+  4: [50, 800000386, 800000388],
 };
 const STAGE_MODULE_LEVELS: Record<Stage, readonly number[]> = { 1: [1, 2], 2: [3, 4], 3: [5], 4: [6] };
 const POSITIONS = CREW_POSITION_ORDER.filter((position) => position !== CrewType.CREWMAN);

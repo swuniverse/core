@@ -10,13 +10,13 @@ export interface ShipGiftDef {
   moduleCommodityIds?: readonly number[];
 }
 
-/** Standard scout outfit: basic modules, computer, a light laser and the Astrometrie-Labor (19006). */
+/** Standard scout outfit: basic modules, computer, a light laser and the Astrometrie-Labor. */
 const scoutModules = (lightLaser: number) =>
   [
-    10101, 10201, 10301, 10401, 10501, 10601, 11901, 10901, lightLaser, 19006,
+    800000010, 800000033, 800000062, 800000072, 800000086, 800000098, 800000200, 800000134, lightLaser, 800000264,
   ] as const;
-const REBEL_SCOUT_MODULES = scoutModules(10701);
-const EMPIRE_SCOUT_MODULES = scoutModules(10731);
+const REBEL_SCOUT_MODULES = scoutModules(800000104);
+const EMPIRE_SCOUT_MODULES = scoutModules(800000110);
 
 /** Order 66 text sent to the receiving player only. */
 export const SHIP_GIFT_MESSAGE =
@@ -33,24 +33,24 @@ export const SHIP_GIFTS: ShipGiftDef[] = [
     trigger: { type: 'FIRST_COLONY' },
   },
   {
-    // Landeplattform (Rebellen 270101, Imperium 270103).
+    // Landeplattform (Rebellen 800900378, Imperium 800900137).
     key: 'MAXILLIPEDE_LANDING_PLATFORM',
     shipClassKey: 'SALVAGE_FREIGHTER_MAXILLIPEDE',
-    trigger: { type: 'RESEARCH', techIds: [270101, 270103] },
+    trigger: { type: 'RESEARCH', techIds: [800900378, 800900137] },
   },
   {
-    // Kyber-Kristallmine (Rebellen 251101): the research text promises a ship with an
+    // Kyber-Kristallmine (Rebellen 800900340): the research text promises a ship with an
     // Astrometrie-Labor.
     key: 'BRAHATOK_KYBER_MINE',
     shipClassKey: 'REBEL_CORVETTE_BRAHATOK',
-    trigger: { type: 'RESEARCH', techIds: [251101] },
+    trigger: { type: 'RESEARCH', techIds: [800900340] },
     moduleCommodityIds: REBEL_SCOUT_MODULES,
   },
   {
-    // Kyber-Kristallmine (Imperium 251103).
+    // Kyber-Kristallmine (Imperium 800900099).
     key: 'LISTENER_KYBER_MINE',
     shipClassKey: 'EMPIRE_CORVETTE_LISTENER',
-    trigger: { type: 'RESEARCH', techIds: [251103] },
+    trigger: { type: 'RESEARCH', techIds: [800900099] },
     moduleCommodityIds: EMPIRE_SCOUT_MODULES,
   },
 ];

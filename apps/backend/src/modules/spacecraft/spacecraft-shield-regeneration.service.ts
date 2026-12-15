@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { DataSource, MoreThan } from 'typeorm';
 import {
   SHIELD_REGENERATION_INTERVAL_MS,
@@ -23,7 +24,7 @@ export class SpacecraftShieldRegenerationService {
     private readonly gateway: GameGateway,
   ) {}
 
-  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
+  @GatedCron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
   async handleScheduledRegeneration(): Promise<void> {
     await this.regenerate();
   }

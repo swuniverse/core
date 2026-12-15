@@ -57,8 +57,8 @@ function setup(overrides: { station?: Row; jobs?: Row[]; parts?: number; compone
   const ships: Record<number, Row> = { 7: ship(7, 100), 8: ship(8, 200) };
   const jobs: Row[] = overrides.jobs ?? [];
   const cargo: Record<number, Row> = {
-    10001: { spacecraftId: 100, commodityId: 10001, amount: overrides.parts ?? 5 },
-    10002: { spacecraftId: 100, commodityId: 10002, amount: overrides.components ?? 5 },
+    800000003: { spacecraftId: 100, commodityId: 800000003, amount: overrides.parts ?? 5 },
+    800000004: { spacecraftId: 100, commodityId: 800000004, amount: overrides.components ?? 5 },
   };
   const damagedModule: Row = { id: 1, spacecraftId: 100, integrity: 40, isActive: true, cooldown: 0 };
   const manager: Row = {
@@ -189,8 +189,8 @@ describe('StationRepairService tick', () => {
     ctx.jobs.push(ctx.job(7, { finishesAt: due() }), ctx.job(8));
     await run(ctx);
     expect(ctx.ships[7].hull).toBe(200);
-    expect(ctx.cargo[10001].amount).toBe(2);
-    expect(ctx.cargo[10002].amount).toBe(5);
+    expect(ctx.cargo[800000003].amount).toBe(2);
+    expect(ctx.cargo[800000004].amount).toBe(5);
     expect(ctx.jobs).toHaveLength(2);
     expect(ctx.jobs[0].finishesAt.getTime()).toBeGreaterThan(Date.now());
   });
@@ -246,8 +246,8 @@ describe('StationRepairService passive self-repair', () => {
     await ctx.service.processTick(100);
     expect(ctx.station.hull).toBe(1000);
     expect(ctx.station.passiveRepair).toBe(false);
-    expect(ctx.cargo[10001].amount).toBe(4);
-    expect(ctx.cargo[10002].amount).toBe(4);
+    expect(ctx.cargo[800000003].amount).toBe(4);
+    expect(ctx.cargo[800000004].amount).toBe(4);
     expect(ctx.messaging.sendSystem).toHaveBeenCalledWith(1, expect.any(String), undefined, 'STATION', { kind: MessageTargetKind.SPACECRAFT, id: 100 });
   });
 
@@ -258,7 +258,7 @@ describe('StationRepairService passive self-repair', () => {
     );
     await ctx.service.processTick(100);
     expect(ctx.station.hull).toBe(900);
-    expect(ctx.cargo[10001].amount).toBe(5);
+    expect(ctx.cargo[800000003].amount).toBe(5);
   });
 
   it('keeps self-repair in the main tick and the ship queue in the minute runner', async () => {
@@ -282,6 +282,6 @@ describe('StationRepairService passive self-repair', () => {
       user: { vacationMode: true, vacationStartedAt: new Date(Date.now() - hours * 60 * 60 * 1000) } }, workbees: 5 });
     await ctx.service.processTick(100);
     expect(ctx.station.hull).toBe(1000);
-    expect(ctx.cargo[10001].amount).toBe(4);
+    expect(ctx.cargo[800000003].amount).toBe(4);
   });
 });

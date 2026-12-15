@@ -1,4 +1,5 @@
 import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
+import { shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -24,7 +25,6 @@ import {
   GameDataService,
   HangarShipDef,
   ModuleDef,
-  ShipyardRumpStatsDef,
 } from '../game-data/game-data.service';
 import { isFighterYardClass, isPlayerBuildable, moduleCount } from '../game-data/ship-class-rules';
 import { User } from '../auth/user.entity';
@@ -99,8 +99,7 @@ export class ColonyProjectionService {
   ): ShipModuleSelection[] {
     if (!shipClass) return [];
     const layout =
-      this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??
-      this.gameData.getShipClassSlotRule(shipClass.category);
+      this.gameData.getShipClassSlotRuleForShipClass(shipClass);
     if (!layout) return [];
 
     const slotsById = new Map(layout.slots.map((slot) => [slot.slotId, slot]));
@@ -166,9 +165,7 @@ export class ColonyProjectionService {
     hangarDef: HangarShipDef,
     amount: number,
   ): Array<{ commodityId: number; amount: number }> {
-    return hangarBuildCosts(hangarDef, amount, (id) =>
-      this.gameData.getFabricationItemByOutputCommodity?.(id),
-    );
+    return hangarBuildCosts(hangarDef, amount);
   }
 
   private maxBuildableHangarAmount(
@@ -750,8 +747,7 @@ export class ColonyProjectionService {
         .filter(
           (upgrade) =>
             upgrade.fromBuildingId === field.buildingId &&
-            (upgrade.researchId == null ||
-              completedTechIds.has(upgrade.researchId)),
+            (this.gameData.researchRequirementMet(upgrade, completedTechIds, userFaction)),
         )
         .flatMap((upgrade) => {
           const targetBuilding = this.gameData.getBuilding(
@@ -808,7 +804,7 @@ export class ColonyProjectionService {
           !!item.moduleType &&
           !!item.shipyardType &&
           (item.faction == null || item.faction === userFaction) &&
-          (item.researchId == null || completedTechIds.has(item.researchId)),
+          (this.gameData.researchRequirementMet(item, completedTechIds, userFaction)),
       )
       .map((item) => {
         const compatibleShipClassIds = shipyardShipClasses
@@ -1296,8 +1292,7 @@ export class ColonyProjectionService {
             .getAllTorpedoTypes()
             .filter(
               (torpedo) =>
-                torpedo.researchId == null ||
-                completedTechIds.has(torpedo.researchId),
+                this.gameData.researchRequirementMet(torpedo, completedTechIds, userFaction),
             )
             .map((torpedo) => {
               const inventoryItem = storage.find(
@@ -1452,8 +1447,7 @@ export class ColonyProjectionService {
           .filter(
             (item) =>
               (item.faction == null || item.faction === userFaction) &&
-              (item.researchId == null ||
-                completedTechIds.has(item.researchId)) &&
+              (this.gameData.researchRequirementMet(item, completedTechIds, userFaction)) &&
               item.buildingFunctionIds.some((functionId) =>
                 presentFabricationFunctionIdSet.has(functionId),
               ),
@@ -1597,8 +1591,8 @@ export class ColonyProjectionService {
           unlocked: shipyardUnlocked,
           completed: hasCompletedShipyard,
           inProgress: hasShipyardInProgress,
-          buildingId: shipyardBuilding?.id ?? 85010100,
-          buildingName: shipyardBuilding?.name ?? 'Werfthub',
+          buildingId: shipyardBuilding?.id ?? null,
+          buildingName: shipyardBuilding?.name ?? null,
           hasAirfield:
             featureAccess.functions.groups.airfield.presentFunctionIds.length >
             0,
@@ -1640,7 +1634,6 @@ export class ColonyProjectionService {
             featureAccess.functions.groups.repairShipyards.presentFunctionIds,
           repairActiveFunctionIds:
             featureAccess.functions.groups.repairShipyards.activeFunctionIds,
-          slotRules: this.gameData.getAllShipClassSlotRules(),
           shipClassLayouts: shipyardShipClasses
             .filter(
               (shipClass) =>
@@ -1654,8 +1647,7 @@ export class ColonyProjectionService {
                 this.gameData.buildsLikeFighterInYard?.(shipClass) ??
                 this.gameData.isDesignFighter(shipClass);
               const layout =
-                this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??
-                this.gameData.getShipClassSlotRule(shipClass.category);
+                this.gameData.getShipClassSlotRuleForShipClass(shipClass);
               return layout
                 ? {
                     shipClassId: shipClass.id,
@@ -1701,9 +1693,7 @@ export class ColonyProjectionService {
                         commodityId: cost.commodityId,
                         amount: cost.amount,
                       })),
-                    stuRumpId:
-                      this.gameData.getShipClassDefByKey(shipClass.key)
-                        ?.stuRumpId ?? null,
+                    resourceOnly: this.gameData.getShipyardRumpStats?.(shipClass.key)?.resourceOnly ?? false,
                     baseStats: this.shipyardBaseStats(shipClass),
                   }
                 : null;
@@ -1826,29 +1816,11 @@ export class ColonyProjectionService {
     );
   }
 
-  /**
-   * Designer preview: the STU rump supplies slots, module level and build EPS, the hull
-   * values come from our own class balance (what a built ship actually gets).
-   */
+  /** Shared designer basis, without equipment deltas. */
   private shipyardBaseStats(
     shipClass: ShipClassDef,
-  ): ShipyardRumpStatsDef | null {
-    const rump = this.gameData.getShipyardRumpStats(
-      this.gameData.getShipClassDefByKey(shipClass.key)?.stuRumpId,
-    );
-    if (!rump) return null;
-    return {
-      ...rump,
-      baseHull: shipClass.hullBase,
-      baseShield: shipClass.shieldBase,
-      baseEps: shipClass.epsBase,
-      baseReactor: shipClass.reactorBase,
-      baseSensorRange: this.standardSensorRange(shipClass),
-      baseWarpdrive: shipClass.warpdriveBase,
-      baseEvadeChance: shipClass.evadeBase,
-      damageFactor: this.damageFactor(shipClass.category),
-      standardLevel: shipClass.sizeClass,
-    };
+  ) {
+    return shipyardBaseStats(this.gameData, shipClass);
   }
 
   private getHangarDefForShipClass(
@@ -1922,8 +1894,8 @@ export class ColonyProjectionService {
   private describeShipyardModuleEffects(
     item: {
       moduleType?: string;
-      moduleLevel?: number;
-      shipyardType?: string;
+      moduleLevel?: number | null;
+      shipyardType?: string | null;
       shipyardModuleStats?: {
         crew?: number;
         level?: number;
@@ -1999,7 +1971,7 @@ export class ColonyProjectionService {
   }
 
   private describeRuntimeModuleEffect(
-    shipyardType: string | undefined,
+    shipyardType: string | null | undefined,
     definition: ModuleDef,
     level: number,
   ): string | null {
@@ -2190,34 +2162,6 @@ export class ColonyProjectionService {
     return Math.round(value * levelScale);
   }
 
-  /** What the standard sensor module of the class reaches (module level = size); the class value if there is none. */
-  private standardSensorRange(shipClass: ShipClassDef): number {
-    const ranges = (this.gameData.getAllFabricationItems?.() ?? [])
-      .filter(
-        (item) =>
-          item.shipyardType === 'SENSORS' &&
-          (item.moduleLevel ?? 1) === shipClass.sizeClass &&
-          this.gameData.isShipyardModuleAllowedForShipClass(item, shipClass),
-      )
-      .map((item) => {
-        const base = (
-          this.findModuleDefinition(item.moduleType)?.public as
-            Record<string, number> | undefined
-        )?.baseSensorRange;
-        return (base ?? 2) + (item.moduleLevel ?? 1) - 1;
-      });
-    return ranges.length ? Math.min(...ranges) : shipClass.sensorRangeBase;
-  }
-
-  /** Damage factor of the ship category times the base multiplier, as the combat applies it to an energy weapon. */
-  private damageFactor(category: string): number {
-    const formulas = this.gameData.getCombatFormulas();
-    return (
-      (formulas.ship_class_modifiers[category]?.damage ?? 1) *
-      formulas.damage.base_multiplier
-    );
-  }
-
   private moduleDeltas(moduleType: string | undefined, level: number) {
     const definition = this.findModuleDefinition(moduleType);
     return definition ? moduleStatDeltas(definition, level) : {};
@@ -2294,10 +2238,7 @@ export class ColonyProjectionService {
     activeShipyardFunctionIds: number[],
   ): void {
     const classOverride = this.gameData.getShipClassDefByKey(shipClass.key);
-    const rule = this.gameData.getShipClassSlotRule(shipClass.category);
-    const allowedIds =
-      classOverride?.allowedBuildingFunctionIds ??
-      rule?.allowedBuildingFunctionIds;
+    const allowedIds = classOverride?.allowedBuildingFunctionIds;
     if (!allowedIds) return;
     const hasCompatibleShipyard = allowedIds.some((functionId) =>
       activeShipyardFunctionIds.includes(functionId),
@@ -2311,9 +2252,8 @@ export class ColonyProjectionService {
 
   private getPrimaryShipyardBuilding() {
     return (
-      this.gameData.getBuilding(85010100) ??
-      this.gameData.getBuilding(85010300) ??
-      this.gameData.getBuilding(11) ??
+      this.gameData.getBuilding(800300567) ??
+      this.gameData.getBuilding(800300569) ??
       null
     );
   }

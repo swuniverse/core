@@ -31,7 +31,6 @@ export type ResearchShipRewardGranter = (
   { outcome: 'granted'; shipId: number; shipClassName: string } | { outcome: string }
 >;
 
-const ROOT_TECH_IDS = new Set([1001, 1003]);
 const MAX_QUEUE_SIZE = 10;
 
 function isTechForFaction(tech: TechDef, faction: Faction | null): boolean {
@@ -143,7 +142,7 @@ export class ResearchService {
       if (excludedByStartedResearch.has(tech.id) && !includeExcluded) continue;
       if (!isTechForFaction(tech, faction ?? null)) continue;
       if (
-        ROOT_TECH_IDS.has(tech.id) &&
+        this.gameData.isResearchRoot(tech.id, faction) &&
         !userResearch.some(
           (research) =>
             research.techId === tech.id &&
@@ -252,16 +251,10 @@ export class ResearchService {
         : null,
       unlocks: {
         ...tech.unlocks,
-        shipClasses: (tech.unlocks?.shipClasses ?? []).map((id) => {
-          const definition = this.gameData
-            .getShipClassDefs()
-            .find((shipClass) => shipClass.stuRumpId === id);
-          return {
-            id,
-            key: definition?.key,
-            name: definition?.name ?? `Schiffsklasse #${id}`,
-          };
-        }),
+        shipClasses: (tech.unlocks?.shipClasses ?? []).map((key) => ({
+          key,
+          name: this.gameData.getShipClassDefByKey(key)?.name ?? key,
+        })),
         modules: (tech.unlocks?.modules ?? []).map((name) => {
           const item = this.gameData
             .getAllFabricationItems()
@@ -323,7 +316,7 @@ export class ResearchService {
   ): Promise<Research> {
     const tech = this.getTechForFaction(techId, faction ?? null);
     if (!tech || tech.hidden) throw new NotFoundException('Technology not found');
-    if (ROOT_TECH_IDS.has(techId)) {
+    if (this.gameData.isResearchRoot(techId, faction)) {
       throw new BadRequestException('Root research cannot be started manually');
     }
 
@@ -408,7 +401,7 @@ export class ResearchService {
   ): Promise<Research[]> {
     const tech = this.getTechForFaction(targetTechId, faction ?? null);
     if (!tech) throw new NotFoundException('Technology not found');
-    if (ROOT_TECH_IDS.has(targetTechId)) {
+    if (this.gameData.isResearchRoot(targetTechId, faction)) {
       throw new BadRequestException('Cannot target root research');
     }
 
@@ -550,7 +543,7 @@ export class ResearchService {
     while (stack.length > 0) {
       const current = stack.pop()!;
       if (visited.has(current) || completed.has(current)) continue;
-      if (ROOT_TECH_IDS.has(current)) continue;
+      if (this.gameData.isResearchRoot(current, faction)) continue;
       visited.add(current);
 
       const tech = this.getTechForFaction(current, faction ?? null);

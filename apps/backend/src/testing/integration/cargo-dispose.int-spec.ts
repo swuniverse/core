@@ -6,6 +6,9 @@ import {
   resetDatabase,
 } from './database';
 
+const TIBANNA = 800000338;
+const DURASTAHL = 800000284;
+
 describe('ship cargo disposal (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => {
@@ -44,12 +47,12 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       runtimeSystems: {},
     });
     await source.getRepository('CargoItem').save([
-      { spacecraftId: ship.id, commodityId: 7, amount: 10 },
-      { spacecraftId: ship.id, commodityId: 8, amount: 5 },
+      { spacecraftId: ship.id, commodityId: TIBANNA, amount: 10 },
+      { spacecraftId: ship.id, commodityId: DURASTAHL, amount: 5 },
     ]);
     const gameData = {
       getCommodity: jest.fn((id: number) => ({
-        name: id === 7 ? 'Tibanna' : 'Duranium',
+        name: id === TIBANNA ? 'Tibanna' : 'Durastahl-Legierung',
       })),
     };
     const service = new TransferService(
@@ -67,17 +70,17 @@ describe('ship cargo disposal (PostgreSQL)', () => {
   it('clamps stock, combines duplicate requests, deletes empty rows and reports the new load', async () => {
     const { owner, ship, service } = await setup();
     const result = await service.disposeCargo(ship.id, owner.id, [
-      { commodityId: 7, amount: 3 },
-      { commodityId: 7, amount: 100 },
-      { commodityId: 8, amount: 2 },
+      { commodityId: TIBANNA, amount: 3 },
+      { commodityId: TIBANNA, amount: 100 },
+      { commodityId: DURASTAHL, amount: 2 },
       { commodityId: 999, amount: 4 },
     ]);
     expect(result.messages).toEqual([
+      '2 Durastahl-Legierung entsorgt.',
       '10 Tibanna entsorgt.',
-      '2 Duranium entsorgt.',
     ]);
     expect(result.cargo).toEqual([
-      expect.objectContaining({ commodityId: 8, amount: 3 }),
+      expect.objectContaining({ commodityId: DURASTAHL, amount: 3 }),
     ]);
     expect(result.cargoUsed).toBe(3);
     expect(await source.getRepository('CargoItem').count()).toBe(1);
@@ -86,7 +89,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
 
   it('denies foreign owners, hyperspace and wrecks without changing stock', async () => {
     const { owner, foreign, ship, service } = await setup();
-    const items = [{ commodityId: 7, amount: 10 }];
+    const items = [{ commodityId: TIBANNA, amount: 10 }];
     await expect(
       service.disposeCargo(ship.id, foreign.id, items),
     ).rejects.toThrow('Schiff nicht gefunden');
@@ -106,7 +109,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       (
         await source
           .getRepository('CargoItem')
-          .findOneByOrFail({ spacecraftId: ship.id, commodityId: 7 })
+          .findOneByOrFail({ spacecraftId: ship.id, commodityId: TIBANNA })
       ).amount,
     ).toBe(10);
   });
@@ -114,8 +117,8 @@ describe('ship cargo disposal (PostgreSQL)', () => {
   it('serializes simultaneous disposal requests so cargo never becomes negative', async () => {
     const { owner, ship, service } = await setup();
     const results = await Promise.all([
-      service.disposeCargo(ship.id, owner.id, [{ commodityId: 7, amount: 8 }]),
-      service.disposeCargo(ship.id, owner.id, [{ commodityId: 7, amount: 8 }]),
+      service.disposeCargo(ship.id, owner.id, [{ commodityId: TIBANNA, amount: 8 }]),
+      service.disposeCargo(ship.id, owner.id, [{ commodityId: TIBANNA, amount: 8 }]),
     ]);
     expect(results.flatMap((r) => r.messages).sort()).toEqual([
       '2 Tibanna entsorgt.',
@@ -125,7 +128,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
     expect(
       await source
         .getRepository('CargoItem')
-        .findOneBy({ spacecraftId: ship.id, commodityId: 7 }),
+        .findOneBy({ spacecraftId: ship.id, commodityId: TIBANNA }),
     ).toBeNull();
   });
 
@@ -135,13 +138,13 @@ describe('ship cargo disposal (PostgreSQL)', () => {
       throw new Error('lookup failed');
     });
     await expect(
-      service.disposeCargo(ship.id, owner.id, [{ commodityId: 7, amount: 10 }]),
+      service.disposeCargo(ship.id, owner.id, [{ commodityId: TIBANNA, amount: 10 }]),
     ).rejects.toThrow('lookup failed');
     expect(
       (
         await source
           .getRepository('CargoItem')
-          .findOneByOrFail({ spacecraftId: ship.id, commodityId: 7 })
+          .findOneByOrFail({ spacecraftId: ship.id, commodityId: TIBANNA })
       ).amount,
     ).toBe(10);
   });
@@ -150,7 +153,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
     const { owner, ship, service } = await setup();
     for (const items of [
       [],
-      [{ commodityId: 7, amount: 0 }],
+      [{ commodityId: TIBANNA, amount: 0 }],
       [{ commodityId: 999, amount: 10 }],
     ]) {
       expect(
@@ -159,7 +162,7 @@ describe('ship cargo disposal (PostgreSQL)', () => {
     }
     expect(await source.getRepository('CargoItem').count()).toBe(2);
     await expect(
-      service.disposeCargo(ship.id, owner.id, [{ commodityId: 7, amount: -1 }]),
+      service.disposeCargo(ship.id, owner.id, [{ commodityId: TIBANNA, amount: -1 }]),
     ).rejects.toThrow('Ungültige');
   });
 });

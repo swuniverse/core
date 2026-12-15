@@ -7,29 +7,29 @@ import type { ColonySandbox } from './entities/colony-sandbox.entity';
 function setup() {
   const buildings = new Map([
     [
-      31010100,
+      800300259,
       {
-        id: 31010100,
-        epsProc: 1,
+        id: 800300259,
+        epsProc: 16,
         bevUse: 2,
         bevPro: 20,
         production: [
-          { commodityId: 1, amount: 3 },
-          { commodityId: 1300, amount: 5 },
+          { commodityId: 800000001, amount: 3 },
+          { commodityId: 800000211, amount: 5 },
         ],
         bonuses: { energy: 10, storage: 50 },
       },
     ],
     [
-      11,
+      800300001,
       {
-        id: 11,
+        id: 800300001,
         epsProc: -2,
         bevUse: 1,
         bevPro: 0,
         production: [
-          { commodityId: 1, amount: -1 },
-          { commodityId: 2, amount: 4 },
+          { commodityId: 800000001, amount: -1 },
+          { commodityId: 800000276, amount: 4 },
         ],
         bonuses: { energy: 0, storage: 0 },
       },
@@ -39,25 +39,32 @@ function setup() {
     getBuilding: (id: number) => buildings.get(id),
     getBuildingFunctions: () => [],
     getColonyClass: () => ({
-      baseProduction: [{ commodityId: 1508, amount: 2 }],
+      baseProduction: [{ commodityId: 800000225, amount: 2 }],
     }),
     getCategoriesForTerrainTile: () => ['standard'],
     getCommodity: (id: number) => ({
       name: `Ware ${id}`,
-      isSaveable: id < 1000,
-      isEffect: id === 1300,
-      isDeposit: id === 1508,
+      isSaveable: ![800000211, 800000225].includes(id),
+      isEffect: id === 800000211,
+      isDeposit: id === 800000225,
     }),
-    getSocialEffects: () => ({ lifeStandardCommodityId: 1300 }),
+    getSocialEffects: () => ({
+      lifeStandardCommodityId: 800000211,
+      fallback: {
+        primaryEffectCommodityId: 800000005,
+        secondaryEffectCommodityId: 800000241,
+      },
+      factions: {},
+    }),
   };
   const fields = [
     {
       id: 1,
       fieldIndex: 20,
-      fieldType: 101,
+      fieldType: 801000001,
       terrainTileId: '101',
       layer: 'SURFACE',
-      buildingId: 31010100,
+      buildingId: 800300259,
       isActive: true,
       isBuilding: false,
       bonusMarker: 'ATTRACTIVE',
@@ -67,10 +74,10 @@ function setup() {
     {
       id: 2,
       fieldIndex: 21,
-      fieldType: 101,
+      fieldType: 801000001,
       terrainTileId: '101',
       layer: 'SURFACE',
-      buildingId: 11,
+      buildingId: 800300001,
       isActive: false,
       isBuilding: false,
       buildFinishesAt: null,
@@ -199,25 +206,25 @@ describe('sandbox production preview', () => {
     expect(result.production).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          commodityId: 1,
+          commodityId: 800000001,
           colony: 3,
           sandbox: -1,
           difference: -4,
         }),
         expect.objectContaining({
-          commodityId: 2,
+          commodityId: 800000276,
           colony: 0,
           sandbox: 4,
           difference: 4,
         }),
         expect.objectContaining({
-          commodityId: 1300,
+          commodityId: 800000211,
           colony: 5,
           sandbox: 0,
           difference: -5,
         }),
         expect.objectContaining({
-          commodityId: 1508,
+          commodityId: 800000225,
           colony: 2,
           sandbox: 2,
           difference: 0,

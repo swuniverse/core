@@ -33,10 +33,10 @@ export const PRODUCTION_BOOST_TOTAL_DAYS = FULL_DAYS + (STEP_COUNT - 1) * STEP_D
  * Waren, deren Erzeuger geboostet werden: Doonium, Chemikalien, Kunststoff,
  * Phrik-Erz, Phrik, Durastahl-Legierung.
  */
-export const PRODUCTION_BOOST_COMMODITY_IDS: ReadonlySet<number> = new Set([2, 3, 4, 11, 20, 21]);
+export const PRODUCTION_BOOST_COMMODITY_IDS: ReadonlySet<number> = new Set([800000276, 800000336, 800000343, 800000146, 800000277, 800000284]);
 
 /** Forschungs-Bezahlwaren mit Aufschlag: Doonium, Kunststoff, Durastahl-Legierung. */
-export const PRODUCTION_BOOST_RESEARCH_COMMODITY_IDS: ReadonlySet<number> = new Set([2, 4, 21]);
+export const PRODUCTION_BOOST_RESEARCH_COMMODITY_IDS: ReadonlySet<number> = new Set([800000276, 800000343, 800000284]);
 export const PRODUCTION_BOOST_RESEARCH_MULTIPLIER = 3;
 
 export interface ProductionBoostState {

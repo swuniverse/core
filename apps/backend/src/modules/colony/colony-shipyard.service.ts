@@ -70,8 +70,8 @@ export class ColonyShipyardService {
     COLONY_FUNCTION_ID_SETS.SHIPYARD,
   );
   private readonly repairStationFunctionId = COLONY_FUNCTION_IDS.REPAIR_STATION;
-  private readonly repairSparePartCommodityId = 10001;
-  private readonly repairSystemComponentCommodityId = 10002;
+  private readonly repairSparePartCommodityId = 800000003;
+  private readonly repairSystemComponentCommodityId = 800000004;
 
   constructor(
     @InjectRepository(ColonyStorage)
@@ -219,10 +219,7 @@ export class ColonyShipyardService {
 
   /** EPS the colony pays for building or retrofitting a hull (STU `eps_cost`). */
   private getRumpEpsCost(shipClass: ShipClassDef): number {
-    const stuRumpId = this.gameData.getShipClassDefByKey(
-      shipClass.key,
-    )?.stuRumpId;
-    return this.gameData.getShipyardRumpStats(stuRumpId)?.epsCost ?? 0;
+    return this.gameData.getShipyardRumpStats(shipClass.key)?.epsCost ?? 0;
   }
 
   /**
@@ -384,8 +381,7 @@ export class ColonyShipyardService {
 
   private getShipLayout(shipClass: ShipClassDef) {
     const layout =
-      this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??
-      this.gameData.getShipClassSlotRule(shipClass.category);
+      this.gameData.getShipClassSlotRuleForShipClass(shipClass);
     if (!layout) {
       throw new BadRequestException(
         `Missing ship layout for ${shipClass.category}`,
@@ -1115,10 +1111,7 @@ export class ColonyShipyardService {
     activeShipyardFunctionIds: number[],
   ): void {
     const classOverride = this.gameData.getShipClassDefByKey(shipClass.key);
-    const rule = this.gameData.getShipClassSlotRule(shipClass.category);
-    const allowedIds =
-      classOverride?.allowedBuildingFunctionIds ??
-      rule?.allowedBuildingFunctionIds;
+    const allowedIds = classOverride?.allowedBuildingFunctionIds;
     if (!allowedIds) return;
     const hasCompatibleShipyard = allowedIds.some((functionId) =>
       activeShipyardFunctionIds.includes(functionId),

@@ -81,8 +81,9 @@ export class ShipClassDef {
   @Column({ default: 1 })
   flightEnergyCost: number;
 
-  @Column({ default: 0 })
-  prestige: number;
+  /** null: the class has no prestige entry in the game data. */
+  @Column({ type: 'int', nullable: true, default: 0 })
+  prestige: number | null;
 
   @Column({ default: false })
   starterAllowed: boolean;

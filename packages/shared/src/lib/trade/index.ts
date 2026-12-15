@@ -237,7 +237,7 @@ export interface CreateTradeOfferDto {
 }
 
 /** SWU currency in place of STU Latinum. */
-export const AURODIUM_COMMODITY_ID = 50;
+export const AURODIUM_COMMODITY_ID = 800000354;
 
 /** Server-authorized choices for a new offer (`GET trade/posts/:id/offer-options`). */
 export interface TradeOfferOptionsDto {
@@ -578,7 +578,7 @@ export interface TradeFactionShopDto {
 }
 
 /** Commodity "Gefangener": handed in at a faction supply post or the Hutt post. */
-export const PRISONER_COMMODITY_ID = 76;
+export const PRISONER_COMMODITY_ID = 800000380;
 
 /** A droid on the droid market, for sale or sold. */
 export interface TradeMarketDroidDto {

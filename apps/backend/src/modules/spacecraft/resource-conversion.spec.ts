@@ -30,11 +30,11 @@ describe('Resource conversion API and runtime', () => {
     );
     const request = { user: { sub: 17 } };
     controller.get(9, request);
-    controller.select(9, request, { commodityId: 63 });
+    controller.select(9, request, { commodityId: 800000367 });
     controller.stop(9, request);
     expect(service.get).toHaveBeenCalledWith(9, 17);
     expect(service.select.mock.calls).toEqual([
-      [9, 17, 63],
+      [9, 17, 800000367],
       [9, 17, null],
     ]);
   });

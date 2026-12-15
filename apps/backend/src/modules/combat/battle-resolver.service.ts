@@ -175,7 +175,6 @@ export class BattleResolverService {
     );
     for (const ship of participants) {
       if (destroyedIds.has(ship.id)) continue;
-      ship.lastCombatReport = report;
       await this.destructionService.saveCombatSurvivor(ship);
     }
     await this.moduleRepo.save(modules);

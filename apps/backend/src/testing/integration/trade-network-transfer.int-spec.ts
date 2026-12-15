@@ -4,7 +4,10 @@ import { TradeNetworkTransferService } from '../../modules/trade/trade-network-t
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const DOONIUM = 2;
+const DOONIUM = 800000276;
+const KUNSTSTOFF = 800000343;
+const TIBANNA = 800000338;
+const DURASTAHL = 800000284;
 const HOUR_MS = 60 * 60 * 1000;
 const gameData = { getCommodity: (id: number) => ({ id, name: id === DOONIUM ? 'Doonium' : `Ware ${id}` }) };
 
@@ -69,10 +72,10 @@ describe('trade network transfers (PostgreSQL)', () => {
 
   it('caps the amount by stock, free space at the target and the 24-hour capacity', async () => {
     await account(posts.source, DOONIUM, 500);
-    await account(posts.target, 9, 990);
+    await account(posts.target, TIBANNA, 990);
     expect((await transfer({ amount: 50 })).amount).toBe(10);
 
-    await source.getRepository('TradeAccountStorage').delete({ tradePostId: posts.target, commodityId: 9 });
+    await source.getRepository('TradeAccountStorage').delete({ tradePostId: posts.target, commodityId: TIBANNA });
     expect((await transfer({ amount: 500 })).amount).toBe(90);
     await expect(transfer({ amount: 1 })).rejects.toThrow('Du hast an diesem Posten derzeit keine freie Transferkapazität');
 
@@ -114,13 +117,13 @@ describe('trade network transfers (PostgreSQL)', () => {
   it('rejects an empty account, a full target and invalid input', async () => {
     await expect(transfer()).rejects.toThrow('Nicht genügend Waren auf dem Handelskonto');
     await account(posts.source, DOONIUM, 50);
-    await account(posts.target, 9, 1000);
+    await account(posts.target, 800000146, 1000);
     await expect(transfer()).rejects.toThrow('Am Zielposten ist kein freier Lagerplatz mehr vorhanden');
     await expect(transfer({ amount: 0 })).rejects.toThrow('Menge muss eine positive ganze Zahl sein');
   });
 
   it('never exceeds the capacity under concurrent transfers of different goods', async () => {
-    const goods = [DOONIUM, 4, 9, 21];
+    const goods = [DOONIUM, KUNSTSTOFF, TIBANNA, DURASTAHL];
     for (const commodityId of goods) await account(posts.source, commodityId, 500);
 
     const results = await Promise.allSettled(goods.map((commodityId) => transfer({ commodityId, amount: 40 })));
@@ -132,7 +135,7 @@ describe('trade network transfers (PostgreSQL)', () => {
   });
 
   it('offers licensed posts of the same network as targets with their free space', async () => {
-    await account(posts.target, 9, 400);
+    await account(posts.target, TIBANNA, 400);
 
     expect(await service.targets(posts.source, player.id, now)).toEqual({
       tradePostId: posts.source,

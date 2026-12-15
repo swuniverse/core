@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { GameDataService } from '../game-data/game-data.service';
 import { staffCrewPositions } from './crew-positions';
 
@@ -13,6 +14,7 @@ export class CrewPositionStaffingService implements OnApplicationBootstrap {
     private readonly gameData: GameDataService,
   ) {}
 
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     try {
       const staffed = await this.dataSource.transaction(async (manager) => {

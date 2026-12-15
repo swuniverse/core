@@ -46,10 +46,10 @@ describe('HuttenDailyCourierService', () => {
         hullKey: COURIER_HULL_KEY,
         locationId: 11,
         visibleTo: 7,
-        cargo: [{ commodityId: 91, amount: 1 }],
+        cargo: [{ commodityId: 800000391, amount: 1 }],
       }),
     );
-    expect(params.courier).toEqual({ shipId: 99, locationId: 11, commodityId: 91, handedOver: false, dealId: null });
+    expect(params.courier).toEqual({ shipId: 99, locationId: 11, commodityId: 800000391, handedOver: false, dealId: null });
   });
 
   it('bricht ab, wenn im Sektor kein Platz ist', async () => {
@@ -69,17 +69,17 @@ describe('HuttenDailyCourierService', () => {
 
   it('räumt Schiff, Wracks und Ware ab', async () => {
     const { service, npcFleet } = courierService([]);
-    await service.cleanup(assignment({ courier: { shipId: 99, locationId: 11, commodityId: 91, handedOver: true, dealId: 3 } }));
+    await service.cleanup(assignment({ courier: { shipId: 99, locationId: 11, commodityId: 800000391, handedOver: true, dealId: 3 } }));
     expect(npcFleet.removePrivateShip).toHaveBeenCalledWith(99, 7);
   });
 });
 
 describe('Übergabe des Kuriers', () => {
-  const courierParams = { shipId: 99, locationId: 11, commodityId: 91, handedOver: false, dealId: null };
+  const courierParams = { shipId: 99, locationId: 11, commodityId: 800000391, handedOver: false, dealId: null };
 
   function handoverSetup() {
     const row = assignment({ courier: { ...courierParams } });
-    const hold = [{ spacecraftId: 99, commodityId: 91, amount: 1 }];
+    const hold = [{ spacecraftId: 99, commodityId: 800000391, amount: 1 }];
     let claims = 0;
     const managerQuery = jest.fn(async (sql: string) => {
       if (sql.includes('JOIN spacecraft p')) return [{ '?column?': 1 }];
@@ -153,7 +153,7 @@ describe('HuttenDailyScenarioRouter', () => {
     const router = new HuttenDailyScenarioRouter(transfer as any, salvage as any, courier as any, hunt as any, distress as any, {} as any, {} as any, { onRecovered: jest.fn() } as any);
     router.onModuleInit();
     const listener = transfer.registerWreckRecoveryListener.mock.calls[0][0];
-    const info = { userId: 7, wreckId: 1, commodityId: 91, amount: 1 };
+    const info = { userId: 7, wreckId: 1, commodityId: 800000391, amount: 1 };
     await listener(info);
     expect(salvage.onRecovered).toHaveBeenCalledWith(info);
     expect(courier.onRecovered).toHaveBeenCalledWith(info);
@@ -164,16 +164,16 @@ describe('HuttenDailyScenarioRouter', () => {
 
 describe('Zweistufiger Schmuggel (Auftrag 06)', () => {
   const mission06 = HUTTEN_DAILY_POOL.find((m) => m.key === 'dangerous-spice-smuggle')!;
-  const leg2 = { shipId: 77, locationId: 31, sectorNumber: 9, takeCommodityId: 93, giveCommodityId: 94, swapped: false };
+  const leg2 = { shipId: 77, locationId: 31, sectorNumber: 9, takeCommodityId: 800000393, giveCommodityId: 800000394, swapped: false };
 
   function swapSetup(opts: { hasRohspice?: boolean; sameField?: boolean } = {}) {
     const row: any = {
       id: 1, userId: 7, status: 'ACCEPTED', missionKey: 'dangerous-spice-smuggle',
-      params: { courier: { shipId: 99, locationId: 11, commodityId: 93, handedOver: true, dealId: null }, chase: { plan: [3], spawned: 3, shipIds: [201, 202] }, leg2: { ...leg2 } },
+      params: { courier: { shipId: 99, locationId: 11, commodityId: 800000393, handedOver: true, dealId: null }, chase: { plan: [3], spawned: 3, shipIds: [201, 202] }, leg2: { ...leg2 } },
     };
     const hold = [
-      { spacecraftId: 24, commodityId: 93, amount: opts.hasRohspice === false ? 0 : 1 },
-      { spacecraftId: 77, commodityId: 94, amount: 1 },
+      { spacecraftId: 24, commodityId: 800000393, amount: opts.hasRohspice === false ? 0 : 1 },
+      { spacecraftId: 77, commodityId: 800000394, amount: 1 },
     ];
     let claims = 0;
     const managerQuery = jest.fn(async (sql: string) => {
@@ -200,18 +200,18 @@ describe('Zweistufiger Schmuggel (Auftrag 06)', () => {
       assignment({ userId: 7, sector: { layerId: 4, sectorX: 0, sectorY: 0, number: 1 } }),
       mission06,
     );
-    expect(npcFleet.spawnPrivateShip).toHaveBeenCalledWith(expect.objectContaining({ cargo: [{ commodityId: 93, amount: 1 }] }));
-    expect(params.courier?.commodityId).toBe(93);
+    expect(npcFleet.spawnPrivateShip).toHaveBeenCalledWith(expect.objectContaining({ cargo: [{ commodityId: 800000393, amount: 1 }] }));
+    expect(params.courier?.commodityId).toBe(800000393);
   });
 
   it('tauscht Rohspice gegen Spice, legt den Deal an, startet neue Verfolger und entfernt die Station', async () => {
     const { service, row, npcFleet, roostDeal, smuggle, orders } = swapSetup();
     await service.afterTransition(context);
     expect(orders.send).toHaveBeenCalledWith('Hier hast du dein Spice. Jetzt komm zur Basis. Beeil dich!', 7, null, 'HUTT_CARTEL');
-    expect(roostDeal.open).toHaveBeenCalledWith(row, mission06, 94);
+    expect(roostDeal.open).toHaveBeenCalledWith(row, mission06, 800000394);
     expect(smuggle.start).toHaveBeenCalled();
     expect(npcFleet.removePrivateShip).toHaveBeenCalledWith(77, 7);
-    expect(row.params.courier).toMatchObject({ commodityId: 94, locationId: 31, dealId: 12 });
+    expect(row.params.courier).toMatchObject({ commodityId: 800000394, locationId: 31, dealId: 12 });
     expect(row.params.chase).toEqual({ plan: [2, 2], spawned: 0, shipIds: [201, 202] });
   });
 

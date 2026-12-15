@@ -18,7 +18,7 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
   beforeEach(async () => resetDatabase(source));
   afterAll(async () => source?.destroy());
 
-  const COMMODITY = 7;
+  const COMMODITY = 800000338;
 
   async function setup({
     shields = false,
@@ -53,7 +53,7 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
       systemFieldId: systemField.id,
       posX: 2,
       posY: 3,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
     });
     await source
       .getRepository('ColonyChangeable')

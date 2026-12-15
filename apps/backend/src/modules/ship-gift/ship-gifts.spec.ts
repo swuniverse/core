@@ -1,18 +1,8 @@
-import path from 'node:path';
-import { GameDataService } from '../game-data/game-data.service';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 import { SHIP_GIFTS } from './ship-gifts';
 
 describe('SHIP_GIFTS', () => {
-  const gameData = new GameDataService();
-  // Other specs in the same worker may point GAME_DATA_PATH at fixtures; load the real data.
-  const previous = process.env.GAME_DATA_PATH;
-  process.env.GAME_DATA_PATH = path.resolve(__dirname, '../../../../../game-data/data');
-  try {
-    gameData.onModuleInit();
-  } finally {
-    if (previous == null) delete process.env.GAME_DATA_PATH;
-    else process.env.GAME_DATA_PATH = previous;
-  }
+  const gameData = loadRealGameData();
 
   it('points at existing droid hangar ships that need no crew', () => {
     for (const gift of SHIP_GIFTS.filter((g) => !g.moduleCommodityIds)) {

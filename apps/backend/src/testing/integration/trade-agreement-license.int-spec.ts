@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { AllianceRelationshipType, Faction } from '@swuniverse/shared';
+import { AURODIUM_COMMODITY_ID, AllianceRelationshipType, Faction } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { AllianceService } from '../../modules/alliance/alliance.service';
 import {
@@ -13,7 +13,7 @@ import { TradeLicensePurchaseService } from '../../modules/trade/trade-license-p
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
-const COMMODITY = 5;
+const COMMODITY = AURODIUM_COMMODITY_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const { TRADE_AGREEMENT } = AllianceRelationshipType;
 

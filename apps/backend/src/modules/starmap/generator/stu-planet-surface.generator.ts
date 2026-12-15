@@ -1,7 +1,6 @@
+import { SurfaceCatalog } from '../../game-data/surface-catalog';
 import { SeededRNG } from './seeded-rng';
 import {
-  STU_SURFACE_CLASS_CONFIGS,
-  STU_SURFACE_SUPPORTED_CLASS_IDS,
   type StuSurfaceClassConfig,
   type StuSurfacePhaseConfig,
 } from './stu-surface-class-configs';
@@ -38,45 +37,29 @@ interface WeightedField {
   weight: number;
 }
 
-export const STU_DEFAULT_COLONY_CLASS_ID = 201;
-
-export function getStuSurfaceClassConfig(
-  classId: number,
-): StuSurfaceClassConfig | null {
-  return STU_SURFACE_CLASS_CONFIGS[classId] ?? null;
+export function getStuSurfaceClassConfig(classId: number, catalog: SurfaceCatalog): StuSurfaceClassConfig | null {
+  return catalog.profiles.get(classId) ?? null;
 }
-
-export function getSupportedStuSurfaceClassIds(): number[] {
-  return STU_SURFACE_SUPPORTED_CLASS_IDS;
+export function getSupportedStuSurfaceClassIds(catalog: SurfaceCatalog): number[] {
+  return [...catalog.profiles.keys()];
 }
-
-export function supportsStuSurface(
-  classId: number | null | undefined,
-): boolean {
-  return (
-    typeof classId === 'number' && Boolean(STU_SURFACE_CLASS_CONFIGS[classId])
-  );
+export function supportsStuSurface(classId: number | null | undefined, catalog: SurfaceCatalog): boolean {
+  return typeof classId === 'number' && catalog.profiles.has(classId);
 }
-
-export function normalizeStuTerrainType(terrainTileId: number): number {
-  // 5-digit bonus tiles (e.g. 11101, 21011) → strip to 3-digit base
-  if (terrainTileId >= 10000) {
-    return normalizeStuTerrainType(Math.floor(terrainTileId / 100));
-  }
-  // 3-digit and below: keep as-is — each is a distinct field type
-  // with its own terraform and building rules
-  return terrainTileId;
+export function normalizeStuTerrainType(terrainTileId: number, catalog: SurfaceCatalog): number {
+  return catalog.normalize(terrainTileId);
 }
 
 export class StuPlanetSurfaceGenerator {
+  constructor(private readonly catalog: SurfaceCatalog) {}
   generate(
     classId: number,
     seed: string,
     bonusFieldAmount = 2,
   ): StuPlanetSurfaceConfig {
     const config =
-      STU_SURFACE_CLASS_CONFIGS[classId] ??
-      STU_SURFACE_CLASS_CONFIGS[STU_DEFAULT_COLONY_CLASS_ID];
+      this.catalog.profiles.get(classId) ??
+      this.catalog.profiles.get(this.catalog.document.settings.defaultClassId)!;
     const rng = new SeededRNG(`${seed}:${classId}`);
     const bonusPhases = this.createBonusPhases(config, rng, bonusFieldAmount);
     const surface = this.doPhases(
@@ -155,7 +138,7 @@ export class StuPlanetSurfaceGenerator {
         fieldIndex: startIndex + offset,
         px: (offset % width) + 1,
         py: Math.floor(offset / width) + 1,
-        fieldType: normalizeStuTerrainType(terrainTileId),
+        fieldType: this.catalog.normalize(terrainTileId),
         terrainTileId,
       });
     });
@@ -404,7 +387,7 @@ export class StuPlanetSurfaceGenerator {
 
     const bonusTypes = config.bonusTypes.length > 0
       ? config.bonusTypes
-      : ['AENERGY', 'HABITAT'];
+      : this.catalog.document.settings.fallbackBonusTypes;
 
     const phases: StuSurfacePhaseConfig[] = [];
     for (const bonusType of rng.shuffle([...bonusTypes])) {
@@ -423,42 +406,7 @@ export class StuPlanetSurfaceGenerator {
   private bonusPhaseForType(
     type: string,
   ): StuSurfacePhaseConfig | null {
-    switch (type) {
-      case 'SUPER':
-        return this.bonusPhase([701], [70121]);
-      case 'ORE':
-        return this.bonusPhase([701, 702, 703, 704, 705, 706], [70112, 70212, 70312, 70412, 70512, 70612]);
-      case 'DEUTERIUM':
-        return this.bonusPhase([201, 210, 211, 221, 222, 231, 501], [20111, 21011, 21111, 22111, 22211, 23111, 50111]);
-      case 'AENERGY':
-        return this.bonusPhase([401, 201, 211], [40131, 20132, 21132]);
-      case 'SENERGY':
-        return this.bonusPhase([401, 402, 403, 404], [40131, 40231, 40331, 40431]);
-      case 'WENERGY':
-        return this.bonusPhase([201, 211, 212, 221, 222], [20132, 21132, 21232, 22132, 22232]);
-      case 'HABITAT':
-        return this.bonusPhase([101, 111, 601], [10103, 11103, 60103]);
-      case 'ANYRESOURCE':
-        return this.bonusPhase([701, 201, 210, 211], [70112, 20111, 21011, 21111]);
-      case 'QUALITY':
-        return this.bonusPhase([101, 111, 121, 201, 211], [10101, 11101, 12101, 20102, 21102]);
-      default:
-        return null;
-    }
-  }
-
-  private bonusPhase(from: number[], to: number[]): StuSurfacePhaseConfig {
-    return {
-      mode: 'nocluster',
-      description: 'Bonusfeld',
-      num: 1,
-      from,
-      to,
-      adjacent: [],
-      noadjacent: [],
-      noadjacentlimit: 0,
-      fragmentation: 100,
-    };
+    return this.catalog.bonuses.get(type) ?? null;
   }
 
   private maybeBonusPhase(
@@ -469,5 +417,3 @@ export class StuPlanetSurfaceGenerator {
     return build();
   }
 }
-
-export const stuPlanetSurfaceGenerator = new StuPlanetSurfaceGenerator();

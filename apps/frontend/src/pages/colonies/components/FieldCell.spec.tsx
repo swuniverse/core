@@ -34,13 +34,13 @@ function expectBuildingImage(
   return image;
 }
 
-it.each([32010100, 11010100])(
+it.each([800300275, 800300013])(
   'switches the artwork for building %i with the field time state',
   (buildingId) => {
     const field: ColonyField = {
       id: 1,
       fieldIndex: 1,
-      fieldType: 101,
+      fieldType: 801000001,
       terrainTileId: 'C119',
       layer: 'SURFACE',
       buildingId,
@@ -81,10 +81,10 @@ it.each([
     const field: ColonyField = {
       id: 2,
       fieldIndex: 2,
-      fieldType: 201,
+      fieldType: 801000019,
       terrainTileId,
       layer,
-      buildingId: 11010100,
+      buildingId: 800300013,
       isBuilding: false,
       isActive: true,
       buildProgress: 100,
@@ -106,7 +106,7 @@ it.each([
     expect(
       container.querySelector('[data-testid="building-ground-shadow"]'),
     ).toBeNull();
-    const building = expectBuildingImage(container, 11010100, field);
+    const building = expectBuildingImage(container, 800300013, field);
     expect(building.className).not.toContain('drop-shadow');
   },
 );
@@ -115,10 +115,10 @@ it('keeps land shadows and preserves construction, damage and dome overlays', ()
   const landField: ColonyField = {
     id: 3,
     fieldIndex: 3,
-    fieldType: 101,
+    fieldType: 801000001,
     terrainTileId: 'C119',
     layer: 'SURFACE',
-    buildingId: 11010100,
+    buildingId: 800300013,
     isBuilding: false,
     isActive: true,
     integrity: 50,
@@ -142,7 +142,7 @@ it('keeps land shadows and preserves construction, damage and dome overlays', ()
   expect(
     container.querySelector('[data-testid="building-ground-shadow"]'),
   ).not.toBeNull();
-  const landBuilding = expectBuildingImage(container, 11010100, landField);
+  const landBuilding = expectBuildingImage(container, 800300013, landField);
   expect(landBuilding.className).toContain('drop-shadow');
   expect(
     container.querySelector('[data-testid="field-dome-overlay"]'),
@@ -167,10 +167,10 @@ it('keeps inactive and admin-preview rendering on water without ground shadows',
   const field: ColonyField = {
     id: 4,
     fieldIndex: 4,
-    fieldType: 201,
+    fieldType: 801000019,
     terrainTileId: 'E430',
     layer: 'SURFACE',
-    buildingId: 11010100,
+    buildingId: 800300013,
     isBuilding: false,
     isActive: false,
     buildProgress: 100,
@@ -194,7 +194,7 @@ it('keeps inactive and admin-preview rendering on water without ground shadows',
   expect(
     container.querySelector('[data-testid="building-ground-shadow"]'),
   ).toBeNull();
-  const previewBuilding = expectBuildingImage(container, 11010100, field);
+  const previewBuilding = expectBuildingImage(container, 800300013, field);
   expect(previewBuilding.className).not.toContain('drop-shadow');
   expect(screen.getByRole('button').className).toContain('grayscale');
   expect(screen.getByRole('button').getAttribute('aria-label')).toContain(
@@ -202,13 +202,14 @@ it('keeps inactive and admin-preview rendering on water without ground shadows',
   );
 });
 
-it('removes ground shadows for layerless orbit type 963 but keeps them on surface type 946', () => {
+it('uses the stored orbit layer for ground shadows and keeps them on surface platforms', () => {
   const layerlessOrbit: ColonyField = {
     id: 5,
     fieldIndex: 5,
-    fieldType: 963,
-    terrainTileId: '963',
-    buildingId: 11010100,
+    fieldType: 801000302,
+    terrainTileId: '801000302',
+    layer: 'ORBIT',
+    buildingId: 800300013,
     isBuilding: false,
     isActive: true,
     buildProgress: 100,
@@ -218,8 +219,8 @@ it('removes ground shadows for layerless orbit type 963 but keeps them on surfac
     ...layerlessOrbit,
     id: 6,
     fieldIndex: 6,
-    fieldType: 946,
-    terrainTileId: '946',
+    fieldType: 801000297,
+    terrainTileId: '801000297',
     layer: 'SURFACE',
   };
   const props = {
@@ -231,19 +232,19 @@ it('removes ground shadows for layerless orbit type 963 but keeps them on surfac
     onClick: () => undefined,
   };
   const { container, rerender } = render(
-    <FieldCell {...props} field={layerlessOrbit} buildingId={11010100} />,
+    <FieldCell {...props} field={layerlessOrbit} buildingId={800300013} />,
   );
 
   expect(
     container.querySelector('[data-testid="building-ground-shadow"]'),
   ).toBeNull();
-  expectBuildingImage(container, 11010100, layerlessOrbit);
+  expectBuildingImage(container, 800300013, layerlessOrbit);
 
   rerender(
-    <FieldCell {...props} field={surfacePlatform} buildingId={11010100} />,
+    <FieldCell {...props} field={surfacePlatform} buildingId={800300013} />,
   );
   expect(
     container.querySelector('[data-testid="building-ground-shadow"]'),
   ).not.toBeNull();
-  expectBuildingImage(container, 11010100, surfacePlatform);
+  expectBuildingImage(container, 800300013, surfacePlatform);
 });

@@ -1,8 +1,6 @@
 import { CrewPositionStaffingService } from './crew-position-staffing.service';
 import { ShuttleService } from './shuttle.service';
 import { ShipHangarService } from './ship-hangar.service';
-import { LastCombatReportService } from './last-combat-report.service';
-import { LastCombatReportController } from './last-combat-report.controller';
 import { StationScrappingService } from './station-scrapping.service';
 import { StationScrappingController } from './station-scrapping.controller';
 import { StationScrapping } from './entities/station-scrapping.entity';
@@ -67,7 +65,6 @@ import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Crew } from '../colony/entities/crew.entity';
 import { ShipClassService } from './ship-class.service';
-import { StandardPlanService } from './standard-plan.service';
 import { SpacecraftScanService } from './spacecraft-scan.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
@@ -220,7 +217,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     forwardRef(() => TradeModule),
     AccountDeletionModule,
   ],
-  controllers: [WormholeRestrictionAdminController, RpgTransponderController, SignatureMaskController, LastCombatReportController, StationScrappingController, ShuttleController, ResourceConversionController, SpacecraftController, NavicomputerJumpController, ResourceCollectionController, FieldMiningController, TransferController],
+  controllers: [WormholeRestrictionAdminController, RpgTransponderController, SignatureMaskController, StationScrappingController, ShuttleController, ResourceConversionController, SpacecraftController, NavicomputerJumpController, ResourceCollectionController, FieldMiningController, TransferController],
   providers: [
     CrewPositionStaffingService,
     SignatureMaskService,
@@ -241,14 +238,12 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     ResourceConversionService,
     ShuttleService,
     ShipHangarService,
-    LastCombatReportService,
     StationScrappingService,
     WormholeRestrictionService,
     WormholeRestrictionAccessPolicy,
     { provide: WORMHOLE_ACCESS_POLICY, useExisting: WormholeRestrictionAccessPolicy },
     { provide: WORMHOLE_RANDOM, useValue: Math.random },
     ShipClassService,
-    StandardPlanService,
     ShipClassDiscoveryService,
     StationClassDiscoveryService,
     HyperdriveDisruptionService,
@@ -388,7 +383,6 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
 export class SpacecraftModule implements OnModuleInit {
   constructor(
     private readonly shipClassService: ShipClassService,
-    private readonly standardPlans: StandardPlanService,
     private readonly researchService: ResearchService,
     private readonly researchRewardShipService: ResearchRewardShipService,
     private readonly ionStorm: IonStormHandler,
@@ -402,6 +396,5 @@ export class SpacecraftModule implements OnModuleInit {
       this.researchRewardShipService.grantShipReward(userId, techId),
     );
     await this.shipClassService.seedDefaults();
-    await this.standardPlans.ensure();
   }
 }

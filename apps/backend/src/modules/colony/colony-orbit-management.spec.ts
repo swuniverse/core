@@ -68,7 +68,7 @@ function setup(
   const cargoRepo = { find: jest.fn(async () => cargo) };
   const torpedoRepo = { find: jest.fn(async () => torpedoes) };
   const gameData = {
-    isSmallCraftCommodity: (id: number) => id >= 20000,
+    isSmallCraftCommodity: (id: number) => [800000278, 800000316].includes(id),
     getCommodity: (id: number) => ({ name: `Ware ${id}` }),
     getTorpedoType: (id: number) => torpedoTypes.find((type) => type.id === id),
   };
@@ -186,16 +186,16 @@ describe('ColonyOrbitService orbital management (STU ShowOrbitManagement)', () =
 
   it('lists shuttle stock of ship and colony only for ships with a ramp', async () => {
     const { service } = setup([ship(1, 1), ship(2, 1)], false, {
-      storage: [{ commodityId: 20061, amount: 2 }, { commodityId: 7, amount: 50 }],
-      cargo: [{ spacecraftId: 1, commodityId: 21401, amount: 1 }],
+      storage: [{ commodityId: 800000278, amount: 2 }, { commodityId: 800000374, amount: 50 }],
+      cargo: [{ spacecraftId: 1, commodityId: 800000316, amount: 1 }],
     });
     const { ships } = await service.getManagement(1, 1);
     expect(ships[0].shuttles).toEqual({
       capacity: 4,
       blockReason: null,
       items: [
-        { commodityId: 21401, name: 'Ware 21401', ship: 1, colony: 0 },
-        { commodityId: 20061, name: 'Ware 20061', ship: 0, colony: 2 },
+        { commodityId: 800000316, name: 'Ware 800000316', ship: 1, colony: 0 },
+        { commodityId: 800000278, name: 'Ware 800000278', ship: 0, colony: 2 },
       ],
     });
     expect(ships[1].shuttles).toBeNull();

@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
 /** Jedi-Tempel (Allianz) und Sith-Tempel (Imperium), inklusive der unsichtbaren Varianten. */
-export const TEMPLE_BUILDING_IDS = [45010100, 45010199, 45010300, 45010399];
+export const TEMPLE_BUILDING_IDS = [800300365, 800300366, 800300367, 800300368];
 
 /** Machtpunkte pro aktivem Tempel und Tick. */
 export const FORCE_POINTS_PER_TEMPLE = 1;

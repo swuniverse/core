@@ -3,6 +3,9 @@ jest.mock('../trade/entities/trade-account-storage.entity', () => ({
 }));
 
 import { TradeAccountCommodityLocationSource } from './trade-account-commodity-location.source';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const commodityId = catalogIds.commodity.map['10101'];
 
 describe('TradeAccountCommodityLocationSource', () => {
   it('returns only own positive trade account balances without location', async () => {
@@ -13,12 +16,12 @@ describe('TradeAccountCommodityLocationSource', () => {
     ]);
     const source = new TradeAccountCommodityLocationSource({ find } as never);
 
-    await expect(source.findLocations(5, 10101)).resolves.toEqual([
+    await expect(source.findLocations(5, commodityId)).resolves.toEqual([
       { type: 'TRADE_ACCOUNT', id: 3, name: 'Nar Shaddaa', location: null, amount: 12 },
     ]);
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ userId: 5, commodityId: 10101 }),
+        where: expect.objectContaining({ userId: 5, commodityId }),
       }),
     );
   });

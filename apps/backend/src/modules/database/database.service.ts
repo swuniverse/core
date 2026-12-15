@@ -82,7 +82,7 @@ import {
   type AurodiumRankingSource,
 } from './aurodium-ranking-source';
 
-const AURODIUM_COMMODITY_ID = 50;
+const AURODIUM_COMMODITY_ID = 800000354;
 const PROFILE_FRIEND_LIMIT = 50;
 
 type TradePostProjection = TradePost & {
@@ -994,9 +994,9 @@ export class DatabaseService {
     kind: DatabaseHullDetailDto['kind'],
   ): Promise<DatabaseHullDetailDto> {
     const yaml = this.gameData.getShipClassDefByKey(definition.key);
-    const stuRumpId = yaml?.stuRumpId;
-    const stats = this.gameData.getShipyardRumpStats(stuRumpId);
-    const rules = this.gameData.getShipyardRumpModuleRules(stuRumpId)?.moduleRules ?? {};
+    const shipClassKey = yaml?.key;
+    const stats = this.gameData.getShipyardRumpStats(shipClassKey);
+    const rules = this.gameData.getShipyardRumpModuleRules(shipClassKey)?.moduleRules ?? {};
     const faction = definition.factionId
       ? await this.factionService.findById(definition.factionId)
       : null;
@@ -1100,7 +1100,7 @@ export class DatabaseService {
         name: row.code,
         swuRotation: row.swuRotation,
         swuRing: row.swuRing,
-      });
+      }, this.gameData.getSurfaceCatalog());
       if (type) types.set(type.key, type);
     }
     const definitions = [...types.values()].sort(

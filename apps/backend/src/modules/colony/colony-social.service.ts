@@ -52,7 +52,7 @@ export class ColonySocialService {
     summary: ColonyInternalSummary,
   ): LifeStandardValue {
     const commodityId =
-      this.gameData.getSocialEffects()?.lifeStandardCommodityId ?? 1300;
+      this.requireSocialEffects().lifeStandardCommodityId;
     const absolute = summary.productionDelta.get(commodityId) ?? 0;
     const percent = this.getLifeStandardPercent(
       colony.population ?? 0,
@@ -71,7 +71,7 @@ export class ColonySocialService {
   /** Life standard production of one colony (may be 0, never negative). */
   getLifeStandardProduction(summary: ColonyInternalSummary): number {
     const commodityId =
-      this.gameData.getSocialEffects()?.lifeStandardCommodityId ?? 1300;
+      this.requireSocialEffects().lifeStandardCommodityId;
     return Math.max(0, summary.productionDelta.get(commodityId) ?? 0);
   }
 
@@ -313,14 +313,14 @@ export class ColonySocialService {
     return colony.changeable?.workers ?? colony.stats?.workers ?? summary.workersUsed;
   }
 
+  private requireSocialEffects() {
+    const config = this.gameData.getSocialEffects();
+    if (!config) throw new Error('Sozialkatalog fehlt');
+    return config;
+  }
+
   private getSocialCommodityIds(factionKey?: string) {
-    const socialEffects = this.gameData.getSocialEffects();
-    return (
-      (factionKey && socialEffects?.factions?.[factionKey]) ||
-      socialEffects?.fallback || {
-        primaryEffectCommodityId: 1001,
-        secondaryEffectCommodityId: 1601,
-      }
-    );
+    const socialEffects = this.requireSocialEffects();
+    return (factionKey && socialEffects.factions[factionKey]) || socialEffects.fallback;
   }
 }

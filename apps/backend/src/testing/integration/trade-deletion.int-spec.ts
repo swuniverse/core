@@ -4,6 +4,8 @@ import { PlayerTradePostService } from '../../modules/trade/player-trade-post.se
 import { TradeDeletionHandler } from '../../modules/trade/trade-deletion.handler';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
+const NPC_NETWORK_ID = 800100001;
+
 /** tmw-T11b: deleting a player removes their trade data and keeps transactions anonymously. */
 describe('trade data on player deletion (PostgreSQL)', () => {
   let source: DataSource;
@@ -21,27 +23,27 @@ describe('trade data on player deletion (PostgreSQL)', () => {
     for (const cx of [1, 2]) {
       const field = await source.getRepository('GalaxyField').save({ layerId: layer.id, cx, cy: 1, fieldTypeId: fieldType.id });
       const locationId = (await source.getRepository('SpaceLocation').findOneByOrFail({ galaxyFieldId: field.id })).id;
-      posts.push((await source.getRepository('TradePost').save({ name: `Posten ${cx}`, networkId: 1, ownerId: npc.id, locationId })).id);
+      posts.push((await source.getRepository('TradePost').save({ name: `Posten ${cx}`, networkId: NPC_NETWORK_ID, ownerId: npc.id, locationId })).id);
     }
     for (const user of [doomed, other]) {
-      await source.getRepository('TradeAccountStorage').save({ tradePostId: posts[0], userId: user.id, commodityId: 5, amount: 20 });
+      await source.getRepository('TradeAccountStorage').save({ tradePostId: posts[0], userId: user.id, commodityId: 800000353, amount: 20 });
       await source.getRepository('TradeOffer').save({
-        tradePostId: posts[0], userId: user.id, wantedCommodityId: 5, wantedAmount: 1,
-        offeredCommodityId: 6, offeredAmount: 2, offerCount: 3, reservedAmount: 6,
+        tradePostId: posts[0], userId: user.id, wantedCommodityId: 800000353, wantedAmount: 1,
+        offeredCommodityId: 800000363, offeredAmount: 2, offerCount: 3, reservedAmount: 6,
       });
       await source.getRepository('TradeLicense').save({
         tradePostId: posts[0], userId: user.id, startsAt: new Date(), expiresAt: new Date(Date.now() + 86_400_000), warningSentAt: null,
       });
-      await source.getRepository('TradeTransfer').save({ sourceTradePostId: posts[0], targetTradePostId: posts[1], userId: user.id, commodityId: 5, amount: 4 });
-      await source.getRepository('TradeShoutboxEntry').save({ networkId: 1, userId: user.id, message: 'Hallo' });
+      await source.getRepository('TradeTransfer').save({ sourceTradePostId: posts[0], targetTradePostId: posts[1], userId: user.id, commodityId: 800000353, amount: 4 });
+      await source.getRepository('TradeShoutboxEntry').save({ networkId: NPC_NETWORK_ID, userId: user.id, message: 'Hallo' });
       await source.getRepository('LotteryTicket').save({ userId: user.id, period: '2026.11', isWinner: null });
     }
     const transaction = await source.getRepository('TradeTransaction').save({
       tradePostId: posts[0], buyerId: doomed.id, sellerId: other.id,
-      wantedCommodityId: 5, wantedAmount: 1, offeredCommodityId: 6, offeredAmount: 2,
+      wantedCommodityId: 800000353, wantedAmount: 1, offeredCommodityId: 800000363, offeredAmount: 2,
     });
     const rate = await source.getRepository('BasicTradeRate').save({
-      rateId: '00000000-0000-4000-8000-000000000001', networkId: 1, commodityId: 2, buySell: 1, value: 1000, userId: doomed.id, dateMs: 1,
+      rateId: '00000000-0000-4000-8000-000000000001', networkId: NPC_NETWORK_ID, commodityId: 800000276, buySell: 1, value: 1000, userId: doomed.id, dateMs: 1,
     });
 
     const deletions = new PlayerDeletionService(source);

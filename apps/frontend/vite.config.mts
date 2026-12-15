@@ -1,6 +1,6 @@
 /// <reference types='vitest' />
 import { resolve } from 'node:path';
-import { createReadStream, statSync } from 'node:fs';
+import { cpSync, createReadStream, statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -42,6 +42,21 @@ function rootAssetsPlugin(): Plugin {
   };
 }
 
+function smallPublicFilesPlugin(): Plugin {
+  const directory = resolve(import.meta.dirname, 'public');
+  return {
+    name: 'small-public-files',
+    apply: 'build',
+    config: () => ({ publicDir: false }),
+    closeBundle() {
+      cpSync(directory, resolve(import.meta.dirname, 'dist'), {
+        recursive: true,
+        filter: (file) => file !== resolve(directory, 'assets'),
+      });
+    },
+  };
+}
+
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/frontend',
@@ -71,7 +86,7 @@ export default defineConfig(() => ({
       ),
     },
   },
-  plugins: [rootAssetsPlugin(), react(), tailwindcss()],
+  plugins: [rootAssetsPlugin(), smallPublicFilesPlugin(), react(), tailwindcss()],
   // Uncomment this if you are using workers.
   // worker: {
   //  plugins: [],

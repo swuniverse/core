@@ -16,8 +16,8 @@ export const DOME_COSTS: ReadonlyArray<{
   commodityId: number;
   amount: number;
 }> = [
-  { commodityId: 21, amount: 20 },
-  { commodityId: 4, amount: 20 },
+  { commodityId: 800000284, amount: 20 },
+  { commodityId: 800000343, amount: 20 },
 ];
 
 export const DOME_BUILD_SECONDS = 60 * 60;

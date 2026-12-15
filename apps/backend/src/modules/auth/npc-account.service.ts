@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Faction } from '@swuniverse/shared';
 import { Repository } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { FactionService } from '../faction/faction.service';
 import { User } from './user.entity';
 
@@ -57,6 +58,7 @@ export class NpcAccountService implements OnModuleInit {
     private readonly factionService: FactionService,
   ) {}
 
+  @GatedBootstrap()
   onModuleInit(): Promise<void> {
     return this.seed();
   }

@@ -346,7 +346,7 @@ export function ColonyFieldDialog({
         }).filter((action) => action.view !== 'waste' || !field.isBuilding)
       : [];
   const canOpenAcademy =
-    !sandboxMode && building?.functions?.includes(1) && !field.isBuilding;
+    !sandboxMode && building?.functions?.includes(800400001) && !field.isBuilding;
 
   const renderUpgradeCosts = (upgrade: ColonyFieldUpgrade) => {
     if (sandboxMode) return <span>Sofort und kostenlos</span>;
@@ -773,7 +773,7 @@ export function ColonyFieldDialog({
                 </Section>
               )}
 
-              {!sandboxMode && building.functions?.includes(23) && (
+              {!sandboxMode && building.functions?.includes(800400015) && (
                 <Section title="Lager">
                   <a
                     href="/database?view=commodity-overview"

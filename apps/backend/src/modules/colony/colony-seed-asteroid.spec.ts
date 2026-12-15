@@ -1,35 +1,28 @@
-import path from 'node:path';
+import { catalogIds, loadRealGameData } from '../game-data/testing/real-game-data';
 import { GameDataService } from '../game-data/game-data.service';
 import { buildAsteroidSurfaceSnapshot } from './colony-asteroid-surface';
 
-process.env.GAME_DATA_PATH = path.resolve(
-  process.cwd(),
-  process.cwd().endsWith('apps/backend')
-    ? '../../game-data/data'
-    : 'game-data/data',
-);
-
 describe('asteroid colony surface', () => {
   let gameData: GameDataService;
+  const classId = (sourceId: number) => catalogIds.colonyClass.map[String(sourceId)];
   const snapshot = (classId: number | null, seed = 'colony-1-2') =>
     buildAsteroidSurfaceSnapshot(classId, seed, (tile) =>
       gameData.getCategoriesForTerrainTile(tile),
     );
 
   beforeAll(() => {
-    gameData = new GameDataService();
-    gameData.onModuleInit();
+    gameData = loadRealGameData();
   });
 
   it('returns null for non-asteroid classes', () => {
-    expect(snapshot(201)).toBeNull();
+    expect(snapshot(classId(201))).toBeNull();
     expect(snapshot(null)).toBeNull();
   });
 
-  it.each([701, 705, 709, 716, 718])(
-    'builds a 6x6 surface for class %i; edge tiles are not buildable',
-    (classId) => {
-      const result = snapshot(classId);
+  it.each([701, 705, 709, 716, 718].map(classId))(
+    'builds a 6x6 surface for catalog class %i; edge tiles are not buildable',
+    (catalogClassId) => {
+      const result = snapshot(catalogClassId);
       expect(result?.width).toBe(6);
       expect(result?.fields).toHaveLength(36);
       expect(result!.fields.some((field) => field.selectable)).toBe(true);

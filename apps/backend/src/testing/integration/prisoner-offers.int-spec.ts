@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { Faction } from '@swuniverse/shared';
+import { AURODIUM_COMMODITY_ID, Faction, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { NpcKey } from '../../modules/auth/npc-account.service';
 import { PrestigeService } from '../../modules/prestige/prestige.service';
@@ -7,8 +7,8 @@ import { registerHuttenPointsGranter } from '../../modules/trade/prisoner-offer.
 import { PrisonerOfferService, PRISONER_HUTT_ORDER, prisonerFactionOrder } from '../../modules/trade/prisoner-offer.service';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
-const PRISONER = 76;
-const CREDITS = 50;
+const PRISONER = PRISONER_COMMODITY_ID;
+const CREDITS = AURODIUM_COMMODITY_ID;
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Standing offers for the commodity "Gefangener" at the faction supply post and the Hutt post. */

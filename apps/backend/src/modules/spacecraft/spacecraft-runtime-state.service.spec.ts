@@ -29,7 +29,7 @@ describe('SpacecraftRuntimeStateService', () => {
       ['SHIELDS', 'Schilde'], ['HYPERDRIVE', 'Hyperantrieb'],
       ['SENSORS', 'Sensoren'], ['SUBLIGHT_ENGINE', 'Triebwerk'],
       ['ENERGY_WEAPON', 'Laser'], ['PROJECTILE', 'Torpedobank'],
-      ['SPECIAL', 'Hyperraumfeldscanner'], ['SPECIAL', 'Gravitationswellenscanner'],
+      ['SPECIAL', 'Subraumfeldsensoren'], ['SPECIAL', 'Gravitationswellenscanner'],
       ['SPECIAL', 'Shuttlerampe'], ['SPECIAL', 'Matrixsensoren'],
     ].map(([category, moduleType]) => ({ category, moduleType, isActive: true, integrity: 100, cooldown: 0 }));
     const systems = new SpacecraftRuntimeStateService().initialize({ modules, runtimeSystems: {} } as never);
@@ -47,7 +47,7 @@ describe('SpacecraftRuntimeStateService', () => {
     expect(empty.SUBSPACE_SCANNER).toBeUndefined();
     expect(empty.TACHYON_SCANNER).toBeUndefined();
     for (const modules of [undefined, [
-      { category: 'SPECIAL', moduleType: 'Hyperraumfeldscanner' },
+      { category: 'SPECIAL', moduleType: 'Subraumfeldsensoren' },
       { category: 'SPECIAL', moduleType: 'Gravitationswellenscanner' },
     ]]) {
       const state = { active: true, cooldown: 2, integrity: 75, lastScanAt: 123 };
@@ -254,7 +254,7 @@ describe('SpacecraftRuntimeStateService', () => {
     expect(init({ kind: 'STATION', shipClass: { role: 'STATION' } }).TRACTOR_BEAM).toBeDefined();
     expect(init({ shipClass: { role: 'SHUTTLE' } }).TRACTOR_BEAM).toBeUndefined();
     expect(init({ shipClass: { role: 'WORKBEE' } }).TRACTOR_BEAM).toBeUndefined();
-    expect(init({ shuttleCommodityId: 7 }).TRACTOR_BEAM).toBeUndefined();
+    expect(init({ shuttleCommodityId: 800000374 }).TRACTOR_BEAM).toBeUndefined();
   });
 
   it('maps the Tarnvorrichtung module to an initially inactive CLOAK system', () => {

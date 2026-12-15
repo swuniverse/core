@@ -424,7 +424,7 @@ describe('spacecraft core detail controls', () => {
       expect(actions?.starMap?.available).toBe(true);
       expect(actions?.dropBuoy?.available).toBe(true);
       expect(knowledge.get).toHaveBeenCalledWith(1, 4);
-      expect(cargo.findOneBy).toHaveBeenCalledWith({ spacecraftId: 2, commodityId: 88 });
+      expect(cargo.findOneBy).toHaveBeenCalledWith({ spacecraftId: 2, commodityId: 800000389 });
     });
 
     it.each([
@@ -515,12 +515,12 @@ describe('spacecraft core detail controls', () => {
     });
   });
 
-  it('charges 30 EPS to activate the Hyperraumfeldscanner and blocks it while cloaked', async () => {
+  it('charges 30 EPS to activate the Subraumfeldsensoren and blocks it while cloaked', async () => {
     const { service, ship } = createService();
     ship.energy = 100;
     ship.modules = [
       {
-        moduleType: 'Hyperraumfeldscanner',
+        moduleType: 'Subraumfeldsensoren',
         category: 'SPECIAL',
         isActive: false,
         integrity: 100,

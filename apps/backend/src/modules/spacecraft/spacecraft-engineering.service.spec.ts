@@ -43,7 +43,7 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
     location: { id: 5, kind: 'GALAXY_FIELD', galaxyField: { cx: 4, cy: 7 } },
     ...shipOverrides,
   };
-  const cargo = { id: 3, spacecraftId: 2, commodityId: 5, amount: cargoAmount };
+  const cargo = { id: 3, spacecraftId: 2, commodityId: 800000353, amount: cargoAmount };
   const reactor = {
     spacecraftId: 2,
     moduleType: 'Leichter Hypermaterie-Reaktor',
@@ -96,9 +96,9 @@ describe('SpacecraftEngineeringService', () => {
       reactorFuelMax: 60,
     });
     const cargo = [
-      { id: 1, spacecraftId: 2, commodityId: 5, amount: 2 },
-      { id: 2, spacecraftId: 2, commodityId: 6, amount: 2 },
-      { id: 3, spacecraftId: 2, commodityId: 8, amount: 1 },
+      { id: 1, spacecraftId: 2, commodityId: 800000353, amount: 2 },
+      { id: 2, spacecraftId: 2, commodityId: 800000363, amount: 2 },
+      { id: 3, spacecraftId: 2, commodityId: 800000381, amount: 1 },
     ];
     hold.splice(0, 1, ...cargo);
     manager.find.mockImplementation(async (entity) =>

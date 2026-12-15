@@ -428,7 +428,7 @@ export class StarmapSystemGeneratorService {
     return null;
   }
 
-  private static readonly ASTEROID_IDS = [701, 702, 703];
+  private static readonly ASTEROID_IDS = [800800044, 800800045, 800800046];
 
   private backgroundFieldType(
     systemTypeId: number,

@@ -27,7 +27,7 @@ export const SABACC_WIN_MESSAGE =
 export const SABACC_LOSS_MESSAGE =
   'Tja, heute war die Macht wohl nicht mit dir! Dein Glück hat dich leider im Stich gelassen. Aber keine Sorge, auch die besten Sabacc-Spieler verlieren mal. Vielleicht läuft es beim nächsten Mal besser!';
 /** Special commodity "Sabacc-Gewinnerblatt" handed to every winner. */
-export const SABACC_WINNING_HAND_COMMODITY_ID = 74;
+export const SABACC_WINNING_HAND_COMMODITY_ID = 800000379;
 export const TRADE_LOTTERY_CLOCK = Symbol('TRADE_LOTTERY_CLOCK');
 export const TRADE_LOTTERY_RANDOM = Symbol('TRADE_LOTTERY_RANDOM');
 

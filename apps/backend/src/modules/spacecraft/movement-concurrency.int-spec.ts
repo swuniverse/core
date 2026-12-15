@@ -6,7 +6,6 @@ import type { Type } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import { GameDataService } from '../game-data/game-data.service';
-import { FactionEntity } from '../faction/entities/faction.entity';
 import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
@@ -49,7 +48,6 @@ import { regionTarget, systemTarget, type CartographyTarget } from './cartograph
 import { GalaxyFieldType } from '../starmap/entities/galaxy-field-type.entity';
 import type { CrewEnhancementService } from './crew-enhancement.service';
 import { FlightSignatureService } from './flight-signature.service';
-import { LastCombatReportService } from './last-combat-report.service';
 import { AnomalyRegistry } from '../anomaly/anomaly-registry';
 import { AnomalyFlightConsequence } from '../anomaly/anomaly-flight-consequence';
 import { IonStormHandler } from '../anomaly/ion-storm.handler';
@@ -167,7 +165,6 @@ async function movementService(dataSource: DataSource) {
     FlightConsequencePipeline,
     ExplorationService,
     LayerKnowledgeService,
-    LastCombatReportService,
   ];
   const dependencies: Type<unknown>[] = realServices.flatMap(
     (service) => Reflect.getMetadata('design:paramtypes', service) ?? [],
@@ -175,7 +172,6 @@ async function movementService(dataSource: DataSource) {
   const gameData = new GameDataService();
   const classes = new ShipClassService(
     dataSource.getRepository(ShipClassDef),
-    dataSource.getRepository(FactionEntity),
     gameData,
   );
   const gateway = { emitToUser: jest.fn(), emitToAll: jest.fn() };

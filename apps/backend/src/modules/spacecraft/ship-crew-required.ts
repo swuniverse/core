@@ -2,20 +2,23 @@ import { isDroidClass } from '../game-data/ship-class-rules';
 import type { GameDataService } from '../game-data/game-data.service';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
 
+type CrewClass = Pick<ShipClassDef, 'crewMin' | 'key' | 'category'> & Partial<Pick<ShipClassDef, 'buildMode' | 'sizeClass'>>;
+
+/** These build modes use the explicit class minimum independently of their fit. */
+export function fixedShipCrew(gameData: GameDataService, shipClass: CrewClass): number | null {
+  return isDroidClass(shipClass.buildMode) || shipClass.buildMode === 'WRECK'
+    || gameData.isDesignFighter(shipClass) || gameData.buildsLikeFighterInYard?.(shipClass)
+    ? shipClass.crewMin : null;
+}
+
 /** Crew a hull needs with these modules; shared by the build quote and the buildplan list. */
 export function calculateShipCrewRequired(
   gameData: GameDataService,
-  shipClass: Pick<ShipClassDef, 'crewMin' | 'key' | 'category'> & Partial<Pick<ShipClassDef, 'buildMode' | 'sizeClass'>>,
+  shipClass: CrewClass,
   moduleCommodityIds: number[],
 ): number {
-  // Droid hulls carry their class crew, whatever their modules ask for.
-  if (isDroidClass(shipClass.buildMode)) return shipClass.crewMin;
-  // Wrecks and NPC hulls (not built by players) carry their class crew, whatever their modules ask for.
-  if (shipClass.buildMode === 'WRECK') return shipClass.crewMin;
-  // Fighters always need exactly their minimum crew, whatever the modules add.
-  if (gameData.isDesignFighter(shipClass)) return Math.max(1, shipClass.crewMin);
-  // Hangar hulls designed in the fighter shipyard need one crew member, like a fighter.
-  if (gameData.buildsLikeFighterInYard?.(shipClass)) return 1;
+  const fixedCrew = fixedShipCrew(gameData, shipClass);
+  if (fixedCrew !== null) return fixedCrew;
   const standardLevel = shipClass.sizeClass;
   const moduleCrew = moduleCommodityIds.reduce((sum, commodityId) => {
     const item = gameData.getFabricationItemByOutputCommodity(commodityId);
@@ -35,7 +38,8 @@ export function calculateShipCrewRequired(
     const item = gameData.getFabricationItemByOutputCommodity(commodityId);
     return item?.shipyardType === 'COMPUTER' ? sum + computerAutomationCrew(item.moduleLevel ?? 1, shipClass.sizeClass) : sum;
   }, 0);
-  return Math.max(1, shipClass.crewMin + Math.max(0, moduleCrew - baseModuleCrew) + automation);
+  // Automation retains one operator on a crewed hull; an explicitly crewless class needs none.
+  return Math.max(shipClass.crewMin === 0 ? 0 : 1, shipClass.crewMin + Math.max(0, moduleCrew - baseModuleCrew) + automation);
 }
 
 /**

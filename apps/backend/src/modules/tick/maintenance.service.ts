@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Cron } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { TickFailureMailService } from './tick-failure-mail.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -67,7 +67,7 @@ export class MaintenanceService {
     this.timezone = validateGameTimezone(config.get<string>('GAME_TIMEZONE'));
   }
 
-  @Cron('0 3 * * *', {
+  @GatedCron('0 3 * * *', {
     timeZone: process.env.GAME_TIMEZONE?.trim() || DEFAULT_GAME_TIMEZONE,
   })
   async handleScheduledMaintenance(): Promise<GameTickState> {

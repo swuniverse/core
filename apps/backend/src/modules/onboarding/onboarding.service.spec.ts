@@ -293,7 +293,7 @@ describe('OnboardingService', () => {
       objectType: 1,
       isColonizable: true,
       name: 'Alderaan',
-      classId: 201,
+      classId: 800800001,
     };
     const objectRepo = {
       findOneBy: jest.fn(async () => object),

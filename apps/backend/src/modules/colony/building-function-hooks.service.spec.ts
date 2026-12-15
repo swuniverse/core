@@ -16,6 +16,7 @@ import {
 import { ColonyFabricationQueueStatus } from './entities/colony-fabrication-queue.entity';
 import { ColonyCrewTrainingQueueStatus } from './entities/colony-crew-training-queue.entity';
 import { BuildingFunctionHooksService } from './building-function-hooks.service';
+import { COLONY_FUNCTION_IDS } from './colony.constants';
 
 const shipClass = {
   id: 7,
@@ -40,15 +41,14 @@ function createService() {
   };
   const gameData = {
     getBuildingFunctions: jest.fn((buildingId: number) =>
-      buildingId === 100 ? [5] : buildingId === 101 ? [6] : [],
+      buildingId === 100 ? [COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD] : buildingId === 101 ? [COLONY_FUNCTION_IDS.SHIPYARD_SMALL] : [],
     ),
-    getShipClassDefByKey: jest.fn(),
-    getShipClassSlotRule: jest.fn(() => ({
-      allowedBuildingFunctionIds: [5, 6],
+    getShipClassDefByKey: jest.fn(() => ({
+      allowedBuildingFunctionIds: [800400026, 800400027],
     })),
     getFabricationItem: jest.fn(() => ({
       name: 'Deflektormodul',
-      costs: [{ commodityId: 1, amount: 4 }],
+      costs: [{ commodityId: 800000001, amount: 4 }],
     })),
     getCommodity: jest.fn(() => ({ name: 'Durastahl' })),
   };
@@ -123,7 +123,7 @@ describe('BuildingFunctionHooksService', () => {
     await service.deactivate(
       colony() as any,
       { buildingId: 100, id: 1 } as any,
-      [5],
+      [COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD],
     );
 
     expect(jobs.map((job) => job.status)).toEqual([
@@ -150,7 +150,7 @@ describe('BuildingFunctionHooksService', () => {
         { id: 2, buildingId: 101, isActive: true },
       ]) as any,
       { id: 1, buildingId: 100 } as any,
-      [5],
+      [COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD],
     );
 
     expect(job.status).toBe(ColonyShipBuildQueueStatus.QUEUED);
@@ -165,7 +165,7 @@ describe('BuildingFunctionHooksService', () => {
     });
     queueRepo.find.mockResolvedValue([job]);
 
-    await service.activate(colony() as any, { buildingId: 100 } as any, [5]);
+    await service.activate(colony() as any, { buildingId: 100 } as any, [COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD]);
 
     expect(job.status).toBe(ColonyShipBuildQueueStatus.QUEUED);
     expect(job.stoppedAt).toBeNull();
@@ -180,18 +180,18 @@ describe('BuildingFunctionHooksService', () => {
       userId: 9,
       itemKey: 'deflector',
       amount: 3,
-      buildingFunctionId: 10,
+      buildingFunctionId: COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL1,
       status: ColonyFabricationQueueStatus.QUEUED,
     };
     fabricationQueueRepo.find.mockResolvedValue([job]);
     storageService.upperStorage.mockResolvedValue(5);
 
-    await service.deactivate(colony() as any, { id: 1 } as any, [10]);
+    await service.deactivate(colony() as any, { id: 1 } as any, [COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL1]);
 
     expect(job.status).toBe(ColonyFabricationQueueStatus.CANCELLED);
     expect(storageService.upperStorage).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1 }),
-      1,
+      800000001,
       12,
       100,
     );
@@ -202,14 +202,14 @@ describe('BuildingFunctionHooksService', () => {
 
   it('cancels academy training and synchronizes shields on lifecycle changes', async () => {
     const { service, crewTrainingQueueRepo, defenseService } = createService();
-    await service.destruct(colony() as any, { id: 1 } as any, [20]);
+    await service.destruct(colony() as any, { id: 1 } as any, [COLONY_FUNCTION_IDS.ACADEMY]);
     expect(crewTrainingQueueRepo.update).toHaveBeenCalledWith(
       { colonyId: 1, status: ColonyCrewTrainingQueueStatus.QUEUED },
       { status: ColonyCrewTrainingQueueStatus.CANCELLED },
     );
 
     const shieldColony = colony() as any;
-    await service.deactivate(shieldColony, { id: 1 } as any, [24]);
+    await service.deactivate(shieldColony, { id: 1 } as any, [COLONY_FUNCTION_IDS.SHIELD_BATTERY]);
     expect(defenseService.syncShieldCapacity).toHaveBeenCalledWith(shieldColony, 0);
   });
 
@@ -222,7 +222,7 @@ describe('BuildingFunctionHooksService', () => {
     await service.destruct(
       colony() as any,
       { buildingId: 100, id: 1 } as any,
-      [5],
+      [COLONY_FUNCTION_IDS.FIGHTER_SHIPYARD],
     );
 
     expect(build.status).toBe(ColonyShipBuildQueueStatus.CANCELLED);

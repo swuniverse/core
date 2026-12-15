@@ -64,7 +64,7 @@ describe('TradeQueryService', () => {
       },
     ]);
     accounts.find.mockResolvedValue([
-      { tradePostId: 1, userId: 42, commodityId: 5, amount: 3 },
+      { tradePostId: 1, userId: 42, commodityId: 800000353, amount: 3 },
     ]);
     spacecraft.find.mockResolvedValue([{ locationId: 100 }]);
     locations.find.mockResolvedValue([
@@ -110,7 +110,7 @@ describe('TradeQueryService', () => {
       { id: 2, locationId: 200 },
     ]);
     accounts.find.mockResolvedValue([
-      { tradePostId: 1, userId: 42, commodityId: 5, amount: 3 },
+      { tradePostId: 1, userId: 42, commodityId: 800000353, amount: 3 },
     ]);
     spacecraft.find.mockResolvedValue([
       { id: 7, name: 'Falcon', shipClassId: 9, kind: 'SHIP', locationId: 100 },
@@ -126,7 +126,7 @@ describe('TradeQueryService', () => {
       select: ['id', 'name', 'shipClassId', 'kind', 'locationId'],
     });
     expect(result.accounts).toEqual([
-      { tradePostId: 1, commodityId: 5, amount: 3 },
+      { tradePostId: 1, commodityId: 800000353, amount: 3 },
     ]);
     expect(result.spacecraft).toEqual([
       {

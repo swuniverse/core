@@ -16,7 +16,7 @@ function setup() {
     {
       id: 1,
       fieldIndex: 0,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'ORBIT',
       buildingId: 7,
       isActive: false,
@@ -119,7 +119,7 @@ describe('ColonySandboxService', () => {
           fieldIndex: 0,
           buildingId: 7,
           isActive: false,
-          fieldType: 101,
+          fieldType: 801000001,
         }),
         expect.objectContaining({
           fieldIndex: 20,

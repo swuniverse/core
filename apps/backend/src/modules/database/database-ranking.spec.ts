@@ -36,6 +36,9 @@ jest.mock('../spacecraft/entities/flight-signature.entity', () => ({
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonySocialService } from '../colony/colony-social.service';
 import { DatabaseService } from './database.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 const noProfile = { avatar: null, faction: null };
 
@@ -142,7 +145,7 @@ describe('DatabaseService trade post ranking', () => {
     const now = new Date('2026-11-13T12:00:00Z');
     const tradePostActivity = {
       top: jest.fn().mockResolvedValue([
-        { tradePostId: 4, postName: 'Mos Eisley', networkId: 3, score: 12 },
+        { tradePostId: 4, postName: 'Mos Eisley', networkId: catalogIds.tradeNetwork.map['3'], score: 12 },
         { tradePostId: 9, postName: 'Fernposten', networkId: 9, score: 2 },
       ]),
     };
@@ -186,8 +189,8 @@ describe('DatabaseService Aurodium ranking', () => {
 
     const result = await service.getRanking(11, 'aurodium');
 
-    expect(colonySource.totals).toHaveBeenCalledWith(50);
-    expect(shipSource.totals).toHaveBeenCalledWith(50);
+    expect(colonySource.totals).toHaveBeenCalledWith(catalogCommodity(50));
+    expect(shipSource.totals).toHaveBeenCalledWith(catalogCommodity(50));
     expect(result.title).toBe('Die 10 Günstlinge der Hutten');
     expect(result.entries).toHaveLength(10);
     expect(result.entries[0]).toEqual({
@@ -332,7 +335,7 @@ describe('DatabaseService satisfied worker ranking', () => {
     epsProc: 0,
     bevUse: 30,
     bonuses: {},
-    production: [{ commodityId: 1300, amount }],
+    production: [{ commodityId: 800000211, amount }],
   });
   const field = (buildingId: number, isActive = true, isBuilding = false) => ({
     id: buildingId,
@@ -357,7 +360,14 @@ describe('DatabaseService satisfied worker ranking', () => {
     getBuildingFunctions: () => [],
     getCommodity: (id: number) => ({ id, isDeposit: false }),
     getColonyClass: () => null,
-    getSocialEffects: () => ({ lifeStandardCommodityId: 1300 }),
+    getSocialEffects: () => ({
+      lifeStandardCommodityId: 800000211,
+      fallback: {
+        primaryEffectCommodityId: 800000005,
+        secondaryEffectCommodityId: 800000241,
+      },
+      factions: {},
+    }),
   };
 
   it('pools life standard and workers per account, and ignores inactive and unfinished buildings', async () => {

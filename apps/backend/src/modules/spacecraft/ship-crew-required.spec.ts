@@ -29,4 +29,10 @@ describe('crew with the computer as automation', () => {
   it('never drops below one crew member', () => {
     expect(calculateShipCrewRequired(gameData, { ...(hull as object), crewMin: 1 } as never, [3])).toBe(1);
   });
+
+  it('preserves an explicitly crewless class with an empty fit and with automation', () => {
+    const crewless = { ...(hull as object), crewMin: 0 } as never;
+    expect(calculateShipCrewRequired(gameData, crewless, [])).toBe(0);
+    expect(calculateShipCrewRequired(gameData, crewless, [3])).toBe(0);
+  });
 });

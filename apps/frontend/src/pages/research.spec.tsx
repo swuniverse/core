@@ -32,7 +32,7 @@ const techs = [
     completedAt: '2026-10-22T12:34:56.000Z',
     dependencies: [],
     unlocks: {
-      shipClasses: [{ id: 701, name: 'A-Wing Aufklärer' }],
+      shipClasses: [{ key: 'REBEL_FIGHTER_X_WING', name: 'X-Wing' }],
       modules: [{ name: 'Militär-Scanner', commodityId: 9901 }],
     },
     status: 'COMPLETED',
@@ -765,10 +765,10 @@ describe('ResearchPage routing', () => {
         name: /Alternative Reaktortheorie.*eine von/,
       }),
     ).toBeTruthy();
-    expect(screen.getByText('A-Wing Aufklärer')).toBeTruthy();
+    expect(screen.getByText('X-Wing')).toBeTruthy();
     expect(screen.getByText('Militär-Scanner')).toBeTruthy();
-    expect(screen.getByAltText('A-Wing Aufklärer').getAttribute('src')).toBe(
-      '/assets/ships/701.png',
+    expect(screen.getByAltText('X-Wing').getAttribute('src')).toBe(
+      '/assets/ships/x-wing.png',
     );
     expect(
       screen.getByAltText('Militär-Scanner').getAttribute('src'),
@@ -796,7 +796,7 @@ describe('ResearchPage routing', () => {
 
     expect(await screen.findByText('Kolonielimit: +2 Planeten')).toBeTruthy();
     expect(screen.getByAltText('Planet').getAttribute('src')).toBe(
-      '/assets/planets/201s.png',
+      '/assets/planets/800800001s.png',
     );
   });
 

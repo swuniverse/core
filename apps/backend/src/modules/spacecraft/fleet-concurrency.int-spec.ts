@@ -11,7 +11,6 @@ import {
 } from '../../testing/integration/database';
 import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import { User } from '../auth/user.entity';
-import { FactionEntity } from '../faction/entities/faction.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { Layer } from '../starmap/entities/layer.entity';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
@@ -24,7 +23,6 @@ import { ShipClassService } from './ship-class.service';
 import { SpacecraftService } from './spacecraft.service';
 import { FlightService } from './flight.service';
 import { FlightStep } from './flight-step';
-import { LastCombatReportService } from './last-combat-report.service';
 import { lockFleetParticipants } from './fleet-lock';
 import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
@@ -81,7 +79,6 @@ async function fleetService(dataSource: DataSource) {
   const gameData = new GameDataService();
   const classes = new ShipClassService(
     dataSource.getRepository(ShipClassDef),
-    dataSource.getRepository(FactionEntity),
     gameData,
   );
   const realServices = [
@@ -124,10 +121,6 @@ async function fleetService(dataSource: DataSource) {
       {
         provide: StatisticsService,
         useValue: new StatisticsService(dataSource, []),
-      },
-      {
-        provide: LastCombatReportService,
-        useValue: new LastCombatReportService(dataSource.getRepository(Spacecraft)),
       },
       { provide: GameGateway, useValue: gateway },
       { provide: DataSource, useValue: dataSource },

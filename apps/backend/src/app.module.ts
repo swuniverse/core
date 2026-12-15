@@ -34,6 +34,7 @@ import { HuttenDailyDraw } from './modules/hutten-daily/entities/hutten-daily-dr
 import { HuttenDailyPoints } from './modules/hutten-daily/entities/hutten-daily-points.entity';
 import { HuttenDailyAssignment } from './modules/hutten-daily/entities/hutten-daily-assignment.entity';
 import { GameStatusModule } from './modules/game-status/game-status.module';
+import { DeploymentModule } from './modules/deployment/deployment.module';
 import { User } from './modules/auth/user.entity';
 import { UserLock } from './modules/auth/user-lock.entity';
 import { AccountToken } from './modules/auth/account-token.entity';
@@ -364,6 +365,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
     }),
     GameDataModule,
     FactionModule,
+    DeploymentModule,
     GameStatusModule,
     NewsModule,
     AccountDeletionModule,

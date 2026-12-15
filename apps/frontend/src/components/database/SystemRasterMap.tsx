@@ -153,7 +153,7 @@ export function SystemRasterMap({
                   )}
                   {object && !isStar && object.objectType === 3 && (
                     <img
-                      src="/assets/planets/701s.png"
+                      src="/assets/planets/800800044s.png"
                       alt=""
                       className="relative z-10 h-8 w-8 object-contain"
                     />
@@ -179,7 +179,7 @@ export function SystemRasterMap({
                     )}
                   {!object && fieldType?.key === 'ASTEROID_CLUSTER' && (
                     <img
-                      src="/assets/planets/701s.png"
+                      src="/assets/planets/800800044s.png"
                       alt=""
                       className="relative z-10 h-8 w-8 object-contain"
                     />

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Cron } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { DataSource, EntityManager } from 'typeorm';
 import { FieldEffect, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
 import { notifyPrisonerGranted } from '../trade/prisoner-offer.hook';
@@ -30,12 +30,12 @@ import { holdUsed, putInHold } from '../spacecraft/ship-hold';
 export const SEASONAL_TYPES = {
   LIFE_DAY_GIFT: {
     name: 'Kopfgeldjäger',
-    commodityId: 76,
+    commodityId: 800000380,
     commodityName: 'Gefangener',
   },
   SPRING_CAPSULE: {
     name: 'Frühlings-Kapsel',
-    commodityId: 73,
+    commodityId: 800000378,
     commodityName: 'Frühlings-Kapsel',
   },
 } as const;
@@ -82,7 +82,7 @@ export class SeasonalAnomalyService {
     );
   }
 
-  @Cron('0 0 0 * * *', { timeZone: 'Europe/Berlin' })
+  @GatedCron('0 0 0 * * *', { timeZone: 'Europe/Berlin' })
   async generate(): Promise<void> {
     if (!this.enabled()) return;
     await this.db.transaction(async (manager) => {

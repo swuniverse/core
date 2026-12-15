@@ -33,7 +33,7 @@ function setup(manager: Manager = {}) {
     transaction: jest.fn(async (work: (m: Manager) => unknown) => work(fullManager)),
   };
   const deps = {
-    gameData: { getCommodity: jest.fn((id: number) => (id === 21 ? { id, name: 'Deuterium' } : undefined)) },
+    gameData: { getCommodity: jest.fn((id: number) => (id === 800000284 ? { id, name: 'Deuterium' } : undefined)) },
     colonyCorrector: { run: jest.fn(async () => '3 Kolonien korrigiert') },
     missingAwards: { run: jest.fn(async () => '5 fehlende Awards vergeben') },
     colonyCrew: { createCrewOnColony: jest.fn(async (_colony: unknown, amount: number) => Array.from({ length: amount })) },
@@ -69,10 +69,10 @@ describe('AdminScriptsController', () => {
       'amount',
     ]);
     expect(
-      errors(AdminCreditCommodityRequest, { target: 'COLONY', targetId: 2, commodityId: 21, amount: 50 }),
+      errors(AdminCreditCommodityRequest, { target: 'COLONY', targetId: 2, commodityId: 800000284, amount: 50 }),
     ).toEqual([]);
     expect(
-      errors(AdminCreditCommodityRequest, { target: 'USER', targetId: 2, commodityId: 21, amount: -1 }),
+      errors(AdminCreditCommodityRequest, { target: 'USER', targetId: 2, commodityId: 800000284, amount: -1 }),
     ).toEqual(['target', 'amount']);
   });
 });
@@ -294,18 +294,18 @@ describe('AdminScriptsService', () => {
         find: jest.fn(async () => []),
       });
       await expect(
-        service.creditCommodity({ target: 'COLONY', targetId: 8, commodityId: 21, amount: 200 }),
+        service.creditCommodity({ target: 'COLONY', targetId: 8, commodityId: 800000284, amount: 200 }),
       ).resolves.toEqual({ message: '120 Deuterium gutgeschrieben: Kolonie 8 (von 200, Lager voll)', count: 120 });
       expect(manager.findOne).toHaveBeenCalledWith(Colony, expect.objectContaining({ lock: { mode: 'pessimistic_write' } }));
-      expect(colonyStorage.upperStorage).toHaveBeenCalledWith(colony, 21, 200, 500, manager);
+      expect(colonyStorage.upperStorage).toHaveBeenCalledWith(colony, 800000284, 200, 500, manager);
     });
 
     it('credits spacecraft cargo up to the free cargo space', async () => {
-      const cargo = [{ spacecraftId: 3, commodityId: 21, amount: 30 }, { spacecraftId: 3, commodityId: 5, amount: 50 }];
+      const cargo = [{ spacecraftId: 3, commodityId: 800000284, amount: 30 }, { spacecraftId: 3, commodityId: 800000353, amount: 50 }];
       const { service, manager } = setup({ findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })) });
       withHold(manager, () => cargo);
       await expect(
-        service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 21, amount: 40 }),
+        service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 800000284, amount: 40 }),
       ).resolves.toMatchObject({ count: 20 });
       expect(cargo[0].amount).toBe(50);
     });
@@ -315,13 +315,13 @@ describe('AdminScriptsService', () => {
       const ok = setup({ findOne: jest.fn(async () => ({ id: 3, cargoMax: 100 })) });
       withHold(ok.manager, () => cargo);
       await expect(
-        ok.service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 21, amount: 10 }),
+        ok.service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 800000284, amount: 10 }),
       ).resolves.toMatchObject({ count: 10 });
-      expect(cargo).toEqual([{ spacecraftId: 3, commodityId: 21, amount: 10 }]);
+      expect(cargo).toEqual([{ spacecraftId: 3, commodityId: 800000284, amount: 10 }]);
 
       const missing = setup({ findOne: jest.fn(async () => null) });
       await expect(
-        missing.service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 21, amount: 10 }),
+        missing.service.creditCommodity({ target: 'SPACECRAFT', targetId: 3, commodityId: 800000284, amount: 10 }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });

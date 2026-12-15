@@ -174,7 +174,7 @@ const isContextViewAvailable = (
       return active('defense');
     case 'telescope':
       return (
-        detail.featureAccess?.functions.present.some((fn) => fn.id === 31) ??
+        detail.featureAccess?.functions.present.some((fn) => fn.id === 800400023) ??
         false
       );
   }
@@ -1403,7 +1403,6 @@ export function ColonyDetail({
             shipClasses={shipClasses}
             queue={detail.shipBuildQueue ?? []}
             availableModules={detail.availableShipModules ?? []}
-            slotRules={detail.shipyard.slotRules ?? []}
             availableCrew={detail.crew?.available ?? 0}
             availableEnergy={detail.energy?.current}
             storageAmounts={Object.fromEntries(

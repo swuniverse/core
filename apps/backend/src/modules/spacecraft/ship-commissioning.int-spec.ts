@@ -36,14 +36,14 @@ describe('Ship commissioning (PostgreSQL)', () => {
   beforeAll(async () => {
     db = await connectIntegrationDatabase();
     new SpacecraftCrewSystemsSubscriber(db);
-    gameData = new GameDataService();
+    gameData = new GameDataService(db);
     await gameData.onModuleInit();
   });
   afterAll(async () => {
     if (db?.isInitialized) await db.destroy();
   });
   beforeEach(async () => {
-    await resetDatabase(db);
+    await resetDatabase(db, { withoutShipClasses: true });
     userId = (await createUser(db)).id;
     hull = await saveHull(X_WING);
     const layer = await db.getRepository(Layer).save({ name: 'Werft', width: 1, height: 1 });
@@ -77,6 +77,11 @@ describe('Ship commissioning (PostgreSQL)', () => {
     expect(ship.hull).toBe(ship.hullMax);
     expect(ship.modules).toHaveLength(hangarFit(gameData, hull).length);
     expect(running(ship)).toEqual([]);
+  });
+
+  it('commissions an X-Wing without crew bonuses with room for two', async () => {
+    const ship = await commission({ load: 'EMPTY', crew: 'NONE', fit: [] });
+    expect(ship).toMatchObject({ crewRequired: 1, crewMax: 2 });
   });
 
   it('hands over a full ship with exactly the crew it needs and only the startup systems running', async () => {
@@ -123,7 +128,7 @@ describe('Ship commissioning (PostgreSQL)', () => {
       functions.clear();
       functions.add(COLONY_FUNCTION_IDS.AIRFIELD);
       const def = gameData.getHangarShipDef(X_WING)!;
-      colonyId = (await db.getRepository(Colony).save({ name: 'Basis', userId, colonyClassId: 1, systemFieldId, starSystemId, posX: 1, posY: 1 })).id;
+      colonyId = (await db.getRepository(Colony).save({ name: 'Basis', userId, colonyClassId: 800800001, systemFieldId, starSystemId, posX: 1, posY: 1 })).id;
       await db.getRepository(ColonyChangeable).save({ colonyId, energy: 2 * def.startEnergyCost + 1, trainedCrew: 2 });
       await db.getRepository(ColonyStorage).save({ colonyId, commodityId: def.hangarCommodityId, amount: 1 });
       for (const cost of def.startCosts ?? []) await db.getRepository(ColonyStorage).save({ colonyId, commodityId: cost.commodityId, amount: 2 * cost.amount });

@@ -571,7 +571,7 @@ export class ShuttleService {
   ): Promise<ShipClassDef | null> {
     if (!this.gameData.isSmallCraftCommodity(id)) return null;
     let key = this.gameData.getHangarShipDefByCommodity(id)?.shipClassKey;
-    if (!key && id >= 20061 && id <= 20065) {
+    if (!key && this.gameData.getCommodity(id)?.isWorkbee) {
       const user = await manager.findOneByOrFail(User, { id: userId });
       key = `${user.faction === Faction.GALACTIC_EMPIRE ? 'EMPIRE' : 'REBEL'}_WORKBEE_DROID`;
     }

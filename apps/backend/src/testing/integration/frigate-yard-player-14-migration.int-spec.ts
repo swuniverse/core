@@ -1,20 +1,30 @@
 import { Faction } from '@swuniverse/shared';
 import { DataSource, type QueryRunner } from 'typeorm';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { CompleteFrigateYardForPlayer141796389200000 } from '../../database/migrations/20261204130000-complete-frigate-yard-for-player-14';
-import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
+import { createUser } from './database';
+import { createIntegrationDataSource } from './data-source';
 
 describe('Fregattenwerft grant for player 14 (PostgreSQL)', () => {
   let source: DataSource;
   let runner: QueryRunner;
+  let container: StartedPostgreSqlContainer;
   const migration = new CompleteFrigateYardForPlayer141796389200000();
 
-  beforeAll(async () => { source = await connectIntegrationDatabase(); });
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('postgres:16-alpine').withTmpFs({ '/var/lib/postgresql/data': 'rw' }).start();
+    source = await createIntegrationDataSource(container.getConnectionUri()).initialize();
+    // This historical grant consumes the old research IDs. Exercise it before
+    // M29 switches the catalog and installs the new research foreign keys.
+    source.migrations.splice(0, source.migrations.length, ...source.migrations.filter(migration => Number((migration.name ?? migration.constructor.name).slice(-13)) <= Date.UTC(2026, 11, 28, 9)));
+    await source.runMigrations({ transaction: 'each' });
+  }, 180000);
   beforeEach(async () => {
-    await resetDatabase(source);
+    await source.query('TRUNCATE users, research RESTART IDENTITY CASCADE');
     runner = source.createQueryRunner();
   });
   afterEach(async () => runner.release());
-  afterAll(async () => source?.destroy());
+  afterAll(async () => { await source?.destroy(); await container?.stop(); });
 
   const rows = (userId: number) =>
     source.query(

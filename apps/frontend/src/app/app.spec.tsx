@@ -128,13 +128,12 @@ function createDetail(): ColonyDetailV2 {
       inProgress: false,
       buildingId: 1,
       buildingName: 'Werfthub',
-      fighterPresentFunctionIds: [5],
-      fighterActiveFunctionIds: [5],
-      presentFunctionIds: [7],
-      activeFunctionIds: [7],
-      repairPresentFunctionIds: [22],
-      repairActiveFunctionIds: [22],
-      slotRules: [],
+      fighterPresentFunctionIds: [800400026],
+      fighterActiveFunctionIds: [800400026],
+      presentFunctionIds: [800400028],
+      activeFunctionIds: [800400028],
+      repairPresentFunctionIds: [800400014],
+      repairActiveFunctionIds: [800400014],
       shipClassLayouts: [],
     },
   };
@@ -168,6 +167,8 @@ function createShipyardLayout(): NonNullable<
     baseStats: {
       moduleLevel: 2,
       baseCrew: 4,
+      baseModuleCrew: 0,
+      fixedCrew: null,
       baseEvadeChance: 0,
       baseHull: 410,
       baseShield: 410,
@@ -241,6 +242,7 @@ function createShipyardSelections(): ShipModuleSelection[] {
 }
 
 const shipClassFixture: ShipClassDef = {
+  allowedBuildingFunctionIds: [800400028],
   id: 101,
   key: 'NEBULON_B',
   name: 'Nebulon-B',
@@ -325,26 +327,26 @@ function openShipyardCard() {
 
 const contextPanelFixtures = [
   {
-    functionId: 4,
+    functionId: 800400025,
     action: 'Hangar öffnen',
     content: 'Jäger-Hangar',
     view: 'hangar',
   },
   {
-    functionId: 6,
+    functionId: 800400027,
     action: 'Werft öffnen',
     // A field action opens the yard of that building directly.
     content: 'Korvetten-Werft',
     view: 'shipyards',
   },
   {
-    functionId: 10,
+    functionId: 800400002,
     action: 'Modulherstellung',
     content: 'Modulbaumenü',
     view: 'fabrication',
   },
   {
-    functionId: 24,
+    functionId: 800400016,
     action: 'Verteidigung öffnen',
     content: 'Kolonieschilde',
     view: 'defense',
@@ -533,7 +535,7 @@ describe('ColonyDetail', () => {
       ...mineBuilding,
       id: 82010100,
       name: 'Koloniezentrale',
-      functions: [1],
+      functions: [800400001],
     };
 
     renderColonyDetail(detail, {
@@ -1370,21 +1372,6 @@ describe('ColonyDetail', () => {
   it('opens the shipyard flow and submits slot-based module selections', () => {
     const detail = createDetail();
     const layout = createShipyardLayout();
-    detail.shipyard.slotRules = [
-      {
-        category: 'FRIGATE',
-        allowedBuildingFunctionIds: [7],
-        moduleSlots: {
-          ENERGY_WEAPON: 1,
-          SHIELDS: 1,
-          TORPEDO_BANK: 1,
-          SPECIAL: 2,
-        },
-        layoutKey: 'frigate-layout',
-        imageKey: 'frigate-layout',
-        slots: layout.slots,
-      },
-    ];
     detail.shipyard.shipClassLayouts = [layout];
     detail.availableShipModules = [
       {
@@ -1512,7 +1499,6 @@ describe('ColonyDetail', () => {
         shipClasses={[shipClassFixture]}
         queue={detail.shipBuildQueue ?? []}
         availableModules={detail.availableShipModules ?? []}
-        slotRules={detail.shipyard.slotRules ?? []}
         availableCrew={detail.crew?.available ?? 0}
         commodityMap={{}}
         orbitShips={detail.orbitShips}
@@ -1582,22 +1568,12 @@ describe('ColonyDetail', () => {
         { slotId: 'frigate-special-2', commodityId: 9005 },
       ]),
       'Nebulon-B Bauplan',
-      7,
+      800400028,
     );
   });
 
   it('disables deleting buildplans that are in use', async () => {
     const detail = createDetail();
-    detail.shipyard.slotRules = [
-      {
-        category: 'FRIGATE',
-        allowedBuildingFunctionIds: [7],
-        moduleSlots: {},
-        layoutKey: 'frigate-layout',
-        imageKey: 'frigate-layout',
-        slots: [],
-      },
-    ];
     detail.buildplans = [
       {
         id: 7,
@@ -1618,7 +1594,6 @@ describe('ColonyDetail', () => {
         shipClasses={[shipClassFixture]}
         queue={[]}
         availableModules={[]}
-        slotRules={detail.shipyard.slotRules ?? []}
         availableCrew={0}
         commodityMap={{}}
         orbitShips={[]}
@@ -1654,16 +1629,6 @@ describe('ColonyDetail', () => {
   it('shows backend build errors in the module designer', async () => {
     const detail = createDetail();
     const layout = createShipyardLayout();
-    detail.shipyard.slotRules = [
-      {
-        category: 'FRIGATE',
-        allowedBuildingFunctionIds: [7],
-        moduleSlots: { SPECIAL: 2 },
-        layoutKey: 'frigate-layout',
-        imageKey: 'frigate-layout',
-        slots: layout.slots,
-      },
-    ];
     detail.shipyard.shipClassLayouts = [layout];
     const onBuildShip = vi
       .fn()
@@ -1675,7 +1640,6 @@ describe('ColonyDetail', () => {
         shipClasses={[shipClassFixture]}
         queue={[]}
         availableModules={[]}
-        slotRules={detail.shipyard.slotRules}
         availableCrew={8}
         commodityMap={{}}
         orbitShips={[]}
@@ -1702,22 +1666,12 @@ describe('ColonyDetail', () => {
     expect(screen.getByText(/Modul-Designer/)).toBeTruthy();
   });
 
-  it('honors per-class shipyard overrides over freighter slot rules', () => {
+  it('shows only freighters with a stored matching shipyard function', () => {
     const detail = createDetail();
     detail.shipyard.fighterPresentFunctionIds = [];
     detail.shipyard.fighterActiveFunctionIds = [];
-    detail.shipyard.presentFunctionIds = [7];
-    detail.shipyard.activeFunctionIds = [7];
-    detail.shipyard.slotRules = [
-      {
-        category: 'FREIGHTER',
-        allowedBuildingFunctionIds: [5, 6, 7, 22],
-        moduleSlots: {},
-        layoutKey: 'freighter-layout',
-        imageKey: 'freighter-layout',
-        slots: [],
-      },
-    ];
+    detail.shipyard.presentFunctionIds = [800400028];
+    detail.shipyard.activeFunctionIds = [800400028];
 
     const ytFreighter: ShipClassDef = {
       ...shipClassFixture,
@@ -1725,7 +1679,7 @@ describe('ColonyDetail', () => {
       key: 'REBEL_FREIGHTER_HAWK',
       name: 'YT-1300 Frachter',
       category: 'FREIGHTER',
-      allowedBuildingFunctionIds: [5, 22],
+      allowedBuildingFunctionIds: [800400026, 800400014],
     };
     const frigateFreighter: ShipClassDef = {
       ...shipClassFixture,
@@ -1733,7 +1687,7 @@ describe('ColonyDetail', () => {
       key: 'REBEL_FREIGHTER_GR75',
       name: 'GR-75 Frachter',
       category: 'FREIGHTER',
-      allowedBuildingFunctionIds: [7, 22],
+      allowedBuildingFunctionIds: [800400028, 800400014],
     };
 
     render(
@@ -1742,7 +1696,6 @@ describe('ColonyDetail', () => {
         shipClasses={[ytFreighter, frigateFreighter]}
         queue={detail.shipBuildQueue ?? []}
         availableModules={detail.availableShipModules ?? []}
-        slotRules={detail.shipyard.slotRules ?? []}
         availableCrew={detail.crew?.available ?? 0}
         commodityMap={{}}
         orbitShips={detail.orbitShips}

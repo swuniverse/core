@@ -6,6 +6,9 @@ import { ColonyBuildingEffectsService } from './colony-building-effects.service'
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import type { BuildingDef } from '../game-data/game-data.service';
 import type { ColonySandbox } from './entities/colony-sandbox.entity';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
+
+const surfaceCatalog = loadRealGameData().getSurfaceCatalog();
 
 function setup() {
   const definitions = new Map<number, BuildingDef>([
@@ -16,10 +19,10 @@ function setup() {
         name: 'Generator',
         category: 'energy',
         isUnique: false,
-        allowedFieldTypes: [101],
+        allowedFieldTypes: [801000001],
         costs: { buildTime: 60 },
         epsCost: 999,
-        resourceCosts: [{ commodityId: 1, amount: 999 }],
+        resourceCosts: [{ commodityId: 800000001, amount: 999 }],
         epsProc: 20,
         production: [],
         bonuses: { energy: 0, population: 0, storage: 0 },
@@ -33,7 +36,7 @@ function setup() {
         name: 'Industrie',
         category: 'industry',
         isUnique: false,
-        allowedFieldTypes: [101],
+        allowedFieldTypes: [801000001],
         costs: { buildTime: 60 },
         epsProc: -10,
         bevUse: 1,
@@ -54,19 +57,20 @@ function setup() {
     getBuildingFunctions: () => [],
     getColonyClass: () => ({ baseProduction: [] }),
     getCommodity: () => undefined,
+    getSurfaceCatalog: () => surfaceCatalog,
     getBuildingUpgrade: () => ({
       id: 1,
       fromBuildingId: 10,
       toBuildingId: 11,
       researchId: 5,
       energyCost: 999,
-      costs: [{ commodityId: 1, amount: 999 }],
+      costs: [{ commodityId: 800000001, amount: 999 }],
     }),
     getBuildingUpgradesForBuilding: () => [],
     getTerraforming: () => ({
       id: 'land',
-      fromFieldType: '101',
-      toFieldType: '102',
+      fromFieldType: '801000001',
+      toFieldType: '801000004',
       researchId: 7,
       energyCost: 999,
       costs: [],
@@ -79,12 +83,13 @@ function setup() {
     isBuildingUnlocked: jest.fn(async () => true),
     hasTech: jest.fn(async () => true),
     hasTechByName: jest.fn(async () => true),
+    hasResearchRequirement: jest.fn(async () => true),
   };
   const liveFields = [
     {
       id: 1,
       fieldIndex: 20,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'SURFACE',
       buildingId: null,
       isBuilding: false,
@@ -254,8 +259,8 @@ describe('sandbox planning', () => {
     });
     expect(f.sandbox.snapshot.fields[0]).toMatchObject({
       buildingId: null,
-      fieldType: 102,
-      terrainTileId: '102',
+      fieldType: 801000004,
+      terrainTileId: '801000004',
       terraformingId: null,
       terraformingFinishesAt: null,
     });
@@ -283,11 +288,11 @@ describe('sandbox planning', () => {
       f.service.act(1, 8, { action: 'build', fieldIndex: 20, buildingId: 11 }),
     ).rejects.toThrow('Research required');
     f.unlocks.isBuildingUnlocked.mockResolvedValue(true);
-    f.sandbox.snapshot.fields[0].fieldType = 999;
+    f.sandbox.snapshot.fields[0].fieldType = 801000004;
     await expect(
       f.service.act(1, 8, { action: 'build', fieldIndex: 20, buildingId: 11 }),
     ).rejects.toThrow('terrain');
-    f.sandbox.snapshot.fields[0].fieldType = 101;
+    f.sandbox.snapshot.fields[0].fieldType = 801000001;
     f.definitions.get(11)!.colonyLimit = 0;
     f.definitions.get(11)!.globalLimit = 1;
     // The real source is replaced in the planning count, never double counted.
@@ -329,7 +334,7 @@ describe('sandbox planning', () => {
     f.gameData.getFieldBuildRuleForFieldTypes.mockReturnValue({
       researchId: 20,
     } as never);
-    f.unlocks.hasTech.mockResolvedValue(false);
+    f.unlocks.hasResearchRequirement.mockResolvedValue(false);
     await expect(
       f.service.act(1, 8, { action: 'build', fieldIndex: 20, buildingId: 10 }),
     ).rejects.toThrow('Research required for this terrain');
@@ -372,8 +377,8 @@ describe('sandbox planning', () => {
 
   it('deactivates orbital effect dependents without lifecycle hooks and protects headquarters', async () => {
     const f = setup();
-    f.definitions.get(10)!.production = [{ commodityId: 1801, amount: 1 }];
-    f.definitions.get(11)!.production = [{ commodityId: 1801, amount: -1 }];
+    f.definitions.get(10)!.production = [{ commodityId: 800000256, amount: 1 }];
+    f.definitions.get(11)!.production = [{ commodityId: 800000256, amount: -1 }];
     await f.service.act(1, 8, {
       action: 'build',
       fieldIndex: 20,

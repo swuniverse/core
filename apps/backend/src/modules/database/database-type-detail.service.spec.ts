@@ -3,13 +3,14 @@ import { SWU_PLANET_ARCHETYPES } from '../starmap/generator/swu-planet-archetype
 import { buildSwuTestClassId } from '../starmap/generator/swu-system-generator';
 import { SYSTEM_TYPE_DEFINITIONS } from '../starmap/starmap-system-types';
 import { DatabaseTypeDetailService } from './database-type-detail.service';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 
 const archetype = SWU_PLANET_ARCHETYPES[0];
 const planetKey = `${buildSwuTestClassId(archetype.typeId, archetype.variant)}:RB`;
 
 function service(discovered: boolean) {
   const repo = { exists: jest.fn(async () => discovered) };
-  return { repo, service: new DatabaseTypeDetailService(repo as never, repo as never) };
+  return { repo, service: new DatabaseTypeDetailService(loadRealGameData(), repo as never, repo as never) };
 }
 
 describe('DatabaseTypeDetailService', () => {

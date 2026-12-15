@@ -612,7 +612,7 @@ Viel Erfolg bei Deinen ersten Schritten.
         progress: 0,
         remainingPoints: 0,
         spentPoints: 0,
-        sourceCommodityId: 1701,
+        sourceCommodityId: 800000248,
         blockedReason: null,
       }),
     );

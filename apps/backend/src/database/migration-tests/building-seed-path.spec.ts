@@ -9,10 +9,10 @@ describe('migration building seed path', () => {
     else process.env.SWU_MIGRATION_BUILDING_SEED_PATH = previous;
   });
 
-  it('uses the original game-data path when no override is set', () => {
+  it('uses the frozen historical JSON when no override is set', () => {
     delete process.env.SWU_MIGRATION_BUILDING_SEED_PATH;
     expect(migrationBuildingSeedPath()).toBe(
-      join(process.cwd(), 'game-data/data/buildings/stu-buildings.yaml'),
+      join(__dirname, '../migrations/support/building-seed-v1.json'),
     );
   });
 });

@@ -76,11 +76,11 @@ describe('TradePostSeedService', () => {
 
     expect(posts.save).toHaveBeenCalledTimes(5);
     expect(posts.save.mock.calls.map(([post]) => post)).toEqual([
-      expect.objectContaining({ name: 'Imperialer Versorgungskreuzer Aurek', networkId: 1, ownerId: 10, locationId: 101 }),
-      expect.objectContaining({ name: 'Imperialer Versorgungsposten Besh', networkId: 1, ownerId: 10, locationId: 102 }),
-      expect.objectContaining({ name: 'Versorgungskreuzer Freiheit', networkId: 2, ownerId: 11, locationId: 104 }),
-      expect.objectContaining({ name: 'Versorgungsstützpunkt Gerechtigkeit', networkId: 2, ownerId: 11, locationId: 105 }),
-      expect.objectContaining({ name: 'The Roost', networkId: 3, ownerId: 12, locationId: 103 }),
+      expect.objectContaining({ name: 'Imperialer Versorgungskreuzer Aurek', networkId: 800100001, ownerId: 10, locationId: 101 }),
+      expect.objectContaining({ name: 'Imperialer Versorgungsposten Besh', networkId: 800100001, ownerId: 10, locationId: 102 }),
+      expect.objectContaining({ name: 'Versorgungskreuzer Freiheit', networkId: 800100002, ownerId: 11, locationId: 104 }),
+      expect.objectContaining({ name: 'Versorgungsstützpunkt Gerechtigkeit', networkId: 800100002, ownerId: 11, locationId: 105 }),
+      expect.objectContaining({ name: 'The Roost', networkId: 800100003, ownerId: 12, locationId: 103 }),
     ]);
     for (const [post] of posts.save.mock.calls) {
       expect(post).toEqual(expect.objectContaining({ level: 1, storageLimit: 10_000, transferCapacity: 200 }));
@@ -88,7 +88,7 @@ describe('TradePostSeedService', () => {
     expect(conditions.save).toHaveBeenCalledTimes(5);
     for (const [condition] of conditions.save.mock.calls) {
       expect(condition).toEqual(
-        expect.objectContaining({ commodityId: 2, amount: 10, durationDays: 30 }),
+        expect.objectContaining({ commodityId: 800000276, amount: 10, durationDays: 30 }),
       );
     }
   });
@@ -105,7 +105,7 @@ describe('TradePostSeedService', () => {
       [1, 2, 3, 4, 5].map((id) => ({ id: 100 + id, galaxyFieldId: id })) as SpaceLocation[],
     );
     posts.findOneBy.mockResolvedValue(null);
-    conditions.findOneBy.mockResolvedValue({ id: 9, commodityId: 2, amount: 10, durationDays: 30 } as TradeLicenseCondition);
+    conditions.findOneBy.mockResolvedValue({ id: 9, commodityId: 800000276, amount: 10, durationDays: 30 } as TradeLicenseCondition);
 
     await service.seed();
 

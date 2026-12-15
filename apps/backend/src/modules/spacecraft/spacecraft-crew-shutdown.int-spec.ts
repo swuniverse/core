@@ -185,7 +185,7 @@ describe('shutdownSystemsBelowMinimumCrew (PostgreSQL, sc-AUD-29)', () => {
     const systemField = await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 2, sy: 3, fieldTypeId });
     const orbit = await dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: systemField.id });
     const colony = await dataSource.getRepository(Colony).save({
-      name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 1,
+      name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 800800001,
     } as Partial<Colony> as Colony);
     await dataSource.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false, workers: 10 });
     // Shields block beaming (STU), so the ship runs everything else.

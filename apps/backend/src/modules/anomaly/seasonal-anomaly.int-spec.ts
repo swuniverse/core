@@ -117,8 +117,8 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
   it('keeps prisoners from earlier winter events and leaves cargo capacity untouched', async () => {
     const old = await ship(owner, locations.at(-1)!.id);
     await db.getRepository(CargoItem).save([
-      { spacecraftId: old.id, commodityId: 76, amount: 2 },
-      { spacecraftId: old.id, commodityId: 1, amount: 3 },
+      { spacecraftId: old.id, commodityId: 800000380, amount: 2 },
+      { spacecraftId: old.id, commodityId: 800000001, amount: 3 },
     ]);
     await service.generate();
     expect(
@@ -126,8 +126,8 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
         .getRepository(CargoItem)
         .find({ where: { spacecraftId: old.id }, order: { commodityId: 'ASC' } }),
     ).toEqual([
-      expect.objectContaining({ commodityId: 1, amount: 3 }),
-      expect.objectContaining({ commodityId: 76, amount: 2 }),
+      expect.objectContaining({ commodityId: 800000001, amount: 3 }),
+      expect.objectContaining({ commodityId: 800000380, amount: 2 }),
     ]);
   });
   it('pays 100 prestige per day, 100 and 500 on December 6, and no goods before December 24', async () => {
@@ -172,7 +172,7 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
     const a = await ship(owner, gift.locationId!, 1);
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: a.id, commodityId: 1, amount: 1 });
+      .save({ spacecraftId: a.id, commodityId: 800000001, amount: 1 });
     now = new Date('2026-12-23T23:00:00Z');
     await expect(service.open(owner, a.id, gift.id)).rejects.toThrow(
       'Frachtraum ist voll',
@@ -183,7 +183,7 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
     expect(await db.getRepository(PrestigeHistoryEntry).count()).toBe(0);
     await db.getRepository(CargoItem).delete({ spacecraftId: a.id });
     expect(await service.open(owner, a.id, gift.id)).toMatchObject({
-      commodityId: 76,
+      commodityId: 800000380,
       amount: 1,
       prestigeAwarded: 100,
     });
@@ -313,7 +313,7 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
       (
         await db
           .getRepository(CargoItem)
-          .findOneByOrFail({ spacecraftId: a.id, commodityId: 73 })
+          .findOneByOrFail({ spacecraftId: a.id, commodityId: 800000378 })
       ).amount,
     ).toBe(5);
     expect(await db.getRepository(PrestigeHistoryEntry).count()).toBe(1);
@@ -335,7 +335,7 @@ describe('Seasonal anomalies (PostgreSQL, fixed Berlin clock)', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(await db.getRepository(PrestigeHistoryEntry).count()).toBe(1);
     expect(
-      await db.getRepository(CargoItem).sum('amount', { commodityId: 73 }),
+      await db.getRepository(CargoItem).sum('amount', { commodityId: 800000378 }),
     ).toBe(1);
   });
   it('does not create when disabled, and expires gifts outside Advent', async () => {

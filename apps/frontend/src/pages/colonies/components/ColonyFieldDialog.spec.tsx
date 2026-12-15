@@ -14,51 +14,51 @@ import { buildingImage } from '../../../lib/assets';
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 
 const airfield: BuildingDef = {
-  id: 81010100,
+  id: 800300499,
   name: 'Raumbahnhof',
   description: 'Versorgt Schiffe im Orbit.',
   category: 'SPECIAL',
   costs: { buildTime: 120 },
   allowedFieldTypes: [901],
   isUnique: false,
-  production: [{ commodityId: 1, amount: 3 }],
+  production: [{ commodityId: 800000001, amount: 3 }],
   bonuses: { energy: 0, population: 0, storage: 20 },
   epsProc: -4,
   bevUse: 5,
   bevPro: 2,
   integrity: 1500,
-  functions: [4],
+  functions: [800400025],
 };
 
 const spaceport: BuildingDef = {
   ...airfield,
   id: 81010200,
   name: 'Raumhafen',
-  functions: [4, 5],
+  functions: [800400025, 800400026],
 };
 
 const warehouse: BuildingDef = {
   ...airfield,
-  id: 81010300,
+  id: 800300501,
   name: 'Lagerhaus',
-  functions: [23],
+  functions: [800400015],
 };
 
 const colonyCentral: BuildingDef = {
   ...airfield,
-  id: 82010100,
+  id: 800300535,
   name: 'Koloniezentrale',
-  functions: [1],
+  functions: [800400001],
 };
 
 const commodity: CommodityDef = {
-  id: 1,
+  id: 800000001,
   name: 'Durastahl',
   nameShort: 'DUR',
 };
 
 const secondCommodity: CommodityDef = {
-  id: 2,
+  id: 800000276,
   name: 'Tritanium',
   nameShort: 'TRI',
 };
@@ -66,7 +66,7 @@ const secondCommodity: CommodityDef = {
 const builtField: ColonyField = {
   id: 79,
   fieldIndex: 79,
-  fieldType: 901,
+  fieldType: 801000267,
   terrainTileId: null,
   layer: 'ORBIT',
   buildingId: airfield.id,
@@ -92,7 +92,7 @@ const builtField: ColonyField = {
 const terraforming: TerraformingDef = {
   id: '201',
   description: 'Ebene vorbereiten',
-  fromFieldType: '101',
+  fromFieldType: '801000001',
   toFieldType: '102',
   energyCost: 50,
   duration: 4 * 60 * 60,
@@ -174,7 +174,7 @@ describe('ColonyFieldDialog', () => {
   it('selects the water variant for the displayed field and time state', () => {
     const field: ColonyField = {
       ...builtField,
-      fieldType: 201,
+      fieldType: 801000019,
       terrainTileId: 'C410',
       layer: 'SURFACE',
     };
@@ -183,7 +183,7 @@ describe('ColonyFieldDialog', () => {
     );
     expect(
       container
-        .querySelector('img[src*="sprites/81010100"]')
+        .querySelector('img[src*="sprites/800300499"]')
         ?.getAttribute('src'),
     ).toBe(
       buildingImage(airfield.id, 'night', buildingArtContextForField(field)),
@@ -196,7 +196,7 @@ describe('ColonyFieldDialog', () => {
     );
 
     expect(
-      container.querySelector('img[src$="/81010100-default-nacht.png"]'),
+      container.querySelector('img[src$="/800300499-default-nacht.png"]'),
     ).not.toBeNull();
   });
 
@@ -297,7 +297,7 @@ describe('ColonyFieldDialog', () => {
     expect(screen.getByText('2 / 4')).toBeTruthy();
     expect(screen.getByText('1 / 3')).toBeTruthy();
     expect(screen.getByAltText('Durastahl').getAttribute('src')).toBe(
-      '/assets/commodities/1.png',
+      '/assets/commodities/800000001.png',
     );
     expect((repairButton as HTMLButtonElement).disabled).toBe(true);
     expect(
@@ -551,7 +551,7 @@ describe('ColonyFieldDialog', () => {
 
     fireEvent.click(hangarButton);
 
-    expect(onOpenContext).toHaveBeenCalledWith('hangar', 4);
+    expect(onOpenContext).toHaveBeenCalledWith('hangar', 800400025);
   });
 
   it('shows duration, production and consequences of each upgrade target', () => {
@@ -670,7 +670,7 @@ describe('ColonyFieldDialog', () => {
       const action = screen.getByRole('button', { name: 'Müllverbrennung' });
       expect((action as HTMLButtonElement).disabled).toBe(false);
       fireEvent.click(action);
-      expect(onOpenContext).toHaveBeenCalledWith('waste', 23);
+      expect(onOpenContext).toHaveBeenCalledWith('waste', 800400015);
     },
   );
 
@@ -719,7 +719,7 @@ describe('ColonyFieldDialog', () => {
     const freeField: ColonyField = {
       ...builtField,
       fieldIndex: 12,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'SURFACE',
       buildingId: null,
       integrity: undefined,
@@ -748,13 +748,13 @@ describe('ColonyFieldDialog', () => {
     expect(screen.getByText('10')).toBeTruthy();
     expect(screen.getByText('20')).toBeTruthy();
     expect(screen.getByAltText('Durastahl').getAttribute('src')).toBe(
-      '/assets/commodities/1.png',
+      '/assets/commodities/800000001.png',
     );
     expect(screen.getByAltText('Tritanium').getAttribute('src')).toBe(
-      '/assets/commodities/2.png',
+      '/assets/commodities/800000276.png',
     );
     expect(screen.getAllByAltText('Wiese')[1].getAttribute('src')).toBe(
-      '/assets/generated/fields/101.png',
+      '/assets/generated/fields/801000001.png',
     );
     expect(screen.getByAltText('102').getAttribute('src')).toBe(
       '/assets/generated/fields/102.png',
@@ -769,7 +769,7 @@ describe('ColonyFieldDialog', () => {
     const freeField: ColonyField = {
       ...builtField,
       fieldIndex: 12,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'SURFACE',
       buildingId: null,
       integrity: undefined,
@@ -942,7 +942,7 @@ describe('ColonyFieldDialog', () => {
     const freeField: ColonyField = {
       ...builtField,
       fieldIndex: 12,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'SURFACE',
       buildingId: null,
       integrity: undefined,
@@ -984,7 +984,7 @@ describe('ColonyFieldDialog', () => {
   it('shows the doubled yield of a building on an active bonus marker', () => {
     const powerPlant: BuildingDef = {
       ...airfield,
-      id: 31020100,
+      id: 800300265,
       name: 'Gezeitenkraftwerk',
       epsProc: 16,
       bevPro: 0,

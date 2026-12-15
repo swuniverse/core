@@ -185,7 +185,7 @@ export class SpacecraftDestructionService {
         manager,
       );
       // STU `SelfDestruct::createNegativePrestigeLog`: the owner loses the hull's prestige.
-      const loss = -Math.abs(ship.shipClass.prestige);
+      const loss = -Math.abs(ship.shipClass.prestige ?? 0);
       prestigeNote = `[b][color=red]${loss}[/color][/b] Ansehen erhalten für die Selbstzerstörung von: ${ship.shipClass.name}`;
       if (loss !== 0) {
         await this.prestige.change(
@@ -297,14 +297,15 @@ export class SpacecraftDestructionService {
     );
     afterCommit = notifyAfterCommit;
     // STU `PrestigeGain` counts empty pods five times, but runs after `CrewEvacuation` emptied every pod.
-    const prestige = ship.shipClass.prestige * (isEscapePod(ship) ? 5 : 1);
+    const classPrestige = ship.shipClass.prestige ?? 0;
+    const prestige = classPrestige * (isEscapePod(ship) ? 5 : 1);
     // STU `EnhanceDestroyingCrew`: the attacking ship gains prestige x 100 percent.
-    if (destroyer?.shipId != null && ship.shipClass.prestige !== 0) {
+    if (destroyer?.shipId != null && classPrestige !== 0) {
       await this.crewEnhancement.enhanceSpacecraft(
         destroyer.shipId,
         CrewEnhancementEvent.SPACECRAFT_DESTRUCTION,
         manager,
-        ship.shipClass.prestige * 100,
+        classPrestige * 100,
       );
     }
     if (destroyer && prestige !== 0) {

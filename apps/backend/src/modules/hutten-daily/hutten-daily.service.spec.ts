@@ -81,7 +81,7 @@ function setup(seasonalEnabled = true, startPoints = 0) {
   const prestige = { change: jest.fn().mockResolvedValue(undefined) };
   const gateway = { emitToAll: jest.fn() };
   const scenarios = {
-    start: jest.fn().mockResolvedValue({ debris: { wreckIds: [5], locationIds: [9], commodityId: 90, recovered: false, dealId: null } }),
+    start: jest.fn().mockResolvedValue({ debris: { wreckIds: [5], locationIds: [9], commodityId: 800000390, recovered: false, dealId: null } }),
     cleanup: jest.fn().mockResolvedValue(undefined),
   };
   const messaging = { sendSystem: jest.fn().mockResolvedValue({}) };

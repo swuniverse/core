@@ -9,6 +9,9 @@ jest.mock('./entities/trade-post.entity', () => ({
 }));
 
 import { TradeController } from './trade.controller';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const commodityId = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 describe('TradeController', () => {
   const query = {
@@ -65,7 +68,7 @@ describe('TradeController', () => {
 
   it('adds the transfer capacity of every own account post to the overview', async () => {
     query.getOverview.mockResolvedValue({
-      accounts: [{ tradePostId: 3, commodityId: 2, amount: 5 }, { tradePostId: 3, commodityId: 4, amount: 1 }, { tradePostId: 8, commodityId: 2, amount: 1 }],
+      accounts: [{ tradePostId: 3, commodityId: 800000276, amount: 5 }, { tradePostId: 3, commodityId: 800000343, amount: 1 }, { tradePostId: 8, commodityId: 800000276, amount: 1 }],
       spacecraft: [],
     });
     transfers.capacities.mockResolvedValue([{ tradePostId: 3, free: 50, capacity: 200 }]);
@@ -87,7 +90,7 @@ describe('TradeController', () => {
   });
 
   it('forwards network transfers and their targets for the authenticated player', async () => {
-    const input = { targetPostId: 4, commodityId: 2, amount: 10 };
+    const input = { targetPostId: 4, commodityId: 800000276, amount: 10 };
 
     await controller.transferTargets(3, { user: { sub: 42 } });
     await controller.transfer(3, { user: { sub: 42 } }, input);
@@ -105,7 +108,7 @@ describe('TradeController', () => {
   });
 
   it('forwards owner condition reads and updates', async () => {
-    const input = { commodityId: 50, amount: 10, durationDays: 30 };
+    const input = { commodityId: 800000354, amount: 10, durationDays: 30 };
 
     await controller.getLicenseCondition(7, { user: { sub: 42 } });
     await controller.setLicenseCondition(7, { user: { sub: 42 } }, input);
@@ -143,7 +146,7 @@ describe('TradeController', () => {
   });
 
   it('scopes offers to the authenticated player', async () => {
-    const input = { offeredCommodityId: 5, offeredAmount: 10, wantedCommodityId: 6, wantedAmount: 5, offerCount: 2 };
+    const input = { offeredCommodityId: 800000353, offeredAmount: 10, wantedCommodityId: 800000363, wantedAmount: 5, offerCount: 2 };
 
     await controller.listOwnOffers({ user: { sub: 42 } });
     await controller.getOfferOptions(7, { user: { sub: 42 } });
@@ -157,14 +160,14 @@ describe('TradeController', () => {
   });
 
   it('searches, summarizes and takes offers for the authenticated player', async () => {
-    await controller.searchOffers({ user: { sub: 42 } }, 5, 'demand', 7, 2);
+    await controller.searchOffers({ user: { sub: 42 } }, commodityId(5), 'demand', 7, 2);
     await controller.searchOffers({ user: { sub: 42 } }, undefined, 'bogus');
-    await controller.getOffersByCommodity(5, { user: { sub: 42 } });
+    await controller.getOffersByCommodity(commodityId(5), { user: { sub: 42 } });
     await controller.takeOffer(3, { user: { sub: 42 } }, 4);
 
-    expect(market.search).toHaveBeenNthCalledWith(1, 42, { commodityId: 5, mode: 'demand', postId: 7, page: 2 });
+    expect(market.search).toHaveBeenNthCalledWith(1, 42, { commodityId: commodityId(5), mode: 'demand', postId: 7, page: 2 });
     expect(market.search).toHaveBeenNthCalledWith(2, 42, { commodityId: undefined, mode: 'both', postId: undefined, page: undefined });
-    expect(market.byCommodity).toHaveBeenCalledWith(42, 5);
+    expect(market.byCommodity).toHaveBeenCalledWith(42, commodityId(5));
     expect(market.take).toHaveBeenCalledWith(3, 42, 4);
   });
 

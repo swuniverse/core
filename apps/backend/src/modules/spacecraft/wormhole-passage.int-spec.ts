@@ -46,7 +46,6 @@ import {
 } from './field-effect-consequence';
 import { ExplorationService } from '../starmap/exploration.service';
 import { LayerKnowledgeService } from '../starmap/layer-knowledge.service';
-import { LastCombatReportService } from './last-combat-report.service';
 import { SignatureMaskService } from './signature-mask.service';
 import { FlightSignatureService } from './flight-signature.service';
 import { MessagingService } from '../messaging/messaging.service';
@@ -145,7 +144,6 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       LayerKnowledgeService,
       FlightSignatureService,
       SignatureMaskService,
-      LastCombatReportService,
       MessagingService,
       ShipClassService,
       SpacecraftRepairService,
@@ -340,7 +338,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       });
     const cargo = await dataSource
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 10001, amount: 8 });
+      .save({ spacecraftId: ship.id, commodityId: 800000003, amount: 8 });
     const acquired = barrier();
     const release = barrier();
     const blocker = dataSource.transaction(async (manager) => {
@@ -1911,8 +1909,8 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
         .getRepository(CargoItem)
         .find({ order: { commodityId: 'ASC' } }),
     ).toMatchObject([
-      { spacecraftId: ship.id, commodityId: 10001, amount: 3 },
-      { spacecraftId: ship.id, commodityId: 10002, amount: 2 },
+      { spacecraftId: ship.id, commodityId: 800000003, amount: 3 },
+      { spacecraftId: ship.id, commodityId: 800000004, amount: 2 },
     ]);
     expect(
       await dataSource

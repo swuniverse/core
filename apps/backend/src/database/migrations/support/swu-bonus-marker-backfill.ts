@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as yaml from 'js-yaml';
 import type { CelestialObjectType } from '../../../modules/starmap/entities/celestial-object.entity';
 import {
   findArchetypeBySwuClassId,
@@ -15,10 +14,10 @@ import { isSwuBonusMarkerUsable } from '../../../modules/starmap/generator/swu-b
 /** Tile -> Feldkategorien, wie GameDataService.getCategoriesForTerrainTile. */
 export function loadMigrationFieldCategories(): (tile: string) => string[] {
   const path = join(
-    process.cwd(),
-    'game-data/data/buildings/swu-field-build-categories.yaml',
+    __dirname,
+    'field-categories-v1.json',
   );
-  const data = yaml.load(readFileSync(path, 'utf-8')) as {
+  const data = JSON.parse(readFileSync(path, 'utf-8')) as {
     fieldBuildCategories?: Array<{ id: string; tiles?: string[] }>;
   };
   const categories = new Map<string, string[]>();

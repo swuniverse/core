@@ -9,7 +9,6 @@ import {
   Index,
 } from 'typeorm';
 import { User } from '../../auth/user.entity';
-import type { CombatReportDto } from '@swuniverse/shared';
 import { SpaceLocation } from '../../starmap/entities/space-location.entity';
 import type { SpacecraftModule } from './spacecraft-module.entity';
 import { Fleet } from './fleet.entity';
@@ -62,9 +61,6 @@ export enum SpacecraftLssMode {
 export class Spacecraft {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ type: 'jsonb', nullable: true, select: false })
-  lastCombatReport: CombatReportDto | null;
 
   /** Admin-only scene state. Ordinary entity saves cannot overwrite it. */
   @Column({ type: 'int', nullable: true, update: false, insert: false })

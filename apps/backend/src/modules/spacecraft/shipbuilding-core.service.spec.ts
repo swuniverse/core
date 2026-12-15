@@ -6,33 +6,40 @@ import { Faction } from '@swuniverse/shared';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
 
 describe('ShipbuildingCoreService', () => {
+  const baseModuleId = 800000110;
+  const specialModuleId = 800000262;
   const gameData = {
     isDesignFighter: jest.fn(() => false),
     getHangarShipDef: jest.fn(),
-    getShipClassSlotRuleForShipClass: jest.fn(),
-    getShipClassSlotRule: jest.fn(() => ({
+    getShipClassSlotRuleForShipClass: jest.fn(() => ({
       moduleSlots: { SPECIAL: 1 },
       slots: [
         { slotId: 'weapon', moduleCategory: 'ENERGY_WEAPON', label: 'Weapon' },
         { slotId: 'special', moduleCategory: 'SPECIAL', label: 'Special' },
       ],
     })),
-    getFabricationItemByOutputCommodity: jest.fn((id: number) => ({
-      queueType: 'MODULE',
-      outputCommodityId: id,
-      moduleType: `M${id}`,
-      shipyardType: id === 2 ? 'SPECIAL' : 'ENERGY_WEAPON',
-      moduleLevel: id + 1,
-      researchId: id === 2 ? 42 : null,
-      researchRequired: 'Special systems',
-      shipyardModuleStats: { crew: id },
-    })),
+    getFabricationItemByOutputCommodity: jest.fn((id: number) => {
+      const moduleNumber = id === specialModuleId ? 2 : 1;
+      return {
+        queueType: 'MODULE',
+        outputCommodityId: id,
+        moduleType: `M${moduleNumber}`,
+        shipyardType: moduleNumber === 2 ? 'SPECIAL' : 'ENERGY_WEAPON',
+        moduleLevel: moduleNumber + 1,
+        researchId: moduleNumber === 2 ? 42 : null,
+        researchRequired: 'Special systems',
+        shipyardModuleStats: { crew: moduleNumber },
+      };
+    }),
     isShipyardModuleAllowedForShipClass: jest.fn(() => true),
     getShipClassDefByKey: jest.fn(() => ({
-      buildCosts: [{ commodityId: 7, amount: 4 }],
+      buildCosts: [{ commodityId: 800000374, amount: 4 }],
     })),
   };
-  const unlocks = { hasTech: jest.fn(async () => true) };
+  const unlocks = {
+    hasTech: jest.fn(async () => true),
+    hasResearchRequirement: jest.fn(async () => true),
+  };
   const service = new ShipbuildingCoreService(
     gameData as never,
     unlocks as never,
@@ -50,39 +57,49 @@ describe('ShipbuildingCoreService', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('builds an explicitly crewless class with empty slots without inventing a pilot or modules', async () => {
+    gameData.getShipClassSlotRuleForShipClass.mockReturnValueOnce({ moduleSlots: { SPECIAL: 0 }, slots: [] });
+    gameData.getShipClassDefByKey.mockReturnValueOnce({ buildCosts: [] });
+    gameData.getShipClassDefByKey.mockReturnValueOnce({ buildCosts: [] });
+    const crewless = { ...(hull as object), crewMin: 0, crewMax: 0 } as never;
+    await expect(service.prepare(7, crewless, [], null)).resolves.toMatchObject({
+      crewRequired: 0, modules: [], moduleSelections: [], materialCosts: [],
+    });
+  });
+
   it('consumes base modules once per count of the hull size and special modules once, while the ship carries each once', async () => {
     const cruiser = { ...(hull as object), id: 4, key: 'CRUISER', category: 'CRUISER', sizeClass: 5, crewMax: 100 } as never;
     const destroyer = { ...(hull as object), id: 5, key: 'DESTROYER', category: 'DESTROYER', sizeClass: 4, crewMax: 100 } as never;
     const selections = [
-      { slotId: 'weapon', commodityId: 1 },
-      { slotId: 'special', commodityId: 2 },
+      { slotId: 'weapon', commodityId: baseModuleId },
+      { slotId: 'special', commodityId: specialModuleId },
     ];
     const big = await service.prepare(7, cruiser, selections, null);
-    expect(big.moduleCommodityIds).toEqual([1, 1, 1, 1, 2]);
+    expect(big.moduleCommodityIds).toEqual([baseModuleId, baseModuleId, baseModuleId, baseModuleId, specialModuleId]);
     expect(big.moduleTypes).toEqual(['M1', 'M1', 'M1', 'M1', 'M2']);
     expect(big.moduleSelections).toEqual(selections);
     expect(big.modules).toHaveLength(2);
     const medium = await service.prepare(7, destroyer, selections, null);
-    expect(medium.moduleCommodityIds).toEqual([1, 1, 2]);
+    expect(medium.moduleCommodityIds).toEqual([baseModuleId, baseModuleId, specialModuleId]);
   });
 
   it('validates modules and calculates authoritative costs through a source-neutral seam', async () => {
     await expect(
-      service.prepare(7, hull, [{ slotId: 'weapon', commodityId: 1 }], null),
+      service.prepare(7, hull, [{ slotId: 'weapon', commodityId: baseModuleId }], null),
     ).resolves.toMatchObject({
-      moduleSelections: [{ slotId: 'weapon', commodityId: 1 }],
-      moduleCommodityIds: [1],
+      moduleSelections: [{ slotId: 'weapon', commodityId: baseModuleId }],
+      moduleCommodityIds: [baseModuleId],
       moduleTypes: ['M1'],
       modules: [
         {
           slotId: 'weapon',
-          commodityId: 1,
+          commodityId: baseModuleId,
           moduleType: 'M1',
           category: 'ENERGY_WEAPON',
           level: 2,
         },
       ],
-      materialCosts: [{ commodityId: 7, amount: 4 }],
+      materialCosts: [{ commodityId: 800000374, amount: 4 }],
       crewRequired: 3,
     });
   });
@@ -90,25 +107,25 @@ describe('ShipbuildingCoreService', () => {
   it('charges selected modules once when hull costs already contain their commodities', async () => {
     gameData.getShipClassDefByKey.mockReturnValueOnce({
       buildCosts: [
-        { commodityId: 1, amount: 3 },
-        { commodityId: 7, amount: 4 },
+        { commodityId: baseModuleId, amount: 3 },
+        { commodityId: 800000374, amount: 4 },
       ],
     });
     const build = await service.prepare(
       7,
       hull,
-      [{ slotId: 'weapon', commodityId: 1 }],
+      [{ slotId: 'weapon', commodityId: baseModuleId }],
       null,
     );
-    expect(build.materialCosts).toEqual([{ commodityId: 7, amount: 4 }]);
+    expect(build.materialCosts).toEqual([{ commodityId: 800000374, amount: 4 }]);
   });
 
   it('rejects customization of a fixed hangar design for both origins', async () => {
     gameData.getHangarShipDef.mockReturnValueOnce({
-      defaultModuleCommodityIds: [1],
+      defaultModuleCommodityIds: [baseModuleId],
     });
     await expect(
-      service.prepare(7, hull, [{ slotId: 'special', commodityId: 2 }], null),
+      service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null),
     ).rejects.toThrow('feste Modulbelegung');
   });
 
@@ -125,8 +142,8 @@ describe('ShipbuildingCoreService', () => {
         7,
         Object.assign({}, hull, { crewMax: 10 }) as never,
         [
-          { slotId: 'special-a', commodityId: 2 },
-          { slotId: 'special-a', commodityId: 2 },
+          { slotId: 'special-a', commodityId: specialModuleId },
+          { slotId: 'special-a', commodityId: specialModuleId },
         ],
         null,
       ),
@@ -134,9 +151,9 @@ describe('ShipbuildingCoreService', () => {
   });
 
   it('enforces module research through the shared seam', async () => {
-    unlocks.hasTech.mockResolvedValueOnce(false);
+    unlocks.hasResearchRequirement.mockResolvedValueOnce(false);
     await expect(
-      service.prepare(7, hull, [{ slotId: 'special', commodityId: 2 }], null),
+      service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null),
     ).rejects.toThrow('Forschung erforderlich');
   });
 
@@ -146,8 +163,8 @@ describe('ShipbuildingCoreService', () => {
         7,
         hull,
         [
-          { slotId: 'weapon', commodityId: 1 },
-          { slotId: 'special', commodityId: 2 },
+          { slotId: 'weapon', commodityId: baseModuleId },
+          { slotId: 'special', commodityId: specialModuleId },
         ],
         null,
       ),
@@ -158,7 +175,7 @@ describe('ShipbuildingCoreService', () => {
   it('reserves the Gravitationswellenscanner for the rebel faction in shipyard selection', async () => {
     const scanner = {
       queueType: 'MODULE',
-      outputCommodityId: 19003,
+      outputCommodityId: 800000262,
       moduleType: 'Gravitationswellenscanner',
       shipyardType: 'SPECIAL',
       moduleLevel: 1,
@@ -173,7 +190,7 @@ describe('ShipbuildingCoreService', () => {
       {} as never,
       {} as never,
     );
-    const selections = [{ slotId: 'special', commodityId: 19003 }];
+    const selections = [{ slotId: 'special', commodityId: 800000262 }];
 
     await expect(scannerService.prepare(7, hull, selections, Faction.GALACTIC_EMPIRE)).rejects.toThrow(
       'Dieses Modul ist einer anderen Fraktion vorbehalten',

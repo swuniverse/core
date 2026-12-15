@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Ship motion regression</title>
+<link rel="stylesheet" href="/src/styles.css">
+<style>body{padding:24px}td{width:192px;height:48px}img{width:80px;height:40px;object-fit:contain}pre{white-space:pre-wrap}</style>
+<h1>Ship motion regression</h1>
+<table class="swu-table" style="width:340px"><tbody>
+<tr><td data-space-background="stars"><img src="/assets/ships/lancer-frigate.png" alt="Sternenfeld"></td><td>Normalraum</td></tr>
+<tr><td id="warp" data-space-background="hyperspace"><img src="/assets/ships/lancer-frigate.png" alt="Hyperraum"></td><td>Hyperraum</td></tr>
+</tbody></table>
+<pre id="results">Prüfung läuft</pre>
+<script type="module">
+const warp = document.querySelector('#warp');
+const lines = [`Browser: ${navigator.userAgent}`, `OS prefers reduced motion: ${matchMedia('(prefers-reduced-motion: reduce)').matches}`];
+const check = (condition, name) => lines.push(`${condition ? 'PASS' : 'FAIL'} ${name}`);
+try {
+  const media = [...document.styleSheets].flatMap(sheet => {
+    try { return [...sheet.cssRules]; } catch { return []; }
+  }).filter(rule => rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-reduced-motion'));
+  const motion = media.filter(rule => rule.conditionText.includes('no-preference'));
+  check(motion.length > 0, 'motion preference rule exists');
+  for (const rule of motion) rule.media.mediaText = 'all';
+  const image = new Image();
+  image.src = getComputedStyle(warp).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
+  await image.decode();
+  check(image.naturalWidth > 0, `texture loaded ${image.naturalWidth}x${image.naturalHeight}`);
+  const animation = warp.getAnimations()[0];
+  check(Boolean(animation), 'hyperspace has CSS animation');
+  if (animation) {
+    animation.pause();
+    animation.currentTime = 0;
+    const start = getComputedStyle(warp).backgroundPositionX;
+    const y = getComputedStyle(warp).backgroundPositionY;
+    const shipX = warp.querySelector('img').getBoundingClientRect().x;
+    const duration = animation.effect.getTiming().duration;
+    animation.currentTime = duration / 2;
+    const mid = getComputedStyle(warp).backgroundPositionX;
+    check(parseFloat(mid) < parseFloat(start), `particles move left ${start} to ${mid}`);
+    check(getComputedStyle(warp).backgroundPositionY === y, 'vertical position fixed');
+    check(warp.querySelector('img').getBoundingClientRect().x === shipX, 'ship position fixed');
+    const keyframes = animation.effect.getKeyframes();
+    const tileWidth = parseFloat(getComputedStyle(warp).backgroundSize);
+    check(Math.abs(parseFloat(keyframes.at(-1).backgroundPositionX) - parseFloat(keyframes[0].backgroundPositionX)) === tileWidth, 'loop displacement equals one tile');
+    animation.play();
+    const before = getComputedStyle(warp).backgroundPositionX;
+    await new Promise(resolve => setTimeout(resolve, 150));
+    check(getComputedStyle(warp).backgroundPositionX !== before, 'animation advances in browser');
+  }
+  for (const rule of motion) rule.media.mediaText = 'not all';
+  check(warp.getAnimations().length === 0, 'reduced motion stops animation');
+  check(getComputedStyle(warp).backgroundImage.includes('ship-hyperspace-still'), 'reduced motion retains hyperspace texture');
+  check(document.querySelector('[data-space-background="stars"]').getAnimations().length === 0, 'normal space remains still');
+  for (const rule of motion) rule.media.mediaText = '(prefers-reduced-motion: no-preference)';
+} catch (error) { lines.push(`FAIL ${error.stack}`); }
+document.querySelector('#results').textContent = lines.join('\n');
+document.title = `${lines.some(line => line.startsWith('FAIL')) ? 'FAIL' : 'PASS'} Ship motion regression`;
+</script>
+</html>

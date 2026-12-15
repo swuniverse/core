@@ -508,7 +508,7 @@ export class SpacecraftScanService {
     const systems = this.runtimeState.initialize(ship);
     const subspace = systems.SUBSPACE_SCANNER;
     if (!subspace?.active || subspace.integrity <= 0) {
-      throw new BadRequestException('Hyperraumfeldscanner ist nicht betriebsbereit');
+      throw new BadRequestException('Subraumfeldsensoren sind nicht betriebsbereit');
     }
     const matrix = systems.MATRIX_SCANNER;
     if (!matrix || matrix.integrity <= 0) {
@@ -872,7 +872,7 @@ export class SpacecraftScanService {
         'Der Himmelskörper befindet sich nicht im aktuellen System',
       );
     }
-    if (!supportsStuSurface(object.classId)) {
+    if (!supportsStuSurface(object.classId, this.gameData.getSurfaceCatalog())) {
       throw new BadRequestException(
         'Der Himmelskörper hat keine scanbare Oberfläche',
       );

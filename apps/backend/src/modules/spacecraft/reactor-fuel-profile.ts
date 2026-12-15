@@ -8,7 +8,7 @@ export const REACTOR_FUEL_PROFILES = {
     label: 'Leichter Hypermaterie-Reaktor',
     loadUnits: 2,
     capacityMultiplier: 10,
-    costs: [{ commodityId: 5, amount: 1 }],
+    costs: [{ commodityId: 800000353, amount: 1 }],
   },
   HYPERMATTER: {
     key: 'HYPERMATTER',
@@ -17,9 +17,9 @@ export const REACTOR_FUEL_PROFILES = {
     loadUnits: 30,
     capacityMultiplier: 15,
     costs: [
-      { commodityId: 8, amount: 1 }, // Kyber-Kristalle
-      { commodityId: 6, amount: 2 }, // Antimaterie
-      { commodityId: 5, amount: 2 }, // Hypermaterie
+      { commodityId: 800000381, amount: 1 }, // Kyber-Kristalle
+      { commodityId: 800000363, amount: 2 }, // Antimaterie
+      { commodityId: 800000353, amount: 2 }, // Hypermaterie
     ],
   },
 } as const;

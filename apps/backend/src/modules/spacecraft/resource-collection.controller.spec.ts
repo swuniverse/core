@@ -29,15 +29,15 @@ describe('Mining field-type API protection', () => {
     ).toBe(true);
   });
   it.each([
-    { resources: [{ commodityId: 3, rate: 0, maxStock: 10_000 }] },
-    { resources: [{ commodityId: 3, rate: 1001, maxStock: 10_000 }] },
+    { resources: [{ commodityId: 800000336, rate: 0, maxStock: 10_000 }] },
+    { resources: [{ commodityId: 800000336, rate: 1001, maxStock: 10_000 }] },
     { resources: [{ commodityId: 0, rate: 1, maxStock: 10_000 }] },
-    { resources: [{ commodityId: 3, rate: 1 }] },
-    { resources: [{ commodityId: 3, rate: 1, maxStock: 0 }] },
-    { resources: [{ commodityId: 3, rate: 1, maxStock: 1_000_001 }] },
+    { resources: [{ commodityId: 800000336, rate: 1 }] },
+    { resources: [{ commodityId: 800000336, rate: 1, maxStock: 0 }] },
+    { resources: [{ commodityId: 800000336, rate: 1, maxStock: 1_000_001 }] },
     {
       resources: Array.from({ length: 17 }, () => ({
-        commodityId: 3,
+        commodityId: 800000336,
         rate: 1,
         maxStock: 10_000,
       })),
@@ -51,7 +51,7 @@ describe('Mining field-type API protection', () => {
     expect(
       await validate(
         plainToInstance(FieldMiningRequest, {
-          resources: [{ commodityId: 3, rate: 1000, maxStock: 1_000_000 }],
+          resources: [{ commodityId: 800000336, rate: 1000, maxStock: 1_000_000 }],
         }),
       ),
     ).toHaveLength(0);

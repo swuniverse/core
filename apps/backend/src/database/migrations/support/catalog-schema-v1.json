@@ -1,0 +1,1590 @@
+{
+  "commodities": {
+    "type": "object",
+    "fields": {
+      "commodities": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            },
+            "nameShort": {
+              "type": "text",
+              "optional": false
+            },
+            "description": {
+              "type": "text",
+              "optional": false
+            },
+            "density": {
+              "type": "integer",
+              "optional": false
+            },
+            "type": {
+              "type": "integer",
+              "optional": false
+            },
+            "visible": {
+              "type": "boolean",
+              "optional": false
+            },
+            "npcCommodity": {
+              "type": "boolean",
+              "optional": false
+            },
+            "bound": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isBeamable": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isTradeable": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isTradeOnly": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isSaveable": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isEffect": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isDeposit": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isShuttle": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isWorkbee": {
+              "type": "boolean",
+              "optional": false
+            },
+            "sort": {
+              "type": "integer",
+              "optional": false
+            },
+            "isSmallCraft": {
+              "type": "boolean",
+              "optional": false
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "trade_torpedoes": {
+    "type": "object",
+    "fields": {
+      "trade": {
+        "type": "object",
+        "fields": {
+          "networks": {
+            "type": "list",
+            "item": {
+              "type": "integer"
+            },
+            "optional": false
+          },
+          "commodities": {
+            "type": "list",
+            "item": {
+              "type": "object",
+              "fields": {
+                "commodityId": {
+                  "type": "integer",
+                  "optional": false
+                },
+                "startValue": {
+                  "type": "integer",
+                  "optional": false
+                }
+              }
+            },
+            "optional": false
+          }
+        },
+        "optional": false
+      },
+      "torpedoes": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "commodityId": {
+              "type": "integer",
+              "optional": false
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            },
+            "level": {
+              "type": "integer",
+              "optional": false
+            },
+            "baseDamage": {
+              "type": "integer",
+              "optional": false
+            },
+            "criticalChance": {
+              "type": "integer",
+              "optional": false
+            },
+            "hitFactor": {
+              "type": "integer",
+              "optional": false
+            },
+            "hullDamageFactor": {
+              "type": "integer",
+              "optional": false
+            },
+            "shieldDamageFactor": {
+              "type": "integer",
+              "optional": false
+            },
+            "variance": {
+              "type": "integer",
+              "optional": false
+            },
+            "energyCost": {
+              "type": "integer",
+              "optional": false
+            },
+            "productionAmount": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchId": {
+              "type": "text",
+              "nullable": true,
+              "optional": false
+            },
+            "damageType": {
+              "type": "text",
+              "optional": false
+            },
+            "compatibleShipCategories": {
+              "type": "list",
+              "item": {
+                "type": "text"
+              },
+              "optional": false
+            },
+            "researchRequirements": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "faction": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techId": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "buildings": {
+    "type": "object",
+    "fields": {
+      "buildings": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "requiresAtmosphere": {
+              "type": "boolean",
+              "optional": true
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            },
+            "description": {
+              "type": "text",
+              "optional": false
+            },
+            "category": {
+              "type": "text",
+              "optional": false
+            },
+            "allowedFieldTypes": {
+              "type": "list",
+              "item": {
+                "type": "variant"
+              },
+              "optional": false
+            },
+            "isUnique": {
+              "type": "boolean",
+              "optional": false
+            },
+            "costs": {
+              "type": "object",
+              "fields": {
+                "buildTime": {
+                  "type": "integer",
+                  "optional": false
+                }
+              },
+              "optional": false
+            },
+            "resourceCosts": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "production": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "bonuses": {
+              "type": "object",
+              "fields": {
+                "energy": {
+                  "type": "integer",
+                  "optional": false
+                },
+                "population": {
+                  "type": "integer",
+                  "optional": false
+                },
+                "storage": {
+                  "type": "integer",
+                  "optional": false
+                }
+              },
+              "optional": false
+            },
+            "researchId": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchRequirements": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "faction": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techId": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            },
+            "visible": {
+              "type": "boolean",
+              "optional": false
+            },
+            "isActivateable": {
+              "type": "boolean",
+              "optional": false
+            },
+            "bmCol": {
+              "type": "integer",
+              "optional": false
+            },
+            "integrity": {
+              "type": "integer",
+              "optional": false
+            },
+            "epsCost": {
+              "type": "integer",
+              "optional": false
+            },
+            "epsProc": {
+              "type": "integer",
+              "optional": false
+            },
+            "bevPro": {
+              "type": "integer",
+              "optional": false
+            },
+            "bevUse": {
+              "type": "integer",
+              "optional": false
+            },
+            "fieldAlternatives": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "fieldtype": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "alternateBuildingId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "researchId": {
+                    "type": "integer",
+                    "nullable": true,
+                    "optional": false
+                  },
+                  "researchRequirements": {
+                    "type": "list",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "faction": {
+                          "type": "text",
+                          "optional": false
+                        },
+                        "techId": {
+                          "type": "integer",
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
+                  }
+                }
+              },
+              "optional": false
+            },
+            "globalLimit": {
+              "type": "integer",
+              "optional": false
+            },
+            "colonyLimit": {
+              "type": "integer",
+              "optional": false
+            },
+            "productionBoostConsumer": {
+              "type": "boolean",
+              "optional": true
+            },
+            "isRetired": {
+              "type": "boolean",
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      },
+      "functions": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "key": {
+              "type": "text",
+              "optional": false
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            }
+          }
+        },
+        "optional": false
+      },
+      "buildingFunctions": {
+        "type": "map",
+        "item": {
+          "type": "list",
+          "item": {
+            "type": "integer"
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "field_rules": {
+    "type": "object",
+    "fields": {
+      "rules": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "type": {
+              "type": "integer",
+              "optional": false
+            },
+            "buildingsId": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchId": {
+              "type": "integer",
+              "nullable": true,
+              "optional": false
+            },
+            "visible": {
+              "type": "boolean",
+              "optional": false
+            },
+            "researchRequirements": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "faction": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techId": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      },
+      "categories": {
+        "type": "map",
+        "item": {
+          "type": "object",
+          "fields": {
+            "fieldCategory": {
+              "type": "list",
+              "item": {
+                "type": "text"
+              },
+              "optional": false
+            },
+            "mode": {
+              "type": "text",
+              "optional": false
+            },
+            "buildings": {
+              "type": "text",
+              "optional": false
+            },
+            "researchId": {
+              "type": "text",
+              "nullable": true,
+              "optional": false
+            },
+            "researchPolicy": {
+              "type": "text",
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      },
+      "tiles": {
+        "type": "map",
+        "item": {
+          "type": "list",
+          "item": {
+            "type": "text"
+          }
+        },
+        "optional": false
+      },
+      "categoryDefs": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "text",
+              "optional": false
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "upgrades": {
+    "type": "object",
+    "fields": {
+      "upgrades": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "fromBuildingId": {
+              "type": "integer",
+              "optional": false
+            },
+            "toBuildingId": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchId": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchRequirements": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "faction": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techId": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            },
+            "description": {
+              "type": "text",
+              "optional": false
+            },
+            "energyCost": {
+              "type": "integer",
+              "optional": false
+            },
+            "costs": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "downgrade": {
+              "type": "boolean",
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      },
+      "terraforming": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "text",
+              "optional": false
+            },
+            "description": {
+              "type": "text",
+              "optional": false
+            },
+            "fromFieldType": {
+              "type": "text",
+              "optional": false
+            },
+            "toFieldType": {
+              "type": "text",
+              "optional": false
+            },
+            "energyCost": {
+              "type": "integer",
+              "optional": false
+            },
+            "duration": {
+              "type": "integer",
+              "optional": false
+            },
+            "researchId": {
+              "type": "text",
+              "nullable": true,
+              "optional": false
+            },
+            "costs": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "researchRequirements": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "faction": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techId": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            },
+            "condition": {
+              "type": "object",
+              "fields": {
+                "operator": {
+                  "type": "text",
+                  "optional": false
+                },
+                "value": {
+                  "type": "integer",
+                  "optional": false
+                }
+              },
+              "optional": true
+            },
+            "autoAfterTicks": {
+              "type": "integer",
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "colonies": {
+    "type": "object",
+    "fields": {
+      "classes": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "classId": {
+              "type": "integer",
+              "optional": false
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            },
+            "type": {
+              "type": "integer",
+              "optional": false
+            },
+            "bevGrowthRate": {
+              "type": "integer",
+              "optional": false
+            },
+            "colonizeableFields": {
+              "type": "list",
+              "item": {
+                "type": "integer"
+              },
+              "optional": true
+            },
+            "baseProduction": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "deposits": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "commodityId": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "minAmount": {
+                    "type": "integer",
+                    "optional": false
+                  },
+                  "maxAmount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        },
+        "optional": false
+      },
+      "resources": {
+        "type": "map",
+        "item": {
+          "type": "list",
+          "item": {
+            "type": "object",
+            "fields": {
+              "commodityId": {
+                "type": "integer",
+                "optional": false
+              },
+              "planet": {
+                "type": "integer",
+                "optional": false
+              },
+              "moon": {
+                "type": "integer",
+                "optional": false
+              }
+            }
+          }
+        },
+        "optional": false
+      },
+      "social": {
+        "type": "object",
+        "fields": {
+          "lifeStandardCommodityId": {
+            "type": "integer",
+            "optional": false
+          },
+          "fallback": {
+            "type": "object",
+            "fields": {
+              "primaryEffectCommodityId": {
+                "type": "integer",
+                "optional": false
+              },
+              "secondaryEffectCommodityId": {
+                "type": "integer",
+                "optional": false
+              }
+            },
+            "optional": false
+          },
+          "factions": {
+            "type": "map",
+            "item": {
+              "type": "object",
+              "fields": {
+                "primaryEffectCommodityId": {
+                  "type": "integer",
+                  "optional": false
+                },
+                "secondaryEffectCommodityId": {
+                  "type": "integer",
+                  "optional": false
+                }
+              }
+            },
+            "optional": false
+          },
+          "misery": {
+            "type": "object",
+            "fields": {
+              "affectsCrew": {
+                "type": "boolean",
+                "optional": false
+              },
+              "workersPerPoint": {
+                "type": "integer",
+                "optional": false
+              },
+              "workerBuildingIds": {
+                "type": "list",
+                "item": {
+                  "type": "integer"
+                },
+                "optional": false
+              },
+              "extraPoints": {
+                "type": "map",
+                "item": {
+                  "type": "integer"
+                },
+                "optional": false
+              },
+              "housingPerPoint": {
+                "type": "integer",
+                "optional": false
+              },
+              "housingBuildingIds": {
+                "type": "list",
+                "item": {
+                  "type": "integer"
+                },
+                "optional": false
+              }
+            },
+            "optional": false
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "research": {
+    "type": "object",
+    "fields": {
+      "technologies": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "id": {
+              "type": "integer",
+              "optional": false
+            },
+            "colonyLimit": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "type": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "optional": false
+                  }
+                }
+              },
+              "optional": true
+            },
+            "faction": {
+              "type": "text",
+              "optional": false
+            },
+            "name": {
+              "type": "text",
+              "optional": false
+            },
+            "description": {
+              "type": "text",
+              "optional": false
+            },
+            "sort": {
+              "type": "integer",
+              "optional": false
+            },
+            "effort": {
+              "type": "integer",
+              "optional": false
+            },
+            "commodityId": {
+              "type": "integer",
+              "optional": false
+            },
+            "dependencies": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "type": {
+                    "type": "text",
+                    "optional": false
+                  },
+                  "techIds": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            },
+            "researchMode": {
+              "type": "text",
+              "optional": false
+            },
+            "mappedCommodityId": {
+              "type": "integer",
+              "optional": false
+            },
+            "shipReward": {
+              "type": "object",
+              "fields": {
+                "faction": {
+                  "type": "text",
+                  "optional": false
+                },
+                "techId": {
+                  "type": "integer",
+                  "optional": false
+                },
+                "shipClassKey": {
+                  "type": "text",
+                  "optional": false
+                },
+                "moduleSelections": {
+                  "type": "list",
+                  "item": {
+                    "type": "object",
+                    "fields": {
+                      "slotId": {
+                        "type": "text",
+                        "optional": false
+                      },
+                      "commodityId": {
+                        "type": "integer",
+                        "optional": false
+                      }
+                    }
+                  },
+                  "optional": false
+                }
+              },
+              "optional": true,
+              "nullable": true
+            },
+            "hidden": {
+              "type": "boolean",
+              "optional": true
+            },
+            "awardKey": {
+              "type": "text",
+              "optional": true
+            },
+            "neededAwardKey": {
+              "type": "text",
+              "optional": true
+            },
+            "unlocks": {
+              "type": "object",
+              "optional": true,
+              "fields": {
+                "buildings": {
+                  "type": "list",
+                  "optional": true,
+                  "item": {
+                    "type": "integer"
+                  }
+                },
+                "shipClasses": {
+                  "type": "list",
+                  "optional": true,
+                  "item": {
+                    "type": "text"
+                  }
+                },
+                "modules": {
+                  "type": "list",
+                  "optional": true,
+                  "item": {
+                    "type": "text"
+                  }
+                },
+                "colonyTypes": {
+                  "type": "list",
+                  "optional": true,
+                  "item": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "key": {
+              "type": "text",
+              "optional": true
+            },
+            "duration": {
+              "type": "integer",
+              "optional": true
+            },
+            "tier": {
+              "type": "integer",
+              "optional": true
+            },
+            "category": {
+              "type": "text",
+              "optional": true
+            },
+            "adminOnly": {
+              "type": "boolean",
+              "optional": true
+            },
+            "excludeFromNormalProgression": {
+              "type": "boolean",
+              "optional": true
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "combat": {
+    "type": "object",
+    "fields": {
+      "formulas": {
+        "type": "object",
+        "fields": {
+          "damage": {
+            "type": "object",
+            "fields": {
+              "base_multiplier": {
+                "type": "integer",
+                "optional": false
+              },
+              "level_scaling": {
+                "type": "number",
+                "optional": false
+              },
+              "variance_min": {
+                "type": "number",
+                "optional": false
+              },
+              "variance_max": {
+                "type": "number",
+                "optional": false
+              },
+              "crit_chance": {
+                "type": "number",
+                "optional": false
+              },
+              "crit_multiplier": {
+                "type": "number",
+                "optional": false
+              }
+            },
+            "optional": false
+          },
+          "shields": {
+            "type": "object",
+            "fields": {
+              "efficiency": {
+                "type": "number",
+                "optional": false
+              },
+              "recharge_rate": {
+                "type": "number",
+                "optional": false
+              },
+              "bleedthrough": {
+                "type": "number",
+                "optional": false
+              }
+            },
+            "optional": false
+          },
+          "hit_chance": {
+            "type": "object",
+            "fields": {
+              "base": {
+                "type": "number",
+                "optional": false
+              },
+              "speed_modifier": {
+                "type": "number",
+                "optional": false
+              },
+              "min": {
+                "type": "number",
+                "optional": false
+              },
+              "max": {
+                "type": "number",
+                "optional": false
+              }
+            },
+            "optional": false
+          },
+          "ship_class_modifiers": {
+            "type": "map",
+            "item": {
+              "type": "object",
+              "fields": {
+                "damage": {
+                  "type": "number",
+                  "optional": false
+                },
+                "speed": {
+                  "type": "number",
+                  "optional": false
+                },
+                "hull": {
+                  "type": "number",
+                  "optional": false
+                },
+                "evasion": {
+                  "type": "number",
+                  "optional": false
+                }
+              }
+            },
+            "optional": false
+          },
+          "combat_flow": {
+            "type": "object",
+            "fields": {
+              "initiative": {
+                "type": "object",
+                "fields": {
+                  "speed_weight": {
+                    "type": "number",
+                    "optional": false
+                  },
+                  "sensor_weight": {
+                    "type": "number",
+                    "optional": false
+                  }
+                },
+                "optional": false
+              }
+            },
+            "optional": false
+          },
+          "ion_effects": {
+            "type": "object",
+            "fields": {
+              "disable_chance": {
+                "type": "number",
+                "optional": false
+              },
+              "disable_duration": {
+                "type": "integer",
+                "optional": false
+              },
+              "systems_priority": {
+                "type": "list",
+                "item": {
+                  "type": "text"
+                },
+                "optional": false
+              }
+            },
+            "optional": false
+          }
+        },
+        "optional": false
+      },
+      "modifiers": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "weaponFamily": {
+              "type": "text",
+              "optional": false
+            },
+            "shieldFamily": {
+              "type": "text",
+              "optional": false
+            },
+            "modifier": {
+              "type": "integer",
+              "optional": false
+            }
+          }
+        },
+        "optional": false
+      }
+    }
+  },
+  "surfaces": {
+    "type": "object",
+    "fields": {
+      "tiles": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "text"
+            },
+            "numericId": {
+              "type": "integer",
+              "nullable": true
+            },
+            "surfaceTypeId": {
+              "type": "integer",
+              "nullable": true
+            },
+            "dayAsset": {
+              "type": "text"
+            },
+            "nightAsset": {
+              "type": "text"
+            },
+            "resourceModifier": {
+              "type": "integer"
+            },
+            "layer": {
+              "type": "text"
+            }
+          }
+        }
+      },
+      "profiles": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "classId": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "text"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "surfaceHeight": {
+              "type": "integer"
+            },
+            "hasOrbit": {
+              "type": "boolean"
+            },
+            "hasUnderground": {
+              "type": "boolean"
+            },
+            "surfaceBaseField": {
+              "type": "integer"
+            },
+            "orbitBaseField": {
+              "type": "integer"
+            },
+            "undergroundBaseField": {
+              "type": "integer"
+            },
+            "surfacePhases": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "mode": {
+                    "type": "text"
+                  },
+                  "description": {
+                    "type": "text"
+                  },
+                  "num": {
+                    "type": "integer"
+                  },
+                  "from": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "to": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "adjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacentlimit": {
+                    "type": "integer"
+                  },
+                  "fragmentation": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "orbitPhases": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "mode": {
+                    "type": "text"
+                  },
+                  "description": {
+                    "type": "text"
+                  },
+                  "num": {
+                    "type": "integer"
+                  },
+                  "from": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "to": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "adjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacentlimit": {
+                    "type": "integer"
+                  },
+                  "fragmentation": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "undergroundPhases": {
+              "type": "list",
+              "item": {
+                "type": "object",
+                "fields": {
+                  "mode": {
+                    "type": "text"
+                  },
+                  "description": {
+                    "type": "text"
+                  },
+                  "num": {
+                    "type": "integer"
+                  },
+                  "from": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "to": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "adjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacent": {
+                    "type": "list",
+                    "item": {
+                      "type": "integer"
+                    }
+                  },
+                  "noadjacentlimit": {
+                    "type": "integer"
+                  },
+                  "fragmentation": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "bonusTypes": {
+              "type": "list",
+              "item": {
+                "type": "text"
+              }
+            }
+          }
+        }
+      },
+      "bonuses": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "type": {
+              "type": "text"
+            },
+            "phase": {
+              "type": "object",
+              "fields": {
+                "mode": {
+                  "type": "text"
+                },
+                "description": {
+                  "type": "text"
+                },
+                "num": {
+                  "type": "integer"
+                },
+                "from": {
+                  "type": "list",
+                  "item": {
+                    "type": "integer"
+                  }
+                },
+                "to": {
+                  "type": "list",
+                  "item": {
+                    "type": "integer"
+                  }
+                },
+                "adjacent": {
+                  "type": "list",
+                  "item": {
+                    "type": "integer"
+                  }
+                },
+                "noadjacent": {
+                  "type": "list",
+                  "item": {
+                    "type": "integer"
+                  }
+                },
+                "noadjacentlimit": {
+                  "type": "integer"
+                },
+                "fragmentation": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "settings": {
+        "type": "object",
+        "fields": {
+          "defaultClassId": {
+            "type": "integer"
+          },
+          "fallbackBonusTypes": {
+            "type": "list",
+            "item": {
+              "type": "text"
+            }
+          }
+        }
+      },
+      "archetypeMappings": {
+        "type": "list",
+        "item": {
+          "type": "object",
+          "fields": {
+            "classId": {
+              "type": "integer"
+            },
+            "typeId": {
+              "type": "integer"
+            },
+            "variant": {
+              "type": "text",
+              "nullable": true
+            },
+            "rotation": {
+              "type": "text",
+              "optional": true
+            },
+            "bodyFeature": {
+              "type": "text",
+              "optional": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

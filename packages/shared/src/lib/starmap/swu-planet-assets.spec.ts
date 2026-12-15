@@ -42,7 +42,7 @@ describe('getSwuPlanetAssetFileName', () => {
   });
 
   it('gibt null fuer STU-classIds zurueck', () => {
-    expect(getSwuPlanetAssetFileName({ classId: 201 })).toBeNull();
+    expect(getSwuPlanetAssetFileName({ classId: 800800001 })).toBeNull();
   });
 
   it('jede erzeugbare Variante existiert als Datei in assets/SWU_PLANETS', () => {

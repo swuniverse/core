@@ -92,7 +92,7 @@ function fixture() {
       ],
     }),
     getShipClassDefByKey: () => ({
-      buildCosts: [{ commodityId: 7, amount: 4 }],
+      buildCosts: [{ commodityId: 800000374, amount: 4 }],
     }),
     getHangarShipDef: () => null,
     getFabricationItemByOutputCommodity: () => ({
@@ -123,7 +123,7 @@ function fixture() {
     source: 'STATION',
     sourceId: 10,
     reserve: async () => ({ buildingFunctionId: null }),
-    inventory: async () => [{ commodityId: 7, amount: cargo }],
+    inventory: async () => [{ commodityId: 800000374, amount: cargo }],
     consume: async (_manager: any, costs: Array<{ amount: number }>) => {
       cargo -= costs.reduce((sum, cost) => sum + cost.amount, 0);
     },
@@ -147,8 +147,8 @@ describe('source-neutral shipbuilding workflow', () => {
     const f = fixture();
     f.hull.name = 'Ä'.repeat(245);
     f.adapter.inventory = async () => [
-      { commodityId: 7, amount: 100 },
-      { commodityId: 1, amount: 2 },
+      { commodityId: 800000374, amount: 100 },
+      { commodityId: 800000001, amount: 2 },
     ];
     await f.core.startBuild(
       { userId: 2, shipClassId: 4, name: 'First' },
@@ -159,7 +159,7 @@ describe('source-neutral shipbuilding workflow', () => {
         userId: 2,
         shipClassId: 4,
         name: 'Second',
-        moduleSelections: [{ slotId: 'weapon', commodityId: 1 }],
+        moduleSelections: [{ slotId: 'weapon', commodityId: 800000001 }],
       },
       f.adapter,
     );
@@ -169,8 +169,8 @@ describe('source-neutral shipbuilding workflow', () => {
   it('creates collision-safe default names for different unnamed designs', async () => {
     const f = fixture();
     f.adapter.inventory = async () => [
-      { commodityId: 7, amount: 100 },
-      { commodityId: 1, amount: 2 },
+      { commodityId: 800000374, amount: 100 },
+      { commodityId: 800000001, amount: 2 },
     ];
     const first = await f.core.startBuild(
       { userId: 2, shipClassId: 4, name: 'First' },
@@ -181,7 +181,7 @@ describe('source-neutral shipbuilding workflow', () => {
         userId: 2,
         shipClassId: 4,
         name: 'Second',
-        moduleSelections: [{ slotId: 'weapon', commodityId: 1 }],
+        moduleSelections: [{ slotId: 'weapon', commodityId: 800000001 }],
       },
       f.adapter,
     );
@@ -292,7 +292,7 @@ describe('source-neutral shipbuilding workflow', () => {
           userId: 2,
           shipClassId: 4,
           name: 'Invalid',
-          moduleSelections: [{ slotId: 'missing', commodityId: 1 }],
+          moduleSelections: [{ slotId: 'missing', commodityId: 800000001 }],
         },
         f.adapter,
       ),
@@ -305,15 +305,15 @@ describe('source-neutral shipbuilding workflow', () => {
   it('uses the paid canonical snapshot even when module definitions change before completion', async () => {
     const f = fixture();
     f.adapter.inventory = async () => [
-      { commodityId: 7, amount: 4 },
-      { commodityId: 1, amount: 1 },
+      { commodityId: 800000374, amount: 4 },
+      { commodityId: 800000001, amount: 1 },
     ];
     const job = await f.core.startBuild(
       {
         userId: 2,
         shipClassId: 4,
         name: 'Hope',
-        moduleSelections: [{ slotId: 'weapon', commodityId: 1 }],
+        moduleSelections: [{ slotId: 'weapon', commodityId: 800000001 }],
       },
       f.adapter,
     );

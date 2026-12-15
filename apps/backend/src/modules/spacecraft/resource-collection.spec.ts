@@ -79,7 +79,7 @@ describe('Resource collection rules', () => {
         active: true,
         integrity: 80,
         cooldown: 0,
-        resourceCommodityId: 3,
+        resourceCommodityId: 800000336,
         resourceLocationId: 5,
       },
     };

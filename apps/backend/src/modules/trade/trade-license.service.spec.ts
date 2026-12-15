@@ -30,13 +30,13 @@ describe('TradeLicenseService', () => {
     conditions.findOneBy.mockResolvedValue({
       id: 1,
       tradePostId: 7,
-      commodityId: 50,
+      commodityId: 800000354,
       amount: 10,
       durationDays: 30,
     } as TradeLicenseCondition);
 
     await expect(service.getCondition(7, 3)).resolves.toEqual(
-      expect.objectContaining({ tradePostId: 7, commodityId: 50 }),
+      expect.objectContaining({ tradePostId: 7, commodityId: 800000354 }),
     );
     posts.findOneBy.mockResolvedValueOnce(null);
     await expect(service.getCondition(7, 4)).rejects.toBeInstanceOf(
@@ -45,10 +45,10 @@ describe('TradeLicenseService', () => {
   });
 
   it.each([
-    [{ commodityId: 50, amount: 0, durationDays: 30 }, 'Menge'],
-    [{ commodityId: 50, amount: 10, durationDays: 0 }, 'Lizenzdauer'],
-    [{ commodityId: 50, amount: 10, durationDays: 366 }, 'Lizenzdauer'],
-    [{ commodityId: 50.5, amount: 10, durationDays: 30 }, 'Ware'],
+    [{ commodityId: 800000354, amount: 0, durationDays: 30 }, 'Menge'],
+    [{ commodityId: 800000354, amount: 10, durationDays: 0 }, 'Lizenzdauer'],
+    [{ commodityId: 800000354, amount: 10, durationDays: 366 }, 'Lizenzdauer'],
+    [{ commodityId: 800000354.5, amount: 10, durationDays: 30 }, 'Ware'],
   ])('rejects invalid condition %j', async (condition, message) => {
     posts.findOneBy.mockResolvedValue({ id: 7, ownerId: 3 } as TradePost);
 
@@ -63,7 +63,7 @@ describe('TradeLicenseService', () => {
 
     await expect(
       service.setCondition(7, 3, {
-        commodityId: 50,
+        commodityId: 800000354,
         amount: 10,
         durationDays: 30,
       }),
@@ -76,13 +76,13 @@ describe('TradeLicenseService', () => {
     conditions.findOneBy.mockResolvedValue({
       id: 8,
       tradePostId: 7,
-      commodityId: 1,
+      commodityId: 800000001,
       amount: 1,
       durationDays: 1,
     } as TradeLicenseCondition);
 
     await service.setCondition(7, 3, {
-      commodityId: 50,
+      commodityId: 800000354,
       amount: 10,
       durationDays: 30,
     });
@@ -91,7 +91,7 @@ describe('TradeLicenseService', () => {
       expect.objectContaining({
         id: 8,
         tradePostId: 7,
-        commodityId: 50,
+        commodityId: 800000354,
         amount: 10,
         durationDays: 30,
         changedAt: expect.any(Date),

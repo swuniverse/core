@@ -9,8 +9,8 @@ describe('CargoDisposeDto', () => {
       await validate(
         plainToInstance(CargoDisposeDto, {
           items: [
-            { commodityId: 7, amount: 0 },
-            { commodityId: 8, amount: 100 },
+            { commodityId: 800000374, amount: 0 },
+            { commodityId: 800000381, amount: 100 },
           ],
         }),
       ),
@@ -22,14 +22,14 @@ describe('CargoDisposeDto', () => {
     { items: null },
     { items: {} },
     { items: [{ commodityId: 0, amount: 1 }] },
-    { items: [{ commodityId: 1, amount: -1 }] },
-    { items: [{ commodityId: 1, amount: 1.5 }] },
-    { items: [{ commodityId: 1, amount: Number.MAX_SAFE_INTEGER + 1 }] },
-    { items: [{ commodityId: 1 }] },
+    { items: [{ commodityId: 800000001, amount: -1 }] },
+    { items: [{ commodityId: 800000001, amount: 1.5 }] },
+    { items: [{ commodityId: 800000001, amount: Number.MAX_SAFE_INTEGER + 1 }] },
+    { items: [{ commodityId: 800000001 }] },
     { items: [null] },
     {
       items: Array.from({ length: 1001 }, () => ({
-        commodityId: 1,
+        commodityId: 800000001,
         amount: 1,
       })),
     },

@@ -542,9 +542,9 @@ export interface ColonyDetailV2 {
     moduleType?: string;
     moduleCategory?: string;
     fabricationCategory?: string;
-    moduleLevel?: number;
-    shipyardGroup?: ShipyardGroup;
-    shipyardType?: ShipyardType;
+    moduleLevel?: number | null;
+    shipyardGroup?: ShipyardGroup | null;
+    shipyardType?: ShipyardType | null;
     moduleClass?: number;
     moduleTier?: number;
     researchId?: number | null;
@@ -555,13 +555,6 @@ export interface ColonyDetailV2 {
     /** Free workers consumed per unit (the colony's unemployed move into the product). */
     populationCost?: number;
     durationSeconds: number;
-    source?: string;
-    costSource?: string;
-    durationSource?: string;
-    stuModuleId?: number;
-    stuSourceCommodityId?: number;
-    stuSourceTechId?: number | null;
-    stuRawName?: string;
     costs: Array<{ commodityId: number; amount: number }>;
     available: boolean;
     /** Hulls this module fits (level range, role, special slots). */
@@ -738,23 +731,6 @@ export interface ColonyDetailV2 {
     activeFunctionIds?: number[];
     repairPresentFunctionIds?: number[];
     repairActiveFunctionIds?: number[];
-    slotRules?: Array<{
-      category: string;
-      allowedBuildingFunctionIds: number[];
-      moduleSlots: Record<string, number>;
-      layoutKey: string;
-      imageKey: string;
-      slots: Array<{
-        slotId: string;
-        moduleCategory: ShipyardType;
-        label: string;
-        anchorX: number;
-        anchorY: number;
-        calloutSide: 'left' | 'right' | 'top' | 'bottom';
-        order: number;
-        required?: boolean;
-      }>;
-    }>;
     shipClassLayouts?: Array<{
       shipClassId: number;
       /** Hull's unlock tech has been researched by the player (or needs none). */
@@ -769,10 +745,12 @@ export interface ColonyDetailV2 {
       baseModuleCount?: number;
       fixedBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
       hullBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
-      stuRumpId?: number | null;
+      resourceOnly?: boolean;
       baseStats: {
         moduleLevel: number;
         baseCrew: number;
+        baseModuleCrew: number;
+        fixedCrew: number | null;
         baseEvadeChance: number;
         baseHull: number;
         baseShield: number;

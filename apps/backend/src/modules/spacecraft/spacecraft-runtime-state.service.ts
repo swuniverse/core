@@ -57,7 +57,7 @@ export function getRuntimeSystemsForModule(
     if (name === 'hyperantriebs-notladegerät') {
       return ['HYPERDRIVE_BOOSTER'];
     }
-    if (name === 'hyperraumfeldscanner') return ['SUBSPACE_SCANNER'];
+    if (name === 'subraumfeldsensoren') return ['SUBSPACE_SCANNER'];
     if (name === 'matrixsensoren') return ['MATRIX_SCANNER'];
     if (name === 'gravitationswellenscanner') return ['TACHYON_SCANNER'];
     if (name === 'molekular-raffinerie') return ['RESOURCE_CONVERTER'];

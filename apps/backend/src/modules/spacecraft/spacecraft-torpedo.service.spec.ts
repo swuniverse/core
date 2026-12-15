@@ -23,15 +23,15 @@ function createService() {
   const shipClassRepo = { findOneBy: jest.fn() };
   const spacecraftModuleRepo = { find: jest.fn<Promise<any[]>, any[]>(async () => []) };
   const torpedoType = {
-    id: 81,
-    commodityId: 81,
+    id: 800200001,
+    commodityId: 800000382,
     name: 'Micro',
     baseDamage: 90,
     compatibleShipCategories: ['CORVETTE'],
   };
   const gameData = {
     getTorpedoType: jest.fn((id: number) =>
-      id === 81 ? torpedoType : undefined,
+      id === 800200001 ? torpedoType : undefined,
     ),
     getAllTorpedoTypes: jest.fn(() => [torpedoType]),
     getAllModules: jest.fn(() => [
@@ -91,18 +91,18 @@ describe('SpacecraftTorpedoService', () => {
     });
     torpedoRepo.find.mockResolvedValue([]);
 
-    const storage = await service.loadFromColony(colony, ship, 81, 2);
+    const storage = await service.loadFromColony(colony, ship, 800200001, 2);
 
     expect(colonyStorageService.lowerStorage).toHaveBeenCalledWith(
       colony,
-      81,
+      800000382,
       2,
     );
     expect(torpedoRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
         spacecraftId: 7,
-        torpedoTypeId: 81,
-        commodityId: 81,
+        torpedoTypeId: 800200001,
+        commodityId: 800000382,
       }),
     );
     expect(storage.amount).toBe(2);
@@ -117,13 +117,13 @@ describe('SpacecraftTorpedoService', () => {
     torpedoRepo.find.mockResolvedValue([
       {
         spacecraftId: 7,
-        torpedoTypeId: 82,
-        commodityId: 82,
+        torpedoTypeId: 800200002,
+        commodityId: 800000383,
         amount: 4,
         isActive: true,
       },
     ]);
-    await expect(service.loadFromColony(colony, ship, 81, 1)).rejects.toThrow(
+    await expect(service.loadFromColony(colony, ship, 800200001, 1)).rejects.toThrow(
       'Nicht genügend Torpedokapazität',
     );
   });
@@ -137,24 +137,24 @@ describe('SpacecraftTorpedoService', () => {
     });
     const storage = {
       spacecraftId: 7,
-      torpedoTypeId: 81,
-      commodityId: 81,
+      torpedoTypeId: 800200001,
+      commodityId: 800000382,
       amount: 3,
       isActive: true,
     };
     torpedoRepo.find.mockResolvedValue([storage]);
 
-    await service.unloadToColony(colony, ship, 81, 2, 100);
+    await service.unloadToColony(colony, ship, 800200001, 2, 100);
     expect(colonyStorageService.upperStorage).toHaveBeenCalledWith(
       colony,
-      81,
+      800000382,
       2,
       100,
     );
     expect(storage.amount).toBe(1);
 
     const torpedo = await service.consumeForAttack(ship, 1);
-    expect(torpedo).toMatchObject({ id: 81, commodityId: 81 });
+    expect(torpedo).toMatchObject({ id: 800200001, commodityId: 800000382 });
     expect(storage.amount).toBe(0);
   });
 });

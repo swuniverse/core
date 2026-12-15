@@ -16,7 +16,7 @@ import {
 import { findArchetypeBySwuClassId } from './swu-archetype-registry';
 import { getSwuArchetypeForStuClassId } from './swu-stu-class-mapping';
 import { buildSwuTestClassId } from './swu-system-generator';
-import { STU_SURFACE_CLASS_CONFIGS } from './stu-surface-class-configs';
+import type { SurfaceCatalog } from '../../game-data/surface-catalog';
 
 export interface SwuPlanetType {
   /** Eindeutiger Schluessel, z.B. "90010:RB". */
@@ -54,8 +54,8 @@ function decodeSwuClassId(
 }
 
 /** Asteroid classes are database types too (STU lists them next to the planet classes). */
-function resolveAsteroidType(classId: number): SwuPlanetType | null {
-  const config = STU_SURFACE_CLASS_CONFIGS[classId];
+function resolveAsteroidType(classId: number, catalog?: SurfaceCatalog): SwuPlanetType | null {
+  const config = catalog?.profiles.get(classId);
   if (!config || !/Asteroid/.test(config.name)) return null;
   return {
     key: `${classId}:AS`,
@@ -73,10 +73,11 @@ function resolveAsteroidType(classId: number): SwuPlanetType | null {
 
 export function resolveSwuPlanetType(
   source: SwuTypeSource,
+  catalog?: SurfaceCatalog,
 ): SwuPlanetType | null {
   if (source.classId == null) return null;
   if (source.objectType === CelestialObjectType.ASTEROID) {
-    return resolveAsteroidType(source.classId);
+    return resolveAsteroidType(source.classId, catalog);
   }
   const isMoon = source.objectType === CelestialObjectType.MOON;
   let typeId: number;
@@ -97,7 +98,7 @@ export function resolveSwuPlanetType(
     rotation = instance?.rotation ?? 'rotating';
     bodyFeature = isMoon ? 'moon' : (instance?.bodyFeature ?? 'base');
   } else {
-    const ref = getSwuArchetypeForStuClassId(source.classId);
+    const ref = catalog ? getSwuArchetypeForStuClassId(source.classId, catalog) : null;
     if (!ref) return null;
     ({ typeId, variant } = ref);
     rotation = ref.rotation ?? 'rotating';
@@ -136,11 +137,12 @@ export function resolveSwuPlanetType(
 /** Kurzform fuer Alt-Entdeckungen (nur STU-classId bekannt, Planet angenommen). */
 export function resolveSwuPlanetTypeFromStuClass(
   stuClassId: number,
+  catalog: SurfaceCatalog,
 ): SwuPlanetType | null {
-  const moon = stuClassId >= 400 && stuClassId < 500;
+  const moon = catalog.profiles.get(stuClassId)?.name.includes('Mond') ?? false;
   return resolveSwuPlanetType({
     classId: stuClassId,
     name: null,
     objectType: moon ? CelestialObjectType.MOON : CelestialObjectType.PLANET,
-  });
+  }, catalog);
 }

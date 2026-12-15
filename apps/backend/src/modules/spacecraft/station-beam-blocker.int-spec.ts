@@ -297,7 +297,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
         ...ship,
         id: undefined,
         name: 'Small craft',
-        shuttleCommodityId: 20061,
+        shuttleCommodityId: 800000278,
         runtimeSystems: {},
       }),
     );

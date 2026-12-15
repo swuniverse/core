@@ -75,7 +75,7 @@ describe('database category completion (PostgreSQL)', () => {
           useValue: dataSource.getRepository(entity),
         })),
         { provide: DataSource, useValue: dataSource },
-        { provide: GameDataService, useValue: new GameDataService() },
+        { provide: GameDataService, useValue: new GameDataService(dataSource) },
         { provide: GameGateway, useValue: { emitToUser, emitToAll: jest.fn() } },
         {
           provide: AwardService,
@@ -115,7 +115,7 @@ describe('database category completion (PostgreSQL)', () => {
   });
 
   beforeEach(async () => {
-    await resetDatabase(dataSource);
+    await resetDatabase(dataSource, { withoutShipClasses: true });
     emitToUser.mockClear();
     prestige.change.mockClear();
     player = await createUser(dataSource);
@@ -352,7 +352,7 @@ describe('database category completion (PostgreSQL)', () => {
 
     it('announces planet types and completes ship hulls', async () => {
       await expect(
-        planets.discover({ userId: player.id, object: { id: 3, classId: 201, name: null, objectType: 1 }, spacecraftId: 1 }),
+        planets.discover({ userId: player.id, object: { id: 3, classId: 800800001, name: null, objectType: 1 }, spacecraftId: 1 }),
       ).resolves.toMatchObject({ discovered: true });
       expect(notices(player)).toHaveLength(1);
 
@@ -384,7 +384,7 @@ describe('database category completion (PostgreSQL)', () => {
       const firstColony = () =>
         planets.discover({
           userId: player.id,
-          object: { id: 4, classId: 201, name: null, objectType: 1 },
+          object: { id: 4, classId: 800800001, name: null, objectType: 1 },
           spacecraftId: null,
           source: 'FIRST_COLONY',
         });

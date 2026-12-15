@@ -17,6 +17,9 @@ import {
   resetProductionBoostAccounts,
   setProductionBoostAccounts,
 } from '../colony/production-boost.registry';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 function makeTech(
   id: number,
@@ -37,12 +40,15 @@ function makeTech(
 describe('ResearchService – path resolution', () => {
   let service: ResearchService;
   let techs: TechDef[];
+  let rootTechIds: Set<number>;
 
   beforeEach(() => {
     techs = [];
+    rootTechIds = new Set();
     const mockGameData = {
       getTechTree: () => techs,
       getTech: (id: number) => techs.find((tech) => tech.id === id) ?? null,
+      isResearchRoot: (id: number) => rootTechIds.has(id),
       getCommodity: () => null,
       getBuilding: () => null,
     };
@@ -110,6 +116,7 @@ describe('ResearchService – path resolution', () => {
       makeTech(1001, 0),
       makeTech(20, 10, [{ type: 'REQUIRE', techIds: [1001] }]),
     );
+    rootTechIds.add(1001);
     const path = (service as any).resolvePrerequisitePath(20, new Set());
     expect(path).toEqual([20]);
     expect(path).not.toContain(1001);
@@ -125,8 +132,8 @@ describe('ResearchService – path resolution', () => {
 describe('ResearchService – start production boost surcharge', () => {
   let service: ResearchService;
   const techs = [
-    { ...makeTech(10, 10), commodityId: 2 },
-    { ...makeTech(11, 30), commodityId: 5 },
+    { ...makeTech(10, 10), commodityId: catalogCommodity(2) },
+    { ...makeTech(11, 30), commodityId: catalogCommodity(5) },
   ] as TechDef[];
 
   beforeEach(() => {
@@ -137,6 +144,7 @@ describe('ResearchService – start production boost surcharge', () => {
       {
         getTechTree: () => techs,
         getTech: (id: number) => techs.find((tech) => tech.id === id) ?? null,
+        isResearchRoot: () => false,
       } as any,
       {} as any,
       {} as any,
@@ -168,6 +176,7 @@ describe('ResearchService – state deduplication', () => {
     const mockGameData = {
       getTechTree: () => techs,
       getTech: (id: number) => techs.find((tech) => tech.id === id) ?? null,
+      isResearchRoot: () => false,
       getCommodity: () => null,
       getBuilding: () => null,
     };
@@ -190,7 +199,7 @@ describe('ResearchService – state deduplication', () => {
       {
         ...makeTech(910001, 10),
         unlocks: {
-          shipClasses: [701],
+          shipClasses: ['REBEL_SCOUT'],
           modules: ['Militär-Scanner'],
         },
       } as TechDef,
@@ -203,13 +212,10 @@ describe('ResearchService – state deduplication', () => {
       } as never,
     ]);
     const gameData = (service as any).gameData;
-    gameData.getShipClassDefs = () => [
-      {
-        key: 'REBEL_SCOUT',
-        name: 'A-Wing Aufklärer',
-        stuRumpId: 701,
-      },
-    ];
+    gameData.getShipClassDefByKey = () => ({
+      key: 'REBEL_SCOUT',
+      name: 'A-Wing Aufklärer',
+    });
     gameData.getAllFabricationItems = () => [
       {
         displayName: 'Militär-Scanner',
@@ -224,7 +230,7 @@ describe('ResearchService – state deduplication', () => {
       completedAt,
       unlocks: {
         shipClasses: [
-          { id: 701, key: 'REBEL_SCOUT', name: 'A-Wing Aufklärer' },
+          { key: 'REBEL_SCOUT', name: 'A-Wing Aufklärer' },
         ],
         modules: [
           {
@@ -419,7 +425,7 @@ describe('ResearchService – state deduplication', () => {
 describe('ResearchService – completion notifications', () => {
   const completedTech = {
     ...makeTech(10, 5),
-    mappedCommodityId: 7,
+    mappedCommodityId: catalogCommodity(7),
   } as TechDef;
 
   function setup(remainingPoints: number, production = 5) {
@@ -447,6 +453,7 @@ describe('ResearchService – completion notifications', () => {
       {
         getTech: () => completedTech,
         getTechTree: () => [completedTech],
+        isResearchRoot: () => false,
       } as any,
       messaging as any,
       gateway as any,
@@ -458,7 +465,7 @@ describe('ResearchService – completion notifications', () => {
       repository,
       messaging,
       gateway,
-      commodityProduction: new Map([[7, production]]),
+      commodityProduction: new Map([[catalogCommodity(7), production]]),
     };
   }
 
@@ -510,6 +517,7 @@ describe('ResearchService – completion notifications', () => {
         {
           getTech: () => completedTech,
           getTechTree: () => [completedTech],
+          isResearchRoot: () => false,
         } as any,
         context.messaging as any,
         context.gateway as any,
@@ -531,6 +539,7 @@ describe('ResearchService – completion notifications', () => {
       {
         getTech: () => completedTech,
         getTechTree: () => [completedTech],
+        isResearchRoot: () => false,
       } as any,
       context.messaging as any,
       context.gateway as any,
@@ -576,7 +585,7 @@ describe('ResearchService – award integration', () => {
     } as TechDef;
     const service = new ResearchService(
       { find: jest.fn().mockResolvedValue([]) } as any,
-      { getTechTree: () => [tech], getTech: () => tech } as any,
+      { getTechTree: () => [tech], getTech: () => tech, isResearchRoot: () => false } as any,
       {} as any,
       {} as any,
       undefined,
@@ -591,7 +600,7 @@ describe('ResearchService – award integration', () => {
   it('grants the configured award when research completes', async () => {
     const tech = {
       ...makeTech(10, 5),
-      mappedCommodityId: 7,
+      mappedCommodityId: catalogCommodity(7),
       awardKey: 'RESEARCH_INTERSTELLAR',
     } as TechDef;
     const research = {
@@ -613,14 +622,14 @@ describe('ResearchService – award integration', () => {
         find: jest.fn().mockResolvedValue([]),
         save: jest.fn(async (value) => value),
       } as any,
-      { getTech: () => tech, getTechTree: () => [tech] } as any,
+      { getTech: () => tech, getTechTree: () => [tech], isResearchRoot: () => false } as any,
       { sendSystem: jest.fn().mockResolvedValue({}) } as any,
       { emitToUser: jest.fn() } as any,
       undefined,
       { grant } as any,
     );
 
-    await service.processTick(42, 0, new Map([[7, 5]]));
+    await service.processTick(42, 0, new Map([[catalogCommodity(7), 5]]));
 
     expect(grant).toHaveBeenCalledWith(42, 'RESEARCH_INTERSTELLAR');
   });
@@ -646,6 +655,7 @@ describe('ResearchService – restart state', () => {
       {
         getTechTree: () => [tech],
         getTech: () => tech,
+        isResearchRoot: () => false,
       } as any,
       {} as any,
       {} as any,
@@ -661,7 +671,7 @@ describe('ResearchService – restart state', () => {
 describe('ResearchService – ship reward completion', () => {
   const rewardTech = {
     ...makeTech(10, 5),
-    mappedCommodityId: 7,
+    mappedCommodityId: catalogCommodity(7),
     shipReward: { shipClassKey: 'frigate', moduleSelections: [] },
   } as unknown as TechDef;
 
@@ -686,7 +696,7 @@ describe('ResearchService – ship reward completion', () => {
     const messaging = { sendSystem: jest.fn().mockResolvedValue({}) };
     const service = new ResearchService(
       repository as any,
-      { getTech: () => tech, getTechTree: () => [tech] } as any,
+      { getTech: () => tech, getTechTree: () => [tech], isResearchRoot: () => false } as any,
       messaging as any,
       { emitToUser: jest.fn() } as any,
     );
@@ -694,7 +704,7 @@ describe('ResearchService – ship reward completion', () => {
     service.registerShipRewardGranter(granter);
     return { service, messaging, granter };
   }
-  const production = new Map([[7, 5]]);
+  const production = new Map([[catalogCommodity(7), 5]]);
 
   it('sends one ship folder message after a granted reward', async () => {
     const ctx = setup(rewardTech, {
@@ -767,7 +777,7 @@ describe('ResearchService – retiring research', () => {
     const messaging = { sendSystem: jest.fn().mockResolvedValue({}) };
     const service = new ResearchService(
       repository as any,
-      { getTech: (id: number) => techs.find((t) => t.id === id) ?? null } as any,
+      { getTech: (id: number) => techs.find((t) => t.id === id) ?? null, isResearchRoot: () => false } as any,
       messaging as any,
       { emitToUser: jest.fn() } as any,
     );
@@ -845,7 +855,7 @@ describe('ResearchService – faction tree for admins', () => {
     ] as TechDef[];
     const service = new ResearchService(
       {} as any,
-      { getTechTree: () => techs } as any,
+      { getTechTree: () => techs, isResearchRoot: () => false } as any,
       {} as any,
       {} as any,
     );

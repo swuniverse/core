@@ -13,7 +13,7 @@ import { resolveReward } from './hutten-daily.logic';
 import type { HuttenMissionDef } from './hutten-daily.pool';
 
 /** Aurodium ("Credits") ist die Währung; der Roost-Deal zahlt die Belohnung in Aurodium aus. */
-const CREDITS_COMMODITY_ID = 50;
+const CREDITS_COMMODITY_ID = 800000354;
 
 /** Der private Deal am Roost (Ware gegen Credits) und die Erfüllung, wenn er angenommen wird. */
 @Injectable()

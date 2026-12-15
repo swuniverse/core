@@ -362,7 +362,7 @@ describe('escape pods as spacecraft (PostgreSQL, AppModule)', () => {
     it('lands own crew on a colony of its owner on the pod field and removes the empty pod', async () => {
       const { system, field, locationId } = await systemLocation();
       const colony = await source.getRepository(Colony).save({
-        name: 'Basis Eins', userId: rebel.id, starSystemId: system.id, systemFieldId: field.id, posX: 2, posY: 2, colonyClassId: 1,
+        name: 'Basis Eins', userId: rebel.id, starSystemId: system.id, systemFieldId: field.id, posX: 2, posY: 2, colonyClassId: 800800001,
       });
       await source.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false });
       jest.spyOn(app.get(ColonyCrewService), 'getLocalCrewLimit').mockResolvedValue(10);

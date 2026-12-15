@@ -13,7 +13,7 @@ const posts = [
     id: 1,
     name: 'Nar Shaddaa Markt',
     description: 'Schwarzmarkt',
-    networkId: 2,
+    networkId: 800100002,
     owner: { id: 9, name: 'Hutten-Kartell' },
     licenseStatus: 'ACCOUNT',
     location: { scope: 'GALAXY', layerId: 1, x: 4, y: 5 },
@@ -25,7 +25,7 @@ const posts = [
     id: 2,
     name: 'Verborgener Posten',
     description: '',
-    networkId: 2,
+    networkId: 800100002,
     owner: null,
     licenseStatus: 'NONE',
     location: null,
@@ -36,7 +36,7 @@ const posts = [
 ];
 
 const overview = {
-  accounts: [{ tradePostId: 1, commodityId: 10101, amount: 1200 }],
+  accounts: [{ tradePostId: 1, commodityId: 800000010, amount: 1200 }],
   spacecraft: [
     { tradePostId: 1, spacecraftId: 77, spacecraftName: '[b]Falke[/b]', shipClassId: 3, kind: 'SHIP' },
   ],
@@ -44,15 +44,15 @@ const overview = {
   accountBoxes: [
     {
       tradePostId: 1, name: 'Nar Shaddaa Markt', isNpcPost: true, station: { shipClassId: 12, shipClassKey: 'REBEL_CRUISER_TON_FALK' },
-      location: { scope: 'GALAXY', layerId: 1, x: 4, y: 5 }, networkId: 2, networkName: 'Hutten-Netz',
-      stock: [{ commodityId: 10101, amount: 1200 }], offerStock: [{ commodityId: 10101, amount: 50 }],
+      location: { scope: 'GALAXY', layerId: 1, x: 4, y: 5 }, networkId: 800100002, networkName: 'Hutten-Netz',
+      stock: [{ commodityId: 800000010, amount: 1200 }], offerStock: [{ commodityId: 800000010, amount: 50 }],
       storage: { occupied: 1200, limit: 5000, isOverStorage: false },
       issuedLicenseCount: 3, licenseCondition: null, isOwner: false,
       transferCapacity: { free: 60, capacity: 200 },
     },
     {
       tradePostId: 3, name: 'Eigener Posten', isNpcPost: false, station: null, location: null, networkId: 2, networkName: 'Hutten-Netz',
-      stock: [{ commodityId: 10101, amount: 900 }], offerStock: [],
+      stock: [{ commodityId: 800000010, amount: 900 }], offerStock: [],
       storage: { occupied: 900, limit: 500, isOverStorage: true },
       issuedLicenseCount: 2, licenseCondition: null, isOwner: true, transferCapacity: null,
     },
@@ -62,9 +62,9 @@ const overview = {
 const baseMenu = {
   tradePostId: 1,
   tradePostName: 'Nar Shaddaa Markt',
-  networkId: 2,
+  networkId: 800100002,
   isOwner: false,
-  condition: { commodityId: 10101, commodityName: 'Durastahl', amount: 10, durationDays: 30, changedAt: '2026-11-02T09:30:00.000Z' },
+  condition: { commodityId: 800000010, commodityName: 'Durastahl', amount: 10, durationDays: 30, changedAt: '2026-11-02T09:30:00.000Z' },
   license: null,
   renewalExpiresAt: null,
   purchase: { shipId: null, rejection: 'Lizenzen werden über das Handelsmenü eines eigenen Schiffs am Posten gekauft', payShips: [] },
@@ -90,7 +90,7 @@ describe('TradePage', () => {
     apiMocks.get.mockImplementation(async (url: string) => {
       if (url === '/trade/posts') return posts;
       if (url === '/trade/overview') return overview;
-      if (url === '/database/commodities') return [{ id: 10101, name: 'Durastahl' }];
+      if (url === '/database/commodities') return [{ id: 800000010, name: 'Durastahl' }];
       if (url.startsWith('/trade/posts/1/license-menu')) return baseMenu;
       throw new Error(`unexpected ${url}`);
     });
@@ -134,7 +134,7 @@ describe('TradePage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Transferieren' }));
 
     await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/trade/posts/1/transfer', { targetPostId: 4, commodityId: 10101, amount: 25 }),
+      expect(apiMocks.post).toHaveBeenCalledWith('/trade/posts/1/transfer', { targetPostId: 4, commodityId: 800000010, amount: 25 }),
     );
     expect((await screen.findByRole('status')).textContent).toBe('Es wurde 25 Durastahl zum Kessel transferiert');
     expect(apiMocks.get.mock.calls.filter(([url]) => url === '/trade/overview')).toHaveLength(2);
@@ -173,11 +173,11 @@ describe('TradePage', () => {
 
   it('opens the offer dialog preset with post and commodity', async () => {
     serveMenu({}, {
-      '/trade/licenses': [{ id: 1, tradePostId: 1, tradePostName: 'Nar Shaddaa Markt', networkId: 2, startsAt: '', expiresAt: '' }, { id: 2, tradePostId: 3, tradePostName: 'Eigener Posten', networkId: 2, startsAt: '', expiresAt: '' }],
+      '/trade/licenses': [{ id: 1, tradePostId: 1, tradePostName: 'Nar Shaddaa Markt', networkId: 800100002, startsAt: '', expiresAt: '' }, { id: 2, tradePostId: 3, tradePostName: 'Eigener Posten', networkId: 800100002, startsAt: '', expiresAt: '' }],
       '/trade/posts/3/offer-options': {
         tradePostId: 3, tradePostName: 'Eigener Posten', hasLicense: true, accountFree: 10,
-        accountGoods: [{ commodityId: 5, commodityName: 'Tibanna', amount: 1 }, { commodityId: 10101, commodityName: 'Durastahl', amount: 900 }],
-        tradeableCommodities: [{ id: 5, name: 'Tibanna' }, { id: 10101, name: 'Durastahl' }],
+        accountGoods: [{ commodityId: 800000353, commodityName: 'Tibanna', amount: 1 }, { commodityId: 800000010, commodityName: 'Durastahl', amount: 900 }],
+        tradeableCommodities: [{ id: 800000353, name: 'Tibanna' }, { id: 800000010, name: 'Durastahl' }],
       },
     });
     renderPage();
@@ -186,14 +186,14 @@ describe('TradePage', () => {
     fireEvent.click(within(own).getByRole('button', { name: 'Angebot erstellen' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Neues Angebot' });
-    await waitFor(() => expect((within(dialog).getByRole('combobox', { name: 'Angebotene Ware' }) as HTMLSelectElement).value).toBe('10101'));
+    await waitFor(() => expect((within(dialog).getByRole('combobox', { name: 'Angebotene Ware' }) as HTMLSelectElement).value).toBe('800000010'));
     expect((within(dialog).getByRole('combobox', { name: 'Handelsposten' }) as HTMLSelectElement).value).toBe('3');
   });
 
   it('shows own offers of a commodity at the post and withdraws them', async () => {
     const offer = {
-      id: 8, tradePostId: 1, tradePostName: 'Nar Shaddaa Markt', offeredCommodityId: 10101, offeredCommodityName: 'Durastahl',
-      offeredAmount: 10, wantedCommodityId: 5, wantedCommodityName: 'Tibanna', wantedAmount: 2, offerCount: 5, reservedAmount: 50, createdAt: '',
+      id: 8, tradePostId: 1, tradePostName: 'Nar Shaddaa Markt', offeredCommodityId: 800000010, offeredCommodityName: 'Durastahl',
+      offeredAmount: 10, wantedCommodityId: 800000353, wantedCommodityName: 'Tibanna', wantedAmount: 2, offerCount: 5, reservedAmount: 50, createdAt: '',
     };
     serveMenu({}, { '/trade/offers/mine': [offer, { ...offer, id: 9, tradePostId: 3 }] });
     apiMocks.delete.mockResolvedValue({ message: 'Angebot zurückgezogen' });
@@ -432,7 +432,7 @@ describe('TradePage', () => {
 
   it('lets only the post owner manage the condition and see issued licenses', async () => {
     serveMenu(
-      { isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z', remainingFullDays: 2900000 }, tradeableCommodities: [{ id: 10101, name: 'Durastahl' }, { id: 7, name: 'Tibanna' }] },
+      { isOwner: true, license: { id: 1, startsAt: '2026-11-01T10:00:00.000Z', expiresAt: '9999-12-31T23:59:59.000Z', remainingFullDays: 2900000 }, tradeableCommodities: [{ id: 800000010, name: 'Durastahl' }, { id: 800000374, name: 'Tibanna' }] },
       { '/trade/posts/1/licenses': [{ id: 9, userId: 4, username: 'Lando', startsAt: '2026-11-12T10:00:00.000Z', expiresAt: '2026-12-12T10:00:00.000Z' }] },
     );
     apiMocks.put.mockResolvedValue({});
@@ -440,12 +440,12 @@ describe('TradePage', () => {
 
     const admin = await screen.findByRole('region', { name: 'Lizenzverwaltung' });
     expect(await screen.findByText('Lando')).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ware' }), { target: { value: '7' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ware' }), { target: { value: '800000374' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Menge' }), { target: { value: '15' } });
     fireEvent.click(screen.getByRole('button', { name: 'Bedingung speichern' }));
 
     await waitFor(() =>
-      expect(apiMocks.put).toHaveBeenCalledWith('/trade/posts/1/license-info', { commodityId: 7, amount: 15, durationDays: 30 }),
+      expect(apiMocks.put).toHaveBeenCalledWith('/trade/posts/1/license-info', { commodityId: 800000374, amount: 15, durationDays: 30 }),
     );
     expect(admin.textContent).toContain('Lizenzbedingung gespeichert');
   });

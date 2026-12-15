@@ -48,9 +48,9 @@ describe('WreckDecayService', () => {
     const wreck = {
       id: 1,
       hull: 10,
-      cargo: [{ commodityId: 1, amount: 4 }],
-      modules: [{ commodityId: 2, amount: 1 }],
-      torpedoes: [{ torpedoTypeId: 3, commodityId: 4, amount: 2 }],
+      cargo: [{ commodityId: 800000001, amount: 4 }],
+      modules: [{ commodityId: 800000276, amount: 1 }],
+      torpedoes: [{ torpedoTypeId: 3, commodityId: 800000343, amount: 2 }],
     };
     wreckRepo.find.mockResolvedValue([wreck]);
     const service = new WreckDecayService(wreckRepo as never, () => 10);

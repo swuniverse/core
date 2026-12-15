@@ -6,7 +6,7 @@ import { PanelFabrication } from './PanelFabrication';
 
 const commodityMap = {
   2: { id: 2, name: 'Durastahl', nameShort: 'Durastahl' },
-  10701: { id: 10701, name: 'Turbolaser', nameShort: 'Turbolaser' },
+  800000104: { id: 800000104, name: 'Turbolaser', nameShort: 'Turbolaser' },
 } satisfies Record<number, CommodityDef>;
 
 const catalog = [
@@ -14,12 +14,12 @@ const catalog = [
     itemKey: 'module.weapon.turbolaser-k1',
     queueType: 'MODULE',
     displayName: 'Turbolaser (Klasse 1)',
-    outputCommodityId: 10701,
+    outputCommodityId: 800000104,
     outputAmount: 1,
     shipyardGroup: 'OFFENSE_SYSTEMS',
     shipyardType: 'ENERGY_WEAPON',
     moduleClass: 1,
-    buildingFunctionIds: [10],
+    buildingFunctionIds: [800400002],
     compatibleShipClassIds: [5],
     energyCost: 20,
     durationSeconds: 0,
@@ -35,9 +35,9 @@ const queue = [
     itemKey: 'module.weapon.turbolaser-k1',
     displayName: 'Turbolaser (Klasse 1)',
     amount: 4,
-    outputCommodityId: 10701,
+    outputCommodityId: 800000104,
     outputAmount: 4,
-    buildingFunctionId: 10,
+    buildingFunctionId: 800400002,
     functionName: 'Waffenfabrik',
     finishesAt: '2026-10-30T10:00:00Z',
     status: 'QUEUED',
@@ -49,10 +49,10 @@ function renderPanel(onStart = vi.fn(), onCancel = vi.fn()) {
     <PanelFabrication
       catalog={catalog}
       queue={queue}
-      activeFunctionIds={[10]}
-      functionId={10}
+      activeFunctionIds={[800400002]}
+      functionId={800400002}
       commodityMap={commodityMap}
-      storageAmounts={{ 10701: 3 }}
+      storageAmounts={{ 800000104: 3 }}
       onStartFabrication={onStart}
       onCancelFabrication={onCancel}
     />,
@@ -73,9 +73,9 @@ describe('PanelFabrication', () => {
         itemKey: 'component.repair.spare-part',
         queueType: 'MODULE',
         displayName: 'Instandhaltungsset',
-        outputCommodityId: 10001,
+        outputCommodityId: 800000003,
         outputAmount: 1,
-        buildingFunctionIds: [29],
+        buildingFunctionIds: [800400021],
         energyCost: 2,
         durationSeconds: 0,
         costs: [{ commodityId: 2, amount: 5 }],
@@ -87,17 +87,17 @@ describe('PanelFabrication', () => {
       <PanelFabrication
         catalog={componentCatalog}
         queue={[]}
-        activeFunctionIds={[29]}
-        functionId={29}
+        activeFunctionIds={[800400021]}
+        functionId={800400021}
         commodityMap={{
           ...commodityMap,
-          10001: {
-            id: 10001,
+          800000003: {
+            id: 800000003,
             name: 'Instandhaltungsset',
             nameShort: 'Instandhaltungsset',
           },
         }}
-        storageAmounts={{ 10001: 6 }}
+        storageAmounts={{ 800000003: 6 }}
         onStartFabrication={vi.fn()}
         onCancelFabrication={vi.fn()}
       />,
@@ -115,7 +115,7 @@ describe('PanelFabrication', () => {
       itemKey: 'module.shield.k1',
       displayName: 'Deflektorschild (Klasse 1)',
       shipyardType: 'SHIELDS',
-      buildingFunctionIds: [13],
+      buildingFunctionIds: [800400005],
     };
     const torpedoBank = {
       ...catalog[0],
@@ -127,8 +127,8 @@ describe('PanelFabrication', () => {
       <PanelFabrication
         catalog={[catalog[0], shield, torpedoBank] as typeof catalog}
         queue={[]}
-        activeFunctionIds={[10, 13]}
-        functionId={10}
+        activeFunctionIds={[800400002, 800400005]}
+        functionId={800400002}
         commodityMap={commodityMap}
         onStartFabrication={vi.fn()}
         onCancelFabrication={vi.fn()}
@@ -150,14 +150,14 @@ describe('PanelFabrication', () => {
       queueType: 'TORPEDO',
       displayName: 'Protonentorpedo',
       shipyardType: undefined,
-      buildingFunctionIds: [9],
+      buildingFunctionIds: [800400030],
     };
     render(
       <PanelFabrication
         catalog={[torpedo] as typeof catalog}
         queue={[]}
-        activeFunctionIds={[9]}
-        functionId={9}
+        activeFunctionIds={[800400030]}
+        functionId={800400030}
         commodityMap={commodityMap}
         onStartFabrication={onStart}
         onCancelFabrication={vi.fn()}
@@ -168,7 +168,7 @@ describe('PanelFabrication', () => {
     });
     fireEvent.click(screen.getByText('Herstellen'));
     await waitFor(() =>
-      expect(onStart).toHaveBeenCalledWith('torpedo.proton', 'TORPEDO', 9, 5),
+      expect(onStart).toHaveBeenCalledWith('torpedo.proton', 'TORPEDO', 800400030, 5),
     );
   });
 
@@ -196,10 +196,10 @@ describe('PanelFabrication', () => {
         name: 'Jäger Alpha',
         signature: 's',
         moduleSelections: [
-          { slotId: 'w1', commodityId: 10701 },
-          { slotId: 'w2', commodityId: 10701 },
+          { slotId: 'w1', commodityId: 800000104 },
+          { slotId: 'w2', commodityId: 800000104 },
         ],
-        moduleCommodityIds: [10701, 10701],
+        moduleCommodityIds: [800000104, 800000104],
         moduleTypes: [],
         canDelete: true,
       },
@@ -218,10 +218,10 @@ describe('PanelFabrication', () => {
         <PanelFabrication
           catalog={catalog}
           queue={[]}
-          activeFunctionIds={[10]}
-          functionId={10}
+          activeFunctionIds={[800400002]}
+          functionId={800400002}
           commodityMap={commodityMap}
-          storageAmounts={{ 2: 15, 10701: 3 }}
+          storageAmounts={{ 2: 15, 800000104: 3 }}
           energy={30}
           buildplans={buildplans}
           shipClasses={[{ id: 5, name: 'Jäger' }]}
@@ -291,12 +291,12 @@ describe('PanelFabrication', () => {
       const onOpen = vi.fn();
       renderRich({
         onOpenCommodityLocations: onOpen,
-        loadTotals: async () => ({ 10701: 9 }),
+        loadTotals: async () => ({ 800000104: 9 }),
       });
       const button = await screen.findByText('Lagernd: 9');
       expect(screen.getByText(/\(lokal 3\)/)).toBeTruthy();
       fireEvent.click(button);
-      expect(onOpen).toHaveBeenCalledWith(10701, button);
+      expect(onOpen).toHaveBeenCalledWith(800000104, button);
     });
 
     it('previews total cost with shortfalls and sends the batch', async () => {
@@ -320,7 +320,7 @@ describe('PanelFabrication', () => {
       expect(screen.getByText('Fehlmenge Energie: 10')).toBeTruthy();
       fireEvent.click(screen.getByText('Modulherstellung'));
       await waitFor(() =>
-        expect(onBatch).toHaveBeenCalledWith(10, [
+        expect(onBatch).toHaveBeenCalledWith(800400002, [
           { itemKey: 'module.weapon.turbolaser-k1', amount: 2 },
         ]),
       );
@@ -334,7 +334,7 @@ describe('PanelFabrication', () => {
         ...catalog[0],
         itemKey: 'module.weapon.ionenkanone-k1',
         displayName: 'Ionenkanone (Klasse 1)',
-        buildingFunctionIds: [11],
+        buildingFunctionIds: [800400003],
       };
       const onBatch = vi
         .fn()
@@ -352,7 +352,7 @@ describe('PanelFabrication', () => {
         .mockRejectedValueOnce(new Error('Fabrik 11 nicht verfügbar'));
       renderRich({
         catalog: [catalog[0], second] as typeof catalog,
-        activeFunctionIds: [10, 11],
+        activeFunctionIds: [800400002, 800400003],
         functionId: null,
         onStartFabricationBatch: onBatch,
       });

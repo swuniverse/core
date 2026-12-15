@@ -30,6 +30,10 @@ jest.mock('./entities/hyperspace-route-segment.entity', () => ({
 }));
 
 import { StarmapAdminService } from './starmap-admin.service';
+import { catalogIds, loadRealGameData } from '../game-data/testing/real-game-data';
+
+const catalogClass = (sourceId: number) => catalogIds.colonyClass.map[String(sourceId)];
+const catalogGameData = loadRealGameData();
 
 type MockRepo = {
   find: jest.Mock;
@@ -64,23 +68,34 @@ function createService(
   overrides: { objectRepo?: MockRepo; layerRepo?: MockRepo } = {},
 ) {
   const objectRepo = overrides.objectRepo ?? repo();
-  const layerRepo = overrides.layerRepo ?? repo();
+  const layerRepo =
+    overrides.layerRepo ??
+    Object.assign(repo(), { manager: { query: jest.fn().mockResolvedValue([]) } });
+  const galaxyFieldRepo = repo();
+  const fieldTypeRepo = repo();
+  const systemRepo = repo();
+  const systemFieldRepo = repo();
+  const regionRepo = repo();
+  const borderTypeRepo = repo();
+  const hyperspaceRouteRepo = repo();
+  const hyperspaceRouteSegmentRepo = repo();
   return {
     objectRepo,
     layerRepo,
     service: new StarmapAdminService(
+      catalogGameData,
       layerRepo as never,
-      repo() as never,
-      repo() as never,
-      repo() as never,
-      repo() as never,
+      galaxyFieldRepo as never,
+      fieldTypeRepo as never,
+      systemRepo as never,
+      systemFieldRepo as never,
       objectRepo as never,
-      repo() as never,
-      repo() as never,
-      repo() as never,
-      repo() as never,
+      regionRepo as never,
+      borderTypeRepo as never,
+      hyperspaceRouteRepo as never,
+      hyperspaceRouteSegmentRepo as never,
       {} as never,
-      {} as never,
+      { query: jest.fn().mockResolvedValue([]) } as never,
     ),
   };
 }
@@ -189,6 +204,7 @@ describe('StarmapAdminService importLayer colony bindings', () => {
     } as never;
 
     const service = new StarmapAdminService(
+      catalogGameData,
       layerRepo as never,
       galaxyFieldRepo as never,
       fieldTypeRepo as never,
@@ -400,10 +416,10 @@ function createQueryBuilderMock(options: {
 describe('StarmapAdminService setEmptyPlanetsToSwu/Stu', () => {
   it('converts only unmapped-free, uninhabited STU planets/moons and remembers originalClassId', async () => {
     const uninhabited = [
-      { id: 1, classId: 201, originalClassId: null }, // M planet -> Erdaehnlich
-      { id: 2, classId: 231, originalClassId: null }, // D planet -> Mondartig
+      { id: 1, classId: catalogClass(201), originalClassId: null }, // M planet -> Erdaehnlich
+      { id: 2, classId: catalogClass(231), originalClassId: null }, // D planet -> Mondartig
     ];
-    const inhabited = [{ id: 3, classId: 211, originalClassId: null }]; // K planet, bewohnt
+    const inhabited = [{ id: 3, classId: catalogClass(211), originalClassId: null }]; // K planet, bewohnt
     const objectRepo = repo({
       createQueryBuilder: createQueryBuilderMock({
         inhabited,
@@ -418,18 +434,18 @@ describe('StarmapAdminService setEmptyPlanetsToSwu/Stu', () => {
     expect(result.converted).toBe(2);
     expect(result.skippedInhabited).toBe(1);
     expect(result.skippedNoMapping).toBe(0);
-    expect(uninhabited[0]).toMatchObject({ originalClassId: 201 });
-    expect(uninhabited[0].classId).not.toBe(201);
-    expect(uninhabited[1]).toMatchObject({ originalClassId: 231 });
+    expect(uninhabited[0]).toMatchObject({ originalClassId: catalogClass(201) });
+    expect(uninhabited[0].classId).not.toBe(catalogClass(201));
+    expect(uninhabited[1]).toMatchObject({ originalClassId: catalogClass(231) });
     expect(objectRepo.save).toHaveBeenCalledWith(uninhabited);
     // die bewohnte Kandidatin wird nie angefasst
-    expect(inhabited[0]).toMatchObject({ classId: 211, originalClassId: null });
+    expect(inhabited[0]).toMatchObject({ classId: catalogClass(211), originalClassId: null });
   });
 
   it('restores the exact original classId on the way back, leaving inhabited objects untouched', async () => {
     const uninhabited = [
-      { id: 1, classId: 90010, originalClassId: 201 },
-      { id: 2, classId: 90100, originalClassId: 221 },
+      { id: 1, classId: 90010, originalClassId: catalogClass(201) },
+      { id: 2, classId: 90100, originalClassId: catalogClass(221) },
     ];
     const inhabited = [{ id: 3, classId: 90090, originalClassId: 211 }];
     const objectRepo = repo({
@@ -442,8 +458,8 @@ describe('StarmapAdminService setEmptyPlanetsToSwu/Stu', () => {
 
     expect(result.reverted).toBe(2);
     expect(result.skippedInhabited).toBe(1);
-    expect(uninhabited[0]).toMatchObject({ id: 1, classId: 201, originalClassId: null, swuRotation: null, swuRing: false });
-    expect(uninhabited[1]).toMatchObject({ id: 2, classId: 221, originalClassId: null });
+    expect(uninhabited[0]).toMatchObject({ id: 1, classId: catalogClass(201), originalClassId: null, swuRotation: null, swuRing: false });
+    expect(uninhabited[1]).toMatchObject({ id: 2, classId: catalogClass(221), originalClassId: null });
     expect(inhabited[0]).toEqual({ id: 3, classId: 90090, originalClassId: 211 });
   });
 });

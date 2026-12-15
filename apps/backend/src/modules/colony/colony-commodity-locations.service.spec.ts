@@ -29,11 +29,11 @@ describe('ColonyCommodityLocationsService', () => {
     const storageRepo = {
       find: jest.fn<Promise<any[]>, [any]>(async () => [
         storage(1, 3, 'Beta', 202, 99, 643),
-        storage(2, 2, 'Alpha', 201, 99, 1572),
+        storage(2, 2, 'Alpha', 800800001, 99, 1572),
         storage(3, 4, 'Foreign', 203, 100, 9999),
         storage(4, 5, 'Zero', 204, 99, 0),
         storage(5, 6, 'Negative', 205, 99, -4),
-        storage(6, 7, 'Wrong Commodity', 206, 99, 700, 3),
+        storage(6, 7, 'Wrong Commodity', 206, 99, 700, 800000336),
       ]),
     };
     const cargoRepo = {
@@ -42,7 +42,7 @@ describe('ColonyCommodityLocationsService', () => {
         cargo(2, 10, 'Foreign Ship', 45, 100, 500),
         cargo(3, 11, 'Zero Ship', 46, 99, 0),
         cargo(4, 12, 'Negative Ship', 47, 99, -2),
-        cargo(5, 13, 'Wrong Commodity Ship', 48, 99, 600, 3),
+        cargo(5, 13, 'Wrong Commodity Ship', 48, 99, 600, 800000336),
       ]),
     };
     const shipClassRepo = {
@@ -52,7 +52,7 @@ describe('ColonyCommodityLocationsService', () => {
     };
     const gameData = {
       getCommodity: jest.fn<{ id: number; name: string } | undefined, [number]>(
-        () => ({ id: 2, name: 'Baumaterial' }),
+        (id) => ({ id, name: 'Baumaterial' }),
       ),
     };
     const service = new ColonyCommodityLocationsService(
@@ -78,7 +78,7 @@ describe('ColonyCommodityLocationsService', () => {
       setup();
     ownership.findOwnedColony.mockRejectedValue(new NotFoundException());
 
-    await expect(service.getLocations(7, 2, 99)).rejects.toBeInstanceOf(
+    await expect(service.getLocations(7, 800000276, 99)).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(storageRepo.find).not.toHaveBeenCalled();
@@ -96,18 +96,18 @@ describe('ColonyCommodityLocationsService', () => {
       service,
     } = setup();
 
-    const result = await service.getLocations(7, 2, 99);
+    const result = await service.getLocations(7, 800000276, 99);
 
     expect(ownership.findOwnedColony).toHaveBeenCalledWith(7, 99);
-    expect(gameData.getCommodity).toHaveBeenCalledWith(2);
+    expect(gameData.getCommodity).toHaveBeenCalledWith(800000276);
     expect(result).toEqual({
-      commodityId: 2,
+      commodityId: 800000276,
       commodityName: 'Baumaterial',
       colonies: [
         {
           colonyId: 2,
           colonyName: 'Alpha',
-          colonyClassId: 201,
+          colonyClassId: 800800001,
           amount: 1572,
         },
         {
@@ -132,7 +132,7 @@ describe('ColonyCommodityLocationsService', () => {
     const storageOptions = storageRepo.find.mock.calls[0][0];
     expect(storageOptions.relations).toEqual(['colony']);
     expect(storageOptions.where).toEqual({
-      commodityId: 2,
+      commodityId: 800000276,
       amount: expect.any(FindOperator),
       colony: { userId: 99 },
     });
@@ -142,7 +142,7 @@ describe('ColonyCommodityLocationsService', () => {
     const cargoOptions = cargoRepo.find.mock.calls[0][0];
     expect(cargoOptions.relations).toEqual(['spacecraft']);
     expect(cargoOptions.where).toEqual({
-      commodityId: 2,
+      commodityId: 800000276,
       amount: expect.any(FindOperator),
       spacecraft: { userId: 99 },
     });
@@ -205,7 +205,7 @@ function storage(
   colonyClassId: number,
   userId: number,
   amount: number,
-  commodityId = 2,
+  commodityId = 800000276,
 ) {
   return {
     id,
@@ -223,7 +223,7 @@ function cargo(
   shipClassId: number,
   userId: number,
   amount: number,
-  commodityId = 2,
+  commodityId = 800000276,
 ) {
   return {
     id,

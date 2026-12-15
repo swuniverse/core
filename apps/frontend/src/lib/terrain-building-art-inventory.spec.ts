@@ -33,6 +33,12 @@ const overrides: Array<{
   readFileSync(join(differentiationRoot, 'exports.json'), 'utf8'),
 );
 
+const buildingIds = JSON.parse(readFileSync(join(assetRoot, '../apps/backend/src/database/migrations/support/swu-catalog-ids.json'), 'utf8')).building.map as Record<string,number>;
+const currentAsset = (value: string) => value.replace(/\d{8,}/g, id => String(buildingIds[id] ?? id));
+for (const job of inventory.jobs) {job.ids = job.ids.map(id => buildingIds[id] ?? id); job.id = currentAsset(job.id);}
+for (const family of inventory.families) family.ids = family.ids.map(id => buildingIds[id] ?? id);
+for (const row of overrides) {row.sha256 = Object.fromEntries(Object.entries(row.sha256).map(([key,value]) => [currentAsset(key),value])); row.id = currentAsset(row.id); if(row.prefix) row.prefix = currentAsset(row.prefix);}
+
 describe('complete terrain artwork collection', () => {
   it('activates only a fully approved matrix', () => {
     expect(TERRAIN_BUILDING_ART_ENABLED).toBe(true);
@@ -50,12 +56,12 @@ describe('complete terrain artwork collection', () => {
     for (const job of inventory.jobs) {
       const context: BuildingArtContext =
         job.environment === 'water'
-          ? { terrainTileId: 'C410', fieldType: 201, layer: 'SURFACE' }
+          ? { terrainTileId: 'C410', fieldType: 801000019, layer: 'SURFACE' }
           : job.environment === 'deepwater'
-            ? { terrainTileId: 'U401', fieldType: 201, layer: 'UNDERGROUND' }
+            ? { terrainTileId: 'U401', fieldType: 801000019, layer: 'UNDERGROUND' }
             : job.key.startsWith('851')
-              ? { terrainTileId: 'OO10', fieldType: 900, layer: 'ORBIT' }
-              : { terrainTileId: 'C119', fieldType: 101, layer: 'SURFACE' };
+              ? { terrainTileId: 'OO10', fieldType: 801000266, layer: 'ORBIT' }
+              : { terrainTileId: 'C119', fieldType: 801000001, layer: 'SURFACE' };
       for (const timeState of ['day', 'night'] satisfies Array<
         'day' | 'night'
       >) {
@@ -83,10 +89,10 @@ describe('complete terrain artwork collection', () => {
       expect(ids.every(Number.isSafeInteger), override.id).toBe(true);
       const context: BuildingArtContext =
         environment === 'deepwater'
-          ? { terrainTileId: 'U401', fieldType: 201, layer: 'UNDERGROUND' }
+          ? { terrainTileId: 'U401', fieldType: 801000019, layer: 'UNDERGROUND' }
           : environment === 'water'
-            ? { terrainTileId: 'C410', fieldType: 201, layer: 'SURFACE' }
-            : { terrainTileId: 'C119', fieldType: 101, layer: 'SURFACE' };
+            ? { terrainTileId: 'C410', fieldType: 801000019, layer: 'SURFACE' }
+            : { terrainTileId: 'C119', fieldType: 801000001, layer: 'SURFACE' };
 
       for (const timeState of ['day', 'night'] satisfies Array<
         'day' | 'night'
@@ -112,45 +118,45 @@ describe('complete terrain artwork collection', () => {
 
   it('keeps the normal housing complex on land and snow while selecting its dedicated aquatic version', () => {
     expect(
-      buildingImage(11010100, 'day', {
+      buildingImage(800300013, 'day', {
         terrainTileId: 'C119',
-        fieldType: 101,
+        fieldType: 801000001,
         layer: 'SURFACE',
       }),
     ).toContain(
-      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+      'swu-building-differentiation-v1/sprites/800300013-default-v2-tag.png',
     );
     expect(
-      buildingImage(11010100, 'day', {
+      buildingImage(800300013, 'day', {
         terrainTileId: 'B140',
-        fieldType: 201,
+        fieldType: 801000019,
         layer: 'SURFACE',
       }),
     ).toContain(
-      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+      'swu-building-differentiation-v1/sprites/800300013-default-v2-tag.png',
     );
     expect(
-      buildingImage(11010103, 'night', {
+      buildingImage(800300014, 'night', {
         terrainTileId: 'U401',
-        fieldType: 201,
+        fieldType: 801000019,
         layer: 'UNDERGROUND',
       }),
     ).toContain(
-      'swu-building-differentiation-v1/sprites/11010100-deepwater-v2-nacht.png',
+      'swu-building-differentiation-v1/sprites/800300013-deepwater-v2-nacht.png',
     );
     expect(
-      buildingImage(11010100, 'day', {
+      buildingImage(800300013, 'day', {
         terrainTileId: 'U501',
-        fieldType: 201,
+        fieldType: 801000019,
         layer: 'UNDERGROUND',
       }),
     ).toContain(
-      'swu-building-differentiation-v1/sprites/11010100-default-v2-tag.png',
+      'swu-building-differentiation-v1/sprites/800300013-default-v2-tag.png',
     );
     expect(
       buildingImage(987654321, 'night', {
         terrainTileId: 'U401',
-        fieldType: 201,
+        fieldType: 801000019,
         layer: 'UNDERGROUND',
       }),
     ).toBe('/assets/buildings/987654321.png');

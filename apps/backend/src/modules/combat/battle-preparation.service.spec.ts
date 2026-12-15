@@ -289,7 +289,7 @@ describe('BattlePreparationService FightLib ready', () => {
         mode: 'RETROFIT',
         status: 'PAUSED',
         colonyId: 10,
-        retrofitSnapshot: { consumedModuleCommodityIds: [7, 7] },
+        retrofitSnapshot: { consumedModuleCommodityIds: [800000374, 800000374] },
       },
       {
         id: 3,
@@ -297,7 +297,7 @@ describe('BattlePreparationService FightLib ready', () => {
         mode: 'RETROFIT',
         status: 'QUEUED',
         stationId: 20,
-        retrofitSnapshot: { consumedModuleCommodityIds: [8] },
+        retrofitSnapshot: { consumedModuleCommodityIds: [800000381] },
       },
       { id: 4, spacecraftId: 1, mode: 'BUILD', status: 'QUEUED' },
       {
@@ -306,13 +306,13 @@ describe('BattlePreparationService FightLib ready', () => {
         mode: 'RETROFIT',
         status: 'COMPLETED',
         colonyId: 10,
-        retrofitSnapshot: { consumedModuleCommodityIds: [7] },
+        retrofitSnapshot: { consumedModuleCommodityIds: [800000374] },
       },
     );
     f.rows().ColonyStorage.push({
       id: 1,
       colonyId: 10,
-      commodityId: 7,
+      commodityId: 800000374,
       amount: 5,
     });
     await f.service.prepare(f.members, [], CombatCause.SHIP_FIGHT);
@@ -326,7 +326,7 @@ describe('BattlePreparationService FightLib ready', () => {
     expect(f.rows().ColonyStorage[0].amount).toBe(7);
     expect(f.rows().CargoItem[0]).toMatchObject({
       spacecraftId: 20,
-      commodityId: 8,
+      commodityId: 800000381,
       amount: 1,
     });
     await f.service.prepare(f.members, [], CombatCause.SHIP_FIGHT);
@@ -342,7 +342,7 @@ describe('BattlePreparationService FightLib ready', () => {
       mode: 'RETROFIT',
       status: 'QUEUED',
       colonyId: 10,
-      retrofitSnapshot: { consumedModuleCommodityIds: [7] },
+      retrofitSnapshot: { consumedModuleCommodityIds: [800000374] },
     });
     const before = structuredClone(f.rows());
     const original = structuredClone(f.members[0].ship);

@@ -1,33 +1,53 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import * as yaml from 'js-yaml';
-import type { EntityManager, EntitySchema } from 'typeorm';
+import type { EntityManager } from 'typeorm';
+import { GAME_DATA_SYNCS } from './game-data-registry';
+export { GAME_DATA_SYNCS } from './game-data-registry';
+import { readFileSync } from 'node:fs';
+import {
+  captureGameDataSnapshot,
+  defaultGameDataSnapshotPath,
+  importGameDataSnapshot,
+  readGameDataSnapshot,
+} from './game-data-snapshot';
 
-export const DB_EXPORT_MARKER = 'swu-db-export';
+export {
+  DB_EXPORT_MARKER,
+  writeGameDataYaml,
+} from './game-data-yaml';
 
 /**
- * Moves one game-data area between its YAML files and the database (ADR-0010).
+ * Reads and imports a DB snapshot domain; YAML is an optional archive export (ADR-0010).
  * `import` upserts on the domain key, so running it again changes nothing.
  * `export` writes the same files with the same structure and ordering.
  */
-export interface GameDataDomainSync {
+export interface GameDataDomainSync<T = unknown> {
   domain: string;
-  /** Entities the area writes; the CLI registers them, integration tests keep their tables. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  entities: Array<(new (...args: any[]) => object) | EntitySchema>;
-  import(manager: EntityManager, yamlRoot: string): Promise<void>;
-  export(manager: EntityManager, yamlRoot: string): Promise<void>;
+  /** Tables integration tests keep between tests (filled once by the seed). */
+  tables: string[];
+  import(manager: EntityManager, data: T): Promise<void>;
+  read(manager: EntityManager): Promise<T>;
+  export(yamlRoot: string, data: T): Promise<void>;
 }
-
-/** Registered areas in dependency order; filled from sh-AUD-02c on. */
-export const GAME_DATA_SYNCS: GameDataDomainSync[] = [];
 
 export async function seedGameData(
   manager: EntityManager,
-  yamlRoot: string,
+  snapshotFile = defaultGameDataSnapshotPath(),
   syncs = GAME_DATA_SYNCS,
 ): Promise<void> {
-  for (const sync of syncs) await sync.import(manager, yamlRoot);
+  if (syncs === GAME_DATA_SYNCS) {
+    await importGameDataSnapshot(manager, readGameDataSnapshot(snapshotFile));
+    return;
+  }
+  const snapshot = JSON.parse(readFileSync(snapshotFile, 'utf8')) as {
+    formatVersion: number;
+    domains: Record<string, unknown>;
+  };
+  if (snapshot.formatVersion !== 1)
+    throw new Error('Unbekannte Spieldaten-Snapshotversion');
+  for (const sync of syncs) {
+    if (!Object.hasOwn(snapshot.domains, sync.domain))
+      throw new Error(`Snapshot-Bereich fehlt: ${sync.domain}`);
+    await sync.import(manager, snapshot.domains[sync.domain]);
+  }
 }
 
 export async function exportGameData(
@@ -39,27 +59,22 @@ export async function exportGameData(
   const selected = domain ? syncs.filter((s) => s.domain === domain) : syncs;
   if (domain && !selected.length) {
     const known = syncs.map((s) => s.domain).join(', ') || 'keine';
-    throw new Error(`Unbekannter Spieldaten-Bereich "${domain}" (bekannt: ${known})`);
+    throw new Error(
+      `Unbekannter Spieldaten-Bereich "${domain}" (bekannt: ${known})`,
+    );
   }
-  for (const sync of selected) await sync.export(manager, yamlRoot);
+  const values =
+    syncs === GAME_DATA_SYNCS
+      ? ((await captureGameDataSnapshot(manager)).domains as Record<
+          string,
+          unknown
+        >)
+      : await manager.transaction('REPEATABLE READ', async (transaction) => {
+          const data: Record<string, unknown> = {};
+          for (const sync of selected)
+            data[sync.domain] = await sync.read(transaction);
+          return data;
+        });
+  for (const sync of selected) await sync.export(yamlRoot, values[sync.domain]);
   return selected.map((s) => s.domain);
-}
-
-export function readGameDataYaml<T>(yamlRoot: string, file: string): T {
-  return yaml.load(fs.readFileSync(path.join(yamlRoot, file), 'utf-8')) as T;
-}
-
-/** Writes an exported file; `generatedFrom` comes first like in the imported files. */
-export function writeGameDataYaml(
-  yamlRoot: string,
-  file: string,
-  body: Record<string, unknown>,
-): void {
-  const content = yaml.dump(
-    Object.assign({ generatedFrom: DB_EXPORT_MARKER }, body, {
-      generatedFrom: DB_EXPORT_MARKER,
-    }),
-    { lineWidth: -1, noRefs: true },
-  );
-  fs.writeFileSync(path.join(yamlRoot, file), content);
 }

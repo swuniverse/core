@@ -152,6 +152,7 @@ export class ShipbuildingCoreService {
         throw new BadRequestException('Schiffsklasse fehlt');
       const hull = await manager.findOne(ShipClassDef, {
         where: { id: shipClassId },
+        lock: { mode: 'pessimistic_read' },
       });
       if (!hull || hull.isNpc)
         throw new BadRequestException('Unbekannte Schiffsklasse');
@@ -359,6 +360,7 @@ export class ShipbuildingCoreService {
       if (!user) throw new NotFoundException('Spieler nicht gefunden');
       const hull = await manager.findOne(ShipClassDef, {
         where: { id: request.shipClassId },
+        lock: { mode: 'pessimistic_read' },
       });
       if (!hull || hull.isNpc)
         throw new BadRequestException('Unbekannte Schiffsklasse');
@@ -458,8 +460,7 @@ export class ShipbuildingCoreService {
     faction: User['faction'],
   ): Promise<PreparedShipBuild> {
     const layout =
-      this.gameData.getShipClassSlotRuleForShipClass?.(shipClass) ??
-      this.gameData.getShipClassSlotRule(shipClass.category);
+      this.gameData.getShipClassSlotRuleForShipClass(shipClass);
     if (!layout) {
       throw new BadRequestException(
         `Kein Schiffslayout für ${shipClass.category} vorhanden`,
@@ -547,8 +548,8 @@ export class ShipbuildingCoreService {
         );
       }
       if (
-        item.researchId != null &&
-        !(await this.unlocks.hasTech(userId, item.researchId))
+        (item.researchId != null || item.researchRequirements?.length) &&
+        !(await this.unlocks.hasResearchRequirement(userId, item))
       ) {
         throw new BadRequestException(
           `Forschung erforderlich: ${item.researchRequired || item.researchId}`,
@@ -596,21 +597,12 @@ export class ShipbuildingCoreService {
       }
     }
 
-    const special = modules.filter(
-      (module) => slots.get(module.slotId)?.moduleCategory === 'SPECIAL',
-    ).length;
-    if (special > (layout.moduleSlots.SPECIAL ?? 0)) {
-      throw new BadRequestException(
-        'Mehr Spezialmodule gewählt, als die Hülle erlaubt',
-      );
-    }
-
     const crewRequired = calculateShipCrewRequired(
       this.gameData,
       shipClass,
       modules.map((module) => module.commodityId),
     );
-    if (crewRequired > Math.max(shipClass.crewMax, fighterLike ? 1 : 0)) {
+    if (crewRequired > shipClass.crewMax) {
       throw new BadRequestException(
         `Crew-Maximum überschritten: der Bau benötigt ${crewRequired}, die Hülle erlaubt ${shipClass.crewMax}`,
       );

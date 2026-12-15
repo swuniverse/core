@@ -188,9 +188,9 @@ export class SignatureMaskService {
       .getMany();
     return hulls.flatMap((hull) => {
       const definition = this.gameData.getShipClassDefByKey(hull.key);
-      if (definition?.stuRumpId == null) return [];
+      if (definition?.key == null) return [];
       const level = this.gameData.getShipyardRumpModuleRules(
-        definition.stuRumpId,
+        definition.key,
       )?.moduleRules.HYPERDRIVE?.level;
       return level && Number.isInteger(level) && level > 0
         ? [

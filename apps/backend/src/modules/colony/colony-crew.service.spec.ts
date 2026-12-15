@@ -16,6 +16,9 @@ jest.mock('../spacecraft/entities/spacecraft.entity', () => ({
 
 import { ColonyCrewService } from './colony-crew.service';
 import { ColonySocialService } from './colony-social.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 function createService() {
   const colonyRepo = { find: jest.fn<Promise<any[]>, any[]>(async () => []) };
@@ -43,19 +46,19 @@ function createService() {
   const colonyStatsService = {
     calculateSummary: jest.fn(() => ({
       productionDelta: new Map([
-        [1001, 20],
-        [1601, 0],
-        [1300, 100],
+        [catalogCommodity(1001), 20],
+        [catalogCommodity(1601), 0],
+        [catalogCommodity(1300), 100],
       ]),
       workersUsed: 20,
     })),
   };
   const gameData = {
     getSocialEffects: jest.fn(() => ({
-      lifeStandardCommodityId: 1300,
+      lifeStandardCommodityId: 800000211,
       fallback: {
-        primaryEffectCommodityId: 1001,
-        secondaryEffectCommodityId: 1601,
+        primaryEffectCommodityId: 800000005,
+        secondaryEffectCommodityId: 800000241,
       },
       factions: {},
     })),
@@ -103,9 +106,9 @@ describe('ColonyCrewService', () => {
     (colonyStatsService.calculateSummary as jest.Mock).mockImplementation(
       (colony: { id: number }) => ({
         productionDelta: new Map([
-          [1001, 20],
-          [1601, 0],
-          [1300, colony.id === 1 ? 0 : 30],
+          [catalogCommodity(1001), 20],
+          [catalogCommodity(1601), 0],
+          [catalogCommodity(1300), colony.id === 1 ? 0 : 30],
         ]),
         workersUsed: 20,
       }),

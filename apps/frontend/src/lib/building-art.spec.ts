@@ -18,6 +18,8 @@ const inventory: Array<{
     'utf8',
   ),
 );
+const buildingIds = JSON.parse(readFileSync(join(assetRoot, '../apps/backend/src/database/migrations/support/swu-catalog-ids.json'), 'utf8')).building.map as Record<string, number>;
+for (const row of inventory) row.ids = row.ids.map(id => buildingIds[id] ?? id);
 
 describe('FZ1 building artwork', () => {
   it('resolves both time states to existing artwork for every inventoried ID', () => {

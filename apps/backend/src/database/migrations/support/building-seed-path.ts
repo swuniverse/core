@@ -5,15 +5,17 @@ import * as yaml from 'js-yaml';
 export function migrationBuildingSeedPath(): string {
   return (
     process.env.SWU_MIGRATION_BUILDING_SEED_PATH ??
-    join(process.cwd(), 'game-data/data/buildings/stu-buildings.yaml')
+    join(__dirname, 'building-seed-v1.json')
   );
 }
 
 export function loadMigrationBuildingSeed(): unknown {
   const configuredPath = process.env.SWU_MIGRATION_BUILDING_SEED_PATH;
   const path = migrationBuildingSeedPath();
-  const seed = yaml.load(readFileSync(path, 'utf-8'));
-  // Preserve the historical production parsing behavior when no override is set.
+  const seed = configuredPath === undefined
+    ? JSON.parse(readFileSync(path, 'utf-8'))
+    : yaml.load(readFileSync(path, 'utf-8'));
+  // Historical override fixtures remain isolated from the JSON Dev/CI catalog seed.
   if (configuredPath !== undefined && !validSeed(seed)) {
     throw new Error(`Invalid migration building seed: ${path}`);
   }

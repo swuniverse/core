@@ -1,0 +1,72 @@
+{
+  "formatVersion": 1,
+  "roots": [
+    {
+      "faction": "REBEL_ALLIANCE",
+      "techIds": [
+        800900269
+      ]
+    },
+    {
+      "faction": "GALACTIC_EMPIRE",
+      "techIds": [
+        800900028
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "key": "REBEL_ALLIANCE",
+      "name": "Rebellenallianz",
+      "colorPrimary": "#2563eb",
+      "colorSecondary": "#bfdbfe",
+      "homeZone": "REBEL",
+      "starterProfileKey": "rebel-starter",
+      "startResearchTechId": 800900269,
+      "startBuildingId": 800300535
+    },
+    {
+      "key": "GALACTIC_EMPIRE",
+      "name": "Galaktisches Imperium",
+      "colorPrimary": "#dc2626",
+      "colorSecondary": "#fecaca",
+      "homeZone": "EMPIRE",
+      "starterProfileKey": "empire-starter",
+      "startResearchTechId": 800900028,
+      "startBuildingId": 800300537
+    },
+    {
+      "key": "DROIDS",
+      "name": "Droiden",
+      "colorPrimary": "#a3a3a3",
+      "colorSecondary": "#e5e5e5",
+      "isSelectable": false,
+      "homeZone": null,
+      "starterProfileKey": null,
+      "startResearchTechId": null,
+      "startBuildingId": null
+    },
+    {
+      "key": "NEUTRAL",
+      "name": "Neutral",
+      "colorPrimary": "#78716c",
+      "colorSecondary": "#d6d3d1",
+      "isSelectable": false,
+      "homeZone": null,
+      "starterProfileKey": null,
+      "startResearchTechId": null,
+      "startBuildingId": null
+    },
+    {
+      "key": "OLDTIMER",
+      "name": "Oldtimer",
+      "colorPrimary": "#a16207",
+      "colorSecondary": "#fde68a",
+      "isSelectable": false,
+      "homeZone": null,
+      "starterProfileKey": null,
+      "startResearchTechId": null,
+      "startBuildingId": null
+    }
+  ]
+}

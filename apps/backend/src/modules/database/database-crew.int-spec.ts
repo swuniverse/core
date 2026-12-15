@@ -59,7 +59,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
       name: 'Schiff', userId: user.id, shipClassId, locationId, runtimeSystems: {}, hullMax: 100, ...values,
     } as Partial<Spacecraft> as Spacecraft);
   const colony = (user: User, name = 'Kolonie') =>
-    dataSource.getRepository(Colony).save({ name, userId: user.id, colonyClassId: 1 } as Partial<Colony> as Colony);
+    dataSource.getRepository(Colony).save({ name, userId: user.id, colonyClassId: 800800001 } as Partial<Colony> as Colony);
   const pod = () => createEscapePod(dataSource, locationId, { name: 'Rettungskapseln von (999)' });
   const crew = async (
     owner: User,
@@ -120,7 +120,7 @@ describe('crew overview (PostgreSQL, tmw-AUD-07)', () => {
     expect(members.get('Wache')).toMatchObject({ location: { type: 'STATION' }, onForeignStation: false });
     expect(members.get('Siedler')).toMatchObject({
       position: null,
-      location: { type: 'COLONY', id: myColony.id, name: 'Heimat', sector: null, planet: { classId: 1, name: null, objectType: null } },
+      location: { type: 'COLONY', id: myColony.id, name: 'Heimat', sector: null, planet: { classId: 800800001, name: null, objectType: null } },
     });
     expect(members.get('Überlebender')).toMatchObject({
       inEscapePod: true,

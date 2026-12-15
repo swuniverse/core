@@ -16,12 +16,12 @@ export type HuttenGood =
 
 /** Commodity-IDs der Zeitwaren (game-data/data/commodities/stu-commodity-map.yaml, Bilder assets/commodities/<id>.png). */
 export const HUTTEN_GOOD_COMMODITY_IDS: Record<HuttenGood, number> = {
-  ZEIT_CARGO: 90,
-  ZEIT_DATA: 91,
-  ZEIT_GONK: 92,
-  ZEIT_ROHSPICE: 93,
-  ZEIT_SPICE: 94,
-  ZEIT_PIRAT: 95,
+  ZEIT_CARGO: 800000390,
+  ZEIT_DATA: 800000391,
+  ZEIT_GONK: 800000392,
+  ZEIT_ROHSPICE: 800000393,
+  ZEIT_SPICE: 800000394,
+  ZEIT_PIRAT: 800000395,
 };
 
 export type HuttenDifficulty =

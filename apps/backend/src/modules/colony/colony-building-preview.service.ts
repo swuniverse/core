@@ -42,8 +42,8 @@ export class ColonyBuildingPreviewService {
     if (field === undefined) throw new NotFoundException('Feld nicht gefunden.');
 
     // Same limit sources as ColonyConstructionService.checkBuildingLimits.
-    const colonyLimit = building.colonyLimit ?? building.bclimit ?? 0;
-    const accountLimit = building.globalLimit ?? building.blimit ?? 0;
+    const colonyLimit = building.colonyLimit ?? 0;
+    const accountLimit = building.globalLimit ?? 0;
     const limit = (current: number, max: number): ColonyBuildingLimitDto => ({
       current,
       max,

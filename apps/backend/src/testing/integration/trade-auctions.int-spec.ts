@@ -12,8 +12,8 @@ import { TradeDeletionHandler } from '../../modules/trade/trade-deletion.handler
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
-const AURODIUM = 50;
-const DOONIUM = 2;
+const AURODIUM = 800000355;
+const DOONIUM = 800000276;
 const HOUR_MS = 60 * 60 * 1000;
 const gameData = {
   getCommodity: (id: number) => ({ id, name: id === AURODIUM ? 'Aurodium' : id === DOONIUM ? 'Doonium' : `Ware ${id}` }),

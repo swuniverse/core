@@ -118,7 +118,7 @@ describe('Alliance depots (PostgreSQL)', () => {
     });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: station.id, commodityId: 5, amount: 9 });
+      .save({ spacecraftId: station.id, commodityId: 800000353, amount: 9 });
     cleanup = new AllianceContextCleanup();
     service = new AllianceDepotService(db, cleanup, {
       getCommodity: () => ({ name: 'Tibanna-Gas' }),
@@ -208,7 +208,7 @@ describe('Alliance depots (PostgreSQL)', () => {
       expect(rows[0].locationLabel).toContain('Basis');
       expect(rows[0].locationLabel).toContain('2|3');
       expect(rows[0].cargo).toEqual([
-        { commodityId: 5, name: 'Tibanna-Gas', amount: 9 },
+        { commodityId: 800000353, name: 'Tibanna-Gas', amount: 9 },
       ]);
     }
     for (const actor of [owner, diplomat, outsider])

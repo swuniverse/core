@@ -74,13 +74,13 @@ describe('applyProductionBoost', () => {
 
 describe('isProductionBoostedBuilding', () => {
   it('matches chain producers only', () => {
-    expect(isProductionBoostedBuilding([{ commodityId: 2, amount: 5 }])).toBe(true);
-    expect(isProductionBoostedBuilding([{ commodityId: 3, amount: -3 }, { commodityId: 4, amount: 4 }])).toBe(true);
+    expect(isProductionBoostedBuilding([{ commodityId: 800000276, amount: 5 }])).toBe(true);
+    expect(isProductionBoostedBuilding([{ commodityId: 800000336, amount: -3 }, { commodityId: 800000343, amount: 4 }])).toBe(true);
     // Beskar-Anlage consumes Phrik and Durastahl but produces Beskar.
     expect(isProductionBoostedBuilding([
-      { commodityId: 20, amount: -3 },
-      { commodityId: 21, amount: -4 },
-      { commodityId: 29, amount: 1 },
+      { commodityId: 800000277, amount: -3 },
+      { commodityId: 800000284, amount: -4 },
+      { commodityId: 800000335, amount: 1 },
     ])).toBe(false);
   });
 });
@@ -88,14 +88,14 @@ describe('isProductionBoostedBuilding', () => {
 describe('applyResearchBoostCost', () => {
   const boost = getProductionBoostState('2027-01-10T10:00:00Z', day('2027-01-10', 3));
   it('triples resource researches during the boost', () => {
-    expect(applyResearchBoostCost(10, 2, boost)).toBe(30);
-    expect(applyResearchBoostCost(12, 21, boost)).toBe(36);
+    expect(applyResearchBoostCost(10, 800000276, boost)).toBe(30);
+    expect(applyResearchBoostCost(12, 800000284, boost)).toBe(36);
   });
   it('leaves hypermatter and research points alone', () => {
-    expect(applyResearchBoostCost(30, 5, boost)).toBe(30);
-    expect(applyResearchBoostCost(100, 1701, boost)).toBe(100);
+    expect(applyResearchBoostCost(30, 800000353, boost)).toBe(30);
+    expect(applyResearchBoostCost(100, 800000248, boost)).toBe(100);
   });
   it('does nothing without boost', () => {
-    expect(applyResearchBoostCost(10, 2, null)).toBe(10);
+    expect(applyResearchBoostCost(10, 800000276, null)).toBe(10);
   });
 });

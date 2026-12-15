@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { GameDataService } from '../game-data/game-data.service';
 import { ResearchService } from './research.service';
 
@@ -24,6 +25,7 @@ export class ResearchRetirementService implements OnApplicationBootstrap {
     private readonly gameData: GameDataService,
   ) {}
 
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     try {
       // game-data may release a tech again; never take visible research away.

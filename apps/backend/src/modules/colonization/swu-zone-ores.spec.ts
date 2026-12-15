@@ -1,10 +1,15 @@
 import { classifyZoneOres } from './swu-zone-ores';
+import { catalogIds } from '../game-data/testing/real-game-data';
 
-const names: Record<number, string> = { 1511: 'Phrik', 1508: 'Kyber', 1505: 'Hypermaterie', 1513: 'Laminanium', 1514: 'Quadranium' };
+const commodityId = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
+const names: Record<number, string> = {
+  [commodityId(1511)]: 'Phrik', [commodityId(1508)]: 'Kyber', [commodityId(1505)]: 'Hypermaterie',
+  [commodityId(1513)]: 'Laminanium', [commodityId(1514)]: 'Quadranium',
+};
 const nameOf = (id: number) => names[id] ?? String(id);
 // Polar-Zone (Buchstabe A) aus swu-letter-resources.yaml
-const polarPlanet = new Map([[1511, 9], [1508, 4], [1505, 15], [1513, 3], [1514, 1]]);
-const polarMoon = new Map([[1511, 6], [1508, 3], [1505, 9], [1513, 1]]);
+const polarPlanet = new Map([[commodityId(1511), 9], [commodityId(1508), 4], [commodityId(1505), 15], [commodityId(1513), 3], [commodityId(1514), 1]]);
+const polarMoon = new Map([[commodityId(1511), 6], [commodityId(1508), 3], [commodityId(1505), 9], [commodityId(1513), 1]]);
 
 describe('classifyZoneOres', () => {
   it('planet: base ores by threshold, Sondererz rich, Sekundaererz trace', () => {

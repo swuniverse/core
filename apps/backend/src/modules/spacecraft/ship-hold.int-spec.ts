@@ -13,7 +13,7 @@ import { holdUsed, putInHold, stockInHold, takeFromHold } from './ship-hold';
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { SpacecraftService } from './spacecraft.service';
 
-const BUOY = 88;
+const BUOY = 800000389;
 
 describe('Ship hold (PostgreSQL)', () => {
   let db: DataSource;
@@ -54,32 +54,32 @@ describe('Ship hold (PostgreSQL)', () => {
 
   it('stores, adds up, takes out and drops emptied rows', async () => {
     await within(async (manager) => {
-      await putInHold(manager, ship.id, 5, 3);
-      await putInHold(manager, ship.id, 5, 2);
-      await putInHold(manager, ship.id, 6, 1);
-      await putInHold(manager, ship.id, 7, 0);
+      await putInHold(manager, ship.id, 800000353, 3);
+      await putInHold(manager, ship.id, 800000353, 2);
+      await putInHold(manager, ship.id, 800000363, 1);
+      await putInHold(manager, ship.id, 800000374, 0);
     });
     expect(await holdUsed(db.manager, ship.id)).toBe(6);
     await within(async (manager) => {
-      await takeFromHold(manager, ship.id, 5, 5);
-      expect(await stockInHold(manager, ship.id, 5)).toBe(0);
+      await takeFromHold(manager, ship.id, 800000353, 5);
+      expect(await stockInHold(manager, ship.id, 800000353)).toBe(0);
     });
-    expect(await rows()).toMatchObject([{ commodityId: 6, amount: 1 }]);
+    expect(await rows()).toMatchObject([{ commodityId: 800000363, amount: 1 }]);
     expect(await holdUsed(db.manager, ship.id)).toBe(1);
   });
 
   it('refuses to take more than there is and keeps the goods', async () => {
-    await within((manager) => putInHold(manager, ship.id, 5, 3));
-    await expect(within((manager) => takeFromHold(manager, ship.id, 5, 4, 'zu wenig'))).rejects.toThrow('zu wenig');
+    await within((manager) => putInHold(manager, ship.id, 800000353, 3));
+    await expect(within((manager) => takeFromHold(manager, ship.id, 800000353, 4, 'zu wenig'))).rejects.toThrow('zu wenig');
     await expect(within((manager) => takeFromHold(manager, ship.id, 9, 1))).rejects.toThrow('Nicht genug Waren');
     await expect(within((manager) => takeFromHold(manager, ship.id, 5, -1))).rejects.toThrow('Invalid cargo amount');
     expect(await holdUsed(db.manager, ship.id)).toBe(3);
   });
 
   it('never hands out the same goods twice', async () => {
-    await within((manager) => putInHold(manager, ship.id, 5, 3));
+    await within((manager) => putInHold(manager, ship.id, 800000353, 3));
     const results = await Promise.allSettled(
-      Array.from({ length: 5 }, () => within((manager) => takeFromHold(manager, ship.id, 5, 1))),
+      Array.from({ length: 5 }, () => within((manager) => takeFromHold(manager, ship.id, 800000353, 1))),
     );
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(3);
     expect(await rows()).toEqual([]);
@@ -124,7 +124,7 @@ describe('Ship hold (PostgreSQL)', () => {
     const stockInHoldNow = () => within((manager) => stockInHold(manager, ship.id, BUOY));
 
     it('picks a buoy up once, even into a full hold', async () => {
-      await within((manager) => putInHold(manager, ship.id, 5, 5));
+      await within((manager) => putInHold(manager, ship.id, 800000353, 5));
       const buoy = await db
         .getRepository(Buoy)
         .save({ userId: ship.userId, spacecraftId: ship.id, locationId: ship.locationId!, text: 'Hier' });

@@ -84,13 +84,13 @@ describe('STU-style Maindesk overview', () => {
     ).toBe(true);
     expect(
       screen.getByTitle('Planeten').querySelector('img')?.getAttribute('src'),
-    ).toBe('/assets/planets/201s.png');
+    ).toBe('/assets/planets/800800001s.png');
     expect(
       screen.getByTitle('Monde').querySelector('img')?.getAttribute('src'),
-    ).toBe('/assets/planets/401s.png');
+    ).toBe('/assets/planets/800800029s.png');
     expect(
       screen.getByTitle('Asteroiden').querySelector('img')?.getAttribute('src'),
-    ).toBe('/assets/planets/701s.png');
+    ).toBe('/assets/planets/800800044s.png');
     expect(
       screen.getByTitle('Crew auf Schiffen und Stationen').getAttribute('src'),
     ).toBe('/assets/navigation/menu_ships0.png');

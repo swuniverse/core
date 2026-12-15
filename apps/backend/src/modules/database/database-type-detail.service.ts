@@ -1,3 +1,5 @@
+import { GameDataService } from '../game-data/game-data.service';
+import type { SurfaceCatalog } from '../game-data/surface-catalog';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type {
@@ -14,14 +16,14 @@ import { resolveSwuPlanetType } from '../starmap/generator/swu-planet-type';
 import { SYSTEM_TYPE_BY_ID } from '../starmap/starmap-system-types';
 
 /** Planet type key as listed by `getPlanetTypes`, e.g. `90010:RB`. */
-function planetTypeFromKey(key: string) {
+function planetTypeFromKey(key: string, catalog: SurfaceCatalog) {
   const asteroid = /^(\d+):AS$/.exec(key);
   if (asteroid) {
     const type = resolveSwuPlanetType({
       classId: Number(asteroid[1]),
       name: null,
       objectType: CelestialObjectType.ASTEROID,
-    });
+    }, catalog);
     return type?.key === key ? type : null;
   }
   const match = /^(\d+):([GR])([RMB])$/.exec(key);
@@ -32,7 +34,7 @@ function planetTypeFromKey(key: string) {
     // The type code travels in the name suffix, exactly as on generated bodies.
     name: ` [P0${match[2]}${match[3]}]`,
     objectType: match[3] === 'M' ? CelestialObjectType.MOON : CelestialObjectType.PLANET,
-  });
+  }, catalog);
   return type?.key === key ? type : null;
 }
 
@@ -40,6 +42,7 @@ function planetTypeFromKey(key: string) {
 @Injectable()
 export class DatabaseTypeDetailService {
   constructor(
+    private readonly gameData: GameDataService,
     @InjectRepository(CelestialClassDiscovery)
     private readonly planetTypeDiscoveryRepo: Repository<CelestialClassDiscovery>,
     @InjectRepository(SystemTypeDiscovery)
@@ -47,7 +50,7 @@ export class DatabaseTypeDetailService {
   ) {}
 
   async getPlanetType(userId: number, key: string): Promise<DatabasePlanetTypeDetailDto> {
-    const type = planetTypeFromKey(key);
+    const type = planetTypeFromKey(key, this.gameData.getSurfaceCatalog());
     if (!type || !(await this.planetTypeDiscoveryRepo.exists({ where: { userId, swuTypeKey: key } }))) {
       throw new NotFoundException('Planetentyp nicht katalogisiert');
     }

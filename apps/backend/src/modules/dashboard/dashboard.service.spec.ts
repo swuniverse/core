@@ -174,7 +174,7 @@ describe('DashboardService header', () => {
       {
         getTech: jest.fn((id: number) =>
           id === 7
-            ? { name: 'Hyperraumtheorie', mappedCommodityId: 4 }
+            ? { name: 'Hyperraumtheorie', mappedCommodityId: 800000343 }
             : { name: 'Sprungnavigation' },
         ),
       } as never,
@@ -182,7 +182,7 @@ describe('DashboardService header', () => {
       {} as never,
       {
         calculateSummary: jest.fn(() => ({
-          productionDelta: new Map([[4, 6]]),
+          productionDelta: new Map([[800000343, 6]]),
         })),
       } as never,
       {} as never,
@@ -199,7 +199,7 @@ describe('DashboardService header', () => {
         techId: 7,
         imageId: 7,
         name: 'Hyperraumtheorie',
-        commodityId: 4,
+        commodityId: 800000343,
         progress: 40,
         pointsRequired: 100,
         productionPerTick: 6,

@@ -1,0 +1,47 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "esModuleInterop": true,
+    "importHelpers": true,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "noEmitOnError": true,
+    "outDir": "../../runtime",
+    "resolveJsonModule": true,
+    "rootDir": "../..",
+    "sourceMap": false,
+    "strictPropertyInitialization": false,
+    "target": "es2022",
+    "types": ["node"],
+    "paths": {
+      "@swuniverse/shared": ["packages/shared/src/index.ts"]
+    }
+  },
+  "include": [
+    "../../apps/backend/src/**/*.ts",
+    "../../apps/backend/src/**/*.json",
+    "../../packages/shared/src/**/*.ts",
+    "../../packages/shared/src/**/*.json"
+  ],
+  "exclude": [
+    "../../apps/backend/src/**/*.spec.ts",
+    "../../apps/backend/src/**/*.int-spec.ts",
+    "../../apps/backend/src/**/*.test.ts",
+    "../../apps/backend/src/**/*.type-test.ts",
+    "../../apps/backend/src/testing/**",
+    "../../apps/backend/src/**/testing/**",
+    "../../packages/shared/src/**/*.spec.ts",
+    "../../packages/shared/src/**/*.int-spec.ts",
+    "../../packages/shared/src/**/*.test.ts",
+    "../../packages/shared/src/**/*.type-test.ts",
+    "../../packages/shared/src/**/testing/**"
+  ]
+}

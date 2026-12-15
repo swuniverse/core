@@ -16,7 +16,7 @@ const mission = HUTTEN_DAILY_POOL.find((m) => m.key === 'sabotage')!;
 const sector = { layerId: 4, sectorX: 0, sectorY: 0, number: 1 };
 
 const sabotageParams = (extra: object = {}) => ({
-  scoutId: 900, locationId: 11, commodityId: 91, escortShipIds: [801, 802, 803],
+  scoutId: 900, locationId: 11, commodityId: 800000391, escortShipIds: [801, 802, 803],
   scoutDestroyed: false, destroyedLocationId: null,
   reinforcements: { size: 3, spawned: false, shipIds: [], followShipId: null },
   recovered: false, dealId: null, ...extra,
@@ -68,7 +68,7 @@ describe('HuttenDailySabotageService', () => {
     const params = await service.start({ userId: 7, params: { sector } } as any, mission);
     const calls = npcFleet.spawnPrivateShip.mock.calls.map((c: any[]) => c[0]);
     const scout = calls[0];
-    expect(scout).toMatchObject({ owner: 'EMPIRE_SUPPLY', hullKey: 'EMPIRE_CORVETTE_LISTENER', visibleTo: 7, alert: 'RED', cargo: [{ commodityId: 91, amount: 1 }] });
+    expect(scout).toMatchObject({ owner: 'EMPIRE_SUPPLY', hullKey: 'EMPIRE_CORVETTE_LISTENER', visibleTo: 7, alert: 'RED', cargo: [{ commodityId: 800000391, amount: 1 }] });
     const guards = calls.slice(1);
     expect(guards.length).toBeGreaterThanOrEqual(3);
     expect(guards.length).toBeLessThanOrEqual(5);
@@ -125,10 +125,10 @@ describe('HuttenDailySabotageService', () => {
 
   it('der Deal entsteht erst beim Bergen des Datenspeichers, nur einmal', async () => {
     const { service, roostDeal, row } = setup({ assignment: destroyed() });
-    await service.onRecovered({ userId: 7, wreckId: 5, commodityId: 95, amount: 1 }); // falsche Ware
+    await service.onRecovered({ userId: 7, wreckId: 5, commodityId: 800000395, amount: 1 }); // falsche Ware
     expect(roostDeal.open).not.toHaveBeenCalled();
-    await service.onRecovered({ userId: 7, wreckId: 5, commodityId: 91, amount: 1 });
-    expect(roostDeal.open).toHaveBeenCalledWith(row, mission, 91);
+    await service.onRecovered({ userId: 7, wreckId: 5, commodityId: 800000391, amount: 1 });
+    expect(roostDeal.open).toHaveBeenCalledWith(row, mission, 800000391);
     expect(row.params.sabotage.dealId).toBe(44);
   });
 

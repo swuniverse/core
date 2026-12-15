@@ -73,14 +73,16 @@ export const SYSTEM_ASSETS: Record<string, string> = {
 };
 
 /** Systems whose row opens a settings dialog instead of toggling (STU `showSystemSettingsWindow`). */
-type SettingsSystem = 'RESOURCE_COLLECTOR' | 'RESOURCE_CONVERTER' | 'REACTOR_CHARGE_TRANSFER';
+type SettingsSystem = 'SUBSPACE_SCANNER' | 'RESOURCE_COLLECTOR' | 'RESOURCE_CONVERTER' | 'REACTOR_CHARGE_TRANSFER';
 /** STU `SpacecraftSystemTypeEnum` icons: `buttons/<icon>1.png`, hover `<icon>2.png`. */
 const SETTINGS_ICONS: Record<SettingsSystem, string> = {
+  SUBSPACE_SCANNER: 'subspace',
   RESOURCE_COLLECTOR: 'bussard',
   RESOURCE_CONVERTER: 'aggsys',
   REACTOR_CHARGE_TRANSFER: 'wct',
 };
 const SETTINGS_LABELS: Record<SettingsSystem, string> = {
+  SUBSPACE_SCANNER: 'Subraumfeldsensoren',
   RESOURCE_COLLECTOR: 'Bussardkollektor',
   RESOURCE_CONVERTER: 'Aggregationssystem',
   REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
@@ -211,10 +213,8 @@ export function ShipControlCenter({
   const torpedoState = systems?.TORPEDO_BANK;
   const laboratory = systems?.ASTROMETRY_LAB;
   const cloak = systems?.CLOAK;
-  const scanners = [
-    { key: 'SUBSPACE_SCANNER', label: 'Hyperraumfeldscanner', activation: 30, tick: 15 },
-    { key: 'TACHYON_SCANNER', label: 'Gravitationswellenscanner', activation: 1, tick: 3 },
-  ] as const;
+  const subspace = systems?.SUBSPACE_SCANNER;
+  const tachyon = systems?.TACHYON_SCANNER;
   async function buildConstruction() {
     setConstructionConfirm(false);
     setError(null);
@@ -294,28 +294,7 @@ export function ShipControlCenter({
             </div>
           </div>
         )}
-        {scanners.filter((scanner) => scanner.key === 'SUBSPACE_SCANNER').map(({ key, label, activation, tick }) => {
-          const state = systems?.[key];
-          if (!state) return null;
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={pending !== null || toggleRequest.current !== null}
-              onClick={() => void toggle(key, !state.active)}
-              className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-            >
-              <img src={`/assets/system/${SYSTEM_ASSETS[key]}`} alt="" className="size-5" />
-              <span>{label} {state.active ? 'deaktivieren' : 'aktivieren'}</span>
-              <span className="ml-auto text-swu-muted">
-                {state.active ? `${tick} EPS/Tick` : `${activation} EPS beim Aktivieren · ${tick} EPS/Tick`}
-              </span>
-            </button>
-          );
-        })}
-        {systems?.SUBSPACE_SCANNER?.active && (
-          <SubspaceSensorPanel key={shipId} shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
-        )}
+        {settingsRow('SUBSPACE_SCANNER')}
         {cloak && (
           <button
             type="button"
@@ -335,25 +314,17 @@ export function ShipControlCenter({
         )}
         {settingsRow('RESOURCE_COLLECTOR')}
         {settingsRow('RESOURCE_CONVERTER')}
-        {scanners.filter((scanner) => scanner.key === 'TACHYON_SCANNER').map(({ key, label, activation, tick }) => {
-          const state = systems?.[key];
-          if (!state) return null;
-          return (
-            <button
-              key={key}
-              type="button"
-              disabled={pending !== null || toggleRequest.current !== null}
-              onClick={() => void toggle(key, !state.active)}
-              className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
-            >
-              <img src={`/assets/system/${SYSTEM_ASSETS[key]}`} alt="" className="size-5" />
-              <span>{label} {state.active ? 'deaktivieren' : 'aktivieren'}</span>
-              <span className="ml-auto text-swu-muted">
-                {state.active ? `${tick} EPS/Tick` : `${activation} EPS beim Aktivieren · ${tick} EPS/Tick`}
-              </span>
-            </button>
-          );
-        })}
+        {tachyon && (
+          <button
+            type="button"
+            disabled={pending !== null}
+            onClick={() => void toggle('TACHYON_SCANNER', !tachyon.active)}
+            className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+          >
+            <img src={`/assets/system/${SYSTEM_ASSETS.TACHYON_SCANNER}`} alt="" className="size-5" />
+            Gravitationswellenscanner {tachyon.active ? 'deaktivieren' : 'aktivieren'}
+          </button>
+        )}
         {systems?.UPLINK && <StationUplinkPanel shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />}
         {settingsRow('REACTOR_CHARGE_TRANSFER')}
         {systems?.BEAM_BLOCKER && (
@@ -400,10 +371,26 @@ export function ShipControlCenter({
       </div>
       {settingsDialog && (
         <Dialog
-          title={`${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
+          title={settingsDialog === 'SUBSPACE_SCANNER' ? SETTINGS_LABELS.SUBSPACE_SCANNER : `${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
           label={`${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
           onClose={() => setSettingsDialog(null)}
         >
+          {settingsDialog === 'SUBSPACE_SCANNER' && subspace && (
+            <>
+              <button
+                type="button"
+                disabled={pending !== null}
+                onClick={() => void toggle('SUBSPACE_SCANNER', !subspace.active)}
+                className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
+              >
+                <HoverIcon src="/assets/buttons/subspace1.png" hoverSrc="/assets/buttons/subspace2.png" />
+                Subraumfeldsensoren {subspace.active ? 'deaktivieren' : 'aktivieren'}
+              </button>
+              {subspace.active && (
+                <SubspaceSensorPanel key={shipId} shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
+              )}
+            </>
+          )}
           {settingsDialog === 'RESOURCE_COLLECTOR' && (
             <ResourceCollectionPanel shipId={shipId} onUpdate={onUpdate} refreshKey={JSON.stringify(systems)} />
           )}

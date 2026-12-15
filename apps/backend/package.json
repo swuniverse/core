@@ -96,7 +96,21 @@
         "executor": "nx:run-commands",
         "options": {
           "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts seed",
-          "cwd": "{workspaceRoot}"
+          "cwd": "{workspaceRoot}",
+          "env": {
+            "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+          }
+        },
+        "cache": false
+      },
+      "game-data-snapshot": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts snapshot",
+          "cwd": "{workspaceRoot}",
+          "env": {
+            "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+          }
         },
         "cache": false
       },
@@ -104,7 +118,10 @@
         "executor": "nx:run-commands",
         "options": {
           "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts export",
-          "cwd": "{workspaceRoot}"
+          "cwd": "{workspaceRoot}",
+          "env": {
+            "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
+          }
         },
         "cache": false
       }

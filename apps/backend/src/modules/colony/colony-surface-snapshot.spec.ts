@@ -46,6 +46,9 @@ jest.mock('./colony-orbit.service', () => ({
 
 import { ColonySeedService } from './colony-seed.service';
 import { ColonyProjectionService } from './colony-projection.service';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
+
+const surfaceCatalog = loadRealGameData().getSurfaceCatalog();
 
 function repo(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -73,6 +76,7 @@ function createSeedService() {
   const gameData = {
     getBuilding: jest.fn(() => ({ bevPro: 84 })),
     getColonyClassDeposits: jest.fn(() => []),
+    getSurfaceCatalog: jest.fn(() => surfaceCatalog),
   };
   const service = new ColonySeedService(
     colonyRepo as any,
@@ -134,7 +138,7 @@ describe('Colony surface snapshots', () => {
           systemId: 3,
           posX: 4,
           posY: 5,
-          classId: 201,
+          classId: 800800001,
           starSystem: { bonusFields: 2 },
           objectType: 1,
         },

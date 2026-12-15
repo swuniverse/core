@@ -71,7 +71,7 @@ export const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
   TRACTOR_BEAM: 'Traktorstrahl',
   REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
   HYPERDRIVE_BOOSTER: 'Hyperantriebs-Notladegerät',
-  SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
+  SUBSPACE_SCANNER: 'Subraumfeldsensoren',
   TACHYON_SCANNER: 'Gravitationswellenscanner',
   MATRIX_SCANNER: 'Matrixsensoren',
   TRACKER: 'Peilsender',

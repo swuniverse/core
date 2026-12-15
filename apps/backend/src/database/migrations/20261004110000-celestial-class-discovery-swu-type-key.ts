@@ -1,5 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { resolveSwuPlanetTypeFromStuClass } from '../../modules/starmap/generator/swu-planet-type';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const historicalTypes = JSON.parse(readFileSync(join(__dirname, 'support/celestial-discovery-values-v1.json'), 'utf8')) as Record<string,{key:string;classId:number}>;
 
 /**
  * Entdeckungen werden nicht mehr ueber die STU-classId, sondern ueber den
@@ -23,7 +25,7 @@ export class CelestialClassDiscoverySwuTypeKey20261004110000
       'SELECT "id", "classId" FROM "celestial_class_discoveries" WHERE "swuTypeKey" IS NULL ORDER BY "discoveredAt" ASC',
     );
     for (const row of rows) {
-      const type = resolveSwuPlanetTypeFromStuClass(row.classId);
+      const type = historicalTypes[row.classId];
       if (type) {
         await queryRunner.query(
           'UPDATE "celestial_class_discoveries" SET "swuTypeKey" = $1, "classId" = $2 WHERE "id" = $3',

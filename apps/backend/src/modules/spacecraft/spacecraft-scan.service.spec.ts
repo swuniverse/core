@@ -358,12 +358,12 @@ describe('SpacecraftScanService colonyScan', () => {
         surfaceWidth: 4,
         surfaceHeight: 3,
       },
-      storage: [{ commodityId: 1, amount: 999 }],
+      storage: [{ commodityId: 800000001, amount: 999 }],
       stats: { shields: 500, shieldFrequency: 123, torpedoTypeId: 81 },
       fields: [
         {
           fieldIndex: 1,
-          fieldType: 101,
+          fieldType: 801000001,
           terrainTileId: 4,
           buildingId: 11,
           isBuilding: false,
@@ -414,7 +414,7 @@ describe('SpacecraftScanService colonyScan', () => {
         fields: [
           {
             fieldIndex: 1,
-            fieldType: 101,
+            fieldType: 801000001,
             terrainTileId: 4,
             buildingId: 11,
             buildingName: 'Gebäude 11',

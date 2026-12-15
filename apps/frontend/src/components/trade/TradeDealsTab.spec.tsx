@@ -25,12 +25,12 @@ const deals = {
   tradePostId: 5,
   tradePostName: 'Hutten-Handelsposten',
   prestige: 120,
-  account: [{ commodityId: 50, amount: 7 }],
+  account: [{ commodityId: 800000354, amount: 7 }],
   deals: [
     {
       id: 1, kind: 'COMMODITY', amount: 4,
-      give: { commodityId: 2, commodityName: 'Doonium', amount: 1000 }, buildplan: null,
-      want: { commodityId: 50, commodityName: 'Credits', amount: 2 }, wantPrestige: null,
+      give: { commodityId: 800000276, commodityName: 'Doonium', amount: 1000 }, buildplan: null,
+      want: { commodityId: 800000354, commodityName: 'Credits', amount: 2 }, wantPrestige: null,
       factionName: null, endsAt: '2026-11-20T12:00:00.000Z',
     },
     {
@@ -41,13 +41,13 @@ const deals = {
   ],
   auctions: [
     {
-      id: 5, kind: 'COMMODITY', give: { commodityId: 2, commodityName: 'Doonium', amount: 5000 }, buildplan: null,
+      id: 5, kind: 'COMMODITY', give: { commodityId: 800000276, commodityName: 'Doonium', amount: 5000 }, buildplan: null,
       currency: null, currentAmount: 16, isHighestBidder: true, highestBidder: { id: 3, name: 'Lando' }, ownMaxAmount: 40, factionName: null,
       endsAt: new Date(Date.now() + 2 * 60 * 60 * 1000 + 5 * 60 * 1000 + 30_000).toISOString(),
     },
     {
       id: 6, kind: 'SHIP', give: null, buildplan: plan(10, 'Kartellkreuzer', 'Hutten-Kreuzer'),
-      currency: { commodityId: 50, commodityName: 'Credits' }, currentAmount: null, isHighestBidder: false, highestBidder: null, ownMaxAmount: null, factionName: null,
+      currency: { commodityId: 800000354, commodityName: 'Credits' }, currentAmount: null, isHighestBidder: false, highestBidder: null, ownMaxAmount: null, factionName: null,
       endsAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     },
   ],
@@ -59,8 +59,8 @@ const deals = {
   ],
   endedAuctions: [
     {
-      id: 7, kind: 'COMMODITY', give: { commodityId: 2, commodityName: 'Doonium', amount: 800 }, buildplan: null,
-      currency: { commodityId: 50, commodityName: 'Credits' }, price: 12, highestBidder: { id: 4, name: 'Han' },
+      id: 7, kind: 'COMMODITY', give: { commodityId: 800000276, commodityName: 'Doonium', amount: 800 }, buildplan: null,
+      currency: { commodityId: 800000354, commodityName: 'Credits' }, price: 12, highestBidder: { id: 4, name: 'Han' },
       endedAt: '2026-11-18T09:30:00.000Z',
     },
   ],

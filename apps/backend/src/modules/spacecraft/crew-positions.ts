@@ -26,7 +26,7 @@ export function crewPositionTargets(
   shipClass: Pick<ShipClassDef, 'key'> | null | undefined,
 ): CrewPositionTargets {
   const definition = shipClass ? gameData?.getShipClassDefByKey?.(shipClass.key) : undefined;
-  return gameData?.getRumpCrewPositions?.(definition?.stuRumpId) ?? {};
+  return gameData?.getRumpCrewPositions?.(definition?.key) ?? {};
 }
 
 /**

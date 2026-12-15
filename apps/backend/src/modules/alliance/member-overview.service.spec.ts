@@ -250,7 +250,7 @@ describe('MemberOverviewService', () => {
     const stock = (userId: number): ColonyStockRecord => ({
       colonyId: 9,
       userId,
-      items: [{ commodityId: 1, name: 'Deuterium', amount: 40 }],
+      items: [{ commodityId: 800000001, name: 'Deuterium', amount: 40 }],
     });
 
     it.each([
@@ -262,7 +262,7 @@ describe('MemberOverviewService', () => {
       expect(await service.getColonyStock(viewer, alliance.id, 9)).toEqual({
         allianceId: alliance.id,
         colonyId: 9,
-        items: [{ commodityId: 1, name: 'Deuterium', amount: 40 }],
+        items: [{ commodityId: 800000001, name: 'Deuterium', amount: 40 }],
       });
     });
 

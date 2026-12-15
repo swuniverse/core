@@ -13,8 +13,8 @@ import { TradeDealService } from '../../modules/trade/trade-deal.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
 
-const AURODIUM = 50;
-const DOONIUM = 2;
+const AURODIUM = 800000355;
+const DOONIUM = 800000276;
 const HOUR_MS = 60 * 60 * 1000;
 const gameData = {
   // Stats of a delivered ship look up module definitions; the deal flow does not need any.
@@ -117,9 +117,9 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
     });
 
     it('always shows the credits on the Hutt account, also when no deal asks for them', async () => {
-      await account(player, AURODIUM, 2);
+      await account(player, 800000354, 2);
       const result = await deals.list(player.id, now);
-      expect(result.account).toContainEqual({ commodityId: AURODIUM, amount: 2 });
+      expect(result.account).toContainEqual({ commodityId: 800000354, amount: 2 });
     });
 
     it('requires a valid license at the Hutt post', async () => {

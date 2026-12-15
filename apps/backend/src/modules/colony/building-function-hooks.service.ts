@@ -174,8 +174,7 @@ export class BuildingFunctionHooksService {
     const fabricationIds = functionIds.filter(
       (id) =>
         id === COLONY_FUNCTION_IDS.TORPEDO_FAB ||
-        (id >= COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL1 &&
-          id <= COLONY_FUNCTION_IDS.MODULEFAB_TYPE3_LVL3),
+        [COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL1, COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL2, COLONY_FUNCTION_IDS.MODULEFAB_TYPE1_LVL3, COLONY_FUNCTION_IDS.MODULEFAB_TYPE2_LVL1, COLONY_FUNCTION_IDS.MODULEFAB_TYPE2_LVL2, COLONY_FUNCTION_IDS.MODULEFAB_TYPE2_LVL3, COLONY_FUNCTION_IDS.MODULEFAB_TYPE3_LVL1, COLONY_FUNCTION_IDS.MODULEFAB_TYPE3_LVL2, COLONY_FUNCTION_IDS.MODULEFAB_TYPE3_LVL3].includes(id as never),
     );
     if (!fabricationIds.length) return;
     const jobs = await this.fabricationQueueRepo.find({
@@ -294,7 +293,6 @@ export class BuildingFunctionHooksService {
   private getAllowedFunctions(shipClass: ShipClassDef): number[] {
     return (
       this.gameData.getShipClassDefByKey(shipClass.key)?.allowedBuildingFunctionIds ??
-      this.gameData.getShipClassSlotRule(shipClass.category)?.allowedBuildingFunctionIds ??
       []
     );
   }

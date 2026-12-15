@@ -1,9 +1,9 @@
 import { DataSource } from 'typeorm';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import {
-  connectIntegrationDatabase,
   createUser,
-  resetDatabase,
 } from '../../testing/integration/database';
+import { createIntegrationDataSource } from '../../testing/integration/data-source';
 import { User } from '../../modules/auth/user.entity';
 import { Research, ResearchStatus } from '../../modules/research/entities/research.entity';
 import { BackfillStationsAward20261124120000 } from '../migrations/20261124120000-backfill-stations-award';
@@ -11,11 +11,16 @@ import { BackfillStationsAward20261124120000 } from '../migrations/2026112412000
 /** sc-AUD-28: Raumkonstrukt researched before the award existed. */
 describe('stations award backfill migration (PostgreSQL)', () => {
   let source: DataSource;
+  let container: StartedPostgreSqlContainer;
   beforeAll(async () => {
-    source = await connectIntegrationDatabase();
-  });
-  beforeEach(async () => resetDatabase(source));
-  afterAll(async () => source?.destroy());
+    container = await new PostgreSqlContainer('postgres:16-alpine').withTmpFs({ '/var/lib/postgresql/data': 'rw' }).start();
+    source = await createIntegrationDataSource(container.getConnectionUri()).initialize();
+    // The historical award recognizes its old research IDs, before M29.
+    source.migrations.splice(0, source.migrations.length, ...source.migrations.filter(migration => Number((migration.name ?? migration.constructor.name).slice(-13)) <= Date.UTC(2026, 11, 28, 9)));
+    await source.runMigrations({ transaction: 'each' });
+  }, 180000);
+  beforeEach(async () => source.query('TRUNCATE users, research RESTART IDENTITY CASCADE'));
+  afterAll(async () => { await source?.destroy(); await container?.stop(); });
 
   const run = async () => {
     const runner = source.createQueryRunner();

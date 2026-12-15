@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AlertReactionService, COMBAT_RELATIONS } from '../alert-reaction/alert-reaction.service';
@@ -40,7 +41,7 @@ export class HuttenDailyChaseService {
     private readonly escort: HuttenDailyEscortService,
   ) {}
 
-  @Cron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
+  @GatedCron(CronExpression.EVERY_MINUTE, { waitForCompletion: true })
   async handleCron(): Promise<void> {
     try {
       await this.run();

@@ -51,7 +51,7 @@ describe('fleet leadership on destruction (PostgreSQL)', () => {
         systemFieldId: field.id,
         posX: 1,
         posY: 1,
-        colonyClassId: 1,
+        colonyClassId: 800800001,
       })
     ).id;
     const shipClassId = (

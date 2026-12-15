@@ -33,18 +33,22 @@ import { holdUsed } from './ship-hold';
 
 const hangar = {
   shipClassKey: 'SHUTTLE_TEST',
-  hangarCommodityId: 21401,
+  hangarCommodityId: 800000314,
   crewRequired: 2,
   defaultModuleCommodityIds: [1, 2, 3],
 };
 const workbee = {
   ...hangar,
   shipClassKey: 'REBEL_WORKBEE_DROID',
-  hangarCommodityId: 20061,
+  hangarCommodityId: 800000278,
   crewRequired: 1,
 };
 const gameData = {
   isDesignFighter: () => false,
+  getShipClassDefByKey: (key: string) => key === 'REBEL_CONSTRUCTION' ? {
+    buildCosts: [{commodityId:800000276,amount:100},{commodityId:800000284,amount:50}],
+    station: {location:'EVERYWHERE',buildLimit:2,requiredWorkbees:5,dockCapacity:50,specialModuleCommodityIds:[]},
+  } : undefined,
   getHangarShipDef: (key: string) =>
     key === hangar.shipClassKey
       ? hangar
@@ -52,12 +56,13 @@ const gameData = {
         ? workbee
         : undefined,
   getHangarShipDefByCommodity: (id: number) =>
-    id === 21401 ? hangar : id === 20061 ? workbee : undefined,
+    id === 800000314 ? hangar : id === 800000278 ? workbee : undefined,
   isSmallCraftCommodity: (id: number) =>
-    id === 21401 || (id >= 20061 && id <= 20065),
+    id === 800000314 || (id >= 800000278 && id <= 800000282),
   getCommodity: (id: number) => ({
     id,
-    name: id === 21401 ? 'Test-Shuttle' : 'Workbee',
+    name: id === 800000314 ? 'Test-Shuttle' : 'Workbee',
+    isWorkbee: [800000278, 800000279, 800000280, 800000281, 800000282].includes(id),
   }),
   getAllModules: () => [
     { name: 'Shuttlerampe', secret: { shuttleLaunchCapacity: 1 } },
@@ -99,7 +104,7 @@ describe('Shuttles (PostgreSQL)', () => {
     storageMax = 100;
     crewLimit = 10;
     activeAirfield = true;
-    await resetDatabase(db);
+    await resetDatabase(db, { withoutShipClasses: true });
     const owner = await createUser(db);
     const hull = await db.getRepository(ShipClassDef).save({
       key: 'CARRIER',
@@ -178,12 +183,12 @@ describe('Shuttles (PostgreSQL)', () => {
     });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: carrier.id, commodityId: 21401, amount: 1 });
+      .save({ spacecraftId: carrier.id, commodityId: 800000314, amount: 1 });
     await addCrew(carrier.id, 4);
     colony = await db.getRepository(Colony).save({
       name: 'Basis',
       userId: owner.id,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       systemFieldId: field.id,
       starSystemId: system.id,
       posX: 1,
@@ -221,7 +226,7 @@ describe('Shuttles (PostgreSQL)', () => {
     }
   }
   async function launch() {
-    return (await service.launch(carrier.id, carrier.userId, 21401)).shipId;
+    return (await service.launch(carrier.id, carrier.userId, 800000314)).shipId;
   }
   async function snapshot() {
     return {
@@ -250,7 +255,7 @@ describe('Shuttles (PostgreSQL)', () => {
       warpdrive: 10,
       crew: 2,
       crewRequired: 2,
-      shuttleCommodityId: 21401,
+      shuttleCommodityId: 800000314,
     });
     expect(ship.modules).toHaveLength(3);
     expect(ship.runtimeSystems.DEFLECTOR).toBeUndefined();
@@ -277,7 +282,7 @@ describe('Shuttles (PostgreSQL)', () => {
     const id = await launch();
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: id, commodityId: 5, amount: 4 });
+      .save({ spacecraftId: id, commodityId: 800000353, amount: 4 });
     const data = await service.get(carrier.id, carrier.userId);
     expect(data.nearby).toEqual([
       { id, name: 'Test-Shuttle', blockReason: null },
@@ -296,14 +301,14 @@ describe('Shuttles (PostgreSQL)', () => {
       (
         await db
           .getRepository(CargoItem)
-          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 21401 })
+          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 800000314 })
       ).amount,
     ).toBe(1);
     expect(
       (
         await db
           .getRepository(CargoItem)
-          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 5 })
+          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 800000353 })
       ).amount,
     ).toBe(4);
     expect(await holdUsed(db.manager, carrier.id)).toBe(5);
@@ -312,7 +317,7 @@ describe('Shuttles (PostgreSQL)', () => {
     const id = await launch();
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: id, commodityId: 5, amount: 3 });
+      .save({ spacecraftId: id, commodityId: 800000353, amount: 3 });
     expect((await service.get(id, carrier.userId)).colonies).toEqual([
       { id: colony.id, name: 'Basis', blockReason: null },
     ]);
@@ -332,14 +337,14 @@ describe('Shuttles (PostgreSQL)', () => {
       (
         await db
           .getRepository(ColonyStorage)
-          .findOneByOrFail({ colonyId: colony.id, commodityId: 21401 })
+          .findOneByOrFail({ colonyId: colony.id, commodityId: 800000314 })
       ).amount,
     ).toBe(1);
     expect(
       (
         await db
           .getRepository(ColonyStorage)
-          .findOneByOrFail({ colonyId: colony.id, commodityId: 5 })
+          .findOneByOrFail({ colonyId: colony.id, commodityId: 800000353 })
       ).amount,
     ).toBe(3);
   });
@@ -349,18 +354,18 @@ describe('Shuttles (PostgreSQL)', () => {
       .update(carrier.id, { kind: SpacecraftKind.STATION });
     await db
       .getRepository(CargoItem)
-      .update({ spacecraftId: carrier.id }, { commodityId: 20062 });
-    const id = (await service.launch(carrier.id, carrier.userId, 20062)).shipId;
+      .update({ spacecraftId: carrier.id }, { commodityId: 800000279 });
+    const id = (await service.launch(carrier.id, carrier.userId, 800000279)).shipId;
     expect(
       (await db.getRepository(Spacecraft).findOneByOrFail({ id }))
         .shuttleCommodityId,
-    ).toBe(20062);
+    ).toBe(800000279);
     await service.store(carrier.id, carrier.userId, id);
     expect(
       (
         await db
           .getRepository(CargoItem)
-          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 20062 })
+          .findOneByOrFail({ spacecraftId: carrier.id, commodityId: 800000279 })
       ).amount,
     ).toBe(1);
   });
@@ -370,8 +375,8 @@ describe('Shuttles (PostgreSQL)', () => {
       .update(carrier.id, { kind: SpacecraftKind.STATION });
     await db
       .getRepository(CargoItem)
-      .update({ spacecraftId: carrier.id }, { commodityId: 20061 });
-    const id = (await service.launch(carrier.id, carrier.userId, 20061)).shipId;
+      .update({ spacecraftId: carrier.id }, { commodityId: 800000278 });
+    const id = (await service.launch(carrier.id, carrier.userId, 800000278)).shipId;
     await db.getRepository(Spacecraft).update(id, { dockedAtId: carrier.id });
     await service.store(carrier.id, carrier.userId, id);
     expect(await db.getRepository(Spacecraft).findOneBy({ id })).toBeNull();
@@ -388,7 +393,7 @@ describe('Shuttles (PostgreSQL)', () => {
     'warp',
     'cloak',
   ])('rejects launch with %s without mutation', async (reason) => {
-    let commodity = 21401;
+    let commodity = 800000314;
     if (reason === 'module')
       await db
         .getRepository(SpacecraftModule)
@@ -407,7 +412,7 @@ describe('Shuttles (PostgreSQL)', () => {
         .update(carrier.id, { crewRequired: 4 });
     if (reason === 'EPS')
       await db.getRepository(Spacecraft).update(carrier.id, { energy: 19 });
-    if (reason === 'unknown') commodity = 21601;
+    if (reason === 'unknown') commodity = 800000325;
     if (reason === 'stock')
       await db.getRepository(CargoItem).delete({ spacecraftId: carrier.id });
     if (['shields', 'warp', 'cloak'].includes(reason)) {
@@ -454,11 +459,11 @@ describe('Shuttles (PostgreSQL)', () => {
     if (reason === 'slots')
       await db
         .getRepository(CargoItem)
-        .save({ spacecraftId: carrier.id, commodityId: 21401, amount: 2 });
+        .save({ spacecraftId: carrier.id, commodityId: 800000314, amount: 2 });
     if (reason === 'stored shuttle cargo')
       await db.getRepository(CargoItem).save({
         spacecraftId: id,
-        commodityId: 21401,
+        commodityId: 800000314,
         amount: 2,
       });
     if (reason === 'cargo')
@@ -519,7 +524,7 @@ describe('Shuttles (PostgreSQL)', () => {
     await expect(service.get(carrier.id, other.id)).rejects.toThrow(
       'nicht gefunden',
     );
-    await expect(service.launch(carrier.id, other.id, 21401)).rejects.toThrow(
+    await expect(service.launch(carrier.id, other.id, 800000314)).rejects.toThrow(
       'nicht gefunden',
     );
     await expect(service.store(carrier.id, other.id, id)).rejects.toThrow(
@@ -572,39 +577,39 @@ describe('Shuttles (PostgreSQL)', () => {
     await db.getRepository(CargoItem).delete({ spacecraftId: carrier.id });
     await db
       .getRepository(ColonyStorage)
-      .save({ colonyId: colony.id, commodityId: 21401, amount: 2 });
+      .save({ colonyId: colony.id, commodityId: 800000314, amount: 2 });
     await service.transferStored(colony.id, carrier.userId, carrier.id, [
-      { commodityId: 21401, amount: 1 },
+      { commodityId: 800000314, amount: 1 },
     ]);
     expect((await service.get(carrier.id, carrier.userId)).capacity).toBe(1);
     const before = await snapshot();
     await expect(
       service.transferStored(colony.id, carrier.userId, carrier.id, [
-        { commodityId: 21401, amount: 1 },
+        { commodityId: 800000314, amount: 1 },
       ]),
     ).rejects.toThrow('belegt');
     expect(await snapshot()).toEqual(before);
     await service.transferStored(colony.id, carrier.userId, carrier.id, [
-      { commodityId: 21401, amount: -1 },
+      { commodityId: 800000314, amount: -1 },
     ]);
     expect(
       (
         await db
           .getRepository(ColonyStorage)
-          .findOneByOrFail({ colonyId: colony.id, commodityId: 21401 })
+          .findOneByOrFail({ colonyId: colony.id, commodityId: 800000314 })
       ).amount,
     ).toBe(2);
   });
   it('shortens colony transfers to free colony storage like STU', async () => {
     await db
       .getRepository(ColonyStorage)
-      .save({ colonyId: colony.id, commodityId: 21401, amount: 1 });
+      .save({ colonyId: colony.id, commodityId: 800000314, amount: 1 });
     storageMax = 1;
     const result = await service.transferStored(
       colony.id,
       carrier.userId,
       carrier.id,
-      [{ commodityId: 21401, amount: -1 }],
+      [{ commodityId: 800000314, amount: -1 }],
     );
     expect(result.message).toBe(
       'Transfer von 1 Test-Shuttle von der Träger nicht möglich - kein freier Lagerplatz auf Kolonie vorhanden',
@@ -613,7 +618,7 @@ describe('Shuttles (PostgreSQL)', () => {
     expect(
       (
         await service.transferStored(colony.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: -1 },
+          { commodityId: 800000314, amount: -1 },
         ])
       ).message,
     ).toBe('Es wurden 1 Test-Shuttle von der Träger transferiert');
@@ -638,7 +643,7 @@ describe('Shuttles (PostgreSQL)', () => {
       });
       await db
         .getRepository(CargoItem)
-        .save({ spacecraftId: station.id, commodityId: 21401, amount: 3 });
+        .save({ spacecraftId: station.id, commodityId: 800000314, amount: 3 });
       await db
         .getRepository(Spacecraft)
         .update(carrier.id, { dockedAtId: station.id });
@@ -647,23 +652,23 @@ describe('Shuttles (PostgreSQL)', () => {
       (
         await db
           .getRepository(CargoItem)
-          .findOneBy({ spacecraftId, commodityId: 21401 })
+          .findOneBy({ spacecraftId, commodityId: 800000314 })
       )?.amount ?? 0;
 
     it('moves own shuttles both ways within ramp slots', async () => {
       await service.transferStationStored(station.id, carrier.userId, carrier.id, [
-        { commodityId: 21401, amount: 1 },
+        { commodityId: 800000314, amount: 1 },
       ]);
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([2, 2]);
       const before = await snapshot();
       await expect(
         service.transferStationStored(station.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: 1 },
+          { commodityId: 800000314, amount: 1 },
         ]),
       ).rejects.toThrow('belegt');
       expect(await snapshot()).toEqual(before);
       await service.transferStationStored(station.id, carrier.userId, carrier.id, [
-        { commodityId: 21401, amount: -2 },
+        { commodityId: 800000314, amount: -2 },
       ]);
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([0, 4]);
       expect(await holdUsed(db.manager, station.id)).toBe(4);
@@ -678,12 +683,12 @@ describe('Shuttles (PostgreSQL)', () => {
       const before = await snapshot();
       await expect(
         service.transferStationStored(station.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: -1 },
+          { commodityId: 800000314, amount: -1 },
         ]),
       ).rejects.toThrow('fremden');
       expect(await snapshot()).toEqual(before);
       await service.transferStationStored(station.id, carrier.userId, carrier.id, [
-        { commodityId: 21401, amount: 1 },
+        { commodityId: 800000314, amount: 1 },
       ]);
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([2, 2]);
       expect(messaging.sendSystem).toHaveBeenCalledTimes(1);
@@ -700,7 +705,7 @@ describe('Shuttles (PostgreSQL)', () => {
         station.id,
         carrier.userId,
         carrier.id,
-        [{ commodityId: 21401, amount: 2 }],
+        [{ commodityId: 800000314, amount: 2 }],
       );
       expect(partial.message).toBe(
         'Es wurden nur 1 Test-Shuttle zur Träger transferiert (Lagerplatz begrenzt)',
@@ -710,7 +715,7 @@ describe('Shuttles (PostgreSQL)', () => {
         station.id,
         carrier.userId,
         carrier.id,
-        [{ commodityId: 21401, amount: 1 }],
+        [{ commodityId: 800000314, amount: 1 }],
       );
       expect(full.message).toContain('nicht möglich - kein freier Lagerplatz vorhanden');
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([1, 2]);
@@ -719,7 +724,7 @@ describe('Shuttles (PostgreSQL)', () => {
         station.id,
         carrier.userId,
         carrier.id,
-        [{ commodityId: 21401, amount: -1 }],
+        [{ commodityId: 800000314, amount: -1 }],
       );
       expect(back.message).toContain('kein freier Lagerplatz auf Station vorhanden');
     });
@@ -730,7 +735,7 @@ describe('Shuttles (PostgreSQL)', () => {
         .update(station.id, { stationRole: StationRole.SHIPYARD });
       await expect(
         service.transferStationStored(station.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: 1 },
+          { commodityId: 800000314, amount: 1 },
         ]),
       ).rejects.toThrow('verwalten');
       await db.getRepository(Spacecraft).update(station.id, {
@@ -741,7 +746,7 @@ describe('Shuttles (PostgreSQL)', () => {
         .update(carrier.id, { dockedAtId: null });
       await expect(
         service.transferStationStored(station.id, carrier.userId, carrier.id, [
-          { commodityId: 21401, amount: 1 },
+          { commodityId: 800000314, amount: 1 },
         ]),
       ).rejects.toThrow('angedockt');
       expect([await amount(carrier.id), await amount(station.id)]).toEqual([1, 3]);
@@ -750,9 +755,9 @@ describe('Shuttles (PostgreSQL)', () => {
   it('launches configured docked Workbees for station construction with the same factory and crew transfer', async () => {
     await db.getRepository(CargoItem).delete({ spacecraftId: carrier.id });
     await db.getRepository(CargoItem).save([
-      { spacecraftId: carrier.id, commodityId: 20061, amount: 5 },
-      { spacecraftId: carrier.id, commodityId: 2, amount: 100 },
-      { spacecraftId: carrier.id, commodityId: 21, amount: 50 },
+      { spacecraftId: carrier.id, commodityId: 800000278, amount: 5 },
+      { spacecraftId: carrier.id, commodityId: 800000276, amount: 100 },
+      { spacecraftId: carrier.id, commodityId: 800000284, amount: 50 },
     ]);
     await addCrew(carrier.id, 3);
     await db.getRepository(ShipClassDef).save({
@@ -775,7 +780,7 @@ describe('Shuttles (PostgreSQL)', () => {
         dockedAtId: result.station.id,
         crew: 1,
         crewRequired: 1,
-        shuttleCommodityId: 20061,
+        shuttleCommodityId: 800000278,
       });
       expect(
         await db

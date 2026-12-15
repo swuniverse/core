@@ -56,7 +56,7 @@ describe('nebula preview against migrated application schema', () => {
         objectType: CelestialObjectType.PLANET,
         posX: 3,
         posY: 3,
-        classId: 201,
+        classId: 800800001,
         name: 'Schema planet',
       });
     const defaults = {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
-import { shipImage, shipModuleImage } from '../../../lib/assets';
+import { shipClassPortrait, shipModuleImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
 import { formatBuildTime } from '../utils';
@@ -90,16 +90,16 @@ const shipyardTypeLabels: Record<ShipyardTypeKey, string> = {
 };
 
 const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
-  5: 'Jäger-Hangar',
-  6: 'Korvetten-Werft',
-  7: 'Fregattenwerft',
-  8: 'Kreuzer-Werft',
-  21: 'MC-Kreuzer-Werft',
+  800400026: 'Jäger-Hangar',
+  800400027: 'Korvetten-Werft',
+  800400028: 'Fregattenwerft',
+  800400029: 'Kreuzer-Werft',
+  800400013: 'MC-Kreuzer-Werft',
 };
 
-const SHIPYARD_FUNCTION_ORDER = [5, 6, 7, 8, 21];
+const SHIPYARD_FUNCTION_ORDER = [800400026, 800400027, 800400028, 800400029, 800400013];
 /** The fighter yard: build and launch go through the hangar. */
-const FIGHTER_YARD_FUNCTION_ID = 5;
+const FIGHTER_YARD_FUNCTION_ID = 800400026;
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
 /**
  * Workbees are built from resources only. The start freighters (Hawk 901,
@@ -107,31 +107,13 @@ const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
  * airfield and designed with level 1 modules once a spaceport (fighter yard)
  * exists.
  */
-const RESOURCE_ONLY_STU_RUMP_IDS = new Set([161, 163]);
-/** Fighter-yard freighters and colony ships always fly with exactly one crew member. */
-const isSingleCrewYardFreighter = (shipClass: ShipClassDef) =>
-  (shipClass.category === 'FREIGHTER' || shipClass.role === 'COLONIZER') &&
-  (shipClass.allowedBuildingFunctionIds ?? []).includes(
-    FIGHTER_YARD_FUNCTION_ID,
-  );
-
-function getAllowedBuildingFunctionIds(
-  shipClass: ShipClassDef,
-  slotRules: NonNullable<ColonyDetailV2['shipyard']['slotRules']>,
-): number[] {
-  if (Array.isArray(shipClass.allowedBuildingFunctionIds)) {
-    return shipClass.allowedBuildingFunctionIds;
-  }
-  return (
-    slotRules.find((rule) => rule.category === shipClass.category)
-      ?.allowedBuildingFunctionIds ?? []
-  );
+function getAllowedBuildingFunctionIds(shipClass: ShipClassDef): number[] {
+  return shipClass.allowedBuildingFunctionIds ?? [];
 }
 
 function ShipyardSelectView({
   presentFunctionIds,
   activeFunctionIds,
-  slotRules,
   queue,
   buildplans,
   shipClasses,
@@ -141,7 +123,6 @@ function ShipyardSelectView({
   hangar?: HangarLink;
   presentFunctionIds: number[];
   activeFunctionIds: number[];
-  slotRules: NonNullable<ColonyDetailV2['shipyard']['slotRules']>;
   queue: NonNullable<ColonyDetailV2['shipBuildQueue']>;
   buildplans: NonNullable<ColonyDetailV2['buildplans']>;
   shipClasses: ShipClassDef[];
@@ -161,7 +142,7 @@ function ShipyardSelectView({
     queue.filter((job) => {
       const sc = shipClasses.find((c) => c.id === job.shipClassId);
       return sc
-        ? getAllowedBuildingFunctionIds(sc, slotRules).includes(functionId)
+        ? getAllowedBuildingFunctionIds(sc).includes(functionId)
         : false;
     }).length;
 
@@ -169,7 +150,7 @@ function ShipyardSelectView({
     buildplans.filter((plan) => {
       const sc = shipClasses.find((c) => c.id === plan.shipClassId);
       return sc
-        ? getAllowedBuildingFunctionIds(sc, slotRules).includes(functionId)
+        ? getAllowedBuildingFunctionIds(sc).includes(functionId)
         : false;
     }).length;
 
@@ -278,7 +259,6 @@ type PanelShipyardProps = {
   shipClasses: ShipClassDef[];
   queue: NonNullable<ColonyDetailV2['shipBuildQueue']>;
   availableModules: NonNullable<ColonyDetailV2['availableShipModules']>;
-  slotRules: NonNullable<ColonyDetailV2['shipyard']['slotRules']>;
   availableCrew: number;
   /** Current colony energy, shown against the hull's EPS cost. */
   availableEnergy?: number;
@@ -517,7 +497,7 @@ export function moduleCrewLabel(module: Pick<ShipModuleOption, 'shipyardType' | 
   return `Automatisierung: ${change > 0 ? '+' : '−'}${Math.abs(change)} Crew`;
 }
 
-export function getSelectedModuleCrew(
+function getSelectedModuleBaseCrew(
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
   standardLevel?: number,
@@ -531,10 +511,36 @@ export function getSelectedModuleCrew(
       const standard = availableModules.find(
         (entry) => entry.moduleType === module.moduleType && entry.moduleLevel === standardLevel,
       );
-      return sum + (standard?.crewRequired ?? module.crewRequired ?? 0) + computerAutomation(module.moduleLevel, standardLevel);
+      return sum + (standard?.crewRequired ?? module.crewRequired ?? 0);
     }
     return sum + (module?.crewRequired ?? 0);
   }, 0);
+}
+
+function getSelectedComputerAutomation(
+  availableModules: ShipModuleOption[],
+  moduleSelections: ShipModuleSelection[],
+  standardLevel?: number,
+) {
+  return moduleSelections.reduce((sum, selection) => {
+    const module = availableModules.find(
+      (entry) => entry.commodityId === selection.commodityId,
+    );
+    return module?.shipyardType === 'COMPUTER'
+      ? sum + computerAutomation(module.moduleLevel, standardLevel)
+      : sum;
+  }, 0);
+}
+
+export function getSelectedModuleCrew(
+  availableModules: ShipModuleOption[],
+  moduleSelections: ShipModuleSelection[],
+  standardLevel?: number,
+) {
+  return (
+    getSelectedModuleBaseCrew(availableModules, moduleSelections, standardLevel) +
+    getSelectedComputerAutomation(availableModules, moduleSelections, standardLevel)
+  );
 }
 
 function getSelectedModuleEffects(
@@ -597,7 +603,6 @@ export function ShipHullDesigner({
   availableModules,
   moduleSelections,
   maxCrew,
-  fixedCrew = null,
   onChange,
 }: {
   layout: ShipLayout;
@@ -605,8 +610,6 @@ export function ShipHullDesigner({
   availableModules: ShipModuleOption[];
   moduleSelections: ShipModuleSelection[];
   maxCrew: number;
-  /** Combat fighters need a fixed crew regardless of modules. */
-  fixedCrew?: number | null;
   onChange: (next: ShipModuleSelection[]) => void;
 }) {
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -669,8 +672,27 @@ export function ShipHullDesigner({
     (module) => module.commodityId === activeSelection?.commodityId,
   );
   const baseCrew = layout.baseStats?.baseCrew ?? 0;
-  const selectedCrew = getSelectedModuleCrew(classModules, moduleSelections, layout.baseStats?.standardLevel);
-  const requiredCrew = fixedCrew ?? baseCrew + selectedCrew;
+  const standardLevel = layout.baseStats?.standardLevel;
+  const selectedModuleBaseCrew = getSelectedModuleBaseCrew(
+    classModules,
+    moduleSelections,
+    standardLevel,
+  );
+  const selectedComputerAutomation = getSelectedComputerAutomation(
+    classModules,
+    moduleSelections,
+    standardLevel,
+  );
+  const moduleCrewDelta = Math.max(
+    0,
+    selectedModuleBaseCrew - (layout.baseStats?.baseModuleCrew ?? 0),
+  );
+  const dynamicRequiredCrew = Math.max(
+    baseCrew === 0 ? 0 : 1,
+    baseCrew + moduleCrewDelta + selectedComputerAutomation,
+  );
+  const fixedCrew = layout.baseStats?.fixedCrew ?? null;
+  const requiredCrew = fixedCrew ?? dynamicRequiredCrew;
   const selectedEffects = getSelectedModuleEffects(
     classModules,
     moduleSelections,
@@ -698,18 +720,20 @@ export function ShipHullDesigner({
     (selection) => (classModules.find((entry) => entry.commodityId === selection.commodityId)?.statDeltas?.torpedoFactor ?? 1) > 1,
   );
 
+  const drydockImage = shipyardDrydockImage(shipClassKey);
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="space-y-3">
-        {/* Hero banner */}
-        <div className="relative overflow-hidden rounded border border-swu-border">
-          <img
-            src={shipyardDrydockImage(shipClassKey)}
-            alt="Trockendock"
-            className="w-full max-h-[10rem] lg:max-h-[16rem] object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#06111b] via-[#06111b]/20 to-transparent" />
-        </div>
+        {drydockImage && (
+          <div className="relative overflow-hidden rounded border border-swu-border">
+            <img
+              src={drydockImage}
+              alt="Trockendock"
+              className="w-full max-h-[10rem] lg:max-h-[16rem] object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#06111b] via-[#06111b]/20 to-transparent" />
+          </div>
+        )}
 
         {/* Crew / status summary */}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-swu-muted px-1">
@@ -861,7 +885,8 @@ export function ShipHullDesigner({
             benötigt {requiredCrew} / maximal {maxCrew}
           </div>
           <div className="text-[10px] text-swu-muted">
-            Basis {baseCrew} · Module {selectedCrew}
+            Basis {baseCrew} · Modulbasis {selectedModuleBaseCrew} ·
+            {' '}Automatisierung {selectedComputerAutomation > 0 ? '+' : ''}{selectedComputerAutomation}
           </div>
         </div>
 
@@ -968,7 +993,6 @@ export function PanelShipyard({
   shipClasses,
   queue,
   availableModules,
-  slotRules,
   availableCrew,
   availableEnergy,
   storageAmounts = {},
@@ -1021,9 +1045,6 @@ export function PanelShipyard({
   const selectedLayout = selectedClass
     ? shipLayouts.find((layout) => layout.shipClassId === selectedClass.id)
     : undefined;
-  const selectedSlotRule = selectedClass
-    ? slotRules.find((rule) => rule.category === selectedClass.category)
-    : undefined;
   const selectedShip =
     orbitShips.find((ship) => ship.id === retrofitShipId) ?? null;
   const fixedModuleSelections = useMemo(() => {
@@ -1049,8 +1070,7 @@ export function PanelShipyard({
   }, [availableModules, selectedLayout]);
   const isFixedLayout = fixedModuleSelections.length > 0;
   const isResourceOnlyFixedRump =
-    selectedLayout?.baseStats?.moduleLevel === 1 &&
-    RESOURCE_ONLY_STU_RUMP_IDS.has(selectedLayout?.stuRumpId ?? -1);
+    selectedLayout?.resourceOnly === true;
   const designerModuleSelections = isFixedLayout
     ? fixedModuleSelections
     : moduleSelections;
@@ -1240,7 +1260,7 @@ export function PanelShipyard({
   ) => {
     if (!selectedShipyardFunctionId) return true;
     if (!shipClass) return false;
-    return getAllowedBuildingFunctionIds(shipClass, slotRules).includes(
+    return getAllowedBuildingFunctionIds(shipClass).includes(
       selectedShipyardFunctionId,
     );
   };
@@ -1302,7 +1322,6 @@ export function PanelShipyard({
         <ShipyardSelectView
           presentFunctionIds={presentShipyardIds}
           activeFunctionIds={activeShipyardIds}
-          slotRules={slotRules}
           queue={queue}
           buildplans={buildplans}
           shipClasses={shipClasses}
@@ -1906,7 +1925,7 @@ export function PanelShipyard({
               .filter((sc) => sc.role !== 'WORKBEE')
               .filter((sc) => {
                 if (!selectedShipyardFunctionId) return true;
-                return getAllowedBuildingFunctionIds(sc, slotRules).includes(
+                return getAllowedBuildingFunctionIds(sc).includes(
                   selectedShipyardFunctionId,
                 );
               })
@@ -1914,14 +1933,6 @@ export function PanelShipyard({
                 <button
                   key={shipClass.id}
                   onClick={() => {
-                    const selectedLayout = shipLayouts.find(
-                      (layout) => layout.shipClassId === shipClass.id,
-                    );
-                    const isResourceOnlyFixedRump =
-                      selectedLayout?.baseStats?.moduleLevel === 1 &&
-                      RESOURCE_ONLY_STU_RUMP_IDS.has(
-                        selectedLayout?.stuRumpId ?? -1,
-                      );
                     setSelectedClass(shipClass);
                     setShipName(shipClass.name);
                     setBuildPlanName(`${shipClass.name} Bauplan`);
@@ -1932,7 +1943,7 @@ export function PanelShipyard({
                   className="rounded border border-swu-border bg-swu-surface px-3 py-3 text-left hover:border-swu-accent/50"
                 >
                   <img
-                    src={shipImage(shipClass.id, shipClass.key)}
+                    src={shipClassPortrait(shipClass.key)}
                     alt={shipClass.name}
                     className="mb-1 h-12 object-contain"
                   />
@@ -1981,7 +1992,7 @@ export function PanelShipyard({
                 · {selectedClass.name}
               </div>
               <div className="text-[10px] text-swu-muted">
-                {selectedSlotRule
+                {selectedLayout
                   ? summarizeSelections(
                       selectedLayout.slots,
                       designerModuleSelections,
@@ -2228,15 +2239,6 @@ export function PanelShipyard({
               availableModules={availableModules}
               moduleSelections={designerModuleSelections}
               maxCrew={selectedClass.crewMax ?? 0}
-              fixedCrew={
-                (selectedClass.category === 'FIGHTER' &&
-                  ['PULSE', 'STANDARD', 'TORPEDO'].includes(
-                    selectedClass.role,
-                  )) ||
-                isSingleCrewYardFreighter(selectedClass)
-                  ? Math.max(1, selectedClass.crewMin ?? 1)
-                  : null
-              }
               onChange={isFixedLayout ? () => undefined : setModuleSelections}
             />
             </>

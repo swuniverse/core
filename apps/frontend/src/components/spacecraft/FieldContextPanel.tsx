@@ -15,6 +15,7 @@ import type {
   SpacecraftOrbitOrderStopResultDto,
 } from '@swuniverse/shared';
 import { PlanetImg } from '../PlanetImg';
+import { HoverIcon } from '../HoverIcon';
 import { formatAnomaly } from '../starmap/AnomalyMarker';
 import {
   planetThumbnail,
@@ -936,34 +937,30 @@ export function FieldContextPanel({
                 </button>
               )}
               {context.orbitOrder && (
-                <div className="flex flex-wrap gap-3" aria-label="Orbitauftrag">
+                <div className="flex gap-1" aria-label="Orbitauftrag">
+                  {/* STU control_mid: icon buttons only; rejections arrive as the click's message. */}
                   {(context.orbitOrder.order
                     ? [
-                        {
-                          label: context.orbitOrder.order.mode === 'DEFEND' ? 'Verteidigung beenden' : 'Blockade beenden',
-                          action: context.orbitOrder.stop,
-                          mode: null,
-                        },
+                        context.orbitOrder.order.mode === 'DEFEND'
+                          ? { label: 'Verteidigung der Kolonie beenden', icon: 'defend1', hover: 'defend2', mode: null }
+                          : { label: 'Blockierung der Kolonie beenden', icon: 'block1', hover: 'block2', mode: null },
                       ]
                     : [
-                        { label: 'Kolonie verteidigen', action: context.orbitOrder.defend, mode: 'DEFEND' as const },
-                        { label: 'Kolonie blockieren', action: context.orbitOrder.blockade, mode: 'BLOCKADE' as const },
+                        { label: 'Kolonie verteidigen', icon: 'defend2', hover: 'defend1', mode: 'DEFEND' as const },
+                        { label: 'Kolonie blockieren', icon: 'block2', hover: 'block1', mode: 'BLOCKADE' as const },
                       ]
-                  ).map(({ label, action, mode }) => (
-                    <div key={label} className="flex flex-col">
-                      <button
-                        type="button"
-                        disabled={!action.available || orbitBusy}
-                        title={action.reason ?? undefined}
-                        onClick={() => void changeOrbitOrder(mode)}
-                        className="text-left text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:text-swu-muted"
-                      >
-                        {label}
-                      </button>
-                      {!action.available && action.reason && (
-                        <span className="text-[11px] text-swu-muted">{action.reason}</span>
-                      )}
-                    </div>
+                  ).map(({ label, icon, hover, mode }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={orbitBusy}
+                      title={label}
+                      aria-label={label}
+                      onClick={() => void changeOrbitOrder(mode)}
+                      className="group disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <HoverIcon src={`/assets/buttons/${icon}.png`} hoverSrc={`/assets/buttons/${hover}.png`} />
+                    </button>
                   ))}
                 </div>
               )}
@@ -1311,9 +1308,9 @@ function SectorScanDialog({
   const matrixState = runtimeSystems?.MATRIX_SCANNER;
   const canAnalyze = canAnalyzeSubspace(runtimeSystems);
   const analysisBlockedReason = !scannerState || scannerState.integrity <= 0
-    ? 'Hyperraumfeldscanner nicht verfügbar oder beschädigt'
+    ? 'Subraumfeldsensoren nicht verfügbar oder beschädigt'
     : scannerState.active !== true
-      ? 'Hyperraumfeldscanner ist ausgeschaltet'
+      ? 'Subraumfeldsensoren sind ausgeschaltet'
       : !matrixState || matrixState.integrity <= 0
         ? 'Intakte Matrixsensoren werden benötigt'
         : null;

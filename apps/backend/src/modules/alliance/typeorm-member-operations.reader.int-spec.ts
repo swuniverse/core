@@ -39,8 +39,8 @@ describe('member operations reader (Postgres)', () => {
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    const gameData = new GameDataService();
-    gameData.onModuleInit();
+    const gameData = new GameDataService(dataSource);
+    await gameData.onModuleInit();
     const stats = new ColonyStatsService(gameData);
     const crew = (crewService = new ColonyCrewService(
       dataSource.getRepository(Colony),
@@ -119,7 +119,7 @@ describe('member operations reader (Postgres)', () => {
       starSystemId,
       posX: 2,
       posY: 5,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       energy: 7,
       energyMax: 70,
       population: 11,
@@ -222,17 +222,17 @@ describe('member operations reader (Postgres)', () => {
     const gone = await colony(leia.id, starSystem.id, { isAbandoned: true });
     const storage = dataSource.getRepository(ColonyStorage);
     await storage.save([
-      { colonyId: active.id, commodityId: 2, amount: 30 },
-      { colonyId: active.id, commodityId: 1, amount: 5 },
-      { colonyId: active.id, commodityId: 3, amount: 0 },
-      { colonyId: gone.id, commodityId: 1, amount: 9 },
+      { colonyId: active.id, commodityId: 800000276, amount: 30 },
+      { colonyId: active.id, commodityId: 800000001, amount: 5 },
+      { colonyId: active.id, commodityId: 800000336, amount: 0 },
+      { colonyId: gone.id, commodityId: 800000001, amount: 9 },
     ]);
 
     const stock = await reader.colonyStock(active.id);
     expect(stock).toMatchObject({ colonyId: active.id, userId: leia.id });
     expect(stock?.items.map((i) => [i.commodityId, i.amount])).toEqual([
-      [1, 5],
-      [2, 30],
+      [800000001, 5],
+      [800000276, 30],
     ]);
     expect(stock?.items[0].name).toEqual(expect.any(String));
     await expect(reader.colonyStock(gone.id)).resolves.toBeNull();

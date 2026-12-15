@@ -19,19 +19,19 @@ export interface SwuZoneOre {
   sources: number;
 }
 
-const BASE_ORE_IDS = [1511, 1508, 1505] as const;
+const BASE_ORE_IDS = [800000226, 800000225, 800000224] as const;
 const RICH_THRESHOLD_PLANET = 9;
 const RICH_THRESHOLD_MOON = 5;
 // Kyber ist seltener: schon ab 3 Quellen (Mond: 2) "reich".
-const KYBER_ID = 1508;
+const KYBER_ID = 800000225;
 const KYBER_RICH_THRESHOLD_PLANET = 3;
 const KYBER_RICH_THRESHOLD_MOON = 2;
 
 const ORE_DISPLAY_NAMES: Record<number, string> = {
-  1511: 'Phrik',
-  1508: 'Kyber',
-  1505: 'Hypermaterie',
-  1520: 'Tibanna',
+  800000226: 'Phrik',
+  800000225: 'Kyber',
+  800000224: 'Hypermaterie',
+  800000233: 'Tibanna',
 };
 
 export function oreDisplayName(commodityId: number, rawName: string | undefined): string {
@@ -79,13 +79,13 @@ export function classifyZoneOres(
 export function zoneOreSources(ores: SwuZoneOre[]): number {
   const baseIds = BASE_ORE_IDS as readonly number[];
   const phrikKyber = ores
-    .filter((ore) => ore.commodityId === 1511 || ore.commodityId === KYBER_ID)
+    .filter((ore) => ore.commodityId === 800000226 || ore.commodityId === KYBER_ID)
     .reduce((sum, ore) => sum + ore.sources, 0);
   const special = ores.find((ore) => !baseIds.includes(ore.commodityId));
   return phrikKyber + (special?.sources ?? 0);
 }
 
-/** Deuterium-Quellen (Rohstoff 1505) einer Zone, 0 wenn keine. */
+/** Deuterium-Quellen (Rohstoff 800000224) einer Zone, 0 wenn keine. */
 export function zoneDeuteriumSources(ores: SwuZoneOre[]): number {
-  return ores.find((ore) => ore.commodityId === 1505)?.sources ?? 0;
+  return ores.find((ore) => ore.commodityId === 800000224)?.sources ?? 0;
 }

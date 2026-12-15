@@ -83,19 +83,19 @@ describe('TradeStorageService', () => {
   });
 
   it('locks the post and account before adding stock', async () => {
-    const item = { id: 3, tradePostId: 4, userId: 9, commodityId: 1, amount: 3 };
+    const item = { id: 3, tradePostId: 4, userId: 9, commodityId: 800000001, amount: 3 };
     posts.findOne.mockResolvedValue({ id: 4, storageLimit: 10 } as TradePost);
     accounts.findOne.mockResolvedValue(item as TradeAccountStorage);
     accounts.createQueryBuilder.mockReturnValue(sumQuery(3));
     offers.createQueryBuilder.mockReturnValue(sumQuery(0));
 
-    await expect(service.add(4, 9, 1, 4)).resolves.toMatchObject({ amount: 7 });
+    await expect(service.add(4, 9, 800000001, 4)).resolves.toMatchObject({ amount: 7 });
     expect(posts.findOne).toHaveBeenCalledWith({
       where: { id: 4 },
       lock: { mode: 'pessimistic_write' },
     });
     expect(accounts.findOne).toHaveBeenCalledWith({
-      where: { tradePostId: 4, userId: 9, commodityId: 1 },
+      where: { tradePostId: 4, userId: 9, commodityId: 800000001 },
       lock: { mode: 'pessimistic_write' },
     });
   });

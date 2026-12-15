@@ -196,7 +196,7 @@ export class ColonyTickProcessorService {
       lifeStandardPercent ??
         getLocalLifeStandardPercent(
           colony,
-          summary.productionDelta.get(1300) ?? 0,
+          summary.productionDelta.get(800000211) ?? 0,
         ),
       this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
     );
@@ -427,7 +427,7 @@ export class ColonyTickProcessorService {
   }
 
   private normalizeFieldType(fieldType: number): number {
-    return fieldType >= 10000 ? Math.floor(fieldType / 100) : fieldType;
+    return fieldType === 0 ? 0 : this.gameData.getSurfaceCatalog().normalize(fieldType);
   }
 
   /** Award "Kammerjäger": +5 % per active boost on Doonium, Kunststoff and Durastahl booked this tick. */

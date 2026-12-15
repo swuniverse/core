@@ -7,6 +7,9 @@ jest.mock('./entities/celestial-class-discovery.entity', () => ({
 
 import { CelestialClassDiscoveryService } from './celestial-class-discovery.service';
 import { STU_PRESTIGE } from '../prestige/prestige.constants';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
+
+const gameData = loadRealGameData();
 
 describe('CelestialClassDiscoveryService', () => {
   it('does not award prestige when the unique class discovery already exists', async () => {
@@ -27,12 +30,13 @@ describe('CelestialClassDiscoveryService', () => {
       { transaction: (work: (entityManager: unknown) => unknown) => work(manager) } as never,
       {} as never,
       prestigeService as never,
+      gameData,
     );
 
     await expect(
       service.discover({
         userId: 1,
-        object: { id: 3, classId: 201, name: null, objectType: 1 },
+        object: { id: 3, classId: 800800001, name: null, objectType: 1 },
         spacecraftId: 7,
       }),
     ).resolves.toEqual({
@@ -61,11 +65,12 @@ describe('CelestialClassDiscoveryService', () => {
       { transaction: (work: (entityManager: unknown) => unknown) => work(manager) } as never,
       {} as never,
       prestigeService as never,
+      gameData,
     );
 
     const result = await service.discover({
       userId: 1,
-      object: { id: 3, classId: 201, name: null, objectType: 1 },
+      object: { id: 3, classId: 800800001, name: null, objectType: 1 },
       spacecraftId: 7,
     });
 

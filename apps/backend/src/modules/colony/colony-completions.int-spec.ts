@@ -46,33 +46,34 @@ describe('Colony completions (PostgreSQL)', () => {
   let ownerId: number;
   const past = new Date('2026-01-01T00:00:00Z');
   const gameData = {
+    getSurfaceCatalog: () => ({ normalize: (id: number) => id }),
     getColonyClass: () => ({ bevGrowthRate: 100 }),
-    getTerraforming: () => ({ toFieldType: '201' }),
+    getTerraforming: () => ({ toFieldType: '801000019' }),
     getTerraformingForFieldType: () => [],
     getBuilding: () => ({
-      id: 7,
+      id: 800300535,
       name: 'Fabrik',
       integrity: 100,
       bevUse: 2,
       bevPro: 5,
-      functions: [42],
+      functions: [800400027],
     }),
-    getBuildingFunctions: () => [42],
-    getShipClassDefByKey: (): object => ({ allowedBuildingFunctionIds: [42] }),
+    getBuildingFunctions: () => [800400027],
+    getShipClassDefByKey: (): object => ({ allowedBuildingFunctionIds: [800400027] }),
     getHangarShipDef: () => ({
-      hangarCommodityId: 90001,
+      hangarCommodityId: 800000314,
       displayName: 'Testschiff Rumpf',
     }),
   };
   const jobs = [
     {
       type: 'TERRAFORMING_FINISHED',
-      field: { terraformingId: '101201', terraformingFinishesAt: past },
+      field: { terraformingId: '800700001', terraformingFinishesAt: past },
     },
     {
       type: 'BUILDING_FINISHED',
       field: {
-        buildingId: 7,
+        buildingId: 800300535,
         isBuilding: true,
         isActive: false,
         buildFinishesAt: past,
@@ -141,7 +142,7 @@ describe('Colony completions (PostgreSQL)', () => {
             calculateSummary: () => ({
               effectiveStorageMax: 10,
               effectivePopulationMax: 30,
-              productionDelta: new Map([[1300, 20]]),
+              productionDelta: new Map([[800000211, 20]]),
               researchPoints: 0,
             }),
           },
@@ -180,7 +181,7 @@ describe('Colony completions (PostgreSQL)', () => {
     const colony = await source.getRepository(Colony).save({
       userId: owner.id,
       name: 'Naboo',
-      colonyClassId: 1,
+      colonyClassId: 800800001,
     });
     colonyId = colony.id;
     await source.getRepository(ColonyChangeable).save({
@@ -215,15 +216,15 @@ describe('Colony completions (PostgreSQL)', () => {
     const job = await source.getRepository(ColonyField).save({
       colonyId,
       fieldIndex: 43,
-      fieldType: 101,
+      fieldType: 801000001,
       ...field,
     });
     if (field.isBuilding) {
       await source.getRepository(ColonyField).save({
         colonyId,
         fieldIndex: 44,
-        fieldType: 101,
-        buildingId: 8,
+        fieldType: 801000001,
+        buildingId: 800300537,
         isActive: false,
         reactivateAfterUpgrade: job.id,
       });
@@ -320,7 +321,7 @@ describe('Colony completions (PostgreSQL)', () => {
       }
       if (type === 'WRECK_REPAIRED') {
         expect(current.storage).toEqual([
-          expect.objectContaining({ commodityId: 90001, amount: 1 }),
+          expect.objectContaining({ commodityId: 800000314, amount: 1 }),
         ]);
       }
     },
@@ -409,7 +410,7 @@ describe('Colony completions (PostgreSQL)', () => {
         );
         expect(current.fields[0]).toMatchObject({
           terraformingId: null,
-          terrainTileId: '201',
+          terrainTileId: '801000019',
         });
       }
       if (type === 'BUILDING_FINISHED') {
@@ -429,7 +430,7 @@ describe('Colony completions (PostgreSQL)', () => {
       if (type === 'WRECK_REPAIRED') {
         expect(current.fields[0].wreckRepaired).toBe(true);
         expect(current.storage).toEqual([
-          expect.objectContaining({ commodityId: 90001, amount: 1 }),
+          expect.objectContaining({ commodityId: 800000314, amount: 1 }),
         ]);
       }
     },
@@ -470,7 +471,7 @@ describe('Colony completions (PostgreSQL)', () => {
   it('finds a droid ship with its droid crew, or neither', async () => {
     jest.spyOn(gameData, 'getShipClassDefByKey').mockReturnValue({ buildMode: 'DROID', crewMin: 6 });
     const droids = () => source.getRepository(CrewAssignment).find({ where: { colonyId }, relations: { crew: true } });
-    const hulls = () => source.getRepository(ColonyStorage).countBy({ colonyId, commodityId: 90001 });
+    const hulls = () => source.getRepository(ColonyStorage).countBy({ colonyId, commodityId: 800000314 });
     await createJob({ wreckRepairFinishesAt: past });
     const delivery = module.get(ColonyEventService);
     jest.spyOn(delivery, 'createTickEvents').mockRejectedValueOnce(new Error('delivery failed'));
@@ -492,7 +493,7 @@ describe('Colony completions (PostgreSQL)', () => {
     const field = await createJob({ wreckRepairFinishesAt: past });
     const stock = await source.getRepository(ColonyStorage).save({
       colonyId,
-      commodityId: 1300,
+      commodityId: 800000211,
       amount: 10,
     });
     const events: ColonyTickEvent[] = [];
@@ -513,7 +514,7 @@ describe('Colony completions (PostgreSQL)', () => {
 
   it('rolls back shipyard resumption with building activation when delivery fails', async () => {
     await createJob({
-      buildingId: 7,
+      buildingId: 800300535,
       isBuilding: true,
       isActive: false,
       buildFinishesAt: past,
@@ -568,12 +569,12 @@ describe('Colony completions (PostgreSQL)', () => {
     const other = await source.getRepository(Colony).save({
       userId: copies[0].userId,
       name: 'Hoth',
-      colonyClassId: 1,
+      colonyClassId: 800800001,
     });
     await source.getRepository(ColonyField).save({
       colonyId: other.id,
       fieldIndex: 43,
-      fieldType: 101,
+      fieldType: 801000001,
       domeFinishesAt: past,
     });
     const delivery = module.get(ColonyEventService);
@@ -626,7 +627,7 @@ describe('Colony completions (PostgreSQL)', () => {
   });
 
   it('delivers later real jobs on the same field and identical jobs on other colonies', async () => {
-    const job = { terraformingId: '101201', terraformingFinishesAt: past };
+    const job = { terraformingId: '800700001', terraformingFinishesAt: past };
     const field = await createJob(job);
     await processor.checkBuildingCompletions(await loadColony(), [], 1000);
     await source.getRepository(ColonyField).update(field.id, job);
@@ -634,12 +635,12 @@ describe('Colony completions (PostgreSQL)', () => {
     const other = await source.getRepository(Colony).save({
       userId: first.userId,
       name: 'Hoth',
-      colonyClassId: 1,
+      colonyClassId: 800800001,
     });
     await source.getRepository(ColonyField).save({
       colonyId: other.id,
       fieldIndex: 43,
-      fieldType: 101,
+      fieldType: 801000001,
       ...job,
     });
     const second = await source.getRepository(Colony).findOneOrFail({

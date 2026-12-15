@@ -8,8 +8,9 @@ jest.mock('./entities/colony-storage.entity', () => ({
 
 import { BadRequestException } from '@nestjs/common';
 import { ColonyConstructionService } from './colony-construction.service';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 
-const HOUSING_ID = 11010100;
+const HOUSING_ID = 800300013;
 const MOON_CLASS_ID = 90120;
 const EARTH_CLASS_ID = 90010;
 
@@ -17,7 +18,7 @@ function setup(classId: number, hasDome = false) {
   const field = {
     id: 1,
     fieldIndex: 5,
-    fieldType: 649,
+    fieldType: 801000216,
     terrainTileId: 'G649',
     buildingId: null,
     isBuilding: false,
@@ -51,6 +52,7 @@ function setup(classId: number, hasDome = false) {
     transaction: (fn: (m: unknown) => unknown) => fn(manager),
   };
   const gameData = {
+    getSurfaceCatalog: () => loadRealGameData().getSurfaceCatalog(),
     getBuilding: () => ({
       id: HOUSING_ID,
       requiresAtmosphere: true,

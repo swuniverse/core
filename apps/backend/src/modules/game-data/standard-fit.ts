@@ -3,8 +3,8 @@ import { isHeavyWeapon, weaponAllowedForRole, ROLE_WEAPON_PROFILES } from './shi
 export interface FitItem {
   outputCommodityId: number;
   moduleType?: string;
-  shipyardType?: string;
-  moduleLevel?: number;
+  shipyardType?: string | null;
+  moduleLevel?: number | null;
   faction?: string | null;
 }
 export interface FitSlot {

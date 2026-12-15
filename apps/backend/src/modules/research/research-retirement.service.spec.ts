@@ -1,3 +1,4 @@
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 import { GameDataService } from '../game-data/game-data.service';
 import {
   RETIRED_FRIGATE_RESEARCH_IDS,
@@ -26,9 +27,9 @@ describe('ResearchRetirementService', () => {
     expect(retired).toContain(hiddenId);
   });
 
-  it('lists only research that is hidden or gone in the real game data', () => {
-    const gameData = new GameDataService();
-    gameData.onModuleInit();
+  it('lists only research that is hidden or gone in the real game data', async () => {
+    const gameData = loadRealGameData();
+    expect(gameData.getTechTree().length).toBeGreaterThan(0);
     const visible = RETIRED_FRIGATE_RESEARCH_IDS.filter((id) => {
       const tech = gameData.getTech(id);
       return tech !== undefined && !tech.hidden;

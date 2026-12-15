@@ -5,9 +5,9 @@ import { TradeOfferMarketService } from '../../modules/trade/trade-offer-market.
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 5;
-const DURASTAHL = 6;
-const TIBANNA = 7;
+const AURODIUM = 800000355;
+const DURASTAHL = 800000284;
+const TIBANNA = 800000338;
 const COMMODITIES = [
   { id: AURODIUM, name: 'Aurodium', isTradeable: true },
   { id: DURASTAHL, name: 'Durastahl', isTradeable: true },

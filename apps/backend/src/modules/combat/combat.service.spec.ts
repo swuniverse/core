@@ -32,6 +32,11 @@ import { CombatService } from './combat.service';
 import { BattleResolverService } from './battle-resolver.service';
 import { SpacecraftStatus } from '../spacecraft/entities/spacecraft.entity';
 import { ColonyDefenseService } from '../colony/colony-defense.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogBuilding = (sourceId: number) => catalogIds.building.map[String(sourceId)];
+const catalogFunction = (sourceId: number) => catalogIds.buildingFunction.map[String(sourceId)];
+const catalogTorpedo = (sourceId: number) => catalogIds.torpedo.map[String(sourceId)];
 
 function createService() {
   const shipRepo = {
@@ -75,25 +80,25 @@ function createService() {
     storageService as any,
     {
       getTorpedoType: jest.fn((id: number) =>
-        id === 81 ? { id: 81, commodityId: 81, baseDamage: 90 } : undefined,
+        id === catalogTorpedo(81) ? { id: catalogTorpedo(81), commodityId: 800000382, baseDamage: 90 } : undefined,
       ),
     } as any,
   );
   const gameData = {
     getBuilding: jest.fn((id: number) =>
-      id === 100030100 ? { id, name: 'Schildgenerator' } : undefined,
+      id === catalogBuilding(100030100) ? { id, name: 'Schildgenerator' } : undefined,
     ),
     getTorpedoType: jest.fn((id: number) =>
-      id === 81
-        ? { id: 81, commodityId: 81, name: 'Micro', baseDamage: 90 }
+      id === catalogTorpedo(81)
+        ? { id: catalogTorpedo(81), commodityId: 800000382, name: 'Micro', baseDamage: 90 }
         : undefined,
     ),
     getBuildingFunctions: jest.fn((buildingId: number) => {
-      if (buildingId === 100010100) return [24];
-      if (buildingId === 100020100) return [25];
-      if (buildingId === 100030100) return [26];
-      if (buildingId === 100040100) return [27];
-      if (buildingId === 100050100) return [28];
+      if (buildingId === catalogBuilding(100010100)) return [catalogFunction(24)];
+      if (buildingId === catalogBuilding(100020100)) return [catalogFunction(25)];
+      if (buildingId === catalogBuilding(100030100)) return [catalogFunction(26)];
+      if (buildingId === catalogBuilding(100040100)) return [catalogFunction(27)];
+      if (buildingId === catalogBuilding(100050100)) return [catalogFunction(28)];
       return [];
     }),
   };
@@ -320,7 +325,7 @@ describe('CombatService attackColony', () => {
     fields: any[] = [
       {
         fieldIndex: 2,
-        buildingId: 100030100,
+        buildingId: 800300005,
         isActive: true,
         isBuilding: false,
         integrity: 100,
@@ -396,7 +401,7 @@ describe('CombatService attackColony', () => {
       colony([
         {
           fieldIndex: 2,
-          buildingId: 100010100,
+          buildingId: 800300001,
           isActive: true,
           isBuilding: false,
         },
@@ -449,7 +454,7 @@ describe('CombatService attackColony', () => {
     const target = colony([
       {
         fieldIndex: 2,
-        buildingId: 100030100,
+        buildingId: 800300005,
         isActive: true,
         isBuilding: false,
       },
@@ -458,7 +463,7 @@ describe('CombatService attackColony', () => {
     const damaged = [
       {
         fieldIndex: 2,
-        buildingId: 100030100,
+        buildingId: 800300005,
         integrityBefore: 100,
         integrityAfter: 0,
         damage: 100,
@@ -513,7 +518,7 @@ describe('CombatService attackColony', () => {
     const { service, shipRepo, colonyRepo } = createService();
     shipRepo.findOne.mockResolvedValue(attacker());
     colonyRepo.findOne.mockResolvedValue(
-      colony([{ fieldIndex: 2, buildingId: 100030100, isBuilding: false }]),
+      colony([{ fieldIndex: 2, buildingId: 800300005, isBuilding: false }]),
     );
 
     await expect(service.attackColony(7, 5, 99, 1)).rejects.toThrow(
@@ -527,13 +532,13 @@ describe('CombatService attackColony', () => {
     const target = colony([
       {
         fieldIndex: 2,
-        buildingId: 100010100,
+        buildingId: 800300001,
         isActive: true,
         isBuilding: false,
       },
       {
         fieldIndex: 2,
-        buildingId: 100030100,
+        buildingId: 800300005,
         isActive: true,
         isBuilding: false,
       },
@@ -557,19 +562,19 @@ describe('CombatService attackColony', () => {
     const target = colony([
       {
         fieldIndex: 2,
-        buildingId: 100040100,
+        buildingId: 800300007,
         isActive: true,
         isBuilding: false,
       },
     ]);
     target.stats.shields = 0;
-    target.stats.torpedoTypeId = 81;
+    target.stats.torpedoTypeId = catalogTorpedo(81);
     shipRepo.findOne.mockResolvedValue(ship);
     colonyRepo.findOne.mockResolvedValue(target);
 
     const result = await service.attackColony(7, 5, 2, 1);
 
-    expect(storageService.lowerStorage).toHaveBeenCalledWith(target, 81, 1);
+    expect(storageService.lowerStorage).toHaveBeenCalledWith(target, 800000382, 1);
     expect(ship.hull).toBe(410);
     expect(target.energy).toBe(85);
     expect(result.rounds[0].log).toContainEqual(
@@ -581,10 +586,10 @@ describe('CombatService attackColony', () => {
     const { service, shipRepo, colonyRepo, storageService } = createService();
     const ship = attacker();
     const target = colony([
-      { fieldIndex: 2, buildingId: 100040100, isActive: true, isBuilding: false },
+      { fieldIndex: 2, buildingId: 800300007, isActive: true, isBuilding: false },
     ]);
     target.stats.shields = 0;
-    target.stats.torpedoTypeId = 81;
+    target.stats.torpedoTypeId = catalogTorpedo(81);
     target.energy = 1;
     shipRepo.findOne.mockResolvedValue(ship);
     colonyRepo.findOne.mockResolvedValue(target);
@@ -627,7 +632,7 @@ describe('CombatService attackColony', () => {
     it('fires once per active energy phalanx at a random ship, shields first', async () => {
       const { service, shipRepo, colonyRepo, random } = createService();
       const { leader, wingman } = fleet();
-      const target = phalanxColony(100030100, 2);
+      const target = phalanxColony(catalogBuilding(100030100), 2);
       shipRepo.findOne.mockResolvedValue(leader);
       shipRepo.find.mockResolvedValue([leader, wingman]);
       colonyRepo.findOne.mockResolvedValue(target);
@@ -653,7 +658,7 @@ describe('CombatService attackColony', () => {
       const { service, shipRepo, colonyRepo, random } = createService();
       const { leader, wingman } = fleet();
       Object.assign(wingman, { rpgPlotId: 7, disabled: true });
-      const target = phalanxColony(100030100, 2);
+      const target = phalanxColony(catalogBuilding(100030100), 2);
       shipRepo.findOne.mockResolvedValue(leader);
       shipRepo.find.mockResolvedValue([leader, wingman]);
       colonyRepo.findOne.mockResolvedValue(target);
@@ -669,7 +674,7 @@ describe('CombatService attackColony', () => {
     it('stops firing once the attackers are defeated', async () => {
       const { service, shipRepo, colonyRepo, destructionService } = createService();
       const ship = attacker();
-      const target = phalanxColony(100030100, 3);
+      const target = phalanxColony(catalogBuilding(100030100), 3);
       shipRepo.findOne.mockResolvedValue(ship);
       colonyRepo.findOne.mockResolvedValue(target);
 
@@ -683,8 +688,8 @@ describe('CombatService attackColony', () => {
     it('fires once per active particle phalanx, each with a torpedo', async () => {
       const { service, shipRepo, colonyRepo, storageService } = createService();
       const ship = attacker();
-      const target = phalanxColony(100040100, 2);
-      target.stats.torpedoTypeId = 81;
+      const target = phalanxColony(catalogBuilding(100040100), 2);
+      target.stats.torpedoTypeId = catalogTorpedo(81);
       shipRepo.findOne.mockResolvedValue(ship);
       colonyRepo.findOne.mockResolvedValue(target);
 
@@ -710,7 +715,7 @@ describe('CombatService attackColony', () => {
         ? [{ spacecraftId: 7, category: 'WEAPONS', moduleType: 'Turbolaser', level: 1, integrity: 100, isActive: true }]
         : [{ spacecraftId: 8, category: 'PROJECTILE', moduleType: 'Torpedorampe', level: 1, integrity: 100, isActive: true, cooldown: 0 }],
     );
-    moduleRepo.manager.findOneBy.mockResolvedValue({ torpedoTypeId: 81, amount: 3, isActive: true });
+    moduleRepo.manager.findOneBy.mockResolvedValue({ torpedoTypeId: catalogTorpedo(81), amount: 3, isActive: true });
 
     const result = await service.attackColony(7, 5, 2, 1);
 
@@ -718,7 +723,7 @@ describe('CombatService attackColony', () => {
       'Die Falke feuert mit einem Turbolaser auf das Gebäude Schildgenerator auf Feld 2',
       'Die Habicht feuert einen Micro auf das Gebäude Schildgenerator auf Feld 2',
     ]));
-    expect(gameData.getTorpedoType).toHaveBeenCalledWith(81);
+    expect(gameData.getTorpedoType).toHaveBeenCalledWith(catalogTorpedo(81));
   });
 
   it('reduces projectile damage with anti-particle defense', async () => {
@@ -728,13 +733,13 @@ describe('CombatService attackColony', () => {
       colony([
         {
           fieldIndex: 2,
-          buildingId: 100010100,
+          buildingId: 800300001,
           isActive: true,
           isBuilding: false,
         },
         {
           fieldIndex: 2,
-          buildingId: 100050100,
+          buildingId: 800300009,
           isActive: true,
           isBuilding: false,
         },

@@ -29,7 +29,7 @@ const RUNNING = {
 
 describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopTransferStrategy)', () => {
   let dataSource: DataSource;
-  const gameData = new GameDataService();
+  let gameData: GameDataService;
   let me: User;
   let shipClassId: number;
   let orbitId: number;
@@ -39,7 +39,8 @@ describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopT
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    gameData.onModuleInit();
+    gameData = new GameDataService(dataSource);
+    await gameData.onModuleInit();
   });
   afterAll(async () => {
     if (dataSource?.isInitialized) await dataSource.destroy();
@@ -54,11 +55,11 @@ describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopT
     const systemField = await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 2, sy: 3, fieldTypeId });
     orbitId = (await dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: systemField.id })).id;
     colony = await dataSource.getRepository(Colony).save({
-      name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 1,
+      name: 'Wolkenstadt', userId: me.id, starSystemId: system.id, systemFieldId: systemField.id, posX: 2, posY: 3, colonyClassId: 800800001,
     } as Partial<Colony> as Colony);
     await dataSource.getRepository(ColonyChangeable).save({ colonyId: colony.id, isBlockaded: false, workers: 10 });
     // Miranda-class rump 3101: CAPTAIN 1, COMMAND 1, SECURITY 1, TECHNICAL 2, NAVIGATION 1.
-    const key = gameData.getShipClassDefs().find((def) => def.stuRumpId === 3101)!.key;
+    const key = gameData.getShipClassDefs().find((def) => def.key === 'REBEL_CORVETTE_HAMMERHEAD')!.key;
     shipClassId = (
       (await dataSource.getRepository(ShipClassDef).findOneBy({ key })) ??
       (await dataSource.getRepository(ShipClassDef).save({ key, name: 'Miranda', category: 'ESCORT', role: 'PHASER' }))
@@ -244,7 +245,7 @@ describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopT
 
       const quote = await service.quote(me.id, fromColony(falke.id, true, 0));
 
-      expect(quote.source).toMatchObject({ type: 'COLONY', positions: [], planet: { classId: 1 } });
+      expect(quote.source).toMatchObject({ type: 'COLONY', positions: [], planet: { classId: 800800001 } });
       expect(quote.source.members).toHaveLength(1);
       expect(quote.target.members).toEqual([]);
       expect(quote.target.positions).toContainEqual({ slot: 'CAPTAIN', target: 1 });

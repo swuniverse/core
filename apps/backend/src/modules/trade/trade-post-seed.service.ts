@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { NpcAccountService, NpcKey } from '../auth/npc-account.service';
 import {
   FactionZone,
@@ -29,7 +30,7 @@ type SeedDefinition = {
 };
 
 /** Licence of the NPC supply posts: 10 Doonium for 30 days. */
-const LICENSE_COMMODITY_ID = 2;
+const LICENSE_COMMODITY_ID = 800000276;
 const LICENSE_AMOUNT = 10;
 const LICENSE_DURATION_DAYS = 30;
 
@@ -37,7 +38,7 @@ const SEED_DEFINITIONS: SeedDefinition[] = [
   {
     name: 'Imperialer Versorgungskreuzer Aurek',
     previousNames: ['Imperialer Versorgungsknoten Aurek'],
-    networkId: 1,
+    networkId: 800100001,
     owner: NpcKey.EMPIRE_SUPPLY,
     factionZone: FactionZone.EMPIRE,
   },
@@ -45,14 +46,14 @@ const SEED_DEFINITIONS: SeedDefinition[] = [
     name: 'Imperialer Versorgungsposten Besh',
     previousNames: ['Imperialer Versorgungsknoten Besh'],
     isActive: false,
-    networkId: 1,
+    networkId: 800100001,
     owner: NpcKey.EMPIRE_SUPPLY,
     factionZone: FactionZone.EMPIRE,
   },
   {
     name: 'Versorgungskreuzer Freiheit',
     previousNames: ['Versorgungsstützpunkt Aurek'],
-    networkId: 2,
+    networkId: 800100002,
     owner: NpcKey.REBEL_SUPPLY,
     factionZone: FactionZone.REBEL,
   },
@@ -60,7 +61,7 @@ const SEED_DEFINITIONS: SeedDefinition[] = [
     name: 'Versorgungsstützpunkt Gerechtigkeit',
     previousNames: ['Versorgungsstützpunkt Besh'],
     isActive: false,
-    networkId: 2,
+    networkId: 800100002,
     owner: NpcKey.REBEL_SUPPLY,
     factionZone: FactionZone.REBEL,
   },
@@ -68,7 +69,7 @@ const SEED_DEFINITIONS: SeedDefinition[] = [
     name: 'The Roost',
     previousNames: ['Hutten-Handelsposten'],
     isNeutralPort: true,
-    networkId: 3,
+    networkId: 800100003,
     owner: NpcKey.HUTT_CARTEL,
     factionZone: FactionZone.NEUTRAL,
   },
@@ -90,6 +91,7 @@ export class TradePostSeedService implements OnApplicationBootstrap {
     private readonly npcAccounts: NpcAccountService,
   ) {}
 
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     await this.seed();
   }

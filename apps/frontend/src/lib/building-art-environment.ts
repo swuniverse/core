@@ -25,24 +25,45 @@ const WATER_TILE_IDS = new Set([
   'E436',
 ]);
 const WET_TILE_IDS = new Set(['B310', 'C310', 'C350', 'D310', 'E310', 'E313']);
-const LEGACY_WATER_FIELD_TYPES = new Set([
-  121, 126, 201, 210, 211, 212, 222, 232,
-]);
-// Canonical STU orbit phases from stu-surface-class-configs.ts. Numeric
-// surface platforms (916, 946) and volcanic terrain remain land.
-const LEGACY_ORBIT_FIELD_TYPES = new Set([
-  900, 901, 903, 905, 913, 915, 931, 948, 961, 962, 963,
-]);
-
-function normalizeLegacyFieldType(value: number): number {
-  return value >= 10000 ? Math.floor(value / 100) : value;
-}
-
-function classifyLegacyFieldType(value: number): BuildingArtEnvironment {
-  const normalized = normalizeLegacyFieldType(value);
-  if (LEGACY_ORBIT_FIELD_TYPES.has(normalized)) return 'orbit';
-  if (LEGACY_WATER_FIELD_TYPES.has(normalized)) return 'water';
-  return 'default';
+/** Explicit numeric terrain artwork metadata under current SWU identities. */
+const NUMERIC_TERRAIN_ENVIRONMENTS: Record<number, BuildingArtEnvironment> = {
+  "801000012": "water",
+  "801000017": "water",
+  "801000019": "water",
+  "801000023": "water",
+  "801000025": "water",
+  "801000029": "water",
+  "801000037": "water",
+  "801000044": "water",
+  "801000266": "orbit",
+  "801000267": "orbit",
+  "801000270": "orbit",
+  "801000272": "orbit",
+  "801000280": "orbit",
+  "801000282": "orbit",
+  "801000290": "orbit",
+  "801000299": "orbit",
+  "801000300": "orbit",
+  "801000301": "orbit",
+  "801000302": "orbit",
+  "801000013": "water",
+  "801000020": "water",
+  "801000021": "water",
+  "801000022": "water",
+  "801000024": "water",
+  "801000026": "water",
+  "801000027": "water",
+  "801000028": "water",
+  "801000030": "water",
+  "801000031": "water",
+  "801000032": "water",
+  "801000038": "water",
+  "801000039": "water",
+  "801000040": "water",
+  "801000045": "water"
+};
+function classifyNumericFieldType(value: number): BuildingArtEnvironment {
+  return NUMERIC_TERRAIN_ENVIRONMENTS[value] ?? 'default';
 }
 
 /** Classifies the field's artwork environment without inspecting display labels. */
@@ -54,7 +75,7 @@ export function classifyBuildingArtEnvironment(
   const { terrainTileId } = context;
   if (typeof terrainTileId === 'string' && terrainTileId.length > 0) {
     if (/^\d+$/.test(terrainTileId)) {
-      return classifyLegacyFieldType(Number(terrainTileId));
+      return classifyNumericFieldType(Number(terrainTileId));
     }
     if (
       ORBIT_TILE_PREFIXES.some((prefix) => terrainTileId.startsWith(prefix))
@@ -73,10 +94,10 @@ export function classifyBuildingArtEnvironment(
   }
 
   if (typeof terrainTileId === 'number') {
-    return classifyLegacyFieldType(terrainTileId);
+    return classifyNumericFieldType(terrainTileId);
   }
   if (context.fieldType != null) {
-    return classifyLegacyFieldType(context.fieldType);
+    return classifyNumericFieldType(context.fieldType);
   }
   return 'default';
 }

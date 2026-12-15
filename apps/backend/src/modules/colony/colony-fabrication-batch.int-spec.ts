@@ -20,7 +20,7 @@ import {
   resetDatabase,
 } from '../../testing/integration/database';
 
-const FN = 10;
+const FN = 800400010;
 const item = (itemKey: string, energyCost: number, costs: any[]) => ({
   itemKey,
   displayName: itemKey,
@@ -28,12 +28,12 @@ const item = (itemKey: string, energyCost: number, costs: any[]) => ({
   buildingFunctionIds: [FN],
   energyCost,
   costs,
-  outputCommodityId: 900,
+  outputCommodityId: 800000353,
   outputAmount: 1,
 });
 const ITEMS: Record<string, ReturnType<typeof item>> = {
-  a: item('a', 5, [{ commodityId: 2, amount: 10 }]),
-  b: item('b', 5, [{ commodityId: 2, amount: 10 }]),
+  a: item('a', 5, [{ commodityId: 800000276, amount: 10 }]),
+  b: item('b', 5, [{ commodityId: 800000276, amount: 10 }]),
 };
 
 describe('Colony fabrication batch (PostgreSQL)', () => {
@@ -74,7 +74,7 @@ describe('Colony fabrication batch (PostgreSQL)', () => {
       await source.getRepository(Colony).save({
         userId: ownerId,
         name: 'Naboo',
-        colonyClassId: 1,
+        colonyClassId: 800800001,
         storageUsed: 25,
         surfaceWidth: 6,
       })
@@ -95,21 +95,21 @@ describe('Colony fabrication batch (PostgreSQL)', () => {
     await source.getRepository(ColonyField).save({
       colonyId,
       fieldIndex: 0,
-      fieldType: 101,
+      fieldType: 801000001,
       layer: 'SURFACE',
-      buildingId: 7,
+      buildingId: 800300535,
       isActive: true,
     });
     await source
       .getRepository(ColonyStorage)
-      .save({ colonyId, commodityId: 2, amount: 25 });
+      .save({ colonyId, commodityId: 800000276, amount: 25 });
   });
 
   const stock = async () =>
     (
       await source
         .getRepository(ColonyStorage)
-        .findOneByOrFail({ colonyId, commodityId: 2 })
+        .findOneByOrFail({ colonyId, commodityId: 800000276 })
     ).amount;
   const energy = async () =>
     (await source.getRepository(ColonyChangeable).findOneByOrFail({ colonyId }))

@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { Faction } from '@swuniverse/shared';
 import { DataSource, type QueryRunner } from 'typeorm';
 import { RemoveTachyonScannerFromEmpire1796378400000 } from '../../database/migrations/20261204100000-remove-tachyon-scanner-from-empire';
-import { connectIntegrationDatabase, createUser, factionId, resetDatabase } from './database';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { createUser, factionId } from './database';
+import { createIntegrationDataSource } from './data-source';
 
 const SCANNER = 19003;
 const SIGNATURE = (shipClassId: number, selections: { slotId: string; commodityId: number }[]) =>
@@ -13,15 +15,24 @@ const SIGNATURE = (shipClassId: number, selections: { slotId: string; commodityI
 describe('Gravitationswellenscanner migration for imperial players (PostgreSQL)', () => {
   let source: DataSource;
   let runner: QueryRunner;
+  let container: StartedPostgreSqlContainer;
   const migration = new RemoveTachyonScannerFromEmpire1796378400000();
 
-  beforeAll(async () => { source = await connectIntegrationDatabase(); });
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('postgres:16-alpine').withTmpFs({ '/var/lib/postgresql/data': 'rw' }).start();
+    source = await createIntegrationDataSource(container.getConnectionUri()).initialize();
+    // The historical migration consumes old commodity IDs, before M29.
+    source.migrations.splice(0, source.migrations.length, ...source.migrations.filter(migration => Number((migration.name ?? migration.constructor.name).slice(-13)) <= Date.UTC(2026, 11, 28, 9)));
+    await source.runMigrations({ transaction: 'each' });
+    for (const key of [Faction.REBEL_ALLIANCE, Faction.GALACTIC_EMPIRE])
+      await source.getRepository('FactionEntity').save({ key, name: key, colorPrimary: '#ffffff', colorSecondary: '#000000' });
+  }, 180000);
   beforeEach(async () => {
-    await resetDatabase(source);
+    await source.query('TRUNCATE users, spacecraft, colony_ship_buildplans, admin_ship_buildplans RESTART IDENTITY CASCADE');
     runner = source.createQueryRunner();
   });
   afterEach(async () => runner.release());
-  afterAll(async () => source?.destroy());
+  afterAll(async () => { await source?.destroy(); await container?.stop(); });
 
   async function shipClass(key: string, faction: Faction) {
     return source.getRepository('ShipClassDef').save({
@@ -138,7 +149,8 @@ describe('Gravitationswellenscanner migration for imperial players (PostgreSQL)'
 
     await migration.up(runner);
 
-    const rows = await source.query(`SELECT "name", "moduleSelections" FROM "admin_ship_buildplans" ORDER BY "name"`);
+    const rows = await source.query(`SELECT "name", "moduleSelections" FROM "admin_ship_buildplans"
+      WHERE "shipClassId" = ANY($1) ORDER BY "name"`, [[empire.id,rebel.id]]);
     expect(rows).toEqual([
       { name: 'Standard Empire', moduleSelections: [{ slotId: 'weapon-1', commodityId: 5 }] },
       { name: 'Standard Rebell', moduleSelections: selections },

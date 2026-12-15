@@ -1,47 +1,20 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import * as yaml from 'js-yaml';
+import {
+  classes,
+  moduleItems,
+  rumpRules,
+  type ClassRow,
+  type ModuleItem,
+} from './testing/real-game-data';
 import { FACTION_SHOP_OWN_PRICE } from '../trade/trade-faction-shop';
 import { moduleCount, REFERENCE_CREW_BY_SIZE, YARD_FUNCTION_BY_SIZE } from './ship-class-rules';
 
-/**
- * Keeps costs, prices, module levels and yards of the real game-data files in the relation the model demands:
- * a ship costs as many fighters as it counts fleet points, its price follows, and its modules come from the
- * levels of its size.
- */
-// Always the real files: GAME_DATA_PATH from .env is relative to the repo root, and other specs point it at fixtures.
-const dataDir = path.resolve(__dirname, '../../../../../game-data/data');
-const load = <T>(file: string): T => yaml.load(fs.readFileSync(path.join(dataDir, file), 'utf8')) as T;
-
-interface ClassRow {
-  key: string; category: string; role: string; buildMode?: string; sizeClass?: number; factionKey?: string | null; stuRumpId?: number;
-  isNpc?: boolean; allowedBuildingFunctionIds?: number[]; buildCosts?: Array<{ commodityId: number; amount: number }>;
-}
-interface Item { outputCommodityId: number; moduleType?: string; displayName?: string; moduleCategory?: string; fabricationCategory?: string; moduleLevel?: number; faction?: string | null; costs?: Array<{ amount: number }> }
-
-const classes = load<{ shipClasses: ClassRow[] }>('ship-building/ship-classes.yaml').shipClasses;
-const items = load<{ fabricationItems: Item[] }>('fabrication/stu-fabrication.yaml').fabricationItems.filter((item) => item.moduleType);
-const rules = new Map(
-  load<{ rumpModuleRules: Array<{ stuRumpId: number; moduleRules: Record<string, { level: number; min: number; max: number }> }> }>('ship-building/stu-rump-module-rules.yaml').rumpModuleRules.map((rule) => [rule.stuRumpId, rule.moduleRules]),
-);
-const slotRules = load<{ shipClassSlotRules: Array<{ category: string; allowedBuildingFunctionIds?: number[] }> }>('ship-building/ship-class-slots.yaml').shipClassSlotRules;
+const items: ModuleItem[] = moduleItems;
+const rules = rumpRules;
 
 const SLOTS = ['HULL', 'SHIELDS', 'EPS', 'SUBLIGHT_DRIVE', 'REACTOR', 'COMPUTER', 'SENSORS', 'HYPERDRIVE', 'ENERGY_WEAPON', 'TORPEDO_BANK'];
-/** Slot type of a module, like GameDataService.classifyShipyardType. */
-function slotOf(item: Item): string | null {
-  const name = `${item.displayName ?? ''} ${item.moduleType ?? ''}`;
-  const category = item.fabricationCategory ?? item.moduleCategory;
-  if (category === 'WEAPONS') return /Torpedorampe|orpedo-Werfer|Protonenraketen/.test(name) ? 'TORPEDO_BANK' : 'ENERGY_WEAPON';
-  if (category === 'SHIELDS') return 'SHIELDS';
-  if (category === 'DRIVE') {
-    if (item.moduleCategory === 'HYPERDRIVE') return 'HYPERDRIVE';
-    if (item.moduleCategory === 'SUBLIGHT_ENGINE') return 'SUBLIGHT_DRIVE';
-    return name.includes('Hypermaterie-Reaktor') ? 'REACTOR' : null;
-  }
-  if (item.moduleCategory === 'HULL' || name.includes('Panzerung')) return 'HULL';
-  if (item.moduleCategory === 'SENSORS' || name.includes('Sensor')) return 'SENSORS';
-  if (item.moduleCategory === 'COMPUTER' || name.includes('Astromechdroide')) return 'COMPUTER';
-  return name.includes('Energieverteiler') ? 'EPS' : null;
+/** Explicit slot type stored in the SWU catalog. */
+function slotOf(item: ModuleItem): string | null {
+  return item.shipyardType ?? null;
 }
 const units = (costs?: Array<{ amount: number }>) => (costs ?? []).reduce((sum, cost) => sum + cost.amount, 0);
 
@@ -76,8 +49,8 @@ describe('ship class costs, prices and module levels', () => {
       const level = size <= 1 ? 1 : size;
       const min = size <= 1 ? 1 : size >= 6 ? 6 : size - 1; // the NPC super cruiser only has level 6 modules
       const max = size <= 1 ? 1 : Math.min(6, size + 1);
-      const rule = rules.get(def.stuRumpId ?? -1);
-      if (!rule) { problems.push(`${def.key}: Rumpf ${def.stuRumpId} ohne Modulregeln`); continue; }
+      const rule = rules.get(def.key);
+      if (!rule) { problems.push(`${def.key}: Rumpf ${def.key} ohne Modulregeln`); continue; }
       for (const [slot, value] of Object.entries(rule)) {
         if (value.level === 0) continue; // slots a hull does not have
         if (value.level !== level || value.min !== min || value.max !== max) problems.push(`${def.key} ${slot}: Stufe ${value.level} [${value.min}-${value.max}], erwartet ${level} [${min}-${max}]`);
@@ -87,10 +60,9 @@ describe('ship class costs, prices and module levels', () => {
   });
 
   it('builds in the yard of its size', () => {
-    const categoryFunctions = Object.fromEntries(slotRules.map((rule) => [rule.category, rule.allowedBuildingFunctionIds ?? []]));
     const problems = classes
       .filter((def) => def.category !== 'STATION' && ['HULL', 'MODULE'].includes(def.buildMode ?? ''))
-      .filter((def) => !(def.allowedBuildingFunctionIds ?? categoryFunctions[def.category] ?? []).includes(YARD_FUNCTION_BY_SIZE[def.sizeClass ?? 0] as number))
+      .filter((def) => !(def.allowedBuildingFunctionIds ?? []).includes(YARD_FUNCTION_BY_SIZE[def.sizeClass ?? 0] as number))
       .map((def) => `${def.key}: Größe ${def.sizeClass} braucht Funktion ${YARD_FUNCTION_BY_SIZE[def.sizeClass ?? 0]}`);
     expect(problems).toEqual([]);
   });

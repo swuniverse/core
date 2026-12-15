@@ -23,8 +23,8 @@ function createService(options: {
   const objectRepo = { manager: { getRepository: () => asteroidRepo } };
   const gameData = {
     getColonyClassDeposits: jest.fn(() => [
-      { commodityId: 1508, minAmount: 84, maxAmount: 167 },
-      { commodityId: 1511, minAmount: 25, maxAmount: 50 },
+      { commodityId: 800000225, minAmount: 84, maxAmount: 167 },
+      { commodityId: 800000226, minAmount: 25, maxAmount: 50 },
     ]),
   };
   const service = new ColonySeedService(
@@ -53,45 +53,45 @@ describe('colonization deposits (STU Colonize::createUserDepositMinings)', () =>
 
     await service.ensureAsteroidDepositMining(7, {
       id: 11,
-      classId: 701,
+      classId: 800800044,
       objectType: ASTEROID,
     } as never);
 
     expect(asteroidRepo.save.mock.calls[0][0]).toEqual([
-      expect.objectContaining({ commodityId: 1508, amountLeft: amounts[0] }),
-      expect.objectContaining({ commodityId: 1511, amountLeft: amounts[1] }),
+      expect.objectContaining({ commodityId: 800000225, amountLeft: amounts[0] }),
+      expect.objectContaining({ commodityId: 800000226, amountLeft: amounts[1] }),
     ]);
   });
 
   it('does not recreate an asteroid deposit the player already has', async () => {
     const { service, asteroidRepo } = createService({
-      asteroidRows: [{ commodityId: 1508 }],
+      asteroidRows: [{ commodityId: 800000225 }],
     });
 
     await service.ensureAsteroidDepositMining(7, {
       id: 11,
-      classId: 701,
+      classId: 800800044,
       objectType: ASTEROID,
     } as never);
 
     expect(asteroidRepo.save.mock.calls[0][0]).toEqual([
-      expect.objectContaining({ userId: 7, celestialObjectId: 11, commodityId: 1511 }),
+      expect.objectContaining({ userId: 7, celestialObjectId: 11, commodityId: 800000226 }),
     ]);
   });
 
   it('keeps existing colony deposit rows, including Aurodium, on recolonization', async () => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
     const { service, depositMiningRepo } = createService({
-      colonyRows: [{ commodityId: SWU_AURODIUM_DEPOSIT_COMMODITY_ID }, { commodityId: 1508 }],
+      colonyRows: [{ commodityId: SWU_AURODIUM_DEPOSIT_COMMODITY_ID }, { commodityId: 800000225 }],
     });
 
     await (service as any).createInitialDepositMining(
-      { id: 5, userId: 7, colonyClassId: 201 },
+      { id: 5, userId: 7, colonyClassId: 800800001 },
       { id: 11, objectType: PLANET },
     );
 
     expect(depositMiningRepo.save.mock.calls[0][0]).toEqual([
-      expect.objectContaining({ colonyId: 5, commodityId: 1511, amountLeft: 25 }),
+      expect.objectContaining({ colonyId: 5, commodityId: 800000226, amountLeft: 25 }),
     ]);
   });
 });

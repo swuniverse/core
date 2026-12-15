@@ -6,9 +6,9 @@ const building = {
   epsProc: 8,
   bevPro: 4,
   production: [
-    { commodityId: 1, amount: 6 },
-    { commodityId: 2, amount: 3 },
-    { commodityId: 5, amount: -2 },
+    { commodityId: 800000001, amount: 6 },
+    { commodityId: 800000276, amount: 3 },
+    { commodityId: 800000353, amount: -2 },
   ],
 };
 
@@ -31,17 +31,17 @@ describe('applyBonusMarkerYield', () => {
 
   it('doubles every positive output on PHRIK, consumption stays', () => {
     expect(applyBonusMarkerYield(building, 'PHRIK').production).toEqual([
-      { commodityId: 1, amount: 12 },
-      { commodityId: 2, amount: 6 },
-      { commodityId: 5, amount: -2 },
+      { commodityId: 800000001, amount: 12 },
+      { commodityId: 800000276, amount: 6 },
+      { commodityId: 800000353, amount: -2 },
     ]);
   });
 
   it.each(['FERTILE', 'FERTILE_WATER'])('doubles only food on %s', (marker) => {
     expect(applyBonusMarkerYield(building, marker).production).toEqual([
-      { commodityId: 1, amount: 12 },
-      { commodityId: 2, amount: 3 },
-      { commodityId: 5, amount: -2 },
+      { commodityId: 800000001, amount: 12 },
+      { commodityId: 800000276, amount: 3 },
+      { commodityId: 800000353, amount: -2 },
     ]);
   });
 });

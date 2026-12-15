@@ -226,7 +226,7 @@ describe('anomaly scan contracts (PostgreSQL, HTTP)', () => {
       systemFieldId: colonyField.field.id,
       posX: 2,
       posY: 2,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
     });
 
     const map = await get<{ mode: string; fields: Array<{ sx: number; sy: number; anomalies?: AnomalyViewDto[] }> }>(

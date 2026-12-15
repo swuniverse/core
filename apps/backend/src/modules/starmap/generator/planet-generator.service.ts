@@ -1,3 +1,4 @@
+import { GameDataService } from '../../game-data/game-data.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -6,7 +7,7 @@ import { CelestialObject } from '../entities/celestial-object.entity';
 import { StarSystem } from '../entities/star-system.entity';
 import {
   getStuSurfaceClassConfig,
-  stuPlanetSurfaceGenerator,
+  StuPlanetSurfaceGenerator,
   supportsStuSurface,
 } from './stu-planet-surface.generator';
 
@@ -29,6 +30,7 @@ export interface PlanetFieldData {
 @Injectable()
 export class PlanetGeneratorService {
   constructor(
+    private readonly gameData: GameDataService,
     @InjectRepository(PlanetField)
     private readonly planetFieldRepo: Repository<PlanetField>,
     @InjectRepository(CelestialObject)
@@ -42,11 +44,11 @@ export class PlanetGeneratorService {
     seed: string,
     bonusFieldAmount = 2,
   ): PlanetLayout {
-    if (!supportsStuSurface(classId)) {
+    if (!supportsStuSurface(classId, this.gameData.getSurfaceCatalog())) {
       return { orbit: [], surface: [], underground: [] };
     }
 
-    const generated = stuPlanetSurfaceGenerator.generate(
+    const generated = new StuPlanetSurfaceGenerator(this.gameData.getSurfaceCatalog()).generate(
       classId,
       seed,
       bonusFieldAmount,
@@ -74,7 +76,7 @@ export class PlanetGeneratorService {
 
   async generateAndPersist(celestialObjectId: number): Promise<number> {
     const obj = await this.objectRepo.findOneBy({ id: celestialObjectId });
-    if (!obj || !supportsStuSurface(obj.classId)) return 0;
+    if (!obj || !supportsStuSurface(obj.classId, this.gameData.getSurfaceCatalog())) return 0;
 
     const existing = await this.planetFieldRepo.count({
       where: { celestialObjectId },
@@ -98,7 +100,7 @@ export class PlanetGeneratorService {
 
     if (allFields.length === 0) return 0;
 
-    const config = getStuSurfaceClassConfig(classId);
+    const config = getStuSurfaceClassConfig(classId, this.gameData.getSurfaceCatalog());
     obj.terrainSeed = seed;
     obj.surfaceWidth = config?.width ?? null;
     obj.surfaceHeight = config?.surfaceHeight ?? null;
@@ -133,9 +135,6 @@ export class PlanetGeneratorService {
   }
 
   private resourceModifierFor(terrainTileId: number): number {
-    const suffix = terrainTileId % 100;
-    if ([11, 12, 21, 31, 32, 99].includes(suffix)) return 2;
-    if ([1, 2, 3, 4].includes(suffix)) return 1;
-    return 0;
+    return this.gameData.getSurfaceCatalog().tiles.get(String(terrainTileId))?.resourceModifier ?? 0;
   }
 }

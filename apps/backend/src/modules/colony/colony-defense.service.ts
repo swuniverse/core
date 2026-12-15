@@ -53,19 +53,19 @@ export class ColonyDefenseService {
       if (!field.buildingId || field.isBuilding || !field.isActive) continue;
       const functions = (field as any).functions as number[] | undefined;
       // Prefer explicit test helpers when present, otherwise use building ids via callers.
-      if (functions?.includes(24))
+      if (functions?.includes(800400016))
         max += this.constants.shield.generatorCapacity;
-      if (functions?.includes(25)) max += this.constants.shield.batteryCapacity;
+      if (functions?.includes(800400017)) max += this.constants.shield.batteryCapacity;
     }
     return max;
   }
 
   calculateMaxShieldsByFunctions(functionIds: number[]): number {
     let max = 0;
-    if (functionIds.includes(24))
+    if (functionIds.includes(800400016))
       max += this.constants.shield.generatorCapacity;
     max +=
-      functionIds.filter((id) => id === 25).length *
+      functionIds.filter((id) => id === 800400017).length *
       this.constants.shield.batteryCapacity;
     return max;
   }
@@ -107,23 +107,23 @@ export class ColonyDefenseService {
   }
 
   hasEnergyPhalanx(functionIds: number[]): boolean {
-    return functionIds.includes(26);
+    return functionIds.includes(800400018);
   }
 
   hasParticlePhalanx(functionIds: number[]): boolean {
-    return functionIds.includes(27);
+    return functionIds.includes(800400019);
   }
 
   energyPhalanxCount(functionIds: number[]): number {
-    return functionIds.filter((id) => id === 26).length;
+    return functionIds.filter((id) => id === 800400018).length;
   }
 
   particlePhalanxCount(functionIds: number[]): number {
-    return functionIds.filter((id) => id === 27).length;
+    return functionIds.filter((id) => id === 800400019).length;
   }
 
   hasAntiParticle(functionIds: number[]): boolean {
-    return functionIds.includes(28);
+    return functionIds.includes(800400020);
   }
 
   setTorpedoType(colony: Colony, commodityId: number | null): void {

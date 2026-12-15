@@ -334,7 +334,7 @@ export class ColonyConstructionService {
     this.assertOrbitAllowed(colony, field, 'build in orbit');
     this.assertAtmosphereAllowed(colony, buildingDef, field);
 
-    if (buildingDef.researchId != null) {
+    if (buildingDef && (buildingDef.researchId != null || buildingDef.researchRequirements?.length)) {
       const unlocked = await this.unlockResolver.isBuildingUnlocked(
         userId,
         buildingId,
@@ -350,11 +350,8 @@ export class ColonyConstructionService {
       buildingId,
       this.getFieldTypeCandidates(field),
     );
-    if (fieldBuildRule?.researchId != null) {
-      const hasFieldResearch = await this.unlockResolver.hasTech(
-        userId,
-        fieldBuildRule.researchId,
-      );
+    if (fieldBuildRule && (fieldBuildRule.researchId != null || fieldBuildRule.researchRequirements?.length)) {
+      const hasFieldResearch = await this.unlockResolver.hasResearchRequirement(userId, fieldBuildRule);
       if (!hasFieldResearch) {
         throw new BadRequestException(
           `Research required for this terrain: ${fieldBuildRule.researchId}`,
@@ -406,8 +403,8 @@ export class ColonyConstructionService {
     manager?: EntityManager,
     simulatedColonies?: Colony[],
   ): Promise<void> {
-    const colonyLimit = buildingDef.colonyLimit ?? buildingDef.bclimit ?? 0;
-    const globalLimit = buildingDef.globalLimit ?? buildingDef.blimit ?? 0;
+    const colonyLimit = buildingDef.colonyLimit ?? 0;
+    const globalLimit = buildingDef.globalLimit ?? 0;
 
     if (colonyLimit > 0) {
       const colonyCount = (colony.fields ?? []).filter(
@@ -588,14 +585,14 @@ export class ColonyConstructionService {
     );
   }
 
-  /** Bonusfeld-Ziele (>= 10000) auf ihren Basis-Feldtyp normalisieren; SWU-Codes bleiben unveraendert. */
+  /** Numerische Terraforming-Ziele über die gespeicherte Kachel-Metadaten normalisieren. */
   private normalizeTerraformingTarget(toFieldType: string): string {
     if (!/^\d+$/.test(toFieldType)) return toFieldType;
     return String(this.normalizeFieldTypeCandidate(Number(toFieldType)));
   }
 
   normalizeFieldTypeCandidate(fieldType: number): number {
-    return fieldType >= 10000 ? Math.floor(fieldType / 100) : fieldType;
+    return fieldType === 0 ? 0 : this.gameData.getSurfaceCatalog().normalize(fieldType);
   }
 
   private isBuildingAllowedOnField(
@@ -752,7 +749,7 @@ export class ColonyConstructionService {
   getDependentFields(
     colony: Colony,
     definition: BuildingDef,
-    commodityIds: ReadonlySet<number> = new Set([1801, 1802]),
+    commodityIds: ReadonlySet<number> = new Set([800000256, 800000257]),
   ): ColonyField[] {
     const result: ColonyField[] = [];
     const dependentCommodityIds = new Set(
@@ -801,7 +798,7 @@ export class ColonyConstructionService {
     for (const victim of this.getDependentFields(
       colony,
       definition,
-      upgradedFieldId == null ? undefined : new Set([1801]),
+      upgradedFieldId == null ? undefined : new Set([800000256]),
     )) {
       if (upgradedFieldId != null && victim.id === upgradedFieldId) continue;
       if (upgradedFieldId != null) {
@@ -1083,11 +1080,8 @@ export class ColonyConstructionService {
             this.normalizeTerraformingTarget(option.toFieldType) ===
             this.normalizeTerraformingTarget(selectedTerraforming.toFieldType),
         ) ?? selectedTerraforming;
-    if (terraforming.researchId != null) {
-      const hasResearch = await this.unlockResolver.hasTech(
-        userId,
-        terraforming.researchId,
-      );
+    if (terraforming && (terraforming.researchId != null || terraforming.researchRequirements?.length)) {
+      const hasResearch = await this.unlockResolver.hasResearchRequirement(userId, terraforming);
       if (!hasResearch) {
         throw new BadRequestException(
           `Research required: ${terraforming.researchId}`,
@@ -1191,11 +1185,8 @@ export class ColonyConstructionService {
     if (!upgrade || upgrade.fromBuildingId !== field.buildingId) {
       throw new BadRequestException('Invalid building upgrade');
     }
-    if (upgrade.researchId != null && upgrade.researchId > 0) {
-      const hasResearch = await this.unlockResolver.hasTech(
-        userId,
-        upgrade.researchId,
-      );
+    if (upgrade && (upgrade.researchId != null || upgrade.researchRequirements?.length)) {
+      const hasResearch = await this.unlockResolver.hasResearchRequirement(userId, upgrade);
       if (!hasResearch) {
         throw new BadRequestException(
           `Research required: ${upgrade.researchId}`,
@@ -1334,7 +1325,7 @@ export class ColonyConstructionService {
   }
 
   private isOrbitField(field: ColonyField): boolean {
-    return field.fieldType >= 900 && field.fieldType < 1000;
+    return field.layer === 'ORBIT' || this.gameData.getSurfaceCatalog().tiles.get(String(field.fieldType))?.layer === 'ORBIT';
   }
 
   isHeadquartersField(field: ColonyField): boolean {

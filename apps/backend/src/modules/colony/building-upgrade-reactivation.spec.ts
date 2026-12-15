@@ -36,24 +36,24 @@ function setup(producesMaintenance = true, sourceActive = true) {
     functions: [],
   });
   const sourceProduction = [
-    ...(producesMaintenance ? [{ commodityId: 1801, amount: 2 }] : []),
-    { commodityId: 1802, amount: 3 },
+    ...(producesMaintenance ? [{ commodityId: 800000256, amount: 2 }] : []),
+    { commodityId: 800000257, amount: 3 },
   ];
   const definitions = {
     100: definition(100, sourceProduction, 2),
     101: definition(101, [...sourceProduction], 2),
     200: {
-      ...definition(200, [{ commodityId: 1801, amount: -1 }], 2),
+      ...definition(200, [{ commodityId: 800000256, amount: -1 }], 2),
       epsProc: -5,
     },
     300: definition(300, []),
-    400: definition(400, [{ commodityId: 1802, amount: -1 }]),
+    400: definition(400, [{ commodityId: 800000257, amount: -1 }]),
   };
   const field = (id: number, buildingId: number, isActive = true) => ({
     id,
     colonyId: 1,
     fieldIndex: id + 10,
-    fieldType: 101,
+    fieldType: 801000001,
     layer: buildingId === 200 ? 'ORBIT' : 'SURFACE',
     buildingId: buildingId as number | null,
     isActive,
@@ -85,7 +85,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
       unrelated,
       foreignMarker,
     ],
-    storage: [{ colonyId: 1, commodityId: 2, amount: 20 }],
+    storage: [{ colonyId: 1, commodityId: 800000276, amount: 20 }],
     changeable: {
       colonyId: 1,
       energy: 50,
@@ -225,7 +225,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
     upgrade: {
       toBuildingId: 101,
       energyCost: 5,
-      costs: [{ commodityId: 2, amount: 2 }],
+      costs: [{ commodityId: 800000276, amount: 2 }],
     },
     currentDefinition: definitions[100],
     targetDefinition: definitions[101],
@@ -404,8 +404,8 @@ describe('orbital maintenance upgrade reactivation', () => {
       if (reason === 'damage') consumers[1].integrity = 20;
       if (reason === 'capacity')
         definitions[101].production = [
-          { commodityId: 1801, amount: 1 },
-          { commodityId: 1802, amount: 3 },
+          { commodityId: 800000256, amount: 1 },
+          { commodityId: 800000257, amount: 3 },
         ];
       const result = await complete();
       expect(result.field.isActive).toBe(true);

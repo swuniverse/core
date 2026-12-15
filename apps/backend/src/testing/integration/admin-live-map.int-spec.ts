@@ -20,7 +20,7 @@ describe('Admin live map (PostgreSQL)', () => {
     source = await connectIntegrationDatabase();
     service = new AdminLiveMapService(source, registry);
   });
-  beforeEach(async () => resetDatabase(source));
+  beforeEach(async () => resetDatabase(source, { withoutShipClasses: true }));
   afterAll(async () => source?.destroy());
 
   async function setup() {

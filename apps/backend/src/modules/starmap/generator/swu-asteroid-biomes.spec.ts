@@ -13,6 +13,9 @@ import {
   getAsteroidTypeAndDensity,
   type SwuAsteroidDensity,
 } from './swu-asteroid-biomes';
+import { catalogIds } from '../../game-data/testing/real-game-data';
+
+const classId = (sourceId: number) => catalogIds.colonyClass.map[String(sourceId)];
 
 const edges = (tile: string) =>
   SWU_ASTEROID_EDGE_TILES[tile] ??
@@ -26,7 +29,7 @@ describe('swu-asteroid-biomes', () => {
     const ids = SWU_ASTEROID_TYPES.flatMap((type) =>
       SWU_ASTEROID_DENSITIES.map((density) => getAsteroidStuClassId(type, density)),
     );
-    expect(ids).toEqual([701, 702, 703, 704, 705, 706, 707, 708, 709, 716, 717, 718]);
+    expect(ids).toEqual([701, 702, 703, 704, 705, 706, 707, 708, 709, 716, 717, 718].map(classId));
     for (const type of SWU_ASTEROID_TYPES) {
       for (const density of SWU_ASTEROID_DENSITIES) {
         expect(getAsteroidTypeAndDensity(getAsteroidStuClassId(type, density))).toEqual({
@@ -35,7 +38,7 @@ describe('swu-asteroid-biomes', () => {
         });
       }
     }
-    expect(getAsteroidTypeAndDensity(201)).toBeNull();
+    expect(getAsteroidTypeAndDensity(classId(201))).toBeNull();
   });
 
   it('is deterministic per seed and 6x6', () => {
@@ -88,8 +91,8 @@ describe('swu-asteroid-biomes', () => {
     }
   });
 
-  it('resolves by STU classId', () => {
-    expect(generateAsteroidColonySurfaceForClassId(716, 's')).not.toBeNull();
-    expect(generateAsteroidColonySurfaceForClassId(201, 's')).toBeNull();
+  it('resolves by catalog classId', () => {
+    expect(generateAsteroidColonySurfaceForClassId(classId(716), 's')).not.toBeNull();
+    expect(generateAsteroidColonySurfaceForClassId(classId(201), 's')).toBeNull();
   });
 });

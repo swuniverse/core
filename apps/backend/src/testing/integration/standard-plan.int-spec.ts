@@ -1,75 +1,61 @@
 import { DataSource } from 'typeorm';
-import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { GameDataService } from '../../modules/game-data/game-data.service';
+import { catalogDomains } from '../../modules/game-data/testing/real-game-data';
+import { importStandardBuildplans } from '../../modules/game-data/standard-buildplans';
 import { AdminShipBuildplan } from '../../modules/spacecraft/entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from '../../modules/spacecraft/entities/ship-class-def.entity';
 import { ShipClassService } from '../../modules/spacecraft/ship-class.service';
-import { StandardPlanService } from '../../modules/spacecraft/standard-plan.service';
 import { connectIntegrationDatabase, resetDatabase } from './database';
 
-describe('standard plans', () => {
+describe('explicit standard plans', () => {
   let source: DataSource;
-  let gameData: GameDataService;
-
-  beforeAll(async () => {
-    source = await connectIntegrationDatabase();
-    gameData = new GameDataService();
-    gameData.onModuleInit();
-  }, 120_000);
+  const initial = catalogDomains.ship_building.standardBuildplans!;
+  beforeAll(async () => { source = await connectIntegrationDatabase(); });
   beforeEach(async () => resetDatabase(source));
   afterAll(async () => source?.destroy());
 
-  const seedClasses = () =>
-    new ShipClassService(source.getRepository(ShipClassDef), source.getRepository(FactionEntity), gameData).seedDefaults();
-
-  it('flags the existing plans, generates the missing ones of the designer hulls once, and keeps one standard plan per class', async () => {
-    await seedClasses();
-    const classes = source.getRepository(ShipClassDef);
-    const plans = source.getRepository(AdminShipBuildplan);
-    const defender = await classes.findOneByOrFail({ key: 'REBEL_CORVETTE_DEFENDER' });
-    const brahatok = await classes.findOneByOrFail({ key: 'REBEL_CORVETTE_BRAHATOK' });
-    const existing = [{ slotId: 'corvette-hull-1', commodityId: 10102 }];
-    await plans.save([
-      { name: 'Standard C2-N2 "Defender" Korvette', shipClassId: defender.id, moduleSelections: existing },
-      { name: "Kartograf Braha'tok Korvette", shipClassId: brahatok.id, moduleSelections: existing },
-    ] as never);
-    const service = new StandardPlanService(source, gameData);
-
-    const created = await service.ensure();
-
-    const flagged = await plans.findOneByOrFail({ shipClassId: defender.id });
-    expect(flagged).toMatchObject({ isStandard: true, variant: null, moduleSelections: existing });
-    expect(await plans.findOneByOrFail({ shipClassId: brahatok.id })).toMatchObject({ isStandard: true, variant: 'KARTOGRAF' });
-    for (const key of ['EMPIRE_CORVETTE_RENDILI', 'EMPIRE_FRIGATE_LANCER', 'EMPIRE_FRIGATE_ARDENT', 'REBEL_DESTROYER_MC40A', 'REBEL_CRUISER_MC80', 'EMPIRE_CRUISER_INTIMIDATOR']) {
-      const shipClass = await classes.findOneByOrFail({ key });
-      const plan = await plans.findOneByOrFail({ shipClassId: shipClass.id, isStandard: true });
-      expect(plan.moduleSelections.length).toBeGreaterThanOrEqual(10);
-      expect(plan.name).toBe(`Standard ${shipClass.name}`);
-    }
-    // Hangar hulls keep the fit of their hangar definition: no plan is generated for them.
-    const xWing = await classes.findOneByOrFail({ key: 'REBEL_FIGHTER_X_WING' });
-    expect(await plans.countBy({ shipClassId: xWing.id })).toBe(0);
-    expect(created).toBeGreaterThanOrEqual(10);
-
-    // A second start changes nothing.
-    expect(await service.ensure()).toBe(0);
-    expect(await plans.count()).toBe(await plans.countBy({ isStandard: true }));
-
-    // The database refuses a second standard plan of the same class and variant.
-    await expect(plans.save({ name: 'Zweiter Standard', shipClassId: defender.id, moduleSelections: existing, isStandard: true } as never)).rejects.toThrow();
-    await plans.save({ name: 'Variante ohne Flag', shipClassId: defender.id, moduleSelections: existing } as never);
+  it('seeds exactly the explicit initial fits and does not write them again', async () => {
+    const rows = () => source.query<Array<{ shipClassKey: string; name: string; moduleSelections: Array<{slotId:string;commodityId:number}>; xmin:string }>>(`SELECT c.key AS "shipClassKey", p.name,p."moduleSelections",p.xmin::text
+      FROM admin_ship_buildplans p JOIN ship_class_defs c ON c.id=p."shipClassId" ORDER BY c."sortOrder"`);
+    const before = await rows();
+    expect(before.map(({ xmin: _xmin, ...plan }) => plan)).toEqual(initial);
+    await source.transaction(m => importStandardBuildplans(m, initial));
+    expect(await rows()).toEqual(before);
+    expect(initial).toHaveLength(17);
   });
-  it('adopts a plan whose class row is gone instead of skipping the class because of the name', async () => {
-    await seedClasses();
+
+  it('preserves an edited name and empty fit through seed, startup and reload', async () => {
     const classes = source.getRepository(ShipClassDef);
+    const hull = await classes.findOneByOrFail({ key: initial[0].shipClassKey });
     const plans = source.getRepository(AdminShipBuildplan);
-    const rendili = await classes.findOneByOrFail({ key: 'EMPIRE_CORVETTE_RENDILI' });
-    const ghostClassId = rendili.id + 1000;
-    const saved = await plans.save({ name: `Standard ${rendili.name}`, shipClassId: ghostClassId, moduleSelections: [{ slotId: 'corvette-hull-1', commodityId: 10102 }] } as never) as unknown as { id: number };
+    const plan = await plans.findOneByOrFail({ shipClassId: hull.id, isStandard: true });
+    await plans.update(plan.id, { name: 'Mein leerer Standardplan', moduleSelections: [] });
+    const before = await plans.findOneByOrFail({ id: plan.id });
+    const data = new GameDataService(source);
+    await data.onModuleInit();
+    await new ShipClassService(classes, data).seedDefaults();
+    await data.reload('ship_building');
+    await source.transaction(m => importStandardBuildplans(m, initial));
+    expect(await plans.findOneByOrFail({ id: plan.id })).toEqual(before);
+    expect(await plans.count()).toBe(initial.length);
+  });
 
-    await new StandardPlanService(source, gameData).ensure();
+  it('does not create a missing plan during application startup', async () => {
+    await source.query('DELETE FROM admin_ship_buildplans');
+    const data = new GameDataService(source);
+    await data.onModuleInit();
+    await new ShipClassService(source.getRepository(ShipClassDef), data).seedDefaults();
+    expect(await source.getRepository(AdminShipBuildplan).count()).toBe(0);
+    await source.transaction(m => importStandardBuildplans(m, initial));
+    expect(await source.getRepository(AdminShipBuildplan).count()).toBe(initial.length);
+  });
 
-    expect(await plans.findOneByOrFail({ id: saved.id })).toMatchObject({ shipClassId: rendili.id, isStandard: true });
-    expect(await plans.countBy({ shipClassId: rendili.id })).toBe(1);
+  it('reports a conflicting plan name and rolls the initial inserts back', async () => {
+    const plans = source.getRepository(AdminShipBuildplan);
+    await source.query('DELETE FROM admin_ship_buildplans');
+    const other = await source.getRepository(ShipClassDef).findOneByOrFail({ key: 'REBEL_FIGHTER_X_WING' });
+    const existing = await plans.save({ name: initial[1].name, shipClassId: other.id, moduleSelections: [] });
+    await expect(source.transaction(m => importStandardBuildplans(m, initial))).rejects.toThrow('anderen Klasse');
+    expect(await plans.find()).toEqual([existing]);
   });
 });

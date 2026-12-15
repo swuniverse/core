@@ -1,13 +1,16 @@
-import { DataSource } from 'typeorm';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { defaultGameDataSnapshotPath, parseGameDataSnapshot, importGameDataSnapshot, type GameDataSnapshot } from '../../modules/game-data/game-data-snapshot';
+import { DataSource, type EntityManager } from 'typeorm';
 import { Faction } from '@swuniverse/shared';
 import { User } from '../../modules/auth/user.entity';
 import { FactionEntity } from '../../modules/faction/entities/faction.entity';
 import { createIntegrationDataSource } from './data-source';
 import { seedCrewSpeciesCatalog } from '../../database/crew-species-catalog';
-import { requireGameDataRoot } from '../../database/migrations/support/game-data-root';
+import { importStandardBuildplans } from '../../modules/game-data/standard-buildplans';
 import {
   GAME_DATA_SYNCS,
-  seedGameData,
 } from '../../modules/game-data/game-data-sync';
 
 // Tables filled by migrations with reference data; truncating them would
@@ -23,7 +26,7 @@ const PRESERVED_TABLES = new Set([
 
 /**
  * Opens a connection to the integration database and applies pending
- * migrations and seeds the default factions. Call {@link resetDatabase} in
+ * migrations and resets the previous suite's disposable data before seeding. Call {@link resetDatabase} in
  * `beforeEach` for a clean state per test.
  */
 export async function connectIntegrationDatabase(): Promise<DataSource> {
@@ -39,11 +42,9 @@ export async function connectIntegrationDatabase(): Promise<DataSource> {
     if (await dataSource.showMigrations()) {
       await dataSource.runMigrations({ transaction: 'each' });
     }
-    await ensureFactions(dataSource);
-    // Game-data seed (sh-AUD-02b); global-setup.ts runs before migrations, so it happens here.
-    await dataSource.transaction((manager) =>
-      seedGameData(manager, requireGameDataRoot()),
-    );
+    // A prior suite may replace catalog classes with its own IDs and plans. Clear that state before
+    // the explicit standard-plan seed, which correctly refuses conflicting names and references.
+    await resetDatabase(dataSource);
     return dataSource;
   } catch (error) {
     await dataSource.destroy();
@@ -51,16 +52,18 @@ export async function connectIntegrationDatabase(): Promise<DataSource> {
   }
 }
 
-/** Truncates every table except migration-seeded reference data. */
-export async function resetDatabase(dataSource: DataSource): Promise<void> {
+/**
+ * Truncates every table except migration-seeded reference data. `withoutShipClasses`: for tests that own the
+ * whole class table (fixed ids, completion counts, their own rows under game-data keys).
+ */
+export async function resetDatabase(
+  dataSource: DataSource,
+  { withoutShipClasses = false } = {},
+): Promise<void> {
   const rows: Array<{ tablename: string }> = await dataSource.query(
     `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
   );
-  const gameData = new Set(
-    GAME_DATA_SYNCS.flatMap((sync) => sync.entities).map(
-      (entity) => dataSource.getMetadata(entity).tableName,
-    ),
-  );
+  const gameData = new Set([...GAME_DATA_SYNCS.flatMap((sync) => sync.tables),'ship_class_defs','ship_class_build_costs','admin_ship_buildplans']);
   const tables = rows
     .map((row) => row.tablename)
     .filter((table) => !PRESERVED_TABLES.has(table) && !gameData.has(table))
@@ -71,12 +74,90 @@ export async function resetDatabase(dataSource: DataSource): Promise<void> {
     );
   }
   await ensureFactions(dataSource);
+  // Preserve catalog roots; reset only changed values and disposable class/plan fixtures.
+  await restoreCatalogFixture(dataSource,withoutShipClasses);
   // Catalog rows are migration data, but user FKs make TRUNCATE CASCADE wipe them.
   await seedCrewSpeciesCatalog(dataSource);
 }
 
-// Factions are normally seeded on app start (FactionService.seedDefaults).
-async function ensureFactions(dataSource: DataSource): Promise<void> {
+type CatalogBaseline = {hash:string; snapshot:GameDataSnapshot; signatures:Map<string,string>};
+const catalogBaselines = new WeakMap<DataSource, CatalogBaseline>();
+const quoteTable = (value:string) => '"'+value.replaceAll('"','""')+'"';
+
+/** Detects any insert/update/delete without loading large unchanged documents. Test databases only. */
+async function catalogSignatures(manager:EntityManager, syncs=GAME_DATA_SYNCS):Promise<Map<string,string>> {
+  const queries = syncs.flatMap(sync => {
+    const tables = sync.domain === 'ship_building' ? [...sync.tables,'ship_class_defs','ship_class_build_costs','admin_ship_buildplans'] : sync.tables;
+    return [...new Set(tables)].map(table => `SELECT '${sync.domain}' AS domain, '${table}' AS "tableName", COALESCE(md5(string_agg(ctid::text||':'||xmin::text,',' ORDER BY ctid)),'empty') AS signature FROM ${quoteTable(table)}`);
+  });
+  const rows:{domain:string;tableName:string;signature:string}[] = queries.length ? await manager.query(queries.join(' UNION ALL ')) : [];
+  return new Map(syncs.map(sync => [sync.domain,rows.filter(row => row.domain === sync.domain).sort((a,b)=>a.tableName.localeCompare(b.tableName)).map(row => row.tableName+':'+row.signature).join('|')]));
+}
+
+/** Restores changed catalog areas and verifies their complete document; untouched rows retain xmin. */
+async function restoreCatalogFixture(source:DataSource, withoutShipClasses:boolean):Promise<void> {
+  const json = readFileSync(defaultGameDataSnapshotPath(),'utf8');
+  const hash = createHash('sha256').update(json).digest('hex')+(withoutShipClasses ? ':empty-ship-classes' : ':complete');
+  const previous = catalogBaselines.get(source);
+  const snapshot = previous?.hash === hash ? previous.snapshot : parseGameDataSnapshot(JSON.parse(json));
+  if (withoutShipClasses && previous?.hash !== hash) {
+    snapshot.domains.ship_building = {rumpStats:[],rumpCrewPositions:[],rumpSpecials:[],rumpModuleRules:[],shipClasses:[],shipClassSlotRules:[],hangarShips:[],standardBuildplans:[]};
+    snapshot.domains.research.technologies = (snapshot.domains.research.technologies as Record<string,unknown>[]).map(row => {
+      const {shipReward: _reward,...tech} = row;
+      const unlocks = tech.unlocks as Record<string,unknown> | undefined;
+      return {...tech,...(unlocks ? {unlocks:{...unlocks,...(Object.hasOwn(unlocks,'shipClasses') ? {shipClasses:[]} : {})}} : {})};
+    });
+    snapshot.domains.fabrication.fabricationItems = snapshot.domains.fabrication.fabricationItems.map(row => ({...row,...(row.allowedShipClassKeys ? {allowedShipClassKeys:[]} : {})}));
+  }
+  const signatures = await source.transaction(async manager => {
+    if (!previous || previous.hash !== hash) {
+      // Reset classes and plans together. New catalog FKs also cascade into
+      // faction reference rows, which must exist before restoring research roots.
+      const factions = await manager.query('SELECT * FROM factions ORDER BY id');
+      const modifiers = await manager.query('SELECT * FROM faction_modifiers ORDER BY id');
+      await manager.query('TRUNCATE "ship_class_defs", "admin_ship_buildplans", module_defs, fabrication_outputs, fabrication_items, module_stats RESTART IDENTITY CASCADE');
+      await manager.query('INSERT INTO factions SELECT * FROM jsonb_populate_recordset(NULL::factions,$1::jsonb)', [JSON.stringify(factions)]);
+      await manager.query('INSERT INTO faction_modifiers SELECT * FROM jsonb_populate_recordset(NULL::faction_modifiers,$1::jsonb)', [JSON.stringify(modifiers)]);
+      for (const table of ['factions', 'faction_modifiers'])
+        await manager.query(`SELECT setval(pg_get_serial_sequence('${table}','id'),COALESCE(max(id),1),max(id) IS NOT NULL) FROM ${table}`);
+      await ensureFactions(manager);
+      await importGameDataSnapshot(manager,snapshot);
+      return catalogSignatures(manager);
+    }
+    const [version]:{version:string}[] = await manager.query('SELECT max(timestamp)::text AS version FROM migrations');
+    if(Number(version.version)!==snapshot.schemaVersion) throw new Error('Snapshot-Schemaversion passt nicht zur Datenbank');
+    const current = await catalogSignatures(manager);
+    const changed = GAME_DATA_SYNCS.filter(sync => current.get(sync.domain)!==previous.signatures.get(sync.domain));
+    await manager.query('SET CONSTRAINTS ALL DEFERRED');
+    for(const sync of changed) {
+      if (sync.domain === 'ship_building') {
+        const withoutPlans = (signature: string | undefined) => signature?.split('|').filter(part => !part.startsWith('admin_ship_buildplans:')).join('|');
+        await manager.query('TRUNCATE admin_ship_buildplans RESTART IDENTITY CASCADE');
+        if (withoutPlans(current.get(sync.domain)) === withoutPlans(previous.signatures.get(sync.domain))) {
+          await importStandardBuildplans(manager, snapshot.domains.ship_building.standardBuildplans ?? []);
+          continue;
+        }
+      }
+      await sync.import(manager,snapshot.domains[sync.domain]);
+      if (sync.domain === 'fabrication') {
+        const fixture = snapshot.domains.fabrication;
+        await manager.query('DELETE FROM fabrication_items WHERE "itemKey"<>ALL($1::text[])', [fixture.fabricationItems.map(row => row.itemKey)]);
+        await manager.query('DELETE FROM module_stats WHERE "outputCommodityId"<>ALL($1::int[])', [fixture.moduleStats.map(row => row.outputCommodityId)]);
+        await manager.query('DELETE FROM module_defs WHERE name<>ALL($1::text[])', [Object.values(fixture.modules).flat().map(row => row.name)]);
+        await manager.query('DELETE FROM fabrication_outputs WHERE "outputCommodityId"<>ALL($1::int[])', [[...new Set([...fixture.fabricationItems, ...fixture.moduleStats].map(row => row.outputCommodityId))]]);
+      }
+    }
+    await manager.query('DELETE FROM ship_class_defs WHERE key<>ALL($1::text[])',[snapshot.domains.ship_building.shipClasses.map(row=>row.key)]);
+    await manager.query("SELECT setval(pg_get_serial_sequence('ship_class_defs','id'),COALESCE(max(id),1),max(id) IS NOT NULL) FROM ship_class_defs");
+    for(const sync of changed) if(!isDeepStrictEqual(await sync.read(manager),snapshot.domains[sync.domain])) throw new Error(`Katalog-Fixture ${sync.domain} stimmt nach Wiederherstellung nicht überein`);
+    for(const [domain,signature] of await catalogSignatures(manager,[...new Set([...changed,GAME_DATA_SYNCS.find(sync=>sync.domain==='ship_building')!])])) current.set(domain,signature);
+    return current;
+  });
+  catalogBaselines.set(source,{hash,snapshot,signatures});
+}
+
+// Factions are supplied by migrations; a few historical tests own older schemas.
+async function ensureFactions(dataSource: DataSource | EntityManager): Promise<void> {
   const repo = dataSource.getRepository(FactionEntity);
   for (const [key, name] of [
     [Faction.REBEL_ALLIANCE, 'Rebellenallianz'],

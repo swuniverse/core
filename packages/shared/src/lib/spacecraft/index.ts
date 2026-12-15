@@ -42,12 +42,16 @@ export interface ShipDesignerLayoutDto {
   shipClassId: number;
   imageKey: string;
   layoutKey: string;
-  stuRumpId?: number | null;
+  resourceOnly?: boolean;
   fixedModuleCommodityIds?: number[] | null;
   fixedBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
+  baseModuleCount?: number;
+  hullBuildCosts?: Array<{ commodityId: number; amount: number }> | null;
   baseStats: {
     moduleLevel: number;
     baseCrew: number;
+    baseModuleCrew: number;
+    fixedCrew: number | null;
     baseEvadeChance: number;
     baseHull: number;
     baseShield: number;
@@ -57,6 +61,8 @@ export interface ShipDesignerLayoutDto {
     baseEps: number;
     baseReactor: number;
     epsCost?: number;
+    standardLevel?: number;
+    damageFactor?: number;
   } | null;
   slots: Array<{
     slotId: string;
@@ -533,7 +539,6 @@ export interface SpacecraftListSystemDto {
 }
 
 export interface SpacecraftListDto {
-  hasLastCombatReport?: boolean;
   id: number;
   name: string;
   shipClassId: number;
@@ -662,7 +667,6 @@ export interface SpacecraftTractorPeerDto {
 export interface SpacecraftDetailDto {
   /** Current free shield gain when regeneration is eligible and due. */
   shieldRegeneration?: number;
-  hasLastCombatReport?: boolean;
   id: number;
   name: string;
   shipClassId: number;

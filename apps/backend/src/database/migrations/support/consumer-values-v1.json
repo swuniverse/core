@@ -1,0 +1,1033 @@
+{
+  "stations": [
+    {
+      "shipClassKey": "REBEL_CONSTRUCTION",
+      "location": "EVERYWHERE",
+      "buildLimit": 2,
+      "requiredWorkbees": 5,
+      "dockCapacity": 50,
+      "specialModuleCommodityIds": [],
+      "buildCosts": [
+        {
+          "commodityId": 2,
+          "amount": 100
+        },
+        {
+          "commodityId": 21,
+          "amount": 50
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CONSTRUCTION",
+      "location": "EVERYWHERE",
+      "buildLimit": 2,
+      "requiredWorkbees": 5,
+      "dockCapacity": 50,
+      "specialModuleCommodityIds": [],
+      "buildCosts": [
+        {
+          "commodityId": 2,
+          "amount": 100
+        },
+        {
+          "commodityId": 21,
+          "amount": 50
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_DEPOT_SMALL",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 15,
+      "dockCapacity": 15,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "REBEL_DEPOT_LARGE",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": 1,
+      "requiredWorkbees": 20,
+      "dockCapacity": 20,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "REBEL_SHIPYARD",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": 2,
+      "requiredWorkbees": 10,
+      "dockCapacity": 2,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "REBEL_SENSOR",
+      "location": "EVERYWHERE",
+      "buildLimit": null,
+      "requiredWorkbees": 5,
+      "dockCapacity": 2,
+      "specialModuleCommodityIds": [
+        800000262,
+        800000265,
+        800000266
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_OUTPOST",
+      "location": "OUTSIDE_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 30,
+      "dockCapacity": 30,
+      "specialModuleCommodityIds": [
+        800000262,
+        800000263,
+        800000265,
+        800000266,
+        800000267,
+        800000268
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_BASE",
+      "location": "OVER_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 40,
+      "dockCapacity": 40,
+      "specialModuleCommodityIds": [
+        800000262,
+        800000263,
+        800000265,
+        800000266,
+        800000267,
+        800000268
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_DEPOT_SMALL",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 15,
+      "dockCapacity": 15,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "EMPIRE_DEPOT_LARGE",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": 1,
+      "requiredWorkbees": 20,
+      "dockCapacity": 20,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "EMPIRE_SHIPYARD",
+      "location": "INSIDE_SYSTEM",
+      "buildLimit": 2,
+      "requiredWorkbees": 10,
+      "dockCapacity": 2,
+      "specialModuleCommodityIds": []
+    },
+    {
+      "shipClassKey": "EMPIRE_SENSOR",
+      "location": "EVERYWHERE",
+      "buildLimit": null,
+      "requiredWorkbees": 5,
+      "dockCapacity": 2,
+      "specialModuleCommodityIds": [
+        800000265,
+        800000266
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_OUTPOST",
+      "location": "OUTSIDE_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 30,
+      "dockCapacity": 30,
+      "specialModuleCommodityIds": [
+        800000263,
+        800000265,
+        800000266,
+        800000267,
+        800000268
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_BASE",
+      "location": "OVER_SYSTEM",
+      "buildLimit": null,
+      "requiredWorkbees": 40,
+      "dockCapacity": 40,
+      "specialModuleCommodityIds": [
+        800000263,
+        800000265,
+        800000266,
+        800000267,
+        800000268
+      ]
+    }
+  ],
+  "standardBuildplans": [
+    {
+      "shipClassKey": "REBEL_CORVETTE_DEFENDER",
+      "name": "Standard C2-N2 \"Defender\" Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000176
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000123
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_CORVETTE_HAMMERHEAD",
+      "name": "Standard Sphyrna \"Hammerhead\" Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000105
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000194
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_FRIGATE_CR90",
+      "name": "Standard CR90 Fregatte",
+      "moduleSelections": [
+        {
+          "slotId": "frigate-hull-1",
+          "commodityId": 800000012
+        },
+        {
+          "slotId": "frigate-shields-1",
+          "commodityId": 800000035
+        },
+        {
+          "slotId": "frigate-computer-1",
+          "commodityId": 800000202
+        },
+        {
+          "slotId": "frigate-sublight-engine-1",
+          "commodityId": 800000074
+        },
+        {
+          "slotId": "frigate-sensors-1",
+          "commodityId": 800000100
+        },
+        {
+          "slotId": "frigate-hyperdrive-1",
+          "commodityId": 800000136
+        },
+        {
+          "slotId": "frigate-reactor-core-1",
+          "commodityId": 800000088
+        },
+        {
+          "slotId": "frigate-special-1",
+          "commodityId": 800000064
+        },
+        {
+          "slotId": "frigate-weapons-1",
+          "commodityId": 800000106
+        },
+        {
+          "slotId": "frigate-weapons-3",
+          "commodityId": 800000195
+        },
+        {
+          "slotId": "frigate-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_CORVETTE_BRAHATOK",
+      "name": "Standard Braha'tok Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000105
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000123
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_DESTROYER_MC40A",
+      "name": "Standard MC-40a Leichter Kreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "destroyer-hull-1",
+          "commodityId": 800000013
+        },
+        {
+          "slotId": "destroyer-shields-1",
+          "commodityId": 800000036
+        },
+        {
+          "slotId": "destroyer-computer-1",
+          "commodityId": 800000203
+        },
+        {
+          "slotId": "destroyer-sublight-engine-1",
+          "commodityId": 800000075
+        },
+        {
+          "slotId": "destroyer-sensors-1",
+          "commodityId": 800000101
+        },
+        {
+          "slotId": "destroyer-hyperdrive-1",
+          "commodityId": 800000137
+        },
+        {
+          "slotId": "destroyer-reactor-core-1",
+          "commodityId": 800000089
+        },
+        {
+          "slotId": "destroyer-special-1",
+          "commodityId": 800000065
+        },
+        {
+          "slotId": "destroyer-weapons-1",
+          "commodityId": 800000107
+        },
+        {
+          "slotId": "destroyer-weapons-5",
+          "commodityId": 800000125
+        },
+        {
+          "slotId": "destroyer-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "destroyer-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_DESTROYER_MC75",
+      "name": "Standard MC-75 Leichter Kreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "destroyer-hull-1",
+          "commodityId": 800000013
+        },
+        {
+          "slotId": "destroyer-shields-1",
+          "commodityId": 800000036
+        },
+        {
+          "slotId": "destroyer-computer-1",
+          "commodityId": 800000203
+        },
+        {
+          "slotId": "destroyer-sublight-engine-1",
+          "commodityId": 800000075
+        },
+        {
+          "slotId": "destroyer-sensors-1",
+          "commodityId": 800000101
+        },
+        {
+          "slotId": "destroyer-hyperdrive-1",
+          "commodityId": 800000137
+        },
+        {
+          "slotId": "destroyer-reactor-core-1",
+          "commodityId": 800000089
+        },
+        {
+          "slotId": "destroyer-special-1",
+          "commodityId": 800000065
+        },
+        {
+          "slotId": "destroyer-weapons-1",
+          "commodityId": 800000107
+        },
+        {
+          "slotId": "destroyer-weapons-5",
+          "commodityId": 800000125
+        },
+        {
+          "slotId": "destroyer-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "destroyer-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_FRIGATE_NEBULON_B",
+      "name": "Standard EF-75 \"Nebulon-B\" Fregatte",
+      "moduleSelections": [
+        {
+          "slotId": "frigate-hull-1",
+          "commodityId": 800000012
+        },
+        {
+          "slotId": "frigate-shields-1",
+          "commodityId": 800000035
+        },
+        {
+          "slotId": "frigate-computer-1",
+          "commodityId": 800000202
+        },
+        {
+          "slotId": "frigate-sublight-engine-1",
+          "commodityId": 800000074
+        },
+        {
+          "slotId": "frigate-sensors-1",
+          "commodityId": 800000100
+        },
+        {
+          "slotId": "frigate-hyperdrive-1",
+          "commodityId": 800000136
+        },
+        {
+          "slotId": "frigate-reactor-core-1",
+          "commodityId": 800000088
+        },
+        {
+          "slotId": "frigate-special-1",
+          "commodityId": 800000064
+        },
+        {
+          "slotId": "frigate-weapons-1",
+          "commodityId": 800000106
+        },
+        {
+          "slotId": "frigate-weapons-3",
+          "commodityId": 800000195
+        },
+        {
+          "slotId": "frigate-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_FRIGATE_LANCER",
+      "name": "Standard Lancer Fregatte",
+      "moduleSelections": [
+        {
+          "slotId": "frigate-hull-1",
+          "commodityId": 800000012
+        },
+        {
+          "slotId": "frigate-shields-1",
+          "commodityId": 800000035
+        },
+        {
+          "slotId": "frigate-computer-1",
+          "commodityId": 800000202
+        },
+        {
+          "slotId": "frigate-sublight-engine-1",
+          "commodityId": 800000074
+        },
+        {
+          "slotId": "frigate-sensors-1",
+          "commodityId": 800000100
+        },
+        {
+          "slotId": "frigate-hyperdrive-1",
+          "commodityId": 800000136
+        },
+        {
+          "slotId": "frigate-reactor-core-1",
+          "commodityId": 800000088
+        },
+        {
+          "slotId": "frigate-special-1",
+          "commodityId": 800000064
+        },
+        {
+          "slotId": "frigate-weapons-1",
+          "commodityId": 800000183
+        },
+        {
+          "slotId": "frigate-weapons-3",
+          "commodityId": 800000124
+        },
+        {
+          "slotId": "frigate-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_FRIGATE_ARDENT",
+      "name": "Standard Ardent Fregatte",
+      "moduleSelections": [
+        {
+          "slotId": "frigate-hull-1",
+          "commodityId": 800000012
+        },
+        {
+          "slotId": "frigate-shields-1",
+          "commodityId": 800000035
+        },
+        {
+          "slotId": "frigate-computer-1",
+          "commodityId": 800000202
+        },
+        {
+          "slotId": "frigate-sublight-engine-1",
+          "commodityId": 800000074
+        },
+        {
+          "slotId": "frigate-sensors-1",
+          "commodityId": 800000100
+        },
+        {
+          "slotId": "frigate-hyperdrive-1",
+          "commodityId": 800000136
+        },
+        {
+          "slotId": "frigate-reactor-core-1",
+          "commodityId": 800000088
+        },
+        {
+          "slotId": "frigate-special-1",
+          "commodityId": 800000064
+        },
+        {
+          "slotId": "frigate-weapons-1",
+          "commodityId": 800000112
+        },
+        {
+          "slotId": "frigate-weapons-3",
+          "commodityId": 800000195
+        },
+        {
+          "slotId": "frigate-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "REBEL_CRUISER_MC80",
+      "name": "Standard MC80 Sternkreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "cruiser-hull-1",
+          "commodityId": 800000014
+        },
+        {
+          "slotId": "cruiser-shields-1",
+          "commodityId": 800000037
+        },
+        {
+          "slotId": "cruiser-computer-1",
+          "commodityId": 800000204
+        },
+        {
+          "slotId": "cruiser-sublight-engine-1",
+          "commodityId": 800000076
+        },
+        {
+          "slotId": "cruiser-sensors-1",
+          "commodityId": 800000102
+        },
+        {
+          "slotId": "cruiser-hyperdrive-1",
+          "commodityId": 800000138
+        },
+        {
+          "slotId": "cruiser-reactor-core-1",
+          "commodityId": 800000090
+        },
+        {
+          "slotId": "cruiser-special-1",
+          "commodityId": 800000066
+        },
+        {
+          "slotId": "cruiser-weapons-1",
+          "commodityId": 800000108
+        },
+        {
+          "slotId": "cruiser-weapons-4",
+          "commodityId": 800000126
+        },
+        {
+          "slotId": "cruiser-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "cruiser-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CORVETTE_RENDILI",
+      "name": "Standard RSG \"Rendili Star Drive\" Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000111
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000194
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CORVETTE_RAIDER",
+      "name": "Standard Raider Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000182
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000123
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_DESTROYER_ARRESTOR",
+      "name": "Standard Cantwell 410 \"Arrestor\" Leichter Kreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "destroyer-hull-1",
+          "commodityId": 800000013
+        },
+        {
+          "slotId": "destroyer-shields-1",
+          "commodityId": 800000036
+        },
+        {
+          "slotId": "destroyer-computer-1",
+          "commodityId": 800000203
+        },
+        {
+          "slotId": "destroyer-sublight-engine-1",
+          "commodityId": 800000075
+        },
+        {
+          "slotId": "destroyer-sensors-1",
+          "commodityId": 800000101
+        },
+        {
+          "slotId": "destroyer-hyperdrive-1",
+          "commodityId": 800000137
+        },
+        {
+          "slotId": "destroyer-reactor-core-1",
+          "commodityId": 800000089
+        },
+        {
+          "slotId": "destroyer-special-1",
+          "commodityId": 800000065
+        },
+        {
+          "slotId": "destroyer-weapons-1",
+          "commodityId": 800000113
+        },
+        {
+          "slotId": "destroyer-weapons-5",
+          "commodityId": 800000125
+        },
+        {
+          "slotId": "destroyer-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "destroyer-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_DESTROYER_ARQUITENS",
+      "name": "Standard Arquitens Leichter Kreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "destroyer-hull-1",
+          "commodityId": 800000013
+        },
+        {
+          "slotId": "destroyer-shields-1",
+          "commodityId": 800000036
+        },
+        {
+          "slotId": "destroyer-computer-1",
+          "commodityId": 800000203
+        },
+        {
+          "slotId": "destroyer-sublight-engine-1",
+          "commodityId": 800000075
+        },
+        {
+          "slotId": "destroyer-sensors-1",
+          "commodityId": 800000101
+        },
+        {
+          "slotId": "destroyer-hyperdrive-1",
+          "commodityId": 800000137
+        },
+        {
+          "slotId": "destroyer-reactor-core-1",
+          "commodityId": 800000089
+        },
+        {
+          "slotId": "destroyer-special-1",
+          "commodityId": 800000065
+        },
+        {
+          "slotId": "destroyer-weapons-1",
+          "commodityId": 800000113
+        },
+        {
+          "slotId": "destroyer-weapons-5",
+          "commodityId": 800000125
+        },
+        {
+          "slotId": "destroyer-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "destroyer-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CRUISER_IMPERIAL",
+      "name": "Standard Imperial-I Sternenzerstörer",
+      "moduleSelections": [
+        {
+          "slotId": "cruiser-hull-1",
+          "commodityId": 800000014
+        },
+        {
+          "slotId": "cruiser-shields-1",
+          "commodityId": 800000037
+        },
+        {
+          "slotId": "cruiser-computer-1",
+          "commodityId": 800000204
+        },
+        {
+          "slotId": "cruiser-sublight-engine-1",
+          "commodityId": 800000076
+        },
+        {
+          "slotId": "cruiser-sensors-1",
+          "commodityId": 800000102
+        },
+        {
+          "slotId": "cruiser-hyperdrive-1",
+          "commodityId": 800000138
+        },
+        {
+          "slotId": "cruiser-reactor-core-1",
+          "commodityId": 800000090
+        },
+        {
+          "slotId": "cruiser-special-1",
+          "commodityId": 800000066
+        },
+        {
+          "slotId": "cruiser-weapons-1",
+          "commodityId": 800000114
+        },
+        {
+          "slotId": "cruiser-weapons-4",
+          "commodityId": 800000126
+        },
+        {
+          "slotId": "cruiser-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "cruiser-cargo-1",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CRUISER_INTIMIDATOR",
+      "name": "Standard Intimidator Superkreuzer",
+      "moduleSelections": [
+        {
+          "slotId": "cruiser-hull-1",
+          "commodityId": 800000015
+        },
+        {
+          "slotId": "cruiser-shields-1",
+          "commodityId": 800000038
+        },
+        {
+          "slotId": "cruiser-computer-1",
+          "commodityId": 800000205
+        },
+        {
+          "slotId": "cruiser-sublight-engine-1",
+          "commodityId": 800000077
+        },
+        {
+          "slotId": "cruiser-sensors-1",
+          "commodityId": 800000103
+        },
+        {
+          "slotId": "cruiser-hyperdrive-1",
+          "commodityId": 800000139
+        },
+        {
+          "slotId": "cruiser-reactor-core-1",
+          "commodityId": 800000091
+        },
+        {
+          "slotId": "cruiser-special-1",
+          "commodityId": 800000067
+        },
+        {
+          "slotId": "cruiser-weapons-1",
+          "commodityId": 800000115
+        },
+        {
+          "slotId": "cruiser-weapons-4",
+          "commodityId": 800000127
+        },
+        {
+          "slotId": "cruiser-special-2",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "cruiser-cargo-1",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "cruiser-cargo-extra-3",
+          "commodityId": 800000268
+        },
+        {
+          "slotId": "cruiser-cargo-extra-4",
+          "commodityId": 800000268
+        }
+      ]
+    },
+    {
+      "shipClassKey": "EMPIRE_CORVETTE_LISTENER",
+      "name": "Standard IGV-55 \"Listener\" Korvette",
+      "moduleSelections": [
+        {
+          "slotId": "corvette-hull-1",
+          "commodityId": 800000011
+        },
+        {
+          "slotId": "corvette-shields-1",
+          "commodityId": 800000034
+        },
+        {
+          "slotId": "corvette-computer-1",
+          "commodityId": 800000201
+        },
+        {
+          "slotId": "corvette-sublight-engine-1",
+          "commodityId": 800000073
+        },
+        {
+          "slotId": "corvette-sensors-1",
+          "commodityId": 800000099
+        },
+        {
+          "slotId": "corvette-hyperdrive-1",
+          "commodityId": 800000135
+        },
+        {
+          "slotId": "corvette-reactor-core-1",
+          "commodityId": 800000087
+        },
+        {
+          "slotId": "corvette-special-1",
+          "commodityId": 800000063
+        },
+        {
+          "slotId": "corvette-weapons-1",
+          "commodityId": 800000111
+        },
+        {
+          "slotId": "corvette-weapons-2",
+          "commodityId": 800000123
+        }
+      ]
+    }
+  ]
+}

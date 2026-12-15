@@ -20,8 +20,7 @@ import {
   GameDataService,
 } from '../game-data/game-data.service';
 import {
-  STU_DEFAULT_COLONY_CLASS_ID,
-  stuColonySurfaceGenerator,
+  StuColonySurfaceGenerator,
   type StuColonyFieldData,
 } from './stu-colony-surface.generator';
 import type { SwuBonusMarkerType } from '../starmap/generator/swu-bonus-markers';
@@ -42,7 +41,7 @@ import type {
   SwuZoneSlot,
 } from '../starmap/generator/swu-planet-archetypes.generator';
 const FIELD_TYPES = {
-  PLAINS: 101,
+  PLAINS: 801000001,
 };
 
 /**
@@ -64,7 +63,7 @@ const SWU_MOON_ORBIT_WIDTH = 7;
  * unabhaengig von Klasse/Archetyp/Biom. Reines Verbrauchsgut - kein
  * baseProduction-Eintrag, regeneriert also nicht.
  */
-export const SWU_AURODIUM_DEPOSIT_COMMODITY_ID = 1523;
+export const SWU_AURODIUM_DEPOSIT_COMMODITY_ID = 800000236;
 export const SWU_AURODIUM_DEPOSIT_MIN = 300;
 export const SWU_AURODIUM_DEPOSIT_MAX = 900;
 
@@ -87,21 +86,21 @@ type SwuColonyFieldSeed = {
 };
 
 const STARTING_COMMODITIES = [
-  { commodityId: 2, amount: 180 }, // Baumaterial
-  { commodityId: 4, amount: 50 }, // Kunststoff
-  { commodityId: 5, amount: 50 }, // Deuterium
-  { commodityId: 21, amount: 50 }, // Durastahl
+  { commodityId: 800000276, amount: 180 }, // Baumaterial
+  { commodityId: 800000343, amount: 50 }, // Kunststoff
+  { commodityId: 800000353, amount: 50 }, // Deuterium
+  { commodityId: 800000284, amount: 50 }, // Durastahl
 ];
 
 // STU PlanetColonization: a follow-up colony gets 150 Baumaterial only.
-const FOLLOW_UP_STARTING_COMMODITIES = [{ commodityId: 2, amount: 150 }];
+const FOLLOW_UP_STARTING_COMMODITIES = [{ commodityId: 800000276, amount: 150 }];
 
 /** STU first colony via colony ship: Baumaterial, Transparentes Aluminium, Duranium, Deuterium. */
 export const FIRST_COLONY_STARTING_COMMODITIES = [
-  { commodityId: 2, amount: 150 }, // Baumaterial
-  { commodityId: 4, amount: 150 }, // Kunststoff
-  { commodityId: 21, amount: 150 }, // Durastahl
-  { commodityId: 5, amount: 100 }, // Deuterium
+  { commodityId: 800000276, amount: 150 }, // Baumaterial
+  { commodityId: 800000343, amount: 150 }, // Kunststoff
+  { commodityId: 800000284, amount: 150 }, // Durastahl
+  { commodityId: 800000353, amount: 100 }, // Deuterium
 ];
 
 const FOLLOW_UP_COLONY_NAME = 'Kolonie';
@@ -183,7 +182,7 @@ export class ColonySeedService {
       sy: planet.posY,
     });
     const surface = this.generateSurfaceSnapshot(
-      planet.classId || STU_DEFAULT_COLONY_CLASS_ID,
+      planet.classId || this.gameData.getSurfaceCatalog().document.settings.defaultClassId,
       `starter-${userId}-${planet.id}`,
       planet.starSystem?.bonusFields ?? 2,
     );
@@ -195,7 +194,7 @@ export class ColonySeedService {
       celestialObjectId: planet.id,
       posX: planet.posX,
       posY: planet.posY,
-      colonyClassId: planet.classId || STU_DEFAULT_COLONY_CLASS_ID,
+      colonyClassId: planet.classId || this.gameData.getSurfaceCatalog().document.settings.defaultClassId,
       surfaceMask: surface.mask,
       surfaceWidth: surface.width,
       rotationFactor: surface.rotationFactor,
@@ -242,7 +241,7 @@ export class ColonySeedService {
       where: { id: options.celestialObjectId, isColonizable: true },
       relations: ['starSystem'],
     });
-    const classId = object?.classId || STU_DEFAULT_COLONY_CLASS_ID;
+    const classId = this.resolveCatalogColonyClass(object);
     const systemField = object
       ? await this.systemFieldRepo.findOneBy({
           starSystemId: object.systemId,
@@ -310,7 +309,7 @@ export class ColonySeedService {
       where: { id: options.celestialObjectId, isColonizable: true },
       relations: ['starSystem'],
     });
-    const classId = object?.classId ?? 0;
+    const classId = this.resolveCatalogColonyClass(object);
     const systemField = object
       ? await this.systemFieldRepo.findOneBy({
           starSystemId: object.systemId,
@@ -389,6 +388,12 @@ export class ColonySeedService {
       `SWU follow-up colony created for user ${options.username} (id: ${colony.id}, archetype: ${options.archetype.typeName}, zone: ${options.zoneSlot})`,
     );
     return colony;
+  }
+
+  private resolveCatalogColonyClass(object: CelestialObject | null): number {
+    for (const classId of [object?.classId, object?.originalClassId])
+      if (typeof classId === 'number' && this.gameData.getColonyClass(classId)) return classId;
+    throw new BadRequestException('Himmelskörper hat keine gespeicherte Kolonieklasse');
   }
 
   /**
@@ -702,7 +707,7 @@ export class ColonySeedService {
     rotationFactor: number;
     fields: StuColonyFieldData[];
   } {
-    const generated = stuColonySurfaceGenerator.generate(
+    const generated = new StuColonySurfaceGenerator(this.gameData.getSurfaceCatalog()).generate(
       classId,
       seed,
       bonusFields,

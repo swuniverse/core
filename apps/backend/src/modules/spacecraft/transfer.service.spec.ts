@@ -46,6 +46,10 @@ import { InMemoryAllianceStore } from '../alliance/testing/in-memory-alliance.st
 import { playerParty } from '../alliance/diplomacy-party';
 import { AllianceRelationshipType, AllianceRole } from '@swuniverse/shared';
 import { withHold } from './testing/fake-hold';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const cargoCommodityId = catalogIds.commodity.map['3'];
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 const relationship = (status: 'FRIEND' | 'ENEMY' | 'NEUTRAL') => ({
   status,
@@ -83,8 +87,8 @@ function cargoTransfer(
     locationId: 20,
     location: { id: 20, kind: 'GALAXY_FIELD' },
   };
-  const sourceCargo = { spacecraftId: 1, commodityId: 3, amount: 2 };
-  const targetCargo = { spacecraftId: 2, commodityId: 3, amount: 0 };
+  const sourceCargo = { spacecraftId: 1, commodityId: 800000336, amount: 2 };
+  const targetCargo = { spacecraftId: 2, commodityId: 800000336, amount: 0 };
   const manager = {
     getRepository: jest.fn((entity) =>
       entity === Spacecraft
@@ -275,7 +279,7 @@ describe('TransferService ship transfers', () => {
       { docked: true },
     );
 
-    const result = await service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    const result = await service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
 
     expect(chargeEnergy).not.toHaveBeenCalled();
     expect(targetCargo.amount).toBe(1);
@@ -285,7 +289,7 @@ describe('TransferService ship transfers', () => {
   it('charges energy for a transfer between undocked ships', async () => {
     const { service, chargeEnergy } = cargoTransfer('FRIEND');
 
-    const result = await service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    const result = await service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
 
     expect(chargeEnergy).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 1);
     expect(result.message).toContain('(Energieverbrauch: 1)');
@@ -293,18 +297,18 @@ describe('TransferService ship transfers', () => {
 
   it('trains the technical crew of the beaming ship, but not for a dock transfer (STU BEAM_COMMODITIES)', async () => {
     const beamed = cargoTransfer('FRIEND');
-    await beamed.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    await beamed.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
     expect(beamed.crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(1, 'BEAM_COMMODITIES', beamed.manager);
 
     const docked = cargoTransfer('FRIEND', undefined, false, { docked: true });
-    await docked.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    await docked.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
     expect(docked.crewEnhancement.enhanceSpacecraft).not.toHaveBeenCalled();
   });
 
   it('blocks beaming in an ion storm unless docked', async () => {
     const stormy = cargoTransfer('FRIEND', undefined, false, { ionStorm: true });
     await expect(
-      stormy.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      stormy.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Beamen nicht möglich während eines Ionensturms');
     expect(stormy.targetCargo.amount).toBe(0);
 
@@ -312,7 +316,7 @@ describe('TransferService ship transfers', () => {
       ionStorm: true,
       docked: true,
     });
-    await docked.service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    await docked.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
     expect(docked.targetCargo.amount).toBe(1);
   });
 
@@ -324,7 +328,7 @@ describe('TransferService ship transfers', () => {
     });
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Diese Ware kann nicht gebeamt werden');
     expect(targetCargo.amount).toBe(0);
   });
@@ -337,7 +341,7 @@ describe('TransferService ship transfers', () => {
     });
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Diese Ware kann nicht gebeamt werden');
     expect(targetCargo.amount).toBe(0);
   });
@@ -346,7 +350,7 @@ describe('TransferService ship transfers', () => {
     const { service, targetCargo } = cargoTransfer('NEUTRAL');
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
 
     expect(targetCargo.amount).toBe(0);
@@ -355,7 +359,7 @@ describe('TransferService ship transfers', () => {
   it('lets a friend provision a protected foreign ship with cargo', async () => {
     const { service, targetCargo } = cargoTransfer('FRIEND', undefined, true);
 
-    await service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    await service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
 
     expect(targetCargo.amount).toBe(1);
   });
@@ -364,7 +368,7 @@ describe('TransferService ship transfers', () => {
     const { service, targetCargo } = cargoTransfer('ENEMY');
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
 
     expect(targetCargo.amount).toBe(0);
@@ -381,7 +385,7 @@ describe('TransferService ship transfers', () => {
     );
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
 
     expect(targetCargo.amount).toBe(0);
@@ -407,14 +411,14 @@ describe('TransferService ship transfers', () => {
     const sourceStorage = {
       spacecraftId: 1,
       torpedoTypeId: 3,
-      commodityId: 4,
+      commodityId: 800000343,
       amount: 2,
       isActive: true,
     };
     const targetStorage = {
       spacecraftId: 2,
       torpedoTypeId: 3,
-      commodityId: 4,
+      commodityId: 800000343,
       amount: 0,
       isActive: false,
     };
@@ -466,7 +470,7 @@ describe('TransferService ship transfers', () => {
     });
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow(
       'Aktion nicht möglich, der Spieler befindet sich im Urlaubsmodus!',
     );
@@ -477,7 +481,7 @@ describe('TransferService ship transfers', () => {
     const { service, targetCargo } = cargoTransfer('NEUTRAL', undefined, true);
 
     await expect(
-      service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET'),
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
     ).rejects.toThrow('Transfer nur zwischen Freunden erlaubt');
 
     expect(targetCargo.amount).toBe(0);
@@ -645,7 +649,7 @@ describe('TransferService friendship is decided by the target owner (STU)', () =
     const resolver = build();
     const { service, targetCargo } = cargoTransfer('NEUTRAL', resolver);
 
-    const transfer = service.transferShipCargo(1, 10, 2, 3, 1, 'TO_TARGET');
+    const transfer = service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
     if (allowed) {
       await expect(transfer).resolves.toBeDefined();
       expect(targetCargo.amount).toBe(1);
@@ -685,7 +689,7 @@ describe('TransferService wreck recovery', () => {
       id: 3,
       locationId: 11,
       location: { id: 11, kind: 'GALAXY_FIELD' },
-      cargo: [{ commodityId: 4, amount: 5 }],
+      cargo: [{ commodityId: 800000343, amount: 5 }],
     };
     const manager = {
       findOne: jest.fn(async (entity) =>
@@ -738,11 +742,11 @@ describe('TransferService wreck recovery', () => {
       locationId: 20,
       location: { id: 20, kind: 'GALAXY_FIELD' },
       cargo: [],
-      modules: [{ commodityId: 10101, amount: 1 }],
+      modules: [{ commodityId: 800000010, amount: 1 }],
       torpedoes: [],
       crewCount: 0,
     };
-    const cargo = { spacecraftId: 1, commodityId: 10101, amount: 0 };
+    const cargo = { spacecraftId: 1, commodityId: 800000010, amount: 0 };
     const manager = {
       findOne: jest.fn(async (entity) =>
         entity === Spacecraft
@@ -768,7 +772,7 @@ describe('TransferService wreck recovery', () => {
   );
 
     withHold(manager, () => [cargo]);
-    await service.recoverWreckCargo(1, 10, 2, 10101, 1);
+    await service.recoverWreckCargo(1, 10, 2, catalogCommodity(10101), 1);
 
     expect(cargo.amount).toBe(1);
     expect(wreck.modules).toEqual([]);
@@ -784,8 +788,8 @@ function disposalFixture() {
     runtimeSystems: {},
   };
   const cargo = [
-    { id: 1, spacecraftId: 1, commodityId: 7, amount: 10 },
-    { id: 2, spacecraftId: 1, commodityId: 8, amount: 5 },
+    { id: 1, spacecraftId: 1, commodityId: 800000374, amount: 10 },
+    { id: 2, spacecraftId: 1, commodityId: 800000381, amount: 5 },
   ];
   const shipRepo = {
     findOne: jest.fn(async ({ where }) =>
@@ -810,7 +814,7 @@ function disposalFixture() {
     {} as never,
     dataSource as never,
     {} as never,
-    { getCommodity: (id: number) => ({ name: `Ware ${id}` }) } as never,
+    { getCommodity: (id: number) => ({ name: id === catalogCommodity(7) ? 'Ware 7' : 'Ware 8' }) } as never,
     {} as never,
     {} as never,
   );
@@ -821,16 +825,16 @@ describe('TransferService cargo disposal', () => {
   it('locks owner and cargo, clamps combined requests and returns actual amounts with the updated hold', async () => {
     const { service, cargo, cargoRepo, shipRepo } = disposalFixture();
     const result = await service.disposeCargo(1, 10, [
-      { commodityId: 7, amount: 6 },
-      { commodityId: 7, amount: 6 },
-      { commodityId: 8, amount: 2 },
+      { commodityId: 800000374, amount: 6 },
+      { commodityId: 800000374, amount: 6 },
+      { commodityId: 800000381, amount: 2 },
     ]);
     expect(result.messages).toEqual([
       '10 Ware 7 entsorgt.',
       '2 Ware 8 entsorgt.',
     ]);
     expect(result.cargo).toEqual([
-      expect.objectContaining({ commodityId: 8, amount: 3 }),
+      expect.objectContaining({ commodityId: 800000381, amount: 3 }),
     ]);
     expect(result.cargoUsed).toBe(3);
     expect(cargo.map((row) => row.amount)).toEqual([0, 3]);
@@ -846,11 +850,11 @@ describe('TransferService cargo disposal', () => {
   it('rejects foreign owners and hyperspace before touching cargo', async () => {
     const { service, ship, cargoRepo, manager } = disposalFixture();
     await expect(
-      service.disposeCargo(1, 11, [{ commodityId: 7, amount: 1 }]),
+      service.disposeCargo(1, 11, [{ commodityId: 800000374, amount: 1 }]),
     ).rejects.toThrow('Schiff nicht gefunden');
     ship.runtimeSystems = { WARPDRIVE: { active: true } };
     await expect(
-      service.disposeCargo(1, 10, [{ commodityId: 7, amount: 1 }]),
+      service.disposeCargo(1, 10, [{ commodityId: 800000374, amount: 1 }]),
     ).rejects.toThrow('Hyperraum');
     expect(cargoRepo.find).not.toHaveBeenCalled();
     expect(manager.remove).not.toHaveBeenCalled();

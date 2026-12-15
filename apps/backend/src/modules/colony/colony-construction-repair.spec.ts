@@ -12,12 +12,15 @@ import { ColonyBuildingManagementService } from './colony-building-management.se
 import { BuildingLifecycleService } from './building-lifecycle.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
 import { ColonyStorageService } from './colony-storage.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 function setup() {
   const field = {
     id: 1,
     fieldIndex: 5,
-    fieldType: 101,
+    fieldType: 801000001,
     buildingId: 100 as number | null,
     isBuilding: false,
     isActive: false,
@@ -31,8 +34,8 @@ function setup() {
     energy: 50,
     fields: [field],
     storage: [
-      { colonyId: 1, commodityId: 2, amount: 20 },
-      { colonyId: 1, commodityId: 3, amount: 10 },
+      { colonyId: 1, commodityId: 800000276, amount: 20 },
+      { colonyId: 1, commodityId: 800000336, amount: 10 },
     ],
     changeable: {
       colonyId: 1,
@@ -78,12 +81,13 @@ function setup() {
             name: 'Fabrik',
             epsCost: 10,
             resourceCosts: [
-              { commodityId: 2, amount: 10 },
-              { commodityId: 3, amount: 4 },
+              { commodityId: 800000276, amount: 10 },
+              { commodityId: 800000336, amount: 4 },
             ],
           }
         : undefined,
-    getCommodity: (id: number) => ({ name: id === 2 ? 'Duranium' : 'Plasma' }),
+    getCommodity: (id: number) => ({ name: id === catalogCommodity(2) ? 'Duranium' : 'Plasma' }),
+    getSurfaceCatalog: () => ({ normalize: (fieldType: number) => fieldType, tiles: new Map() }),
   };
   const lifecycle = new BuildingLifecycleService(
     fieldRepo as never,
@@ -151,8 +155,8 @@ describe('Colony construction repair endpoints', () => {
         repairable: true,
         energyCost: 6,
         costs: [
-          { commodityId: 2, amount: 6 },
-          { commodityId: 3, amount: 3 },
+          { commodityId: 800000276, amount: 6 },
+          { commodityId: 800000336, amount: 3 },
         ],
       }),
     ]);
@@ -221,8 +225,8 @@ describe('Colony construction repair endpoints', () => {
     );
     expect(result.totalEnergyCost).toBe(6);
     expect(result.totalCosts).toEqual([
-      { commodityId: 2, amount: 6 },
-      { commodityId: 3, amount: 3 },
+      { commodityId: 800000276, amount: 6 },
+      { commodityId: 800000336, amount: 3 },
     ]);
     expect(colony.changeable.energy).toBe(44);
     expect(colony.storage.map((item) => item.amount)).toEqual([14, 7]);

@@ -29,10 +29,10 @@ function fixture({
   place = { kind: 'GALAXY_FIELD', galaxyField: { layerId: 13, cx: 1, cy: 22 } } as object,
 } = {}) {
   const rows = new Map<unknown, unknown[]>([
-    [TradeAccountStorage, [{ tradePostId: 3, userId: 42, commodityId: 2, amount: 30 }]],
+    [TradeAccountStorage, [{ tradePostId: 3, userId: 42, commodityId: 800000276, amount: 30 }]],
     [TradeOffer, [
-      { tradePostId: 3, offeredCommodityId: 2, reservedAmount: 10 },
-      { tradePostId: 3, offeredCommodityId: 2, reservedAmount: 5 },
+      { tradePostId: 3, offeredCommodityId: 800000276, reservedAmount: 10 },
+      { tradePostId: 3, offeredCommodityId: 800000276, reservedAmount: 5 },
     ]],
     [User, ownerIsNpc ? [{ id: ownerId }] : []],
     // The real query filters expired licenses with MoreThan(now); mirror it here.
@@ -72,8 +72,8 @@ describe('TradeAccountBoxService', () => {
       tradePostId: 3,
       name: 'Mos Espa',
       isNpcPost: true,
-      stock: [{ commodityId: 2, amount: 30 }],
-      offerStock: [{ commodityId: 2, amount: 15 }],
+      stock: [{ commodityId: 800000276, amount: 30 }],
+      offerStock: [{ commodityId: 800000276, amount: 15 }],
       storage: { occupied: 30, limit: 100, isOverStorage: false },
       transferCapacity: { free: 40, capacity: 200 },
       licenseCondition: null,
@@ -126,7 +126,7 @@ describe('TradeAccountBoxService', () => {
     const { service } = fixture({
       ownerId: 42,
       ownerIsNpc: false,
-      condition: { tradePostId: 3, commodityId: 7, amount: 4, durationDays: 14 },
+      condition: { tradePostId: 3, commodityId: 800000374, amount: 4, durationDays: 14 },
     });
 
     const [box] = await service.list(42, NOW);
@@ -135,7 +135,7 @@ describe('TradeAccountBoxService', () => {
       isNpcPost: false,
       isOwner: true,
       transferCapacity: null,
-      licenseCondition: { commodityId: 7, amount: 4, durationDays: 14 },
+      licenseCondition: { commodityId: 800000374, amount: 4, durationDays: 14 },
     });
   });
 

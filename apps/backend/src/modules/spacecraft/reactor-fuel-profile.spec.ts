@@ -38,9 +38,9 @@ describe('reactorFuelProfile', () => {
       loadUnits: 30,
       capacityMultiplier: 15,
       costs: [
-        { commodityId: 8, amount: 1 },
-        { commodityId: 6, amount: 2 },
-        { commodityId: 5, amount: 2 },
+        { commodityId: 800000381, amount: 1 },
+        { commodityId: 800000363, amount: 2 },
+        { commodityId: 800000353, amount: 2 },
       ],
     });
   });

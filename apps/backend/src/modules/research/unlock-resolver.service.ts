@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Research, ResearchStatus } from './entities/research.entity';
-import { GameDataService } from '../game-data/game-data.service';
+import { GameDataService, type ResearchGated } from '../game-data/game-data.service';
 import { User } from '../auth/user.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 
@@ -63,16 +63,7 @@ export class UnlockResolverService {
     const building = this.gameData.getBuilding(buildingId);
     if (!building) return false;
 
-    if (building.researchId == null) return true;
-
-    const research = await this.researchRepo.findOne({
-      where: {
-        userId,
-        techId: building.researchId,
-        status: ResearchStatus.COMPLETED,
-      },
-    });
-    return !!research;
+    return this.hasResearchRequirement(userId, building);
   }
 
   async isShipClassUnlocked(
@@ -94,6 +85,13 @@ export class UnlockResolverService {
     return !!research;
   }
 
+  async getUserFaction(userId:number){return (await this.userRepo.findOneBy({id:userId}))?.faction ?? null;}
+
+  async hasResearchRequirement(userId: number, entry: ResearchGated): Promise<boolean> {
+    const [user,completed] = await Promise.all([this.userRepo.findOneBy({id:userId}),this.getCompletedTechIds(userId)]);
+    return this.gameData.researchRequirementMet(entry,completed,user?.faction);
+  }
+
   async hasTech(userId: number, techId: number): Promise<boolean> {
     const research = await this.researchRepo.findOne({
       where: { userId, techId, status: ResearchStatus.COMPLETED },
@@ -104,8 +102,10 @@ export class UnlockResolverService {
   async hasTechByName(userId: number, techName: string): Promise<boolean> {
     const techTree = this.gameData.getTechTree();
     const normalized = this.normalizeTechName(techName);
+    const user = await this.userRepo.findOneBy({id:userId});
     const tech = techTree.find((t) => {
-      const candidates = [t.name, t.rawName, t.key].filter(Boolean) as string[];
+      if(t.faction !== user?.faction && t.faction !== 'SHARED') return false;
+      const candidates = [t.name, t.key].filter(Boolean) as string[];
       return candidates.some(
         (candidate) => this.normalizeTechName(candidate) === normalized,
       );
@@ -135,7 +135,6 @@ export class UnlockResolverService {
       const tech = this.gameData.getTech(r.techId);
       if (tech) {
         names.add(tech.name);
-        if (tech.rawName) names.add(tech.rawName);
         if (tech.key) names.add(tech.key);
       }
     }

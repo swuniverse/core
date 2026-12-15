@@ -5,13 +5,13 @@ describe('SpacecraftResourceFlowService', () => {
   it('charges scanner EPS only after explicit activation, including the unhydrated fallback', () => {
     const service = createService();
     const modules = [
-      { category: 'SPECIAL', moduleType: 'Hyperraumfeldscanner', isActive: true },
+      { category: 'SPECIAL', moduleType: 'Subraumfeldsensoren', isActive: true },
       { category: 'SPECIAL', moduleType: 'Gravitationswellenscanner', isActive: true },
     ];
     const ship = makeShip({ modules, runtimeSystems: {} });
     const initial = service.calculate(ship as never);
     expect(initial.systems.filter((state) => state.systemKey.endsWith('_SCANNER'))).toEqual([
-      { systemKey: 'SUBSPACE_SCANNER', label: 'Hyperraumfeldscanner', active: false, epsPerTick: 0 },
+      { systemKey: 'SUBSPACE_SCANNER', label: 'Subraumfeldsensoren', active: false, epsPerTick: 0 },
       { systemKey: 'TACHYON_SCANNER', label: 'Gravitationswellenscanner', active: false, epsPerTick: 0 },
     ]);
     const systems = ship.runtimeSystems as any;

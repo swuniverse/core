@@ -53,8 +53,8 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
 
   describe('colony-corrector', () => {
     const BUILDINGS: Record<number, object> = {
-      1: { bevUse: 0, bevPro: 40, epsProc: 0, production: [], bonuses: {} },
-      2: { bevUse: 15, bevPro: 0, epsProc: 0, production: [], bonuses: {} },
+      800300535: { bevUse: 0, bevPro: 40, epsProc: 0, production: [], bonuses: {} },
+      800300537: { bevUse: 15, bevPro: 0, epsProc: 0, production: [], bonuses: {} },
     };
     const gameData = {
       getBuilding: (id: number) => BUILDINGS[id],
@@ -70,15 +70,15 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
       const { id } = await source.getRepository('Colony').save({
         userId: user.id,
         name: `Kolonie ${user.id}`,
-        colonyClassId: 1,
+        colonyClassId: 800800001,
         population: changeable.workers + changeable.workless,
         populationMax: changeable.maxPopulation,
       });
       await source.getRepository('ColonyChangeable').save({ colonyId: id, maxEnergy: 100, maxStorage: 1000, ...changeable });
       await source.getRepository('ColonyField').save([
-        { colonyId: id, fieldIndex: 0, fieldType: 101, layer: 'SURFACE', buildingId: 1, isActive: true },
-        { colonyId: id, fieldIndex: 1, fieldType: 101, layer: 'SURFACE', buildingId: 2, isActive: true },
-        { colonyId: id, fieldIndex: 2, fieldType: 101, layer: 'SURFACE', buildingId: 2, isActive: false },
+        { colonyId: id, fieldIndex: 0, fieldType: 801000001, layer: 'SURFACE', buildingId: 800300535, isActive: true },
+        { colonyId: id, fieldIndex: 1, fieldType: 801000001, layer: 'SURFACE', buildingId: 800300537, isActive: true },
+        { colonyId: id, fieldIndex: 2, fieldType: 801000001, layer: 'SURFACE', buildingId: 800300537, isActive: false },
       ]);
       return id as number;
     }
@@ -205,7 +205,7 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
         .save({ name: `System ${user.id}`, cx: 1, cy: 1, layerId: layer.id, systemTypeId: 1 });
       await source
         .getRepository('Colony')
-        .save({ userId: user.id, name: `Kolonie ${user.id}`, colonyClassId: 1, starSystemId: system.id });
+        .save({ userId: user.id, name: `Kolonie ${user.id}`, colonyClassId: 800800001, starSystemId: system.id });
       return user.id;
     }
 

@@ -45,7 +45,7 @@ function setup() {
       { id: 21, name: 'Verlassener Posten', ownerId: null, locationId: 201 },
       { id: 22, name: 'Posten Tatooine', locationId: 202 },
     ]),
-    conditions: repo([{ tradePostId: 20, commodityId: 5, amount: 100, durationDays: 7 }]),
+    conditions: repo([{ tradePostId: 20, commodityId: 800000353, amount: 100, durationDays: 7 }]),
     locations: repo([
       { id: 200, galaxyFieldId: 1, systemField: null },
       { id: 201, galaxyFieldId: 2, systemField: null },
@@ -66,7 +66,7 @@ function setup() {
     repos.regions as never,
     repos.regionDiscoveries as never,
     repos.systemExplorations as never,
-    { getCommodity: (id: number) => (id === 5 ? { name: 'Tibanna' } : undefined) } as never,
+    { getCommodity: (id: number) => (id === 800000353 ? { name: 'Tibanna' } : undefined) } as never,
   );
   return { query, repos };
 }
@@ -126,7 +126,7 @@ describe('GalaxyFieldDetailsQuery', () => {
     expect(details.get(1)?.tradePost).toEqual({
       id: 20,
       name: 'Posten Bespin',
-      licenseCondition: { commodityId: 5, commodityName: 'Tibanna', amount: 100, durationDays: 7 },
+      licenseCondition: { commodityId: 800000353, commodityName: 'Tibanna', amount: 100, durationDays: 7 },
     });
     expect(details.get(2)?.tradePost).toEqual({
       id: 21,

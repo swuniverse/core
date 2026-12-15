@@ -26,7 +26,6 @@ describe('FactionService', () => {
     const service = new FactionService(
       factionRepo as never,
       {} as never,
-      {} as never,
     );
 
     await expect(service.updateSelectability(2, false)).resolves.toEqual({

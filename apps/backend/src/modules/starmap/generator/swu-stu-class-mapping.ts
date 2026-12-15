@@ -1,3 +1,4 @@
+import type { SurfaceCatalog } from '../../game-data/surface-catalog';
 /**
  * STU-classId <-> SWU-Archetyp - Zuordnung fuer den Admin-Schalter
  * "SET EMPTY TO SWU" / "SET EMPTY TO STU" (siehe starmap-admin.service.ts).
@@ -44,69 +45,21 @@ interface SwuArchetypeRef {
   bodyFeature?: SwuBodyFeature;
 }
 
-/** STU-classId -> SWU-Archetyp, direkt aus der Balancing-Konversation. */
-const STU_CLASS_ID_TO_ARCHETYPE: Record<number, SwuArchetypeRef> = {
-  // Planet (type: 1)
-  201: { typeId: 1, variant: null }, // M -> Erdaehnlich
-  203: { typeId: 3, variant: null }, // L -> Waldplanet
-  205: { typeId: 2, variant: null }, // O -> Ozeanwelt
-  207: { typeId: 2, variant: null, rotation: 'tidal-locked' }, // S -> Ozeanwelt gebunden
-  209: { typeId: 1, variant: null, rotation: 'tidal-locked' }, // T -> Erdaehnlich gebunden (vorne heiss)
-  211: { typeId: 9, variant: null }, // K -> Marsartig
-  213: { typeId: 6, variant: null }, // H -> Wueste
-  215: { typeId: 10, variant: null }, // P -> Arktisch
-  216: { typeId: 10, variant: null }, // P-T -> Arktisch
-  217: { typeId: 13, variant: null }, // X -> Lavaplanet
-  219: { typeId: 8, variant: null }, // G -> Tundraartig
-  221: { typeId: 15, variant: 'A' }, // Q -> Gasplanet A
-  223: { typeId: 14, variant: null }, // N -> Giftwelt
-  231: { typeId: 12, variant: null }, // D -> Mondartig
-  261: { typeId: 15, variant: 'B' }, // I-1 -> Gasplanet B
-  262: { typeId: 15, variant: 'C' }, // I-2 -> Gasplanet C
-  263: { typeId: 15, variant: 'D' }, // I-3 -> Gasplanet D
-  361: { typeId: 15, variant: 'B', bodyFeature: 'ring' }, // J-1 -> Gasplanet B, Ring
-  362: { typeId: 15, variant: 'C', bodyFeature: 'ring' }, // J-2 -> Gasplanet C, Ring
-  363: { typeId: 15, variant: 'D', bodyFeature: 'ring' }, // J-3 -> Gasplanet D, Ring
-  // Planet, Ring-Variante ("-R", teilt sich die Zuordnung der Basis-Klasse)
-  301: { typeId: 1, variant: null },
-  303: { typeId: 3, variant: null },
-  305: { typeId: 2, variant: null },
-  311: { typeId: 9, variant: null },
-  313: { typeId: 6, variant: null },
-  315: { typeId: 10, variant: null },
-  331: { typeId: 12, variant: null },
-  // Mond (type: 2)
-  401: { typeId: 1, variant: null },
-  403: { typeId: 3, variant: null },
-  405: { typeId: 2, variant: null },
-  407: { typeId: 2, variant: null, rotation: 'tidal-locked' },
-  409: { typeId: 1, variant: null, rotation: 'tidal-locked' },
-  411: { typeId: 9, variant: null },
-  413: { typeId: 6, variant: null },
-  415: { typeId: 10, variant: null },
-  416: { typeId: 10, variant: null },
-  417: { typeId: 13, variant: null },
-  419: { typeId: 8, variant: null },
-  421: { typeId: 15, variant: 'A' },
-  423: { typeId: 14, variant: null },
-  431: { typeId: 12, variant: null },
-};
-
 /** SWU-Archetyp-Referenz (typeId+variant+rotation/bodyFeature) fuer eine STU-classId, null wenn unbekannt. */
-export function getSwuArchetypeForStuClassId(classId: number): SwuArchetypeRef | null {
-  return STU_CLASS_ID_TO_ARCHETYPE[classId] ?? null;
+export function getSwuArchetypeForStuClassId(classId: number, catalog: SurfaceCatalog): SwuArchetypeRef | null {
+  return (catalog.document.archetypeMappings.find(row => row.classId === classId) as SwuArchetypeRef | undefined) ?? null;
 }
 
 /** Synthetische SWU-classId fuer eine STU-classId, null wenn keine Zuordnung existiert. */
-export function getSwuClassIdForStuClassId(classId: number): number | null {
-  const archetype = getSwuArchetypeForStuClassId(classId);
+export function getSwuClassIdForStuClassId(classId: number, catalog: SurfaceCatalog): number | null {
+  const archetype = getSwuArchetypeForStuClassId(classId, catalog);
   if (!archetype) return null;
   return buildSwuTestClassId(archetype.typeId, archetype.variant);
 }
 
 /** Alle STU-classIds, fuer die eine SWU-Zuordnung existiert (Grundlage fuer die "SET EMPTY TO SWU"-Abfrage). */
-export function getMappedStuClassIds(): number[] {
-  return Object.keys(STU_CLASS_ID_TO_ARCHETYPE).map(Number);
+export function getMappedStuClassIds(catalog: SurfaceCatalog): number[] {
+  return catalog.document.archetypeMappings.map(row => row.classId);
 }
 
 const SWU_NAME_SUFFIX_PATTERN = / \[P\d+[GR][RMB]\]$/;
@@ -118,8 +71,8 @@ const SWU_NAME_SUFFIX_PATTERN = / \[P\d+[GR][RMB]\]$/;
  * Wird an den bestehenden (echten) Objektnamen angehaengt, nicht anstelle -
  * "Coruscant" -> "Coruscant [P1GB]", der Name bleibt lesbar.
  */
-export function getSwuNameSuffixForStuClassId(classId: number): string | null {
-  const archetype = getSwuArchetypeForStuClassId(classId);
+export function getSwuNameSuffixForStuClassId(classId: number, catalog: SurfaceCatalog): string | null {
+  const archetype = getSwuArchetypeForStuClassId(classId, catalog);
   if (!archetype) return null;
   const rotation = archetype.rotation ?? 'rotating';
   const bodyFeature = archetype.bodyFeature ?? 'base';
@@ -147,11 +100,11 @@ export function convertObjectToSwu(object: {
   swuRotation?: SwuRotationType | null;
   swuRing?: boolean;
   isColonizable?: boolean;
-}): boolean {
+}, catalog: SurfaceCatalog): boolean {
   if (object.classId == null) return false;
-  const swuClassId = getSwuClassIdForStuClassId(object.classId);
+  const swuClassId = getSwuClassIdForStuClassId(object.classId, catalog);
   if (swuClassId == null) return false;
-  const archetype = getSwuArchetypeForStuClassId(object.classId);
+  const archetype = getSwuArchetypeForStuClassId(object.classId, catalog);
   object.originalClassId = object.classId;
   object.classId = swuClassId;
   object.swuRotation = archetype?.rotation ?? 'rotating';
@@ -159,7 +112,7 @@ export function convertObjectToSwu(object: {
   // Kolonisierbarkeit folgt dem SWU-Archetyp, nicht der alten STU-Klasse
   // (z.B. STU "S" ist unbewohnbar, SWU "Ozeanwelt gebunden" aber landable).
   object.isColonizable = findArchetypeBySwuClassId(swuClassId)?.landable ?? false;
-  const suffix = getSwuNameSuffixForStuClassId(object.originalClassId);
+  const suffix = getSwuNameSuffixForStuClassId(object.originalClassId, catalog);
   if (suffix) {
     object.name = `${stripSwuNameSuffix(object.name) ?? ''}${suffix}`;
   }

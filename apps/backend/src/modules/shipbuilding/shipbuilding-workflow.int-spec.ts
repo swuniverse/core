@@ -90,13 +90,7 @@ const signature =
 
 function gameDataFixtures() {
   const layout: ShipClassSlotRuleDef = {
-    category: 'FRIGATE',
-    allowedBuildingFunctionIds: [6],
-    moduleSlots: {
-      HULL: 1,
-      EPS: 1,
-      SPECIAL: 0,
-    } as ShipClassSlotRuleDef['moduleSlots'],
+    shipClassKey: 'TEST_FRIGATE',
     layoutKey: 'integration-frigate',
     imageKey: 'integration-frigate',
     slots: [
@@ -132,7 +126,7 @@ function gameDataFixtures() {
       moduleLevel: 2,
       researchId: 900,
       faction: Faction.REBEL_ALLIANCE,
-      buildingFunctionIds: [6],
+      buildingFunctionIds: [800400027],
       durationSeconds: 60,
       costs: [],
       shipyardModuleStats: {
@@ -149,7 +143,7 @@ function gameDataFixtures() {
       shipyardType: 'EPS',
       moduleLevel: 1,
       researchId: 900,
-      buildingFunctionIds: [6],
+      buildingFunctionIds: [800400027],
       durationSeconds: 60,
       costs: [],
       shipyardModuleStats: {
@@ -160,23 +154,24 @@ function gameDataFixtures() {
   return {
     modules,
     getShipClassSlotRuleForShipClass: () => layout,
-    getShipClassSlotRule: () => layout,
     isDesignFighter: () => false,
     getHangarShipDef: () => undefined,
     getShipClassDefByKey: () => ({
       stuRumpId: 42,
-      allowedBuildingFunctionIds: [6],
+      allowedBuildingFunctionIds: [800400027],
       buildCosts: [
-        { commodityId: 1, amount: 10 },
-        { commodityId: 2, amount: 5 },
+        { commodityId: 800000001, amount: 10 },
+        { commodityId: 800000276, amount: 5 },
       ],
     }),
     getShipyardRumpStats: () => ({ epsCost: 8, moduleLevel: 2 }),
+    getCombatFormulas: () => ({ ship_class_modifiers: {}, damage: { base_multiplier: 1 } }),
     getFabricationItemByOutputCommodity: (id: number) =>
       modules.find((item) => item.outputCommodityId === id),
     getAllFabricationItems: () => modules,
+    researchRequirementMet: GameDataService.prototype.researchRequirementMet,
     isShipyardModuleAllowedForShipClass: () => true,
-    getBuildingFunctions: (id: number) => (id === 11 ? [6] : []),
+    getBuildingFunctions: (id: number) => (id === 11 ? [800400027] : []),
     getBuilding: () => undefined,
     getColonyClass: () => undefined,
     getBuildingFunction: () => undefined,
@@ -496,11 +491,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       }),
     ]);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
     expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
 
@@ -521,11 +516,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     ).toHaveLength(1);
     expect(await builtShips()).toHaveLength(0);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
 
     await database
@@ -592,16 +587,16 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       ).status,
     ).toBe(ColonyShipBuildQueueStatus.COMPLETED);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
   });
 
   it.each([
-    ['insufficient hull material', 1, 9],
+    ['insufficient hull material', 800000001, 9],
     ['missing selected module', 102, null],
   ])(
     'reserves nothing when station inventory has %s',
@@ -651,11 +646,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     expect(overview.buildplans).toEqual([]);
     expect(overview.queues).toEqual([]);
     expect(await cargoAmounts()).toEqual([
-      [1, 20],
-      [2, 10],
       [101, 3],
       [102, 3],
       [999, 2],
+      [800000001, 20],
+      [800000276, 10],
     ]);
     expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(38);
 
@@ -670,11 +665,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       (await stationShipyard.overview(station.id, user.id)).buildplans,
     ).toHaveLength(1);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
   });
 
@@ -703,8 +698,8 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       }),
     );
     await database.getRepository(CargoItem).save([
-      { spacecraftId: other.id, commodityId: 1, amount: 20 },
-      { spacecraftId: other.id, commodityId: 2, amount: 10 },
+      { spacecraftId: other.id, commodityId: 800000001, amount: 20 },
+      { spacecraftId: other.id, commodityId: 800000276, amount: 10 },
     ]);
     const results = await Promise.allSettled([
       stationShipyard.build(station.id, user.id, {
@@ -922,11 +917,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       }),
     ]);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
     expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
   });
@@ -955,11 +950,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     expect(overview.buildplans).toHaveLength(1);
     expect(overview.queues).toHaveLength(1);
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
     expect(await holdUsed(database.manager, (await loadStation()).id)).toBe(21);
   });
@@ -998,11 +993,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         0,
       );
       expect(await cargoAmounts()).toEqual([
-        [1, 20],
-        [2, 10],
         [101, 3],
         [102, 3],
         [999, 2],
+        [800000001, 20],
+        [800000276, 10],
       ]);
     },
   );
@@ -1069,11 +1064,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       buildSnapshot: { version: 1, crewRequired: 7 },
     });
     expect(await cargoAmounts()).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
   });
 
@@ -1091,13 +1086,13 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       user.id,
       requiredId(stationJob.buildPlanId),
       'Colony frigate',
-      6,
+      800400027,
     );
     expect(colonyJob).toMatchObject({
       source: ShipBuildSource.COLONY,
       colonyId: colony.id,
       stationId: null,
-      buildingFunctionId: 6,
+      buildingFunctionId: 800400027,
       buildPlanId: stationJob.buildPlanId,
       buildPlanName: 'Shared blueprint',
       buildPlanSignature: signature,
@@ -1112,11 +1107,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       }),
     ]);
     expect(await storageAmounts(colony.id)).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
     expect((await colonyShipyard.findOne(colony.id, user.id)).storageUsed).toBe(
       21,
@@ -1168,11 +1163,11 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       ).status,
     ).toBe(ColonyShipBuildQueueStatus.COMPLETED);
     expect(await storageAmounts(colony.id)).toEqual([
-      [1, 10],
-      [2, 5],
       [101, 2],
       [102, 2],
       [999, 2],
+      [800000001, 10],
+      [800000276, 5],
     ]);
     expect(
       (await colonyShipyard.findOne(colony.id, user.id)).changeable.energy,
@@ -1239,8 +1234,8 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
 
   function initialInventory() {
     return [
-      { commodityId: 1, amount: 20 },
-      { commodityId: 2, amount: 10 },
+      { commodityId: 800000001, amount: 20 },
+      { commodityId: 800000276, amount: 10 },
       { commodityId: 101, amount: 3 },
       { commodityId: 102, amount: 3 },
       { commodityId: 999, amount: 2 },
@@ -1277,7 +1272,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     });
     const colony = await createColony();
     const colonyJob = await colonyShipyard.buildShipFromBuildplan(
-      colony.id, user.id, requiredId(stationJob.buildPlanId), 'Minute colony', 6,
+      colony.id, user.id, requiredId(stationJob.buildPlanId), 'Minute colony', 800400027,
     );
     await database.getRepository(User).update(user.id, {
       vacationMode: true, vacationStartedAt: new Date(Date.now() - 49 * 3600000),
@@ -1299,8 +1294,8 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
   it('minute repair: overlapping runs take exactly one colony shipyard repair step', async () => {
     const colony = await createColony();
     await database.getRepository(ColonyStorage).save([
-      { colonyId: colony.id, commodityId: 10001, amount: 5 },
-      { colonyId: colony.id, commodityId: 10002, amount: 5 },
+      { colonyId: colony.id, commodityId: 800000003, amount: 5 },
+      { colonyId: colony.id, commodityId: 800000004, amount: 5 },
     ]);
     const ship = await database.getRepository(Spacecraft).save({
       name: 'Damaged', userId: user.id, shipClassId: hull.id, locationId: location.id,
@@ -1330,7 +1325,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     });
     expect(modules.map((module) => module.integrity).sort()).toEqual([100, 100, 50]);
     const stored = new Map(await storageAmounts(colony.id) as Array<[number, number]>);
-    expect([stored.get(10001), stored.get(10002)]).toEqual([4, 4]);
+    expect([stored.get(800000003), stored.get(800000004)]).toEqual([4, 4]);
     const after = await database.getRepository(ColonyShipBuildQueue).findOneByOrFail({ id: job.id });
     expect(after.status).toBe(ColonyShipBuildQueueStatus.QUEUED);
     expect(after.finishesAt.getTime()).toBeGreaterThan(Date.now());
@@ -1381,7 +1376,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       shipClassId: hull.id, name: 'Blueprint', moduleSelections: selections,
     });
     const colony = await createColony();
-    const job = await colonyShipyard.buildShipFromBuildplan(colony.id, user.id, requiredId(stationJob.buildPlanId), 'Cancelled', 6);
+    const job = await colonyShipyard.buildShipFromBuildplan(colony.id, user.id, requiredId(stationJob.buildPlanId), 'Cancelled', 800400027);
     await makeDue(job.id);
     const { shipyards, gateway } = minuteRunner();
     const discovered = await shipyards.findDueJobs(new Date());
@@ -1467,7 +1462,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       systemFieldId: field.id,
       posX: field.sx,
       posY: field.sy,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       storageUsed: 38,
     });
     await database.getRepository(ColonyChangeable).save({

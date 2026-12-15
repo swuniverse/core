@@ -1,3 +1,4 @@
+import { GameDataService } from '../game-data/game-data.service';
 import {
   BadRequestException,
   Injectable,
@@ -34,6 +35,7 @@ import { purgeColonies } from './colony-purge';
 @Injectable()
 export class ColonyAbandonmentService {
   constructor(
+    private readonly gameData: GameDataService,
     @InjectRepository(Colony)
     private readonly colonyRepo: Repository<Colony>,
     @InjectRepository(User)
@@ -109,7 +111,7 @@ export class ColonyAbandonmentService {
         await purgeColonies(manager, [colony.id]);
         return;
       }
-      convertObjectToSwu(object);
+      convertObjectToSwu(object, this.gameData.getSurfaceCatalog());
       await purgeColonies(manager, [colony.id]);
       await manager.save(object);
       return;
@@ -196,7 +198,7 @@ export class ColonyAbandonmentService {
           object.objectType === CelestialObjectType.MOON) &&
         object.originalClassId == null &&
         object.classId != null &&
-        getSwuClassIdForStuClassId(object.classId) != null,
+        getSwuClassIdForStuClassId(object.classId, this.gameData.getSurfaceCatalog()) != null,
     );
   }
 }

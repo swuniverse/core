@@ -18,7 +18,7 @@ const POST = 100;
 const ROOST = 900;
 
 const baseEscort = (extra: object = {}) => ({
-  freighterId: 50, roostLocationId: ROOST, roostPostId: 5, commodityId: 90,
+  freighterId: 50, roostLocationId: ROOST, roostPostId: 5, commodityId: 800000390,
   joined: false, shipId: null, playerLocationId: null, fieldsMoved: 0,
   pirates: { plan: [1, 2], spawned: 0, nextWaveAt: 2, shipIds: [] },
   arrived: false, dealId: null, ...extra,
@@ -87,7 +87,7 @@ describe('HuttenDailyEscortService', () => {
     });
     const params = await service.start({ userId: 7 } as any, mission);
     expect(npcFleet.spawnPrivateShip).toHaveBeenCalledWith(
-      expect.objectContaining({ owner: 'HUTT_CARTEL', locationId: POST, visibleTo: 7, cargo: [{ commodityId: 90, amount: 1 }] }),
+      expect.objectContaining({ owner: 'HUTT_CARTEL', locationId: POST, visibleTo: 7, cargo: [{ commodityId: 800000390, amount: 1 }] }),
     );
     const escort = params.escort!;
     expect(escort).toMatchObject({ roostLocationId: ROOST, joined: false, arrived: false });
@@ -156,7 +156,7 @@ describe('HuttenDailyEscortService', () => {
   it('am Roost: Ware ins Handelskonto, Deal, Frachter weg', async () => {
     const { move, dataSource, roostDeal, npcFleet, row } = setup({ freighterAt: 899, escort: { joined: true, shipId: 24, playerLocationId: 899 } });
     await move(24, ROOST);
-    expect(dataSource.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO trade_account_storage'), [5, 7, 90]);
+    expect(dataSource.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO trade_account_storage'), [5, 7, 800000390]);
     expect(roostDeal.open).toHaveBeenCalledTimes(1);
     expect(npcFleet.removePrivateShip).toHaveBeenCalledWith(50, 7);
     expect(row.params.escort).toMatchObject({ arrived: true, dealId: 77 });

@@ -109,7 +109,7 @@ export function CargoDisposeDialog({
                 <label className="flex flex-1 items-center justify-between gap-2">
                   <span>
                     {name} (Bestand: {item.amount})
-                    {item.commodityId === 9990 && (
+                    {item.commodityId === 800000396 && (
                       <span className="text-red-300"> · −10 Ansehen je Siedler</span>
                     )}
                   </span>

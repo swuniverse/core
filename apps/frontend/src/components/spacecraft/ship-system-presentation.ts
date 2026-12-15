@@ -101,7 +101,7 @@ export const SHIP_SYSTEMS: ShipSystemPresentation[] = [
   ),
   system(
     'SUBSPACE_SCANNER',
-    'Hyperraumfeldscanner',
+    'Subraumfeldsensoren',
     'Aktive Erfassung und Analyse von Subraumspuren',
     '⌁',
     'border-cyan-400/60 bg-cyan-500/10 text-cyan-100',

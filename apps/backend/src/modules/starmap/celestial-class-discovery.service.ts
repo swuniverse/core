@@ -1,3 +1,4 @@
+import { GameDataService } from '../game-data/game-data.service';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -21,6 +22,7 @@ export class CelestialClassDiscoveryService {
     @InjectRepository(CelestialClassDiscovery)
     private readonly discoveryRepo: Repository<CelestialClassDiscovery>,
     private readonly prestigeService: PrestigeService,
+    private readonly gameData: GameDataService,
     @Optional()
     @Inject(DATABASE_DISCOVERY)
     private readonly databaseDiscovery?: DatabaseDiscoveryPort,
@@ -32,7 +34,7 @@ export class CelestialClassDiscoveryService {
     spacecraftId: number | null;
     source?: 'SECTOR_SCAN' | 'COLONIZATION' | 'FIRST_COLONY';
   }): Promise<{ discovered: boolean; prestigeAwarded: number; name: string } | null> {
-    const definition = resolveSwuPlanetType(input.object);
+    const definition = resolveSwuPlanetType(input.object, this.gameData.getSurfaceCatalog());
     if (!definition) return null;
 
     const outcome = await this.dataSource.transaction(async (manager) => {

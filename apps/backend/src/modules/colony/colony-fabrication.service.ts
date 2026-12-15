@@ -113,11 +113,8 @@ export class ColonyFabricationService {
         throw new BadRequestException('Fabrication item is faction-locked');
       }
     }
-    if (item.researchId != null) {
-      const hasResearch = await this.unlockResolver.hasTech(
-        userId,
-        item.researchId,
-      );
+    if (item && (item.researchId != null || item.researchRequirements?.length)) {
+      const hasResearch = await this.unlockResolver.hasResearchRequirement(userId, item);
       if (!hasResearch) {
         throw new BadRequestException(
           `Research required: ${item.researchRequired || item.researchId}`,

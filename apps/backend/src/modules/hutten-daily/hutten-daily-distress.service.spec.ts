@@ -64,7 +64,7 @@ describe('HuttenDailyDistressService', () => {
     const { service, npcFleet, wrecks } = setup([[11], [21], [31], [41]]);
     const params = await service.start(assignment({ sector: baseSector, stages: 3 }), mission);
     expect(wrecks).toHaveLength(3);
-    expect(wrecks.every((w) => w.ownerUserId === 7 && w.cargo[0].commodityId === 91)).toBe(true);
+    expect(wrecks.every((w) => w.ownerUserId === 7 && w.cargo[0].commodityId === 800000391)).toBe(true);
     const distress = params.distress!;
     expect(distress.hints).toHaveLength(3);
     expect(distress.hints[0].sectorNumber).toBe(1);
@@ -73,7 +73,7 @@ describe('HuttenDailyDistressService', () => {
     expect(npcFleet.spawnPrivateShip).toHaveBeenCalledWith(
       expect.objectContaining({
         visibleTo: 7,
-        cargo: [{ commodityId: 90, amount: 1 }, { commodityId: 91, amount: 1 }],
+        cargo: [{ commodityId: 800000390, amount: 1 }, { commodityId: 800000391, amount: 1 }],
       }),
     );
     expect(params.stages).toBe(3);

@@ -45,7 +45,7 @@ describe('AdminSpawnShipDto', () => {
       posX: 4,
       posY: 5,
       preset: 'damaged',
-      modules: [{ slotId: 'core', commodityId: 7 }],
+      modules: [{ slotId: 'core', commodityId: 800000374 }],
     });
     await expect(validate(dto)).resolves.toHaveLength(0);
   });

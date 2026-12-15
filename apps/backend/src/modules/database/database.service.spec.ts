@@ -420,7 +420,7 @@ describe('DatabaseService hull catalogue', () => {
     const gameData = {
       getShipClassDefByKey: jest.fn(() => ({
         stuRumpId: 7,
-        buildCosts: [{ commodityId: 21, amount: 50 }],
+        buildCosts: [{ commodityId: 800000284, amount: 50 }],
         station: { requiredWorkbees: 3 },
       })),
       getShipyardRumpStats: jest.fn(() => ({ moduleLevel: 2, epsCost: 80 })),
@@ -457,7 +457,7 @@ describe('DatabaseService hull catalogue', () => {
       flightEnergyCost: 2, cargoCapacity: 150, sensorRange: 3, torpedoCapacity: 8,
       crewMin: 4, crewMax: 12, epsCapacity: 120, hull: 900, shield: 400,
       requiredWorkbees: null, buildEnergyCost: 80,
-      buildCosts: [{ commodityId: 21, commodityName: 'Durastahl', amount: 50 }],
+      buildCosts: [{ commodityId: 800000284, commodityName: 'Durastahl', amount: 50 }],
       buildTimeSeconds: 3600,
     });
   });

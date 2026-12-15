@@ -203,11 +203,12 @@ export class ColonyService {
   async getAvailableTerraforming(userId: number) {
     const completedTechIds =
       await this.unlockResolver.getCompletedTechIds(userId);
+    const faction=await this.unlockResolver.getUserFaction(userId);
     return this.gameData
       .getAllTerraforming()
       .filter(
         (option) =>
-          option.researchId == null || completedTechIds.has(option.researchId),
+          this.gameData.researchRequirementMet(option, completedTechIds,faction),
       );
   }
 
@@ -474,10 +475,10 @@ export class ColonyService {
     );
     const shipCount = await this.shipRepo.count({ where: { userId } });
 
-    const isKlingon = completedTechIds.has(1003);
-    const foodTechId = isKlingon ? 220103 : 220101;
-    const waterPowerTechId = isKlingon ? 230103 : 230101;
-    const chemistryTechId = isKlingon ? 254003 : 254001;
+    const isImperial = completedTechIds.has(800900028);
+    const foodTechId = isImperial ? 800900071 : 800900312;
+    const waterPowerTechId = isImperial ? 800900082 : 800900323;
+    const chemistryTechId = isImperial ? 800900116 : 800900357;
 
     if (!completedTechIds.has(foodTechId)) {
       const tech = this.gameData.getTech(foodTechId);
@@ -837,7 +838,7 @@ export class ColonyService {
     const colony = await this.findOne(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
-    if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 24)) {
+    if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
       throw new BadRequestException('Active shield generator required');
     }
     this.colonyDefenseService.syncShieldCapacity(colony, maxShields);
@@ -852,15 +853,14 @@ export class ColonyService {
     torpedoTypeId: number | null,
   ): Promise<Colony> {
     const colony = await this.findOne(colonyId, userId);
-    if (!this.hasActiveBuildingFunction(colony, 27)) {
+    if (!this.hasActiveBuildingFunction(colony, 800400019)) {
       throw new BadRequestException('Active particle phalanx required');
     }
     if (torpedoTypeId != null) {
       const torpedoType = this.gameData.getTorpedoType(torpedoTypeId);
       const allowed =
         torpedoType != null &&
-        (torpedoType.researchId == null ||
-          (await this.unlockResolver.hasTech(userId, torpedoType.researchId)));
+        (await this.unlockResolver.hasResearchRequirement(userId, torpedoType));
       if (!allowed) {
         throw new BadRequestException('Unerlaubter Torpedo-Typ');
       }
@@ -878,7 +878,7 @@ export class ColonyService {
     const colony = await this.findOne(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
-    if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 24)) {
+    if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
       throw new BadRequestException('Active shield generator required');
     }
     const loaded = this.colonyDefenseService.loadShields(
@@ -1133,9 +1133,7 @@ export class ColonyService {
     hangarDef: HangarShipDef,
     amount: number,
   ): Array<{ commodityId: number; amount: number }> {
-    return hangarBuildCosts(hangarDef, amount, (id) =>
-      this.gameData.getFabricationItemByOutputCommodity?.(id),
-    );
+    return hangarBuildCosts(hangarDef, amount);
   }
 
   async buildAirfieldRump(
@@ -1704,10 +1702,7 @@ export class ColonyService {
     activeShipyardFunctionIds: number[],
   ): void {
     const classOverride = this.gameData.getShipClassDefByKey(shipClass.key);
-    const rule = this.gameData.getShipClassSlotRule(shipClass.category);
-    const allowedIds =
-      classOverride?.allowedBuildingFunctionIds ??
-      rule?.allowedBuildingFunctionIds;
+    const allowedIds = classOverride?.allowedBuildingFunctionIds;
     if (!allowedIds) return;
     const hasCompatibleShipyard = allowedIds.some((functionId) =>
       activeShipyardFunctionIds.includes(functionId),

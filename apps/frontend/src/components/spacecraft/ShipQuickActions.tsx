@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { api } from '../../services/api';
 import { CommunicationDrawer } from './CommunicationDrawer';
 import { RepairDialog } from './RepairDialog';
-import { LastCombatReportButton } from './LastCombatReportButton';
 import { combatReportsLines, type CombatReport } from './CombatReportDialog';
 
 interface ShipQuickActionsProps {
-  hasLastCombatReport?: boolean;
   shipId: number;
   onRefresh: () => void;
   onInfo: () => void;
@@ -40,24 +38,19 @@ type QuickAction = {
 
 const ACTIONS: QuickAction[] = [
   { label: 'Aktualisieren', icon: 'update0.png', action: 'refresh' },
-  { label: 'Schiffsinformationen', icon: 'info1.png', action: 'info' },
+  { label: 'Schiffsinformationen anzeigen', icon: 'info1.png', action: 'info' },
   { label: 'Kommunikation', icon: 'msg1.png', action: 'communication' },
-  { label: 'Reparaturoptionen', icon: 'rep1.png', action: 'repair' },
-  {
-    label: 'Navigation und Karte',
-    icon: 'map1.png',
-    action: 'navigation',
-  },
-  { label: 'Sensoren', icon: 'lss_button1.png', action: 'sensors' },
+  { label: 'LSS-Filtermenü öffnen', icon: 'lss_button1.png', action: 'sensors' },
+  { label: 'Karte anzeigen', icon: 'map1.png', action: 'navigation' },
   {
     label: 'Energieverbrauch minimieren',
     icon: 'shutdown1.png',
     action: 'standby',
   },
+  { label: 'Reparaturoptionen anzeigen', icon: 'rep1.png', action: 'repair' },
 ];
 
 export function ShipQuickActions({
-  hasLastCombatReport,
   shipId,
   onRefresh,
   onInfo,
@@ -105,10 +98,6 @@ export function ShipQuickActions({
         role="toolbar"
         aria-label="Schiffsaktionen"
       >
-        <LastCombatReportButton
-          shipId={shipId}
-          available={hasLastCombatReport}
-        />
         {ACTIONS.filter(
           (action) =>
             (action.action !== 'sensors' || sensorsAvailable) &&

@@ -7,7 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
+import { GatedInterval } from '../deployment/gated-schedule.decorator';
 import { AllianceChronicleEventType } from '@swuniverse/shared';
 import { randomBytes } from 'node:crypto';
 import { BannerImageError, normalizeBannerPng } from './alliance-banner-image';
@@ -236,7 +236,7 @@ export class AllianceBannerService {
     }
   }
 
-  @Interval(60_000)
+  @GatedInterval(60_000)
   async dispatchAssetDeletions(): Promise<void> {
     if (this.dispatching) return;
     this.dispatching = true;

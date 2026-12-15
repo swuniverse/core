@@ -36,7 +36,7 @@ const SYSTEM_EPS_USAGE: Partial<Record<SpacecraftRuntimeSystemKey, number>> = {
   RESOURCE_CONVERTER: 10,
 };
 
-export const SPACECRAFT_REACTOR_FUEL_COMMODITY_ID = 5;
+export const SPACECRAFT_REACTOR_FUEL_COMMODITY_ID = 800000353;
 
 const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   SHIELDS: 'Schilde',
@@ -50,7 +50,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   WEAPONS: 'Waffen',
   TORPEDO_BANK: 'Torpedobank',
   SPECIAL: 'Spezialsysteme',
-  SUBSPACE_SCANNER: 'Hyperraumfeldscanner',
+  SUBSPACE_SCANNER: 'Subraumfeldsensoren',
   TACHYON_SCANNER: 'Gravitationswellenscanner',
   MATRIX_SCANNER: 'Matrixsensoren',
   LIFE_SUPPORT: 'Lebenserhaltung',

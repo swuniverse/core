@@ -6,9 +6,13 @@ import {
   stripSwuNameSuffix,
 } from './swu-stu-class-mapping';
 import { findArchetypeBySwuClassId } from './swu-archetype-registry';
+import { catalogIds, loadRealGameData } from '../../game-data/testing/real-game-data';
+
+const catalog = loadRealGameData().getSurfaceCatalog();
+const classId = (sourceId: number) => catalogIds.colonyClass.map[String(sourceId)];
 
 describe('swu-stu-class-mapping', () => {
-  it('maps every known letter to the archetype agreed in the balancing conversation', () => {
+  it('maps every known catalog class to the archetype agreed in the balancing conversation', () => {
     const cases: Array<[number, string, string | null]> = [
       [201, 'Erdähnlich', null], // M planet
       [401, 'Erdähnlich', null], // M moon
@@ -36,8 +40,8 @@ describe('swu-stu-class-mapping', () => {
       [207, 'Ozeanwelt', null], // S planet (gebunden)
       [209, 'Erdähnlich', null], // T planet (gebunden)
     ];
-    for (const [stuClassId, typeName, variant] of cases) {
-      const swuClassId = getSwuClassIdForStuClassId(stuClassId);
+    for (const [sourceClassId, typeName, variant] of cases) {
+      const swuClassId = getSwuClassIdForStuClassId(classId(sourceClassId), catalog);
       expect(swuClassId).not.toBeNull();
       const archetype = findArchetypeBySwuClassId(swuClassId!);
       expect(archetype?.typeName).toBe(typeName);
@@ -46,40 +50,40 @@ describe('swu-stu-class-mapping', () => {
   });
 
   it('leaves P and P-T distinguishable via getSwuArchetypeForStuClassId even though both map to Arktisch', () => {
-    expect(getSwuArchetypeForStuClassId(215)).toEqual({ typeId: 10, variant: null });
-    expect(getSwuArchetypeForStuClassId(216)).toEqual({ typeId: 10, variant: null });
+    expect(getSwuArchetypeForStuClassId(classId(215), catalog)).toMatchObject({ typeId: 10, variant: null });
+    expect(getSwuArchetypeForStuClassId(classId(216), catalog)).toMatchObject({ typeId: 10, variant: null });
     // beide landen auf derselben synthetischen classId - der Unterschied bleibt
     // nur ueber originalClassId (celestial_objects) erhalten, nicht hier.
-    expect(getSwuClassIdForStuClassId(215)).toBe(getSwuClassIdForStuClassId(216));
+    expect(getSwuClassIdForStuClassId(classId(215), catalog)).toBe(getSwuClassIdForStuClassId(classId(216), catalog));
   });
 
   it('returns null only for STU classes with no gameplay meaning at all (placeholder/unused)', () => {
     for (const unmapped of [317, 432]) {
-      expect(getSwuClassIdForStuClassId(unmapped)).toBeNull();
+      expect(getSwuClassIdForStuClassId(classId(unmapped), catalog)).toBeNull();
     }
   });
 
   it('encodes tidal-locked rotation for S/T as a name suffix, since Erdähnlich/Ozeanwelt default to rotating', () => {
-    expect(getSwuNameSuffixForStuClassId(207)).toBe(' [P2GB]'); // S -> Ozeanwelt gebunden
-    expect(getSwuNameSuffixForStuClassId(209)).toBe(' [P1GB]'); // T -> Erdähnlich gebunden
-    expect(getSwuNameSuffixForStuClassId(407)).toBe(' [P2GB]'); // S moon
-    expect(getSwuNameSuffixForStuClassId(409)).toBe(' [P1GB]'); // T moon
+    expect(getSwuNameSuffixForStuClassId(classId(207), catalog)).toBe(' [P2GB]'); // S -> Ozeanwelt gebunden
+    expect(getSwuNameSuffixForStuClassId(classId(209), catalog)).toBe(' [P1GB]'); // T -> Erdähnlich gebunden
+    expect(getSwuNameSuffixForStuClassId(classId(407), catalog)).toBe(' [P2GB]'); // S moon
+    expect(getSwuNameSuffixForStuClassId(classId(409), catalog)).toBe(' [P1GB]'); // T moon
   });
 
   it('encodes the ring body feature for J-1/2/3 as a name suffix', () => {
-    expect(getSwuNameSuffixForStuClassId(361)).toBe(' [P15RR]');
-    expect(getSwuNameSuffixForStuClassId(362)).toBe(' [P15RR]');
-    expect(getSwuNameSuffixForStuClassId(363)).toBe(' [P15RR]');
+    expect(getSwuNameSuffixForStuClassId(classId(361), catalog)).toBe(' [P15RR]');
+    expect(getSwuNameSuffixForStuClassId(classId(362), catalog)).toBe(' [P15RR]');
+    expect(getSwuNameSuffixForStuClassId(classId(363), catalog)).toBe(' [P15RR]');
   });
 
   it('needs no name suffix for classes that are already rotating+base by default', () => {
     for (const stuClassId of [201, 211, 213, 215, 217, 219, 221, 223, 231, 261]) {
-      expect(getSwuNameSuffixForStuClassId(stuClassId)).toBeNull();
+      expect(getSwuNameSuffixForStuClassId(classId(stuClassId), catalog)).toBeNull();
     }
   });
 
   it('appends and strips the name suffix without touching the real planet name', () => {
-    const suffix = getSwuNameSuffixForStuClassId(209)!;
+    const suffix = getSwuNameSuffixForStuClassId(classId(209), catalog)!;
     const converted = `Coruscant${suffix}`;
     expect(converted).toBe('Coruscant [P1GB]');
     expect(stripSwuNameSuffix(converted)).toBe('Coruscant');
@@ -89,14 +93,14 @@ describe('swu-stu-class-mapping', () => {
   });
 
   it('getMappedStuClassIds matches exactly the classIds the converter would touch', () => {
-    const ids = getMappedStuClassIds();
-    expect(ids).toContain(201);
-    expect(ids).toContain(431);
-    expect(ids).toContain(207);
-    expect(ids).not.toContain(317);
-    expect(ids).not.toContain(432);
+    const ids = getMappedStuClassIds(catalog);
+    expect(ids).toContain(classId(201));
+    expect(ids).toContain(classId(431));
+    expect(ids).toContain(classId(207));
+    expect(ids).not.toContain(classId(317));
+    expect(ids).not.toContain(classId(432));
     for (const id of ids) {
-      expect(getSwuClassIdForStuClassId(id)).not.toBeNull();
+      expect(getSwuClassIdForStuClassId(id, catalog)).not.toBeNull();
     }
   });
 });

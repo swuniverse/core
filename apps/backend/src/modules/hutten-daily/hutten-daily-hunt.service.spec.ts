@@ -53,10 +53,10 @@ describe('HuttenDailyHuntService', () => {
         planHullKey: PIRATE_PLAN_HULL_KEY,
         visibleTo: 7,
         alert: 'RED',
-        cargo: [{ commodityId: 95, amount: 1 }],
+        cargo: [{ commodityId: 800000395, amount: 1 }],
       }),
     );
-    expect(params.hunt).toMatchObject({ targets: 1, recovered: 0, dealId: null, commodityId: 95 });
+    expect(params.hunt).toMatchObject({ targets: 1, recovered: 0, dealId: null, commodityId: 800000395 });
   });
 
   it('Auftrag 09: drei Schiffe auf verschiedenen Feldern', async () => {
@@ -82,20 +82,20 @@ describe('HuttenDailyHuntService', () => {
 
   it('der Deal am Roost erscheint erst, wenn alle geforderten Waren geborgen sind', async () => {
     const { service, roostDeal, repoRows } = setup([]);
-    const row = assignment({ shipIds: [1, 2, 3], locationIds: [], commodityId: 95, targets: 3, recovered: 0, dealId: null });
+    const row = assignment({ shipIds: [1, 2, 3], locationIds: [], commodityId: 800000395, targets: 3, recovered: 0, dealId: null });
     repoRows.push(row);
-    await service.onRecovered({ userId: 7, wreckId: 1, commodityId: 95, amount: 1 });
-    await service.onRecovered({ userId: 7, wreckId: 2, commodityId: 95, amount: 1 });
+    await service.onRecovered({ userId: 7, wreckId: 1, commodityId: 800000395, amount: 1 });
+    await service.onRecovered({ userId: 7, wreckId: 2, commodityId: 800000395, amount: 1 });
     expect(roostDeal.open).not.toHaveBeenCalled();
     expect(row.params.hunt.recovered).toBe(2);
-    await service.onRecovered({ userId: 7, wreckId: 3, commodityId: 95, amount: 1 });
-    expect(roostDeal.open).toHaveBeenCalledWith(row, expect.objectContaining({ key: 'hunt-pirates' }), 95, 3);
+    await service.onRecovered({ userId: 7, wreckId: 3, commodityId: 800000395, amount: 1 });
+    expect(roostDeal.open).toHaveBeenCalledWith(row, expect.objectContaining({ key: 'hunt-pirates' }), 800000395, 3);
     expect(row.params.hunt).toMatchObject({ recovered: 3, dealId: 55 });
   });
 
   it('räumt Schiffe, Wracks, Deal und Ware ab', async () => {
     const { service, npcFleet } = setup([]);
-    await service.cleanup(assignment({ shipIds: [101, 102], locationIds: [], commodityId: 95, targets: 3, recovered: 1, dealId: null }));
+    await service.cleanup(assignment({ shipIds: [101, 102], locationIds: [], commodityId: 800000395, targets: 3, recovered: 1, dealId: null }));
     expect(npcFleet.removePrivateShip).toHaveBeenCalledWith(101, 7);
     expect(npcFleet.removePrivateShip).toHaveBeenCalledWith(102, 7);
   });

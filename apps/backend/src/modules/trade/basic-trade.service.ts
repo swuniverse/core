@@ -10,6 +10,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, In, MoreThan, type EntityManager } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import type {
   BasicTradeAccountDto,
   BasicTradeChartDto,
@@ -76,6 +77,7 @@ export class BasicTradeService implements OnApplicationBootstrap {
     @Optional() @Inject(BASIC_TRADE_CLOCK) private readonly clock: () => number = Date.now,
   ) {}
 
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     const created = await this.seed();
     if (created) this.logger.log(`Seeded ${created} basic trade start rates`);

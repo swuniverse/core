@@ -35,9 +35,6 @@ export class FactionEntity {
   @Column({ type: 'int', default: 0 })
   playerLimit: number;
 
-  @Column({ type: 'int', nullable: true })
-  starterShipClassId: number | null;
-
   @Column({ type: 'varchar', length: 64, nullable: true })
   starterProfileKey: string | null;
 

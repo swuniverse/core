@@ -1,158 +1,117 @@
-name: Build, Push to GHCR and Deploy
+name: Build release and manually deploy
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'build: nur Release; prepare: Host/Preflight; deploy: PROD aktualisieren'
+        type: choice
+        options: [build, prepare, deploy]
+        default: build
+      commit:
+        description: 'Optional: vollständiger Commit-SHA; sonst ausgewählter Workflow-Stand'
+        type: string
+        required: false
 
 concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME_BACKEND: ${{ github.repository }}/backend
-  IMAGE_NAME_FRONTEND: ${{ github.repository }}/frontend
+permissions:
+  contents: read
 
 jobs:
-  build-and-push:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: swu_release_test
+          POSTGRES_USER: swuniverse
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd 'pg_isready -U swuniverse -d swu_release_test'
+          --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: --health-cmd 'redis-cli ping' --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      NX_DAEMON: 'false'
+      DATABASE_URL: postgresql://swuniverse:test@127.0.0.1:5432/swu_release_test
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: release-tests-only
+      EMAIL_BLOCKLIST_PEPPER: release-tests-only
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.commit || github.sha }}
           token: ${{ secrets.GHCR_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Checkout private submodules
-        run: |
-          git submodule sync --recursive
-          git -c "url.https://x-access-token:${GHCR_TOKEN}@github.com/.insteadOf=https://github.com/" \
-            submodule update --init --recursive --force
+      - name: Checkout pinned private submodules
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-
-      - name: Verify frontend assets
-        run: test -s assets/planets/205.gif
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Determine app version
-        id: version
-        run: echo "value=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Extract metadata for Backend
-        id: meta-backend
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_BACKEND }}
-          tags: |
-            type=raw,value=latest
-            type=sha,prefix={{branch}}-
-
-      - name: Build and Push Backend Image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./apps/backend/Dockerfile
-          build-args: APP_VERSION=${{ steps.version.outputs.value }}
-          push: true
-          tags: ${{ steps.meta-backend.outputs.tags }}
-          labels: ${{ steps.meta-backend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Extract metadata for Frontend
-        id: meta-frontend
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_FRONTEND }}
-          tags: |
-            type=raw,value=latest
-            type=sha,prefix={{branch}}-
-
-      - name: Build and Push Frontend Image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ./apps/frontend/Dockerfile
-          push: true
-          tags: ${{ steps.meta-frontend.outputs.tags }}
-          labels: ${{ steps.meta-frontend.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Deploy to production VPS
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          command_timeout: 15m
-          script: |
-            cd /opt/swuniverse/core || exit 1
-            git config --global url."https://x-access-token:${{ secrets.GHCR_TOKEN }}@github.com/".insteadOf "https://github.com/"
-            git fetch origin main || exit 1
-            git reset --hard origin/main || exit 1
-            git clean -fd || exit 1
-            git submodule foreach --recursive 'git reset --hard && git clean -fd' || true
-            git submodule update --init --recursive --force || exit 1
-            git config --global --unset url."https://x-access-token:${{ secrets.GHCR_TOKEN }}@github.com/".insteadOf
-            chmod +x deploy-remote.sh
-            export GHCR_TOKEN="${{ secrets.GHCR_TOKEN }}"
-            ./deploy-remote.sh
-
-      - name: Deployment Success
-        if: success()
-        run: echo "Deployment erfolgreich abgeschlossen"
-
-      - name: Deployment Failure
-        if: failure()
-        run: echo "Deployment fehlgeschlagen — Logs pruefen"
-
-  notify:
-    needs: deploy
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    env:
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-
-    steps:
-      - name: Build changelog summary
-        id: changelog
         run: |
-          summary=$(jq -r '.head_commit.message // "Deployment update"' "$GITHUB_EVENT_PATH" | head -n 1)
-          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          git submodule sync --recursive
+          git -c "url.https://x-access-token:${GHCR_TOKEN}@github.com/.insteadOf=https://github.com/" submodule update --init --recursive
+          test -s assets/planets/205.gif
 
-      - name: Send Discord Notification
-        if: env.DISCORD_WEBHOOK != ''
-        uses: sarisia/actions-status-discord@v1
+      - uses: actions/setup-node@v6
         with:
-          webhook: ${{ secrets.DISCORD_WEBHOOK }}
-          username: 'swuniverse.net Bot'
-          title: 'Deployment erfolgreich'
-          description: |
-            **Update:** ${{ steps.changelog.outputs.summary }}
-            **Branch:** `${{ github.ref_name }}`
-            **Autor:** ${{ github.actor }}
-          color: 0x3498db
+          node-version: 24.22.1
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Verify deployment and release failure handling
+        run: node --test scripts/deployment/*.test.mjs
+
+      - name: Typecheck and lint
+        run: npx nx run-many --target=typecheck,lint --all --parallel=1
+
+      - name: Verify populated catalog upgrade and migration history
+        run: npx nx run backend:test-integration -- --runInBand --runTestsByPath apps/backend/src/testing/integration/catalog-rehearsal.int-spec.ts apps/backend/src/testing/integration/catalog-migration-history.int-spec.ts
+
+      - name: Build complete Linux release
+        env:
+          DEPLOYMENT_NODE_BIN: ${{ env.nodeLocation }}/bin/node
+        run: |
+          export RELEASE_ID="$(git rev-parse HEAD)"
+          node scripts/deployment/build-release.mjs --output output/release --node-bin "$(command -v node)"
+          echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
+
+      - name: Exercise the actual compiled release
+        run: node scripts/deployment/release-smoke.mjs output/release
+
+      - name: Verify real Linux systemd deployment and recovery before PROD
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        run: bash scripts/deployment/rehearsal-linux.sh output/release
+
+      - name: Package verified release
+        run: tar -czf output/release.tar.gz -C output/release .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.RELEASE_ID }}-linux-x64
+          path: output/release.tar.gz
+          compression-level: 0
+          retention-days: 30
+
+      - name: Prepare or deploy production manually
+        if: github.event_name == 'workflow_dispatch' && inputs.action != 'build'
+        env:
+          DEPLOYMENT_ACTION: ${{ inputs.action }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: bash scripts/deployment/upload-release.sh

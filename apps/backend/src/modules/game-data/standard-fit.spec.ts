@@ -1,12 +1,13 @@
 import { generateStandardFit, needsGeneratedStandardPlan } from './standard-fit';
 import { validateFit } from './ship-class-rules';
 import { classes, moduleItems, rumpRules, slotRules, type ClassRow } from './testing/real-game-data';
+import type { ShipyardType } from './shipyard-types';
 
 const fitFor = (def: ClassRow) =>
   generateStandardFit({
-    slots: slotRules.find((rule) => rule.category === def.category)!.slots,
+    slots: slotRules.find((rule) => rule.shipClassKey === def.key)!.slots,
     items: moduleItems as never,
-    levelOf: (category) => rumpRules.get(def.stuRumpId ?? -1)?.[category]?.level,
+    levelOf: (category) => rumpRules.get(def.key)?.[category as ShipyardType]?.level,
     role: def.role,
     factionKey: def.factionKey,
   });
@@ -17,30 +18,30 @@ describe('standard fit generator on the real game data', () => {
   it('reproduces the existing standard plan of the Defender', () => {
     const defender = classes.find((def) => def.key === 'REBEL_CORVETTE_DEFENDER')!;
     expect(fitFor(defender).map((selection) => selection.commodityId)).toEqual([
-      10102, // Matrix-Panzerung L2
-      10202, // Standard-Deflektorschild
-      11902, // Astromechdroide
-      10402, // Sublicht-Ionenantrieb
-      10602, // Sensor
-      10902, // Standard-Hyperantrieb
-      10502, // Hypermaterie-Reaktor
-      10302, // Energieverteiler
-      11702, // Schwerer Turbolaser (role PULSE)
-      10802, // Protonentorpedo-Werfer (light launcher)
+      800000011, // Matrix-Panzerung L2
+      800000034, // Standard-Deflektorschild
+      800000201, // Astromechdroide
+      800000073, // Sublicht-Ionenantrieb
+      800000099, // Sensor
+      800000135, // Standard-Hyperantrieb
+      800000087, // Hypermaterie-Reaktor
+      800000063, // Energieverteiler
+      800000176, // Schwerer Turbolaser (role PULSE)
+      800000123, // Protonentorpedo-Werfer (light launcher)
     ]);
   });
 
   it('fills every slot but the optional special slots with a module of the standard level of the hull', () => {
     const problems: string[] = [];
     for (const def of targets) {
-      const layout = slotRules.find((rule) => rule.category === def.category)!;
+      const layout = slotRules.find((rule) => rule.shipClassKey === def.key)!;
       const fit = fitFor(def);
       const wanted = layout.slots.filter((slot) => slot.moduleCategory !== 'SPECIAL').map((slot) => slot.slotId);
       const got = fit.map((selection) => selection.slotId);
       if (JSON.stringify(wanted) !== JSON.stringify(got)) problems.push(`${def.key}: Slots ${got.length} von ${wanted.length} gefüllt`);
       for (const selection of fit) {
         const item = moduleItems.find((candidate) => candidate.outputCommodityId === selection.commodityId)!;
-        const level = rumpRules.get(def.stuRumpId ?? -1)?.[item.shipyardType ?? '']?.level;
+        const level = item.shipyardType ? rumpRules.get(def.key)?.[item.shipyardType]?.level : undefined;
         if (item.moduleLevel !== level) problems.push(`${def.key}: ${item.moduleType} Stufe ${item.moduleLevel}, erwartet ${level}`);
       }
     }

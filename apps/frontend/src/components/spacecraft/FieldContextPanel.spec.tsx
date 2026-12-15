@@ -93,7 +93,7 @@ describe('FieldContextPanel', () => {
         </MemoryRouter>,
       );
 
-    it('offers server-allowed orders and shows the server reason for disabled ones', async () => {
+    it('offers the STU orbit icons without reason texts', async () => {
       const onUpdate = vi.fn();
       apiMocks.post.mockResolvedValue({ order: {}, message: 'Die Kolonie Endor wird nun von der Flotte Rot verteidigt' });
       renderPanel(
@@ -108,9 +108,8 @@ describe('FieldContextPanel', () => {
 
       const panel = screen.getByLabelText('Orbitauftrag');
       const blockade = within(panel).getByRole('button', { name: 'Kolonie blockieren' }) as HTMLButtonElement;
-      expect(blockade.disabled).toBe(true);
-      expect(blockade.title).toBe('Aktion nicht möglich, die Kolonie wird verteidigt!');
-      expect(within(panel).getByText('Aktion nicht möglich, die Kolonie wird verteidigt!')).toBeTruthy();
+      expect(blockade.disabled).toBe(false);
+      expect(panel.textContent).toBe('');
       expect(within(panel).queryByRole('button', { name: /beenden/ })).toBeNull();
 
       fireEvent.click(within(panel).getByRole('button', { name: 'Kolonie verteidigen' }));
@@ -135,7 +134,7 @@ describe('FieldContextPanel', () => {
 
       const panel = screen.getByLabelText('Orbitauftrag');
       expect(within(panel).queryByRole('button', { name: 'Kolonie verteidigen' })).toBeNull();
-      fireEvent.click(within(panel).getByRole('button', { name: 'Blockade beenden' }));
+      fireEvent.click(within(panel).getByRole('button', { name: 'Blockierung der Kolonie beenden' }));
 
       await waitFor(() => expect(apiMocks.delete).toHaveBeenCalledWith('/spacecraft/7/orbit-order'));
       expect(await screen.findByText('Blockade aufgehoben')).toBeTruthy();
@@ -1272,7 +1271,7 @@ describe('FieldContextPanel', () => {
     });
     expect((analyze as HTMLButtonElement).disabled).toBe(true);
     expect(analyze.getAttribute('title')).toBe(
-      'Hyperraumfeldscanner ist ausgeschaltet',
+      'Subraumfeldsensoren sind ausgeschaltet',
     );
     fireEvent.click(analyze);
     expect(apiMocks.post).toHaveBeenCalledTimes(1);

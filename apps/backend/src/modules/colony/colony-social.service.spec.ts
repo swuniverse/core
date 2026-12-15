@@ -1,12 +1,15 @@
 import { ColonySocialService } from './colony-social.service';
+import { catalogIds } from '../game-data/testing/real-game-data';
+
+const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
 
 function createService() {
   const gameData = {
     getSocialEffects: jest.fn(() => ({
-      lifeStandardCommodityId: 1300,
+      lifeStandardCommodityId: 800000211,
       fallback: {
-        primaryEffectCommodityId: 1001,
-        secondaryEffectCommodityId: 1601,
+        primaryEffectCommodityId: 800000005,
+        secondaryEffectCommodityId: 800000241,
       },
       factions: {},
     })),
@@ -16,6 +19,20 @@ function createService() {
 }
 
 describe('ColonySocialService', () => {
+  it('requires the social catalog for social production calculations', () => {
+    const service = new ColonySocialService({
+      getSocialEffects: jest.fn(() => undefined),
+    } as any);
+    const summary = { productionDelta: new Map() } as any;
+
+    expect(() => service.getLifeStandardProduction(summary)).toThrow(
+      'Sozialkatalog fehlt',
+    );
+    expect(() => service.getPositivePrimaryEffect(summary)).toThrow(
+      'Sozialkatalog fehlt',
+    );
+  });
+
   it('calculates life standard percentage like STU', () => {
     const service = createService();
     expect(service.getLifeStandardPercent(100, 0)).toBe(0);
@@ -59,9 +76,9 @@ describe('ColonySocialService', () => {
     const colony = { population: 100, stats: { workers: 50 } } as any;
     const summary = {
       productionDelta: new Map([
-        [1001, 100],
-        [1601, 20],
-        [1300, 100],
+        [catalogCommodity(1001), 100],
+        [catalogCommodity(1601), 20],
+        [catalogCommodity(1300), 100],
       ]),
       workersUsed: 50,
     } as any;
@@ -100,9 +117,9 @@ describe('ColonySocialService', () => {
     const colony = { population: 100, stats: { workers: 50 } } as any;
     const summary = {
       productionDelta: new Map([
-        [1001, 100],
-        [1601, 20],
-        [1300, 0],
+        [catalogCommodity(1001), 100],
+        [catalogCommodity(1601), 20],
+        [catalogCommodity(1300), 0],
       ]),
       workersUsed: 50,
     } as any;
@@ -129,10 +146,10 @@ describe('ColonySocialService', () => {
     function createMiseryService(affectsCrew: boolean) {
       const gameData = {
         getSocialEffects: jest.fn(() => ({
-          lifeStandardCommodityId: 1300,
+          lifeStandardCommodityId: 800000211,
           fallback: {
-            primaryEffectCommodityId: 1001,
-            secondaryEffectCommodityId: 1601,
+            primaryEffectCommodityId: 800000005,
+            secondaryEffectCommodityId: 800000241,
           },
           factions: {},
           misery: {
@@ -191,9 +208,9 @@ describe('ColonySocialService', () => {
     } as any;
     const summary = {
       productionDelta: new Map([
-        [1001, 100],
-        [1601, 1],
-        [1300, 100],
+        [catalogCommodity(1001), 100],
+        [catalogCommodity(1601), 1],
+        [catalogCommodity(1300), 100],
       ]),
       workersUsed: 100,
     } as any;
@@ -239,9 +256,9 @@ describe('ColonySocialService', () => {
     } as any;
     const summary = {
       productionDelta: new Map([
-        [1001, 100],
-        [1601, 1],
-        [1300, 100],
+        [catalogCommodity(1001), 100],
+        [catalogCommodity(1601), 1],
+        [catalogCommodity(1300), 100],
       ]),
       workersUsed: 100,
     } as any;

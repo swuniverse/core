@@ -9,9 +9,9 @@ export const WRECK_FIELD_CATEGORY = 'wrack';
 /** Gelaendetile, das nach der Bergung eines Wracks an dessen Stelle tritt (Krater). */
 export const WRECK_SALVAGED_TILE_ID = 'G614';
 
-/** Ersatzteile (10001) und Systemkomponenten (10002), wie bei der Schiffsreparatur. */
-export const WRECK_SPARE_PART_COMMODITY_ID = 10001;
-export const WRECK_SYSTEM_COMPONENT_COMMODITY_ID = 10002;
+/** Instandhaltungssets und Schiffssystem-Baugruppen, wie bei der Schiffsreparatur. */
+export const WRECK_SPARE_PART_COMMODITY_ID = 800000003;
+export const WRECK_SYSTEM_COMPONENT_COMMODITY_ID = 800000004;
 
 export const WRECK_MIN_DAMAGE = 10;
 export const WRECK_MAX_DAMAGE = 100;

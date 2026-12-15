@@ -4,7 +4,7 @@ import { TradeLicensePurchaseService } from '../../modules/trade/trade-license-p
 import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence.policy';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const COMMODITY = 5;
+const COMMODITY = 800000353;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe('trade license purchase (PostgreSQL)', () => {

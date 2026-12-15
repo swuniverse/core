@@ -159,8 +159,8 @@ describe('CombatEngine STU matchups', () => {
           shipyardModuleStats: { level: 1, upgradeFactor: 150, downgradeFactor: 100, defaultFactor: 0 },
         },
       ],
-      getShipClassDefByKey: (key: string) => (key === 'corvette' ? { stuRumpId: 6501 } : undefined),
-      getShipyardRumpStats: (id?: number) => (id === 6501 ? { moduleLevel: 1 } : undefined),
+      getShipClassDefByKey: (key: string) => (key === 'corvette' ? { key: 'corvette' } : undefined),
+      getShipyardRumpStats: (key?: string) => (key === 'corvette' ? { moduleLevel: 1 } : undefined),
     };
     return {
       engine: new CombatEngine(gameData as any, torpedoes as any, { next }),
@@ -612,7 +612,7 @@ describe('CombatEngine projectile specialization', () => {
     };
     const torpedo: TorpedoTypeDef = {
       id: 84,
-      commodityId: 84,
+      commodityId: 800000385,
       name: 'Schwerer Protonentorpedo',
       level: 4,
       baseDamage: 100,
@@ -730,7 +730,7 @@ describe('CombatEngine projectile specialization', () => {
     };
     const torpedo: TorpedoTypeDef = {
       id: 83,
-      commodityId: 83,
+      commodityId: 800000384,
       name: 'Protonentorpedo',
       level: 3,
       baseDamage: 100,

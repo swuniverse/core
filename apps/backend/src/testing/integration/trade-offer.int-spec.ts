@@ -4,10 +4,10 @@ import { TradeOfferService } from '../../modules/trade/trade-offer.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 5;
-const DURASTAHL = 6;
-const PRISONERS = 9;
-const NPC_CURRENCY = 50; // shared AURODIUM_COMMODITY_ID
+const AURODIUM = 800000355;
+const DURASTAHL = 800000284;
+const PRISONERS = 800000380;
+const NPC_CURRENCY = 800000354; // shared AURODIUM_COMMODITY_ID
 
 const COMMODITIES = [
   { id: AURODIUM, name: 'Aurodium', isTradeable: true },

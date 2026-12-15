@@ -1,113 +1,67 @@
 services:
   db:
     container_name: swuniverse-prod-db
-    image: postgres:16-alpine
+    image: ${DB_IMAGE:?DB_IMAGE must be the installed database image ID}
     command: ['postgres', '-c', 'timezone=${GAME_TIMEZONE:-Europe/Berlin}', '-c', 'log_timezone=${GAME_TIMEZONE:-Europe/Berlin}']
     environment:
       TZ: ${GAME_TIMEZONE:-Europe/Berlin}
       POSTGRES_DB: swuniverse
       POSTGRES_USER: swuniverse
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    expose:
-      - '5432'
+    ports:
+      - '127.0.0.1:5432:5432'
     restart: unless-stopped
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U swuniverse']
+      test: ['CMD-SHELL', 'pg_isready -U swuniverse -d swuniverse']
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     container_name: swuniverse-prod-redis
-    image: redis:7
+    image: ${REDIS_IMAGE:?REDIS_IMAGE must be the installed Redis image ID}
+    ports:
+      - '127.0.0.1:6379:6379'
     restart: unless-stopped
-    expose:
-      - '6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
 
-  backend:
-    container_name: swuniverse-prod-backend
-    image: ghcr.io/swuniverse/core/backend:latest
-    environment:
-      TZ: ${GAME_TIMEZONE:-Europe/Berlin}
-      GAME_TIMEZONE: ${GAME_TIMEZONE:-Europe/Berlin}
-      NODE_ENV: production
-      DATABASE_URL: postgresql://swuniverse:${DB_PASSWORD}@db:5432/swuniverse
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET}
-      EMAIL_BLOCKLIST_PEPPER: ${EMAIL_BLOCKLIST_PEPPER}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-}
-      SMTP_SECURE: ${SMTP_SECURE:-}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
-      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-}
-      PUBLIC_URL: ${PUBLIC_URL:-https://swuniverse.net}
-      APP_BASE_URL: ${APP_BASE_URL:-https://swuniverse.net}
-      CORS_ORIGIN: ${CORS_ORIGIN:-https://swuniverse.net}
-      GAME_DATA_PATH: /app/game-data/data
-    ports:
-      - '127.0.0.1:3001:3001'
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    volumes:
-      - ./game-data:/app/game-data:ro
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          "fetch('http://127.0.0.1:3001/api/factions',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  frontend:
-    container_name: swuniverse-prod-frontend
-    image: ghcr.io/swuniverse/core/frontend:latest
-    expose:
-      - '5173'
-    depends_on:
-      - backend
-    restart: unless-stopped
-
   caddy:
     container_name: swuniverse-prod-caddy
-    image: caddy:2-alpine
+    image: ${CADDY_IMAGE:?CADDY_IMAGE must be the installed proxy image ID}
+    command: ['caddy', 'run', '--config', '/etc/caddy/deployment/Caddyfile', '--adapter', 'caddyfile']
     ports:
       - '80:80'
       - '443:443'
+    extra_hosts:
+      - 'swu-backend-host:${BACKEND_BIND_HOST:?BACKEND_BIND_HOST required}'
     networks:
       - default
       - mailcow
       - proxy
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DEPLOYMENT_ROOT:?DEPLOYMENT_ROOT required}/proxy:/etc/caddy/deployment:ro
+      - ${DEPLOYMENT_ROOT}/releases:/srv/releases:ro
+      - ${DEPLOYMENT_ROOT}/static-assets:/srv/static-assets:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on:
-      - backend
-      - frontend
     restart: unless-stopped
 
 volumes:
   postgres_data:
+    external: true
+    name: core_postgres_data
   caddy_data:
+    external: true
+    name: core_caddy_data
   caddy_config:
+    external: true
+    name: core_caddy_config
 
 networks:
   mailcow:

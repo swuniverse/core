@@ -795,7 +795,7 @@ describe('DatabasePage', () => {
       name: /Feld 3:1: Asteroidengürtel/,
     });
     expect(asteroidField.querySelector('img')?.getAttribute('src')).toBe(
-      '/assets/planets/701s.png',
+      '/assets/planets/800800044s.png',
     );
     expect(asteroidField.textContent).toBe('');
 

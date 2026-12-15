@@ -8,9 +8,9 @@ import { withHold } from './testing/fake-hold';
 
 describe('StationShipyardService', () => {
   const station = { id: 10, userId: 2, kind: 'STATION', stationRole: StationRole.SHIPYARD, dockCapacity: 1, energy: 50, locationId: 9 };
-  const hull = { id: 4, name: 'Corvette', key: 'CORVETTE', isNpc: false, buildTimeTicks: 2, hullBase: 100, shieldBase: 50, epsBase: 10, batteryBase: 4, reactorBase: 3, warpdriveBase: 2, evadeBase: 1, cargoCapacity: 20, crewMin: 2, crewMax: 8 };
+  const hull = { id: 4, name: 'Corvette', key: 'CORVETTE', buildMode: 'MODULE', isNpc: false, buildTimeTicks: 2, hullBase: 100, shieldBase: 50, epsBase: 10, batteryBase: 4, reactorBase: 3, warpdriveBase: 2, evadeBase: 1, cargoCapacity: 20, crewMin: 2, crewMax: 8 };
   const queueRepo = { create: jest.fn((x) => x), find: jest.fn(), save: jest.fn(async (x) => ({ id: 1, ...x })) };
-  const state: any = { cargo: [{ spacecraftId: 10, commodityId: 1, amount: 1 }, { spacecraftId: 10, commodityId: 7, amount: 4 }], ships: [] };
+  const state: any = { cargo: [{ spacecraftId: 10, commodityId: 800000001, amount: 1 }, { spacecraftId: 10, commodityId: 800000374, amount: 4 }], ships: [] };
   const manager: any = {
     findOne: jest.fn(async (entity: any, options: any) => entity.name === 'Spacecraft' ? (options.where.id === 10 ? station : null) : entity.name === 'User' ? { id: 2, faction: null } : entity.name === 'ShipClassDef' ? hull : entity.name === 'ColonyShipBuildQueue' ? (await queueRepo.find())?.find((job: any) => job.id === options.where.id) : null),
     find: jest.fn(async (entity: any, options: any) => {
@@ -29,9 +29,10 @@ describe('StationShipyardService', () => {
       return value;
     }),
   };
-  const prepared = { moduleSelections: [{ slotId: 'w', commodityId: 1 }], moduleCommodityIds: [1], moduleTypes: ['M1'], modules: [{ slotId: 'w', commodityId: 1, moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }], materialCosts: [{ commodityId: 7, amount: 4 }], crewRequired: 4 };
+  const prepared = { moduleSelections: [{ slotId: 'w', commodityId: 800000001 }], moduleCommodityIds: [800000001], moduleTypes: ['M1'], modules: [{ slotId: 'w', commodityId: 800000001, moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }], materialCosts: [{ commodityId: 800000374, amount: 4 }], crewRequired: 4 };
   withHold(manager, () => state.cargo);
   const gameData: any = {
+    getCombatFormulas: jest.fn(() => ({ ship_class_modifiers: {}, damage: { base_multiplier: 1 } })),
     getAllModules: () => [],
     isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: jest.fn(() => ({
@@ -40,11 +41,11 @@ describe('StationShipyardService', () => {
       moduleSlots: { SPECIAL: 0 },
       slots: [{ slotId: 'w', moduleCategory: 'ENERGY_WEAPON', label: 'Waffe', anchorX: 0, anchorY: 0, calloutSide: 'left', order: 0 }],
     })),
-    getShipClassDefByKey: jest.fn(() => ({ stuRumpId: 4, buildCosts: [{ commodityId: 7, amount: 4 }] })),
+    getShipClassDefByKey: jest.fn(() => ({ stuRumpId: 4, buildCosts: [{ commodityId: 800000374, amount: 4 }] })),
     getShipyardRumpStats: jest.fn(() => ({ moduleLevel: 1, specialSlots: 0 })),
     getFabricationItemByOutputCommodity: jest.fn(() => ({ queueType: 'MODULE', moduleType: 'M1', shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, shipyardModuleStats: { crew: 2 } })),
     getAllFabricationItems: jest.fn(() => [{
-      outputCommodityId: 1,
+      outputCommodityId: 800000001,
       displayName: 'Laserkanone',
       moduleType: 'M1',
       moduleCategory: 'ENERGY_WEAPON',
@@ -72,7 +73,7 @@ describe('StationShipyardService', () => {
     gameData as GameDataService,
   );
 
-  beforeEach(() => { jest.clearAllMocks(); state.cargo.forEach((x: any) => x.amount = x.commodityId === 1 ? 1 : 4); state.ships = []; });
+  beforeEach(() => { jest.clearAllMocks(); state.cargo.forEach((x: any) => x.amount = x.commodityId === 800000001 ? 1 : 4); state.ships = []; });
 
   it('exposes unlocked hull layouts and researched modules with station inventory', async () => {
     const overview = await service.overview(10, 2);
@@ -87,7 +88,7 @@ describe('StationShipyardService', () => {
     });
     expect(overview.availableModules).toEqual([
       expect.objectContaining({
-        commodityId: 1,
+        commodityId: 800000001,
         amount: 1,
         displayName: 'Laserkanone',
         crewRequired: 2,
@@ -97,7 +98,7 @@ describe('StationShipyardService', () => {
   });
 
   it('atomically consumes station cargo and creates a STATION-origin queue', async () => {
-    const queue = await service.build(10, 2, { shipClassId: 4, name: 'Hope', moduleSelections: [{ slotId: 'w', commodityId: 1 }] });
+    const queue = await service.build(10, 2, { shipClassId: 4, name: 'Hope', moduleSelections: [{ slotId: 'w', commodityId: 800000001 }] });
     expect(queue).toMatchObject({ source: 'STATION', stationId: 10, colonyId: null, userId: 2, buildPlanId: 1, buildPlanName: 'Corvette Buildplan' });
     expect(state.cargo.map((x: any) => x.amount)).toEqual([0, 0]);
   });

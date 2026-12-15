@@ -12,9 +12,8 @@ function setup() {
         epsProc: -2,
         bevUse: 3,
         bevPro: 0,
-        production: [{ commodityId: 1, amount: 4 }],
+        production: [{ commodityId: 800000001, amount: 4 }],
         bonuses: { energy: 0, storage: 100 },
-        lager: 150,
         colonyLimit: 2,
         globalLimit: 5,
       },
@@ -26,7 +25,7 @@ function setup() {
         epsProc: 6,
         bevUse: 0,
         bevPro: 10,
-        production: [{ commodityId: 1, amount: -1 }],
+        production: [{ commodityId: 800000001, amount: -1 }],
         bonuses: { energy: 0, storage: 250 },
         colonyLimit: 0,
         globalLimit: 0,
@@ -49,7 +48,7 @@ function setup() {
       {
         id: 1,
         fieldIndex: 1,
-        fieldType: 101,
+        fieldType: 801000001,
         buildingId: 20,
         isActive: true,
         isBuilding: false,
@@ -57,7 +56,7 @@ function setup() {
       {
         id: 2,
         fieldIndex: 2,
-        fieldType: 101,
+        fieldType: 801000001,
         buildingId: 10,
         isActive: true,
         isBuilding: false,
@@ -65,7 +64,7 @@ function setup() {
       {
         id: 3,
         fieldIndex: 3,
-        fieldType: 101,
+        fieldType: 801000001,
         buildingId: null,
         isActive: false,
         isBuilding: false,
@@ -110,11 +109,11 @@ describe('ColonyBuildingPreviewService', () => {
       where: { buildingId: 10, colony: { userId: 1 } },
     });
     expect(preview.energy).toEqual({ current: 4, preview: 2 });
-    expect(preview.storage).toEqual({ current: 700, preview: 850 });
+    expect(preview.storage).toEqual({ current: 650, preview: 750 });
     expect(preview.workers).toEqual({ current: 3, preview: 6 });
     expect(preview.housing).toEqual({ current: 30, preview: 30 });
     expect(preview.commodities).toEqual([
-      { commodityId: 1, name: 'Ware 1', current: 3, preview: 7 },
+      { commodityId: 800000001, name: 'Ware 800000001', current: 3, preview: 7 },
     ]);
   });
 
@@ -123,13 +122,13 @@ describe('ColonyBuildingPreviewService', () => {
 
     const preview = await service.preview(1, 4, 10, 1);
 
-    expect(preview.storage).toEqual({ current: 700, preview: 600 });
+    expect(preview.storage).toEqual({ current: 650, preview: 500 });
     // Field 1 loses the power plant (+6 energy, +10 housing, -1 Ware 1).
     expect(preview.energy).toEqual({ current: 4, preview: -4 });
     expect(preview.housing).toEqual({ current: 30, preview: 20 });
     expect(preview.workers).toEqual({ current: 3, preview: 6 });
     expect(preview.commodities).toEqual([
-      { commodityId: 1, name: 'Ware 1', current: 3, preview: 8 },
+      { commodityId: 800000001, name: 'Ware 800000001', current: 3, preview: 8 },
     ]);
   });
 

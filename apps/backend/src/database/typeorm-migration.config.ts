@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { config as loadEnv } from 'dotenv';
-import { DataSource } from 'typeorm';
+import { join } from 'node:path';
+import { CatalogMigrationDataSource } from './catalog-migration-data-source';
 import { User as MigrationUser } from './migration-entities/user.entity';
 import { User as AppUser } from '../modules/auth/user.entity';
 import { FactionEntity as AppFactionEntity } from '../modules/faction/entities/faction.entity';
@@ -35,13 +36,21 @@ import { AnomalyType } from '../modules/anomaly/entities/anomaly-type.entity';
 
 loadEnv();
 
-const databaseUrl = process.env.DATABASE_URL;
+let databaseUrl = process.env.DATABASE_URL;
+// One-shot deployment runners use the same server with a separate rehearsal DB.
+if (databaseUrl && process.env.DEPLOYMENT_DATABASE) {
+  if (!/^(swuniverse|swu_probe_[a-f0-9]{32})$/.test(process.env.DEPLOYMENT_DATABASE))
+    throw new Error('Ungültige Deployment-Datenbank');
+  const parsed = new URL(databaseUrl);
+  parsed.pathname = '/' + process.env.DEPLOYMENT_DATABASE;
+  databaseUrl = parsed.toString();
+}
 
 if (!databaseUrl) {
   throw new Error('DATABASE_URL missing for TypeORM migrations');
 }
 
-const appDataSource = new DataSource({
+const appDataSource = new CatalogMigrationDataSource({
   type: 'postgres',
   url: databaseUrl,
   entities: [
@@ -77,7 +86,7 @@ const appDataSource = new DataSource({
     Anomaly,
     AnomalyType,
   ],
-  migrations: ['apps/backend/src/database/migrations/[0-9]*-!(*.spec|*.test).ts'],
+  migrations: [join(__dirname, 'migrations/[0-9]*-!(*.spec|*.test).' + (__filename.endsWith('.ts') ? 'ts' : 'js'))],
   synchronize: false,
   logging: false,
 });

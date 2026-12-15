@@ -15,11 +15,12 @@ import { Spacecraft } from './entities/spacecraft.entity';
 
 describe('one-time crew position restaffing (PostgreSQL, sc-WP-CREW-6)', () => {
   let dataSource: DataSource;
-  const gameData = new GameDataService();
+  let gameData: GameDataService;
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    gameData.onModuleInit();
+    gameData = new GameDataService(dataSource);
+    await gameData.onModuleInit();
   });
   afterAll(async () => {
     if (dataSource?.isInitialized) await dataSource.destroy();
@@ -34,7 +35,7 @@ describe('one-time crew position restaffing (PostgreSQL, sc-WP-CREW-6)', () => {
     const field = await dataSource.getRepository(GalaxyField).save({ layerId: layer.id, cx: 2, cy: 3, fieldTypeId });
     const locationId = (await dataSource.getRepository(SpaceLocation).findOneByOrFail({ galaxyFieldId: field.id })).id;
     // Miranda-class rump 3101: CAPTAIN 1, COMMAND 1, SECURITY 1, TECHNICAL 2, NAVIGATION 1.
-    const key = gameData.getShipClassDefs().find((def) => def.stuRumpId === 3101)!.key;
+    const key = gameData.getShipClassDefs().find((def) => def.key === 'REBEL_CORVETTE_HAMMERHEAD')!.key;
     const shipClass =
       (await dataSource.getRepository(ShipClassDef).findOneBy({ key })) ??
       (await dataSource.getRepository(ShipClassDef).save({ key, name: 'Miranda', category: 'ESCORT', role: 'PHASER' }));

@@ -99,7 +99,7 @@ describe('ShipHeaderTable', () => {
     ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Andocken/ })).toBeNull();
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Schiffsinformationen' })[0],
+      screen.getAllByRole('button', { name: 'Schiffsinformationen anzeigen' })[0],
     );
     expect(onInfo).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Energie' }));
@@ -248,7 +248,7 @@ describe('ShipHeaderTable', () => {
         onSensors={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reparaturoptionen' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reparaturoptionen anzeigen' })[0]);
     expect(await screen.findByText('SENSOR (10 %)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reparatur starten' }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/self-repair', {
@@ -386,7 +386,7 @@ describe('ShipHeaderTable', () => {
     expect(screen.queryAllByText('Hyperantrieb')).toHaveLength(0);
     expect(screen.queryAllByText('Batterie')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Alarmstufe ändern' })).toBeNull();
-    expect(screen.queryAllByRole('button', { name: 'Sensoren' })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'LSS-Filtermenü öffnen' })).toHaveLength(0);
     expect(screen.getAllByTitle('Tarnung: 100%, inaktiv').length).toBeGreaterThan(0);
   });
 
@@ -483,8 +483,8 @@ describe('ShipHeaderTable', () => {
     renderWith({
       actions: { repair: { available: false }, starMap: { available: false } },
     });
-    expect(screen.queryAllByRole('button', { name: 'Reparaturoptionen' })).toHaveLength(0);
-    expect(screen.queryAllByRole('button', { name: 'Navigation und Karte' })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Reparaturoptionen anzeigen' })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Karte anzeigen' })).toHaveLength(0);
     expect(screen.getAllByRole('button', { name: 'Selbstzerstörung' }).length).toBeGreaterThan(0);
   });
 
@@ -492,8 +492,40 @@ describe('ShipHeaderTable', () => {
     renderWith({
       actions: { repair: { available: true }, starMap: { available: true } },
     });
-    expect(screen.getAllByRole('button', { name: 'Reparaturoptionen' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Navigation und Karte' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Reparaturoptionen anzeigen' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Karte anzeigen' }).length).toBeGreaterThan(0);
+  });
+
+  it('orders the quick actions like STU', () => {
+    render(
+      <ShipHeaderTable
+        ship={{
+          ...ship,
+          actions: { repair: { available: true }, starMap: { available: true } },
+        }}
+        onUpdate={vi.fn()}
+        onSelfDestruct={vi.fn()}
+        onInfo={vi.fn()}
+        onEnergy={vi.fn()}
+        standby={false}
+        alertState="GREEN"
+        onNavigation={vi.fn()}
+        onSensors={vi.fn()}
+        systems={{ LONG_RANGE_SENSORS: { active: true, integrity: 100 } }}
+      />,
+    );
+    const toolbar = screen.getAllByRole('toolbar', { name: 'Schiffsaktionen' })[0];
+    expect(
+      Array.from(toolbar.querySelectorAll('button')).map((b) => b.getAttribute('aria-label')),
+    ).toEqual([
+      'Aktualisieren',
+      'Schiffsinformationen anzeigen',
+      'Kommunikation',
+      'LSS-Filtermenü öffnen',
+      'Karte anzeigen',
+      'Energieverbrauch minimieren',
+      'Reparaturoptionen anzeigen',
+    ]);
   });
 
   it('offers no self-destruct on a construction like STU', () => {

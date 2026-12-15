@@ -85,10 +85,10 @@ const DENSITY_PROFILE: Record<SwuAsteroidDensity, DensityProfile> = {
 
 /** STU-classId je Typ, Reihenfolge = [duenn, mittel, dicht]. */
 const ASTEROID_STU_CLASS_IDS: Record<SwuAsteroidType, [number, number, number]> = {
-  stone: [701, 702, 703],
-  green: [704, 705, 706],
-  red: [707, 708, 709],
-  ice: [716, 717, 718],
+  stone: [800800044, 800800045, 800800046],
+  green: [800800047, 800800048, 800800049],
+  red: [800800050, 800800051, 800800052],
+  ice: [800800053, 800800054, 800800055],
 };
 
 const DENSITY_INDEX: Record<SwuAsteroidDensity, 0 | 1 | 2> = { thin: 0, medium: 1, dense: 2 };

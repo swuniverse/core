@@ -7,10 +7,10 @@ import { TradePostPresencePolicy } from '../../modules/trade/trade-post-presence
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 5;
-const DURASTAHL = 6;
-const BEAM_ONLY = 8;
-const PRISONERS = 9;
+const AURODIUM = 800000355;
+const DURASTAHL = 800000284;
+const BEAM_ONLY = 800000345;
+const PRISONERS = 800000380;
 const COMMODITIES: Record<number, { name: string; isTradeable: boolean; isBeamable: boolean }> = {
   [AURODIUM]: { name: 'Aurodium', isTradeable: true, isBeamable: true },
   [DURASTAHL]: { name: 'Durastahl', isTradeable: true, isBeamable: true },

@@ -1,19 +1,20 @@
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { UNLIMITED_LICENSE_EXPIRY } from '../../modules/trade/player-trade-post.service';
 import { TradePostManagementService } from '../../modules/trade/trade-post-management.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 50;
-const DURASTAHL = 10101;
+const AURODIUM = AURODIUM_COMMODITY_ID;
+const DURASTAHL = 800000284;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const gameData = {
   getCommodity: (id: number) => ({ id, name: id === AURODIUM ? 'Aurodium' : 'Durastahl', isTradeable: true }),
   getAllCommodities: () => [
     { id: DURASTAHL, name: 'Durastahl', isTradeable: true },
     { id: AURODIUM, name: 'Aurodium', isTradeable: true },
-    { id: 1, name: 'Nahrung', isTradeable: false },
+    { id: 800000001, name: 'Nahrung', isTradeable: false },
   ],
 };
 
@@ -21,7 +22,7 @@ const gameData = {
 describe('trade post management (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
-  beforeEach(async () => resetDatabase(source));
+  beforeEach(async () => resetDatabase(source, { withoutShipClasses: true }));
   afterAll(async () => source?.destroy());
 
   let owner: User;

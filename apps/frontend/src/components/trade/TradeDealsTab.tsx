@@ -140,7 +140,7 @@ export function TradeDealsTab() {
   if (!data.hasLicense) {
     return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{data.notice}</p>;
   }
-  const aurodium = data.account.find((entry) => entry.commodityId === 50)?.amount ?? 0;
+  const aurodium = data.account.find((entry) => entry.commodityId === 800000354)?.amount ?? 0;
   const act = async (path: string, body: object, fallback: string) => {
     setError(null);
     setNotice(null);

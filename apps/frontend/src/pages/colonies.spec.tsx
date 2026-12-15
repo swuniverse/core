@@ -87,13 +87,13 @@ const airfieldBuilding = {
   ...availableBuildings[0],
   id: 102,
   name: 'Raumhafen',
-  functions: [4],
+  functions: [800400025],
 } as BuildingDef;
 const fabricationBuilding = {
   ...availableBuildings[0],
   id: 103,
   name: 'Fabrik',
-  functions: [10],
+  functions: [800400002],
 } as BuildingDef;
 const allBuildings: BuildingDef[] = [...availableBuildings, airfieldBuilding, fabricationBuilding];
 const terraformingDefs: TerraformingDef[] = [];
@@ -223,7 +223,6 @@ function createDetail(
       activeFunctionIds: [],
       repairPresentFunctionIds: [],
       repairActiveFunctionIds: [],
-      slotRules: [],
       shipClassLayouts: [],
     },
   };

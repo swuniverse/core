@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { Colony } from '../colony/entities/colony.entity';
 import { GameDataService } from '../game-data/game-data.service';
 import { OrderBroadcastService } from '../order-broadcast/order-broadcast.service';
@@ -38,6 +39,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
   ) {}
 
   /** Retroactive grant for everyone who already qualifies. */
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     try {
       await this.backfill();

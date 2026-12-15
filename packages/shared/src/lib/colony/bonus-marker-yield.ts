@@ -11,7 +11,7 @@
 export const BONUS_MARKER_YIELD_FACTOR = 2;
 
 /** Nahrung (Commodity-ID 1) - Ziel des Fruchtbar-Markers. */
-const FOOD_COMMODITY_ID = 1;
+const FOOD_COMMODITY_ID = 800000001;
 
 export function bonusMarkerEnergyFactor(marker: string | null | undefined): number {
   return marker === 'ENERGY' ? BONUS_MARKER_YIELD_FACTOR : 1;

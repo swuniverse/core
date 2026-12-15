@@ -33,6 +33,8 @@ import {
   type ShipbuildingCompletionHandler,
 } from './shipbuilding-core.service';
 import { takeFromHold } from './ship-hold';
+import { shipyardBaseStats } from './shipyard-base-stats';
+import { isPlayerBuildable, moduleCount } from '../game-data/ship-class-rules';
 
 export type StationShipBuildRequest = StationShipBuildRequestDto;
 
@@ -76,23 +78,16 @@ export class StationShipyardService {
     );
     const options = [];
     for (const hull of classes) {
-      if (this.gameData.getShipClassDefByKey(hull.key)?.station) continue;
+      const definition = this.gameData.getShipClassDefByKey(hull.key);
+      if (hull.category === 'STATION' || !isPlayerBuildable(hull.buildMode) || definition?.hiddenInYard) continue;
       if (!(await this.unlocks.isShipClassUnlocked(userId, hull.id))) continue;
-      const prepared = await this.core.prepare(
-        userId,
-        hull,
-        [],
-        user?.faction ?? null,
-      );
       const layout = this.gameData.getShipClassSlotRuleForShipClass(hull);
       if (!layout) continue;
-      const definition = this.gameData.getShipClassDefByKey(hull.key);
-      const rumpStats = this.gameData.getShipyardRumpStats(
-        definition?.stuRumpId,
-      );
+      const buildCosts = (definition?.buildCosts ?? []).filter(cost =>
+        cost.amount > 0 && !this.gameData.getFabricationItemByOutputCommodity(cost.commodityId)?.moduleType);
       options.push({
         ...hull,
-        buildCosts: prepared.materialCosts.map((cost) => ({
+        buildCosts: buildCosts.map((cost) => ({
           ...cost,
           stored: amount.get(cost.commodityId) ?? 0,
         })),
@@ -100,19 +95,10 @@ export class StationShipyardService {
           shipClassId: hull.id,
           imageKey: layout.imageKey,
           layoutKey: layout.layoutKey,
-          stuRumpId: definition?.stuRumpId ?? null,
-          baseStats: {
-            moduleLevel: rumpStats?.moduleLevel ?? 0,
-            baseCrew: hull.crewMin,
-            baseEvadeChance: hull.evadeBase,
-            baseHull: hull.hullBase,
-            baseShield: hull.shieldBase,
-            baseDamage: 0,
-            baseSensorRange: 0,
-            baseWarpdrive: hull.warpdriveBase,
-            baseEps: hull.epsBase,
-            baseReactor: hull.reactorBase,
-          },
+          baseModuleCount: moduleCount(hull.sizeClass, 'HULL'),
+          hullBuildCosts: buildCosts,
+          resourceOnly: this.gameData.getShipyardRumpStats(hull.key)?.resourceOnly ?? false,
+          baseStats: shipyardBaseStats(this.gameData, hull),
           slots: layout.slots,
         },
       });
@@ -242,8 +228,8 @@ export class StationShipyardService {
       if (!item.moduleType || !item.shipyardType) continue;
       if (item.faction != null && item.faction !== faction) continue;
       if (
-        item.researchId != null &&
-        !(await this.unlocks.hasTech(userId, item.researchId))
+        (item.researchId != null || item.researchRequirements?.length) &&
+        !(await this.unlocks.hasResearchRequirement(userId, item))
       ) {
         continue;
       }

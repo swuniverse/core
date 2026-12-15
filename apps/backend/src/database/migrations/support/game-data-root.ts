@@ -2,9 +2,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Finds `game-data/data` of the submodule (GAME_DATA_PATH wins). Used by
- * first migrations of DB game-data areas, the seed and the export. Aborts
- * with a clear message if the submodule is not checked out.
+ * Default destination of the optional YAML archive export (GAME_DATA_PATH
+ * wins). Runtime readers, historical migrations and the JSON seed never use it.
  */
 export function requireGameDataRoot(): string {
   const root =

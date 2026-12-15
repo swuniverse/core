@@ -173,7 +173,7 @@ describe('Ship-based colony orbit orders through the production application (Pos
       systemFieldId: systemField.id,
       posX: sx,
       posY: sy,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       ...values,
     });
     await source
@@ -497,12 +497,8 @@ describe('Ship-based colony orbit orders through the production application (Pos
         blockade: rejected('Die Flotte hat bereits einen Orbitauftrag.'),
         stop: available,
       });
-      await expect(view(member.id)).resolves.toEqual({
-        order,
-        defend: rejected('Nur Flottenführer können Orbitaufträge erteilen.'),
-        blockade: rejected('Nur Flottenführer können Orbitaufträge erteilen.'),
-        stop: rejected('Nur Flottenführer können Orbitaufträge erteilen.'),
-      });
+      // STU control_mid: fleet members see no orbit orders at all.
+      await expect(view(member.id)).resolves.toBeNull();
 
       expect((await stop(leader.id)).status).toBe(200);
       await expect(view(leader.id)).resolves.toMatchObject({ order: null, defend: available });
@@ -526,6 +522,12 @@ describe('Ship-based colony orbit orders through the production application (Pos
         name: 'Streuner', userId: actorId, shipClassId, locationId, runtimeSystems: {},
       });
       await expect(view(loner.id)).resolves.toBeNull();
+    });
+
+    it('stays empty at a free colony without an order', async () => {
+      const free = await colony(3, 4, { userId: null });
+      const { leader } = await fleetAt(free);
+      await expect(view(leader.id)).resolves.toBeNull();
     });
   });
 
@@ -750,7 +752,7 @@ describe('Ship-based colony orbit orders through the production application (Pos
     const target = await colony(3, 4);
     await source.getRepository(ColonyStats).save({ colonyId: target.id, shields: 0 });
     await source.getRepository(ColonyField).save({
-      colonyId: target.id, fieldIndex: 2, fieldType: 1, layer: 'SURFACE', buildingId: 1, isActive: true, integrity: 1000, maxIntegrity: 1000,
+      colonyId: target.id, fieldIndex: 2, fieldType: 801000001, layer: 'SURFACE', buildingId: 800300535, isActive: true, integrity: 1000, maxIntegrity: 1000,
     });
     const defender = await fleetAt(target, { userId: ownerId });
     expect((await start(defender.leader.id, 'DEFEND', ownerId)).status).toBe(201);

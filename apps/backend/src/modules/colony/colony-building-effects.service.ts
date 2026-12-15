@@ -4,7 +4,6 @@ import { Colony } from './entities/colony.entity';
 import { ColonyField } from './entities/colony-field.entity';
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import { ColonyStatsService, getColonyChangeable } from './colony-stats.service';
-import { COLONY_FUNCTION_GROUPS } from './colony.constants';
 
 export interface FieldContribution {
   epsProc: number;
@@ -16,14 +15,12 @@ export interface FieldContribution {
 
 @Injectable()
 export class ColonyBuildingEffectsService {
-  private readonly orbitalMaintenanceCommodityId = 1801;
-  private readonly undergroundLogisticsFunctionIds: number[] = [
-    ...COLONY_FUNCTION_GROUPS.UNDERGROUND_LOGISTICS,
-  ];
+  private readonly orbitalMaintenanceCommodityId = 800000256;
+  private readonly undergroundLogisticsCommodityId = 800000239;
 
   constructor(
     private readonly gameData: GameDataService,
-    private readonly functionManager: ColonyFunctionManagerService,
+    _functionManager: ColonyFunctionManagerService,
     private readonly statsService: ColonyStatsService,
   ) {}
 
@@ -38,7 +35,7 @@ export class ColonyBuildingEffectsService {
       epsProc: building.epsProc || 0,
       bevUse: building.bevUse || 0,
       bevPro: building.bevPro || 0,
-      storage: building.lager || building.bonuses.storage || 0,
+      storage: building.bonuses.storage,
       production: building.production ?? [],
     };
   }
@@ -48,15 +45,12 @@ export class ColonyBuildingEffectsService {
     active: boolean;
     capacity: number;
   } {
-    const present = this.hasPresentFunction(
-      colony,
-      this.undergroundLogisticsFunctionIds,
-    );
-    const active = this.functionManager.countActiveFunctions(
-      colony,
-      this.undergroundLogisticsFunctionIds,
-    );
-    return { present, active: active > 0, capacity: active };
+    const capacity = this.statsService.calculateSummary(colony).productionDelta.get(this.undergroundLogisticsCommodityId) ?? 0;
+    return {
+      present: (colony.fields ?? []).some(field => this.fieldTouchesCommodity(field, this.undergroundLogisticsCommodityId)),
+      active: capacity > 0,
+      capacity,
+    };
   }
 
   getOrbitalMaintenanceState(colony: Colony): {
@@ -122,19 +116,6 @@ export class ColonyBuildingEffectsService {
     }
 
     return { ok: true };
-  }
-
-  private hasPresentFunction(colony: Colony, functionIds: number[]): boolean {
-    const targets = new Set(functionIds);
-    for (const field of colony.fields ?? []) {
-      if (!field.buildingId || field.isBuilding) continue;
-      for (const functionId of this.gameData.getBuildingFunctions(
-        field.buildingId,
-      )) {
-        if (targets.has(functionId)) return true;
-      }
-    }
-    return false;
   }
 
   private fieldTouchesCommodity(field: ColonyField, commodityId: number): boolean {

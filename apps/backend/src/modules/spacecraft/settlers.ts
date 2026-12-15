@@ -1,5 +1,5 @@
 /** Colony population carried on passenger ferries; stored as regular cargo. */
-export const SETTLERS_COMMODITY_ID = 9990;
+export const SETTLERS_COMMODITY_ID = 800000396;
 
 export interface SettlersLimitsInput {
   cargoMax: number;

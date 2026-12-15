@@ -16,7 +16,7 @@ describe('colony navigation', () => {
 
   it('maps field functions to enabled context actions', () => {
     expect(
-      getBuildingContextActions([4, 6, 10, 24], true).map((action) => [
+      getBuildingContextActions([800400025, 800400027, 800400002, 800400016], true).map((action) => [
         action.view,
         action.enabled,
       ]),
@@ -29,40 +29,40 @@ describe('colony navigation', () => {
   });
 
   it('shows the telescope context action only for function 31', () => {
-    expect(getBuildingContextActions([31], false)).toEqual([
+    expect(getBuildingContextActions([800400023], false)).toEqual([
       {
         view: 'telescope',
         label: 'Subraumteleskop',
         enabled: true,
-        functionId: 31,
+        functionId: 800400023,
       },
     ]);
-    expect(getBuildingContextActions([30], true)).not.toContainEqual(
+    expect(getBuildingContextActions([800400022], true)).not.toContainEqual(
       expect.objectContaining({ view: 'telescope' }),
     );
   });
 
   it('keeps an inactive function visible with a reason', () => {
-    expect(getBuildingContextActions([4], false)).toEqual([
+    expect(getBuildingContextActions([800400025], false)).toEqual([
       {
         view: 'hangar',
         label: 'Hangar öffnen',
         enabled: false,
-        functionId: 4,
+        functionId: 800400025,
         reason: 'Gebäude ist deaktiviert',
       },
     ]);
   });
 
   it('opens a deactivated shipyard like STU, for disassembly', () => {
-    expect(getBuildingContextActions([6], false)).toEqual([
-      { view: 'shipyard', label: 'Werft öffnen', enabled: true, functionId: 6 },
+    expect(getBuildingContextActions([800400027], false)).toEqual([
+      { view: 'shipyard', label: 'Werft öffnen', enabled: true, functionId: 800400027 },
     ]);
   });
 
   it('maps warehouse function 23 to server-controlled waste availability', () => {
     expect(
-      getBuildingContextActions([23], true, {
+      getBuildingContextActions([800400015], true, {
         waste: { enabled: true },
       }),
     ).toEqual([
@@ -70,11 +70,11 @@ describe('colony navigation', () => {
         view: 'waste',
         label: 'Müllverbrennung',
         enabled: true,
-        functionId: 23,
+        functionId: 800400015,
       },
     ]);
     expect(
-      getBuildingContextActions([23], false, {
+      getBuildingContextActions([800400015], false, {
         waste: { enabled: true },
       }),
     ).toEqual([
@@ -82,11 +82,11 @@ describe('colony navigation', () => {
         view: 'waste',
         label: 'Müllverbrennung',
         enabled: true,
-        functionId: 23,
+        functionId: 800400015,
       },
     ]);
     expect(
-      getBuildingContextActions([23], true, {
+      getBuildingContextActions([800400015], true, {
         waste: { enabled: false, reason: 'Lager blockiert' },
       }),
     ).toEqual([
@@ -94,7 +94,7 @@ describe('colony navigation', () => {
         view: 'waste',
         label: 'Müllverbrennung',
         enabled: false,
-        functionId: 23,
+        functionId: 800400015,
         reason: 'Lager blockiert',
       },
     ]);
@@ -104,7 +104,7 @@ describe('colony navigation', () => {
   it('recognizes every canonical function group boundary', () => {
     expect(
       getBuildingContextActions(
-        [5, 6, 7, 8, 21, 9, 18, 29, 30, 24, 28],
+        [800400026, 800400027, 800400028, 800400029, 800400013, 800400030, 800400010, 800400021, 800400022, 800400016, 800400020],
         true,
       ).map((action) => action.view),
     ).toEqual([
@@ -117,35 +117,35 @@ describe('colony navigation', () => {
   });
 
   it('opens module, component and torpedo fabs as separate STU menus with the clicked function', () => {
-    expect(getBuildingContextActions([11], true)).toEqual([
+    expect(getBuildingContextActions([800400003], true)).toEqual([
       {
         view: 'fabrication',
         label: 'Modulherstellung',
         enabled: true,
-        functionId: 11,
+        functionId: 800400003,
       },
     ]);
-    expect(getBuildingContextActions([29], true)).toEqual([
+    expect(getBuildingContextActions([800400021], true)).toEqual([
       {
         view: 'fabrication',
         label: 'Komponentenherstellung',
         enabled: true,
-        functionId: 29,
+        functionId: 800400021,
       },
     ]);
-    expect(getBuildingContextActions([9], true)).toEqual([
+    expect(getBuildingContextActions([800400030], true)).toEqual([
       {
         view: 'fabrication',
         label: 'Torpedoherstellung',
         enabled: true,
-        functionId: 9,
+        functionId: 800400030,
       },
     ]);
   });
 
   it('deduplicates functions belonging to the same context view', () => {
     expect(
-      getBuildingContextActions([5, 6, 10, 11, 24, 25], true).map(
+      getBuildingContextActions([800400026, 800400027, 800400002, 800400003, 800400016, 800400017], true).map(
         (action) => action.view,
       ),
     ).toEqual(['shipyard', 'fabrication', 'defense']);

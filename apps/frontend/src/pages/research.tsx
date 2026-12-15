@@ -7,7 +7,7 @@ import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
-import { commodityImage, researchImage, shipImage } from '../lib/assets';
+import { commodityImage, researchImage, shipClassPortrait } from '../lib/assets';
 
 interface TechDependency {
   type: 'REQUIRE' | 'REQUIRE_SOME' | 'EXCLUDE';
@@ -27,8 +27,7 @@ interface ProductionItem {
 }
 
 interface UnlockShipClass {
-  id: number;
-  key?: string;
+  key: string;
   name: string;
 }
 
@@ -530,15 +529,15 @@ export function TechDetailModal({
   const colonizationLimitDisplayByType = {
         planet: {
           labels: ['Planet', 'Planeten'],
-          image: '/assets/planets/201s.png',
+          image: '/assets/planets/800800001s.png',
         },
         moon: {
           labels: ['Mond', 'Monde'],
-          image: '/assets/planets/401s.png',
+          image: '/assets/planets/800800029s.png',
         },
         asteroid: {
           labels: ['Asteroid', 'Asteroiden'],
-          image: '/assets/planets/701s.png',
+          image: '/assets/planets/800800044s.png',
         },
   } as const;
 
@@ -878,11 +877,11 @@ export function TechDetailModal({
               <div className="grid grid-cols-2 gap-2">
                 {(tech.unlocks?.shipClasses ?? []).map((shipClass) => (
                   <div
-                    key={shipClass.id}
+                    key={shipClass.key}
                     className="flex items-center gap-2 rounded border border-swu-border/40 bg-swu-bg/50 p-2 text-[10px] text-swu-text"
                   >
                     <img
-                      src={shipImage(shipClass.id, shipClass.key)}
+                      src={shipClassPortrait(shipClass.key)}
                       alt={shipClass.name}
                       className="size-8 object-contain"
                     />

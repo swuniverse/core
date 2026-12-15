@@ -489,7 +489,7 @@ describe('PanelInfo', () => {
           fieldIndex: 7,
           buildingId: 70,
           buildingName: 'Abwehranlage',
-          functionId: 24,
+          functionId: 800400016,
           functionName: 'Phalanx',
         },
       ],

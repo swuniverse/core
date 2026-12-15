@@ -17,7 +17,6 @@ import { formatGameDateTime } from '../../lib/format';
 
 interface ShipHeaderTableProps {
   ship: {
-    hasLastCombatReport?: boolean;
     id: number;
     name: string;
     shipClassId: number;
@@ -302,7 +301,6 @@ export function ShipHeaderTable({
                     <tr>
                       <td className="w-[20%] pr-2 align-middle">
                         <ShipQuickActions
-                          hasLastCombatReport={ship.hasLastCombatReport}
                           shipId={ship.id}
                           onRefresh={() => onUpdate?.()}
                           onActionResult={onActionResult}
@@ -411,7 +409,6 @@ export function ShipHeaderTable({
           scrapLabel={isConstruction ? 'Konstrukt entfernen' : 'Station demontieren'}
         />
         <ShipQuickActions
-          hasLastCombatReport={ship.hasLastCombatReport}
           shipId={ship.id}
           onRefresh={() => onUpdate?.()}
           onActionResult={onActionResult}

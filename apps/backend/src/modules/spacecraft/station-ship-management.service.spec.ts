@@ -99,15 +99,15 @@ describe('StationShipManagementService', () => {
       if (entity.name !== 'CargoItem') return [];
       return options.where.spacecraftId === 100
         ? [
-            { spacecraftId: 100, commodityId: 21401, amount: 2 },
-            { spacecraftId: 100, commodityId: 5, amount: 9 },
+            { spacecraftId: 100, commodityId: 800000316, amount: 2 },
+            { spacecraftId: 100, commodityId: 800000353, amount: 9 },
           ]
-        : [{ spacecraftId: 7, commodityId: 21401, amount: 1 }];
+        : [{ spacecraftId: 7, commodityId: 800000316, amount: 1 }];
     });
     jest.spyOn(management, 'possibleTorpedoTypes').mockResolvedValue([]);
     const shuttles = { rampStatus: jest.fn(() => ({ capacity: 2, blockReason: null })) };
     const gameData = {
-      isSmallCraftCommodity: (id: number) => id === 21401,
+      isSmallCraftCommodity: (id: number) => id === 800000316,
       getCommodity: () => ({ name: 'Shuttle' }),
     };
     const service = new StationShipManagementService(
@@ -121,7 +121,7 @@ describe('StationShipManagementService', () => {
     expect(ships[0].shuttles).toEqual({
       capacity: 2,
       blockReason: null,
-      items: [{ commodityId: 21401, name: 'Shuttle', ship: 1, colony: 2 }],
+      items: [{ commodityId: 800000316, name: 'Shuttle', ship: 1, colony: 2 }],
     });
   });
 

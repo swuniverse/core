@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { User } from './user.entity';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class AdminBootstrapService implements OnModuleInit {
     private readonly userRepo: Repository<User>,
   ) {}
 
+  @GatedBootstrap()
   async onModuleInit(): Promise<void> {
     const configuredAdmins = process.env.BOOTSTRAP_ADMIN_USERNAME;
     if (!configuredAdmins) {

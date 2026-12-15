@@ -6,7 +6,7 @@ describe('SpacecraftService.listColonyHangars', () => {
   it('lists stored hulls of every own colony with ship class and sector', async () => {
     const storageFind = jest.fn(async () => [
       {
-        commodityId: 21201,
+        commodityId: 800000290,
         amount: 3,
         colony: { id: 9, name: 'Echo Basis', posX: 0, posY: 0, starSystem: { name: 'Hoth' }, systemField: { sx: 2, sy: 3 } },
       },
@@ -20,7 +20,7 @@ describe('SpacecraftService.listColonyHangars', () => {
     const service = Object.assign(Object.create(SpacecraftService.prototype), {
       gameData: {
         getAllHangarShipDefs: () => [
-          { shipClassKey: 'X_WING', hangarCommodityId: 21201, displayName: 'X-Wing' },
+          { shipClassKey: 'X_WING', hangarCommodityId: 800000290, displayName: 'X-Wing' },
           { shipClassKey: 'Y_WING', hangarCommodityId: 21202, displayName: 'Y-Wing' },
         ],
       },

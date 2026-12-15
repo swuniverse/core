@@ -71,8 +71,8 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
 
   beforeAll(async () => {
     dataSource = await connectIntegrationDatabase();
-    const gameData = new GameDataService();
-    gameData.onModuleInit();
+    const gameData = new GameDataService(dataSource);
+    await gameData.onModuleInit();
     const stats = new ColonyStatsService(gameData);
     const crew = new ColonyCrewService(
       dataSource.getRepository(Colony),
@@ -278,7 +278,7 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
         starSystemId: system.id,
         posX: 2,
         posY: 5,
-        colonyClassId: 1,
+        colonyClassId: 800800001,
         energy: 1,
         energyMax: 10,
         population: 1,
@@ -294,7 +294,7 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
     for (const c of Object.values(colonies)) {
       await dataSource
         .getRepository(ColonyStorage)
-        .save({ colonyId: c.id, commodityId: 1, amount: 7 });
+        .save({ colonyId: c.id, commodityId: 800000001, amount: 7 });
     }
     return { users, rogue, red, own, foreign, second, colonies };
   }
@@ -706,7 +706,7 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
       stock(rogue.id, colonies.member.id),
     );
     expect(ok.body.items).toEqual([
-      expect.objectContaining({ commodityId: 1, amount: 7 }),
+      expect.objectContaining({ commodityId: 800000001, amount: 7 }),
     ]);
     for (const path of [
       stock(rogue.id, colonies.foreign.id),

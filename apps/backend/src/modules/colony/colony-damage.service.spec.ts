@@ -8,8 +8,7 @@ import { ColonyDamageService } from './colony-damage.service';
 function createService() {
   const gameData = {
     getBuildingFunctions: jest.fn((buildingId: number) => {
-      if (buildingId === 100030100) return [26];
-      if (buildingId === 100010100) return [24];
+      if (buildingId === 800300005) return [800400018];
       return [];
     }),
   };
@@ -24,7 +23,7 @@ describe('ColonyDamageService', () => {
         { fieldIndex: 1, buildingId: 400, isBuilding: false, isActive: true },
         {
           fieldIndex: 2,
-          buildingId: 100030100,
+          buildingId: 800300005,
           isBuilding: false,
           isActive: true,
         },
@@ -40,7 +39,7 @@ describe('ColonyDamageService', () => {
     const { service } = createService();
     const field = {
       fieldIndex: 2,
-      buildingId: 100030100,
+      buildingId: 800300005,
       integrity: 1000,
       maxIntegrity: 1000,
       isActive: true,
@@ -57,7 +56,7 @@ describe('ColonyDamageService', () => {
     const { service } = createService();
     const field = {
       fieldIndex: 2,
-      buildingId: 100030100,
+      buildingId: 800300005,
       integrity: 550,
       maxIntegrity: 1000,
       isActive: true,
@@ -74,7 +73,7 @@ describe('ColonyDamageService', () => {
     const { service } = createService();
     const field = {
       fieldIndex: 2,
-      buildingId: 100030100,
+      buildingId: 800300005,
       integrity: 50,
       maxIntegrity: 1000,
       isActive: true,
@@ -93,7 +92,7 @@ describe('ColonyDamageService', () => {
       fields: [
         {
           fieldIndex: 1,
-          buildingId: 82010100,
+          buildingId: 800300535,
           isBuilding: false,
           isActive: true,
         },

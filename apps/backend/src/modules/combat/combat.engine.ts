@@ -557,7 +557,7 @@ export class CombatEngine {
       .find((item) => item.moduleType === weapon.moduleType && item.moduleLevel === weapon.level)
       ?.shipyardModuleStats;
     const shipClassModuleLevel = this.gameData.getShipyardRumpStats(
-      shooter.shipClassKey ? this.gameData.getShipClassDefByKey(shooter.shipClassKey)?.stuRumpId : undefined,
+      shooter.shipClassKey ? this.gameData.getShipClassDefByKey(shooter.shipClassKey)?.key : undefined,
     )?.moduleLevel;
     return stats && shipClassModuleLevel != null ? moduleValue(shipClassModuleLevel, stats, 200) : 0;
   }

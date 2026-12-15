@@ -45,9 +45,9 @@ import { ColonyStorageService } from '../colony/colony-storage.service';
 
 /** Supplies a colonization sphere brings along; credited to the new colony's storage when it is founded. */
 const COLONY_SPHERE_PAYLOAD = [
-  { commodityId: 2, amount: 150 }, // Doonium
-  { commodityId: 4, amount: 100 }, // Kunststoff
-  { commodityId: 21, amount: 50 }, // Durastahl-Legierung
+  { commodityId: 800000276, amount: 150 }, // Doonium
+  { commodityId: 800000343, amount: 100 }, // Kunststoff
+  { commodityId: 800000284, amount: 50 }, // Durastahl-Legierung
 ];
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { CelestialClassDiscoveryService } from '../starmap/celestial-class-discovery.service';
@@ -210,8 +210,8 @@ export interface ColonizationTargetCheckDto {
  * die Entsprechung der eigenen Fraktion ersetzt.
  */
 const HQ_BUILDINGS_BY_FACTION = {
-  rebel: [81010100, 82010100, 82010199],
-  imperial: [81010300, 82010300, 82010399],
+  rebel: [800300499, 800300535, 800300536],
+  imperial: [800300501, 800300537, 800300538],
 } as const;
 type HqFaction = keyof typeof HQ_BUILDINGS_BY_FACTION;
 const HQ_FACTION_BY_BUILDING_ID = new Map<number, HqFaction>();
@@ -364,7 +364,7 @@ export class ColonizationService {
     if (mixin) addLetter(mixin.letter, mixin.factor);
     // Kyber-Marker = eine zusaetzliche Quelle je Marker (wie in ColonyStatsService).
     if (kyberMarkers > 0) {
-      amounts.set(1508, (amounts.get(1508) ?? 0) + kyberMarkers);
+      amounts.set(800000225, (amounts.get(800000225) ?? 0) + kyberMarkers);
     }
     return classifyZoneOres(amounts, isMoon, (id) =>
       oreDisplayName(id, this.gameData.getCommodity(id)?.name),

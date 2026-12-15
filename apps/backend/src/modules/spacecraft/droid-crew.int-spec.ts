@@ -43,7 +43,7 @@ describe('Droid crew (PostgreSQL)', () => {
     const locationId = (await db.getRepository(SpaceLocation).findOneByOrFail({ galaxyFieldId: field.id })).id;
     const hull = await db.getRepository(ShipClassDef).save({ key: 'DROID_TEST', name: 'Test', category: 'SHIP', role: 'SCOUT' });
     ship = await db.getRepository(Spacecraft).save({ name: 'Falke', userId: player.id, shipClassId: hull.id, locationId, crewMax: 9 });
-    colony = await db.getRepository(Colony).save({ name: 'Hoth', userId: player.id, colonyClassId: 1 } as Colony);
+    colony = await db.getRepository(Colony).save({ name: 'Hoth', userId: player.id, colonyClassId: 800800001 } as Colony);
     colony.changeable = await db.getRepository(ColonyChangeable).save({ colonyId: colony.id });
     tradePostId = (await db.getRepository(TradePost).save({ name: 'Posten', networkId: 1, ownerId: player.id, locationId, storageLimit: 10 } as never as TradePost)).id;
   });

@@ -224,12 +224,12 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
 
   describe('colonies (sh-AP-05d)', () => {
     async function colony(name: string, values: Record<string, unknown> = {}) {
-      const saved = await source.getRepository('Colony').save({ name, userId: doomed.id, colonyClassId: 1, ...values }) as unknown as { id: number };
+      const saved = await source.getRepository('Colony').save({ name, userId: doomed.id, colonyClassId: 800800001, ...values }) as unknown as { id: number };
       await source.getRepository('ColonyChangeable').save({ colonyId: saved.id, workers: 12, isBlockaded: true, immigrationEnabled: true });
-      await source.getRepository('ColonyField').save({ colonyId: saved.id, fieldIndex: 0, fieldType: 1, buildingId: 82010100, isActive: true });
-      await source.getRepository('ColonyStorage').save({ colonyId: saved.id, commodityId: 2, amount: 500 });
+      await source.getRepository('ColonyField').save({ colonyId: saved.id, fieldIndex: 0, fieldType: 801000001, buildingId: 800300535, isActive: true });
+      await source.getRepository('ColonyStorage').save({ colonyId: saved.id, commodityId: 800000276, amount: 500 });
       await source.getRepository('ColonyFabricationQueue').save({
-        colonyId: saved.id, userId: doomed.id, queueType: 'MODULE', itemKey: 'laser', buildingFunctionId: 1, finishesAt: new Date(Date.now() + 3_600_000),
+        colonyId: saved.id, userId: doomed.id, queueType: 'MODULE', itemKey: 'laser', buildingFunctionId: 800400001, finishesAt: new Date(Date.now() + 3_600_000),
       });
       const crew = await source.getRepository('Crew').save({ userId: doomed.id, name: 'Siedler' }) as unknown as { id: number };
       await source.getRepository('CrewAssignment').save({ crewId: crew.id, userId: doomed.id, colonyId: saved.id });
@@ -241,7 +241,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
       const outpost = await colony('Außenposten');
       await source.getRepository('User').update(doomed.id, { starterColonyId: home.id });
       const oldRuin = await source.getRepository('Colony').save({
-        name: 'Alte Ruine', userId: doomed.id, colonyClassId: 1, isAbandoned: true, previousUserId: doomed.id, abandonedAt: new Date(),
+        name: 'Alte Ruine', userId: doomed.id, colonyClassId: 800800001, isAbandoned: true, previousUserId: doomed.id, abandonedAt: new Date(),
       }) as unknown as { id: number };
       const besieger = await source.getRepository('Spacecraft').save({ name: 'Belagerer', userId: other.id, shipClassId, locationId, runtimeSystems: {} }) as unknown as { id: number };
       const fleet = await source.getRepository('Fleet').save({ name: 'Blockade', userId: other.id, leaderId: besieger.id }) as unknown as { id: number };
@@ -259,8 +259,8 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
         expect(await source.getRepository('Colony').findOneByOrFail({ id })).toMatchObject({
           userId: null, previousUserId: null, isAbandoned: true, abandonedAt: expect.any(Date),
         });
-        expect(await source.getRepository('ColonyField').findOneByOrFail({ colonyId: id })).toMatchObject({ buildingId: 82010100, isActive: false });
-        expect(await source.getRepository('ColonyStorage').findOneByOrFail({ colonyId: id })).toMatchObject({ commodityId: 2, amount: 500 });
+        expect(await source.getRepository('ColonyField').findOneByOrFail({ colonyId: id })).toMatchObject({ buildingId: 800300535, isActive: false });
+        expect(await source.getRepository('ColonyStorage').findOneByOrFail({ colonyId: id })).toMatchObject({ commodityId: 800000276, amount: 500 });
         expect(await source.getRepository('ColonyChangeable').findOneByOrFail({ colonyId: id })).toMatchObject({ workers: 0, isBlockaded: false });
         expect(await count('ColonyFabricationQueue', { colonyId: id })).toBe(0);
         expect(await count('CrewAssignment', { colonyId: id })).toBe(0);
@@ -284,7 +284,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
       const own = await ship(doomed.id, { name: 'Eigen' });
       const fleet = await source.getRepository('Fleet').save({ name: 'Flotte', userId: doomed.id, leaderId: own.id }) as unknown as { id: number };
       await source.getRepository('Spacecraft').update(own.id, { fleetId: fleet.id });
-      await source.getRepository('CargoItem').save({ spacecraftId: own.id, commodityId: 5, amount: 10 });
+      await source.getRepository('CargoItem').save({ spacecraftId: own.id, commodityId: 800000353, amount: 10 });
       const shipCrew = await source.getRepository('Crew').save({ userId: doomed.id, name: 'Pilot' }) as unknown as { id: number };
       await source.getRepository('CrewAssignment').save({ crewId: shipCrew.id, userId: doomed.id, spacecraftId: own.id });
       const pod = await createEscapePod(source, locationId);
@@ -302,8 +302,8 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
 
       await source.getRepository('ShipClassDiscovery').save({ userId: doomed.id, shipClassId, source: 'TARGET_SCAN', sourceSpacecraftId: own.id, targetSpacecraftId: foreign.id });
       await source.getRepository('ShipClassDiscovery').save({ userId: other.id, shipClassId, source: 'TARGET_SCAN', sourceSpacecraftId: foreign.id, targetSpacecraftId: own.id });
-      await source.getRepository('Research').save({ userId: doomed.id, techId: 1 });
-      await source.getRepository('ResearchRewardGrant').save({ userId: doomed.id, techId: 1 });
+      await source.getRepository('Research').save({ userId: doomed.id, techId: 800900028 });
+      await source.getRepository('ResearchRewardGrant').save({ userId: doomed.id, techId: 800900028 });
 
       await deletions.delete(doomed.id);
 
@@ -329,7 +329,7 @@ describe('Account deletion with game content (PostgreSQL, AppModule)', () => {
 
     it('lifts the blockade of the deleted fleet and keeps foreign trade posts of the player abandoned', async () => {
       const colony = await source.getRepository('Colony').save({
-        name: 'Ziel', userId: other.id, colonyClassId: 1,
+        name: 'Ziel', userId: other.id, colonyClassId: 800800001,
       }) as unknown as { id: number };
       await source.getRepository('ColonyChangeable').save({ colonyId: colony.id, isBlockaded: true });
       const leader = await ship(doomed.id);

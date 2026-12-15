@@ -52,4 +52,21 @@ describe('integration database connection', () => {
       await first.destroy();
     }
   });
+
+  it('clears the preceding suite before the standard-plan seed can encounter changed class references', async () => {
+    const first = await connectIntegrationDatabase();
+    let second;
+    try {
+      const [before] = await first.query(`SELECT p.id,p.name,c.key FROM admin_ship_buildplans p
+        JOIN ship_class_defs c ON c.id=p."shipClassId" ORDER BY p.id LIMIT 1`);
+      const [other] = await first.query('SELECT id FROM ship_class_defs WHERE key<>$1 ORDER BY id LIMIT 1',[before.key]);
+      await first.query('UPDATE admin_ship_buildplans SET "shipClassId"=$1 WHERE id=$2',[other.id,before.id]);
+      second = await connectIntegrationDatabase();
+      expect(await second.query(`SELECT p.name,c.key FROM admin_ship_buildplans p
+        JOIN ship_class_defs c ON c.id=p."shipClassId" WHERE p.name=$1`,[before.name])).toEqual([{name:before.name,key:before.key}]);
+    } finally {
+      if (second?.isInitialized) await second.destroy();
+      await first.destroy();
+    }
+  });
 });

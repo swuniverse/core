@@ -266,7 +266,7 @@ describe('Ship visibility (production HTTP/PostgreSQL)', () => {
     await db.manager.update(Spacecraft, target.id, { locationId: innerLocation.id });
     const telescope = new ColonyTelescopeService(
       { findOwnedColony: async () => ({ id: 1, fields: [], starSystem: system, changeable: { energy: 500 } }) } as never,
-      { getPresentFunctionIds: () => [31] } as never,
+      { getPresentFunctionIds: () => [800400023] } as never,
       db.getRepository(Layer),
       {} as never,
       {} as never,

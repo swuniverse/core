@@ -714,7 +714,7 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
       userId: admin,
       starSystemId: system.id,
       systemFieldId: orbit.id,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       posX: 1,
       posY: 1,
     });
@@ -777,7 +777,7 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
       userId: admin,
       starSystemId: system.id,
       systemFieldId: orbit.id,
-      colonyClassId: 1,
+      colonyClassId: 800800001,
       posX: 1,
       posY: 1,
     });

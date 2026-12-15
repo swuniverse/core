@@ -1,10 +1,11 @@
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
 import { TradeAccountAurodiumRankingSource } from '../../modules/database/trade-account-aurodium-ranking.source';
 import { TradeOfferAurodiumRankingSource } from '../../modules/database/trade-offer-aurodium-ranking.source';
 import { TradePostActivityRanking } from '../../modules/database/trade-post-activity.ranking';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 50;
+const AURODIUM = AURODIUM_COMMODITY_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** tmw-T11a: the most active trade posts and trade holdings in the Aurodium ranking. */
@@ -35,7 +36,7 @@ describe('trade rankings (PostgreSQL)', () => {
     for (let i = 0; i < count; i++) {
       const saved = await source.getRepository('TradeTransaction').save({
         tradePostId, buyerId: null, sellerId: null,
-        wantedCommodityId: 1, wantedAmount: 1, offeredCommodityId: 2, offeredAmount: 1,
+        wantedCommodityId: 800000001, wantedAmount: 1, offeredCommodityId: 800000276, offeredAmount: 1,
       });
       await source.getRepository('TradeTransaction').update(saved.id, { createdAt });
     }
@@ -86,14 +87,14 @@ describe('trade rankings (PostgreSQL)', () => {
     await storage.save([
       { tradePostId: first, userId: lando.id, commodityId: AURODIUM, amount: 30 },
       { tradePostId: second, userId: lando.id, commodityId: AURODIUM, amount: 12 },
-      { tradePostId: first, userId: lando.id, commodityId: 51, amount: 999 },
+      { tradePostId: first, userId: lando.id, commodityId: 800000355, amount: 999 },
       { tradePostId: first, userId: jabba.id, commodityId: AURODIUM, amount: 500 },
     ]);
     const offers = source.getRepository('TradeOffer');
     await offers.save([
-      { tradePostId: first, userId: lando.id, wantedCommodityId: 2, wantedAmount: 1, offeredCommodityId: AURODIUM, offeredAmount: 4, offerCount: 2, reservedAmount: 8 },
-      { tradePostId: second, userId: lando.id, wantedCommodityId: AURODIUM, wantedAmount: 4, offeredCommodityId: 2, offeredAmount: 1, offerCount: 1, reservedAmount: 1 },
-      { tradePostId: first, userId: jabba.id, wantedCommodityId: 2, wantedAmount: 1, offeredCommodityId: AURODIUM, offeredAmount: 1, offerCount: 1, reservedAmount: 1 },
+      { tradePostId: first, userId: lando.id, wantedCommodityId: 800000276, wantedAmount: 1, offeredCommodityId: AURODIUM, offeredAmount: 4, offerCount: 2, reservedAmount: 8 },
+      { tradePostId: second, userId: lando.id, wantedCommodityId: AURODIUM, wantedAmount: 4, offeredCommodityId: 800000276, offeredAmount: 1, offerCount: 1, reservedAmount: 1 },
+      { tradePostId: first, userId: jabba.id, wantedCommodityId: 800000276, wantedAmount: 1, offeredCommodityId: AURODIUM, offeredAmount: 1, offerCount: 1, reservedAmount: 1 },
     ]);
 
     const accounts = await new TradeAccountAurodiumRankingSource(storage as never).totals(AURODIUM);

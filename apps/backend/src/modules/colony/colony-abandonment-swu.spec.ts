@@ -39,6 +39,9 @@ jest.mock('../starmap/entities/celestial-object.entity', () => ({
 import { ColonyAbandonmentService } from './colony-abandonment.service';
 import { CelestialObjectType } from '../starmap/entities/celestial-object.entity';
 import { getMappedStuClassIds } from '../starmap/generator/swu-stu-class-mapping';
+import { loadRealGameData } from '../game-data/testing/real-game-data';
+
+const gameData = loadRealGameData();
 
 function setup(
   object: Record<string, unknown>,
@@ -83,6 +86,7 @@ function setup(
     manager,
   };
   const service = new ColonyAbandonmentService(
+    gameData,
     colonyRepo as never,
     {
       findOneBy: jest.fn(async () => ({ id: 1, starterColonyId: null })),
@@ -93,7 +97,7 @@ function setup(
 }
 
 describe('giveUpColony on a still-STU planet/moon', () => {
-  const stuClassId = getMappedStuClassIds()[0];
+  const stuClassId = getMappedStuClassIds(gameData.getSurfaceCatalog())[0];
 
   it('purges the colony and converts the body to SWU instead of leaving ruins', async () => {
     const object = {
@@ -143,7 +147,7 @@ describe('giveUpColony on an asteroid', () => {
   const asteroid = () => ({
     id: 9,
     objectType: CelestialObjectType.ASTEROID,
-    classId: 701,
+    classId: 800800044,
     originalClassId: null,
     name: 'Brocken',
   });

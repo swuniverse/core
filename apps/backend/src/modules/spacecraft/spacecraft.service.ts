@@ -151,7 +151,6 @@ import {
 import { FlightSignatureService, isSubspaceTraceHighlighted } from './flight-signature.service';
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import { StationScrappingService } from './station-scrapping.service';
-import { LastCombatReportService } from './last-combat-report.service';
 import { StationRepairService } from './station-repair.service';
 import { REPAIR_THRESHOLD } from './spacecraft-repair.service';
 import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
@@ -180,7 +179,7 @@ import { isHiddenByCloak, isHiddenFromViewer } from './ship-visibility';
 import { putInHold, takeFromHold } from './ship-hold';
 
 /** STU `CommodityTypeConstants::BASE_ID_BUOY`. */
-const BUOY_COMMODITY_ID = 88;
+const BUOY_COMMODITY_ID = 800000389;
 
 /** STU `PlanAstroMapping::REGION_MAP_PERCENTAGE`. */
 const REGION_MEASUREMENT_PERCENTAGE = 25;
@@ -313,7 +312,6 @@ export class SpacecraftService {
     @Optional() private readonly resourceCollection?: ResourceCollectionService,
     @Optional() private readonly resourceConversion?: ResourceConversionService,
     @Optional() private readonly stationScrapping?: StationScrappingService,
-    @Optional() private readonly lastReports?: LastCombatReportService,
     @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
     @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
     @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
@@ -1605,7 +1603,7 @@ export class SpacecraftService {
         'Der Himmelskörper befindet sich nicht im aktuellen System',
       );
     }
-    if (!supportsStuSurface(object.classId)) {
+    if (!supportsStuSurface(object.classId, this.gameData.getSurfaceCatalog())) {
       throw new BadRequestException(
         'Der Himmelskörper hat keine scanbare Oberfläche',
       );
@@ -1687,22 +1685,22 @@ export class SpacecraftService {
   ): Array<{ commodityId: number; amount: number }> {
     return [
       {
-        commodityId: 2,
+        commodityId: 800000276,
         amount: Math.max(50, Math.round(shipClass.hullBase * 1.5)),
       },
       {
         // Kunststoff: shield share (formerly Tibanna-Gas) plus EPS share
-        commodityId: 4,
+        commodityId: 800000343,
         amount:
           Math.max(20, Math.round(shipClass.shieldBase * 0.5)) +
           Math.max(0, Math.round(shipClass.epsBase * 0.1)),
       },
       {
-        commodityId: 6,
+        commodityId: 800000363,
         amount: Math.max(20, Math.round(shipClass.cargoCapacity * 0.25)),
       },
       {
-        commodityId: 7,
+        commodityId: 800000374,
         amount: Math.max(20, Math.round(shipClass.epsBase * 0.4)),
       },
     ];
@@ -1825,7 +1823,6 @@ export class SpacecraftService {
     );
 
     return Object.assign(ship, {
-      hasLastCombatReport: await this.lastReports?.has(ship.id) ?? false,
       shipClassName: shipClass?.name || `Class ${ship.shipClassId}`,
       shipClassKey: shipClass?.key || null,
       isShuttle: ['SHUTTLE', 'WORKBEE'].includes(shipClass?.role ?? ''),
@@ -2112,8 +2109,7 @@ export class SpacecraftService {
 
   private getAdminShipLayout(shipClass: ShipClassDef) {
     const layout =
-      this.gameData.getShipClassSlotRuleForShipClass(shipClass) ??
-      this.gameData.getShipClassSlotRule(shipClass.category);
+      this.gameData.getShipClassSlotRuleForShipClass(shipClass);
     if (!layout)
       throw new BadRequestException(
         `Kein Schiffslayout für ${shipClass.category} vorhanden`,
@@ -2824,6 +2820,8 @@ export class SpacecraftService {
 
   async getFieldContext(shipId: number, userId: number) {
     const ship = await this.findOne(shipId, userId);
+    const owner = await this.userRepo.findOneBy({ id: userId });
+    const constructionClassKey = owner?.faction === Faction.GALACTIC_EMPIRE ? 'EMPIRE_CONSTRUCTION' : 'REBEL_CONSTRUCTION';
     const location = resolveSpacecraftLocation(ship);
     const celestialObjectId = resolveContextualCelestialObjectId(ship);
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
@@ -2989,6 +2987,7 @@ export class SpacecraftService {
           canShipBuildConstruction(
             ship,
             await this.cargoRepo.findBy({ spacecraftId: ship.id }),
+            this.gameData.getShipClassDefByKey(constructionClassKey),
           ),
       },
       information: {

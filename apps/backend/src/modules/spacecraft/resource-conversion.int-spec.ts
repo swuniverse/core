@@ -1,3 +1,4 @@
+import catalogIds from '../../database/migrations/support/swu-catalog-ids.json';
 import { ResourceCollectionService } from './resource-collection.service';
 import { SeedConversionMiningResources20261116150000 } from '../../database/migrations/20261116150000-seed-conversion-mining-resources';
 import 'reflect-metadata';
@@ -52,9 +53,10 @@ describe('Resource conversion (PostgreSQL)', () => {
     getAllModules: () => [],
     getAllBuildings: () =>
       RESOURCE_CONVERSIONS.map((row) => ({
-        researchId: 77,
+        researchId: 800900028,
         production: [{ commodityId: row[1], amount: 1 }],
       })),
+    researchRequirementMet: GameDataService.prototype.researchRequirementMet,
   } as unknown as GameDataService;
   beforeAll(async () => {
     db = await connectIntegrationDatabase();
@@ -81,7 +83,7 @@ describe('Resource conversion (PostgreSQL)', () => {
       key: `TEST_CONVERSION_${++typeCounter}`,
       name: 'Mining nebula',
       miningResources: [
-        { commodityId: 3, rate: 100, maxStock: 10_000 },
+        { commodityId: 800000336, rate: 100, maxStock: 10_000 },
         { commodityId: 9, rate: 40, maxStock: 10_000 },
       ],
     });
@@ -112,7 +114,7 @@ describe('Resource conversion (PostgreSQL)', () => {
     });
     await db
       .getRepository(Research)
-      .save({ userId: owner.id, techId: 77, status: ResearchStatus.COMPLETED });
+      .save({ userId: owner.id, techId: 800900028, status: ResearchStatus.COMPLETED });
     service = new ResourceConversionService(
       db,
       gameData,
@@ -138,7 +140,7 @@ describe('Resource conversion (PostgreSQL)', () => {
       key: `CONVERSION_CUSTOM_${++typeCounter}`,
       name: 'Custom nebula',
       category: 'nebula',
-      miningResources: [{ commodityId: 63, rate: 20 }],
+      miningResources: [{ commodityId: 800000367, rate: 20 }],
     });
     const asteroid = await db.getRepository(GalaxyFieldType).save({
       key: `CONVERSION_ASTEROID_${++typeCounter}`,
@@ -161,7 +163,7 @@ describe('Resource conversion (PostgreSQL)', () => {
         .getRepository(GalaxyFieldType)
         .findOneByOrFail({ id: asteroid.id });
       const sources = [...gas.miningResources, ...minerals.miningResources].map(
-        (row) => row.commodityId,
+        (row) => catalogIds.commodity.map[String(row.commodityId) as keyof typeof catalogIds.commodity.map] ?? row.commodityId,
       );
       expect(
         RESOURCE_CONVERSIONS.every((row) => sources.includes(row[0])),
@@ -203,7 +205,7 @@ describe('Resource conversion (PostgreSQL)', () => {
     await db
       .getRepository(GalaxyFieldType)
       .update(type.id, {
-        miningResources: [{ commodityId: 63, rate: 100, maxStock: 10_000 }],
+        miningResources: [{ commodityId: 800000367, rate: 100, maxStock: 10_000 }],
       });
     await db.getRepository(SpacecraftModule).save([
       {
@@ -228,13 +230,13 @@ describe('Resource conversion (PostgreSQL)', () => {
     );
     // 95 + floor(0.5 * 11) = 100 collected units.
     jest.spyOn(Math, 'random').mockReturnValue(0.5);
-    await collection.select(ship.id, ship.userId, 63);
-    await service.select(ship.id, ship.userId, 63);
+    await collection.select(ship.id, ship.userId, 800000367);
+    await service.select(ship.id, ship.userId, 800000367);
     await collection.processTick(ship.id);
     await service.processTick(ship.id);
     const after = await snapshot();
-    expect(after.cargo.find((row) => row.commodityId === 63)).toBeUndefined();
-    expect(after.cargo.find((row) => row.commodityId === 5)?.amount).toBe(10);
+    expect(after.cargo.find((row) => row.commodityId === 800000367)).toBeUndefined();
+    expect(after.cargo.find((row) => row.commodityId === 800000353)?.amount).toBe(10);
   });
   it.each(RESOURCE_CONVERSIONS)(
     'converts %i to %i with complete STU batch %i/%i (mode %i)',
@@ -267,11 +269,11 @@ describe('Resource conversion (PostgreSQL)', () => {
       .update(ship.id, { kind: SpacecraftKind.STATION });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 68, amount: 100 });
-    await service.select(ship.id, ship.userId, 68);
+      .save({ spacecraftId: ship.id, commodityId: 800000372, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000372);
     await service.processTick(ship.id);
     expect(
-      (await snapshot()).cargo.find((row) => row.commodityId === 16)?.amount,
+      (await snapshot()).cargo.find((row) => row.commodityId === 800000240)?.amount,
     ).toBe(8);
   });
   it('requires completed own building research before charging EPS and checks it again at tick', async () => {
@@ -284,7 +286,7 @@ describe('Resource conversion (PostgreSQL)', () => {
         (row) => !row.producible,
       ),
     ).toBe(true);
-    await expect(service.select(ship.id, ship.userId, 63)).rejects.toThrow(
+    await expect(service.select(ship.id, ship.userId, 800000367)).rejects.toThrow(
       'freigeschaltet',
     );
     expect(await snapshot()).toEqual(before);
@@ -293,8 +295,8 @@ describe('Resource conversion (PostgreSQL)', () => {
       .update({ userId: ship.userId }, { status: ResearchStatus.COMPLETED });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000367);
     await db.getRepository(Research).delete({ userId: ship.userId });
     await service.processTick(ship.id);
     expect((await snapshot()).cargo[0].amount).toBe(100);
@@ -308,9 +310,9 @@ describe('Resource conversion (PostgreSQL)', () => {
       {
         researchId: null,
         production: [
-          { commodityId: 5, amount: 1 },
-          { commodityId: 6, amount: -1 },
-          { commodityId: 7, amount: 0 },
+          { commodityId: 800000353, amount: 1 },
+          { commodityId: 800000363, amount: -1 },
+          { commodityId: 800000374, amount: 0 },
         ],
       },
     ] as never);
@@ -320,14 +322,14 @@ describe('Resource conversion (PostgreSQL)', () => {
       options
         .filter((row) => row.producible)
         .map((row) => row.targetCommodityId),
-    ).toEqual([5]);
-    await service.select(ship.id, ship.userId, 63);
+    ).toEqual([800000353]);
+    await service.select(ship.id, ship.userId, 800000367);
   });
   it('does not consume a partial batch and delivers a message only after commit', async () => {
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 99 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 99 });
+    await service.select(ship.id, ship.userId, 800000367);
     const before = await snapshot();
     await service.processTick(ship.id);
     expect(await snapshot()).toEqual(before);
@@ -341,17 +343,17 @@ describe('Resource conversion (PostgreSQL)', () => {
       .update(ship.id, { cargoMax: 100 });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000367);
     await service.processTick(ship.id);
-    expect((await snapshot()).cargo).toMatchObject([{ commodityId: 5, amount: 10 }]);
+    expect((await snapshot()).cargo).toMatchObject([{ commodityId: 800000353, amount: 10 }]);
   });
   it('rejects conversion if final cargo would still exceed capacity', async () => {
     await db.getRepository(Spacecraft).update(ship.id, { cargoMax: 5 });
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000367);
     const before = await snapshot();
     await service.processTick(ship.id);
     expect(await snapshot()).toEqual(before);
@@ -362,8 +364,8 @@ describe('Resource conversion (PostgreSQL)', () => {
   it('honors energy flow consumption and brownout before converting', async () => {
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000367);
     const loaded = await db
       .getRepository(Spacecraft)
       .findOneOrFail({ where: { id: ship.id }, relations: ['modules'] });
@@ -390,7 +392,7 @@ describe('Resource conversion (PostgreSQL)', () => {
   it.each(['unknown', 'missing', 'destroyed', 'cooldown', 'energy', 'crew'])(
     'rejects %s without writes',
     async (reason) => {
-      let source = 63;
+      let source = 800000367;
       if (reason === 'unknown') source = 999;
       if (reason === 'missing')
         await db
@@ -420,7 +422,7 @@ describe('Resource conversion (PostgreSQL)', () => {
     await expect(service.get(ship.id, other.id)).rejects.toThrow(
       'nicht gefunden',
     );
-    await expect(service.select(ship.id, other.id, 63)).rejects.toThrow(
+    await expect(service.select(ship.id, other.id, 800000367)).rejects.toThrow(
       'nicht gefunden',
     );
     await expect(service.select(ship.id, other.id, null)).rejects.toThrow(
@@ -428,7 +430,7 @@ describe('Resource conversion (PostgreSQL)', () => {
     );
   });
   it('rolls back state and does not deliver notifications when messaging fails', async () => {
-    await service.select(ship.id, ship.userId, 63);
+    await service.select(ship.id, ship.userId, 800000367);
     await db.getRepository(Research).delete({ userId: ship.userId });
     const before = await snapshot();
     messaging.sendSystem.mockRejectedValueOnce(new Error('mail failed'));
@@ -439,8 +441,8 @@ describe('Resource conversion (PostgreSQL)', () => {
   it('fails fast on locked cargo without partial writes', async () => {
     await db
       .getRepository(CargoItem)
-      .save({ spacecraftId: ship.id, commodityId: 63, amount: 100 });
-    await service.select(ship.id, ship.userId, 63);
+      .save({ spacecraftId: ship.id, commodityId: 800000367, amount: 100 });
+    await service.select(ship.id, ship.userId, 800000367);
     const before = await snapshot();
     const runner = db.createQueryRunner();
     await runner.connect();

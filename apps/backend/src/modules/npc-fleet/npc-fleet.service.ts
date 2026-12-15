@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronExpression } from '@nestjs/schedule';
+import { GatedCron } from '../deployment/gated-schedule.decorator';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
+import { GatedBootstrap } from '../deployment/gated-bootstrap.decorator';
 import { NpcAccountService, type NpcKey } from '../auth/npc-account.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
@@ -42,9 +44,9 @@ import { holdUsed, putInHold, stockInHold } from '../spacecraft/ship-hold';
  * cruiser's hold; docked pilots load their reactor from it for free.
  */
 const CRUISER_FUEL_STOCK: ReadonlyArray<{ commodityId: number; amount: number }> = [
-  { commodityId: 5, amount: 2000 },
-  { commodityId: 6, amount: 2000 },
-  { commodityId: 8, amount: 1000 },
+  { commodityId: 800000353, amount: 2000 },
+  { commodityId: 800000363, amount: 2000 },
+  { commodityId: 800000381, amount: 1000 },
 ];
 
 /** Docking berths of a supply cruiser. */
@@ -76,6 +78,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     private readonly npcAccounts: NpcAccountService,
   ) {}
 
+  @GatedBootstrap()
   async onApplicationBootstrap(): Promise<void> {
     try {
       await this.seed();
@@ -87,7 +90,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
   }
 
   /** Hourly main tick: cruiser shields down, red alert back to yellow. */
-  @Cron(CronExpression.EVERY_HOUR)
+  @GatedCron(CronExpression.EVERY_HOUR)
   async handleHourlyTick(): Promise<void> {
     try {
       await this.parkInRealSpace();

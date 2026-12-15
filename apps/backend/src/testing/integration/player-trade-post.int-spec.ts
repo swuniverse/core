@@ -1,4 +1,5 @@
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { MessagingService } from '../../modules/messaging/messaging.service';
 import { StationConstructionService } from '../../modules/spacecraft/station-construction.service';
@@ -14,19 +15,19 @@ import { TradeQueryService } from '../../modules/trade/trade-query.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 50;
-const DURASTAHL = 10101;
+const AURODIUM = AURODIUM_COMMODITY_ID;
+const DURASTAHL = 800000284;
 const gameData = {
   getCommodity: (id: number) => ({ id, name: id === AURODIUM ? 'Aurodium' : 'Durastahl', isTradeable: true }),
   // Station definitions: no workbees needed, so one tick finishes the station.
-  getShipClassDefByKey: () => ({ station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 0, dockCapacity: 4 } }),
+  getShipClassDefByKey: () => ({ buildCosts: [], station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 0, dockCapacity: 4, specialModuleCommodityIds: [] } }),
 };
 
 /** tmw-T12a: a finished outpost station becomes a player trade post. */
 describe('player trade posts (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
-  beforeEach(async () => resetDatabase(source));
+  beforeEach(async () => resetDatabase(source, { withoutShipClasses: true }));
   afterAll(async () => source?.destroy());
 
   let owner: User;

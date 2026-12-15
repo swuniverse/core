@@ -1,4 +1,5 @@
 import { DataSource } from 'typeorm';
+import { AURODIUM_COMMODITY_ID } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { PlayerDeletionService } from '../../modules/account-deletion/player-deletion.service';
 import { GameEvent, GameEventType } from '../../modules/events/entities/game-event.entity';
@@ -16,9 +17,9 @@ import { TradeQueryService } from '../../modules/trade/trade-query.service';
 import { TradeStorageService } from '../../modules/trade/trade-storage.service';
 import { connectIntegrationDatabase, createUser, resetDatabase } from './database';
 
-const AURODIUM = 50;
-const DURASTAHL = 10101;
-const TIBANNA = 10102;
+const AURODIUM = AURODIUM_COMMODITY_ID;
+const DURASTAHL = 800000284;
+const TIBANNA = 800000338;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED = 'Dieser Handelsposten wurde verlassen. Handel ist nicht mehr möglich.';
 const gameData = {
@@ -29,7 +30,7 @@ const gameData = {
 describe('player trade post destruction and abandonment (PostgreSQL)', () => {
   let source: DataSource;
   beforeAll(async () => { source = await connectIntegrationDatabase(); });
-  beforeEach(async () => resetDatabase(source));
+  beforeEach(async () => resetDatabase(source, { withoutShipClasses: true }));
   afterAll(async () => source?.destroy());
 
   let owner: User;

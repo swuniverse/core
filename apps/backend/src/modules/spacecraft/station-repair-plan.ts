@@ -15,8 +15,8 @@ function damagedBuiltInSystem(ship: RepairableSpacecraft, key: string): Spacecra
   return ship.kind === 'STATION' && state && state.integrity < 100 ? state : undefined;
 }
 
-export const SPARE_PARTS_ID = 10001;
-export const SYSTEM_COMPONENTS_ID = 10002;
+export const SPARE_PARTS_ID = 800000003;
+export const SYSTEM_COMPONENTS_ID = 800000004;
 
 /** Hull points restored per repair step (STU `RepairUtil::REPAIR_RATE_PER_TICK`). */
 export const HULL_REPAIR_PER_STEP = 100;

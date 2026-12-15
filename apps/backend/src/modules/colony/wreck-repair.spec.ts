@@ -21,8 +21,8 @@ describe('wreck repair', () => {
     const base = wreckRepairPlan(100, false);
     const bonus = wreckRepairPlan(100, true);
     expect(base.costs).toEqual([
-      { commodityId: 10001, amount: 10 },
-      { commodityId: 10002, amount: 5 },
+      { commodityId: 800000003, amount: 10 },
+      { commodityId: 800000004, amount: 5 },
     ]);
     expect(base.durationMinutes).toBe(20);
     expect(bonus.costs.map((c) => c.amount)).toEqual([5, 3]);

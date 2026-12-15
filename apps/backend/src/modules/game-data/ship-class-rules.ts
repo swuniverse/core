@@ -19,12 +19,12 @@ export const MAX_SIZE_CLASS = 6;
  * 3 Fregattenwerft, 4 Zerstörerwerft, 5 Kreuzerwerft.
  */
 export const YARD_FUNCTION_BY_SIZE: Readonly<Record<number, number | null>> = {
-  0: 4, // airfield / spaceport hangar
-  1: 5, // fighter yard
-  2: 6, // corvette yard
-  3: 7, // frigate yard
-  4: 21, // destroyer yard
-  5: 8, // cruiser yard
+  0: 800400025, // airfield / spaceport hangar
+  1: 800400026, // fighter yard
+  2: 800400027, // corvette yard
+  3: 800400028, // frigate yard
+  4: 800400013, // destroyer yard
+  5: 800400029, // cruiser yard
   6: null,
 };
 
@@ -137,9 +137,6 @@ export const isMultiSpecialModule = (moduleType: string | null | undefined): boo
   isColonySphereModule(moduleType) || (!!moduleType && HANGAR_MODULE_NAMES.has(moduleType.toLowerCase()));
 
 export const isDroidClass = (buildMode: string | null | undefined): boolean => buildMode === 'DROID';
-
-/** Small droid hulls are droids themselves and need nobody; from the corvette on they need the crew of any ship of their size. */
-export const droidCrewMin = (sizeClass: number): number => (sizeClass < 2 ? 0 : (REFERENCE_CREW_BY_SIZE[sizeClass] ?? 1));
 
 /** Fleet points: the crew requirement; a droid ship that needs nobody still counts 1, so a fleet of them is limited too. */
 export function fleetPoints(ship: { buildMode?: string | null; crewRequired: number }): number {

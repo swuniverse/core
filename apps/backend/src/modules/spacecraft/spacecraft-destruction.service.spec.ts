@@ -102,7 +102,7 @@ function setup(
     clearTrackingTarget: jest.fn(async () => undefined),
   };
   const playerTradePosts = {
-    destroyForStation: jest.fn(async () => [{ commodityId: 5, amount: 3 }, { commodityId: 9, amount: 4 }]),
+    destroyForStation: jest.fn(async () => [{ commodityId: 800000353, amount: 3 }, { commodityId: 9, amount: 4 }]),
   };
   const gameData = {
     // 999 stands for a non-beamable commodity such as a stored shuttle.
@@ -286,7 +286,7 @@ describe('SpacecraftDestructionService', () => {
   it('turns the trade post of a destroyed station into salvage on its wreck (tmw-T12c)', async () => {
     const { service, ship, manager, playerTradePosts } = setup({ kind: 'STATION' });
     (manager.find as jest.Mock).mockImplementation(async (entity) =>
-      entity.name === 'CargoItem' ? [{ commodityId: 5, amount: 2 }] : entity.name === 'CrewAssignment' ? [{ crewId: 9 }] : [],
+      entity.name === 'CargoItem' ? [{ commodityId: 800000353, amount: 2 }] : entity.name === 'CrewAssignment' ? [{ crewId: 9 }] : [],
     );
 
     await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
@@ -299,7 +299,7 @@ describe('SpacecraftDestructionService', () => {
     expect(manager.save).toHaveBeenCalledWith(
       expect.objectContaining({
         cargo: [
-          { commodityId: 5, amount: 5 },
+          { commodityId: 800000353, amount: 5 },
           { commodityId: 9, amount: 4 },
         ],
       }),
@@ -476,13 +476,13 @@ describe('SpacecraftDestructionService', () => {
   it('leaves only beamable cargo and no torpedoes on the wreck (STU TransformToTrumfield, ClearTorpedo)', async () => {
     const { service, ship, manager } = setup();
     withRows(manager as never, {
-      CargoItem: [{ commodityId: 5, amount: 2 }, { commodityId: 999, amount: 1 }],
+      CargoItem: [{ commodityId: 800000353, amount: 2 }, { commodityId: 999, amount: 1 }],
       SpacecraftTorpedoStorage: [{ torpedoTypeId: 1, commodityId: 30, amount: 4 }],
     });
 
     await service.selfDestruct(ship.id, ship.userId, selfDestructCode(ship.name));
 
-    expect(wreckOf(manager)).toMatchObject({ cargo: [{ commodityId: 5, amount: 2 }], torpedoes: [] });
+    expect(wreckOf(manager)).toMatchObject({ cargo: [{ commodityId: 800000353, amount: 2 }], torpedoes: [] });
   });
 
   it('counts the same module once', async () => {

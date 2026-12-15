@@ -32,8 +32,8 @@ import { spacecraftMessageTarget } from './spacecraft-status.util';
 import { MessageTargetKind } from '@swuniverse/shared';
 import { putInHold, takeFromHold } from './ship-hold';
 
-const SPARE_PARTS_ID = 10001;
-const SYSTEM_COMPONENTS_ID = 10002;
+const SPARE_PARTS_ID = 800000003;
+const SYSTEM_COMPONENTS_ID = 800000004;
 export const REPAIR_THRESHOLD = 45;
 
 @Injectable()

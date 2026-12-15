@@ -84,6 +84,9 @@ describe('StationConstructionService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    gameData.getShipClassDefByKey.mockReturnValue({ buildCosts: [{commodityId:800000276,amount:100},{commodityId:800000284,amount:50}], station: {
+      location: 'EVERYWHERE', buildLimit: 2, requiredWorkbees: 5, dockCapacity: 50, specialModuleCommodityIds: [],
+    } });
     shipRepo.findOne.mockResolvedValue({
       id: 7,
       userId: 3,
@@ -103,9 +106,9 @@ describe('StationConstructionService', () => {
       .mockResolvedValueOnce({ id: 9, key: 'REBEL_WORKBEE_DROID', role: 'WORKBEE', buildMode: 'DROID', crewMin: 0, hullBase: 50, shieldBase: 0, epsBase: 20, crewMax: 1, cargoCapacity: 0, batteryBase: 20, reactorBase: 20, warpdriveBase: 0 })
       .mockResolvedValueOnce({ id: 10, key: 'REBEL_CONSTRUCTION', name: 'Konstrukt', role: 'CONSTRUCTION', hullBase: 500, shieldBase: 0, epsBase: 0, crewMax: 0, cargoCapacity: 100, batteryBase: 0, reactorBase: 0, warpdriveBase: 0 });
     load([
-      { id: 1, commodityId: 20061, amount: 5 },
-      { id: 2, commodityId: 2, amount: 100 },
-      { id: 3, commodityId: 21, amount: 50 },
+      { id: 1, commodityId: 800000278, amount: 5 },
+      { id: 2, commodityId: 800000276, amount: 100 },
+      { id: 3, commodityId: 800000284, amount: 50 },
     ]);
     crewRepo.find.mockResolvedValue([]);
     shipRepo.find.mockResolvedValue([]);
@@ -136,6 +139,25 @@ describe('StationConstructionService', () => {
     await service.build(7, 3);
 
     expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(7, 'CONSTRUCTION_CREATED', expect.anything());
+  });
+
+  it('uses edited construct requirements and empty costs without restoring defaults', async () => {
+    gameData.getShipClassDefByKey.mockReturnValue({buildCosts:[],station:{
+      location:'EVERYWHERE',buildLimit:null,requiredWorkbees:0,dockCapacity:7,specialModuleCommodityIds:[],
+    }});
+    load([]);
+    const result = await service.build(7,3);
+    expect(result.station).toMatchObject({dockCapacity:7});
+    expect(result.workbees).toEqual([]);
+    expect(hold).toEqual([]);
+  });
+
+  it('uses the edited location rule for a construct', async () => {
+    gameData.getShipClassDefByKey.mockReturnValue({buildCosts:[],station:{
+      location:'OVER_SYSTEM',buildLimit:null,requiredWorkbees:0,dockCapacity:7,specialModuleCommodityIds:[],
+    }});
+    await expect(service.build(7,3)).rejects.toThrow('nur über einem System');
+    expect(shipRepo.save).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -177,12 +199,13 @@ describe('StationConstructionService', () => {
 
     beforeEach(() => {
       gameData.getShipClassDefByKey.mockReturnValue({
-        buildCosts: [{ commodityId: 10101, amount: 4 }],
+        buildCosts: [{ commodityId: 800000010, amount: 4 }],
         station: {
           location: 'INSIDE_SYSTEM',
           buildLimit: 1,
           requiredWorkbees: 20,
           dockCapacity: 20,
+          specialModuleCommodityIds: [],
         },
       });
       shipRepo.save.mockImplementation(async (value: any) => ({ id: value.id ?? 100, ...value }));
@@ -194,7 +217,7 @@ describe('StationConstructionService', () => {
       })));
       classRepo.findOneBy.mockReset().mockResolvedValue(stationClass);
       load([
-        { id: 1, spacecraftId: 100, commodityId: 10101, amount: 4 },
+        { id: 1, spacecraftId: 100, commodityId: 800000010, amount: 4 },
       ]);
     });
 
@@ -209,7 +232,7 @@ describe('StationConstructionService', () => {
           location: { rule: 'INSIDE_SYSTEM', allowed: true },
           limit: { maximum: 1, current: 0, reached: false },
           modules: [
-            expect.objectContaining({ commodityId: 10101, stored: 4, required: 4, sufficient: true }),
+            expect.objectContaining({ commodityId: 800000010, stored: 4, required: 4, sufficient: true }),
           ],
           canStart: true,
         }),
@@ -225,7 +248,23 @@ describe('StationConstructionService', () => {
       expect(result.status).toBe(SpacecraftStatus.UNDER_CONSTRUCTION);
       expect(result.stationRole).toBe(StationRole.DEPOT_LARGE);
       expect(result.constructionTicksRemaining).toBe(30);
-      expect(hold).toMatchObject([{ commodityId: 10101, amount: 0 }]);
+      expect(hold).toMatchObject([{ commodityId: 800000010, amount: 0 }]);
+    });
+
+    it('keeps explicit empty costs and modules and uses edited station requirements', async () => {
+      gameData.getShipClassDefByKey.mockReturnValue({ buildCosts: [], station: {
+        location: 'INSIDE_SYSTEM', buildLimit: 0, requiredWorkbees: 0, dockCapacity: 7, specialModuleCommodityIds: [],
+      } });
+      classRepo.find.mockResolvedValue([stationClass]);
+      const [option] = await service.getExpansionOptions(100, 3);
+      expect(option).toMatchObject({ modules: [], specialModules: [],
+        workbees: { required: 0 }, limit: { maximum: 0, reached: true } });
+    });
+
+    it('rejects missing station data instead of applying role defaults', async () => {
+      gameData.getShipClassDefByKey.mockReturnValue({ buildCosts: [] });
+      classRepo.find.mockResolvedValue([stationClass]);
+      await expect(service.getExpansionOptions(100, 3)).rejects.toThrow('Stationsdaten fehlen: REBEL_DEPOT_LARGE');
     });
 
     const enoughWorkbees = Array.from({ length: 20 }, (_, index) => ({
@@ -257,47 +296,51 @@ describe('StationConstructionService', () => {
       await expect(withPosts.expand(100, 3, 'REBEL_OUTPOST')).resolves.toMatchObject({ stationRole: 'OUTPOST' });
     });
 
-    describe('special modules (STU stu_rumps_module_special per role)', () => {
+    describe('explicit station special modules', () => {
       const outpostClass = { ...stationClass, key: 'REBEL_OUTPOST', role: 'OUTPOST' };
 
       beforeEach(() => {
-        gameData.getShipClassDefByKey.mockReturnValue({
+        gameData.getShipClassDefByKey.mockImplementation((key: string) => ({
           buildCosts: [],
-          station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 20, dockCapacity: 30 },
-        });
+          station: { location: 'EVERYWHERE', buildLimit: null, requiredWorkbees: 20, dockCapacity: 30,
+            specialModuleCommodityIds: key === 'REBEL_OUTPOST'
+              ? [800000262, 800000263, 800000265, 800000266, 800000267, 800000268]
+              : key === 'EMPIRE_OUTPOST' ? [800000263, 800000265, 800000266, 800000267, 800000268] : [],
+          },
+        }));
         classRepo.findOneBy.mockReset().mockResolvedValue(outpostClass);
         load([
-          { id: 1, spacecraftId: 100, commodityId: 19003, amount: 1 },
-          { id: 2, spacecraftId: 100, commodityId: 19010, amount: 2 },
+          { id: 1, spacecraftId: 100, commodityId: 800000262, amount: 1 },
+          { id: 2, spacecraftId: 100, commodityId: 800000268, amount: 2 },
         ]);
       });
 
-      it('offers the role modules with stored amounts; the tachyon scanner only to rebels', async () => {
+      it('offers each class module list with stored amounts, independently of the owner faction', async () => {
         classRepo.find.mockResolvedValue([outpostClass, stationClass]);
 
         const [outpost, depot] = await service.getExpansionOptions(100, 3);
 
-        expect(outpost.specialModules.map((module) => module.commodityId)).toEqual([19003, 19005, 19007, 19008, 19009, 19010]);
-        expect(outpost.specialModules).toContainEqual({ commodityId: 19010, name: 'Modul 19010', stored: 2 });
+        expect(outpost.specialModules.map((module) => module.commodityId)).toEqual([800000262, 800000263, 800000265, 800000266, 800000267, 800000268]);
+        expect(outpost.specialModules).toContainEqual({ commodityId: 800000268, name: 'Modul 800000268', stored: 2 });
         expect(depot.specialModules).toEqual([]);
 
         shipRepo.findOne.mockResolvedValue({ ...construction, user: { faction: 'GALACTIC_EMPIRE' } });
         classRepo.find.mockResolvedValue([{ ...outpostClass, key: 'EMPIRE_OUTPOST' }]);
         const [empire] = await service.getExpansionOptions(100, 3);
-        expect(empire.specialModules.map((module) => module.commodityId)).not.toContain(19003);
+        expect(empire.specialModules.map((module) => module.commodityId)).not.toContain(800000262);
       });
 
       it('consumes one of each chosen module and keeps the choice for completion', async () => {
-        const result = await service.expand(100, 3, 'REBEL_OUTPOST', [19003, 19010]);
+        const result = await service.expand(100, 3, 'REBEL_OUTPOST', [800000262, 800000268]);
 
-        expect(result.constructionModuleCommodityIds).toEqual([19003, 19010]);
-        expect(hold).toMatchObject([{ commodityId: 19003, amount: 0 }, { commodityId: 19010, amount: 1 }]);
+        expect(result.constructionModuleCommodityIds).toEqual([800000262, 800000268]);
+        expect(hold).toMatchObject([{ commodityId: 800000262, amount: 0 }, { commodityId: 800000268, amount: 1 }]);
       });
 
       it.each([
-        ['a module of another role', [19006], 'Spezialmodul ist für diese Station nicht verfügbar'],
-        ['a module twice', [19010, 19010], 'Spezialmodul ist für diese Station nicht verfügbar'],
-        ['a module not in storage', [19005], 'Nicht genügend Modul 19005 geladen'],
+        ['a module of another role', [800000264], 'Spezialmodul ist für diese Station nicht verfügbar'],
+        ['a module twice', [800000268, 800000268], 'Spezialmodul ist für diese Station nicht verfügbar'],
+        ['a module not in storage', [800000263], 'Nicht genügend Modul 800000263 geladen'],
       ])('rejects %s', async (_name, modules, message) => {
         await expect(service.expand(100, 3, 'REBEL_OUTPOST', modules)).rejects.toThrow(message);
         expect(shipRepo.save).not.toHaveBeenCalled();
@@ -309,14 +352,14 @@ describe('StationConstructionService', () => {
           status: SpacecraftStatus.UNDER_CONSTRUCTION,
           stationRole: StationRole.OUTPOST,
           constructionTicksRemaining: 1,
-          constructionModuleCommodityIds: [19010],
+          constructionModuleCommodityIds: [800000268],
           shipClass: outpostClass,
         });
 
         await service.processTick(100);
 
         expect(moduleRepo.save).toHaveBeenCalledWith([
-          expect.objectContaining({ spacecraftId: 100, moduleType: 'Typ 19010', category: 'SPECIAL', level: 3, integrity: 100 }),
+          expect.objectContaining({ spacecraftId: 100, moduleType: 'Typ 800000268', category: 'SPECIAL', level: 3, integrity: 100 }),
         ]);
         expect(shipRepo.save).toHaveBeenCalledWith(expect.objectContaining({ constructionModuleCommodityIds: [] }));
       });
@@ -401,29 +444,35 @@ describe('StationConstructionService', () => {
 });
 
 describe('canShipBuildConstruction', () => {
+  const definition = { station: { location: 'EVERYWHERE' as const, buildLimit: 2, requiredWorkbees:5, dockCapacity:50,specialModuleCommodityIds:[] }, buildCosts: [{commodityId:800000276,amount:100},{commodityId:800000284,amount:50}] };
   const ready = [
-    { commodityId: 20061, amount: 3 },
-    { commodityId: 20062, amount: 2 },
-    { commodityId: 2, amount: 100 },
-    { commodityId: 21, amount: 50 },
+    { commodityId: 800000278, amount: 3 },
+    { commodityId: 800000279, amount: 2 },
+    { commodityId: 800000276, amount: 100 },
+    { commodityId: 800000284, amount: 50 },
   ];
   const ship = { kind: SpacecraftKind.SHIP, runtimeSystems: { SHUTTLE_RAMP: { integrity: 100 } } } as never;
 
   it('offers the construct with 5 workbees, 100 Doonium, 50 Durastahl and an intact shuttle ramp', () => {
-    expect(canShipBuildConstruction(ship, ready)).toBe(true);
+    expect(canShipBuildConstruction(ship, ready, definition)).toBe(true);
+  });
+
+  it('uses edited workbee and material requirements in the availability view', () => {
+    expect(canShipBuildConstruction(ship, [], { ...definition,buildCosts:[],station:{...definition.station,requiredWorkbees:0} })).toBe(true);
+    expect(canShipBuildConstruction(ship, ready, undefined)).toBe(false);
   });
 
   it.each([
-    ['4 workbees', ready.map((item) => (item.commodityId === 20062 ? { ...item, amount: 1 } : item))],
-    ['too little Doonium', ready.map((item) => (item.commodityId === 2 ? { ...item, amount: 99 } : item))],
-    ['too little Durastahl', ready.map((item) => (item.commodityId === 21 ? { ...item, amount: 49 } : item))],
+    ['4 workbees', ready.map((item) => (item.commodityId === 800000279 ? { ...item, amount: 1 } : item))],
+    ['too little Doonium', ready.map((item) => (item.commodityId === 800000276 ? { ...item, amount: 99 } : item))],
+    ['too little Durastahl', ready.map((item) => (item.commodityId === 800000284 ? { ...item, amount: 49 } : item))],
   ])('hides it with %s', (_label, cargo) => {
-    expect(canShipBuildConstruction(ship, cargo)).toBe(false);
+    expect(canShipBuildConstruction(ship, cargo, definition)).toBe(false);
   });
 
   it('hides it without an intact shuttle ramp or on a station', () => {
-    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: { SHUTTLE_RAMP: { integrity: 0 } } } as never, ready)).toBe(false);
-    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: {} } as never, ready)).toBe(false);
-    expect(canShipBuildConstruction({ kind: SpacecraftKind.STATION, runtimeSystems: { SHUTTLE_RAMP: { integrity: 100 } } } as never, ready)).toBe(false);
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: { SHUTTLE_RAMP: { integrity: 0 } } } as never, ready, definition)).toBe(false);
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.SHIP, runtimeSystems: {} } as never, ready, definition)).toBe(false);
+    expect(canShipBuildConstruction({ kind: SpacecraftKind.STATION, runtimeSystems: { SHUTTLE_RAMP: { integrity: 100 } } } as never, ready, definition)).toBe(false);
   });
 });

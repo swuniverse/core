@@ -397,7 +397,7 @@ describe('STU station cooperation uplink (production HTTP/PostgreSQL)', () => {
         await request(ship.id, '/cargo/ship-transfer', 'POST', {
           targetShipId: station.id,
           amount: 1,
-          commodityId: 5,
+          commodityId: 800000353,
           direction: 'TO_TARGET',
         })
       ).status,

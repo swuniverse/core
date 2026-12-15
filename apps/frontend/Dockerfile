@@ -17,7 +17,10 @@ COPY game-data ./game-data
 RUN npx nx sync && npx nx build frontend
 
 FROM caddy:2-alpine AS production
+ARG RELEASE_ID=dev
+LABEL org.opencontainers.image.revision=$RELEASE_ID
 COPY --from=build /app/apps/frontend/dist /srv
-COPY assets /srv/assets
+COPY --link assets /srv/assets
+RUN printf '%s' "$RELEASE_ID" > /srv/release-id && cd /srv && find assets -type f ! -path '*/.git/*' -print0 | sort -z | xargs -0 sha256sum > assets.sha256
 COPY --from=build /app/apps/frontend/Caddyfile /etc/caddy/Caddyfile
 EXPOSE 5173
