@@ -11,6 +11,8 @@ cleanup() {
     docker inspect --format '{{json .State}}' "$name" > "$log_directory/host-state.json" 2>&1 || true
     docker cp "$name:/work/fresh-migrations.log" "$log_directory/fresh-migrations.log" >/dev/null 2>&1 || true
     docker cp "$name:/opt/swuniverse/state/deployment.log" "$log_directory/deployment.log" >/dev/null 2>&1 || true
+    docker cp "$name:/opt/swuniverse/proxy/Caddyfile" "$log_directory/Caddyfile" >/dev/null 2>&1 || true
+    docker exec "$name" docker logs --tail 100 swuniverse-prod-caddy > "$log_directory/caddy.log" 2>&1 || true
     docker exec "$name" journalctl -u swuniverse-backend.service --no-pager > "$log_directory/backend-journal.log" 2>&1 || true
     if (( status != 0 )); then
         printf 'Linux rehearsal failed; host boot diagnostics:\n' >&2

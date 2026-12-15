@@ -6,6 +6,7 @@ import { ProductionDeployment, ProcessAdapter } from './production.mjs';
 import { checksum, verifyRelease } from './release-files.mjs';
 import { installHost } from './install-host.mjs';
 import { systemdUnit, serviceUser } from './host-config.mjs';
+import { readRehearsalSite } from './rehearsal-http.mjs';
 
 if (process.env.SWU_ISOLATED_REHEARSAL !== '1') throw new Error('Isolierter Prüflauf erforderlich');
 await fs.access('/run/swu-rehearsal');
@@ -128,10 +129,14 @@ assert.equal(JSON.parse(await fs.readFile(root + '/state/active.json')).runtime,
 assert.equal(JSON.parse(await run('docker', ['inspect', 'swuniverse-prod-db']))[0].Mounts[0].Source, oldVolume);
 const proxy = await fs.readFile(root + '/proxy/Caddyfile', 'utf8');
 assert(proxy.includes('wiki:3000') && proxy.includes('nginx-mailcow:8080'));
-const response = await fetch('http://127.0.0.1/', { headers: { Host: 'swuniverse.net' } });
-assert(response.ok && (await response.text()).includes('<html'));
-const asset = await fetch('http://127.0.0.1/assets/' + fixtureAsset, { headers: { Host: 'swuniverse.net' } });
-assert(asset.ok && asset.headers.get('cache-control').includes('max-age=86400'));
+const response = await readRehearsalSite('/');
+assert.equal(response.status, 200, `Frontend HTTP ${response.status}: ${response.body.toString('utf8', 0, 300)}`);
+assert(response.body.equals(await fs.readFile(checkout + '/frontend/index.html')),
+  `Caddy frontend differs from the compiled index.html (${response.body.length} bytes, ${response.headers['content-type'] || 'no content type'}): ${response.body.toString('utf8', 0, 300)}`);
+const asset = await readRehearsalSite('/assets/' + fixtureAsset);
+assert.equal(asset.status, 200, `Graphic HTTP ${asset.status}: ${asset.body.toString('utf8', 0, 300)}`);
+assert(asset.body.equals(await fs.readFile(path.join(assetDirectory, fixtureAsset))), 'Caddy graphic differs from the release fixture');
+assert.match(asset.headers['cache-control'] || '', /max-age=86400/);
 await run('systemctl', ['restart', 'swuniverse-backend.service']);
 await third.health();
 console.log('REAL LINUX REHEARSAL PASSED: Docker→systemd, DB volume, backups, Docker restore, repeated host deploy, isolated previous app, host restore, proxy/static assets, uploads, systemd restart');
