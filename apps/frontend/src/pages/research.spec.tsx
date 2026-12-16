@@ -935,7 +935,7 @@ describe('ResearchPage routing', () => {
 
     const header = (await screen.findByText(leaf, { selector: 'header *' })).closest('header') as HTMLElement;
     expect(header.textContent).toContain(`Forschung / ${leaf}`);
-    expect(document.title).toBe(`${leaf} · Star Wars Universe`);
+    await waitFor(() => expect(document.title).toBe(`${leaf} · Star Wars Universe`));
   });
 
   it('opens and closes the detail modal from tree view without leaving /research/tree', async () => {

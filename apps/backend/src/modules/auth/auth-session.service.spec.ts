@@ -60,7 +60,10 @@ function setup(checks: AccountAccessCheck[] = []) {
       if (user) Object.assign(user, values);
     }),
   };
-  const jwt = { sign: jest.fn(() => 'signed-token') };
+  const jwt = {
+    sign: jest.fn(() => 'signed-token'),
+    verify: jest.fn(() => ({ exp: Math.floor(Date.now() / 1000) + 6 * 24 * 60 * 60 })),
+  };
   const service = new AuthService(
     userRepo as never,
     {} as never,

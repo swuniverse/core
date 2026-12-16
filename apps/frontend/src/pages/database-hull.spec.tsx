@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { DatabaseHullCatalogDto, DatabaseHullDetailDto } from '@swuniverse/shared';
 import { DatabasePage } from './database';
@@ -54,7 +54,7 @@ describe('hull catalogue', () => {
     expect(screen.getByText(/500 Durastahl/)).toBeTruthy();
     expect(screen.getByRole('row', { name: /Bauzeit 2 h 0 min/ })).toBeTruthy();
     expect(screen.getByRole('cell', { name: '1–3' })).toBeTruthy();
-    expect(document.title).toContain('Außenposten');
+    await waitFor(() => expect(document.title).toContain('Außenposten'));
     expect(screen.getByRole('link', { name: 'Stationsrümpfe' }).getAttribute('href')).toBe('/database?view=station-classes');
   });
 });

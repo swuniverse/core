@@ -452,6 +452,7 @@ function renderColonyDetail(
     buildingDefs: [],
     allBuildingDefs: [],
     shipClasses: [],
+    fieldCategories: { tiles: {}, anyCategories: [] },
     terraformingDefs: [],
     environmentScan: null,
     environmentScanError: null,
