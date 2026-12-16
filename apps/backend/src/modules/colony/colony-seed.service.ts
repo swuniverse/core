@@ -390,7 +390,7 @@ export class ColonySeedService {
     return colony;
   }
 
-  private resolveCatalogColonyClass(object: CelestialObject | null): number {
+  resolveCatalogColonyClass(object: CelestialObject | null): number {
     for (const classId of [object?.classId, object?.originalClassId])
       if (typeof classId === 'number' && this.gameData.getColonyClass(classId)) return classId;
     throw new BadRequestException('Himmelskörper hat keine gespeicherte Kolonieklasse');
@@ -540,7 +540,7 @@ export class ColonySeedService {
     return colony;
   }
 
-  private flattenSwuFoundedColony(founded: {
+  flattenSwuFoundedColony(founded: {
     surface: string[][];
     untergrund: string[][];
     orbit: { lower: string[]; upper: string[] };
@@ -868,7 +868,7 @@ export class ColonySeedService {
     );
   }
 
-  private async createInitialDepositMining(
+  async createInitialDepositMining(
     colony: OwnedColony,
     celestialObject?: CelestialObject | null,
   ): Promise<void> {

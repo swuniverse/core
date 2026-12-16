@@ -368,6 +368,8 @@ export interface ColonyDetailV2 {
     nameShort: string;
     amountLeft: number;
     delta: number;
+    /** Nachschub pro Tick vor Abbau. */
+    inflow?: number;
     depleted: boolean;
   }>;
   asteroidExhausted?: boolean;

@@ -6,7 +6,7 @@ export const BONUS_MARKER_META: Record<
   KYBER: {
     emoji: '💎',
     label: 'Kyber-Vorkommen',
-    effect: 'eine zusätzliche Kyber-Quelle',
+    effect: '+1 Kyber-Vorkommen pro Tick, kein höherer Ertrag je Mine',
   },
   PHRIK: {
     emoji: '⛏️',
@@ -56,7 +56,7 @@ export function BonusMarkerBadge({
   return (
     <span
       title={title}
-      className={`pointer-events-none absolute right-0 top-0 z-10 flex h-[10px] w-[10px] items-center justify-center text-[8px] leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)] ${inactive ? 'opacity-50 grayscale' : ''}`}
+      className={`pointer-events-none absolute right-0.5 top-0.5 z-10 flex h-[34%] max-h-6 min-h-3.5 aspect-square items-center justify-center rounded-full bg-black/70 text-[clamp(9px,1.1vw,14px)] leading-none ring-1 ring-yellow-400/80 ${inactive ? 'opacity-50 grayscale' : ''}`}
     >
       {emoji}
     </span>

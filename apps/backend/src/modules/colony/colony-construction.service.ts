@@ -595,6 +595,14 @@ export class ColonyConstructionService {
     return fieldType === 0 ? 0 : this.gameData.getSurfaceCatalog().normalize(fieldType);
   }
 
+  /** Bauregeln (Terrain, Atmosphaere) ohne Forschung, Kosten und Limits - fuer die Kolonie-Umwandlung. */
+  canStand(colony: Colony, buildingDef: BuildingDef, field: ColonyField): boolean {
+    return (
+      this.isBuildingAllowedOnField(buildingDef, field) &&
+      !this.lacksRequiredAtmosphere(colony, buildingDef, field)
+    );
+  }
+
   private isBuildingAllowedOnField(
     buildingDef: BuildingDef,
     field: ColonyField,

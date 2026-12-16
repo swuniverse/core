@@ -42,7 +42,7 @@ const MARKER_META: Record<
   KYBER: {
     emoji: '💎',
     label: 'Kyber-Vorkommen',
-    effect: 'eine zusätzliche Kyber-Quelle',
+    effect: '+1 Kyber-Vorkommen pro Tick, kein höherer Ertrag je Mine',
     chance: 15,
   },
   PHRIK: {

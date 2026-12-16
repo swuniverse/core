@@ -12,12 +12,38 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { ColonizationService } from './colonization.service';
+import { ColonyConversionService } from './colony-conversion.service';
 
 @Controller('colonization')
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class ColonizationController {
-  constructor(private readonly colonizationService: ColonizationService) {}
+  constructor(
+    private readonly colonizationService: ColonizationService,
+    private readonly conversionService: ColonyConversionService,
+  ) {}
+
+  @Get('colonies/:colonyId/conversion')
+  conversion(
+    @Request() req: { user: { sub: number } },
+    @Param('colonyId', ParseIntPipe) colonyId: number,
+    @Query('zoneSlot') zoneSlot?: string,
+  ) {
+    return this.conversionService.describe(
+      req.user.sub,
+      colonyId,
+      zoneSlot == null ? undefined : Number(zoneSlot),
+    );
+  }
+
+  @Post('colonies/:colonyId/conversion')
+  convert(
+    @Request() req: { user: { sub: number } },
+    @Param('colonyId', ParseIntPipe) colonyId: number,
+    @Body('zoneSlot') zoneSlot: number,
+  ) {
+    return this.conversionService.convert(req.user.sub, colonyId, Number(zoneSlot));
+  }
 
   @Get('status')
   status(@Request() req: { user: { sub: number } }) {

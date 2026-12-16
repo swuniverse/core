@@ -337,7 +337,7 @@ export class ColonizationService {
    * ColonyStatsService.getSwuBaseProduction, damit die Vorschau der spaeteren
    * Kolonie-Produktion entspricht.
    */
-  private getSwuZoneOres(
+  getSwuZoneOres(
     archetype: NonNullable<ReturnType<typeof findArchetypeBySwuClassId>>,
     zoneSlot: SwuZoneSlot,
     rotation: SwuRotationType,
@@ -1128,7 +1128,7 @@ export class ColonizationService {
     return this.gameData.getCategoriesForTerrainTile(tile).includes('standard');
   }
 
-  private async computeSwuOrbitDistance(
+  async computeSwuOrbitDistance(
     target: CelestialObject,
   ): Promise<number> {
     if (!target.starSystem) return computeSwuOrbitDistance(target, null, null);

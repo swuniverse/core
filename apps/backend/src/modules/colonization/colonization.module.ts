@@ -2,6 +2,7 @@ import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ColonizationController } from './colonization.controller';
 import { ColonizationService } from './colonization.service';
+import { ColonyConversionService } from './colony-conversion.service';
 import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
@@ -33,7 +34,7 @@ import { ResearchModule } from '../research/research.module';
     forwardRef(() => ColonyModule),
   ],
   controllers: [ColonizationController],
-  providers: [ColonizationService],
+  providers: [ColonizationService, ColonyConversionService],
   exports: [ColonizationService],
 })
 export class ColonizationModule {}

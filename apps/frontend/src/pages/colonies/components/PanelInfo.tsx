@@ -22,6 +22,7 @@ import { isColonyShielded, type Colony, type ColonyDetailV2 } from '../types';
 import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
 import { colonyClock, formatSeconds, formatSignedAmount } from '../utils';
 import { PanelOrbit } from './PanelOrbit';
+import { ColonyConversionNotice } from './ColonyConversionDialog';
 
 type PanelInfoProps = {
   colony: Colony;
@@ -89,6 +90,9 @@ export function PanelInfo({
 
   return (
     <div className="space-y-2">
+      {ecosystem === null && colony.celestialObject?.objectType !== 3 && (
+        <ColonyConversionNotice colonyId={colony.id} />
+      )}
       {station && (
         <section className={sectionClass}>
           <h3 className={headingClass}>Station im Orbit</h3>
@@ -400,6 +404,14 @@ export function PanelInfo({
                     }
                   >
                     {formatSignedAmount(deposit.delta)}
+                  </span>
+                )}
+                {deposit.delta === 0 && deposit.inflow != null && deposit.inflow > 0 && (
+                  <span
+                    className="text-swu-muted"
+                    title="Nachschub pro Tick, vollständig abgebaut"
+                  >
+                    {formatSignedAmount(deposit.inflow)} / {formatSignedAmount(-deposit.inflow)}
                   </span>
                 )}
               </div>

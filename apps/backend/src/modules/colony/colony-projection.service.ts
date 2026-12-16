@@ -916,6 +916,8 @@ export class ColonyProjectionService {
             nameShort: commodity?.nameShort ?? String(deposit.commodityId),
             amountLeft: deposit.amountLeft,
             delta,
+            // Nachschub vor Abbau (Klasse/Zone, Kyber-Marker); bei Saldo 0 sonst unsichtbar.
+            inflow: delta + (summary.depositConsumption.get(deposit.commodityId) ?? 0),
             depleted: deposit.amountLeft <= 0,
           };
         }),

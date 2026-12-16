@@ -83,6 +83,7 @@ import { ColonyStats } from '../../modules/colony/entities/colony-stats.entity';
 import { ColonyChangeable } from '../../modules/colony/entities/colony-changeable.entity';
 import { ColonyCrewTrainingQueue } from '../../modules/colony/entities/colony-crew-training-queue.entity';
 import { ColonyFabricationQueue } from '../../modules/colony/entities/colony-fabrication-queue.entity';
+import { ColonyDepositMining } from '../../modules/colony/entities/colony-deposit-mining.entity';
 import { OnboardingSelection } from '../../modules/onboarding/entities/onboarding-selection.entity';
 import { Crew } from '../../modules/colony/entities/crew.entity';
 import { CrewAssignment } from '../../modules/colony/entities/crew-assignment.entity';
@@ -208,6 +209,7 @@ export const INTEGRATION_ENTITIES = [
   ColonyChangeable,
   ColonyCrewTrainingQueue,
   ColonyFabricationQueue,
+  ColonyDepositMining,
   OnboardingSelection,
   Crew,
   CrewAssignment,
