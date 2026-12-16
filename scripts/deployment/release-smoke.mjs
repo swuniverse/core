@@ -5,7 +5,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { verifyRelease } from './release-files.mjs';
-import { ProcessAdapter } from './docker-production.mjs';
+import { ProcessAdapter } from './production.mjs';
 
 const release = path.resolve(process.argv[2]);
 const manifest = await verifyRelease(release);
