@@ -163,6 +163,15 @@ describe('Catalog upgrade and backup rehearsal', () => {
     const [fabrication] = await db.query('SELECT "itemKey","queueType" FROM fabrication_items ORDER BY "itemKey" LIMIT 1');
     await db.query('INSERT INTO colony_fabrication_queue("colonyId","userId","queueType","itemKey",amount,"buildingFunctionId","finishesAt",status) VALUES($1,$2,$3,$4,3,$5,now()+interval \'1 hour\',\'QUEUED\')',
       [colony.id, user.id, fabrication.queueType, fabrication.itemKey, Number(Object.keys(catalogIds.buildingFunction.map)[0])]);
+    for (const status of ['COMPLETED', 'COMPLETED', 'IN_PROGRESS']) {
+      const obsoleteUser = await createUser(db, { faction: 'GALACTIC_EMPIRE' as never });
+      const progress = status === 'COMPLETED' ? 30 : 0;
+      await db.query(
+        'INSERT INTO research("userId","techId",status,progress,"spentPoints","remainingPoints") VALUES($1,434003,$2,$3,$3,$4)',
+        [obsoleteUser.id, status, progress, 30 - progress],
+      );
+    }
+    expect(await db.query('SELECT count(*)::int AS count FROM research WHERE "techId"=434003')).toEqual([{ count: 3 }]);
     const beforeDeployment = await captureDeploymentState(db);
     await db.destroy();
     db = await createIntegrationDataSource(
@@ -171,6 +180,8 @@ describe('Catalog upgrade and backup rehearsal', () => {
     await db.runMigrations({ transaction: 'each' });
     compareDeploymentState(beforeDeployment, await captureDeploymentState(db));
     await verifyDeploymentCatalog(db);
+    expect(await db.query('SELECT * FROM research WHERE "techId"=434003')).toEqual([]);
+    expect(await db.query("SELECT record FROM retired_research_records WHERE (record->>'techId')::int=434003")).toEqual([]);
     expect(
       (await db.getRepository(Colony).findOneByOrFail({ id: colony.id }))
         .colonyClassId,

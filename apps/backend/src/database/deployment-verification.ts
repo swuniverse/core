@@ -6,6 +6,7 @@ import { captureGameDataSnapshot } from '../modules/game-data/game-data-snapshot
 import { COMMODITY_ID_FIELDS, COMMODITY_ID_ARRAY_FIELDS } from './migrations/support/fabrication-values-v1';
 import identities from './migrations/support/swu-catalog-ids.json';
 import { verifyRegisteredMigrations } from './production-startup';
+import { REMOVED_RESEARCH_TECH_IDS } from './migrations/support/retired-research-v1';
 
 // Only reference fields and explicitly removed diagnostic columns may change.
 const references = new Set([
@@ -50,12 +51,15 @@ export async function captureDeploymentState(db: DataSource, includeReferences =
     for (const table of liveTables) {
       const [{ present }] = await manager.query('SELECT to_regclass($1) IS NOT NULL AS present', [table]);
       if (!present) continue;
-      const rows = await manager.query('SELECT to_jsonb(r) AS row FROM ' + quote(table) + ' r');
+      const rows: { row: Record<string, unknown> }[] = await manager.query('SELECT to_jsonb(r) AS row FROM ' + quote(table) + ' r');
       if (table === 'research') {
         const [{ archived }] = await manager.query("SELECT to_regclass('retired_research_records') IS NOT NULL AS archived");
         if (archived) rows.push(...await manager.query('SELECT record AS row FROM retired_research_records'));
       }
-      result[table] = sorted(rows.map(({ row }: { row: Record<string, unknown> }) =>
+      result[table] = sorted(rows.filter(({ row }) =>
+        // Only the explicitly approved obsolete research is outside preservation checks.
+        table !== 'research' || !REMOVED_RESEARCH_TECH_IDS.some(id => id === Number(row.techId)),
+      ).map(({ row }) =>
         includeReferences ? row : stripReferences(row) as Record<string, unknown>,
       ));
     }
@@ -98,6 +102,11 @@ export function compareDeploymentState(before: DeploymentState, after: Deploymen
 
 export async function verifyDeploymentCatalog(db: DataSource): Promise<string> {
   await verifyRegisteredMigrations(db);
+  const [{ count }] = await db.query(
+    'SELECT count(*)::int AS count FROM research WHERE "techId"=ANY($1::int[])',
+    [REMOVED_RESEARCH_TECH_IDS],
+  );
+  if (count) throw new Error('Ausdrücklich entfernte Altforschung ist noch im aktiven Bestand');
   const unvalidated = await db.query("SELECT conname FROM pg_constraint WHERE connamespace='public'::regnamespace AND NOT convalidated");
   if (unvalidated.length) throw new Error('Ungeprüfte Datenbankconstraints');
   const snapshot = await captureGameDataSnapshot(db.manager);

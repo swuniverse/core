@@ -1,5 +1,8 @@
 import type { QueryRunner } from 'typeorm';
 
+/** Explicitly approved removal of the obsolete Raider scout research, including completed records. */
+export const REMOVED_RESEARCH_TECH_IDS = [434003] as const;
+
 /** Definitions removed by the earlier ship line-up changes (1a2c6dd / 0895e9a). */
 const retired = [
   { techId: 434901, name: 'VCX-100 Aufklärer' },
@@ -9,19 +12,22 @@ const retired = [
   { techId: 454011, name: 'Corvus-Klasse Forschungsschiff' },
 ];
 
-/** Preserve completed historical records without introducing active technology definitions. */
+/** Remove explicitly discarded research and preserve completed history of other retired definitions. */
 export async function archiveRetiredResearch(
   runner: QueryRunner,
   currentTechIds: readonly number[],
 ): Promise<void> {
   const ids = retired.map((row) => row.techId);
+  const referencedIds = [...ids, ...REMOVED_RESEARCH_TECH_IDS];
+  if (REMOVED_RESEARCH_TECH_IDS.some((id) => currentTechIds.includes(id)))
+    throw new Error('Zu entfernende Altforschung ist noch Teil des aktiven Katalogs');
   const [active]: { count: number }[] = await runner.query(
-    `SELECT count(*)::int AS count FROM research WHERE ("techId"=ANY($1::int[]) AND status<>'COMPLETED') OR "targetTechId"=ANY($1::int[])`,
-    [ids],
+    `SELECT count(*)::int AS count FROM research WHERE ("techId"=ANY($1::int[]) AND status<>'COMPLETED') OR ("targetTechId"=ANY($2::int[]) AND "techId"<>ALL($3::int[]))`,
+    [ids, referencedIds, REMOVED_RESEARCH_TECH_IDS],
   );
   const [grants]: { count: number }[] = await runner.query(
     'SELECT count(*)::int AS count FROM research_reward_grant WHERE "techId"=ANY($1::int[])',
-    [ids],
+    [referencedIds],
   );
   const [classes]: { count: number }[] = await runner.query(
     'SELECT count(*)::int AS count FROM ship_class_defs WHERE "unlockTechId" IS NOT NULL AND "unlockTechId"<>ALL($1::int[]) AND "sortOrder" IS NOT NULL',
@@ -31,6 +37,10 @@ export async function archiveRetiredResearch(
     throw new Error(
       'Entfernte Forschungsdefinition wird noch von aktiver Forschung, Schiffsklassen oder Belohnungen verwendet; Bestandskorrektur erforderlich',
     );
+  await runner.query(
+    'DELETE FROM research WHERE "techId"=ANY($1::int[])',
+    [REMOVED_RESEARCH_TECH_IDS],
+  );
   await runner.query(`CREATE TABLE retired_research_records (
     id integer PRIMARY KEY,
     "userId" integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,

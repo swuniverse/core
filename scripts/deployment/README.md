@@ -72,6 +72,8 @@ API einschließlich Admin/OPTIONS, WebSockets, geplante Jobs und zehn schreibend
 
 Fehler bleiben Fehler: Backend stoppen, Wartung beibehalten, keine automatische Rücksicherung und kein Pruning. Geschützte `migration-<datenbank>.log` enthalten die umfangreiche SQL-Ausgabe. Bei Timeout oder Abbruch werden Host-Prozessgruppen sowie Probe-Dienste beendet. Entferne den Wartungsmarker nicht von Hand, um das Spiel freizugeben.
 
+Die entfernte Forschung `434003` („Raider-Klasse Aufklärer“) wird auf ausdrücklichen Betreiberwunsch einschließlich abgeschlossener und laufender Einträge gelöscht und nicht archiviert. Nur diese Forschungs-ID ist im Spielstandsvergleich von der Erhaltung ausgenommen. Alle übrigen Forschungseinträge, Fortschritte und Ressourcen bleiben geschützt; fremde Zielverweise oder Belohnungen auf die entfernte Forschung blockieren die Migration.
+
 Vor Beginn der Originalmigration kann ein korrigierter Deployment-Versuch wiederholt werden. Nach Beginn der Originalmigration oder einem fehlgeschlagenen Kandidatenstart wird ein neuer Versuch abgewiesen, ohne das Wiederherstellungsjournal zu überschreiben. Dann die ausdrückliche Rücksicherung verwenden.
 
 ## Ausdrückliche Wiederherstellung

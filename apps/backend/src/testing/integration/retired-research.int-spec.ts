@@ -4,6 +4,7 @@ import {
 } from '@testcontainers/postgresql';
 import { DataSource } from 'typeorm';
 import { archiveRetiredResearch } from '../../database/migrations/support/retired-research-v1';
+import { captureDeploymentState, compareDeploymentState } from '../../database/deployment-verification';
 
 describe('Completed removed research history', () => {
   let container: StartedPostgreSqlContainer;
@@ -33,9 +34,9 @@ describe('Completed removed research history', () => {
     await db?.destroy();
     await container?.stop();
   });
-  const run = () =>
+  const run = (currentTechIds: readonly number[] = [10003001]) =>
     db.transaction((manager) =>
-      archiveRetiredResearch(manager.queryRunner!, [10003001]),
+      archiveRetiredResearch(manager.queryRunner!, currentTechIds),
     );
 
   it('archives the entire completed record without refunding points or changing active progress', async () => {
@@ -86,6 +87,43 @@ describe('Completed removed research history', () => {
         'SELECT count(*)::int AS count FROM retired_research_records',
       ),
     ).toEqual([{ count: 0 }]);
+  });
+
+  it('removes completed and running obsolete Raider research without archiving it or changing other state', async () => {
+    await db.query(`INSERT INTO research("userId","techId",status,progress,"spentPoints",details)
+      VALUES(1,434003,'COMPLETED',30,30,'{"old":1}'),
+      (1,434003,'COMPLETED',30,30,'{"old":2}'),
+      (1,434003,'IN_PROGRESS',0,0,'{"old":3}')`);
+    const remaining = await db.query('SELECT to_jsonb(r) AS record FROM research r WHERE "techId"<>434003 ORDER BY id');
+    const before = await captureDeploymentState(db);
+    expect(before.research).toHaveLength(2);
+    await run();
+    expect(await db.query('SELECT record FROM retired_research_records')).toEqual([remaining[0]]);
+    expect(await db.query('SELECT to_jsonb(r) AS record FROM research r ORDER BY id')).toEqual([remaining[1]]);
+    expect(await db.query('SELECT * FROM research WHERE "techId"=434003')).toEqual([]);
+    const after = await captureDeploymentState(db);
+    expect(() => compareDeploymentState(before, after)).not.toThrow();
+    await db.query('UPDATE research SET progress=12 WHERE "techId"=10003001');
+    const changed = await captureDeploymentState(db);
+    expect(() => compareDeploymentState(before, changed)).toThrow('Spielzustand');
+    await db.query('DELETE FROM research WHERE "techId"=10003001');
+    const deleted = await captureDeploymentState(db);
+    expect(() => compareDeploymentState(before, deleted)).toThrow('Spielstandsanzahl');
+  });
+
+  it.each(['target', 'reward'])('rejects other references to obsolete Raider research from %s atomically', async (kind) => {
+    await db.query(`INSERT INTO research("userId","techId",status,progress,"spentPoints") VALUES(1,434003,'IN_PROGRESS',0,0)`);
+    if (kind === 'target') await db.query('UPDATE research SET "targetTechId"=434003 WHERE "techId"=10003001');
+    else await db.query('INSERT INTO research_reward_grant VALUES(434003)');
+    const before = await db.query('SELECT * FROM research ORDER BY id');
+    await expect(run()).rejects.toThrow('Bestandskorrektur erforderlich');
+    expect(await db.query('SELECT * FROM research ORDER BY id')).toEqual(before);
+  });
+
+  it('refuses to remove Raider research if its definition is active', async () => {
+    await expect(run([10003001,434003]))
+      .rejects.toThrow('aktiven Katalogs');
+    expect(await db.query('SELECT count(*)::int AS count FROM research')).toEqual([{ count: 2 }]);
   });
 
   it.each(['active', 'target', 'reward', 'active class'])(
