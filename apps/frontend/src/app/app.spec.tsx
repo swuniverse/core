@@ -1329,11 +1329,8 @@ describe('ColonyDetail', () => {
   );
 
   it('opens the full orbital management panel from information', async () => {
-    // Erster GET: SWU-Oekosystem der Kolonie (STU-Kolonie -> null), danach die Orbit-Daten.
-    const get = vi
-      .spyOn(api, 'get')
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
+    // STU-Kolonie: Oekosystem null, keine Umwandlung angeboten; alles andere sind die Orbit-Daten.
+    const orbit = {
         colony: { energy: 40, energyMax: 80, storage: [] },
         ships: [
           {
@@ -1353,7 +1350,14 @@ describe('ColonyDetail', () => {
             orbitAssignment: null,
           },
         ],
-      });
+      };
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
+      url.endsWith('/ecosystem')
+        ? null
+        : url.includes('/conversion')
+          ? { eligible: false, reason: null, archetype: null, zones: [], preview: null }
+          : orbit,
+    );
     renderColonyDetail(createDetail());
 
     fireEvent.click(screen.getByRole('button', { name: 'Orbitalmanagement' }));
