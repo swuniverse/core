@@ -6,12 +6,12 @@
  * Orbital-Solarkollektor sind baugleich (Faktor 1), Solarfokus 4.5-fach.
  */
 export const SWU_SOLAR_BUILDING_ENERGY_FACTOR: Record<number, number> = {
-  31010100: 1, // Ionensegel-Kollektor (Rebellen)
-  31010300: 1, // Ionensegel-Kollektor (Imperium)
-  31910100: 1, // Orbital-Solarkollektor / Solarsatellit (Rebellen)
-  31910300: 1, // Orbital-Solarkollektor / Solarsatellit (Imperium)
-  33020100: 4.5, // Solarfokus (Rebellen)
-  33020300: 4.5, // Solarfokus (Imperium)
+  800300259: 1, // Ionensegel-Kollektor (Rebellen)
+  800300262: 1, // Ionensegel-Kollektor (Imperium)
+  800300271: 1, // Orbital-Solarkollektor / Solarsatellit (Rebellen)
+  800300273: 1, // Orbital-Solarkollektor / Solarsatellit (Imperium)
+  800300285: 4.5, // Solarfokus (Rebellen)
+  800300287: 4.5, // Solarfokus (Imperium)
 };
 
 /** Energie-Output (pro Tick) eines Gebaeudes; Solar-Gebaeude skalieren mit dem Solarertrag, falls bekannt. */

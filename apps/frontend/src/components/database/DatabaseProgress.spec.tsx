@@ -56,6 +56,18 @@ describe('DatabaseProgress', () => {
     expect(apiMocks.get).toHaveBeenCalledTimes(2);
   });
 
+  it('hides the wreck hull row', async () => {
+    apiMocks.get.mockResolvedValueOnce([
+      row({ category: 'SHIP_HULLS', discovered: 3, total: 7 }),
+      row({ category: 'SHIP_HULLS_OLDTIMER', discovered: 2, total: 17 }),
+    ]);
+    render(<DatabaseProgress />);
+
+    const box = await screen.findByRole('region', { name: 'Entdeckungsfortschritt' });
+    expect(within(box).getByText('Schiffsrümpfe')).toBeTruthy();
+    expect(within(box).queryByText('Oldtimer-Rümpfe')).toBeNull();
+  });
+
   it('shows nothing without progress rows', async () => {
     apiMocks.get.mockResolvedValueOnce([]);
     const { container } = render(<DatabaseProgress />);

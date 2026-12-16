@@ -9,14 +9,14 @@ import { ResearchTreeView } from './research-tree';
 
 /** STU `ShowResearchTree`: research points count by level, other commodities count nothing. */
 const POINT_WEIGHTS: Record<number, number> = {
-  1701: 1,
-  1702: 2,
-  1703: 3,
-  1711: 4,
-  1712: 4,
-  1721: 4,
-  1722: 4,
-  1731: 4,
+  800000248: 1,
+  800000249: 2,
+  800000250: 3,
+  800000251: 4,
+  800000252: 4,
+  800000253: 4,
+  800000254: 4,
+  800000255: 4,
 };
 
 export function AdminResearchTreePage() {

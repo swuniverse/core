@@ -1369,11 +1369,11 @@ describe('AdminResearchTreePage', () => {
   it('shows the read-only tree and points of the selected faction', async () => {
     const trees: Record<string, unknown[]> = {
       REBEL_ALLIANCE: [
-        { ...techs[1], dependencies: [], status: 'LOCKED', pointsRequired: 100, commodity: { id: 1702, name: 'Stufe II' } },
+        { ...techs[1], dependencies: [], status: 'LOCKED', pointsRequired: 100, commodity: { id: 800000249, name: 'Stufe II' } },
         { ...techs[2], dependencies: [], status: 'LOCKED', pointsRequired: 50, commodity: { id: 5, name: 'Deuterium' } },
       ],
       GALACTIC_EMPIRE: [
-        { ...techs[0], status: 'LOCKED', pointsRequired: 10, commodity: { id: 1711, name: 'Raumkonstrukte' } },
+        { ...techs[0], status: 'LOCKED', pointsRequired: 10, commodity: { id: 800000251, name: 'Raumkonstrukte' } },
       ],
     };
     apiMocks.get.mockReset();

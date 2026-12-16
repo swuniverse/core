@@ -230,7 +230,7 @@ export function ColonyFieldDialog({
     : undefined;
   const isHQ =
     field.buildingId != null &&
-    [1, 82010100, 82010300].includes(field.buildingId);
+    [1, 800300535, 800300537].includes(field.buildingId);
   const integrityCurrent = field.integrity ?? building?.integrity ?? 0;
   const integrityMax = field.maxIntegrity ?? building?.integrity ?? 0;
   const integrityPercent =

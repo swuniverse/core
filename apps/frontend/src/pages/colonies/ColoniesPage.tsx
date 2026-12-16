@@ -144,7 +144,7 @@ const buildStorageRows = (
 
 const isHeadquartersField = (field: ColonyField) =>
   field.buildingId != null &&
-  [1, 82010100, 82010300].includes(field.buildingId);
+  [1, 800300535, 800300537].includes(field.buildingId);
 
 const isContextViewAvailable = (
   view: ColonyContextView,

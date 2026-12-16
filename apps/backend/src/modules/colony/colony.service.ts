@@ -588,7 +588,7 @@ export class ColonyService {
       .getTechTree()
       .filter((tech) => !tech.hidden && !tech.excludeFromNormalProgression)
       .filter((tech) => {
-        if (tech.id === 1001 || tech.id === 1003) return false;
+        if (tech.id === 800900269 || tech.id === 800900028) return false;
         return true;
       })
       .filter((tech) => !completedTechIds.has(tech.id))

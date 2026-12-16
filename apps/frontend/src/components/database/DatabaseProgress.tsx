@@ -32,14 +32,15 @@ export function DatabaseProgress() {
   useSocket(WsEventType.DATABASE_ENTRY_DISCOVERED, load);
   useSocket(WsEventType.AWARD_GRANTED, load);
 
-  if (!rows?.length) return null;
+  const visible = rows?.filter((row) => row.category !== 'SHIP_HULLS_OLDTIMER');
+  if (!visible?.length) return null;
   return (
     <section aria-label="Entdeckungsfortschritt" className="max-w-5xl border border-swu-border bg-black/30">
       <h2 className="border-b border-swu-border px-2 py-1 text-center text-sm font-bold text-swu-primary">
         Entdeckungsfortschritt
       </h2>
       <ul className="grid gap-x-4 p-2 text-sm sm:grid-cols-2">
-        {rows.map((row) => (
+        {visible.map((row) => (
           <li key={`${row.category}:${row.layerId ?? ''}`} className="flex justify-between gap-2 px-1 py-0.5">
             <span className="text-swu-text">
               {LABELS[row.category]}
