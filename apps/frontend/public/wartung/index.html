@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>Wartungsarbeiten – Star Wars Universe</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0a0e27 url(/wartung/hero.webp) center / cover no-repeat;
+    color: #eee;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background: linear-gradient(to top, rgba(10,14,39,.9) 0%, rgba(10,14,39,.45) 38%, rgba(10,14,39,0) 70%);
+  }
+  main { position: relative; text-align: center; padding: 0 1.5rem 7vh; max-width: 44rem; }
+  .tag { color: #c2b942; letter-spacing: .3em; text-transform: uppercase; font-size: .8rem; }
+  h1 { margin: .5rem 0 .75rem; font-size: clamp(1.9rem, 5vw, 3rem); letter-spacing: .04em; text-shadow: 0 2px 18px #000; }
+  p { color: #cfd4ea; font-size: 1.05rem; line-height: 1.55; text-shadow: 0 1px 8px #000; }
+  .bar { margin: 1.5rem auto 0; width: 14rem; height: 4px; border-radius: 2px; background: #0f3460; overflow: hidden; }
+  .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #8897cf; animation: slide 1.8s ease-in-out infinite; }
+  @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bar::after { animation: none; margin-left: 30%; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">Star Wars Universe</div>
+  <h1>Wartungsarbeiten</h1>
+  <p>Unsere Droiden schrauben gerade am Universum. Das Spiel wird aktualisiert – in wenigen Minuten geht es weiter. Diese Seite lädt sich automatisch neu.</p>
+  <div class="bar" role="presentation"></div>
+</main>
+</body>
+</html>
