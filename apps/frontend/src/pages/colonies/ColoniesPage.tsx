@@ -1171,6 +1171,7 @@ export function ColonyDetail({
             selectedBuilding,
             inspectorField,
             buildingMap,
+            fieldCategories.terrainBaseTypes,
           )
         : selectedBuilding
       ).id
@@ -1239,6 +1240,7 @@ export function ColonyDetail({
       selectedBuilding,
       field,
       buildingMap,
+      fieldCategories.terrainBaseTypes,
     );
     const effects: string[] = [];
     const workerUsage = previewBuilding.bevUse || 0;
@@ -1518,6 +1520,7 @@ export function ColonyDetail({
         <ColonyCommandBar colony={colony} onBack={onBack} />
         {modeSwitch}
         <ColonySandboxPanel
+          terrainBaseTypes={fieldCategories.terrainBaseTypes}
           key={colony.id}
           colonyId={colony.id}
           buildingMap={buildingMap}
@@ -1552,6 +1555,7 @@ export function ColonyDetail({
       <div className="grid gap-3 xl:grid-cols-[minmax(560px,720px)_minmax(360px,1fr)]">
         <div aria-label="Koloniefelder" className="min-w-0 space-y-3">
           <ColonyMap
+            terrainBaseTypes={fieldCategories.terrainBaseTypes}
             ecosystem={ecosystem}
             daylightNow={daylightNow}
             surfaceWidth={detail?.surface?.width}
@@ -1702,6 +1706,7 @@ export function ColonyDetail({
       </div>
       {selectedField && !selectedBuilding && !contextView && (
         <ColonyFieldDialog
+          terrainBaseTypes={fieldCategories.terrainBaseTypes}
           field={selectedField}
           timeState={timeStateForField(selectedField)}
           colonyId={colony.id}

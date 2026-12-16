@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatSignedAmount, getEffectiveBuildingForField } from '../utils';
-import type { BuildingDef, ColonyField } from '../types';
+import type { BuildingDef, ColonyField, TerrainBaseTypes } from '../types';
 import { FieldCell } from './FieldCell';
 import { surfaceTimeState } from '../../../lib/daylight';
 import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
@@ -19,6 +19,7 @@ type ColonyMapProps = {
   isBuildMode: boolean;
   selectedBuilding?: BuildingDef | null;
   buildingMap: Record<number, BuildingDef>;
+  terrainBaseTypes?: TerrainBaseTypes;
   getBuildPreviewTitle: (field: ColonyField) => string | undefined;
   onFieldClick: (field: ColonyField) => void;
   onFieldMouseEnter: (field: ColonyField) => void;
@@ -88,6 +89,7 @@ export function ColonyMap({
   isBuildMode,
   selectedBuilding,
   buildingMap,
+  terrainBaseTypes,
   getBuildPreviewTitle,
   onFieldClick,
   onFieldMouseEnter,
@@ -122,6 +124,7 @@ export function ColonyMap({
     <FieldCell
       key={field.fieldIndex}
       field={field}
+      terrainBaseTypes={terrainBaseTypes}
       readOnly={readOnly}
       buildingId={field.buildingId ?? undefined}
       buildingName={
@@ -142,7 +145,7 @@ export function ColonyMap({
         !field.locked &&
         hoveredFieldIndex === field.fieldIndex &&
         highlightedFields.has(field.fieldIndex)
-          ? getEffectiveBuildingForField(selectedBuilding, field, buildingMap)
+          ? getEffectiveBuildingForField(selectedBuilding, field, buildingMap, terrainBaseTypes)
               .id
           : undefined
       }

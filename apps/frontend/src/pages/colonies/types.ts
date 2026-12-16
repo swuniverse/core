@@ -943,7 +943,10 @@ export interface TerraformingDef {
 export interface FieldCategoriesSummary {
   tiles: Record<string, string[]>;
   anyCategories: string[];
+  terrainBaseTypes?: TerrainBaseTypes;
 }
+
+export type TerrainBaseTypes = Record<string, number>;
 
 export interface ShipClassDef {
   id: number;

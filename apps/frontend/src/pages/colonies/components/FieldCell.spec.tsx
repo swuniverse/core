@@ -248,3 +248,29 @@ it('uses the stored orbit layer for ground shadows and keeps them on surface pla
   ).not.toBeNull();
   expectBuildingImage(container, 800300013, surfacePlatform);
 });
+
+it.each([
+  ['801000266', 801000266, 'ORBIT', false],
+  ['801000001', 801000001, 'SURFACE', false],
+  ['801000002', 801000001, 'SURFACE', true],
+] as const)('uses catalog bonus metadata for tile %s', (terrainTileId, fieldType, layer, bonus) => {
+  render(
+    <FieldCell
+      field={{
+        id: 1, fieldIndex: 1, terrainTileId, fieldType, layer,
+        buildingId: null, isBuilding: false, isActive: false,
+        buildProgress: 0, buildFinishesAt: null,
+      }}
+      terrainBaseTypes={{ '801000002': 801000001 }}
+      isSelected={false}
+      isHighlighted={false}
+      isReplacement={false}
+      isBuildMode={false}
+      isFieldActive={false}
+      onClick={() => undefined}
+    />,
+  );
+  const field = screen.getByRole('button');
+  expect(field.title.includes('★ Bonusfeld')).toBe(bonus);
+  expect(field.classList.contains('border-yellow-400/70')).toBe(bonus);
+});

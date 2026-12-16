@@ -1,10 +1,11 @@
-import type { BuildingDef, ColonyStorageItem } from './types';
+import type { BuildingDef, ColonyField, ColonyStorageItem, TerraformingDef } from './types';
 import {
   buildingAllowedOnField,
   canAfford,
   colonyClock,
   formatSeconds,
   getTerraformingOptionsForField,
+  getFieldTypeCandidates,
   maxAffordable,
 } from './utils';
 
@@ -85,4 +86,25 @@ describe('colony clock (STU ColonyRotationTrait)', () => {
     expect(formatSeconds(75168)).toBe('20h 52m 48s');
     expect(formatSeconds(86400)).toBe('24h');
   });
+});
+
+it('keeps distinct terraforming targets and prefers tile-specific variants', () => {
+  const definitions = [
+    { id: '800700015', fromFieldType: '801000023', toFieldType: '801000041' },
+    { id: '800700017', fromFieldType: '801000023', toFieldType: '801000044' },
+    { id: '800700016', fromFieldType: '801000024', toFieldType: '801000043' },
+    { id: '800700018', fromFieldType: '801000024', toFieldType: '801000045' },
+  ] as TerraformingDef[];
+  const terrainBaseTypes = {
+    '801000024': 801000023,
+    '801000043': 801000041,
+    '801000045': 801000044,
+  };
+  const field = { fieldType: 801000023, terrainTileId: '801000023' } as ColonyField;
+  expect(getFieldTypeCandidates(field, terrainBaseTypes)).toEqual([801000023]);
+  expect(getTerraformingOptionsForField(field, definitions, terrainBaseTypes).map(({ id }) => id))
+    .toEqual(['800700015', '800700017']);
+  expect(getTerraformingOptionsForField(
+    { ...field, terrainTileId: '801000024' }, definitions, terrainBaseTypes,
+  ).map(({ id }) => id)).toEqual(['800700016', '800700018']);
 });

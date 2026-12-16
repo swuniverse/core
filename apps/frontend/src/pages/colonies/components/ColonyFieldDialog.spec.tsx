@@ -171,6 +171,21 @@ function deferred<T = void>() {
 }
 
 describe('ColonyFieldDialog', () => {
+  it.each([
+    ['801000266', 801000266, 'ORBIT', false],
+    ['801000001', 801000001, 'SURFACE', false],
+    ['801000002', 801000001, 'SURFACE', true],
+  ] as const)('uses catalog bonus metadata for tile %s', (terrainTileId, fieldType, layer, bonus) => {
+    render(
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={{ ...builtField, terrainTileId, fieldType, layer }}
+        terrainBaseTypes={{ '801000002': 801000001 }}
+      />,
+    );
+    expect(Boolean(screen.queryByText('★ Bonusfeld'))).toBe(bonus);
+  });
+
   it('selects the water variant for the displayed field and time state', () => {
     const field: ColonyField = {
       ...builtField,

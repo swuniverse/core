@@ -6,7 +6,7 @@ import type {
   ColonySandboxListDto,
 } from '@swuniverse/shared';
 import { api } from '../../../services/api';
-import type { BuildingDef, CommodityDef, TerraformingDef } from '../types';
+import type { BuildingDef, CommodityDef, TerraformingDef, TerrainBaseTypes } from '../types';
 import { ColonyFieldDialog } from './ColonyFieldDialog';
 import { ColonySandboxPreview } from './ColonySandboxPreview';
 import { PanelBuild } from './PanelBuild';
@@ -24,11 +24,13 @@ export function ColonySandboxPanel({
   buildingMap,
   commodityMap = {},
   terraformingDefs = [],
+  terrainBaseTypes,
 }: {
   colonyId: number;
   buildingMap: Record<number, BuildingDef>;
   commodityMap?: Record<number, CommodityDef>;
   terraformingDefs?: TerraformingDef[];
+  terrainBaseTypes?: TerrainBaseTypes;
 }) {
   const [list, setList] = useState<ColonySandboxListDto | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -372,6 +374,7 @@ export function ColonySandboxPanel({
           )}
           <div aria-label="Sandbox-Felder">
             <ColonyMap
+              terrainBaseTypes={terrainBaseTypes}
               readOnly={busy}
               showEnergy={false}
               surfaceWidth={detail.snapshot.surfaceWidth ?? undefined}
@@ -409,6 +412,7 @@ export function ColonySandboxPanel({
           {selectedField && options && (
             <>
               <ColonyFieldDialog
+                terrainBaseTypes={terrainBaseTypes}
                 sandboxMode
                 field={{
                   ...selectedField,

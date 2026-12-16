@@ -24,8 +24,9 @@ import type {
   ColonyFieldUpgrade,
   CommodityDef,
   TerraformingDef,
+  TerrainBaseTypes,
 } from '../types';
-import { getTerraformingOptionsForField } from '../utils';
+import { getTerraformingOptionsForField, isBonusTerrainTile } from '../utils';
 import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
 import {
   formatBoostFactor,
@@ -80,6 +81,7 @@ export function ColonyFieldDialog({
   buildingMap,
   commodityMap,
   terraformingDefs,
+  terrainBaseTypes,
   onClose,
   onOpenContext,
   onOpenBuildMenu,
@@ -108,6 +110,7 @@ export function ColonyFieldDialog({
   buildingMap: Record<number, BuildingDef>;
   commodityMap: Record<number, CommodityDef>;
   terraformingDefs: TerraformingDef[];
+  terrainBaseTypes?: TerrainBaseTypes;
   onClose: () => void;
   onOpenContext: (view: ColonyContextView, functionId?: number) => void;
   onOpenBuildMenu: () => void;
@@ -216,7 +219,7 @@ export function ColonyFieldDialog({
     TILE_TYPE_NAMES[field.terrainTileId ?? field.fieldType] ||
     FIELD_TYPE_NAMES[field.fieldType] ||
     '?';
-  const isBonus = Number(field.terrainTileId ?? field.fieldType) >= 10000;
+  const isBonus = isBonusTerrainTile(field, terrainBaseTypes);
   const bonusMarker = field.bonusMarker
     ? BONUS_MARKER_META[field.bonusMarker]
     : undefined;
@@ -335,6 +338,7 @@ export function ColonyFieldDialog({
   const terraformOptions = getTerraformingOptionsForField(
     field,
     terraformingDefs,
+    terrainBaseTypes,
   );
   const contextActions =
     !sandboxMode && building

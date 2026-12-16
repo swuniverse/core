@@ -882,3 +882,11 @@ describe('GameDataService building function mapping', () => {
     expect(service.getAllBuildingFunctions().length).toBeGreaterThanOrEqual(29);
   });
 });
+
+it('exposes alternate numeric terrain identities from the surface catalog', () => {
+  const { terrainBaseTypes } = loadRealGameData().getFieldCategoriesSummary();
+  expect(terrainBaseTypes['801000002']).toBe(801000001);
+  expect(terrainBaseTypes['801000001']).toBeUndefined();
+  expect(terrainBaseTypes['801000266']).toBeUndefined();
+  expect(terrainBaseTypes.OO10).toBeUndefined();
+});

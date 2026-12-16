@@ -1,9 +1,10 @@
+import { isBonusTerrainTile } from '../utils';
 import {
   buildingImage,
   colonyDomeImage,
   colonyFieldTileImage,
 } from '../../../lib/assets';
-import type { ColonyField } from '../types';
+import type { ColonyField, TerrainBaseTypes } from '../types';
 import {
   BONUS_MARKER_FRAME_CLASS,
   BONUS_MARKER_META,
@@ -30,6 +31,7 @@ const TERRAFORMING_FRAME_CLASS =
 
 export function FieldCell({
   field,
+  terrainBaseTypes,
   readOnly = false,
   buildingName,
   buildingId,
@@ -46,6 +48,7 @@ export function FieldCell({
   onClick,
 }: {
   field: ColonyField;
+  terrainBaseTypes?: TerrainBaseTypes;
   readOnly?: boolean;
   buildingName?: string;
   buildingId?: number;
@@ -73,8 +76,7 @@ export function FieldCell({
   const terraformLabel = field.terraformingId
     ? ` (Terraforming${terraformProgress != null ? `, ${terraformProgress} %` : ''})`
     : '';
-  // terrainTileId kann string|number sein: SWU-Codes werden zu NaN (=> false).
-  const isBonus = Number(terrainTileId) >= 10000;
+  const isBonus = isBonusTerrainTile(field, terrainBaseTypes);
   const bonusUsed = isBonus && !!buildingId && !field.isBuilding;
   const marker = field.bonusMarker
     ? BONUS_MARKER_META[field.bonusMarker]

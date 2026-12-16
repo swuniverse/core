@@ -271,6 +271,7 @@ export interface FieldCategoriesSummary {
   tiles: Record<string, string[]>;
   /** Kategorien, deren Regel "buildings: any" ist (jedes Gebaeude erlaubt, gegated nur ueber seine eigene researchId). */
   anyCategories: string[];
+  terrainBaseTypes: Record<string, number>;
 }
 
 export interface BuildingUpgradeDef extends ResearchGated {
@@ -1114,7 +1115,17 @@ export class GameDataService implements OnModuleInit {
     const anyCategories = Array.from(this.fieldCategoryRules.entries())
       .filter(([, rule]) => rule.buildings === 'any')
       .map(([category]) => category);
-    return { tiles, anyCategories };
+    const terrainBaseTypes: Record<string, number> = {};
+    for (const tile of this.getSurfaceCatalog().tiles.values()) {
+      if (
+        tile.numericId !== null &&
+        tile.surfaceTypeId !== null &&
+        tile.numericId !== tile.surfaceTypeId
+      ) {
+        terrainBaseTypes[tile.key] = tile.surfaceTypeId;
+      }
+    }
+    return { tiles, anyCategories, terrainBaseTypes };
   }
 
   getBuildingUpgrade(id: number): BuildingUpgradeDef | undefined {

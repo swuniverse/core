@@ -8,6 +8,7 @@ import type {
   ColonyField,
   ColonyStorageItem,
   FieldCategoriesSummary,
+  TerrainBaseTypes,
   TerraformingDef,
 } from './types';
 import type { SwuDayTime } from '../../lib/daylight';
@@ -119,16 +120,33 @@ export function productionBoostBonus(
   return applyProductionBoost(amount, boost.factor) - amount;
 }
 
-export function getFieldTypeCandidates(field: ColonyField): number[] {
+function baseTerrainType(tileId: string, terrainBaseTypes?: TerrainBaseTypes): string {
+  const baseType = terrainBaseTypes?.[tileId];
+  if (typeof baseType === 'number') return String(baseType);
+  // Snapshots from before the catalog migration can still contain encoded STU IDs.
+  return /^[1-9]\d{4,5}$/.test(tileId) ? String(Math.floor(Number(tileId) / 100)) : tileId;
+}
+
+export function isBonusTerrainTile(
+  field: ColonyField,
+  terrainBaseTypes?: TerrainBaseTypes,
+): boolean {
+  const tileId = String(field.terrainTileId ?? field.fieldType);
+  return baseTerrainType(tileId, terrainBaseTypes) !== tileId;
+}
+
+export function getFieldTypeCandidates(
+  field: ColonyField,
+  terrainBaseTypes?: TerrainBaseTypes,
+): number[] {
   // terrainTileId ist string|null (SWU-Codes wie "A540") - nur reine Zahlen (alte STU-Felder) einbeziehen.
   const terrainTileId =
     field.terrainTileId != null && /^\d+$/.test(field.terrainTileId)
       ? Number(field.terrainTileId)
       : undefined;
-  const normalizedFieldType =
-    field.fieldType >= 10000
-      ? Math.floor(field.fieldType / 100)
-      : field.fieldType;
+  const normalizedFieldType = Number(
+    baseTerrainType(String(field.fieldType), terrainBaseTypes),
+  );
   return [terrainTileId, field.fieldType, normalizedFieldType].filter(
     (fieldType, index, values): fieldType is number =>
       fieldType !== null &&
@@ -138,8 +156,11 @@ export function getFieldTypeCandidates(field: ColonyField): number[] {
 }
 
 /** Numerische Feldtyp-Kandidaten plus roher terrainTileId-String (auch nicht-numerisch, z.B. "E432"), fuer Terraforming-Matching. */
-export function getFieldIdentityCandidates(field: ColonyField): string[] {
-  const candidates = getFieldTypeCandidates(field).map((candidate) =>
+export function getFieldIdentityCandidates(
+  field: ColonyField,
+  terrainBaseTypes?: TerrainBaseTypes,
+): string[] {
+  const candidates = getFieldTypeCandidates(field, terrainBaseTypes).map((candidate) =>
     String(candidate),
   );
   if (field.terrainTileId != null && !candidates.includes(field.terrainTileId)) {
@@ -160,7 +181,7 @@ export function buildingAllowedOnField(
   fieldCategories: FieldCategoriesSummary,
 ): boolean {
   if (
-    getFieldTypeCandidates(field).some((fieldType) =>
+    getFieldTypeCandidates(field, fieldCategories.terrainBaseTypes).some((fieldType) =>
       building.allowedFieldTypes.includes(fieldType),
     )
   ) {
@@ -184,8 +205,9 @@ export function getEffectiveBuildingForField(
   building: BuildingDef,
   field: ColonyField,
   buildingMap: Record<number, BuildingDef | undefined>,
+  terrainBaseTypes?: TerrainBaseTypes,
 ): BuildingDef {
-  for (const fieldType of getFieldTypeCandidates(field)) {
+  for (const fieldType of getFieldTypeCandidates(field, terrainBaseTypes)) {
     const alternative = building.fieldAlternatives?.find(
       (entry) => entry.fieldtype === fieldType,
     );
@@ -199,14 +221,10 @@ export function getEffectiveBuildingForField(
 export function getTerraformingOptionsForField(
   field: ColonyField,
   terraformingDefs: TerraformingDef[],
+  terrainBaseTypes?: TerrainBaseTypes,
 ): TerraformingDef[] {
-  const normalizeTarget = (value: string) => {
-    const numeric = /^\d+$/.test(value) ? Number(value) : null;
-    return numeric != null && numeric >= 10000
-      ? String(Math.floor(numeric / 100))
-      : value;
-  };
-  return getFieldIdentityCandidates(field)
+  const normalizeTarget = (value: string) => baseTerrainType(value, terrainBaseTypes);
+  return getFieldIdentityCandidates(field, terrainBaseTypes)
     .flatMap((fieldType) =>
       terraformingDefs.filter((option) => option.fromFieldType === fieldType),
     )
