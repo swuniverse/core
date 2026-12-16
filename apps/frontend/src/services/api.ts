@@ -4,30 +4,54 @@ const API_BASE = '/api';
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setAuth, logout, getRememberLogin } = useAuthStore.getState();
-  const rememberLogin = getRememberLogin();
+/** Tokens other tabs may have written since this tab last looked. */
+async function syncFromStorage(): Promise<void> {
+  await useAuthStore.persist.rehydrate();
+}
+
+async function refreshAccessToken(
+  failedAccessToken: string | null,
+  isRetry = false,
+): Promise<string | null> {
+  await syncFromStorage();
+  const { accessToken, refreshToken, setAuth, logout, getRememberLogin } =
+    useAuthStore.getState();
+  // Another tab already refreshed while we waited for the lock.
+  if (accessToken && accessToken !== failedAccessToken) return accessToken;
   if (!refreshToken) return null;
 
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE}/auth/refresh`, {
+    res = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
-    if (!res.ok) {
-      logout();
-      window.location.href = '/login';
-      return null;
-    }
-    const data = await res.json();
-    setAuth(data.accessToken, data.refreshToken, data.user, rememberLogin);
-    return data.accessToken;
   } catch {
+    return null; // Network failure: stay logged in and retry later.
+  }
+  if (res.status >= 500) return null;
+  if (!res.ok) {
+    // The token may have been rotated by another tab in the meantime.
+    await syncFromStorage();
+    const latest = useAuthStore.getState();
+    if (!isRetry && latest.refreshToken && latest.refreshToken !== refreshToken) {
+      return refreshAccessToken(failedAccessToken, true);
+    }
     logout();
     window.location.href = '/login';
     return null;
   }
+  const data = await res.json();
+  setAuth(data.accessToken, data.refreshToken, data.user, getRememberLogin());
+  return data.accessToken;
+}
+
+/** Serialises refreshes across tabs where the browser supports Web Locks. */
+async function refreshWithLock(failedAccessToken: string | null): Promise<string | null> {
+  const run = () => refreshAccessToken(failedAccessToken);
+  if (typeof navigator === 'undefined' || !navigator.locks) return run();
+  return await navigator.locks.request('swu-refresh', run);
 }
 
 async function request<T>(
@@ -53,7 +77,7 @@ async function request<T>(
 
   if (res.status === 401 && !isRetry && !path.startsWith('/auth/')) {
     if (!refreshPromise) {
-      refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = refreshWithLock(accessToken).finally(() => {
         refreshPromise = null;
       });
     }

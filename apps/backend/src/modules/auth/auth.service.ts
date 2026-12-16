@@ -51,6 +51,7 @@ const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 const LOST_PASSWORD_MESSAGE =
   'Falls ein Konto existiert, wurde eine E-Mail verschickt';
 const INVALID_RESET_LINK_MESSAGE = 'Der Link ist ungültig oder abgelaufen';
+const REFRESH_ROTATE_BELOW_MS = 2 * 24 * 60 * 60 * 1000;
 export { EMAIL_NOT_VERIFIED_ERROR_CODE } from './email-verification-access-check';
 
 @Injectable()
@@ -360,9 +361,20 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
+    // Signatur und Ablauf pruefen; ein abgelaufenes Token zaehlt als ungueltig.
+    let expiresAt: number;
+    try {
+      expiresAt = (this.jwtService.verify(refreshToken) as { exp: number }).exp * 1000;
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
     await this.assertAccountAccess(user);
     await this.assertGameAccess(user);
-    return this.generateTokens(user);
+    // Mehrere Tabs teilen sich ein Refresh-Token: nur kurz vor Ablauf erneuern,
+    // sonst entwertet jeder Refresh das Token der anderen Tabs.
+    const rotate = expiresAt - Date.now() < REFRESH_ROTATE_BELOW_MS;
+    return this.generateTokens(user, rotate ? undefined : refreshToken);
   }
 
   async logout(userId: number): Promise<void> {
@@ -616,7 +628,10 @@ export class AuthService {
     });
   }
 
-  private async generateTokens(user: User): Promise<AuthResponse> {
+  private async generateTokens(
+    user: User,
+    keepRefreshToken?: string,
+  ): Promise<AuthResponse> {
     const payload: JwtPayload & { isAdmin: boolean } = {
       sub: user.id,
       username: user.username,
@@ -626,9 +641,10 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+    const refreshToken =
+      keepRefreshToken ?? this.jwtService.sign(payload, { expiresIn: '7d' });
 
-    await this.userRepo.update(user.id, { refreshToken });
+    if (!keepRefreshToken) await this.userRepo.update(user.id, { refreshToken });
 
     return {
       accessToken,

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
@@ -103,7 +104,10 @@ function setup(
     }),
     update: jest.fn(async () => undefined),
   };
-  const jwtService = { sign: jest.fn(() => 'signed') };
+  const jwtService = {
+    sign: jest.fn(() => 'signed'),
+    verify: jest.fn(() => ({ exp: (NOW.getTime() + 6 * 24 * HOUR) / 1000 })),
+  };
   const mailService = {
     sendVerificationMail: jest.fn(async () => true),
     sendWelcomeMail: jest.fn(async () => true),
@@ -124,7 +128,7 @@ function setup(
     [new EmailVerificationAccessCheck()],
   );
 
-  return { service, userRepo, txUserRepo, mailService };
+  return { service, userRepo, txUserRepo, mailService, jwtService };
 }
 
 describe('AuthService email verification', () => {
@@ -281,6 +285,40 @@ describe('AuthService email verification', () => {
 
       await expect(service.refresh('r')).rejects.toBeInstanceOf(
         ForbiddenException,
+      );
+    });
+
+    const verified = () => makeUser({ refreshToken: 'r', emailVerifiedAt: NOW });
+
+    it('keeps the refresh token while it has plenty of lifetime left', async () => {
+      const { service, userRepo } = setup({ users: [verified()] });
+
+      const first = await service.refresh('r');
+      const second = await service.refresh('r');
+
+      expect(first.refreshToken).toBe('r');
+      expect(second.refreshToken).toBe('r');
+      expect(userRepo.update).not.toHaveBeenCalled();
+    });
+
+    it('rotates the refresh token shortly before it expires', async () => {
+      const { service, userRepo, jwtService } = setup({ users: [verified()] });
+      jwtService.verify.mockReturnValue({ exp: (NOW.getTime() + 12 * HOUR) / 1000 });
+
+      const result = await service.refresh('r');
+
+      expect(result.refreshToken).toBe('signed');
+      expect(userRepo.update).toHaveBeenCalledWith(1, { refreshToken: 'signed' });
+    });
+
+    it('rejects an expired or invalid refresh token', async () => {
+      const { service, jwtService } = setup({ users: [verified()] });
+      jwtService.verify.mockImplementation(() => {
+        throw new Error('jwt expired');
+      });
+
+      await expect(service.refresh('r')).rejects.toBeInstanceOf(
+        UnauthorizedException,
       );
     });
   });

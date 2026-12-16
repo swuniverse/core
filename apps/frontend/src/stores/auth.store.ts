@@ -119,3 +119,20 @@ export const useAuthStore = create<AuthState>()(
     { name: 'swu-auth', storage: createJSONStorage(() => authStorage) },
   ),
 );
+
+// Tabs share the token in localStorage: pick up refreshes and logouts from other tabs.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'swu-auth') return;
+    if (event.newValue !== null) {
+      void useAuthStore.persist.rehydrate();
+      return;
+    }
+    // setAuth briefly removes the key before rewriting it; only a persisting gap is a logout.
+    setTimeout(() => {
+      if (authStorage.getItem('swu-auth') === null) {
+        useAuthStore.setState({ accessToken: null, refreshToken: null, user: null });
+      }
+    }, 0);
+  });
+}
