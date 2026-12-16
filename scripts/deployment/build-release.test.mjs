@@ -54,7 +54,6 @@ async function fakeWorkspace(parent) {
   await writeFile(root, 'scripts/deployment/receive.mjs', 'export const receive = true;\n');
   await writeFile(root, 'scripts/deployment/host-config.cjs', 'module.exports = {};\n');
   await writeFile(root, 'scripts/deployment/install.sh', '#!/bin/sh\nexit 0\n', 0o755);
-  await writeFile(root, 'game-data/historical.yaml', 'historical: true\n');
   await writeFile(root, 'assets/planets/one.png', 'large external planet asset');
   await writeFile(root, 'package-lock.json', JSON.stringify({
     lockfileVersion: 3,
@@ -101,13 +100,12 @@ write('packages/shared/src/index.js', 'module.exports = { compiled: true };\\n')
     await writeFile(root, `node_modules/${packageName}/index.js`, 'module.exports = true;\n');
   }
   await writeFile(root, 'node_modules/typeorm/cli.js', 'module.exports = true;\n');
-  const gameDataId = await initRepository(path.join(root, 'game-data'), { 'historical.yaml': 'historical: true\n' });
   const assetsId = await initRepository(path.join(root, 'assets'), { 'planets/one.png': 'large external planet asset' });
   git(root, 'add', 'apps', 'package-lock.json', 'scripts',
     'deploy-remote.sh', 'docker-compose.prod.yml', 'docker-compose.migrate.prod.yml');
   git(root, 'add', '-f', 'node_modules');
   git(root, 'commit', '--quiet', '-m', 'fixture release');
-  return { root, releaseId: git(root, 'rev-parse', 'HEAD'), gameDataId, assetsId };
+  return { root, releaseId: git(root, 'rev-parse', 'HEAD'), assetsId };
 }
 
 test('builder CLI requires output and node binary and accepts the test build switch', () => {
@@ -167,7 +165,6 @@ test('skip-build creates a complete payload, keeps assets external, and resolves
   assert.equal(manifest.formatVersion, 2);
   assert.equal(manifest.runtime, 'host');
   assert.equal(manifest.releaseId, fixture.releaseId);
-  assert.equal(manifest.gameDataId, fixture.gameDataId);
   assert.equal(manifest.assetsId, fixture.assetsId);
   assert.equal(manifest.platform, 'linux');
   assert.equal(manifest.arch, 'x64');
@@ -185,7 +182,7 @@ test('skip-build creates a complete payload, keeps assets external, and resolves
   assert(manifest.files['frontend/assets/index-built.js']);
   assert.match(manifest.assetsFiles['planets/one.png'], /^[a-f0-9]{64}$/);
   assert.equal(await fs.readFile(path.join(output, 'frontend', 'release-id'), 'utf8'), fixture.releaseId);
-  assert.equal(await fs.readFile(path.join(output, 'game-data', 'historical.yaml'), 'utf8'), 'historical: true\n');
+  await assert.rejects(fs.access(path.join(output, 'game-data')));
   assert((await fs.readFile(path.join(output, 'runtime', 'apps', 'backend', 'src', 'database', 'migration-manifest.js'), 'utf8'))
     .includes('MIGRATION_MANIFEST_OUTPUT'));
   assert.equal(JSON.parse(await fs.readFile(path.join(output, 'package.json'), 'utf8')).type, 'commonjs');

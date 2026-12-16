@@ -125,7 +125,6 @@ function validateManifest(manifest) {
       manifest.formatVersion !== 2 || manifest.runtime !== 'host' ||
       manifest.platform !== 'linux' || manifest.arch !== 'x64' ||
       !releaseIdPattern.test(manifest.releaseId ?? '') ||
-      !releaseIdPattern.test(manifest.gameDataId ?? '') ||
       !releaseIdPattern.test(manifest.assetsId ?? '') ||
       typeof manifest.nodeVersion !== 'string' || !/^v24\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(manifest.nodeVersion)) {
     throw new Error('Ungültiges Host-Release-Manifest');

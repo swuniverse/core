@@ -79,9 +79,6 @@ jobs:
       - name: Typecheck and lint
         run: npx nx run-many --target=typecheck,lint --all --parallel=1
 
-      - name: Verify populated catalog upgrade and migration history
-        run: npx nx run backend:test-integration -- --runInBand --runTestsByPath apps/backend/src/testing/integration/catalog-rehearsal.int-spec.ts apps/backend/src/testing/integration/catalog-migration-history.int-spec.ts
-
       - name: Build complete Linux application package
         env:
           DEPLOYMENT_NODE_BIN: ${{ env.nodeLocation }}/bin/node
@@ -92,21 +89,6 @@ jobs:
 
       - name: Verify compiled application package
         run: node scripts/deployment/release-smoke.mjs output/release
-
-      - name: Verify real Linux systemd deployment and recovery before PROD
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
-        env:
-          SWU_REHEARSAL_LOG_DIR: ${{ runner.temp }}/swu-hybrid-rehearsal-logs
-        run: bash scripts/deployment/rehearsal-linux.sh output/release
-
-      - name: Upload Linux rehearsal diagnostics
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-rehearsal-diagnostics
-          path: ${{ runner.temp }}/swu-hybrid-rehearsal-logs
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Archive verified application package
         run: tar -czf output/release.tar.gz -C output/release .

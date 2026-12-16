@@ -1,18 +1,62 @@
-import { promises as fs } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { promises as fs, openSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { ProductionDeployment as DockerDeployment, ProcessAdapter } from './docker-production.mjs';
 import { checksum, verifyRelease, verifyAssets } from './release-files.mjs';
 import { backendEnvironment, environmentFile, systemdUnit, onlineCaddy, maintenanceCaddy, serviceUser } from './host-config.mjs';
 
-export { ProcessAdapter };
 const SHA = /^[a-f0-9]{40}$/;
 const IMAGE = /^sha256:[a-f0-9]{64}$/;
 const service = 'swuniverse-backend.service';
 const runtimeCli = 'runtime/apps/backend/src/database/deployment-cli.js';
 const migrationConfig = 'runtime/apps/backend/src/database/typeorm-migration.config.js';
+
+export class ProcessAdapter {
+  async run(command, args, options = {}) {
+    const outputFd = options.output ? openSync(options.output, 'w', 0o600) : null;
+    const inputFd = options.inputFile ? openSync(options.inputFile, 'r') : null;
+    return new Promise((resolve, reject) => {
+      const child = spawn(command, args, {
+        cwd: options.cwd, env: { ...process.env, ...options.env },
+        detached: true, stdio: [inputFd ?? 'pipe', outputFd ?? 'pipe', 'pipe'],
+      });
+      if (outputFd !== null) closeSync(outputFd);
+      if (inputFd !== null) closeSync(inputFd);
+      let stdout = '', stderr = '', timedOut = false, inputError = false;
+      let forceTimer;
+      const stop = () => {
+        try { process.kill(-child.pid, 'SIGTERM'); } catch { /* exited */ }
+        if (!forceTimer) forceTimer = setTimeout(() => {
+          try { process.kill(-child.pid, 'SIGKILL'); } catch { /* exited */ }
+        }, 2000).unref();
+      };
+      const timer = setTimeout(() => {
+        timedOut = true; stop();
+      }, options.timeout ?? 120000);
+      process.once('SIGTERM', stop); process.once('SIGINT', stop);
+      const cleanup = () => { clearTimeout(timer); clearTimeout(forceTimer); process.removeListener('SIGTERM', stop); process.removeListener('SIGINT', stop); };
+      child.stdout?.on('data', data => { stdout += data; if (stdout.length > 32 * 1024 * 1024) stop(); });
+      child.stderr?.on('data', data => { stderr += data; if (stderr.length > 4 * 1024 * 1024) stop(); });
+      child.on('error', error => { cleanup(); reject(error); });
+      child.on('close', async code => {
+        cleanup();
+        try {
+          if (options.log) await fs.appendFile(options.log, stderr, { mode: 0o600 });
+          if (code === 0 && !timedOut && !inputError) resolve(stdout.trim());
+          else if (inputError) reject(new Error('Befehlseingabe konnte nicht übergeben werden'));
+          else reject(new Error(timedOut ? 'Zeitlimit überschritten' : command + ' fehlgeschlagen'));
+        } catch (error) { reject(error); }
+      });
+      child.stdin?.on('error', error => {
+        // Fast commands may close an unused pipe before end(); never crash the deployment runner.
+        if (error.code !== 'EPIPE' || options.input) { inputError = true; stop(); }
+      });
+      child.stdin?.end(options.input ?? '');
+    });
+  }
+}
 
 async function atomic(file, value, mode = 0o600) {
   const temporary = file + '.' + randomUUID();
@@ -29,11 +73,33 @@ function timeout(value, fallback) {
   return number * 1000;
 }
 
-export class ProductionDeployment extends DockerDeployment {
-  constructor(options) {
-    super(options);
+export class ProductionDeployment {
+  constructor({ root, checkout, envFile, release, project = 'core', adapter = new ProcessAdapter(), timeouts = {} }) {
+    this.root = path.resolve(root); this.checkout = path.resolve(checkout); this.envFile = path.resolve(envFile);
+    this.release = release; this.project = project; this.adapter = adapter;
+    this.stateDir = path.join(this.root, 'state'); this.caddyDir = path.join(this.root, 'proxy');
+    this.log = path.join(this.stateDir, 'deployment.log');
+    this.timeouts = { command: 120000, database: 1800000, health: 120000, ...timeouts };
+    this.phase = 'preflight'; this.paused = false; this.probe = undefined; this.manifest = undefined;
+    this.cancelled = false; this.cleaning = false;
+    this.preserveOperation = false; this.failedPhase = undefined;
     this.node = path.join(this.checkout, 'node', 'bin', 'node');
     this.assetsRoot = path.join(this.root, 'static-assets');
+  }
+  command(command, args, options = {}) {
+    if (this.cancelled && !this.cleaning) throw new Error('Deployment abgebrochen');
+    return this.adapter.run(command, args, { cwd: this.checkout, timeout: this.timeouts.command, log: this.log, ...options }).then(result => {
+      if (this.cancelled && !this.cleaning) throw new Error('Deployment abgebrochen');
+      return result;
+    });
+  }
+  async phaseStart(phase) {
+    if (this.cancelled && !this.cleaning) throw new Error('Deployment abgebrochen');
+    this.phase = phase; console.log('Deployment: ' + phase);
+    await atomic(path.join(this.stateDir, 'operation.json'), JSON.stringify({
+      phase, release: this.release, backup: this.backup, paused: this.paused,
+      failedPhase: this.failedPhase,
+    }) + '\n');
   }
   compose(args, options = {}) {
     return this.command('docker', ['compose', '-p', this.project, '--project-directory', this.checkout,
@@ -111,41 +177,25 @@ export class ProductionDeployment extends DockerDeployment {
     await this.checkHost(); await this.compose(['config', '--quiet']);
     let active;
     if (await exists(path.join(this.stateDir, 'active.json'))) active = JSON.parse(await fs.readFile(path.join(this.stateDir, 'active.json'), 'utf8'));
-    if (active?.runtime === 'host') {
-      if (!SHA.test(active.releaseId) || active.checkout !== path.join(this.root, 'releases', active.releaseId)) throw new Error('Aktives Release ungültig');
-      await verifyRelease(active.checkout, active.releaseId);
-      await verifyAssets(path.join(this.assetsRoot, active.assetsId), active);
-      if (await fs.realpath(path.join(this.root, 'current')) !== active.checkout) throw new Error('Aktiver Release-Verweis passt nicht');
-      if (caddy.Image !== active.caddyImage) throw new Error('Installierter Proxy passt nicht zum aktiven Release');
-      const pid = await this.serviceState();
-      if (pid !== '0' && await this.command('readlink', ['-f', '/proc/' + pid + '/cwd']) !== active.checkout) throw new Error('Laufender Backend-Prozess gehört nicht zum aktiven Release');
-      const oldRunning = await this.command('docker', ['ps', '--filter', 'name=^/swuniverse-prod-backend$', '--format', '{{.Names}}']);
-      if (oldRunning) throw new Error('Docker-Backend läuft gleichzeitig mit dem Host-Release');
-      this.previous = active;
-    } else {
-      if (await this.serviceState() !== '0') throw new Error('Unverzeichneter Host-Backendprozess läuft');
-      const backend = await this.inspect('swuniverse-prod-backend');
-      const frontend = await this.inspect('swuniverse-prod-frontend');
-      const ready = await this.command('docker', ['exec', 'swuniverse-prod-backend', 'node', '-e',
-        'fetch("http://127.0.0.1:3001/api/health/ready",{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'])
-        .then(() => true).catch(() => false);
-      const installedRelease = backend.Config.Env.find(value => value.startsWith('RELEASE_ID='))?.slice('RELEASE_ID='.length);
-      this.previous = { formatVersion: 1, runtime: 'docker', legacy: !ready, releaseId: active?.releaseId || installedRelease || 'bootstrap',
-        backendImage: backend.Image, frontendImage: frontend.Image, project: this.project,
-        containers: { backend, frontend, redis }, caddyImage: this.caddyImage };
-      for (const image of [backend.Image, frontend.Image]) if (!IMAGE.test(image)) throw new Error('Vorherige Anwendungsimages fehlen');
-    }
+    if (active?.runtime !== 'host') throw new Error('Kein aktives Host-Release; Docker-Betrieb wird nicht mehr unterstützt');
+    if (!SHA.test(active.releaseId) || active.checkout !== path.join(this.root, 'releases', active.releaseId)) throw new Error('Aktives Release ungültig');
+    await verifyRelease(active.checkout, active.releaseId);
+    await verifyAssets(path.join(this.assetsRoot, active.assetsId), active);
+    if (await fs.realpath(path.join(this.root, 'current')) !== active.checkout) throw new Error('Aktiver Release-Verweis passt nicht');
+    if (caddy.Image !== active.caddyImage) throw new Error('Installierter Proxy passt nicht zum aktiven Release');
+    const pid = await this.serviceState();
+    if (pid !== '0' && await this.command('readlink', ['-f', '/proc/' + pid + '/cwd']) !== active.checkout) throw new Error('Laufender Backend-Prozess gehört nicht zum aktiven Release');
+    const oldRunning = await this.command('docker', ['ps', '--filter', 'name=^/swuniverse-prod-backend$', '--format', '{{.Names}}']);
+    if (oldRunning) throw new Error('Docker-Backend läuft gleichzeitig mit dem Host-Release');
+    this.previous = active;
     if (retryPrevious) {
       if (retryPrevious.runtime !== this.previous.runtime || retryPrevious.backendImage !== this.previous.backendImage || retryPrevious.releaseId !== this.previous.releaseId) {
         throw new Error('Vorheriger Stand wurde nach fehlgeschlagenem Deployment verändert');
       }
       this.previous = retryPrevious;
     }
-    this.previous.onlineConfig = this.previous.runtime === 'host' ? onlineCaddy(this.previous) : this.previous.onlineConfig ||
-      await this.command('docker', ['exec', 'swuniverse-prod-caddy', 'cat', caddy.Config.Cmd?.includes('/etc/caddy/deployment/Caddyfile') ?
-        '/etc/caddy/deployment/Caddyfile' : '/etc/caddy/Caddyfile']);
+    this.previous.onlineConfig = onlineCaddy(this.previous);
     const images = [this.caddyImage, this.dbImage, this.redisImage];
-    if (this.previous.runtime === 'docker') images.push(this.previous.backendImage, this.previous.frontendImage);
     let requiredSpace = 512 * 1024 * 1024;
     for (const image of new Set(images)) {
       const size = Number(await this.command('docker', ['image', 'inspect', '--format', '{{.Size}}', image]));
@@ -155,10 +205,8 @@ export class ProductionDeployment extends DockerDeployment {
     const treeSize = async (directory, files) => (await Promise.all(Object.keys(files).map(async name =>
       (await fs.stat(path.join(directory, name))).size))).reduce((sum, value) => sum + value, 0);
     requiredSpace += await treeSize(this.checkout, this.manifest.files);
-    if (this.previous.runtime === 'host') {
-      requiredSpace += await treeSize(this.previous.checkout, this.previous.files);
-      requiredSpace += await treeSize(path.join(this.assetsRoot, this.previous.assetsId), this.previous.assetsFiles);
-    }
+    requiredSpace += await treeSize(this.previous.checkout, this.previous.files);
+    requiredSpace += await treeSize(path.join(this.assetsRoot, this.previous.assetsId), this.previous.assetsFiles);
     const disk = await fs.statfs(this.root);
     const size = Number(await this.sql("SELECT pg_database_size('swuniverse')"));
     if (!Number.isSafeInteger(size) || size < 0 || disk.bavail * disk.bsize < requiredSpace + size * 4) throw new Error('Zu wenig Speicher für Anwendungsarchive, DB-Sicherung und Probe');
@@ -167,39 +215,12 @@ export class ProductionDeployment extends DockerDeployment {
     await this.phaseStart('preflight');
     this.backup = path.join(this.root, 'backups', new Date().toISOString().replaceAll(':', '-') + '-' + randomUUID());
     await fs.mkdir(this.backup, { recursive: true, mode: 0o700 });
-    if (this.previous.runtime === 'docker') {
-      this.previous.checkout = path.join(this.root, 'releases', 'bootstrap-' + randomUUID());
-      await fs.mkdir(this.previous.checkout, { mode: 0o700 });
-      await this.snapshotDocker(this.previous);
-    }
     await atomic(path.join(this.backup, 'previous.json'), JSON.stringify(this.previous) + '\n');
     await atomic(path.join(this.backup, 'target.json'), JSON.stringify(this.manifest) + '\n');
     await this.command('docker', ['image', 'save', ...new Set(images)], { output: path.join(this.backup, 'images.tar'), timeout: this.timeouts.database });
     await this.archive(this.checkout, path.join(this.backup, 'target-release.tar.gz'));
-    if (this.previous.runtime === 'host') {
-      await this.archive(this.previous.checkout, path.join(this.backup, 'previous-release.tar.gz'));
-      await this.archive(path.join(this.assetsRoot, this.previous.assetsId), path.join(this.backup, 'previous-assets.tar.gz'));
-    }
-  }
-  async snapshotDocker(previous) {
-    const services = {};
-    for (const [name, container] of Object.entries(previous.containers)) {
-      services[name] = { image: container.Image, environment: Object.fromEntries(container.Config.Env.map(value => {
-        const split = value.indexOf('='); return [value.slice(0, split), value.slice(split + 1)];
-      })), networks: ['default'], restart: 'no' };
-      if (name === 'backend') services[name].ports = ['127.0.0.1:3001:3001'];
-      services[name].volumes = container.Mounts.filter(m => !['/app/deployment-state', '/app/legacy-gate.cjs'].includes(m.Destination))
-        .map(m => ({ type: 'bind', source: m.Source, target: m.Destination, read_only: !m.RW }));
-      if (container.Config.Entrypoint?.length) services[name].entrypoint = container.Config.Entrypoint;
-      if (container.Config.Cmd?.length) services[name].command = container.Config.Cmd;
-      if (container.Config.WorkingDir) services[name].working_dir = container.Config.WorkingDir;
-      if (container.Config.User) services[name].user = container.Config.User;
-      if (container.HostConfig.Init) services[name].init = true;
-      if (container.HostConfig.ReadonlyRootfs) services[name].read_only = true;
-    }
-    await atomic(path.join(previous.checkout, 'docker-compose.prod.yml'), JSON.stringify({ services,
-      networks: { default: { external: true, name: this.project + '_default' } } }) + '\n');
-    await atomic(path.join(previous.checkout, 'Caddyfile'), previous.onlineConfig);
+    await this.archive(this.previous.checkout, path.join(this.backup, 'previous-release.tar.gz'));
+    await this.archive(path.join(this.assetsRoot, this.previous.assetsId), path.join(this.backup, 'previous-assets.tar.gz'));
   }
   archive(directory, destination) { return this.command('tar', ['-czf', destination, '-C', directory, '.'], { timeout: this.timeouts.database }); }
   async extract(archive, destination) {
@@ -223,24 +244,15 @@ export class ProductionDeployment extends DockerDeployment {
   async stopBackends() {
     await this.command('systemctl', ['stop', service]);
     if (await this.serviceState() !== '0') throw new Error('Host-Backend nicht vollständig gestoppt');
-    const names = await this.command('docker', ['ps', '-a', '--filter', 'name=^/swuniverse-prod-backend$', '--format', '{{.Names}}']);
-    if (names) {
-      await this.command('docker', ['stop', '-t', '60', 'swuniverse-prod-backend']);
-      if ((await this.inspect('swuniverse-prod-backend')).State.Running) throw new Error('Docker-Backend läuft weiter');
-    }
   }
   async enterMaintenance() {
     await atomic(path.join(this.stateDir, 'maintenance'), this.release + '\n');
     this.paused = true; await this.phaseStart('maintenance');
-    await this.reloadProxy(maintenanceCaddy); await this.stopBackends();
+    await this.reloadProxy(maintenanceCaddy(this.release)); await this.stopBackends();
     await this.compose(['exec', '-T', 'db', 'pg_isready', '-U', 'swuniverse', '-d', 'swuniverse']);
     if (await this.sql("SELECT count(*) FROM pg_stat_activity WHERE datname='swuniverse' AND pid<>pg_backend_pid() AND backend_type='client backend'") !== '0') throw new Error('Weitere DB-Verbindungen vorhanden');
   }
   async infrastructure() {
-    if (this.previous.runtime === 'docker') {
-      await this.command('docker', ['update', '--restart=no', 'swuniverse-prod-backend', 'swuniverse-prod-frontend']);
-      await this.command('docker', ['stop', '-t', '60', 'swuniverse-prod-frontend']);
-    }
     await this.compose(['up', '-d', '--no-deps', '--pull', 'never', '--wait', 'db', 'redis']);
     const db = await this.inspect('swuniverse-prod-db');
     const mount = db.Mounts.find(row => row.Destination === '/var/lib/postgresql/data');
@@ -264,18 +276,6 @@ export class ProductionDeployment extends DockerDeployment {
       { output: path.join(this.backup, 'database.dump'), timeout: this.timeouts.database });
     if (!(await fs.stat(path.join(this.backup, 'database.dump'))).size) throw new Error('Leere DB-Sicherung');
     const uploads = path.join(this.root, 'data', 'alliance-assets');
-    if (this.previous.runtime === 'docker') {
-      const imported = path.join(this.backup, 'docker-uploads');
-      const container = this.previous.containers.backend;
-      const env = container.Config.Env.find(value => value.startsWith('ALLIANCE_ASSET_DIR='));
-      const original = env?.slice('ALLIANCE_ASSET_DIR='.length) || path.posix.join(container.Config.WorkingDir || '/app', 'data/alliance-assets');
-      const files = await this.command('docker', ['cp', 'swuniverse-prod-backend:' + original + '/.', imported]).then(() => true).catch(async () => {
-        const references = await this.sql('SELECT count(*) FROM public.alliances WHERE "bannerKey" IS NOT NULL', 'swuniverse');
-        if (references !== '0') throw new Error('Vorhandene Allianzbanner konnten nicht gesichert werden');
-        return false;
-      });
-      if (files) await fs.cp(imported, uploads, { recursive: true });
-    }
     await fs.mkdir(uploads, { recursive: true, mode: 0o750 });
     await this.archive(uploads, path.join(this.backup, 'uploads.tar.gz'));
     await this.command('chown', ['-R', serviceUser + ':' + serviceUser, path.join(this.root, 'data')]);
@@ -289,10 +289,7 @@ export class ProductionDeployment extends DockerDeployment {
   }
   async sealBackup() {
     const required = ['database.dump', 'images.tar', 'before.json', 'previous.json', 'target.json', 'rehearsal.json', 'target-release.tar.gz', 'uploads.tar.gz'];
-    if (this.previous.runtime === 'host') required.push('previous-release.tar.gz', 'previous-assets.tar.gz');
-    if (this.previous.runtime === 'docker') {
-      await this.archive(this.previous.checkout, path.join(this.backup, 'previous-docker.tar.gz')); required.push('previous-docker.tar.gz');
-    }
+    required.push('previous-release.tar.gz', 'previous-assets.tar.gz');
     const hashes = {};
     for (const file of required) hashes[file] = await checksum(path.join(this.backup, file));
     await atomic(path.join(this.backup, 'checksums.json'), JSON.stringify(hashes) + '\n');
@@ -307,9 +304,7 @@ export class ProductionDeployment extends DockerDeployment {
       if (!/^[a-z][a-z.-]+$/.test(name) || !/^[a-f0-9]{64}$/.test(hash)) throw new Error('Ungültiges Sicherungsmanifest');
       if (await checksum(path.join(this.backup, name)) !== hash) throw new Error('Sicherungs-Prüfsumme stimmt nicht');
     }
-    const previous = JSON.parse(await fs.readFile(path.join(this.backup, 'previous.json'), 'utf8'));
-    if (previous.runtime === 'host' && (!hashes['previous-release.tar.gz'] || !hashes['previous-assets.tar.gz'])) throw new Error('Vorheriges Release fehlt');
-    if (previous.runtime === 'docker' && !hashes['previous-docker.tar.gz']) throw new Error('Docker-Rückkehr fehlt');
+    if (!hashes['previous-release.tar.gz'] || !hashes['previous-assets.tar.gz']) throw new Error('Vorheriges Release fehlt');
   }
   async switchCurrent(manifest) {
     const temporary = path.join(this.root, 'current-' + randomUUID());
@@ -317,10 +312,10 @@ export class ProductionDeployment extends DockerDeployment {
     const values = await backendEnvironment(this.envFile, this.root, manifest.releaseId, this.bindHost);
     await atomic(path.join(this.root, 'config', 'backend.env'), environmentFile(values)); this.environment = values;
   }
-  async health(legacy = false, { host = this.bindHost, port = 3001, release = this.release } = {}) {
-    const address = 'http://' + host + ':' + port + (legacy ? '/api/factions' : '/api/health/ready');
+  async health({ host = this.bindHost, port = 3001, release = this.release } = {}) {
+    const address = 'http://' + host + ':' + port + '/api/health/ready';
     const code = 'fetch(process.env.SWU_HEALTH_URL,{signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)process.exit(1);' +
-      (legacy ? '' : 'const v=await r.json();if(v.status!=="ok"||v.release!==process.env.RELEASE_ID)process.exit(1);') + '}).catch(()=>process.exit(1))';
+      'const v=await r.json();if(v.status!=="ok"||v.release!==process.env.RELEASE_ID)process.exit(1);' + '}).catch(()=>process.exit(1))';
     const until = Date.now() + this.timeouts.health;
     let last;
     do {
@@ -338,11 +333,11 @@ export class ProductionDeployment extends DockerDeployment {
     await this.command('docker', ['exec', 'swuniverse-prod-caddy', 'wget', '-q', '-O', '-', 'http://swu-backend-host:3001/api/health/ready']);
   }
   async releaseTraffic(manifest) {
-    await this.phaseStart('release'); await this.reloadProxy(manifest.runtime === 'host' ? onlineCaddy(manifest) : manifest.onlineConfig);
+    await this.phaseStart('release'); await this.reloadProxy(onlineCaddy(manifest));
     const activeFile = path.join(this.stateDir, 'active.json');
     const old = await exists(activeFile) ? await fs.readFile(activeFile) : null;
     try {
-      await this.command('systemctl', [manifest.runtime === 'host' ? 'enable' : 'disable', service]);
+      await this.command('systemctl', ['enable', service]);
       await atomic(activeFile, JSON.stringify(manifest) + '\n');
       await atomic(path.join(this.stateDir, 'operation.json'), JSON.stringify({ phase: 'complete', release: manifest.releaseId, backup: this.backup, paused: false }) + '\n');
       if (this.cancelled) throw new Error('Deployment abgebrochen'); await fs.unlink(path.join(this.stateDir, 'maintenance'));
@@ -351,25 +346,38 @@ export class ProductionDeployment extends DockerDeployment {
     }
     this.paused = false; this.phase = 'complete'; console.log('Deployment: complete');
   }
+  async restoreProbe() {
+    this.probe = 'swu_probe_' + randomUUID().replaceAll('-', '');
+    await this.sql('CREATE DATABASE "' + this.probe + '" OWNER swuniverse TEMPLATE template0');
+    await this.compose(['exec', '-T', 'db', 'pg_restore', '-U', 'swuniverse', '-d', this.probe, '--exit-on-error', '--single-transaction'],
+      { inputFile: path.join(this.backup, 'database.dump'), timeout: this.timeouts.database });
+  }
+  async cleanupProbe() {
+    if (this.probe) { await this.sql('DROP DATABASE IF EXISTS "' + this.probe + '" WITH (FORCE)'); this.probe = undefined; }
+  }
+  async migrateOriginal() {
+    await this.verifyBackup();
+    await this.phaseStart('migration'); await this.migrate('swuniverse');
+    const verified = JSON.parse(await this.databaseCli('verify'));
+    if (verified.catalogHash !== this.rehearsal.catalogHash || verified.stateHash !== this.rehearsal.stateHash)
+      throw new Error('Original und Probe haben unterschiedliche Katalog- oder Spielwerte');
+  }
+  async deploy() {
+    try {
+      await this.preflight(); await this.enterMaintenance(); await this.saveBackup(); await this.migrateOriginal();
+      await this.startCandidate(); await this.cleanupProbe(); await this.releaseTraffic(this.manifest);
+      return this.backup;
+    } catch (error) { if (!this.preserveOperation) await this.fail().catch(() => {}); throw error; }
+  }
   async fail() {
     this.failedPhase = this.phase; this.cleaning = true;
     if (this.paused || this.phase === 'release') {
       await atomic(path.join(this.stateDir, 'maintenance'), 'failed\n'); this.paused = true;
-      await this.stopBackends().catch(() => {}); await this.reloadProxy(maintenanceCaddy).catch(() => {});
+      await this.stopBackends().catch(() => {}); await this.reloadProxy(maintenanceCaddy(this.release)).catch(() => {});
     }
     await this.phaseStart('failed');
   }
   async probePreviousApplication(previous) {
-    if (previous.runtime === 'docker') {
-      const runner = new DockerDeployment({ root: this.root, checkout: this.checkout, envFile: this.envFile,
-        release: previous.releaseId, backend: previous.backendImage, frontend: previous.frontendImage, adapter: this.adapter, timeouts: this.timeouts });
-      runner.probe = this.probe; runner.backup = this.backup;
-      runner.compose = (args, options = {}) => this.command('docker', ['compose', '-p', this.project, '--env-file', this.envFile,
-        '-f', path.join(previous.checkout, 'docker-compose.prod.yml'), ...args], { ...options,
-        env: { BACKEND_IMAGE: previous.backendImage, FRONTEND_IMAGE: previous.frontendImage, RELEASE_ID: previous.releaseId, ...options.env } });
-      runner.databaseCli = (...args) => this.databaseCli(...args);
-      await runner.probePreviousApplication(previous); return;
-    }
     await verifyRelease(previous.checkout, previous.releaseId); await verifyAssets(path.join(this.assetsRoot, previous.assetsId), previous);
     const name = 'swu-host-probe-' + randomUUID(), redis = 'swu-redis-probe-' + randomUUID();
     const file = path.join(this.backup, name + '.env');
@@ -390,7 +398,7 @@ export class ProductionDeployment extends DockerDeployment {
         '--property=KillMode=control-group', '--property=NoNewPrivileges=yes', '--property=ProtectSystem=strict',
         '--property=WorkingDirectory=' + previous.checkout, '--property=EnvironmentFile=' + file,
         path.join(previous.checkout, 'node/bin/node'), 'dist/main.js']);
-      await this.health(false, { host: '127.0.0.1', port, release: previous.releaseId }); await this.databaseCli('compare', this.probe);
+      await this.health({ host: '127.0.0.1', port, release: previous.releaseId }); await this.databaseCli('compare', this.probe);
     } finally {
       const cleaning = this.cleaning; this.cleaning = true;
       try {
@@ -405,35 +413,6 @@ export class ProductionDeployment extends DockerDeployment {
       } finally { this.cleaning = cleaning; }
     }
   }
-  async startPreviousDocker(previous) {
-    const runner = new DockerDeployment({ root: this.root, checkout: this.checkout, envFile: this.envFile,
-      release: previous.releaseId, backend: previous.backendImage, frontend: previous.frontendImage, adapter: this.adapter });
-    let overlay;
-    if (previous.legacy) overlay = await runner.legacyOverlay(previous);
-    else {
-      overlay = path.join(previous.checkout, 'rollback-images.yml');
-      await atomic(overlay, JSON.stringify({ services: {
-        backend: { image: previous.backendImage, environment: { DEPLOYMENT_STATE_DIR: '/app/deployment-state' },
-          volumes: [{ type: 'bind', source: this.stateDir, target: '/app/deployment-state', read_only: true }] },
-        frontend: { image: previous.frontendImage },
-      } }));
-    }
-    for (const name of ['swuniverse-prod-backend', 'swuniverse-prod-frontend']) {
-      const found = await this.command('docker', ['ps', '-a', '--filter', 'name=^/' + name + '$', '--format', '{{.Names}}']);
-      if (found) {
-        await this.command('docker', ['stop', '-t', '60', name]);
-        if ((await this.inspect(name)).State.Running) throw new Error('Vorheriger Anwendungscontainer läuft weiter');
-        await this.command('docker', ['rm', name]);
-      }
-    }
-    const configFile = path.join(previous.checkout, 'docker-compose.prod.yml');
-    const config = JSON.parse(await fs.readFile(configFile, 'utf8'));
-    config.services.backend.container_name = 'swuniverse-prod-backend'; config.services.frontend.container_name = 'swuniverse-prod-frontend';
-    for (const key of ['backend', 'frontend']) config.services[key].restart = previous.containers[key].HostConfig.RestartPolicy.Name || 'no';
-    await atomic(configFile, JSON.stringify(config));
-    await this.command('docker', ['compose', '-p', this.project, '--env-file', this.envFile,
-      '-f', configFile, '-f', overlay, 'up', '-d', '--no-deps', '--pull', 'never', 'backend', 'frontend']);
-  }
   async restore(backup) {
     this.backup = path.resolve(backup);
     if (path.dirname(this.backup) !== path.join(this.root, 'backups') || await fs.realpath(this.backup) !== this.backup) throw new Error('Sicherung muss im Deployment-Verzeichnis liegen');
@@ -441,8 +420,7 @@ export class ProductionDeployment extends DockerDeployment {
     const previous = JSON.parse(await fs.readFile(path.join(this.backup, 'previous.json'), 'utf8'));
     const target = JSON.parse(await fs.readFile(path.join(this.backup, 'target.json'), 'utf8'));
     if (!SHA.test(target.releaseId) || target.checkout !== path.join(this.root, 'releases', target.releaseId)) throw new Error('Ungültiger Zielstand');
-    if (previous.runtime === 'host' && (!SHA.test(previous.releaseId) || previous.checkout !== path.join(this.root, 'releases', previous.releaseId))) throw new Error('Ungültiger Rückkehrstand');
-    if (previous.runtime === 'docker' && (path.dirname(previous.checkout) !== path.join(this.root, 'releases') || !/^bootstrap-[a-f0-9-]+$/.test(path.basename(previous.checkout)))) throw new Error('Ungültiger Docker-Rückkehrstand');
+    if (previous.runtime !== 'host' || (!SHA.test(previous.releaseId) || previous.checkout !== path.join(this.root, 'releases', previous.releaseId))) throw new Error('Ungültiger Rückkehrstand');
     this.release = target.releaseId;
     const targetStaging = path.join(this.root, 'releases', '.restore-' + randomUUID());
     this.checkout = targetStaging; this.node = path.join(this.checkout, 'node/bin/node');
@@ -457,17 +435,15 @@ export class ProductionDeployment extends DockerDeployment {
       this.checkout = target.checkout; this.node = path.join(this.checkout, 'node/bin/node');
       await this.phaseStart('restore-probe');
       await this.restoreProbe(); await this.databaseCli('compare', this.probe);
-      if (previous.runtime === 'host') {
-        const staging = path.join(this.root, 'releases', '.restore-' + randomUUID());
-        await this.extract(path.join(this.backup, 'previous-release.tar.gz'), staging);
-        await verifyRelease(staging, previous.releaseId);
-        await this.promoteRestored(staging, previous.checkout);
-        const assets = path.join(this.assetsRoot, previous.assetsId);
-        const assetStaging = path.join(this.assetsRoot, '.restore-' + randomUUID());
-        await this.extract(path.join(this.backup, 'previous-assets.tar.gz'), assetStaging);
-        await verifyAssets(assetStaging, previous);
-        await this.promoteRestored(assetStaging, assets);
-      } else await this.extract(path.join(this.backup, 'previous-docker.tar.gz'), previous.checkout);
+      const staging = path.join(this.root, 'releases', '.restore-' + randomUUID());
+      await this.extract(path.join(this.backup, 'previous-release.tar.gz'), staging);
+      await verifyRelease(staging, previous.releaseId);
+      await this.promoteRestored(staging, previous.checkout);
+      const assets = path.join(this.assetsRoot, previous.assetsId);
+      const assetStaging = path.join(this.assetsRoot, '.restore-' + randomUUID());
+      await this.extract(path.join(this.backup, 'previous-assets.tar.gz'), assetStaging);
+      await verifyAssets(assetStaging, previous);
+      await this.promoteRestored(assetStaging, assets);
       await this.probePreviousApplication(previous); await this.phaseStart('restore');
       await this.compose(['exec', '-T', 'db', 'pg_dump', '-U', 'swuniverse', '-d', 'swuniverse', '-Fc'],
         { output: path.join(this.backup, 'pre-restore-current.dump'), timeout: this.timeouts.database });
@@ -479,16 +455,7 @@ export class ProductionDeployment extends DockerDeployment {
       const uploads = path.join(this.root, 'data/alliance-assets');
       await fs.rm(uploads, { recursive: true, force: true }); await this.extract(path.join(this.backup, 'uploads.tar.gz'), uploads);
       await this.command('chown', ['-R', serviceUser + ':' + serviceUser, uploads]);
-      if (previous.runtime === 'host') {
-        await this.switchCurrent(previous); await this.command('systemctl', ['start', service]); await this.health(false, { release: previous.releaseId });
-      } else {
-        const configFile = path.join(previous.checkout, 'docker-compose.prod.yml');
-        const config = JSON.parse(await fs.readFile(configFile, 'utf8'));
-        config.services.backend.environment.ALLIANCE_ASSET_DIR = '/app/restored-alliance-assets';
-        config.services.backend.volumes.push({ type: 'bind', source: uploads, target: '/app/restored-alliance-assets' });
-        await atomic(configFile, JSON.stringify(config)); await this.startPreviousDocker(previous);
-        await this.health(previous.legacy, { host: '127.0.0.1', release: previous.releaseId });
-      }
+      await this.switchCurrent(previous); await this.command('systemctl', ['start', service]); await this.health({ release: previous.releaseId });
       await this.databaseCli('compare'); await this.cleanupProbe(); await this.releaseTraffic(previous);
     } catch (error) { await this.fail().catch(() => {}); throw error; }
   }
@@ -506,15 +473,7 @@ export async function main() {
     if (action === 'preflight') { await deployment.preflight({ readOnly: true }); console.log('Preflight erfolgreich; keine Dienste geändert'); }
     else if (action === 'deploy') console.log('Sicherung: ' + await deployment.deploy());
     else if (action === 'restore' && backup) {
-      const target = JSON.parse(await fs.readFile(path.join(backup, 'target.json'), 'utf8'));
-      if (target.runtime === 'host') await deployment.restore(backup);
-      else {
-        const docker = new DockerDeployment({ root, checkout: target.checkout, envFile: deployment.envFile, adapter: deployment.adapter });
-        docker.backup = path.resolve(backup);
-        await docker.verifyBackup();
-        await atomic(path.join(deployment.stateDir, 'maintenance'), 'v1-restore\n');
-        await deployment.command('systemctl', ['stop', service]); await docker.restore(backup); await deployment.command('systemctl', ['disable', service]);
-      }
+      await deployment.restore(backup);
     } else throw new Error('Aufruf: deploy-remote.sh [preflight | deploy | restore <sicherungsverzeichnis>]');
   } finally { process.removeListener('SIGINT', cancel); process.removeListener('SIGTERM', cancel); }
 }

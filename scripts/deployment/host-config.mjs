@@ -99,9 +99,25 @@ mail.swuniverse.net, autodiscover.swuniverse.net, autoconfig.swuniverse.net {
 `;
 }
 
-export const maintenanceCaddy = `swuniverse.net {
- header Retry-After 60
- respond "Das Spiel wird aktualisiert. Bitte versuche es später erneut." 503
+export function maintenanceCaddy(releaseId) {
+  if (!/^[a-f0-9]{40}$/.test(releaseId)) throw new Error('Ungültiger Proxy-Release');
+  const frontend = '/srv/releases/' + releaseId + '/frontend';
+  return `swuniverse.net {
+ handle /wartung/* {
+  root * ${frontend}
+  header Cache-Control "public, max-age=300"
+  file_server
+ }
+ handle {
+  error 503
+ }
+ handle_errors {
+  header Retry-After 60
+  header Cache-Control no-store
+  root * ${frontend}/wartung
+  rewrite * /index.html
+  file_server
+ }
 }
 wiki.swuniverse.net {
  reverse_proxy wiki:3000
@@ -110,3 +126,4 @@ mail.swuniverse.net, autodiscover.swuniverse.net, autoconfig.swuniverse.net {
  reverse_proxy nginx-mailcow:8080
 }
 `;
+}

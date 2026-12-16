@@ -6,7 +6,6 @@ import test from 'node:test';
 import { checksum, verifyAssets, verifyRelease, verifyTree } from './release-files.mjs';
 
 const releaseId = 'a'.repeat(40);
-const gameDataId = 'b'.repeat(40);
 const assetsId = 'c'.repeat(40);
 const requiredPaths = [
   'node/bin/node',
@@ -46,7 +45,6 @@ async function manifestFor(root, files = requiredPaths) {
     formatVersion: 2,
     runtime: 'host',
     releaseId,
-    gameDataId,
     assetsId,
     nodeVersion: 'v24.22.1',
     platform: 'linux',

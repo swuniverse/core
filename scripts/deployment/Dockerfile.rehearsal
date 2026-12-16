@@ -1,8 +1,0 @@
-# Disposable Linux host for real systemd + nested Docker deployment rehearsals.
-FROM ubuntu:24.04
-ENV DEBIAN_FRONTEND=noninteractive container=docker
-RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus docker.io docker-compose-v2 ca-certificates curl rsync python3 util-linux git && rm -rf /var/lib/apt/lists/*
-# Start nested Docker explicitly after the rehearsal daemon configuration exists.
-RUN systemctl disable docker.service docker.socket
-STOPSIGNAL SIGRTMIN+3
-CMD ["/sbin/init"]

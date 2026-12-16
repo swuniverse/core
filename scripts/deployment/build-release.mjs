@@ -226,17 +226,6 @@ async function copyRuntimeDependencies(root, releaseDirectory) {
   return runtimePackages;
 }
 
-async function copyTrackedFiles(submoduleDirectory, destination) {
-  await fs.mkdir(destination, { recursive: true });
-  const archive = path.join(path.dirname(destination), `.game-data-${process.pid}-${Date.now()}.tar`);
-  try {
-    command('git', ['-C', submoduleDirectory, 'archive', '--format=tar', '--output', archive, 'HEAD']);
-    command('tar', ['-xf', archive, '-C', destination]);
-  } finally {
-    await fs.rm(archive, { force: true });
-  }
-}
-
 async function assetFilesManifest(assetsDirectory) {
   try {
     command('git', ['-C', assetsDirectory, 'diff', '--quiet', 'HEAD', '--']);
@@ -401,9 +390,8 @@ export async function buildRelease({ output, nodeBin, skipBuild = false, root = 
   }
   const targetNodeVersion = nodeVersion(nodeBinary);
   const releaseId = gitOutput(workspace, 'rev-parse', 'HEAD');
-  const gameDataId = gitOutput(path.join(workspace, 'game-data'), 'rev-parse', 'HEAD');
   const assetsId = gitOutput(path.join(workspace, 'assets'), 'rev-parse', 'HEAD');
-  for (const [label, value] of [['Release', releaseId], ['game-data', gameDataId], ['assets', assetsId]]) {
+  for (const [label, value] of [['Release', releaseId], ['assets', assetsId]]) {
     if (!releaseIdPattern.test(value)) throw new Error(`${label}-ID ist keine vollständige Git-Revision`);
   }
 
@@ -433,7 +421,6 @@ export async function buildRelease({ output, nodeBin, skipBuild = false, root = 
     runtimePackages['node_modules/@swuniverse/shared'] = await createSharedRuntimePackage(stageDirectory);
     await migrationManifest(workspace, stageDirectory);
     await copyDeploymentScripts(workspace, stageDirectory);
-    await copyTrackedFiles(path.join(workspace, 'game-data'), path.join(stageDirectory, 'game-data'));
     await copyFrontendPayload(frontendBuild, path.join(stageDirectory, 'frontend'), path.join(workspace, 'assets'));
     await fs.writeFile(path.join(stageDirectory, 'frontend', 'release-id'), releaseId);
 
@@ -443,7 +430,6 @@ export async function buildRelease({ output, nodeBin, skipBuild = false, root = 
       formatVersion: 2,
       runtime: 'host',
       releaseId,
-      gameDataId,
       assetsId,
       nodeVersion: targetNodeVersion,
       platform: 'linux',

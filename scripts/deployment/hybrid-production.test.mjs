@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ProductionDeployment, ProcessAdapter } from './production.mjs';
 import { checksum, verifyRelease } from './release-files.mjs';
-import { backendEnvironment, environmentFile, onlineCaddy, systemdUnit } from './host-config.mjs';
+import { backendEnvironment, environmentFile, maintenanceCaddy, onlineCaddy, systemdUnit } from './host-config.mjs';
 
 const release = 'a'.repeat(40), previousId = 'b'.repeat(40), assetsId = 'c'.repeat(40);
 const image = name => 'sha256:' + (name.includes('backend') ? '1' : name.includes('frontend') ? '2' : name.includes('caddy') ? '3' : '4').repeat(64);
@@ -63,20 +63,18 @@ async function releaseFixture(root, id) {
   }
   const assets = path.join(root, 'static-assets', assetsId);
   await fs.mkdir(assets, { recursive: true }); await fs.writeFile(path.join(assets, 'planet.gif'), 'planet');
-  const manifest = { formatVersion: 2, runtime: 'host', releaseId: id, gameDataId: 'd'.repeat(40), assetsId,
+  const manifest = { formatVersion: 2, runtime: 'host', releaseId: id, assetsId,
     platform: 'linux', arch: 'x64', nodeVersion: 'v24.22.1', files, assetsFiles: { 'planet.gif': await checksum(path.join(assets, 'planet.gif')) } };
   await fs.writeFile(path.join(directory, 'release.json'), JSON.stringify(manifest));
   return { directory, manifest };
 }
-async function fixture(t, { docker = false } = {}) {
+async function fixture(t) {
   const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'swu-hybrid-')));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   for (const name of ['state', 'config', 'data/alliance-assets', 'proxy']) await fs.mkdir(path.join(root, name), { recursive: true });
   const target = await releaseFixture(root, release), old = await releaseFixture(root, previousId);
   const previous = { ...old.manifest, checkout: old.directory, project: 'core', caddyImage: image('caddy'), bindHost: '172.18.0.1' };
-  if (!docker) {
-    await fs.writeFile(path.join(root, 'state/active.json'), JSON.stringify(previous)); await fs.symlink(old.directory, path.join(root, 'current'));
-  }
+  await fs.writeFile(path.join(root, 'state/active.json'), JSON.stringify(previous)); await fs.symlink(old.directory, path.join(root, 'current'));
   const envFile = path.join(root, 'config/.env.production');
   await fs.writeFile(envFile, 'DB_PASSWORD=p@ss%word\nJWT_SECRET=private\nEMAIL_BLOCKLIST_PEPPER=private\n', { mode: 0o600 });
   const adapter = new Adapter();
@@ -99,17 +97,6 @@ test('hybrid migration uses a verified backup and rehearsal before one original 
   assert.equal(JSON.parse(await fs.readFile(path.join(root, 'state/active.json'))).releaseId, release);
   await assert.rejects(fs.access(path.join(root, 'state/maintenance')));
   assert.equal((await fs.stat(path.join(backup, 'database.dump'))).mode & 0o777, 0o600);
-});
-
-test('first transition snapshots actual Docker images and restart policies and disables legacy container restarts', async t => {
-  const { adapter, deployment } = await fixture(t, { docker: true });
-  const backup = await deployment.deploy();
-  const previous = JSON.parse(await fs.readFile(path.join(backup, 'previous.json')));
-  assert.equal(previous.runtime, 'docker');
-  assert.equal(previous.containers.backend.HostConfig.RestartPolicy.Name, 'unless-stopped');
-  assert(adapter.calls.some(c => c.args[0] === 'update' && c.args.includes('--restart=no')));
-  assert(adapter.calls.some(c => c.args[0] === 'cp'));
-  await fs.access(path.join(backup, 'previous-docker.tar.gz'));
 });
 
 test('preflight does not stop services, write a journal or create a backup', async t => {
@@ -180,18 +167,6 @@ test('host restore probes isolated Redis and old app before replacing DB and ret
   assert.equal(JSON.parse(await fs.readFile(path.join(root, 'state/active.json'))).releaseId, previous.releaseId);
 });
 
-test('first hybrid backup can restore previous Docker application offline', async t => {
-  const { root, adapter, deployment } = await fixture(t, { docker: true });
-  const backup = await deployment.deploy(); adapter.calls = []; adapter.existingContainers = true;
-  await deployment.restore(backup);
-  assert.equal(JSON.parse(await fs.readFile(path.join(root, 'state/active.json'))).runtime, 'docker');
-  assert(adapter.calls.some(c => c.args.includes('load')));
-  assert(!adapter.calls.some(c => c.args.includes('pull') && !c.args.includes('never')));
-  const stop = adapter.calls.findIndex(c => c.args[0] === 'stop' && c.args.at(-1) === 'swuniverse-prod-frontend');
-  const remove = adapter.calls.findIndex(c => c.args[0] === 'rm' && c.args.at(-1) === 'swuniverse-prod-frontend');
-  assert(stop >= 0 && remove > stop);
-});
-
 test('corrupt backup and a failing previous-app probe do not replace the original DB', async t => {
   const { deployment, adapter } = await fixture(t);
   const backup = await deployment.deploy();
@@ -216,4 +191,12 @@ test('a command that closes stdin rejects undelivered input without crashing the
     input: 'x'.repeat(2 * 1024 * 1024), timeout: 3000,
   }), /Befehlseingabe/);
   assert.equal(await new ProcessAdapter().run(process.execPath, ['-e', 'process.exit(0)']), '');
+});
+
+test('maintenance proxy serves the release maintenance page as 503 and keeps wiki and mail routes', () => {
+  const proxy = maintenanceCaddy(release);
+  assert(proxy.includes('/srv/releases/' + release + '/frontend/wartung'));
+  assert(proxy.includes('error 503') && proxy.includes('Retry-After 60'));
+  assert(proxy.includes('wiki:3000') && proxy.includes('nginx-mailcow:8080'));
+  assert.throws(() => maintenanceCaddy('not-a-sha'), /Ungültiger Proxy-Release/);
 });
