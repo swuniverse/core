@@ -51,6 +51,7 @@ import {
   calculateColonyBalance,
   simulateColonyTick,
   NO_BALANCE_MODIFIERS,
+  type AccountLifeStandard,
   type ColonyBalanceModifiers,
 } from './colony-balance';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
@@ -154,9 +155,10 @@ export class ColonyTickProcessorService {
 
   private async enforceLocalCrewLimit(
     colony: Colony,
-    events: ColonyTickEvent[] = [],
+    lifeStandard: AccountLifeStandard,
+    events: ColonyTickEvent[],
   ): Promise<void> {
-    const removed = await this.colonyCrewService.removeExcessColonyCrew(colony);
+    const removed = await this.colonyCrewService.removeExcessColonyCrew(colony, lifeStandard);
     if (removed > 0) {
       events.push({
         type: 'CREW_LIMIT_EXCEEDED',
@@ -204,7 +206,7 @@ export class ColonyTickProcessorService {
       await this.growPopulation(colony, balanceModifiers);
       await this.processFabricationQueue(colony);
       await this.processCrewTrainingQueue(colony);
-      await this.enforceLocalCrewLimit(colony, pendingMessageEvents);
+      await this.enforceLocalCrewLimit(colony, balanceModifiers.lifeStandard, pendingMessageEvents);
       const summary = this.colonyStatsService.calculateSummary(colony);
       return {
         researchPoints: summary.researchPoints,

@@ -32,7 +32,7 @@ import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
-import { calculateColonyBalance, simulateColonyTick } from './colony-balance';
+import { calculateColonyBalance, simulateColonyTick, type AccountLifeStandard } from './colony-balance';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 
 /**
@@ -53,6 +53,7 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
   let processor: ColonyTickProcessorService;
   let ownerId: number;
   let colonyId: number;
+  const crewLimitAccounts: Array<AccountLifeStandard | undefined> = [];
 
   beforeAll(async () => {
     source = await connectIntegrationDatabase();
@@ -100,7 +101,10 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
         { provide: GameDataService, useFactory: () => new GameDataService(source) },
         {
           provide: ColonyCrewService,
-          useValue: { removeExcessColonyCrew: async () => 0 },
+          useValue: { removeExcessColonyCrew: async (_colony: Colony, account?: AccountLifeStandard) => {
+            crewLimitAccounts.push(account);
+            return 0;
+          } },
         },
         { provide: ColonyEconomyService, useValue: { getCrewTrainingFacility: () => ({ active: false }) } },
         { provide: ColonyFabricationService, useValue: { processFabricationQueue: async () => undefined } },
@@ -120,6 +124,7 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
   });
 
   beforeEach(async () => {
+    crewLimitAccounts.length = 0;
     await resetDatabase(source);
     // Account von heute: Start-Produktionsboost am ersten Tag, Faktor 3.
     const owner = await createUser(source, { createdAt: new Date() });
@@ -261,6 +266,7 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     });
     const loader = module.get(ColonyBalanceModifiersLoader);
     const beforeTick = await loader.forUser(ownerId);
+    const growPopulation = jest.spyOn(processor, 'growPopulation');
 
     // Ohne Chemikalien schaltet der Tick das Gewächshaus ab.
     await processor.processTick(
@@ -275,6 +281,9 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     // Bevölkerung = workers + workless beider Kolonien: 30 + 218 = 248; floor(112 × 100 / 248) = 45.
     expect(beforeTick.lifeStandard).toMatchObject({ absolute: 112, population: 248, percent: 45 });
     expect((await loader.forUser(ownerId)).lifeStandard).toMatchObject({ absolute: 0, percent: 0 });
+    // Wachstum und Crew-Limit rechnen im selben Tick mit diesem Pool, nicht mit dem Stand nach der Abschaltung.
+    expect(growPopulation.mock.calls[0][1].lifeStandard).toBe(beforeTick.lifeStandard);
+    expect(crewLimitAccounts).toEqual([beforeTick.lifeStandard]);
   });
 
   it('bucht nach Sortierung, füllt bis zur Grenze auf und verwirft den Rest', async () => {

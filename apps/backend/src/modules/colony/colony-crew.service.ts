@@ -297,8 +297,11 @@ export class ColonyCrewService {
     return removedCrewIds.length;
   }
 
-  async removeExcessColonyCrew(colony: Colony): Promise<number> {
-    const localLimit = await this.getLocalCrewLimit(colony);
+  /** `account`: im Tick der Pool vor dem Tick, wie beim Wachstum; ohne lädt er den aktuellen Stand. */
+  async removeExcessColonyCrew(colony: Colony, account?: AccountLifeStandard): Promise<number> {
+    const localLimit = account
+      ? this.calculateLocalCrewLimit(colony, account)
+      : await this.getLocalCrewLimit(colony);
     const assignments = (await this.getAvailableColonyCrew(colony.id)).filter(
       (assignment) => assignment.crew?.speciesId !== DROID_CREW_SPECIES_ID,
     );
