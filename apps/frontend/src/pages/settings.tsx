@@ -1,7 +1,7 @@
 import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
 import type { CrewRankNameDto, CrewSpeciesSelectionDto } from '@swuniverse/shared';
 import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
@@ -50,17 +50,6 @@ export function SettingsPage() {
           </button>
         ))}
       </div>
-
-      <section className="border border-swu-border bg-swu-surface/60 p-3" aria-labelledby="legal-links-title">
-        <h2 id="legal-links-title" className="mb-2 font-bold text-swu-primary">
-          Rechtliches und Hilfe
-        </h2>
-        <div className="flex flex-wrap gap-4 text-sm">
-          <Link className="text-swu-accent hover:underline" to="/impressum">Impressum</Link>
-          <Link className="text-swu-accent hover:underline" to="/datenschutz">Datenschutz</Link>
-          <Link className="text-swu-accent hover:underline" to="/hilfe">Hilfe</Link>
-        </div>
-      </section>
 
       <div className="mt-4">
         {activeTab === 'profile' && <ProfileTab />}
