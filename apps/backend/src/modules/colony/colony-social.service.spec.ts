@@ -33,36 +33,6 @@ describe('ColonySocialService', () => {
     );
   });
 
-  it('calculates negative effect as ceil population / 70', () => {
-    const service = createService();
-    expect(service.getNegativeEffect(0)).toBe(0);
-    expect(service.getNegativeEffect(1)).toBe(1);
-    expect(service.getNegativeEffect(70)).toBe(1);
-    expect(service.getNegativeEffect(71)).toBe(2);
-  });
-
-  it('calculates generated crew from the STU wiki formula', () => {
-    const service = createService();
-    expect(
-      service.calculateGeneratedCrew({
-        primaryEffect: 40,
-        secondaryEffect: 1,
-        negativeEffect: 9,
-        workers: 100,
-        lifeStandardPercent: 13,
-      }),
-    ).toBe(10);
-    expect(
-      service.calculateGeneratedCrew({
-        primaryEffect: 100,
-        secondaryEffect: 20,
-        negativeEffect: 5,
-        workers: 50,
-        lifeStandardPercent: 100,
-      }),
-    ).toBe(20);
-  });
-
   it('builds local social summary values from production deltas', () => {
     const service = createService();
     const colony = { population: 100, stats: { workers: 50 } } as any;

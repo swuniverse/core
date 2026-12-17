@@ -6,7 +6,6 @@ import {
   NO_BALANCE_MODIFIERS,
   accountLifeStandard,
   calculateFieldYield,
-  lifeStandardPercent,
   simulateColonyTick,
   type ColonyBalanceModifiers,
 } from './colony-balance';
@@ -311,17 +310,6 @@ describe('Wachstum und Lebensstandard', () => {
     }) as unknown as Colony;
   const growth = (c: Colony, percent: number) =>
     calculateColonyBalance(catalog, c, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 0, population: 0, workers: 0, percent } }).growth;
-
-  it.each([
-    // STU getLifeStandardPercentage
-    [100, 0, 0],
-    [100, 50, 50],
-    [100, 100, 100],
-    [100, 150, 100],
-    [0, 5, 100],
-  ])('Lebensstandard %i Einwohner, %i Grundversorgung → %i %%', (population, absolute, percent) => {
-    expect(lifeStandardPercent(population, absolute)).toBe(percent);
-  });
 
   it.each([
     // workers, workless, Wohnraum, Limit, Einwanderung an, Lebensstandard %, Erwartung

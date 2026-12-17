@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { crewNegativeEffect, generatedCrew as crewFormula, lifeStandardPercent } from '@swuniverse/shared';
 import { Colony } from './entities/colony.entity';
 import {
   effectAmount,
-  lifeStandardPercent,
   poolLifeStandard,
   type AccountLifeStandard,
   type ColonyEffectsView,
@@ -30,14 +30,6 @@ export interface MiseryBreakdown {
   fromUpgrades: number;
   fromHousing: number;
   total: number;
-}
-
-export interface GeneratedCrewInput {
-  primaryEffect: number;
-  secondaryEffect: number;
-  negativeEffect: number;
-  workers: number;
-  lifeStandardPercent: number;
 }
 
 @Injectable()
@@ -102,10 +94,6 @@ export class ColonySocialService {
     };
   }
 
-  getNegativeEffect(population: number): number {
-    return Math.ceil(Math.max(0, population) / 70);
-  }
-
   /**
    * Elend und Hoffnung: misery of one colony.
    * - workers: ceil(workers of active farms, breweries etc. / workersPerPoint)
@@ -160,24 +148,7 @@ export class ColonySocialService {
 
   /** Negative effect used for the crew: population share, plus misery once active. */
   getTotalNegativeEffect(colony: Colony): number {
-    return (
-      this.getNegativeEffect(colony.population ?? 0) +
-      (this.miseryAffectsCrew() ? this.getMisery(colony) : 0)
-    );
-  }
-
-  calculateGeneratedCrew(input: GeneratedCrewInput): number {
-    const effectivePositive = Math.min(
-      Math.max(
-        input.primaryEffect -
-          4 * Math.max(0, input.negativeEffect - input.secondaryEffect),
-        0,
-      ),
-      input.workers,
-    );
-    return Math.floor(
-      10 + (effectivePositive / 5) * (input.lifeStandardPercent / 100),
-    );
+    return crewNegativeEffect(colony.population ?? 0, this.miseryAffectsCrew() ? this.getMisery(colony) : 0);
   }
 
   /**
@@ -194,7 +165,7 @@ export class ColonySocialService {
     const primary = this.getPositivePrimaryEffect(summary, factionKey);
     const secondary = this.getPositiveSecondaryEffect(summary, factionKey);
     const negative = this.getTotalNegativeEffect(colony);
-    return this.calculateGeneratedCrew({
+    return crewFormula({
       primaryEffect: primary.value,
       secondaryEffect: secondary.value,
       negativeEffect: negative,
@@ -219,7 +190,7 @@ export class ColonySocialService {
   ) {
     const primary = this.getPositivePrimaryEffect(summary, factionKey);
     const secondary = this.getPositiveSecondaryEffect(summary, factionKey);
-    const populationEffect = this.getNegativeEffect(colony.population ?? 0);
+    const populationEffect = crewNegativeEffect(colony.population ?? 0);
     const miseryBreakdown = this.getMiseryBreakdown(colony);
     const misery = miseryBreakdown.total;
     const miseryActive = this.miseryAffectsCrew();
@@ -229,7 +200,7 @@ export class ColonySocialService {
     const accountLifeStandard: AccountLifeStandard =
       account ??
       poolLifeStandard([{ absolute: lifeStandard.absolute, population: getEffectiveCurrentPopulation(colony), workers }]);
-    const generatedCrew = this.calculateGeneratedCrew({
+    const generatedCrew = crewFormula({
       primaryEffect: primary.value,
       secondaryEffect: secondary.value,
       negativeEffect,

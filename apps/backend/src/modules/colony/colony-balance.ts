@@ -2,6 +2,7 @@ import type { BuildingDef, BuildingFunctionDef, GameDataService } from '../game-
 import {
   applyProductionBoost,
   isProductionBoostedBuilding,
+  lifeStandardPercent,
   PRODUCTION_BOOST_COMMODITY_IDS,
   resolveBuildingEpsProc,
   type ProductionBoostState,
@@ -52,13 +53,6 @@ export const NO_BALANCE_MODIFIERS: ColonyBalanceModifiers = {
   bugHunterBoosts: 0,
   lifeStandard: NO_LIFE_STANDARD,
 };
-
-/** STU `ColonyPopulationCalculator::getLifeStandardPercentage`; Bevölkerung = Arbeiter + Arbeitslose. */
-export function lifeStandardPercent(population: number, absolute: number): number {
-  if (absolute <= 0) return 0;
-  if (absolute >= population) return 100;
-  return Math.floor((absolute * 100) / population);
-}
 
 /**
  * Lebensstandard der Kolonien eines Accounts (Stand vor dem Tick). Aufgegebene Kolonien zählen nicht.

@@ -1,4 +1,9 @@
 import { useMemo, useState } from 'react';
+import {
+  crewNegativeEffect,
+  generatedCrew,
+  lifeStandardPercent,
+} from '@swuniverse/shared';
 import type { ColonyDetailV2 } from '../types';
 import { NumberInput as NumberField } from '../../../components/NumberInput';
 
@@ -25,21 +30,14 @@ export function CrewSocialSection({
     social.calculatorDefaults.accountPopulation,
   );
   const calculatedCrew = useMemo(() => {
-    // The life standard counts account-wide: all colonies share one pool.
-    const lifePercent =
-      accountPopulation <= 0
-        ? lifeStandardAbsolute > 0
-          ? 100
-          : 0
-        : lifeStandardAbsolute >= accountPopulation
-          ? 100
-          : Math.floor((lifeStandardAbsolute * 100) / accountPopulation);
-    const negative = Math.ceil(Math.max(0, population) / 70) + Math.max(0, misery);
-    const effectivePositive = Math.min(
-      Math.max(primary - 4 * Math.max(0, negative - secondary), 0),
+    // Der Lebensstandard zählt accountweit: alle Kolonien teilen einen Pool.
+    return generatedCrew({
+      primaryEffect: primary,
+      secondaryEffect: secondary,
       workers,
-    );
-    return Math.floor(10 + (effectivePositive / 5) * (lifePercent / 100));
+      negativeEffect: crewNegativeEffect(population, misery),
+      lifeStandardPercent: lifeStandardPercent(accountPopulation, lifeStandardAbsolute),
+    });
   }, [
     primary,
     secondary,
