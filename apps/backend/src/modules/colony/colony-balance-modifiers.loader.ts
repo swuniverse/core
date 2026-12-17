@@ -36,7 +36,9 @@ export class ColonyBalanceModifiersLoader {
     const byUser = new Map<number, Colony[]>();
     for (const colony of colonies) {
       if (colony.userId == null) continue;
-      byUser.set(colony.userId, [...(byUser.get(colony.userId) ?? []), colony]);
+      const own = byUser.get(colony.userId);
+      if (own) own.push(colony);
+      else byUser.set(colony.userId, [colony]);
     }
     for (const [userId, modifiers] of boosts) {
       const own = byUser.get(userId);
