@@ -55,12 +55,22 @@ export function initAnalytics(config: AnalyticsConfig = defaultConfig): void {
   document.head.appendChild(script);
 }
 
-export function trackPageView(path: string, title: string): void {
+export function trackPageView(path: string): void {
   if (!active || isAnalyticsOptedOut()) return;
   const paq = (window as MatomoWindow)._paq;
   paq?.push(['setCustomUrl', path]);
-  paq?.push(['setDocumentTitle', title]);
+  paq?.push(['setDocumentTitle', document.title]);
   paq?.push(['trackPageView']);
+}
+
+// Seiten setzen document.title erst in eigenen Effekten (PageHeader), oft nach dem Laden der Daten.
+// shortcut: feste Wartezeit; Seiten, die länger laden, melden den Standardtitel. Bei Bedarf auf ein Titel-Event umstellen.
+export const PAGE_VIEW_DELAY_MS = 1000;
+
+/** Meldet den Seitenaufruf verzögert; der Rückgabewert bricht ihn ab (z. B. bei sofortiger Weiterleitung). */
+export function schedulePageView(path: string): () => void {
+  const timer = setTimeout(() => trackPageView(path), PAGE_VIEW_DELAY_MS);
+  return () => clearTimeout(timer);
 }
 
 export function resetAnalyticsForTests(): void {
