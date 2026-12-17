@@ -45,7 +45,7 @@ export class ColonyBuildingEffectsService {
     active: boolean;
     capacity: number;
   } {
-    const capacity = this.statsService.calculateSummary(colony).productionDelta.get(this.undergroundLogisticsCommodityId) ?? 0;
+    const capacity = this.statsService.calculateSummary(colony).effectDelta.get(this.undergroundLogisticsCommodityId) ?? 0;
     return {
       present: (colony.fields ?? []).some(field => this.fieldTouchesCommodity(field, this.undergroundLogisticsCommodityId)),
       active: capacity > 0,
@@ -59,7 +59,7 @@ export class ColonyBuildingEffectsService {
     capacity: number;
   } {
     const summary = this.statsService.calculateSummary(colony);
-    const capacity = summary.productionDelta.get(this.orbitalMaintenanceCommodityId) ?? 0;
+    const capacity = summary.effectDelta.get(this.orbitalMaintenanceCommodityId) ?? 0;
     return {
       present: (colony.fields ?? []).some((field) =>
         this.fieldTouchesCommodity(field, this.orbitalMaintenanceCommodityId),
@@ -135,7 +135,7 @@ export class ColonyBuildingEffectsService {
       if (production.amount >= 0) continue;
       const commodity = this.gameData.getCommodity(production.commodityId);
       if (!commodity || commodity.isSaveable || commodity.isDeposit) continue;
-      const available = summary.productionDelta.get(production.commodityId) ?? 0;
+      const available = summary.effectDelta.get(production.commodityId) ?? 0;
       if (available + production.amount < 0) {
         return { commodityId: production.commodityId, available };
       }

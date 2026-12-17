@@ -9,7 +9,7 @@ describe('Underground logistics from stored effect production', () => {
   function fixture(commodityId: number, amount: number) {
     const data = { getBuilding: () => ({ production: [{ commodityId, amount: 4 }] }) };
     const functions = { countActiveFunctions: jest.fn(() => 1) };
-    const stats = { calculateSummary: () => ({ productionDelta: new Map([[commodityId, amount]]) }) };
+    const stats = { calculateSummary: () => ({ effectDelta: new Map([[commodityId, amount]]) }) };
     const service = new ColonyBuildingEffectsService(data as never, functions as never, stats as never);
     const colony = { fields: [{ id: 1, buildingId: 800300011, isActive: true, isBuilding: false }] } as Colony;
     return { service, colony, functions };

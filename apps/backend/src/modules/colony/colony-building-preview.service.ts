@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type {
@@ -12,6 +12,8 @@ import {
   ColonyStatsService,
   getColonyChangeable,
 } from './colony-stats.service';
+import { NO_BALANCE_MODIFIERS } from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 import { ColonyField } from './entities/colony-field.entity';
 import { Colony } from './entities/colony.entity';
 
@@ -23,6 +25,7 @@ export class ColonyBuildingPreviewService {
     private readonly gameData: GameDataService,
     @InjectRepository(ColonyField)
     private readonly fields: Repository<ColonyField>,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   /** STU `buildingPreview.twig`: limits and the balance once the building runs on the field. */
@@ -62,8 +65,9 @@ export class ColonyBuildingPreviewService {
     const baseHousing =
       (getColonyChangeable(colony).maxPopulation ?? 0) -
       this.stats.calculateSummary(colony).housingBonus;
-    const current = this.stats.calculatePlanningSummary(colony, baseHousing);
-    const preview = this.stats.calculatePlanningSummary(planned, baseHousing);
+    const modifiers = (await this.modifiersLoader?.forUser(colony.userId)) ?? NO_BALANCE_MODIFIERS;
+    const current = this.stats.calculatePlanningSummary(colony, baseHousing, modifiers);
+    const preview = this.stats.calculatePlanningSummary(planned, baseHousing, modifiers);
     const production = (summary: ColonyInternalSummary) =>
       new Map([...summary.productionDelta, ...summary.depositDelta]);
     const currentProduction = production(current);

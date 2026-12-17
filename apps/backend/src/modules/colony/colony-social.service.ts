@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Colony } from './entities/colony.entity';
-import { ColonyInternalSummary } from './colony-stats.service';
+import { effectAmount, type ColonyEffectsView } from './colony-balance';
 import { GameDataService } from '../game-data/game-data.service';
 
 export interface SocialEffectValue {
@@ -49,11 +49,11 @@ export class ColonySocialService {
 
   getLifeStandard(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
   ): LifeStandardValue {
     const commodityId =
       this.requireSocialEffects().lifeStandardCommodityId;
-    const absolute = summary.productionDelta.get(commodityId) ?? 0;
+    const absolute = effectAmount(summary, commodityId);
     const percent = this.getLifeStandardPercent(
       colony.population ?? 0,
       absolute,
@@ -69,10 +69,10 @@ export class ColonySocialService {
   }
 
   /** Life standard production of one colony (may be 0, never negative). */
-  getLifeStandardProduction(summary: ColonyInternalSummary): number {
+  getLifeStandardProduction(summary: ColonyEffectsView): number {
     const commodityId =
       this.requireSocialEffects().lifeStandardCommodityId;
-    return Math.max(0, summary.productionDelta.get(commodityId) ?? 0);
+    return Math.max(0, effectAmount(summary, commodityId));
   }
 
   /** Pools life standard, population and workers of one owner's colonies. */
@@ -105,7 +105,7 @@ export class ColonySocialService {
   }
 
   getPositivePrimaryEffect(
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     factionKey?: string,
   ): SocialEffectValue {
     const commodityId =
@@ -114,12 +114,12 @@ export class ColonySocialService {
     return {
       commodityId,
       name: commodity?.name ?? `Effekt #${commodityId}`,
-      value: summary.productionDelta.get(commodityId) ?? 0,
+      value: effectAmount(summary, commodityId),
     };
   }
 
   getPositiveSecondaryEffect(
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     factionKey?: string,
   ): SocialEffectValue {
     const commodityId =
@@ -128,7 +128,7 @@ export class ColonySocialService {
     return {
       commodityId,
       name: commodity?.name ?? `Effekt #${commodityId}`,
-      value: summary.productionDelta.get(commodityId) ?? 0,
+      value: effectAmount(summary, commodityId),
     };
   }
 
@@ -222,7 +222,7 @@ export class ColonySocialService {
    */
   calculateLocalCrewLimit(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     factionKey?: string,
     lifeStandardPercent?: number,
   ): number {
@@ -242,7 +242,7 @@ export class ColonySocialService {
 
   buildSocialSummary(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     global: {
       globalCrewLimit: number;
       crewOnShips: number;
@@ -309,7 +309,7 @@ export class ColonySocialService {
    * Workers of a colony. colony_changeable is the live value; colony_stats can be
    * stale (e.g. 0 workers on old colonies), which capped the crew at its base 10.
    */
-  private getWorkers(colony: Colony, summary: ColonyInternalSummary): number {
+  private getWorkers(colony: Colony, summary: ColonyEffectsView): number {
     return colony.changeable?.workers ?? colony.stats?.workers ?? summary.workersUsed;
   }
 

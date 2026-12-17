@@ -177,14 +177,21 @@ describe('DashboardService header', () => {
             ? { name: 'Hyperraumtheorie', mappedCommodityId: 800000343 }
             : { name: 'Sprungnavigation' },
         ),
+        // Kunststoffwerk: +4 Kunststoff, -3 Chemikalien.
+        getBuilding: () => ({
+          id: 12,
+          epsProc: 0,
+          bonuses: { storage: 0, energy: 0 },
+          production: [{ commodityId: 800000343, amount: 4 }, { commodityId: 800000336, amount: -3 }],
+        }),
+        getBuildingFunctions: () => [],
+        getCommodity: (id: number) => ({ id, isSaveable: true }),
+        getColonyClass: () => undefined,
       } as never,
       { getRef: jest.fn(async () => null) } as never,
       {} as never,
-      {
-        calculateSummary: jest.fn(() => ({
-          productionDelta: new Map([[800000343, 6]]),
-        })),
-      } as never,
+      // Start-Boost Faktor 1,5 → 6 Kunststoff; die Anzeige zeigt die gebuchte Produktion.
+      { forUser: jest.fn(async () => ({ productionBoost: { factor: 1.5 }, bugHunterBoosts: 0 })) } as never,
       {} as never,
     );
 

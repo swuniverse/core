@@ -22,7 +22,7 @@ import { ColonyEventService } from '../messaging/colony-event.service';
 import { ColonyOwnershipService } from './colony-ownership.service';
 import {
   ColonyStatsService,
-  ColonyInternalSummary,
+  ColonyCapacity,
   deductColonyEnergy,
   getColonyChangeable,
 } from './colony-stats.service';
@@ -689,7 +689,7 @@ export class ColonyConstructionService {
   }
 
   private getUnavailableEffectCommodity(
-    summary: ColonyInternalSummary,
+    summary: ColonyCapacity,
     definition: BuildingDef,
   ): { commodityId: number; available: number } | null {
     for (const production of definition.production ?? []) {
@@ -697,8 +697,7 @@ export class ColonyConstructionService {
       const commodity = this.gameData.getCommodity(production.commodityId);
       if (!commodity || commodity.isSaveable || commodity.isDeposit) continue;
 
-      const available =
-        summary.productionDelta.get(production.commodityId) ?? 0;
+      const available = summary.effectDelta.get(production.commodityId) ?? 0;
       if (available + production.amount < 0) {
         return { commodityId: production.commodityId, available };
       }

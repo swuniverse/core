@@ -25,7 +25,8 @@ import { Colony } from '../colony/entities/colony.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { User } from '../auth/user.entity';
-import { setProductionBoostAccounts } from '../colony/production-boost.registry';
+import type { ColonyBalanceModifiers } from '../colony/colony-balance';
+import { ColonyBalanceModifiersLoader } from '../colony/colony-balance-modifiers.loader';
 import { UserLockService } from '../auth/user-lock.service';
 import { isVacationEffective, WsEventType } from '@swuniverse/shared';
 import { resolveSpaceLocation } from '../spacecraft/spacecraft-field';
@@ -94,6 +95,7 @@ export class TickService {
     @Optional() private readonly npcFleet?: NpcFleetService,
     @Optional() private readonly forcePoints?: ForcePointsService,
     private readonly gameRounds?: GameRoundService,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   @GatedCron(CronExpression.EVERY_HOUR, {
@@ -180,9 +182,10 @@ export class TickService {
       const researchByUser = new Map<number, number>();
       const commodityProductionByUser = new Map<number, Map<number, number>>();
       const users = await this.userRepo.find({
-        select: ['id', 'vacationMode', 'vacationStartedAt', 'faction', 'createdAt'],
+        select: ['id', 'vacationMode', 'vacationStartedAt', 'faction'],
       });
-      setProductionBoostAccounts(users);
+      const balanceModifiers =
+        (await this.modifiersLoader?.forUsers(users.map((user) => user.id))) ?? new Map();
       const vacationNow = new Date();
       const vacationUsers = new Set(
         users.filter((user) => isVacationEffective(user, vacationNow))
@@ -205,7 +208,12 @@ export class TickService {
           // Shipyard jobs of vacationers finish in the minute runner (STU process tick).
           if (vacationUsers.has(colony.userId)) continue;
           const colonyUserId = colony.userId;
-          const tickResult = await this.processColonyTick(colony, colonyUserId, tickNumber);
+          const tickResult = await this.processColonyTick(
+            colony,
+            colonyUserId,
+            tickNumber,
+            balanceModifiers.get(colonyUserId),
+          );
           researchByUser.set(
             colonyUserId,
             (researchByUser.get(colonyUserId) || 0) + tickResult.researchPoints,
@@ -427,8 +435,13 @@ export class TickService {
     return { message: `Schiffstick für ${ship.name} (${spacecraftId}) ausgeführt` };
   }
 
-  private async processColonyTick(colony: Colony, userId: number, tickNumber: number) {
-    const tickResult = await this.colonyService.processTick(colony, tickNumber);
+  private async processColonyTick(
+    colony: Colony,
+    userId: number,
+    tickNumber: number,
+    modifiers?: ColonyBalanceModifiers,
+  ) {
+    const tickResult = await this.colonyService.processTick(colony, tickNumber, modifiers);
     this.gateway.emitToUser(userId, WsEventType.COLONY_UPDATED, { colonyId: colony.id });
     if (tickResult.events.length > 0) {
       const storageNotifications =

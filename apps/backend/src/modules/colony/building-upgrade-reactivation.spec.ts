@@ -125,7 +125,7 @@ function setup(producesMaintenance = true, sourceActive = true) {
           );
       }
       return {
-        productionDelta,
+        effectDelta: productionDelta,
         energyDelta,
         effectiveStorageMax: 100,
         effectiveState: {

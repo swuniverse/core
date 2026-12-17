@@ -17,7 +17,6 @@ import type {
 } from '@swuniverse/shared';
 import { AllianceService } from '../alliance/alliance.service';
 import { ForumService } from '../alliance/forum.service';
-import { ColonyStatsService } from '../colony/colony-stats.service';
 import {
   ColonyShipBuildQueue,
   ColonyShipBuildQueueStatus,
@@ -26,6 +25,8 @@ import { Contact } from '../contacts/entities/contact.entity';
 import { ContactMode } from '@swuniverse/shared';
 import { UserSettingsReader } from '../settings/user-settings-reader';
 import { NON_NPC_USER_WHERE } from '../auth/non-npc-users';
+import { calculateColonyBalance, NO_BALANCE_MODIFIERS } from '../colony/colony-balance';
+import { ColonyBalanceModifiersLoader } from '../colony/colony-balance-modifiers.loader';
 
 /** STU `GameEnum::USER_ONLINE_PERIOD` and the Maindesk avatar limit. */
 const ONLINE_PERIOD_MS = 5 * 60_000;
@@ -50,7 +51,7 @@ export class DashboardService {
     private readonly gameData: GameDataService,
     private readonly allianceService: AllianceService,
     private readonly forumService: ForumService,
-    private readonly colonyStatsService: ColonyStatsService,
+    private readonly modifiersLoader: ColonyBalanceModifiersLoader,
     @InjectRepository(ColonyShipBuildQueue)
     private readonly shipyardQueueRepo: Repository<ColonyShipBuildQueue>,
     @InjectRepository(Contact)
@@ -135,12 +136,14 @@ export class DashboardService {
     ]);
     const tech = research ? this.gameData.getTech(research.techId) : undefined;
     const commodityId = tech?.mappedCommodityId ?? tech?.commodityId ?? null;
+    const modifiers =
+      commodityId == null ? NO_BALANCE_MODIFIERS : await this.modifiersLoader.forUser(userId);
     const productionPerTick =
       commodityId == null
         ? 0
         : colonies.reduce((total, colony) => {
             const production =
-              this.colonyStatsService.calculateSummary(colony).productionDelta.get(
+              calculateColonyBalance(this.gameData, colony, modifiers).productionDelta.get(
                 commodityId,
               ) ?? 0;
             return total + Math.max(0, production);

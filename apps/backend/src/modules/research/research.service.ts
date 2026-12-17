@@ -4,19 +4,22 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Research, ResearchStatus } from './entities/research.entity';
+import { User } from '../auth/user.entity';
 import { ShipGiftService } from '../ship-gift/ship-gift.service';
 import { GameDataService, TechDef } from '../game-data/game-data.service';
 import {
   applyResearchBoostCost,
   Faction,
+  getProductionBoostState,
+  type ProductionBoostState,
   MessageTargetKind,
   WsEventType,
 } from '@swuniverse/shared';
-import { getProductionBoostForUser } from '../colony/production-boost.registry';
 import { MessagingService } from '../messaging/messaging.service';
 import { MessageFolder } from '../messaging/message-folder';
 import { GameGateway } from '../websocket/game.gateway';
@@ -51,6 +54,8 @@ export class ResearchService {
     private readonly factionService?: FactionService,
     private readonly awardService?: AwardService,
     private readonly shipGiftService?: ShipGiftService,
+    @Optional() @InjectRepository(User)
+    private readonly users?: Repository<User>,
   ) {}
 
   /** Registered by the spacecraft module; avoids a module import cycle. */
@@ -94,6 +99,7 @@ export class ResearchService {
   ) {
     const techTree = this.gameData.getTechTree();
     const userResearch = await this.getUserResearch(userId);
+    const boost = await this.loadProductionBoost(userId);
     const completed = new Set(
       userResearch
         .filter((r) => r.status === ResearchStatus.COMPLETED)
@@ -178,7 +184,7 @@ export class ResearchService {
           ? baseEffort
           : existing?.remainingPoints != null
             ? spentPoints + existing.remainingPoints
-            : this.getPointsRequiredForUser(tech, userId);
+            : this.getPointsRequiredForUser(tech, boost);
       const remainingPoints =
         existing?.remainingPoints ?? Math.max(0, effort - spentPoints);
       return {
@@ -321,6 +327,7 @@ export class ResearchService {
     }
 
     const userResearch = await this.getUserResearch(userId);
+    const boost = await this.loadProductionBoost(userId);
     const completed = new Set(
       userResearch
         .filter((r) => r.status === ResearchStatus.COMPLETED)
@@ -375,14 +382,14 @@ export class ResearchService {
       research.queuePosition = queuePosition;
       research.blockedReason = null;
       research.remainingPoints =
-        research.remainingPoints ?? this.getPointsRequiredForUser(tech, userId);
+        research.remainingPoints ?? this.getPointsRequiredForUser(tech, boost);
     } else {
       research = this.researchRepo.create({
         userId,
         techId,
         status: targetStatus,
         progress: 0,
-        remainingPoints: this.getPointsRequiredForUser(tech, userId),
+        remainingPoints: this.getPointsRequiredForUser(tech, boost),
         spentPoints: 0,
         sourceCommodityId: tech.mappedCommodityId ?? tech.commodityId ?? null,
         blockedReason: null,
@@ -406,6 +413,7 @@ export class ResearchService {
     }
 
     const userResearch = await this.getUserResearch(userId);
+    const boost = await this.loadProductionBoost(userId);
     const completed = new Set(
       userResearch
         .filter((r) => r.status === ResearchStatus.COMPLETED)
@@ -454,14 +462,14 @@ export class ResearchService {
         research.queuePosition = isFirst ? null : i;
         research.targetTechId = targetTechId;
         research.remainingPoints =
-          research.remainingPoints ?? this.getPointsRequiredForUser(techDef, userId);
+          research.remainingPoints ?? this.getPointsRequiredForUser(techDef, boost);
       } else {
         research = this.researchRepo.create({
           userId,
           techId,
           status: isFirst ? ResearchStatus.IN_PROGRESS : ResearchStatus.QUEUED,
           progress: 0,
-          remainingPoints: this.getPointsRequiredForUser(techDef, userId),
+          remainingPoints: this.getPointsRequiredForUser(techDef, boost),
           spentPoints: 0,
           sourceCommodityId:
             techDef.mappedCommodityId ?? techDef.commodityId ?? null,
@@ -988,12 +996,18 @@ export class ResearchService {
   }
 
   /** Aufwand für einen Spieler: während des Start-Produktionsboosts mit Aufschlag auf Rohstoff-Forschungen. */
-  private getPointsRequiredForUser(tech: TechDef, userId: number): number {
+  private getPointsRequiredForUser(tech: TechDef, boost: ProductionBoostState | null): number {
     return applyResearchBoostCost(
       this.getPointsRequired(tech),
       tech.mappedCommodityId ?? tech.commodityId ?? null,
-      getProductionBoostForUser(userId),
+      boost,
     );
+  }
+
+  /** Start-Produktionsboost des Spielers aus dem Gründungsdatum seines Accounts. */
+  private async loadProductionBoost(userId: number): Promise<ProductionBoostState | null> {
+    const user = await this.users?.findOne({ where: { id: userId }, select: ['id', 'createdAt'] });
+    return getProductionBoostState(user?.createdAt);
   }
 
   private getPointsRequired(tech: TechDef): number {

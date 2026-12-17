@@ -13,10 +13,6 @@ jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 import { Faction } from '@swuniverse/shared';
 import { ResearchService } from './research.service';
 import { TechDef } from '../game-data/game-data.service';
-import {
-  resetProductionBoostAccounts,
-  setProductionBoostAccounts,
-} from '../colony/production-boost.registry';
 import { catalogIds } from '../game-data/testing/real-game-data';
 
 const catalogCommodity = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];
@@ -138,7 +134,7 @@ describe('ResearchService – start production boost surcharge', () => {
 
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date('2027-01-12T12:00:00Z'));
-    setProductionBoostAccounts([{ id: 42, createdAt: new Date('2027-01-10T10:00:00Z') }]);
+    const users = { findOne: async () => ({ id: 42, createdAt: new Date('2027-01-10T10:00:00Z') }) };
     service = new ResearchService(
       {} as any,
       {
@@ -148,21 +144,27 @@ describe('ResearchService – start production boost surcharge', () => {
       } as any,
       {} as any,
       {} as any,
+      undefined,
+      undefined,
+      undefined,
+      users as any,
     );
   });
   afterEach(() => {
-    resetProductionBoostAccounts();
     jest.useRealTimers();
   });
 
-  it('triples resource research but not hypermatter research while the boost runs', () => {
-    expect((service as any).getPointsRequiredForUser(techs[0], 42)).toBe(30);
-    expect((service as any).getPointsRequiredForUser(techs[1], 42)).toBe(30);
+  const pointsFor = async (tech: TechDef) =>
+    (service as any).getPointsRequiredForUser(tech, await (service as any).loadProductionBoost(42));
+
+  it('triples resource research but not hypermatter research while the boost runs', async () => {
+    expect(await pointsFor(techs[0])).toBe(30);
+    expect(await pointsFor(techs[1])).toBe(30);
   });
 
-  it('charges the base effort once the boost has ended', () => {
+  it('charges the base effort once the boost has ended', async () => {
     jest.setSystemTime(new Date('2027-10-27T12:00:00Z'));
-    expect((service as any).getPointsRequiredForUser(techs[0], 42)).toBe(10);
+    expect(await pointsFor(techs[0])).toBe(10);
   });
 });
 

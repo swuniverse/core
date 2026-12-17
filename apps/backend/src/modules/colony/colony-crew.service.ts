@@ -7,7 +7,6 @@ import {
   ColonySocialService,
 } from './colony-social.service';
 import {
-  ColonyInternalSummary,
   ColonyStatsService,
   getColonyChangeable,
   getEffectiveCurrentPopulation,
@@ -17,6 +16,7 @@ import {
   ColonyCrewTrainingQueueStatus,
 } from './entities/colony-crew-training-queue.entity';
 import { Colony } from './entities/colony.entity';
+import type { ColonyEffectsView } from './colony-balance';
 import { Crew, CrewType } from './entities/crew.entity';
 import { CrewAssignment } from './entities/crew-assignment.entity';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
@@ -55,7 +55,7 @@ export class ColonyCrewService {
    */
   getAccountLifeStandard(
     colonies: Colony[],
-    summaries?: Map<number, ColonyInternalSummary>,
+    summaries?: Map<number, ColonyEffectsView>,
   ): AccountLifeStandard {
     return this.colonySocialService.poolLifeStandard(
       colonies
@@ -79,9 +79,9 @@ export class ColonyCrewService {
    */
   async loadAccountLifeStandard(
     current: Colony,
-    currentSummary?: ColonyInternalSummary,
+    currentSummary?: ColonyEffectsView,
   ): Promise<AccountLifeStandard> {
-    const summaries = new Map<number, ColonyInternalSummary>();
+    const summaries = new Map<number, ColonyEffectsView>();
     if (currentSummary) summaries.set(current.id, currentSummary);
     if (current.userId == null) {
       return this.getAccountLifeStandard([current], summaries);
@@ -101,7 +101,7 @@ export class ColonyCrewService {
   calculateLocalCrewLimit(
     colony: Colony,
     account: AccountLifeStandard,
-    summary?: ColonyInternalSummary,
+    summary?: ColonyEffectsView,
   ): number {
     return this.colonySocialService.calculateLocalCrewLimit(
       colony,

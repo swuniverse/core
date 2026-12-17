@@ -4,7 +4,6 @@ import {
   GameDataService,
 } from '../game-data/game-data.service';
 import { Colony } from './entities/colony.entity';
-import { ColonyStatsService } from './colony-stats.service';
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import { COLONY_FUNCTION_GROUPS, COLONY_FUNCTION_IDS } from './colony.constants';
 
@@ -54,21 +53,9 @@ export class ColonyEconomyService {
   ];
 
   constructor(
-    private readonly statsService: ColonyStatsService,
     private readonly gameData: GameDataService,
     private readonly functionManager?: ColonyFunctionManagerService,
   ) {}
-
-  calculateSummary(colony: Colony, excludedFieldIds: Set<number> = new Set()) {
-    return this.statsService.calculateSummary(colony, excludedFieldIds);
-  }
-
-  buildEffectiveState(
-    colony: Colony,
-    excludedFieldIds: Set<number> = new Set(),
-  ) {
-    return this.calculateSummary(colony, excludedFieldIds).effectiveState;
-  }
 
   getActiveFunctions(
     colony: Colony,

@@ -43,7 +43,7 @@ describe('single ticks (STU ManualColonyTick, DoManualSpacecraftTick)', () => {
     await expect(single.service.runColonyTick(10)).resolves.toEqual({ message: 'Kolonie-Tick für Hoth (10) ausgeführt' });
 
     for (const f of [main, single]) {
-      expect(f.colonyService.processTick).toHaveBeenCalledWith(f.colony, expect.any(Number));
+      expect(f.colonyService.processTick).toHaveBeenCalledWith(f.colony, expect.any(Number), undefined);
       expect(f.gateway.emitToUser).toHaveBeenCalledWith(1, WsEventType.COLONY_UPDATED, { colonyId: 10 });
       // storage_notification off: the storage warning is filtered in both paths.
       expect(f.colonyEvents.createTickEvents).toHaveBeenCalledWith(10, 1, [{ type: 'BUILDING_DEACTIVATED' }], expect.any(Number));

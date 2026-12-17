@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type {
   ColonySandboxMetricsDto,
@@ -13,6 +13,8 @@ import {
 import { ColonySocialService } from './colony-social.service';
 import { GameDataService } from '../game-data/game-data.service';
 import { colonySandboxContext } from './colony-sandbox-context';
+import { calculateColonyBalance, NO_BALANCE_MODIFIERS } from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 
 @Injectable()
 export class ColonySandboxPreviewService {
@@ -21,6 +23,7 @@ export class ColonySandboxPreviewService {
     private readonly stats: ColonyStatsService,
     private readonly social: ColonySocialService,
     private readonly gameData: GameDataService,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   private metrics(
@@ -57,9 +60,12 @@ export class ColonySandboxPreviewService {
         sandbox.snapshot.baseHousing ??
         sandbox.snapshot.populationMax -
           this.stats.calculateSummary(context).housingBonus;
+      const modifiers =
+        (await this.modifiersLoader?.forUser(userId, new Date(), manager)) ?? NO_BALANCE_MODIFIERS;
       const planSummary = this.stats.calculatePlanningSummary(
         context,
         baseHousing,
+        modifiers,
       );
       const planMetrics = this.metrics(context, planSummary);
       // The sandbox is deleted together with its source colony (col-AUD-16b).
@@ -68,7 +74,7 @@ export class ColonySandboxPreviewService {
         relations: ['fields', 'changeable', 'stats', 'celestialObject'],
       });
       if (!colony) throw new NotFoundException('Sandbox nicht gefunden.');
-      const liveSummary = this.stats.calculateSummary(colony);
+      const liveSummary = calculateColonyBalance(this.gameData, colony, modifiers);
       const liveMetrics = this.metrics(colony, liveSummary);
       const difference = { ...planMetrics };
       for (const key of Object.keys(planMetrics) as Array<

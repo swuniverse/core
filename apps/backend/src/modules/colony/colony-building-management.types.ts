@@ -1,4 +1,4 @@
-import { ColonyInternalSummary } from './colony-stats.service';
+import type { ColonyEffectsView } from './colony-balance';
 
 export enum BuildingMassActionMode {
   EPS_CONSUMERS = 1,
@@ -78,7 +78,7 @@ export interface BuildingRepairResult {
 }
 
 export function toMassActionSummary(
-  summary: ColonyInternalSummary,
+  summary: ColonyEffectsView,
 ): BuildingMassActionSummaryAfter {
   return {
     energyDelta: summary.energyDelta,

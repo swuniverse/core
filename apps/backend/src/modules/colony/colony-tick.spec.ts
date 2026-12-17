@@ -68,6 +68,7 @@ import { ShipbuildingCoreService } from '../spacecraft/shipbuilding-core.service
 import { ColonyShipyardService } from './colony-shipyard.service';
 import { ColonyConstructionService } from './colony-construction.service';
 import { ColonyTickProcessorService } from './colony-tick-processor.service';
+import { calculateColonyBalance, effectAmount, NO_BALANCE_MODIFIERS, type ColonyEffectsView } from './colony-balance';
 import { TickService } from '../tick/tick.service';
 import {
   GameTickStatus,
@@ -1159,10 +1160,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   );
 
   const statsService = new ColonyStatsService(gameData as any);
-  const colonyEconomyService = new ColonyEconomyService(
-    statsService as any,
-    gameData as any,
-  );
+  const colonyEconomyService = new ColonyEconomyService(gameData as any);
   const colonySocialService = new ColonySocialService(gameData as any);
   const colonyStorageService = new ColonyStorageService(storageRepo as any);
   const config = {
@@ -1239,14 +1237,14 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     loadAccountLifeStandard: jest.fn(
       async (
         colony: Parameters<typeof getLocalLifeStandardPercent>[0],
-        summary?: { productionDelta: Map<number, number> },
+        summary?: ColonyEffectsView,
       ) => ({
-        absolute: summary?.productionDelta.get(catalogCommodity(1300)) ?? 0,
+        absolute: (summary ? effectAmount(summary, catalogCommodity(1300)) : 0),
         population: 0,
         workers: 0,
         percent: getLocalLifeStandardPercent(
           colony,
-          summary?.productionDelta.get(catalogCommodity(1300)) ?? 0,
+          (summary ? effectAmount(summary, catalogCommodity(1300)) : 0),
         ),
       }),
     ),
@@ -1367,6 +1365,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     spacecraftTorpedoService as any,
     interactionContext as any,
   );
+  const balanceModifiersLoader = { forUser: async () => NO_BALANCE_MODIFIERS };
   const projectionService = new ColonyProjectionService(
     colonyRepo as any,
     depositMiningRepo as any,
@@ -1389,6 +1388,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     colonySocialService as any,
     orbitService as any,
     spacecraftTorpedoService as any,
+    balanceModifiersLoader as never,
     timingService,
   );
   const messagingService = { sendSystem: jest.fn() };
@@ -1825,7 +1825,7 @@ describe('colony tick shortage priority', () => {
     };
     const events: ColonyTickEvent[] = [];
     return { ...fixture, colony, events,
-      run: () => fixture.tickProcessorService.balanceAndProduce(colony as never, events) };
+      run: () => fixture.tickProcessorService.balanceAndProduce(colony as never, NO_BALANCE_MODIFIERS, events) };
   }
 
   it('handles a commodity shortage before simultaneous energy shortage', async () => {
@@ -1910,7 +1910,7 @@ describe('colony tick shortage priority', () => {
 
 describe('colony tick calculations', () => {
   it('uses one summary for active building and colony-class production', () => {
-    const { statsService } = createColonyService();
+    const { gameData } = createColonyService();
     const colony = {
       id: 1,
       colonyClassId: 800800001,
@@ -1921,7 +1921,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    const summary = statsService.calculateSummary(colony as any);
+    const summary = calculateColonyBalance(gameData, colony as any, NO_BALANCE_MODIFIERS);
 
     expect(summary.energyDelta).toBe(16);
     expect(summary.productionDelta.get(catalogCommodity(2))).toBe(5);
@@ -2573,7 +2573,7 @@ describe('colony tick calculations', () => {
   });
 
   it('builds effective economy state with active functions and production categories', () => {
-    const { statsService } = createColonyService();
+    const { gameData } = createColonyService();
     const colony = {
       id: 1,
       colonyClassId: 800800001,
@@ -2595,7 +2595,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    const state = statsService.calculateSummary(colony as any).effectiveState;
+    const state = calculateColonyBalance(gameData, colony as any, NO_BALANCE_MODIFIERS).effectiveState;
 
     expect(state.population).toMatchObject({
       current: 84,
@@ -2709,7 +2709,7 @@ describe('colony tick calculations', () => {
   });
 
   it('keeps a typical STU HQ + mine fixture consistent', () => {
-    const { statsService } = createColonyService();
+    const { gameData } = createColonyService();
     const colony = {
       id: 1,
       colonyClassId: 800800001,
@@ -2721,7 +2721,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    const summary = statsService.calculateSummary(colony as any);
+    const summary = calculateColonyBalance(gameData, colony as any, NO_BALANCE_MODIFIERS);
 
     expect({
       energyDelta: summary.energyDelta,
@@ -2761,7 +2761,7 @@ describe('colony tick calculations', () => {
       fields: [{ id: 1, buildingId: 100, isBuilding: false, isActive: true }],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(storage.amount).toBe(100);
     expect(colony.storageUsed).toBe(100);
@@ -4231,7 +4231,7 @@ describe('colony tick calculations', () => {
       fields: [{ id: 1, buildingId: 500, isBuilding: false, isActive: true }],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(mining.amountLeft).toBe(7);
     expect(depositMiningRepo.save).toHaveBeenCalledWith(mining);
@@ -4239,22 +4239,34 @@ describe('colony tick calculations', () => {
 
   it('books production in commodity sort order and fills the first overflowing commodity up to the limit', async () => {
     const upperStorage = jest.fn(async (_colony, _commodityId, amount: number) => amount);
+    // One building whose production map order is the opposite of the STU sort order.
+    const building = {
+      id: 1,
+      epsProc: 0,
+      bonuses: { storage: 0, energy: 0 },
+      production: [
+        { commodityId: 20, amount: 30 },
+        { commodityId: 10, amount: 30 },
+        { commodityId: 30, amount: 5 },
+      ],
+    };
+    const fields = [{ id: 1, buildingId: 1, isBuilding: false, isActive: true }];
     const processor = Object.assign(Object.create(ColonyTickProcessorService.prototype), {
       colonyStatsService: {
         calculateSummary: () => ({
-          // Production map order is the opposite of the STU sort order.
           productionDelta: new Map([[20, 30], [10, 30], [30, 5]]),
           depositConsumption: new Map(),
           depositDelta: new Map(),
           activeFields: [],
           workersUsed: 0,
           energyDelta: 0,
-          effectiveStorageMax: 40,
-          effectiveState: { energy: { max: 0 } },
         }),
       },
       gameData: {
         getCommodity: (id: number) => ({ id, name: String(id), sort: { 10: 1, 20: 2, 30: 3 }[id], isSaveable: true }),
+        getBuilding: () => building,
+        getBuildingFunctions: () => [],
+        getColonyClass: () => undefined,
       },
       colonyStorageService: {
         getStorageUsed: async () => 0,
@@ -4269,7 +4281,8 @@ describe('colony tick calculations', () => {
     const events: Array<{ type: string; commodityId?: number }> = [];
 
     await processor.balanceAndProduce(
-      { id: 1, stats: { maxPopulation: 100, energy: 0 }, fields: [] },
+      { id: 1, stats: { maxPopulation: 100, energy: 0, maxStorage: 40 }, fields },
+      NO_BALANCE_MODIFIERS,
       events,
     );
 
@@ -4308,7 +4321,7 @@ describe('colony tick calculations', () => {
       fields: [field],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(field.isActive).toBe(false);
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
@@ -4346,7 +4359,7 @@ describe('colony tick calculations', () => {
       fields,
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     // netDelta = 10 - 13*3 = -29, shortfall = 29, amountLeft(5) < 29 → deactivate ONE mine
     // After removing one mine: netDelta = 10 - 12*3 = -26, shortfall = 26, 5 < 26 → deactivate another
@@ -4386,7 +4399,7 @@ describe('colony tick calculations', () => {
       fields: [{ id: 1, buildingId: 500, isBuilding: false, isActive: true }],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     // netDelta = 2 - 3 = -1, shortfall = 1, auto-created amountLeft(12) >= 1 → no deactivation
     expect(depositMiningRepo.create).toHaveBeenCalledWith(
@@ -4509,7 +4522,7 @@ describe('colony tick calculations', () => {
       fields: [field],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(field.isActive).toBe(false);
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
@@ -4635,7 +4648,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(consumer.isActive).toBe(true);
     expect(fieldRepo.save).not.toHaveBeenCalledWith(consumer);
@@ -4666,7 +4679,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     // STU compares employment to housing capacity, rather than current population.
     expect(workerField.isActive).toBe(true);
@@ -4703,7 +4716,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    await (service as any).balanceAndProduce(colony);
+    await (service as any).colonyTickProcessorService.balanceAndProduce(colony, NO_BALANCE_MODIFIERS);
 
     expect(consumerField.isActive).toBe(false);
     expect(fieldRepo.save).toHaveBeenCalledWith(consumerField);
@@ -10675,7 +10688,7 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
   });
 
   it('lists consumption ranges, terraforming and module jobs (col-AUD-02b)', async () => {
-    const { service, colonyRepo, colonyCrewService, fabricationQueueRepo, gameData, statsService } =
+    const { service, colonyRepo, colonyCrewService, fabricationQueueRepo, gameData } =
       createColonyService();
     const commodities: Record<number, any> = {
       [catalogCommodity(1)]: { isSaveable: true, sort: 20 },
@@ -10705,17 +10718,15 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
       { colonyId: 1, itemKey: 'hull', amount: 3 },
     ]);
     jest.spyOn(service, 'calculatePopulationGrowth').mockReturnValue(0);
-    const real = statsService.calculateSummary.bind(statsService);
-    jest.spyOn(statsService, 'calculateSummary').mockImplementation((c: any) => ({
-      ...real(c),
-      productionDelta: new Map([
-        [catalogCommodity(1), -10],
-        [catalogCommodity(2), -4],
-        [catalogCommodity(3), 6],
-        [catalogCommodity(4), -2],
-        [catalogCommodity(5), -9],
-      ]),
-    }));
+    const consumer = { id: 1, epsProc: 0, bevUse: 0, bonuses: { storage: 0, energy: 0 }, production: [
+      { commodityId: catalogCommodity(1), amount: -10 },
+      { commodityId: catalogCommodity(2), amount: -4 },
+      { commodityId: catalogCommodity(3), amount: 6 },
+      { commodityId: catalogCommodity(4), amount: -2 },
+      { commodityId: catalogCommodity(5), amount: -9 },
+    ] };
+    gameData.getBuilding.mockImplementation((id: number) => (id === 1 ? consumer : undefined));
+    colony.fields.push({ id: 9, fieldIndex: 9, buildingId: 1, isActive: true, isBuilding: false } as any);
 
     const result: any[] = await service.findAllByUser(1);
 

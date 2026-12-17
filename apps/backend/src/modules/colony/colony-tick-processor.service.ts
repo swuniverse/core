@@ -21,7 +21,6 @@ import { ColonyDefenseService } from './colony-defense.service';
 import { ColonyFabricationService } from './colony-fabrication.service';
 import {
   ColonyStatsService,
-  ColonyInternalSummary,
   adjustColonyPopulationParts,
   getColonyChangeable,
   calculateColonyGrowth,
@@ -50,7 +49,14 @@ import type { ColonyTickResult } from './colony.service';
 
 const COLONY_EXPLORATION_TICKS = 35;
 
-import { applyBugHunterBoost, BUG_HUNTER_COMMODITY_IDS } from '../awards/bug-hunter-award';
+import {
+  calculateColonyBalance,
+  effectAmount,
+  NO_BALANCE_MODIFIERS,
+  type ColonyBalanceModifiers,
+  type ColonyEffectsView,
+} from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 
 @Injectable()
 export class ColonyTickProcessorService {
@@ -81,6 +87,7 @@ export class ColonyTickProcessorService {
     private readonly colonyFabricationService: ColonyFabricationService,
     private readonly tickLock: ColonyTickLockService,
     @Optional() private readonly exploration?: ExplorationService,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   async processCrewTrainingQueue(colony: Colony): Promise<void> {
@@ -188,28 +195,32 @@ export class ColonyTickProcessorService {
    */
   calculatePopulationGrowth(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     lifeStandardPercent?: number,
   ): number {
     return calculateColonyGrowth(
       colony,
       lifeStandardPercent ??
-        getLocalLifeStandardPercent(
-          colony,
-          summary.productionDelta.get(800000211) ?? 0,
-        ),
+        getLocalLifeStandardPercent(colony, effectAmount(summary, 800000211)),
       this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
     );
   }
 
-  async processTick(colony: Colony, tickId?: number): Promise<ColonyTickResult> {
+  /** `modifiers`: vom Haupttick gebündelt geladen; ohne lädt der Processor sie für den Besitzer. */
+  async processTick(
+    colony: Colony,
+    tickId?: number,
+    modifiers?: ColonyBalanceModifiers,
+  ): Promise<ColonyTickResult> {
+    const balanceModifiers =
+      modifiers ?? (await this.modifiersLoader?.forUser(colony.userId)) ?? NO_BALANCE_MODIFIERS;
     return this.tickLock.run(colony.id, async () => {
       const events: ColonyTickEvent[] = [];
       const pendingMessageEvents: ColonyTickEvent[] = [];
       await this.completeBuildingCompletions(colony, events, tickId);
       await this.countActiveTick(colony);
       this.syncDefenseStats(colony);
-      await this.balanceAndProduce(colony, pendingMessageEvents);
+      const bookedProduction = await this.balanceAndProduce(colony, balanceModifiers, pendingMessageEvents);
       await this.growPopulation(colony);
       await this.processFabricationQueue(colony);
       await this.processCrewTrainingQueue(colony);
@@ -217,7 +228,7 @@ export class ColonyTickProcessorService {
       const summary = this.colonyStatsService.calculateSummary(colony);
       return {
         researchPoints: summary.researchPoints,
-        productionDelta: summary.productionDelta,
+        productionDelta: bookedProduction,
         events: [...events, ...pendingMessageEvents],
         pendingMessageEvents,
       };
@@ -430,37 +441,20 @@ export class ColonyTickProcessorService {
     return fieldType === 0 ? 0 : this.gameData.getSurfaceCatalog().normalize(fieldType);
   }
 
-  /** Award "Kammerjäger": +5 % per active boost on Doonium, Kunststoff and Durastahl booked this tick. */
-  private async applyBugHunterBoost(colony: Colony, production: Map<number, number>): Promise<Map<number, number>> {
-    if (colony.userId == null || !BUG_HUNTER_COMMODITY_IDS.some((id) => (production.get(id) ?? 0) > 0)) {
-      return production;
-    }
-    const rows: Array<{ n: number }> = await this.colonyRepo.manager.query(
-      `SELECT COUNT(*)::int AS n FROM "bug_hunter_boosts" WHERE "userId" = $1 AND "expiresAt" > now()`,
-      [colony.userId],
-    );
-    const boosts = rows[0]?.n ?? 0;
-    if (boosts === 0) return production;
-    const boosted = new Map(production);
-    for (const id of BUG_HUNTER_COMMODITY_IDS) {
-      const amount = boosted.get(id);
-      if (amount !== undefined) boosted.set(id, applyBugHunterBoost(amount, boosts));
-    }
-    return boosted;
-  }
-
+  /** Gibt die gebuchte Koloniebilanz zurück (Produktion je Ware nach allen Boosts). */
   async balanceAndProduce(
     colony: Colony,
+    modifiers: ColonyBalanceModifiers,
     events: ColonyTickEvent[] = [],
-  ): Promise<void> {
+  ): Promise<Map<number, number>> {
     const deactivatedFieldIds = new Set<number>();
 
     while (true) {
       let deactivated = false;
-      let currentSummary = this.colonyStatsService.calculateSummary(
-        colony,
-        deactivatedFieldIds,
-      );
+      // Mangel hängt am geboosteten Verbrauch: dieselbe Bilanz wie bei der Buchung, ohne Zufall.
+      const balanceOf = () =>
+        calculateColonyBalance(this.gameData, colony, modifiers, { excludedFieldIds: deactivatedFieldIds });
+      let currentSummary = balanceOf();
       const commodityIds = [
         ...new Set([
           ...currentSummary.productionDelta.keys(),
@@ -502,10 +496,7 @@ export class ColonyTickProcessorService {
         );
         if (changed) {
           deactivated = true;
-          currentSummary = this.colonyStatsService.calculateSummary(
-            colony,
-            deactivatedFieldIds,
-          );
+          currentSummary = balanceOf();
         }
       }
 
@@ -523,10 +514,7 @@ export class ColonyTickProcessorService {
         );
         if (changed) {
           deactivated = true;
-          currentSummary = this.colonyStatsService.calculateSummary(
-            colony,
-            deactivatedFieldIds,
-          );
+          currentSummary = balanceOf();
         }
       }
 
@@ -550,11 +538,11 @@ export class ColonyTickProcessorService {
       if (!deactivated) break;
     }
 
-    const summary = this.colonyStatsService.calculateSummary(
-      colony,
-      deactivatedFieldIds,
-    );
-    const finalProduction = await this.applyBugHunterBoost(colony, summary.productionDelta);
+    const summary = calculateColonyBalance(this.gameData, colony, modifiers, {
+      excludedFieldIds: deactivatedFieldIds,
+      roll: Math.random,
+    });
+    const finalProduction = summary.productionDelta;
     await this.applyDepositConsumption(
       colony,
       summary.depositConsumption,
@@ -639,6 +627,7 @@ export class ColonyTickProcessorService {
     ) {
       await this.colonyRepo.save(colony);
     }
+    return finalProduction;
   }
 
   private async deactivateFirstMatchingField(

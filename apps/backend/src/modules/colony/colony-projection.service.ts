@@ -79,7 +79,9 @@ import {
   COLONY_FUNCTION_IDS,
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
-import { getProductionBoostForUser } from './production-boost.registry';
+import type { ProductionBoostState } from '@swuniverse/shared';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
+import { calculateColonyBalance } from './colony-balance';
 import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
@@ -227,6 +229,7 @@ export class ColonyProjectionService {
     private readonly colonySocialService: ColonySocialService,
     private readonly colonyOrbitService: ColonyOrbitService,
     private readonly spacecraftTorpedoService: SpacecraftTorpedoService,
+    private readonly modifiersLoader: ColonyBalanceModifiersLoader,
     @Optional() private readonly timing?: ColonyTimingService,
   ) {}
 
@@ -378,11 +381,12 @@ export class ColonyProjectionService {
   toColonySummary(
     colony: Colony,
     undergroundVisibility: 'visible' | 'hidden' | 'preview' = 'visible',
+    productionBoost: ProductionBoostState | null = null,
   ): Colony {
     const location = resolveColonyLocation(colony);
     return Object.assign(colony, {
       location,
-      productionBoost: getProductionBoostForUser(colony.userId),
+      productionBoost,
       locationLabel:
         colony.celestialObject?.name || colony.starSystem?.name || 'Unknown',
       ...(colony.starSystem && {
@@ -468,7 +472,8 @@ export class ColonyProjectionService {
   ): Promise<Colony> {
     const fields = colony.fields ?? [];
     const storage = colony.storage ?? [];
-    const summary = this.colonyEconomyService.calculateSummary(colony);
+    const modifiers = await this.modifiersLoader.forUser(colony.userId);
+    const summary = calculateColonyBalance(this.gameData, colony, modifiers);
     const effectiveState = summary.effectiveState;
     const changeable = getColonyChangeable(colony);
     const activeFunctionIds = effectiveState.functions.activeIds;
@@ -847,7 +852,7 @@ export class ColonyProjectionService {
       this.isShipyardField(field, true),
     );
 
-    return Object.assign(this.toColonySummary(colony, undergroundVisibility), {
+    return Object.assign(this.toColonySummary(colony, undergroundVisibility, modifiers.productionBoost), {
       fieldCount: fields.length,
       storageItemCount: storage.length,
       detailV2: {

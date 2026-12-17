@@ -36,12 +36,4 @@ export class BugHunterAwardService {
     await this.orders.send(`${bugHunterOrderMessage(name)}${ORDER_EFFECT_MARKER}${BUG_HUNTER_ORDER_EFFECT}`);
     return result;
   }
-
-  async activeBoosts(userId: number): Promise<number> {
-    const rows: Array<{ n: number }> = await this.dataSource.query(
-      `SELECT COUNT(*)::int AS n FROM "bug_hunter_boosts" WHERE "userId" = $1 AND "expiresAt" > now()`,
-      [userId],
-    );
-    return rows[0]?.n ?? 0;
-  }
 }

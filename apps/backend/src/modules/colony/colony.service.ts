@@ -40,13 +40,19 @@ import { GameDataService, HangarShipDef } from '../game-data/game-data.service';
 import { isFighterYardClass, moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import {
-  ColonyInternalSummary,
   ColonyStatsService,
   adjustColonyPopulationParts,
   deductColonyEnergy,
   getColonyChangeable,
 } from './colony-stats.service';
 import { ColonyEconomyService } from './colony-economy.service';
+import {
+  calculateColonyBalance,
+  NO_BALANCE_MODIFIERS,
+  type ColonyBalanceModifiers,
+  type ColonyEffectsView,
+} from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 import { ColonyStorageService } from './colony-storage.service';
 import { ColonyCrewService } from './colony-crew.service';
 import { ColonyDefenseService } from './colony-defense.service';
@@ -150,7 +156,12 @@ export class ColonyService {
     @Optional() private readonly shipClassDiscovery?: ShipClassDiscoveryService,
     @Optional() @Inject(forwardRef(() => CrewTransferService))
     private readonly crewTransfer?: CrewTransferService,
+    @Optional() private readonly balanceModifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
+
+  private get balanceModifiers(): Pick<ColonyBalanceModifiersLoader, 'forUser'> {
+    return this.balanceModifiersLoader ?? { forUser: async () => NO_BALANCE_MODIFIERS };
+  }
 
   giveUpColony(colonyId: number, userId: number, confirmation: string) {
     return this.colonyAbandonmentService.giveUpColony(
@@ -264,11 +275,12 @@ export class ColonyService {
       moduleJobsByColony.set(job.colonyId, list);
     }
 
-    // Elend und Hoffnung: life standard is pooled over all colonies of the account.
+    // Koloniebilanz mit den Boosts des Spielers; Elend und Hoffnung poolt über alle Kolonien des Accounts.
+    const modifiers = await this.balanceModifiers.forUser(userId);
     const summaries = new Map(
       colonies.map((colony) => [
         colony.id,
-        this.colonyStatsService.calculateSummary(colony),
+        calculateColonyBalance(this.gameData, colony, modifiers),
       ]),
     );
     const accountLifeStandard = this.colonyCrewService.getAccountLifeStandard(
@@ -363,7 +375,7 @@ export class ColonyService {
           finishesAt: f.buildFinishesAt?.toISOString() || null,
         }));
 
-      const base = this.colonyProjectionService.toColonySummary(colony);
+      const base = this.colonyProjectionService.toColonySummary(colony, 'visible', modifiers.productionBoost);
       delete (base as any).fields;
       (base as any).population = summary.effectiveState.population.current;
       (base as any).populationMax = summary.effectivePopulationMax;
@@ -1634,7 +1646,7 @@ export class ColonyService {
 
   calculatePopulationGrowth(
     colony: Colony,
-    summary: ColonyInternalSummary,
+    summary: ColonyEffectsView,
     lifeStandardPercent?: number,
   ): number {
     return this.colonyTickProcessorService.calculatePopulationGrowth(
@@ -1648,12 +1660,6 @@ export class ColonyService {
     return this.colonyTickProcessorService.growPopulation(colony);
   }
 
-  async balanceAndProduce(
-    colony: Colony,
-    events: ColonyTickEvent[] = [],
-  ): Promise<void> {
-    return this.colonyTickProcessorService.balanceAndProduce(colony, events);
-  }
 
   async processCrewTrainingQueue(colony: Colony): Promise<void> {
     return this.colonyTickProcessorService.processCrewTrainingQueue(colony);
@@ -1667,8 +1673,12 @@ export class ColonyService {
     return this.colonyShipyardService.processShipBuildQueue(colony);
   }
 
-  async processTick(colony: Colony, tickId?: number): Promise<ColonyTickResult> {
-    return this.colonyTickProcessorService.processTick(colony, tickId);
+  async processTick(
+    colony: Colony,
+    tickId?: number,
+    modifiers?: ColonyBalanceModifiers,
+  ): Promise<ColonyTickResult> {
+    return this.colonyTickProcessorService.processTick(colony, tickId, modifiers);
   }
 
   async checkBuildingCompletions(

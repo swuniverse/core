@@ -288,6 +288,7 @@ describe('Colony completions (PostgreSQL)', () => {
         .mockImplementationOnce(async () => {
           started();
           await gate;
+          return new Map();
         });
       const main = processor.processTick(await loadColony(), 1000);
       await pending;
