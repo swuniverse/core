@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { defaultViewPath, type AuthResponse } from '@swuniverse/shared';
 import { markDefaultViewApplied } from '../hooks/use-default-view-redirect';
 import { AuthShell } from '../components/auth/AuthShell';
+import { LegalLinks } from '../components/legal/LegalLinks';
 
 function getRememberLoginPreference(): boolean {
   try {
@@ -190,6 +191,7 @@ export function LoginPage() {
           <Link to="/lost-password">Passwort vergessen?</Link>
         </div>
         {round !== null && <p className="swu-auth__meta">Runde {round}</p>}
+        <LegalLinks className="swu-auth__meta" />
       </form>
     </AuthShell>
   );

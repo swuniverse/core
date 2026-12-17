@@ -169,6 +169,12 @@ export function Sidebar({
             </div>
           </div>
         )}
+        <NavLink
+          to="/impressum"
+          className="mt-1 text-[9px] leading-tight text-swu-muted hover:text-swu-accent"
+        >
+          Impressum
+        </NavLink>
       </div>
     </aside>
   );

@@ -1,8 +1,31 @@
+import { useState } from 'react';
+import { isAnalyticsOptedOut, setAnalyticsOptOut } from '../lib/analytics';
 import {
   InfoSection,
   OperatorPlaceholder,
   PublicInfoLayout,
 } from '../components/legal/PublicInfoLayout';
+
+function AnalyticsOptOutToggle() {
+  const [optedOut, setOptedOut] = useState(isAnalyticsOptedOut);
+  return (
+    <div className="space-y-2">
+      <p>
+        Status: {optedOut ? 'Statistik ist für diesen Browser deaktiviert.' : 'Statistik ist aktiv.'}
+      </p>
+      <button
+        type="button"
+        className="swu-btn swu-btn--primary"
+        onClick={() => {
+          setAnalyticsOptOut(!optedOut);
+          setOptedOut(!optedOut);
+        }}
+      >
+        {optedOut ? 'Statistik aktivieren' : 'Statistik deaktivieren'}
+      </button>
+    </div>
+  );
+}
 
 export function PrivacyPage() {
   return (
@@ -14,10 +37,9 @@ export function PrivacyPage() {
 
       <InfoSection title="1. Verantwortlicher">
         <p>
-          <OperatorPlaceholder>[[BETREIBER: Name]]</OperatorPlaceholder>,{' '}
-          <OperatorPlaceholder>[[BETREIBER: Anschrift]]</OperatorPlaceholder>
+          Tobias Mundinger, Buchenstraße 17, 71287 Weissach, Deutschland
           <br />
-          Kontakt: <OperatorPlaceholder>[[BETREIBER: E-Mail-Adresse]]</OperatorPlaceholder>
+          Kontakt: info@swuniverse.net
         </p>
       </InfoSection>
 
@@ -63,16 +85,37 @@ export function PrivacyPage() {
         </p>
       </InfoSection>
 
-      <InfoSection title="6. Empfänger und Übermittlung">
+      <InfoSection title="6. Webanalyse mit Matomo">
+        <p>
+          Zur Reichweitenmessung und Verbesserung des Spiels nutzen wir Matomo. Matomo
+          läuft auf unserem eigenen Server; die Daten werden nicht an Dritte
+          weitergegeben. Matomo setzt bei uns keine Cookies. Die IP-Adresse wird vor der
+          Speicherung um zwei Bytes gekürzt, sodass kein Rückschluss auf einzelne Personen
+          möglich ist. Erfasst werden die gekürzte IP-Adresse, aufgerufene Seiten,
+          Zeitpunkt des Aufrufs, die zuvor besuchte Seite, Browser und Betriebssystem,
+          Bildschirmauflösung und Spracheinstellung.
+        </p>
+        <p>
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse
+          liegt in der Analyse und Verbesserung des Angebots. Die Rohdaten werden nach{' '}
+          <OperatorPlaceholder>[[BETREIBER: Löschfrist Rohdaten]]</OperatorPlaceholder>{' '}
+          gelöscht. Ist im Browser „Do Not Track“ aktiviert, wird nichts erfasst. Darüber
+          hinaus kann der Erfassung hier widersprochen werden; die Entscheidung wird im
+          lokalen Speicher dieses Browsers abgelegt.
+        </p>
+        <AnalyticsOptOutToggle />
+      </InfoSection>
+
+      <InfoSection title="7. Empfänger und Übermittlung">
         <p>
           Daten werden nicht verkauft. Technische Dienstleister erhalten Daten nur,
           soweit dies für Hosting, Mailversand oder Betrieb notwendig und rechtlich
-          abgesichert ist. Eine Übermittlung an Behörden erfolgt nur bei gesetzlicher
+          abgesichert ist. Die Webanalyse mit Matomo erfolgt auf unserem eigenen Server. Eine Übermittlung an Behörden erfolgt nur bei gesetzlicher
           Verpflichtung.
         </p>
       </InfoSection>
 
-      <InfoSection title="7. Rechte betroffener Personen">
+      <InfoSection title="8. Rechte betroffener Personen">
         <p>
           Betroffene Personen haben nach Maßgabe der DSGVO das Recht auf Auskunft,
           Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit
