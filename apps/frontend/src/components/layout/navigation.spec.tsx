@@ -48,6 +48,16 @@ describe('navigation icons', () => {
     expect(version.getAttribute('href')).toBe('/news/9');
   });
 
+  it('links the imprint in the logged-in sidebar', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Impressum' }).getAttribute('href')).toBe('/impressum');
+  });
+
   it('shows the version without a link when no changelog exists', () => {
     render(
       <MemoryRouter>

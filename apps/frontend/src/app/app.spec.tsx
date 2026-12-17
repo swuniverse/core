@@ -418,16 +418,42 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('marks operator placeholders on the imprint page', () => {
-    window.history.pushState({}, '', '/impressum');
+  it('marks operator placeholders on the privacy page', () => {
+    window.history.pushState({}, '', '/datenschutz');
 
     render(<App />);
 
     expect(
       screen
-        .getByText('[[BETREIBER: Name]]')
+        .getByText('[[BETREIBER: Löschfrist Rohdaten]]')
         .getAttribute('data-operator-placeholder'),
     ).toBe('true');
+  });
+
+  it('shows the fan-project and copyright notes and links the privacy policy from the imprint', () => {
+    window.history.pushState({}, '', '/impressum');
+
+    render(<App />);
+
+    for (const heading of ['Angaben gemäß § 5 DDG', 'Hinweis', 'Copyright und Markenhinweise']) {
+      expect(screen.getByRole('heading', { name: heading, level: 2 })).toBeTruthy();
+    }
+    expect(
+      screen.getByRole('link', { name: 'Datenschutzerklärung' }).getAttribute('href'),
+    ).toBe('/datenschutz');
+  });
+
+  it('lets visitors opt out of Matomo on the privacy page', () => {
+    window.history.pushState({}, '', '/datenschutz');
+    localStorage.removeItem('swu-analytics-opt-out');
+
+    render(<App />);
+    expect(screen.getByRole('heading', { name: '6. Webanalyse mit Matomo' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Statistik deaktivieren' }));
+
+    expect(localStorage.getItem('swu-analytics-opt-out')).toBe('1');
+    expect(screen.getByRole('button', { name: 'Statistik aktivieren' })).toBeTruthy();
+    localStorage.removeItem('swu-analytics-opt-out');
   });
 
   it('should render successfully', () => {

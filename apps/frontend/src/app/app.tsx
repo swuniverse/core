@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { initAnalytics, trackPageView } from '../lib/analytics';
 import { ToastProvider } from '../components/Toast';
 import { DatabaseNotices } from '../components/database/DatabaseNotices';
 import { useAuthStore } from '../stores/auth.store';
@@ -102,11 +104,21 @@ function MapEditorRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function AnalyticsTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    initAnalytics();
+    trackPageView(pathname, document.title);
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <ToastProvider>
       <DatabaseNotices />
       <BrowserRouter>
+        <AnalyticsTracker />
         <Routes>
           <Route path="/impressum" element={<ImprintPage />} />
           <Route path="/datenschutz" element={<PrivacyPage />} />

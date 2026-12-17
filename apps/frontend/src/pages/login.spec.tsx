@@ -67,6 +67,12 @@ describe('LoginPage', () => {
     ).toBe(false);
   });
 
+  it('links the imprint below the login form', () => {
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+
+    expect(screen.getByRole('link', { name: 'Impressum' }).getAttribute('href')).toBe('/impressum');
+  });
+
   it('still logs in when local storage is denied', async () => {
     vi.mocked(api.post).mockResolvedValue({
       accessToken: 'memory-access',
