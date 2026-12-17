@@ -19,8 +19,9 @@ describe('Real catalog CLI entry points', () => {
     await db?.destroy();
     if(directory) rmSync(directory,{recursive:true,force:true});
   });
+  // ts-node 10.9 ruft new fs.Stats() auf (DEP0180 ab Node 24); entfernen, wenn ts-node ersetzt ist.
   const cli = (args: string[], nodeEnv = 'test') => spawnSync(process.execPath,
-    ['--require','ts-node/register','--require','tsconfig-paths/register','apps/backend/src/database/game-data-cli.ts',...args],
+    ['--disable-warning=DEP0180','--require','ts-node/register','--require','tsconfig-paths/register','apps/backend/src/database/game-data-cli.ts',...args],
     {cwd:root,encoding:'utf8',timeout:120000,maxBuffer:2*1024*1024,env:{...process.env,NODE_ENV:nodeEnv,DATABASE_URL:process.env.INTEGRATION_DATABASE_URL, GAME_DATA_PATH:join(directory,'missing-yaml'),TS_NODE_PROJECT:'apps/backend/tsconfig.app.json',TS_NODE_COMPILER_OPTIONS:'{"moduleResolution":"node10","module":"commonjs","customConditions":null}'}});
   it('captures, archives and seeds JSON independently of any YAML input', async () => {
     const snapshotFile = join(directory,'snapshot/catalog.json');

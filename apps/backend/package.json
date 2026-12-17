@@ -95,7 +95,7 @@
       "game-data-seed": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts seed",
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --disable-warning=DEP0180 --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts seed",
           "cwd": "{workspaceRoot}",
           "env": {
             "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
@@ -106,7 +106,7 @@
       "game-data-snapshot": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts snapshot",
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --disable-warning=DEP0180 --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts snapshot",
           "cwd": "{workspaceRoot}",
           "env": {
             "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
@@ -117,7 +117,7 @@
       "game-data-export": {
         "executor": "nx:run-commands",
         "options": {
-          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts export",
+          "command": "TS_NODE_PROJECT=apps/backend/tsconfig.app.json node --disable-warning=DEP0180 --require ts-node/register --require tsconfig-paths/register apps/backend/src/database/game-data-cli.ts export",
           "cwd": "{workspaceRoot}",
           "env": {
             "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}"
