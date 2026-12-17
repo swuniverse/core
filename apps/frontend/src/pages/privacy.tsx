@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { isAnalyticsOptedOut, setAnalyticsOptOut } from '../lib/analytics';
 import {
   InfoSection,
-  OperatorPlaceholder,
   PublicInfoLayout,
 } from '../components/legal/PublicInfoLayout';
 
@@ -30,11 +29,6 @@ function AnalyticsOptOutToggle() {
 export function PrivacyPage() {
   return (
     <PublicInfoLayout title="Datenschutzerklärung" eyebrow="DATENSCHUTZ">
-      <p className="border border-amber-400/50 bg-amber-400/10 p-3 text-amber-100">
-        Die hervorgehobenen Betreiberangaben sind Platzhalter und müssen vor einem
-        öffentlichen Betrieb ersetzt werden.
-      </p>
-
       <InfoSection title="1. Verantwortlicher">
         <p>
           Tobias Mundinger, Buchenstraße 17, 71287 Weissach, Deutschland
@@ -97,9 +91,8 @@ export function PrivacyPage() {
         </p>
         <p>
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse
-          liegt in der Analyse und Verbesserung des Angebots. Die Rohdaten werden nach{' '}
-          <OperatorPlaceholder>[[BETREIBER: Löschfrist Rohdaten]]</OperatorPlaceholder>{' '}
-          gelöscht. Ist im Browser „Do Not Track“ aktiviert, wird nichts erfasst. Darüber
+          liegt in der Analyse und Verbesserung des Angebots. Die Rohdaten werden nach
+          180 Tagen gelöscht. Ist im Browser „Do Not Track“ aktiviert, wird nichts erfasst. Darüber
           hinaus kann der Erfassung hier widersprochen werden; die Entscheidung wird im
           lokalen Speicher dieses Browsers abgelegt.
         </p>
