@@ -6,7 +6,6 @@ import {
   calculateColonyBalance,
   calculateColonyCapacity,
   fieldEpsProc,
-  NO_BALANCE_MODIFIERS,
   type ColonyBalance,
   type ColonyBalanceModifiers,
   type ColonyCapacity,
@@ -228,7 +227,7 @@ export class ColonyStatsService {
   calculatePlanningSummary(
     colony: Colony,
     baseHousing: number,
-    modifiers: ColonyBalanceModifiers = NO_BALANCE_MODIFIERS,
+    modifiers: ColonyBalanceModifiers,
   ): ColonyInternalSummary {
     const contributions = this.calculateSummary(colony);
     const workers = contributions.workersUsed;

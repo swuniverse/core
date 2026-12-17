@@ -32,6 +32,7 @@ import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
+import { calculateColonyBalance } from './colony-balance';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 
 /**
@@ -198,6 +199,32 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     expect(after.fields.find((field) => field.fieldIndex === 1)?.isActive).toBe(true);
     // Nur noch die Schmelze verbraucht Energie.
     expect(after.changeable.energy).toBe(45);
+  });
+
+  it('zeigt vor dem Tick denselben Brutto-Wert, den der Tick bucht', async () => {
+    const colony = await loadColony();
+    const modifiers = await module.get(ColonyBalanceModifiersLoader).forUser(ownerId);
+    const shown = calculateColonyBalance(module.get(GameDataService), colony, modifiers).productionDelta.get(DOONIUM);
+
+    await processor.processTick(colony, 1);
+
+    expect(shown).toBe(31);
+    expect(await stored(DOONIUM)).toBe(shown);
+  });
+
+  it('lädt Modifier je Account und zählt abgelaufene Kammerjäger-Boosts nicht', async () => {
+    const veteran = await createUser(source, { createdAt: new Date('2020-01-01T00:00:00Z') });
+    await source.query(
+      `INSERT INTO "bug_hunter_boosts" ("userId", "expiresAt") VALUES ($1, now() - interval '1 day'), ($1, now() + interval '1 day'), ($2, now() + interval '2 days')`,
+      [veteran.id, ownerId],
+    );
+
+    const modifiers = await module.get(ColonyBalanceModifiersLoader).forUsers([ownerId, veteran.id, 999_999]);
+
+    expect(modifiers.get(ownerId)).toMatchObject({ bugHunterBoosts: 2, productionBoost: expect.objectContaining({ factor: 3 }) });
+    // Altaccounts starten den Boost am Launch-Tag, nicht bei der Registrierung.
+    expect(modifiers.get(veteran.id)).toMatchObject({ bugHunterBoosts: 1, productionBoost: expect.objectContaining({ startDate: '2026-12-07' }) });
+    expect(modifiers.has(999_999)).toBe(false);
   });
 
   it('bucht nach Sortierung, füllt bis zur Grenze auf und verwirft den Rest', async () => {
