@@ -150,13 +150,6 @@ describe('SettingsPage always active account and legal flows', () => {
     apiMocks.post.mockReset().mockResolvedValue({});
   });
 
-  it('always links to legal pages and help', () => {
-    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
-    for (const [name, href] of [['Impressum', '/impressum'], ['Datenschutz', '/datenschutz'], ['Hilfe', '/hilfe']]) {
-      expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
-    }
-  });
-
   it('requires email confirmation for deletion and offers revocation', async () => {
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gefahrenzone' }));

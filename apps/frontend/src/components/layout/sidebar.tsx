@@ -38,11 +38,7 @@ const mapEditorNavItem = {
 
 export interface SidebarGameStatus {
   round: number | null;
-  version: string;
-  changelogNewsId: number | null;
 }
-
-const pad = (value: number) => String(value).padStart(2, '0');
 
 export function Sidebar({
   gameStatus,
@@ -52,7 +48,7 @@ export function Sidebar({
   const setUser = useAuthStore((state) => state.setUser);
   const holonetUnread = useHolonetUnreadStore((state) => state.count);
   const refreshHolonetUnread = useHolonetUnreadStore((state) => state.refresh);
-  const { tick, serverTime } = useStatusBar();
+  const { tick } = useStatusBar();
   const extraItems = user?.isAdmin
     ? [adminNavItem]
     : user?.permissions?.includes('MAP_EDITOR')
@@ -129,52 +125,11 @@ export function Sidebar({
           loaded={tick.loaded}
           nextTickAt={tick.nextTickAt}
         />
-        <div
-          title="Serverzeit"
-          className="mt-1 text-center font-mono text-[9px] leading-tight text-swu-muted"
-        >
-          <div>
-            {serverTime
-              ? `${pad(serverTime.getDate())}.${pad(serverTime.getMonth() + 1)}.${serverTime.getFullYear()}`
-              : '--.--.----'}
-          </div>
-          <div>
-            {serverTime
-              ? [
-                  serverTime.getHours(),
-                  serverTime.getMinutes(),
-                  serverTime.getSeconds(),
-                ]
-                  .map(pad)
-                  .join(':')
-              : '--:--:--'}
-          </div>
-        </div>
-        {gameStatus && (
-          <div className="mt-1 w-full px-1 text-center text-[9px] leading-tight text-swu-muted">
-            {gameStatus.round !== null && <div>Runde {gameStatus.round}</div>}
-            <div className="truncate" title={`Version ${gameStatus.version}`}>
-              {gameStatus.changelogNewsId !== null ? (
-                <a
-                  href={`/news/${gameStatus.changelogNewsId}`}
-                  target="_blank"
-                  rel="noopener"
-                  className="hover:text-swu-accent"
-                >
-                  Version {gameStatus.version}
-                </a>
-              ) : (
-                `Version ${gameStatus.version}`
-              )}
-            </div>
+        {gameStatus?.round != null && (
+          <div className="mt-1 text-center text-[9px] leading-tight text-swu-muted">
+            Runde {gameStatus.round}
           </div>
         )}
-        <NavLink
-          to="/impressum"
-          className="mt-1 text-[9px] leading-tight text-swu-muted hover:text-swu-accent"
-        >
-          Impressum
-        </NavLink>
       </div>
     </aside>
   );

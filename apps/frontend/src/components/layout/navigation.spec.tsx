@@ -26,47 +26,26 @@ vi.mock('../../hooks/use-status-bar', () => ({
 vi.mock('../../services/api', () => ({ api: { get: vi.fn() } }));
 
 describe('navigation icons', () => {
-  it('shows the running server time below the tick ring', () => {
+  it('shows only the round below the tick ring', () => {
     render(
       <MemoryRouter>
-        <Sidebar />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTitle('Serverzeit').textContent).toBe('05.08.202610:05:01');
-  });
-
-  it('shows round and version with a link to the newest changelog', () => {
-    render(
-      <MemoryRouter>
-        <Sidebar gameStatus={{ round: 1234, version: 'v1.4.0', changelogNewsId: 9 }} />
+        <Sidebar gameStatus={{ round: 1234 }} />
       </MemoryRouter>,
     );
 
     expect(screen.getByText('Runde 1234')).toBeTruthy();
-    const version = screen.getByRole('link', { name: 'Version v1.4.0' });
-    expect(version.getAttribute('href')).toBe('/news/9');
+    expect(screen.queryByTitle('Serverzeit')).toBeNull();
+    expect(screen.queryByText(/Version/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Impressum' })).toBeNull();
   });
 
-  it('links the imprint in the logged-in sidebar', () => {
+  it('hides the round when none is known', () => {
     render(
       <MemoryRouter>
-        <Sidebar />
+        <Sidebar gameStatus={{ round: null }} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: 'Impressum' }).getAttribute('href')).toBe('/impressum');
-  });
-
-  it('shows the version without a link when no changelog exists', () => {
-    render(
-      <MemoryRouter>
-        <Sidebar gameStatus={{ round: null, version: 'dev', changelogNewsId: null }} />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText('Version dev')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Version/ })).toBeNull();
     expect(screen.queryByText(/Runde/)).toBeNull();
   });
 
