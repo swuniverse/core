@@ -6,7 +6,8 @@
 export const BUG_HUNTER_AWARD = 'CHAMBER_HUNTER';
 export const BUG_HUNTER_BOOST_DAYS = 30;
 export const BUG_HUNTER_BOOST_PERCENT = 5;
-export const BUG_HUNTER_COMMODITY_IDS: readonly number[] = [2, 4, 21];
+/** Katalog-IDs (vor der Katalogmigration 2, 4, 21). */
+export const BUG_HUNTER_COMMODITY_IDS: readonly number[] = [800000276, 800000343, 800000284];
 
 export function bugHunterOrderMessage(playerName: string): string {
   return `Danke ${playerName} für deine Suche nach Bugs! Du hast diesen Monat mit Abstand die meisten gefunden!`;

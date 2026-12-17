@@ -1,4 +1,5 @@
-import { applyBugHunterBoost, bugHunterOrderMessage } from './bug-hunter-award';
+import { PRODUCTION_BOOST_RESEARCH_COMMODITY_IDS } from '@swuniverse/shared';
+import { applyBugHunterBoost, BUG_HUNTER_COMMODITY_IDS, bugHunterOrderMessage } from './bug-hunter-award';
 import { awardOrderMessage } from './faction-awards';
 
 describe('bug hunter award', () => {
@@ -12,6 +13,10 @@ describe('bug hunter award', () => {
   it('pays the fractional bonus with matching probability', () => {
     expect(applyBugHunterBoost(10, 1, 0.1)).toBe(11); // 0.5 bonus, roll below
     expect(applyBugHunterBoost(10, 1, 0.9)).toBe(10);
+  });
+
+  it('boosts Doonium, Kunststoff and Durastahl-Legierung by their catalog IDs', () => {
+    expect([...BUG_HUNTER_COMMODITY_IDS].sort()).toEqual([...PRODUCTION_BOOST_RESEARCH_COMMODITY_IDS].sort());
   });
 
   it('names the player and sends no per-player award order', () => {
