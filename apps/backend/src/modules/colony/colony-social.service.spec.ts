@@ -33,14 +33,6 @@ describe('ColonySocialService', () => {
     );
   });
 
-  it('calculates life standard percentage like STU', () => {
-    const service = createService();
-    expect(service.getLifeStandardPercent(100, 0)).toBe(0);
-    expect(service.getLifeStandardPercent(100, 50)).toBe(50);
-    expect(service.getLifeStandardPercent(100, 100)).toBe(100);
-    expect(service.getLifeStandardPercent(100, 150)).toBe(100);
-  });
-
   it('calculates negative effect as ceil population / 70', () => {
     const service = createService();
     expect(service.getNegativeEffect(0)).toBe(0);
@@ -95,21 +87,6 @@ describe('ColonySocialService', () => {
     expect(result.local.secondaryEffect.value).toBe(20);
     expect(result.local.lifeStandard.percent).toBe(100);
     expect(result.global.globalCrewLimit).toBe(20);
-  });
-
-  it('pools life standard, population and workers of an account', () => {
-    const service = createService();
-    const account = service.poolLifeStandard([
-      { absolute: 0, population: 100, workers: 60 },
-      { absolute: 50, population: 100, workers: 30 },
-    ]);
-    expect(account).toEqual({
-      absolute: 50,
-      population: 200,
-      workers: 90,
-      percent: 25,
-    });
-    expect(service.getSatisfiedWorkerCount(account)).toBe(50);
   });
 
   it('uses the account life standard for the generated crew of a colony', () => {

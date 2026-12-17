@@ -99,12 +99,8 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
         { provide: ConfigService, useValue: { get: () => undefined } },
         { provide: GameDataService, useFactory: () => new GameDataService(source) },
         {
-          // Wachstum gehört zu Schnitt 3; hier ausgeschaltet (Lebensstandard 0 %).
           provide: ColonyCrewService,
-          useValue: {
-            removeExcessColonyCrew: async () => 0,
-            loadAccountLifeStandard: async () => ({ percent: 0 }),
-          },
+          useValue: { removeExcessColonyCrew: async () => 0 },
         },
         { provide: ColonyEconomyService, useValue: { getCrewTrainingFacility: () => ({ active: false }) } },
         { provide: ColonyFabricationService, useValue: { processFabricationQueue: async () => undefined } },
@@ -241,6 +237,44 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     // Altaccounts starten den Boost am Launch-Tag, nicht bei der Registrierung.
     expect(modifiers.get(veteran.id)).toMatchObject({ bugHunterBoosts: 1, productionBoost: expect.objectContaining({ startDate: '2026-12-07' }) });
     expect(modifiers.has(999_999)).toBe(false);
+  });
+
+  it('poolt den Lebensstandard aller Kolonien eines Accounts mit dem Stand vor dem Tick', async () => {
+    // Entscheidung 2026-12-17 (Q2): einmal je Account und Tick, vor jeder Abschaltung.
+    const GEN_GEWAECHSHAUS = 800300179; // -1 Chemikalien, +112 Grundversorgung
+    const second = await source.getRepository(Colony).save({ userId: ownerId, name: 'Tatooine', colonyClassId: 800800001 });
+    await source.getRepository(ColonyChangeable).save({
+      colonyId: second.id,
+      workers: 18,
+      workless: 200,
+      maxPopulation: 300,
+      energy: 50,
+      maxEnergy: 100,
+      maxStorage: 0,
+    });
+    await source.getRepository(ColonyField).save({
+      colonyId: second.id,
+      fieldIndex: 1,
+      fieldType: 801000001,
+      buildingId: GEN_GEWAECHSHAUS,
+      isActive: true,
+    });
+    const loader = module.get(ColonyBalanceModifiersLoader);
+    const beforeTick = await loader.forUser(ownerId);
+
+    // Ohne Chemikalien schaltet der Tick das Gewächshaus ab.
+    await processor.processTick(
+      await source.getRepository(Colony).findOneOrFail({
+        where: { id: second.id },
+        relations: ['fields', 'changeable', 'stats', 'storage', 'celestialObject'],
+      }),
+      1,
+      beforeTick,
+    );
+
+    // Bevölkerung = workers + workless beider Kolonien: 30 + 218 = 248; floor(112 × 100 / 248) = 45.
+    expect(beforeTick.lifeStandard).toMatchObject({ absolute: 112, population: 248, percent: 45 });
+    expect((await loader.forUser(ownerId)).lifeStandard).toMatchObject({ absolute: 0, percent: 0 });
   });
 
   it('bucht nach Sortierung, füllt bis zur Grenze auf und verwirft den Rest', async () => {

@@ -1,8 +1,3 @@
-import {
-  applyProductionBoost,
-  isProductionBoostedBuilding,
-  type ProductionBoostState,
-} from '@swuniverse/shared';
 import type {
   BuildingDef,
   ColonyField,
@@ -104,20 +99,6 @@ export function formatBoostFactor(factor: number): string {
 export function formatBoostDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-');
   return `${d}.${m}.${y}`;
-}
-
-/**
- * Zusatz einer Produktionszeile durch den Start-Produktionsboost (0 ohne Boost).
- * Energie und Vorkommen werden nie geboostet.
- */
-export function productionBoostBonus(
-  amount: number,
-  production: ReadonlyArray<{ commodityId: number; amount: number }>,
-  boost: ProductionBoostState | null | undefined,
-  isDeposit = false,
-): number {
-  if (!boost?.active || isDeposit || !isProductionBoostedBuilding(production)) return 0;
-  return applyProductionBoost(amount, boost.factor) - amount;
 }
 
 function baseTerrainType(tileId: string, terrainBaseTypes?: TerrainBaseTypes): string {

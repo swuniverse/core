@@ -51,6 +51,7 @@ describe('member operations reader (Postgres)', () => {
       dataSource.getRepository(Spacecraft),
       stats,
       new ColonySocialService(gameData),
+      gameData,
     ));
     reader = new TypeOrmMemberOperationsReader(
       dataSource,

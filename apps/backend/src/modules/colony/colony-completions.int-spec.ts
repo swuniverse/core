@@ -47,7 +47,7 @@ describe('Colony completions (PostgreSQL)', () => {
   const past = new Date('2026-01-01T00:00:00Z');
   const gameData = {
     getSurfaceCatalog: () => ({ normalize: (id: number) => id }),
-    getColonyClass: () => ({ bevGrowthRate: 100 }),
+    getColonyClass: () => ({ bevGrowthRate: 100, baseProduction: [] }),
     getTerraforming: () => ({ toFieldType: '801000019' }),
     getTerraformingForFieldType: () => [],
     getBuilding: () => ({
@@ -56,6 +56,8 @@ describe('Colony completions (PostgreSQL)', () => {
       integrity: 100,
       bevUse: 2,
       bevPro: 5,
+      production: [],
+      bonuses: { storage: 0, energy: 0 },
       functions: [800400027],
     }),
     getBuildingFunctions: () => [800400027],

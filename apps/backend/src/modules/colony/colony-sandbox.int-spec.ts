@@ -29,7 +29,10 @@ describe('Colony sandboxes (PostgreSQL)', () => {
       source.getRepository(ColonySandbox),
       source,
       { hasTechByName: async () => true } as never,
-      { calculateSummary: () => ({ housingBonus: 0 }) } as never,
+      {
+        calculateSummary: () => ({ housingBonus: 0 }),
+        getPlanningFieldYield: () => null,
+      } as never,
     );
   }, 180_000);
 

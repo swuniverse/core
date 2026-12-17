@@ -23,8 +23,6 @@ import {
   ColonyStatsService,
   adjustColonyPopulationParts,
   getColonyChangeable,
-  calculateColonyGrowth,
-  getLocalLifeStandardPercent,
   getEffectiveCurrentPopulation,
   setColonyEnergy,
   syncLegacyColonySnapshot,
@@ -51,11 +49,9 @@ const COLONY_EXPLORATION_TICKS = 35;
 
 import {
   calculateColonyBalance,
-  effectAmount,
   simulateColonyTick,
   NO_BALANCE_MODIFIERS,
   type ColonyBalanceModifiers,
-  type ColonyEffectsView,
 } from './colony-balance';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 
@@ -190,23 +186,6 @@ export class ColonyTickProcessorService {
       );
   }
 
-  /**
-   * Immigration of one colony. `lifeStandardPercent` is the owner's pooled
-   * life standard; without it the colony's own life standard counts.
-   */
-  calculatePopulationGrowth(
-    colony: Colony,
-    summary: ColonyEffectsView,
-    lifeStandardPercent?: number,
-  ): number {
-    return calculateColonyGrowth(
-      colony,
-      lifeStandardPercent ??
-        getLocalLifeStandardPercent(colony, effectAmount(summary, 800000211)),
-      this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
-    );
-  }
-
   /** `modifiers`: vom Haupttick gebündelt geladen; ohne lädt der Processor sie für den Besitzer. */
   async processTick(
     colony: Colony,
@@ -222,7 +201,7 @@ export class ColonyTickProcessorService {
       await this.countActiveTick(colony);
       this.syncDefenseStats(colony);
       const bookedProduction = await this.balanceAndProduce(colony, balanceModifiers, pendingMessageEvents);
-      await this.growPopulation(colony);
+      await this.growPopulation(colony, balanceModifiers);
       await this.processFabricationQueue(colony);
       await this.processCrewTrainingQueue(colony);
       await this.enforceLocalCrewLimit(colony, pendingMessageEvents);
@@ -543,7 +522,8 @@ export class ColonyTickProcessorService {
     return mining;
   }
 
-  async growPopulation(colony: Colony): Promise<void> {
+  /** Einwanderung aus der Koloniebilanz; `modifiers.lifeStandard` ist der Account-Pool vor dem Tick. */
+  async growPopulation(colony: Colony, modifiers: ColonyBalanceModifiers): Promise<void> {
     const summary = this.colonyStatsService.calculateSummary(colony);
     const changeable = getColonyChangeable(colony);
     const currentPopulation = getEffectiveCurrentPopulation(colony);
@@ -587,15 +567,7 @@ export class ColonyTickProcessorService {
     }
 
     const populationAfterMigration = getEffectiveCurrentPopulation(colony);
-    const account = await this.colonyCrewService.loadAccountLifeStandard(
-      colony,
-      summary,
-    );
-    const growth = this.calculatePopulationGrowth(
-      colony,
-      summary,
-      account.percent,
-    );
+    const growth = calculateColonyBalance(this.gameData, colony, modifiers).growth;
     if (growth <= 0) {
       if (colony.population !== populationAfterMigration) {
         syncLegacyColonySnapshot(colony);

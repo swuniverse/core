@@ -4,6 +4,9 @@ import { catalogDomains, catalogIds } from '../game-data/testing/real-game-data'
 import {
   calculateColonyBalance,
   NO_BALANCE_MODIFIERS,
+  accountLifeStandard,
+  calculateFieldYield,
+  lifeStandardPercent,
   simulateColonyTick,
   type ColonyBalanceModifiers,
 } from './colony-balance';
@@ -44,8 +47,8 @@ describe('start production boost', () => {
   const createdAt = new Date('2027-01-10T10:00:00Z');
   let now = new Date('2027-01-12T12:00:00Z');
   const modifiers = (): ColonyBalanceModifiers => ({
+    ...NO_BALANCE_MODIFIERS,
     productionBoost: getProductionBoostState(createdAt, now),
-    bugHunterBoosts: 0,
   });
   const balance = (buildingIds: number[], mods: ColonyBalanceModifiers = modifiers()) =>
     calculateColonyBalance(
@@ -133,7 +136,7 @@ describe('start production boost', () => {
         { ...createColony(), fields: [10, 11, 13].map((buildingId, index) => ({
           id: index + 1, buildingId, isBuilding: false, isActive: true, bonusMarker: null, terrainTileId: 'S',
         })) } as unknown as Colony,
-        { productionBoost: null, bugHunterBoosts: boosts },
+        { ...NO_BALANCE_MODIFIERS, bugHunterBoosts: boosts },
         { roll },
       ).productionDelta;
 
@@ -228,7 +231,7 @@ describe('simulateColonyTick', () => {
     } as unknown as Colony;
     const entries = (record: Record<number, number>) => new Map(Object.entries(record).map(([k, v]) => [Number(k), v]));
     const result = simulateColonyTick(
-      catalog, colony, { productionBoost: null, bugHunterBoosts: bugHunter },
+      catalog, colony, { ...NO_BALANCE_MODIFIERS, bugHunterBoosts: bugHunter },
       { storage: entries(storage), depositsLeft: entries(deposits) },
     );
     return { ...result, colony, removed: result.deactivations.map((d) => `${d.buildingName}:${d.reason}`) };
@@ -283,5 +286,104 @@ describe('simulateColonyTick', () => {
 
   it('schaltet ab, bis die Energie reicht, auch über 100 Gebäude', () => {
     expect(simulate(Array(105).fill(B.ENERGY), { energy: 0 }).deactivations).toHaveLength(105);
+  });
+});
+
+describe('Wachstum und Lebensstandard', () => {
+  const LIFE = 900;
+  const catalog = {
+    getBuildingFunctions: () => [],
+    getBuilding: (id: number) =>
+      ({ 1: { id: 1, epsProc: 0, bevUse: 0, bevPro: 0, researchPoints: 0, bonuses: { storage: 0 }, production: [{ commodityId: LIFE, amount: 30 }] } })[id],
+    getColonyClass: () => ({ bevGrowthRate: 100, baseProduction: [] }),
+    getCategoriesForTerrainTile: () => [],
+    getCommodity: (id: number) => ({ id, isSaveable: id !== LIFE }),
+    getSocialEffects: () => ({ lifeStandardCommodityId: LIFE }),
+  } as never;
+  const colony = (
+    stats: Partial<{ workers: number; workless: number; maxPopulation: number; populationLimit: number; immigrationEnabled: boolean }>,
+    extra: Partial<Colony> = {},
+  ) =>
+    ({
+      id: 1, colonyClassId: 1, population: 999, energy: 0, energyMax: 0, storageMax: 0, fields: [],
+      stats: { workers: 0, workless: 0, maxPopulation: 0, populationLimit: 0, immigrationEnabled: true, ...stats },
+      ...extra,
+    }) as unknown as Colony;
+  const growth = (c: Colony, percent: number) =>
+    calculateColonyBalance(catalog, c, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 0, population: 0, workers: 0, percent } }).growth;
+
+  it.each([
+    // STU getLifeStandardPercentage
+    [100, 0, 0],
+    [100, 50, 50],
+    [100, 100, 100],
+    [100, 150, 100],
+    [0, 5, 100],
+  ])('Lebensstandard %i Einwohner, %i Grundversorgung → %i %%', (population, absolute, percent) => {
+    expect(lifeStandardPercent(population, absolute)).toBe(percent);
+  });
+
+  it.each([
+    // workers, workless, Wohnraum, Limit, Einwanderung an, Lebensstandard %, Erwartung
+    ['STU-Beispiel', 24, 60, 168, 0, true, 100, 57],
+    // 84 / 3 / 100 × 100 × 50 / 50 ist im Gleitkomma 28,000…004; ceil → 29, wie STU in PHP.
+    ['halber Lebensstandard', 24, 60, 168, 0, true, 50, 29],
+    ['ohne Lebensstandard', 24, 60, 168, 0, true, 0, 0],
+    ['Wohnraum voll', 450, 180, 630, 0, true, 100, 0],
+    ['überbelegt', 20, 132, 100, 0, true, 100, 0],
+    ['Einwanderung aus', 24, 60, 168, 0, false, 100, 0],
+    ['Bevölkerungslimit', 24, 60, 168, 100, true, 100, 16],
+  ] as const)('%s', (_name, workers, workless, maxPopulation, populationLimit, immigrationEnabled, percent, expected) => {
+    expect(growth(colony({ workers, workless, maxPopulation, populationLimit, immigrationEnabled }), percent)).toBe(expected);
+  });
+
+  it('rechnet mit Arbeitern + Arbeitslosen, nicht mit colony.population', () => {
+    const c = colony({ workers: 24, workless: 60, maxPopulation: 168 }, { population: 10 } as Partial<Colony>);
+    expect(growth(c, 100)).toBe(57);
+  });
+
+  it('poolt Grundversorgung über aktive Kolonien des Accounts', () => {
+    const producer = { ...colony({ workers: 20, workless: 0 }), id: 1, fields: [{ id: 1, buildingId: 1, isActive: true, isBuilding: false }] } as unknown as Colony;
+    const hungry = { ...colony({ workers: 20, workless: 0 }), id: 2 } as unknown as Colony;
+    const abandoned = { ...colony({ workers: 100, workless: 0 }), id: 3, isAbandoned: true } as unknown as Colony;
+    expect(accountLifeStandard(catalog, [producer, hungry, abandoned])).toEqual({
+      absolute: 30, population: 40, workers: 40, percent: 75,
+    });
+  });
+});
+
+describe('Feldertrag', () => {
+  const DOONIUM = 800000276;
+  const ORE = 77;
+  const buildings: Record<number, unknown> = {
+    // Kettengebäude mit Vorkommensverbrauch
+    10: { id: 10, epsProc: -5, bevPro: 0, production: [{ commodityId: DOONIUM, amount: 5 }, { commodityId: ORE, amount: -2 }] },
+    // Wohngebäude mit Energie
+    11: { id: 11, epsProc: 4, bevPro: 10, production: [] },
+  };
+  const catalog = {
+    getBuilding: (id: number) => buildings[id],
+    getCategoriesForTerrainTile: () => ['bergbau'],
+    getCommodity: (id: number) => ({ id, isDeposit: id === ORE }),
+  } as never;
+  const boost = { ...NO_BALANCE_MODIFIERS, productionBoost: { factor: 3 } as never, bugHunterBoosts: 1 };
+
+  it('teilt Basis, Marker, Start-Boost und Kammerjäger auf; Vorkommen bleiben ungeboostet', () => {
+    const result = calculateFieldYield(catalog, { solarOutputTJ: null }, { bonusMarker: 'PHRIK', terrainTileId: 'B640' }, 10, boost);
+    expect(result?.production).toEqual([
+      // 5 × 2 (Marker) = 10, × 3 = 30, +5 % = 31,5 → 31
+      { commodityId: DOONIUM, base: 5, marker: 5, boost: 20, bugHunter: 1 },
+      { commodityId: ORE, base: -2, marker: 0, boost: 0, bugHunter: 0 },
+    ]);
+    expect(result?.energy).toEqual({ base: -5, marker: 0 });
+  });
+
+  it('ohne Modifier und Marker nur der Katalogwert', () => {
+    const result = calculateFieldYield(catalog, { solarOutputTJ: null }, { bonusMarker: null, terrainTileId: null }, 11, NO_BALANCE_MODIFIERS);
+    expect(result).toEqual({ energy: { base: 4, marker: 0 }, housing: { base: 10, marker: 0 }, production: [] });
+  });
+
+  it('kennt kein unbekanntes Gebäude', () => {
+    expect(calculateFieldYield(catalog, { solarOutputTJ: null }, { bonusMarker: null, terrainTileId: null }, 99, NO_BALANCE_MODIFIERS)).toBeNull();
   });
 });

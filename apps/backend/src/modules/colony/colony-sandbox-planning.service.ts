@@ -300,7 +300,10 @@ export class ColonySandboxPlanningService {
               ),
             )
           )
-            result.upgrades.push(upgrade);
+            result.upgrades.push({
+              ...upgrade,
+              yield: this.stats.getPlanningFieldYield(colony, field, upgrade.toBuildingId),
+            });
         }
       for (const option of this.gameData.getAllTerraforming()) {
         if (

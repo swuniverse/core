@@ -74,6 +74,7 @@ function createService() {
     shipRepo as any,
     colonyStatsService as any,
     colonySocialService as any,
+    gameData as any,
   );
   return {
     service,
@@ -130,7 +131,7 @@ describe('ColonyCrewService', () => {
 
   it('leaves abandoned colonies out of the life standard pool', () => {
     const { service } = createService();
-    const account = service.getAccountLifeStandard([
+    const account = (service as any).poolOf([
       { id: 1, population: 50, stats: { workers: 20 }, fields: [] },
       { id: 2, isAbandoned: true, population: 50, stats: { workers: 20 }, fields: [] },
     ] as any);

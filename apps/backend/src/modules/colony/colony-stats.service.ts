@@ -5,7 +5,9 @@ import { ColonyField } from './entities/colony-field.entity';
 import {
   calculateColonyBalance,
   calculateColonyCapacity,
+  calculateFieldYield,
   fieldEpsProc,
+  NO_BALANCE_MODIFIERS,
   type ColonyBalance,
   type ColonyBalanceModifiers,
   type ColonyCapacity,
@@ -97,45 +99,6 @@ export function getColonyChangeable(colony: Colony) {
 export function getEffectiveCurrentPopulation(colony: Colony): number {
   const changeable = getColonyChangeable(colony);
   return (changeable.workers ?? 0) + (changeable.workless ?? 0);
-}
-
-/** Life standard percent of one colony alone (owner-less colonies, fallback). */
-export function getLocalLifeStandardPercent(
-  colony: Colony,
-  lifeStandardProduction: number,
-): number {
-  if (lifeStandardProduction <= 0) return 0;
-  const population = getEffectiveCurrentPopulation(colony);
-  if (population <= 0 || lifeStandardProduction > population) return 100;
-  return Math.floor((lifeStandardProduction * 100) / population);
-}
-
-/**
- * STU `ColonyPopulationCalculator::getGrowth`: housing is the active-building
- * capacity (`getMaxBev`), not max(housing, population). No faction factor.
- * `lifeStandardPercent` is the account-wide life standard (Elend und Hoffnung).
- */
-export function calculateColonyGrowth(
-  colony: Colony,
-  lifeStandardPercent: number,
-  bevGrowthRate: number,
-): number {
-  const changeable = getColonyChangeable(colony);
-  if (changeable.immigrationEnabled === false) return 0;
-  const population = getEffectiveCurrentPopulation(colony);
-  const housing = changeable.maxPopulation ?? 0;
-  if (housing - population <= 0 || lifeStandardPercent <= 0) return 0;
-  let immigration = Math.ceil(
-    ((housing - population) / 3 / 100) *
-      bevGrowthRate *
-      (Math.min(100, lifeStandardPercent) / 50),
-  );
-  immigration = Math.min(immigration, housing - population);
-  const populationLimit = changeable.populationLimit ?? 0;
-  if (populationLimit > 0 && population + immigration > populationLimit) {
-    immigration = populationLimit - population;
-  }
-  return Math.max(0, immigration);
 }
 
 export function syncLegacyColonySnapshot(colony: Colony): void {
@@ -258,5 +221,14 @@ export class ColonyStatsService {
     definition: BuildingDef,
   ): number {
     return fieldEpsProc(this.gameData, colony, field, definition);
+  }
+
+  /** Feldertrag für die Planung (Sandbox): ohne Account-Boosts. */
+  getPlanningFieldYield(
+    colony: Pick<Colony, 'solarOutputTJ'>,
+    field: Pick<ColonyField, 'bonusMarker' | 'terrainTileId'>,
+    buildingId: number,
+  ) {
+    return calculateFieldYield(this.gameData, colony, field, buildingId, NO_BALANCE_MODIFIERS);
   }
 }

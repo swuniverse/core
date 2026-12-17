@@ -6,17 +6,14 @@ import {
   AccountLifeStandard,
   ColonySocialService,
 } from './colony-social.service';
-import {
-  ColonyStatsService,
-  getColonyChangeable,
-  getEffectiveCurrentPopulation,
-} from './colony-stats.service';
+import { ColonyStatsService, getColonyChangeable } from './colony-stats.service';
 import {
   ColonyCrewTrainingQueue,
   ColonyCrewTrainingQueueStatus,
 } from './entities/colony-crew-training-queue.entity';
 import { Colony } from './entities/colony.entity';
-import type { ColonyEffectsView } from './colony-balance';
+import { accountLifeStandard, type ColonyEffectsView } from './colony-balance';
+import { GameDataService } from '../game-data/game-data.service';
 import { Crew, CrewType } from './entities/crew.entity';
 import { CrewAssignment } from './entities/crew-assignment.entity';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
@@ -44,57 +41,26 @@ export class ColonyCrewService {
     private readonly shipRepo: Repository<Spacecraft>,
     private readonly colonyStatsService: ColonyStatsService,
     private readonly colonySocialService: ColonySocialService,
+    private readonly gameData: GameDataService,
   ) {
     void this.shipRepo;
   }
 
   /**
-   * Account-wide life standard of the given colonies (all colonies of one
-   * owner); abandoned colonies do not count. `summaries` avoids recalculating
-   * summaries the caller already has.
+   * Lebensstandard des Besitzers über alle aktiven Kolonien (wie ColonyBalanceModifiersLoader).
+   * `current` ersetzt die gespeicherte Kopie, damit In-Memory-Änderungen zählen.
    */
-  getAccountLifeStandard(
-    colonies: Colony[],
-    summaries?: Map<number, ColonyEffectsView>,
-  ): AccountLifeStandard {
-    return this.colonySocialService.poolLifeStandard(
-      colonies
-        .filter((colony) => !colony.isAbandoned)
-        .map((colony) => {
-          const summary =
-            summaries?.get(colony.id) ??
-            this.colonyStatsService.calculateSummary(colony);
-          return {
-            absolute: this.colonySocialService.getLifeStandardProduction(summary),
-            population: getEffectiveCurrentPopulation(colony),
-            workers: getColonyChangeable(colony).workers ?? 0,
-          };
-        }),
-    );
-  }
-
-  /**
-   * Loads all active colonies of the owner and pools their life standard.
-   * `current` replaces its stored copy, so in-memory changes (tick) count.
-   */
-  async loadAccountLifeStandard(
-    current: Colony,
-    currentSummary?: ColonyEffectsView,
-  ): Promise<AccountLifeStandard> {
-    const summaries = new Map<number, ColonyEffectsView>();
-    if (currentSummary) summaries.set(current.id, currentSummary);
-    if (current.userId == null) {
-      return this.getAccountLifeStandard([current], summaries);
-    }
+  async loadAccountLifeStandard(current: Colony): Promise<AccountLifeStandard> {
+    if (current.userId == null) return this.poolOf([current]);
     const stored = await this.colonyRepo.find({
       where: { userId: current.userId, isAbandoned: false },
       relations: ['fields', 'changeable'],
     });
-    const colonies = [
-      ...stored.filter((colony) => colony.id !== current.id),
-      current,
-    ];
-    return this.getAccountLifeStandard(colonies, summaries);
+    return this.poolOf([...stored.filter((colony) => colony.id !== current.id), current]);
+  }
+
+  private poolOf(colonies: Colony[]): AccountLifeStandard {
+    return accountLifeStandard(this.gameData, colonies, (colony) => this.colonyStatsService.calculateSummary(colony));
   }
 
   /** Local crew limit against an already pooled account life standard. */
@@ -113,7 +79,7 @@ export class ColonyCrewService {
 
   async getLocalCrewLimit(colony: Colony): Promise<number> {
     const summary = this.colonyStatsService.calculateSummary(colony);
-    const account = await this.loadAccountLifeStandard(colony, summary);
+    const account = await this.loadAccountLifeStandard(colony);
     return this.calculateLocalCrewLimit(colony, account, summary);
   }
 
@@ -137,7 +103,7 @@ export class ColonyCrewService {
         this.colonyStatsService.calculateSummary(colony),
       ]),
     );
-    const account = this.getAccountLifeStandard(colonies, summaries);
+    const account = this.poolOf(colonies);
     return colonies.reduce(
       (sum, colony) =>
         sum +

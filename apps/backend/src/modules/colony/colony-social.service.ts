@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Colony } from './entities/colony.entity';
-import { effectAmount, type ColonyEffectsView } from './colony-balance';
+import {
+  effectAmount,
+  lifeStandardPercent,
+  poolLifeStandard,
+  type AccountLifeStandard,
+  type ColonyEffectsView,
+} from './colony-balance';
+import { getEffectiveCurrentPopulation } from './colony-stats.service';
 import { GameDataService } from '../game-data/game-data.service';
 
 export interface SocialEffectValue {
@@ -14,17 +21,7 @@ export interface LifeStandardValue extends SocialEffectValue {
   percent: number;
 }
 
-/**
- * Account-wide life standard pool: the life standard of all active colonies
- * of one owner against their whole population. It drives immigration and the
- * crew factor on every colony of that owner.
- */
-export interface AccountLifeStandard {
-  absolute: number;
-  population: number;
-  workers: number;
-  percent: number;
-}
+export type { AccountLifeStandard };
 
 export interface MiseryBreakdown {
   /** Workers of misery-causing buildings (farms, breweries). */
@@ -54,10 +51,7 @@ export class ColonySocialService {
     const commodityId =
       this.requireSocialEffects().lifeStandardCommodityId;
     const absolute = effectAmount(summary, commodityId);
-    const percent = this.getLifeStandardPercent(
-      colony.population ?? 0,
-      absolute,
-    );
+    const percent = lifeStandardPercent(getEffectiveCurrentPopulation(colony), absolute);
     const commodity = this.gameData.getCommodity(commodityId);
     return {
       commodityId,
@@ -73,30 +67,6 @@ export class ColonySocialService {
     const commodityId =
       this.requireSocialEffects().lifeStandardCommodityId;
     return Math.max(0, effectAmount(summary, commodityId));
-  }
-
-  /** Pools life standard, population and workers of one owner's colonies. */
-  poolLifeStandard(
-    entries: Array<{ absolute: number; population: number; workers: number }>,
-  ): AccountLifeStandard {
-    const absolute = entries.reduce(
-      (sum, entry) => sum + Math.max(0, entry.absolute),
-      0,
-    );
-    const population = entries.reduce(
-      (sum, entry) => sum + Math.max(0, entry.population),
-      0,
-    );
-    const workers = entries.reduce(
-      (sum, entry) => sum + Math.max(0, entry.workers),
-      0,
-    );
-    return {
-      absolute,
-      population,
-      workers,
-      percent: this.getLifeStandardPercent(population, absolute),
-    };
   }
 
   /** Workers of one owner covered by the pooled life standard. */
@@ -196,12 +166,6 @@ export class ColonySocialService {
     );
   }
 
-  getLifeStandardPercent(population: number, absolute: number): number {
-    if (absolute <= 0 || population <= 0) return absolute > 0 ? 100 : 0;
-    if (absolute >= population) return 100;
-    return Math.floor((absolute * 100) / population);
-  }
-
   calculateGeneratedCrew(input: GeneratedCrewInput): number {
     const effectivePositive = Math.min(
       Math.max(
@@ -262,12 +226,9 @@ export class ColonySocialService {
     const negativeEffect = populationEffect + (miseryActive ? misery : 0);
     const lifeStandard = this.getLifeStandard(colony, summary);
     const workers = this.getWorkers(colony, summary);
-    const accountLifeStandard: AccountLifeStandard = account ?? {
-      absolute: lifeStandard.absolute,
-      population: colony.population ?? 0,
-      workers,
-      percent: lifeStandard.percent,
-    };
+    const accountLifeStandard: AccountLifeStandard =
+      account ??
+      poolLifeStandard([{ absolute: lifeStandard.absolute, population: getEffectiveCurrentPopulation(colony), workers }]);
     const generatedCrew = this.calculateGeneratedCrew({
       primaryEffect: primary.value,
       secondaryEffect: secondary.value,

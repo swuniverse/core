@@ -36,7 +36,6 @@ import { colonyWreckRepairPlan, isWreckColonyField } from './wreck-repair';
 import { ColonyOrbitService } from './colony-orbit.service';
 import { ColonySocialService } from './colony-social.service';
 import {
-  calculateColonyGrowth,
   ColonyInternalSummary,
   getColonyChangeable,
   syncLegacyColonySnapshot,
@@ -79,9 +78,16 @@ import {
   COLONY_FUNCTION_IDS,
 } from './colony.constants';
 import { hangarBuildCosts } from './hangar-build-costs';
-import type { ProductionBoostState } from '@swuniverse/shared';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
-import { calculateColonyBalance, simulateColonyTick } from './colony-balance';
+import {
+  calculateColonyBalance,
+  calculateFieldYield,
+  NO_BALANCE_MODIFIERS,
+  simulateColonyTick,
+  type ColonyBalanceModifiers,
+} from './colony-balance';
+import type { ColonyFieldYieldDto } from '@swuniverse/shared';
+import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
 import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
@@ -381,8 +387,9 @@ export class ColonyProjectionService {
   toColonySummary(
     colony: Colony,
     undergroundVisibility: 'visible' | 'hidden' | 'preview' = 'visible',
-    productionBoost: ProductionBoostState | null = null,
+    modifiers: Pick<ColonyBalanceModifiers, 'productionBoost' | 'bugHunterBoosts'> = NO_BALANCE_MODIFIERS,
   ): Colony {
+    const productionBoost = modifiers.productionBoost;
     const location = resolveColonyLocation(colony);
     return Object.assign(colony, {
       location,
@@ -459,6 +466,9 @@ export class ColonyProjectionService {
             !field.wreckRepaired && isWreckColonyField(this.gameData, field)
               ? colonyWreckRepairPlan(this.gameData, colony, field)
               : null,
+          yield: field.buildingId
+            ? calculateFieldYield(this.gameData, colony, field, field.buildingId, modifiers)
+            : null,
           ...(locked ? { locked: true, adminPreview: true } : {}),
         };
       }),
@@ -683,7 +693,7 @@ export class ColonyProjectionService {
       assignedTotal,
     ] = await Promise.all([
       this.colonyCrewService.getAssignedToColonyCount(colony.id),
-      this.colonyCrewService.loadAccountLifeStandard(colony, summary),
+      modifiers.lifeStandard,
       this.colonyCrewService.getGlobalCrewLimit(userId),
       this.colonyCrewService.getRemainingCount(userId),
       this.colonyCrewService.getTrainableCount(userId),
@@ -754,6 +764,7 @@ export class ColonyProjectionService {
         energyCost: number;
         costs: Array<{ commodityId: number; amount: number }>;
         downgrade: boolean;
+        yield: ColonyFieldYieldDto | null;
       }>
     >();
     for (const field of fields) {
@@ -783,6 +794,7 @@ export class ColonyProjectionService {
               energyCost: upgrade.energyCost,
               costs: upgrade.costs,
               downgrade: upgrade.downgrade === true,
+              yield: calculateFieldYield(this.gameData, colony, field, upgrade.toBuildingId, modifiers),
             },
           ];
         });
@@ -866,7 +878,7 @@ export class ColonyProjectionService {
       this.isShipyardField(field, true),
     );
 
-    return Object.assign(this.toColonySummary(colony, undergroundVisibility, modifiers.productionBoost), {
+    return Object.assign(this.toColonySummary(colony, undergroundVisibility, modifiers), {
       fieldCount: fields.length,
       storageItemCount: storage.length,
       detailV2: {
@@ -883,6 +895,13 @@ export class ColonyProjectionService {
         },
         activeFunctions: effectiveState.functions.active,
         effectiveState,
+        // Energie der Solargebaeude bei diesem Solarertrag, fuer Baumenue und Bauvorschau.
+        solarEnergy: Object.fromEntries(
+          Object.keys(SWU_SOLAR_BUILDING_ENERGY_FACTOR).map((id) => [
+            id,
+            resolveBuildingEpsProc(Number(id), this.gameData.getBuilding(Number(id))?.epsProc, colony.solarOutputTJ),
+          ]),
+        ),
         surface: this.buildSurfaceInfo(colony, fields),
         options: {
           name: colony.name,
@@ -910,10 +929,7 @@ export class ColonyProjectionService {
         population: {
           current: effectiveCurrentPopulation,
           max: summary.effectivePopulationMax,
-          growth: this.calculatePopulationGrowth(
-            colony,
-            accountLifeStandard.percent,
-          ),
+          growth: summary.growth,
           workers,
           available,
           housing: summary.freeHousing,
@@ -1765,17 +1781,6 @@ export class ColonyProjectionService {
     }
     if (!trainingFacility.active) return 0;
     return Math.min(globalTrainableNow, Math.max(0, 2 - inTraining));
-  }
-
-  private calculatePopulationGrowth(
-    colony: Colony,
-    lifeStandardPercent: number,
-  ): number {
-    return calculateColonyGrowth(
-      colony,
-      lifeStandardPercent,
-      this.gameData.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100,
-    );
   }
 
   private buildEffectSummary(summary: ColonyInternalSummary) {

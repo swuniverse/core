@@ -77,7 +77,12 @@ export class ColonySandboxService {
         ...sandbox.snapshot,
         fields: sandbox.snapshot.fields.map((field) => {
           if (field.layer !== 'UNDERGROUND' || hasUndergroundKnowledge)
-            return { ...field };
+            return {
+              ...field,
+              yield: field.buildingId
+                ? this.statsCalculator.getPlanningFieldYield(sandbox.snapshot, field, field.buildingId)
+                : null,
+            };
           return {
             id: field.id,
             fieldIndex: field.fieldIndex,

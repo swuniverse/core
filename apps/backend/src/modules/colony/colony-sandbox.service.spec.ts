@@ -91,7 +91,10 @@ function setup() {
     repository as never,
     dataSource as never,
     unlocks as never,
-    { calculateSummary: () => ({ housingBonus: 0 }) } as never,
+    {
+      calculateSummary: () => ({ housingBonus: 0 }),
+      getPlanningFieldYield: () => null,
+    } as never,
   );
   return {
     service,

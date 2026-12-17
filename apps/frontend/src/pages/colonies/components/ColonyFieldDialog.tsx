@@ -8,8 +8,8 @@ import {
 import {
   DOME_BUILD_SECONDS,
   DOME_COSTS,
-  applyBonusMarkerYield,
   isDomeTerrainTile,
+  type ColonyFieldYieldDto,
 } from '@swuniverse/shared';
 import {
   buildingImage,
@@ -28,11 +28,7 @@ import type {
 } from '../types';
 import { getTerraformingOptionsForField, isBonusTerrainTile } from '../utils';
 import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
-import {
-  formatBoostFactor,
-  formatSignedAmount,
-  productionBoostBonus,
-} from '../utils';
+import { formatBoostFactor, formatSignedAmount } from '../utils';
 import type { ProductionBoostState } from '@swuniverse/shared';
 import {
   BONUS_MARKER_META,
@@ -223,14 +219,9 @@ export function ColonyFieldDialog({
   const bonusMarker = field.bonusMarker
     ? BONUS_MARKER_META[field.bonusMarker]
     : undefined;
-  // Ertrag auf diesem Feld: ein nutzbarer Bonus-Marker verdoppelt ihn (wie im Backend).
-  const activeBonusMarker =
-    field.bonusMarker && field.bonusMarkerActive !== false
-      ? field.bonusMarker
-      : null;
-  const building = catalogBuilding
-    ? applyBonusMarkerYield(catalogBuilding, activeBonusMarker)
-    : undefined;
+  const building = catalogBuilding;
+  // Ertrag auf diesem Feld rechnet das Backend (Koloniebilanz); ohne Wert gilt der Katalog.
+  const fieldYield = field.yield ?? (building ? catalogYield(building) : null);
   const isHQ =
     field.buildingId != null &&
     [1, 800300535, 800300537].includes(field.buildingId);
@@ -396,13 +387,13 @@ export function ColonyFieldDialog({
   };
 
   // STU fieldAction.twig UPGRADE_OPTIONS: consequences, production and duration of the target.
-  const renderUpgradeTarget = (target: BuildingDef) => {
+  const renderUpgradeTarget = (target: BuildingDef, targetYield: ColonyFieldYieldDto) => {
     const rows: Array<{ key: string; label: ReactNode; value: number }> = [
       { key: 'workers', label: '👤 Arbeiter', value: -(target.bevUse || 0) },
-      { key: 'housing', label: '🏠 Wohnraum', value: target.bevPro || 0 },
+      { key: 'housing', label: '🏠 Wohnraum', value: partTotal(targetYield.housing) },
       { key: 'storage', label: '📦 Lager', value: target.bonuses.storage },
-      { key: 'energy', label: '⚡ Energie', value: target.epsProc || 0 },
-      ...target.production.map((output) => ({
+      { key: 'energy', label: '⚡ Energie', value: partTotal(targetYield.energy) },
+      ...targetYield.production.map((output) => ({
         key: `commodity-${output.commodityId}`,
         label: (
           <span className="flex min-w-0 items-center gap-1.5">
@@ -418,7 +409,7 @@ export function ColonyFieldDialog({
             </span>
           </span>
         ),
-        value: output.amount,
+        value: lineTotal(output),
       })),
     ].filter((row) => row.value !== 0);
     return (
@@ -585,8 +576,8 @@ export function ColonyFieldDialog({
                 </div>
               </div>
 
-              {((building.bevUse || 0) > 0 ||
-                (building.bevPro || 0) > 0 ||
+              {fieldYield && ((building.bevUse || 0) > 0 ||
+                partTotal(fieldYield.housing) > 0 ||
                 building.bonuses.storage !== 0) && (
                 <Section title="Auswirkungen">
                   <div className="space-y-1 text-sm">
@@ -596,11 +587,11 @@ export function ColonyFieldDialog({
                         <span className="text-red-400">-{building.bevUse}</span>
                       </div>
                     )}
-                    {(building.bevPro || 0) > 0 && (
+                    {partTotal(fieldYield.housing) > 0 && (
                       <div className="flex justify-between">
                         <span className="text-swu-muted">🏠 Wohnraum</span>
                         <span className="text-green-400">
-                          +{building.bevPro}
+                          +{partTotal(fieldYield.housing)}
                         </span>
                       </div>
                     )}
@@ -622,25 +613,25 @@ export function ColonyFieldDialog({
                 </Section>
               )}
 
-              {((building.epsProc || 0) !== 0 ||
-                building.production.length > 0) && (
+              {fieldYield && (partTotal(fieldYield.energy) !== 0 ||
+                fieldYield.production.length > 0) && (
                 <Section title="Produktion">
                   <div className="space-y-1 text-sm">
-                    {(building.epsProc || 0) !== 0 && (
+                    {partTotal(fieldYield.energy) !== 0 && (
                       <div className="flex justify-between">
                         <span className="text-swu-muted">⚡ Energie</span>
                         <span
                           className={
-                            (building.epsProc || 0) < 0
+                            partTotal(fieldYield.energy) < 0
                               ? 'text-red-400'
                               : 'text-green-400'
                           }
                         >
-                          {formatSignedAmount(building.epsProc || 0)}
+                          {formatSignedAmount(partTotal(fieldYield.energy))}
                         </span>
                       </div>
                     )}
-                    {building.production.map((p) => (
+                    {fieldYield.production.map((p) => (
                       <div
                         key={p.commodityId}
                         className="flex items-center justify-between gap-2"
@@ -665,26 +656,25 @@ export function ColonyFieldDialog({
                         </button>
                         <span
                           className={
-                            p.amount < 0 ? 'text-red-400' : 'text-green-400'
+                            lineTotal(p) - p.boost - p.bugHunter < 0 ? 'text-red-400' : 'text-green-400'
                           }
                         >
-                          {formatSignedAmount(p.amount)}
-                          {(() => {
-                            const bonus = productionBoostBonus(
-                              p.amount,
-                              building.production,
-                              productionBoost,
-                              commodityMap[p.commodityId]?.isDeposit,
-                            );
-                            return bonus !== 0 && productionBoost ? (
-                              <span
-                                className="ml-1 text-swu-warning"
-                                title={`Startboost ${formatBoostFactor(productionBoost.factor)}`}
-                              >
-                                ({formatSignedAmount(bonus)})
-                              </span>
-                            ) : null;
-                          })()}
+                          {formatSignedAmount(lineTotal(p) - p.boost - p.bugHunter)}
+                          {p.boost + p.bugHunter !== 0 && (
+                            <span
+                              className="ml-1 text-swu-warning"
+                              title={[
+                                p.boost !== 0 && productionBoost
+                                  ? `Startboost ${formatBoostFactor(productionBoost.factor)}`
+                                  : null,
+                                p.bugHunter !== 0 ? 'Kammerjäger' : null,
+                              ]
+                                .filter(Boolean)
+                                .join(', ')}
+                            >
+                              ({formatSignedAmount(p.boost + p.bugHunter)})
+                            </span>
+                          )}
                         </span>
                       </div>
                     ))}
@@ -738,10 +728,8 @@ export function ColonyFieldDialog({
                               {renderUpgradeCosts(upgrade)}
                             </div>
                             {renderUpgradeTarget(
-                              applyBonusMarkerYield(
-                                targetBuilding,
-                                activeBonusMarker,
-                              ),
+                              targetBuilding,
+                              upgrade.yield ?? catalogYield(targetBuilding),
                             )}
                           </div>
                         );
@@ -1377,4 +1365,23 @@ export function ColonyFieldDialog({
       </section>
     </div>
   );
+}
+
+const partTotal = (part: { base: number; marker: number }) => part.base + part.marker;
+const lineTotal = (line: ColonyFieldYieldDto['production'][number]) =>
+  line.base + line.marker + line.boost + line.bugHunter;
+
+/** Katalogwert ohne Feld- und Account-Anteile, solange das Backend keinen Ertrag geliefert hat. */
+function catalogYield(building: BuildingDef): ColonyFieldYieldDto {
+  return {
+    energy: { base: building.epsProc || 0, marker: 0 },
+    housing: { base: building.bevPro || 0, marker: 0 },
+    production: building.production.map((output) => ({
+      commodityId: output.commodityId,
+      base: output.amount,
+      marker: 0,
+      boost: 0,
+      bugHunter: 0,
+    })),
+  };
 }

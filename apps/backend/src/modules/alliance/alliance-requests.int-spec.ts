@@ -83,6 +83,7 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
       dataSource.getRepository(Spacecraft),
       stats,
       new ColonySocialService(gameData),
+      gameData,
     );
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule],

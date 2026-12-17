@@ -29,10 +29,6 @@ import type {
 import { ColonyFieldDialog } from './components/ColonyFieldDialog';
 import { ColonyOverview } from './components/ColonyOverview';
 import { PanelInfo } from './components/PanelInfo';
-import {
-  resolveBuildingEpsProc,
-  SWU_SOLAR_BUILDING_ENERGY_FACTOR,
-} from '@swuniverse/shared';
 import { useSwuColonyEcosystem } from './useSwuColonyEcosystem';
 import { PanelBuild } from './components/PanelBuild';
 import { PanelShipyard } from './components/PanelShipyard';
@@ -929,27 +925,22 @@ export function ColonyDetail({
     return () => window.clearInterval(timer);
   }, [ecosystem]);
   // Solar-Gebaeude zeigen den echten Ertrag dieser Kolonie statt der Katalog-Pauschale.
-  const solarOutputTJ = ecosystem?.solarOutputTJ ?? null;
+  const solarEnergy = colony.detailV2?.solarEnergy;
   const withSolarOutput = (defs: BuildingDef[]) =>
-    solarOutputTJ == null
-      ? defs
-      : defs.map((b) =>
-          b.id in SWU_SOLAR_BUILDING_ENERGY_FACTOR
-            ? {
-                ...b,
-                epsProc: resolveBuildingEpsProc(b.id, b.epsProc, solarOutputTJ),
-              }
-            : b,
-        );
+    solarEnergy
+      ? defs.map((b) =>
+          b.id in solarEnergy ? { ...b, epsProc: solarEnergy[b.id] } : b,
+        )
+      : defs;
   const buildingDefs = useMemo(
     () => withSolarOutput(catalogBuildingDefs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalogBuildingDefs, solarOutputTJ],
+    [catalogBuildingDefs, solarEnergy],
   );
   const allBuildingDefs = useMemo(
     () => withSolarOutput(catalogAllBuildingDefs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [catalogAllBuildingDefs, solarOutputTJ],
+    [catalogAllBuildingDefs, solarEnergy],
   );
   const buildingMap = useMemo<Record<number, BuildingDef>>(
     () => Object.fromEntries(allBuildingDefs.map((b) => [b.id, b])),

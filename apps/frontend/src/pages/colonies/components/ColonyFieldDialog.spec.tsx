@@ -996,41 +996,39 @@ describe('ColonyFieldDialog', () => {
     }
   });
 
-  it('shows the doubled yield of a building on an active bonus marker', () => {
-    const powerPlant: BuildingDef = {
+  it('renders the field yield delivered by the backend, boosts in brackets', () => {
+    const mine: BuildingDef = {
       ...airfield,
       id: 800300265,
-      name: 'Gezeitenkraftwerk',
-      epsProc: 16,
+      name: 'Schmelze',
+      epsProc: -5,
       bevPro: 0,
-      production: [],
+      production: [{ commodityId: 1, amount: 5 }],
     };
     const field: ColonyField = {
       ...builtField,
       layer: 'SURFACE',
-      buildingId: powerPlant.id,
+      buildingId: mine.id,
       availableUpgrades: [],
-      bonusMarker: 'ENERGY',
-      bonusMarkerActive: true,
+      yield: {
+        energy: { base: -5, marker: 0 },
+        housing: { base: 0, marker: 0 },
+        production: [{ commodityId: 1, base: 5, marker: 5, boost: 20, bugHunter: 1 }],
+      },
     };
 
     const { rerender } = render(
-      <ColonyFieldDialog
-        {...defaultProps}
-        field={field}
-        building={powerPlant}
-      />,
+      <ColonyFieldDialog {...defaultProps} field={field} building={mine} />,
     );
-    expect(screen.getByText('+32')).toBeTruthy();
+    // Basis + Marker, Boost-Anteile in Klammern; keine eigene Formel im Frontend.
+    expect(screen.getByText('+10')).toBeTruthy();
+    expect(screen.getByText('(+21)')).toBeTruthy();
+    expect(screen.getAllByText('-5').length).toBeGreaterThan(0);
 
     rerender(
-      <ColonyFieldDialog
-        {...defaultProps}
-        field={{ ...field, bonusMarkerActive: false }}
-        building={powerPlant}
-      />,
+      <ColonyFieldDialog {...defaultProps} field={{ ...field, yield: undefined }} building={mine} />,
     );
-    expect(screen.queryByText('+32')).toBeNull();
-    expect(screen.getByText('+16')).toBeTruthy();
+    expect(screen.getByText('+5')).toBeTruthy();
+    expect(screen.queryByText('(+21)')).toBeNull();
   });
 });

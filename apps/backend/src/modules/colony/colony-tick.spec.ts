@@ -50,7 +50,6 @@ import { ColonyService, type ColonyTickEvent } from './colony.service';
 import {
   ColonyStatsService,
   getColonyChangeable,
-  getLocalLifeStandardPercent,
 } from './colony-stats.service';
 import { ColonyStorageService } from './colony-storage.service';
 import { BuildingLifecycleService } from './building-lifecycle.service';
@@ -68,7 +67,7 @@ import { ShipbuildingCoreService } from '../spacecraft/shipbuilding-core.service
 import { ColonyShipyardService } from './colony-shipyard.service';
 import { ColonyConstructionService } from './colony-construction.service';
 import { ColonyTickProcessorService } from './colony-tick-processor.service';
-import { calculateColonyBalance, effectAmount, NO_BALANCE_MODIFIERS, type ColonyEffectsView } from './colony-balance';
+import { calculateColonyBalance, NO_BALANCE_MODIFIERS } from './colony-balance';
 import { TickService } from '../tick/tick.service';
 import {
   GameTickStatus,
@@ -1234,28 +1233,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     getAssignedToColonyCount: jest.fn(async () => 0),
     getLocalCrewLimit: jest.fn(async () => 10),
     getGlobalCrewLimit: jest.fn(async () => 100),
-    // A single-colony account: the pool equals the colony's own life standard.
-    loadAccountLifeStandard: jest.fn(
-      async (
-        colony: Parameters<typeof getLocalLifeStandardPercent>[0],
-        summary?: ColonyEffectsView,
-      ) => ({
-        absolute: (summary ? effectAmount(summary, catalogCommodity(1300)) : 0),
-        population: 0,
-        workers: 0,
-        percent: getLocalLifeStandardPercent(
-          colony,
-          (summary ? effectAmount(summary, catalogCommodity(1300)) : 0),
-        ),
-      }),
-    ),
+    loadAccountLifeStandard: jest.fn(async () => ({ absolute: 0, population: 0, workers: 0, percent: 0 })),
     calculateLocalCrewLimit: jest.fn(() => 10),
-    getAccountLifeStandard: jest.fn(() => ({
-      absolute: 0,
-      population: 0,
-      workers: 0,
-      percent: 0,
-    })),
     getCrewCountsByColonyIds: jest.fn(async () => new Map<number, number>()),
   };
   const unlockResolver = {
@@ -1563,9 +1542,9 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   };
   const processTick = tickProcessorService.processTick.bind(tickProcessorService);
   jest.spyOn(tickProcessorService, 'processTick').mockImplementation(
-    async (colony, tickId) => {
+    async (colony, tickId, modifiers) => {
       prepareCompletionTransaction(colony);
-      return processTick(colony, tickId);
+      return processTick(colony, tickId, modifiers);
     },
   );
   jest.spyOn(tickProcessorService, 'checkBuildingCompletions').mockImplementation(
@@ -1870,33 +1849,10 @@ describe('colony tick shortage priority', () => {
 });
 
 describe('colony tick calculations', () => {
-  it('uses one summary for active building and colony-class production', () => {
-    const { gameData } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      populationMax: 100,
-      storageMax: 3000,
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    const summary = calculateColonyBalance(gameData, colony as any, NO_BALANCE_MODIFIERS);
-
-    expect(summary.energyDelta).toBe(16);
-    expect(summary.productionDelta.get(catalogCommodity(2))).toBe(5);
-    expect(summary.productionDelta.get(catalogCommodity(1300))).toBe(84);
-    expect(summary.depositDelta.get(catalogCommodity(1505))).toBe(12);
-    expect(summary.researchPoints).toBe(2);
-    expect(summary.effectivePopulationMax).toBe(100);
-    expect(summary.effectiveStorageMax).toBe(4000);
-  });
-
   it.each(['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'])(
     'grows a %s colony by STU getGrowth without a faction factor',
     async (faction) => {
-      const { service, userRepo } = createColonyService();
+      const { tickProcessorService, userRepo } = createColonyService();
       userRepo.findOneBy.mockResolvedValue({ id: 7, faction });
       const colony = {
         id: 1,
@@ -1917,7 +1873,7 @@ describe('colony tick calculations', () => {
         ],
       };
 
-      await service.growPopulation(colony as never);
+      await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
       // ceil((168 - 84) / 3 / 100 * bevGrowthRate * lifeStandard / 50) for both factions.
       expect(colony.population).toBe(141);
@@ -1925,7 +1881,7 @@ describe('colony tick calculations', () => {
   );
 
   it('lets workless emigrate in the same tick when housing is lost (STU ProceedMigration)', async () => {
-    const { service } = createColonyService();
+    const { tickProcessorService } = createColonyService();
     const colony = {
       id: 1,
       userId: 7,
@@ -1945,40 +1901,10 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    await service.growPopulation(colony as never);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.stats.workless).toBeLessThan(60);
     expect(colony.stats.workers).toBe(24);
-  });
-
-  it('matches STU screenshot-style housing and immigration numbers', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 84,
-      populationMax: 0,
-      storageMax: 3000,
-      stats: {
-        workers: 24,
-        workless: 60,
-        maxPopulation: 168,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    const summary = statsService.calculateSummary(colony as any);
-
-    expect(colony.stats.workers + colony.stats.workless).toBe(84);
-    expect(summary.maxHousing).toBe(168);
-    expect(summary.freeHousing).toBe(84);
-    expect((service as any).calculatePopulationGrowth(colony, summary)).toBe(
-      57,
-    );
   });
 
   it('does not double-count active housing when persisted stats exist', () => {
@@ -2000,182 +1926,6 @@ describe('colony tick calculations', () => {
     expect(summary.housingBonus).toBe(84);
     expect(summary.effectivePopulationMax).toBe(168);
     expect(summary.freeHousing).toBe(84);
-  });
-
-  it('uses stats population for STU-style full housing numbers', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 999,
-      populationMax: 0,
-      storageMax: 3000,
-      stats: {
-        workers: 450,
-        workless: 180,
-        maxPopulation: 630,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    const summary = statsService.calculateSummary(colony as any);
-
-    expect(summary.maxHousing).toBe(630);
-    expect(summary.freeHousing).toBe(0);
-    expect((service as any).calculatePopulationGrowth(colony, summary)).toBe(0);
-  });
-
-  it('guards drifted colony population and housing with STU changeable stats', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 184,
-      populationMax: 100,
-      storageMax: 3000,
-      stats: {
-        workers: 20,
-        workless: 132,
-        maxPopulation: 100,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    const summary = statsService.calculateSummary(colony as any);
-
-    expect(colony.stats.workers + colony.stats.workless).toBe(152);
-    expect(summary.maxHousing).toBe(152);
-    expect(summary.freeHousing).toBe(0);
-    expect((service as any).calculatePopulationGrowth(colony, summary)).toBe(0);
-  });
-
-  it('returns no immigration without free housing, enabled immigration, or population-limit capacity', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 168,
-      populationMax: 0,
-      storageMax: 3000,
-      stats: {
-        workers: 24,
-        workless: 144,
-        maxPopulation: 168,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    expect(
-      (service as any).calculatePopulationGrowth(
-        colony,
-        statsService.calculateSummary(colony as any),
-      ),
-    ).toBe(0);
-
-    colony.population = 84;
-    colony.stats.workless = 60;
-    colony.stats.immigrationEnabled = false;
-    expect(
-      (service as any).calculatePopulationGrowth(
-        colony,
-        statsService.calculateSummary(colony as any),
-      ),
-    ).toBe(0);
-
-    colony.stats.immigrationEnabled = true;
-    colony.stats.populationLimit = 100;
-    expect(
-      (service as any).calculatePopulationGrowth(
-        colony,
-        statsService.calculateSummary(colony as any),
-      ),
-    ).toBe(16);
-  });
-
-  it('uses authoritative changeable state to disable immigration', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 84,
-      populationMax: 168,
-      storageMax: 3000,
-      stats: {
-        workers: 24,
-        workless: 60,
-        maxPopulation: 168,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      changeable: {
-        workers: 24,
-        workless: 60,
-        maxPopulation: 168,
-        populationLimit: 0,
-        immigrationEnabled: false,
-        maxEnergy: 100,
-        maxStorage: 3000,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    expect(
-      service.calculatePopulationGrowth(
-        colony as never,
-        statsService.calculateSummary(colony as never),
-      ),
-    ).toBe(0);
-  });
-
-  it('uses the authoritative changeable population limit to cap immigration', () => {
-    const { service, statsService } = createColonyService();
-    const colony = {
-      id: 1,
-      colonyClassId: 800800001,
-      population: 84,
-      populationMax: 168,
-      storageMax: 3000,
-      stats: {
-        workers: 24,
-        workless: 60,
-        maxPopulation: 168,
-        populationLimit: 0,
-        immigrationEnabled: true,
-      },
-      changeable: {
-        workers: 24,
-        workless: 60,
-        maxPopulation: 168,
-        populationLimit: 100,
-        immigrationEnabled: true,
-        maxEnergy: 100,
-        maxStorage: 3000,
-      },
-      fields: [
-        { id: 1, buildingId: 800300535, isBuilding: false, isActive: true },
-      ],
-    };
-
-    expect(
-      service.calculatePopulationGrowth(
-        colony as never,
-        statsService.calculateSummary(colony as never),
-      ),
-    ).toBe(16);
   });
 
   it('emigrates a deterministic number of unemployed residents when housing is exceeded and skips growth', async () => {
@@ -2216,7 +1966,7 @@ describe('colony tick calculations', () => {
         productionDelta: new Map([[1300, 30]]),
       });
 
-    await service.growPopulation(colony as never);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.changeable).toMatchObject({ workers: 18, workless: 8 });
     expect(colony.population).toBe(26);
@@ -2232,7 +1982,7 @@ describe('colony tick calculations', () => {
   });
 
   it('removes only unemployed residents above the population limit and then grows', async () => {
-    const { service, colonyEventService } = createColonyService();
+    const { tickProcessorService, colonyEventService } = createColonyService();
     const colony = {
       id: 1,
       userId: 7,
@@ -2250,7 +2000,7 @@ describe('colony tick calculations', () => {
       fields: [],
     };
 
-    await service.growPopulation(colony as never);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.stats).toMatchObject({ workers: 20, workless: 5 });
     expect(colony.population).toBe(25);
@@ -2264,7 +2014,7 @@ describe('colony tick calculations', () => {
   });
 
   it('removes all unemployed residents when workers fill the population limit', async () => {
-    const { service, colonyEventService } = createColonyService();
+    const { tickProcessorService, colonyEventService } = createColonyService();
     const colony = {
       id: 1,
       userId: 7,
@@ -2282,7 +2032,7 @@ describe('colony tick calculations', () => {
       fields: [],
     };
 
-    await service.growPopulation(colony as never);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.stats).toMatchObject({ workers: 25, workless: 0 });
     expect(colony.population).toBe(25);
@@ -2296,7 +2046,7 @@ describe('colony tick calculations', () => {
   });
 
   it('does not emigrate workers when no unemployed residents exist', async () => {
-    const { service, colonyEventService } = createColonyService();
+    const { tickProcessorService, colonyEventService } = createColonyService();
     const colony = {
       id: 1,
       userId: 7,
@@ -2314,7 +2064,7 @@ describe('colony tick calculations', () => {
       fields: [],
     };
 
-    await service.growPopulation(colony as never);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.stats).toMatchObject({ workers: 30, workless: 0 });
     expect(colonyEventService.createActionEvent).not.toHaveBeenCalled();
@@ -2365,7 +2115,7 @@ describe('colony tick calculations', () => {
       storage: [],
     };
 
-    const result = await service.processTick(colony as never);
+    const result = await service.processTick(colony as never, undefined, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(field).toMatchObject({
       isBuilding: false,
@@ -2506,7 +2256,7 @@ describe('colony tick calculations', () => {
   });
 
   it('keeps colony population and workless stats synchronized during immigration', async () => {
-    const { service, colonyRepo } = createColonyService();
+    const { tickProcessorService, colonyRepo } = createColonyService();
     const colony = {
       id: 1,
       colonyClassId: 800800001,
@@ -2525,7 +2275,7 @@ describe('colony tick calculations', () => {
       ],
     };
 
-    await (service as any).growPopulation(colony);
+    await tickProcessorService.growPopulation(colony as never, { ...NO_BALANCE_MODIFIERS, lifeStandard: { absolute: 1000, population: 0, workers: 0, percent: 100 } });
 
     expect(colony.population).toBe(141);
     expect(colony.stats.workless).toBe(117);
@@ -2690,12 +2440,16 @@ describe('colony tick calculations', () => {
       baseDepositDelta: summary.depositDelta.get(catalogCommodity(1505)),
       researchPoints: summary.researchPoints,
       effectiveStorageMax: summary.effectiveStorageMax,
+      lifeStandard: summary.productionDelta.get(catalogCommodity(1300)),
+      effectivePopulationMax: summary.effectivePopulationMax,
     }).toMatchInlineSnapshot(`
 {
   "baseDepositDelta": 12,
   "dooniumDelta": 15,
+  "effectivePopulationMax": 100,
   "effectiveStorageMax": 4000,
   "energyDelta": 16,
+  "lifeStandard": 84,
   "researchPoints": 2,
 }
 `);
@@ -3076,6 +2830,7 @@ describe('colony tick calculations', () => {
       id: 1,
       userId: 1,
       colonyClassId: 999,
+      solarOutputTJ: null as number | null,
       energy: 50,
       energyMax: 100,
       population: 10,
@@ -3117,11 +2872,18 @@ describe('colony tick calculations', () => {
     expect(field.reactivateAfterUpgrade).toBeNull();
     expect(fieldRepo.save).toHaveBeenCalledWith(field);
 
+    colony.solarOutputTJ = 2400;
     const detail = (await service.findOne(1, 1)) as {
-      detailV2?: { energy?: { current: number; max: number } };
+      detailV2?: {
+        energy?: { current: number; max: number };
+        solarEnergy?: Record<number, number>;
+      };
     };
     expect(detail.detailV2?.energy?.current).toBe(45);
     expect(detail.detailV2?.energy?.max).toBe(100);
+    // Solargebaeude: floor(2400/100 * Faktor) - Orbital-Kollektor 1, Solarfokus 4.5.
+    expect(detail.detailV2?.solarEnergy?.[800300271]).toBe(24);
+    expect(detail.detailV2?.solarEnergy?.[800300285]).toBe(108);
   });
 
   it('repairs a damaged building with proportional costs', async () => {
@@ -10552,7 +10314,7 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
       celestialObject: null,
     }) as any;
 
-  it('loads signatures, defense and growth in batched queries', async () => {
+  it('loads signatures and defense in batched queries', async () => {
     const {
       service,
       colonyRepo,
@@ -10572,10 +10334,6 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     orbitAssignmentRepo.find.mockResolvedValue([
       { colonyId: 2, mode: 'DEFEND' },
     ]);
-    const growth = jest
-      .spyOn(service, 'calculatePopulationGrowth')
-      .mockReturnValue(7);
-
     const result: any[] = await service.findAllByUser(1);
 
     expect(flightSignatures.countVisibleAt).toHaveBeenCalledTimes(1);
@@ -10587,10 +10345,8 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
       true,
       false,
     ]);
-    expect(growth).toHaveBeenCalledTimes(3);
-    expect(result.map((c) => c.overview.population.immigration)).toEqual([
-      7, 7, 7,
-    ]);
+    // Ohne Lebensstandard keine Einwanderung (Bilanz-Wert, kein eigener Wrapper).
+    expect(result.map((c) => c.overview.population.immigration)).toEqual([0, 0, 0]);
   });
 
   it('lists consumption ranges, terraforming and module jobs (col-AUD-02b)', async () => {
@@ -10623,7 +10379,6 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     fabricationQueueRepo.find.mockResolvedValue([
       { colonyId: 1, itemKey: 'hull', amount: 3 },
     ]);
-    jest.spyOn(service, 'calculatePopulationGrowth').mockReturnValue(0);
     const consumer = { id: 1, epsProc: 0, bevUse: 0, bonuses: { storage: 0, energy: 0 }, production: [
       { commodityId: catalogCommodity(1), amount: -10 },
       { commodityId: catalogCommodity(2), amount: -4 },
@@ -10667,7 +10422,6 @@ describe('findAllByUser colony list values (col-AUD-02a)', () => {
     ]);
     (colonyCrewService.getCrewCountsByColonyIds as jest.Mock).mockResolvedValue(new Map());
     fabricationQueueRepo.find.mockResolvedValue([]);
-    jest.spyOn(service, 'calculatePopulationGrowth').mockReturnValue(0);
 
     const [colony]: any[] = await service.findAllByUser(1);
 

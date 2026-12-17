@@ -1,4 +1,5 @@
 import type {
+  ColonyFieldYieldDto,
   ProductionBoostState,
   ShipModuleSelection,
   SpaceLocationDto,
@@ -15,6 +16,8 @@ export interface ColonyFieldUpgrade {
   energyCost: number;
   costs: Array<{ commodityId: number; amount: number }>;
   downgrade?: boolean;
+  /** Ertrag des Zielgebäudes auf diesem Feld (Backend). */
+  yield?: ColonyFieldYieldDto | null;
 }
 
 export interface ColonyField {
@@ -26,6 +29,8 @@ export interface ColonyField {
   bonusMarker?: string | null;
   /** false = Marker am Feld, passt aber nicht (mehr) zum aktuellen Tile -> ausgegraut. */
   bonusMarkerActive?: boolean | null;
+  /** Ertrag des Gebäudes auf diesem Feld aus der Koloniebilanz (Backend). */
+  yield?: ColonyFieldYieldDto | null;
   layer?: 'ORBIT' | 'SURFACE' | 'UNDERGROUND' | null;
   buildingId: number | null;
   isBuilding: boolean;
@@ -295,6 +300,8 @@ export interface ColonyDetailV2 {
   featureAccess?: ColonyFeatureAccess;
   activeFunctions?: ColonyEffectiveFunction[];
   effectiveState?: ColonyEffectiveState;
+  /** Energie je Solargebaeude bei diesem Solarertrag (Backend). */
+  solarEnergy?: Record<number, number>;
   surface?: {
     width: number;
     rotationFactor: number | null;

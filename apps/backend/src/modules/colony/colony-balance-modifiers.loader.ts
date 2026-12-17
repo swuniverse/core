@@ -1,12 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { getProductionBoostState } from '@swuniverse/shared';
-import { DataSource, type EntityManager } from 'typeorm';
-import { NO_BALANCE_MODIFIERS, type ColonyBalanceModifiers } from './colony-balance';
+import { DataSource, In, type EntityManager } from 'typeorm';
+import { GameDataService } from '../game-data/game-data.service';
+import {
+  accountLifeStandard,
+  NO_BALANCE_MODIFIERS,
+  NO_LIFE_STANDARD,
+  type ColonyBalanceModifiers,
+} from './colony-balance';
+import { Colony } from './entities/colony.entity';
 
-/** Lädt die Account-Modifier der Koloniebilanz: Start-Produktionsboost und aktive Kammerjäger-Boosts. */
+/**
+ * Lädt die Account-Modifier der Koloniebilanz: Start-Produktionsboost, aktive Kammerjäger-Boosts und den
+ * gepoolten Lebensstandard. Einmal je Account: im Haupttick also mit dem Stand aller Kolonien vor dem Tick.
+ */
 @Injectable()
 export class ColonyBalanceModifiersLoader {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly gameData: GameDataService,
+  ) {}
 
   /** Eine Abfrage für alle Accounts; unbekannte oder fehlende Accounts erhalten keine Boosts. */
   async forUsers(
@@ -24,10 +37,16 @@ export class ColonyBalanceModifiersLoader {
          FROM "users" u WHERE u."id" = ANY($1)`,
       [ids, now],
     );
+    const colonies = await manager.getRepository(Colony).find({
+      where: { userId: In(ids), isAbandoned: false },
+      relations: ['fields', 'changeable', 'stats'],
+    });
     for (const row of rows) {
+      const own = colonies.filter((colony) => colony.userId === row.id);
       result.set(row.id, {
         productionBoost: getProductionBoostState(row.createdAt, now),
         bugHunterBoosts: row.boosts,
+        lifeStandard: own.length > 0 ? accountLifeStandard(this.gameData, own) : NO_LIFE_STANDARD,
       });
     }
     return result;

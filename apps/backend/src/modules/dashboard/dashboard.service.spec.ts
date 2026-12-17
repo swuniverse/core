@@ -1,3 +1,4 @@
+import { NO_BALANCE_MODIFIERS } from '../colony/colony-balance';
 jest.mock('../auth/user.entity', () => ({ User: class User {} }));
 jest.mock('../colony/entities/colony.entity', () => ({
   Colony: class Colony {},
@@ -191,7 +192,7 @@ describe('DashboardService header', () => {
       { getRef: jest.fn(async () => null) } as never,
       {} as never,
       // Start-Boost Faktor 1,5 → 6 Kunststoff; die Anzeige zeigt die gebuchte Produktion.
-      { forUser: jest.fn(async () => ({ productionBoost: { factor: 1.5 }, bugHunterBoosts: 0 })) } as never,
+      { forUser: jest.fn(async () => ({ ...NO_BALANCE_MODIFIERS, productionBoost: { factor: 1.5 } })) } as never,
       {} as never,
     );
 

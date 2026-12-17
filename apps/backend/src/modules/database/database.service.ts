@@ -68,6 +68,7 @@ import {
 } from '../spacecraft/entities/cartography-plan.entity';
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonySocialService } from '../colony/colony-social.service';
+import { accountLifeStandard } from '../colony/colony-balance';
 import { ColonyScanProjectionService } from '../spacecraft/colony-scan-projection.service';
 import { UserAward } from '../awards/entities/user-award.entity';
 import { HuttenDailyPoints } from '../hutten-daily/entities/hutten-daily-points.entity';
@@ -256,7 +257,7 @@ export class DatabaseService {
     private readonly settingsReader: UserSettingsReader = {} as UserSettingsReader,
     private readonly rpgPlotService: RpgPlotService = {} as RpgPlotService,
     private readonly tradePostActivity: TradePostActivityRanking = {} as TradePostActivityRanking,
-    private readonly colonyStats: ColonyStatsService = {} as ColonyStatsService,
+    _colonyStats: ColonyStatsService = {} as ColonyStatsService,
     private readonly colonySocial: ColonySocialService = {} as ColonySocialService,
     @InjectRepository(TradePostDatabaseEntry)
     private readonly tradePostEntryRepo: Repository<TradePostDatabaseEntry> =
@@ -1462,16 +1463,7 @@ export class DatabaseService {
     }
     const totals = new Map<number, RankingEntry>();
     for (const [userId, own] of byUser) {
-      const account = this.colonySocial.poolLifeStandard(
-        own.map((colony) => {
-          const summary = this.colonyStats.calculateSummary(colony);
-          return {
-            absolute: this.colonySocial.getLifeStandardProduction(summary),
-            population: colony.population ?? 0,
-            workers: colony.changeable?.workers ?? colony.stats?.workers ?? summary.workersUsed,
-          };
-        }),
-      );
+      const account = accountLifeStandard(this.gameData, own);
       totals.set(userId, {
         userId,
         username: own[0].user!.username,

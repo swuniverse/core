@@ -1,3 +1,5 @@
+import type { ColonyFieldYieldDto } from './field-yield.js';
+
 export interface ColonySandboxNameDto {
   name: string;
 }
@@ -21,6 +23,8 @@ export interface ColonySandboxFieldDto {
   terraformingId: string | null;
   terraformingFinishesAt: string | null;
   locked?: boolean;
+  /** Nur in Antworten: Ertrag des Gebäudes auf diesem Feld (ohne Account-Boosts). */
+  yield?: ColonyFieldYieldDto | null;
 }
 
 /** Independent planning inputs, never a tickable colony or inventory. */
@@ -94,6 +98,8 @@ export interface ColonySandboxOptionsDto {
     description: string;
     energyCost: number;
     costs: Array<{ commodityId: number; amount: number }>;
+    /** Ertrag des Zielgebäudes auf diesem Feld (ohne Account-Boosts). */
+    yield?: ColonyFieldYieldDto | null;
   }>;
   terraformingIds: string[];
 }

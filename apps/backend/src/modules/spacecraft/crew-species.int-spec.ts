@@ -76,7 +76,7 @@ describe('crew species (PostgreSQL, soc-AUD-12e)', () => {
     const service = new ColonyCrewService(
       dataSource.getRepository(Colony), undefined as never, undefined as never,
       dataSource.getRepository(Crew), dataSource.getRepository(CrewAssignment),
-      undefined as never, undefined as never, undefined as never,
+      undefined as never, undefined as never, undefined as never, undefined as never,
     );
     // Cache refresh needs colony stats; not part of this check.
     jest.spyOn(service as never as { refreshColonyCrewCache: () => Promise<void> }, 'refreshColonyCrewCache').mockResolvedValue();

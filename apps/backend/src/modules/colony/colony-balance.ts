@@ -7,6 +7,7 @@ import {
   type ProductionBoostState,
 } from '@swuniverse/shared';
 import { applyBugHunterBoost, BUG_HUNTER_COMMODITY_IDS } from '../awards/bug-hunter-award';
+import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { CelestialObjectType } from '../starmap/entities/celestial-object.entity';
 import {
   findArchetypeBySwuClassId,
@@ -26,13 +27,70 @@ import type { Colony } from './entities/colony.entity';
  */
 export type BalanceCatalog = GameDataService;
 
+/**
+ * Lebensstandard (Grundversorgung) aller aktiven Kolonien eines Accounts gegen ihre ganze Bevölkerung.
+ * Treibt Einwanderung und Crewfaktor auf jeder Kolonie des Besitzers.
+ */
+export interface AccountLifeStandard {
+  absolute: number;
+  population: number;
+  workers: number;
+  percent: number;
+}
+
 /** Account-Modifier der Koloniebilanz; Pflicht, damit kein Aufrufer Boosts stillschweigend vergisst. */
 export interface ColonyBalanceModifiers {
   productionBoost: ProductionBoostState | null;
   bugHunterBoosts: number;
+  lifeStandard: AccountLifeStandard;
 }
 
-export const NO_BALANCE_MODIFIERS: ColonyBalanceModifiers = { productionBoost: null, bugHunterBoosts: 0 };
+export const NO_LIFE_STANDARD: AccountLifeStandard = { absolute: 0, population: 0, workers: 0, percent: 0 };
+
+export const NO_BALANCE_MODIFIERS: ColonyBalanceModifiers = {
+  productionBoost: null,
+  bugHunterBoosts: 0,
+  lifeStandard: NO_LIFE_STANDARD,
+};
+
+/** STU `ColonyPopulationCalculator::getLifeStandardPercentage`; Bevölkerung = Arbeiter + Arbeitslose. */
+export function lifeStandardPercent(population: number, absolute: number): number {
+  if (absolute <= 0) return 0;
+  if (absolute >= population) return 100;
+  return Math.floor((absolute * 100) / population);
+}
+
+/**
+ * Lebensstandard der Kolonien eines Accounts (Stand vor dem Tick). Aufgegebene Kolonien zählen nicht.
+ * Grundversorgung ist eine Effektware und wird nicht geboostet, daher reicht die Kapazität.
+ */
+export function accountLifeStandard(
+  catalog: BalanceCatalog,
+  colonies: Colony[],
+  capacityOf: (colony: Colony) => ColonyEffectsView = (colony) => calculateColonyCapacity(catalog, colony),
+): AccountLifeStandard {
+  const commodityId = catalog.getSocialEffects()?.lifeStandardCommodityId;
+  return poolLifeStandard(
+    colonies
+      .filter((colony) => !colony.isAbandoned)
+      .map((colony) => ({
+        absolute: commodityId == null ? 0 : effectAmount(capacityOf(colony), commodityId),
+        population: getEffectiveCurrentPopulation(colony),
+        workers: getColonyChangeable(colony).workers ?? 0,
+      })),
+  );
+}
+
+/** Poolt Lebensstandard, Bevölkerung und Arbeiter der Kolonien eines Accounts. */
+export function poolLifeStandard(
+  entries: Array<{ absolute: number; population: number; workers: number }>,
+): AccountLifeStandard {
+  const sum = (pick: (entry: (typeof entries)[number]) => number) =>
+    entries.reduce((total, entry) => total + Math.max(0, pick(entry)), 0);
+  const absolute = sum((entry) => entry.absolute);
+  const population = sum((entry) => entry.population);
+  return { absolute, population, workers: sum((entry) => entry.workers), percent: lifeStandardPercent(population, absolute) };
+}
 
 export interface ColonyBalanceOptions {
   /** Felder, die nicht zählen (Abschaltung, Abriss, Ersatz). */
@@ -92,6 +150,8 @@ export interface ColonyEffectiveState {
 
 export interface ColonyBalance {
   activeFields: ColonyField[];
+  /** Einwanderung im nächsten Tick mit dem gepoolten Lebensstandard des Accounts. */
+  growth: number;
   energyDelta: number;
   productionDelta: Map<number, number>;
   depositDelta: Map<number, number>;
@@ -114,7 +174,7 @@ export interface ColonyBalance {
  * Account-Modifiern ab, weil Boosts nur lagerbare Waren treffen (Katalog-Invariante in colony-balance.spec.ts).
  * `effectDelta`: Effektwaren wie Grundversorgung, Hoffnung, Logistik.
  */
-export type ColonyCapacity = Omit<ColonyBalance, 'productionDelta' | 'effectiveState'> & {
+export type ColonyCapacity = Omit<ColonyBalance, 'productionDelta' | 'effectiveState' | 'growth'> & {
   effectDelta: Map<number, number>;
   effectiveState: Omit<ColonyEffectiveState, 'production' | 'storage'> & {
     storage: Omit<ColonyEffectiveState['storage'], 'delta'>;
@@ -143,7 +203,7 @@ export function calculateColonyCapacity(
   colony: Colony,
   excludedFieldIds?: ReadonlySet<number>,
 ): ColonyCapacity {
-  const { productionDelta, ...balance } = calculateColonyBalance(catalog, colony, NO_BALANCE_MODIFIERS, {
+  const { productionDelta, growth: _growth, ...balance } = calculateColonyBalance(catalog, colony, NO_BALANCE_MODIFIERS, {
     excludedFieldIds,
   });
   const effectDelta = new Map(
@@ -404,6 +464,7 @@ export function calculateColonyBalance(
 
   return {
     activeFields,
+    growth: colonyGrowth(catalog, colony, modifiers.lifeStandard.percent),
     energyDelta,
     productionDelta,
     depositDelta,
@@ -587,6 +648,75 @@ export function simulateColonyTick(
   }
 
   return { deactivations, balance, booked, storageFull, storageUsed, energy, depositsLeft };
+}
+
+/**
+ * STU `ColonyPopulationCalculator::getGrowth`: Wohnraum ist die Kapazität aktiver Gebäude (`getMaxBev`),
+ * nicht max(Wohnraum, Bevölkerung). Kein Fraktionsfaktor.
+ */
+function colonyGrowth(catalog: BalanceCatalog, colony: Colony, percent: number): number {
+  const changeable = getColonyChangeable(colony);
+  if (changeable.immigrationEnabled === false) return 0;
+  const population = getEffectiveCurrentPopulation(colony);
+  const housing = changeable.maxPopulation ?? 0;
+  if (housing - population <= 0 || percent <= 0) return 0;
+  const rate = catalog.getColonyClass(colony.colonyClassId)?.bevGrowthRate ?? 100;
+  let immigration = Math.ceil(((housing - population) / 3 / 100) * rate * (Math.min(100, percent) / 50));
+  immigration = Math.min(immigration, housing - population);
+  const populationLimit = changeable.populationLimit ?? 0;
+  if (populationLimit > 0 && population + immigration > populationLimit) {
+    immigration = populationLimit - population;
+  }
+  return Math.max(0, immigration);
+}
+
+/**
+ * Ertrag eines Gebäudes auf einem Feld, wie ihn die Koloniebilanz rechnet: Solar und Marker in Energie,
+ * Marker in Wohnraum und Produktion, dann Start-Boost und Kammerjäger je Zeile. Die Boosts rechnet die
+ * Bilanz je Ware und Kolonie; die Summe der Feldanteile kann deshalb um ±1 abweichen (Entscheidung 2026-12-17).
+ */
+export function calculateFieldYield(
+  catalog: BalanceCatalog,
+  colony: Pick<Colony, 'solarOutputTJ'>,
+  field: Pick<ColonyField, 'bonusMarker' | 'terrainTileId'>,
+  buildingId: number,
+  modifiers: Pick<ColonyBalanceModifiers, 'productionBoost' | 'bugHunterBoosts'>,
+): ColonyFieldYieldDto | null {
+  const definition = catalog.getBuilding(buildingId);
+  if (!definition) return null;
+  const energyBase = resolveBuildingEpsProc(definition.id, definition.epsProc, colony.solarOutputTJ);
+  const housingBase = definition.bevPro || 0;
+  const boost = modifiers.productionBoost;
+  const boostedBuilding = boost != null && isProductionBoostedBuilding(definition.production);
+  return {
+    energy: { base: energyBase, marker: fieldEpsProc(catalog, colony, field, definition) - energyBase },
+    housing: { base: housingBase, marker: housingBase * housingYieldFactor(field, catalog) - housingBase },
+    production: definition.production.map((output) => {
+      const deposit = catalog.getCommodity(output.commodityId)?.isDeposit === true;
+      const withMarker =
+        output.amount > 0 ? output.amount * productionYieldFactor(field, output.commodityId, catalog) : output.amount;
+      const boosted =
+        boost != null &&
+        !deposit &&
+        (boostedBuilding ||
+          (output.amount < 0 &&
+            definition.productionBoostConsumer === true &&
+            PRODUCTION_BOOST_COMMODITY_IDS.has(output.commodityId)))
+          ? applyProductionBoost(withMarker, boost.factor)
+          : withMarker;
+      const bugHunter =
+        withMarker > 0 && modifiers.bugHunterBoosts > 0 && BUG_HUNTER_COMMODITY_IDS.includes(output.commodityId)
+          ? applyBugHunterBoost(boosted, modifiers.bugHunterBoosts, 1) - boosted
+          : 0;
+      return {
+        commodityId: output.commodityId,
+        base: output.amount,
+        marker: withMarker - output.amount,
+        boost: boosted - withMarker,
+        bugHunter,
+      };
+    }),
+  };
 }
 
 /**

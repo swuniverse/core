@@ -50,7 +50,6 @@ import {
   calculateColonyBalance,
   NO_BALANCE_MODIFIERS,
   type ColonyBalanceModifiers,
-  type ColonyEffectsView,
 } from './colony-balance';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 import { ColonyStorageService } from './colony-storage.service';
@@ -283,10 +282,7 @@ export class ColonyService {
         calculateColonyBalance(this.gameData, colony, modifiers),
       ]),
     );
-    const accountLifeStandard = this.colonyCrewService.getAccountLifeStandard(
-      colonies,
-      summaries,
-    );
+    const accountLifeStandard = modifiers.lifeStandard;
 
     return colonies.map((colony) => {
       const location = resolveColonyLocation(colony);
@@ -375,7 +371,7 @@ export class ColonyService {
           finishesAt: f.buildFinishesAt?.toISOString() || null,
         }));
 
-      const base = this.colonyProjectionService.toColonySummary(colony, 'visible', modifiers.productionBoost);
+      const base = this.colonyProjectionService.toColonySummary(colony, 'visible', modifiers);
       delete (base as any).fields;
       (base as any).population = summary.effectiveState.population.current;
       (base as any).populationMax = summary.effectivePopulationMax;
@@ -402,11 +398,7 @@ export class ColonyService {
           population: {
             current: summary.effectiveState.population.current,
             max: summary.effectiveState.population.maxHousing,
-            immigration: this.calculatePopulationGrowth(
-              colony,
-              summary,
-              accountLifeStandard.percent,
-            ),
+            immigration: summary.growth,
           },
           energy: {
             current: summary.effectiveState.energy.current,
@@ -1643,23 +1635,6 @@ export class ColonyService {
     if (!trainingFacility.active) return 0;
     return Math.min(globalTrainableNow, Math.max(0, 2 - inTraining));
   }
-
-  calculatePopulationGrowth(
-    colony: Colony,
-    summary: ColonyEffectsView,
-    lifeStandardPercent?: number,
-  ): number {
-    return this.colonyTickProcessorService.calculatePopulationGrowth(
-      colony,
-      summary,
-      lifeStandardPercent,
-    );
-  }
-
-  async growPopulation(colony: Colony): Promise<void> {
-    return this.colonyTickProcessorService.growPopulation(colony);
-  }
-
 
   async processCrewTrainingQueue(colony: Colony): Promise<void> {
     return this.colonyTickProcessorService.processCrewTrainingQueue(colony);
