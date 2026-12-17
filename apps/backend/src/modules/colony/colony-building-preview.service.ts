@@ -65,7 +65,7 @@ export class ColonyBuildingPreviewService {
     const baseHousing =
       (getColonyChangeable(colony).maxPopulation ?? 0) -
       this.stats.calculateSummary(colony).housingBonus;
-    const modifiers = (await this.modifiersLoader?.forUser(colony.userId)) ?? NO_BALANCE_MODIFIERS;
+    const modifiers = (await this.modifiersLoader?.boostsForUser(colony.userId)) ?? NO_BALANCE_MODIFIERS;
     const current = this.stats.calculatePlanningSummary(colony, baseHousing, modifiers);
     const preview = this.stats.calculatePlanningSummary(planned, baseHousing, modifiers);
     const production = (summary: ColonyInternalSummary) =>

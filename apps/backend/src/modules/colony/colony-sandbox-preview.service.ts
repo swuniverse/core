@@ -61,7 +61,7 @@ export class ColonySandboxPreviewService {
         sandbox.snapshot.populationMax -
           this.stats.calculateSummary(context).housingBonus;
       const modifiers =
-        (await this.modifiersLoader?.forUser(userId, new Date(), manager)) ?? NO_BALANCE_MODIFIERS;
+        (await this.modifiersLoader?.boostsForUser(userId, new Date(), manager)) ?? NO_BALANCE_MODIFIERS;
       const planSummary = this.stats.calculatePlanningSummary(
         context,
         baseHousing,

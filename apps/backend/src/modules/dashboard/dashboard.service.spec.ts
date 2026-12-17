@@ -192,7 +192,7 @@ describe('DashboardService header', () => {
       { getRef: jest.fn(async () => null) } as never,
       {} as never,
       // Start-Boost Faktor 1,5 → 6 Kunststoff; die Anzeige zeigt die gebuchte Produktion.
-      { forUser: jest.fn(async () => ({ ...NO_BALANCE_MODIFIERS, productionBoost: { factor: 1.5 } })) } as never,
+      { boostsForUser: jest.fn(async () => ({ ...NO_BALANCE_MODIFIERS, productionBoost: { factor: 1.5 } })) } as never,
       {} as never,
     );
 

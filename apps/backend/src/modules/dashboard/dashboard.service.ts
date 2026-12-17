@@ -137,7 +137,7 @@ export class DashboardService {
     const tech = research ? this.gameData.getTech(research.techId) : undefined;
     const commodityId = tech?.mappedCommodityId ?? tech?.commodityId ?? null;
     const modifiers =
-      commodityId == null ? NO_BALANCE_MODIFIERS : await this.modifiersLoader.forUser(userId);
+      commodityId == null ? NO_BALANCE_MODIFIERS : await this.modifiersLoader.boostsForUser(userId);
     const productionPerTick =
       commodityId == null
         ? 0

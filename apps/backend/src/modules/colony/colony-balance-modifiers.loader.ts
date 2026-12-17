@@ -27,6 +27,51 @@ export class ColonyBalanceModifiersLoader {
     now: Date = new Date(),
     manager: EntityManager = this.dataSource.manager,
   ): Promise<Map<number, ColonyBalanceModifiers>> {
+    const boosts = await this.loadBoosts(userIds, now, manager);
+    if (boosts.size === 0) return boosts;
+    const colonies = await manager.getRepository(Colony).find({
+      where: { userId: In([...boosts.keys()]), isAbandoned: false },
+      relations: ['fields', 'changeable', 'stats'],
+    });
+    const byUser = new Map<number, Colony[]>();
+    for (const colony of colonies) {
+      if (colony.userId == null) continue;
+      byUser.set(colony.userId, [...(byUser.get(colony.userId) ?? []), colony]);
+    }
+    for (const [userId, modifiers] of boosts) {
+      const own = byUser.get(userId);
+      if (own) modifiers.lifeStandard = accountLifeStandard(this.gameData, own);
+    }
+    return boosts;
+  }
+
+  async forUser(
+    userId: number | null | undefined,
+    now: Date = new Date(),
+    manager?: EntityManager,
+  ): Promise<ColonyBalanceModifiers> {
+    if (userId == null) return NO_BALANCE_MODIFIERS;
+    return (await this.forUsers([userId], now, manager)).get(userId) ?? NO_BALANCE_MODIFIERS;
+  }
+
+  /**
+   * Nur Boosts, ohne Lebensstandard (growth der Bilanz ist dann 0). Für Ansichten, die kein Wachstum
+   * zeigen (Bau- und Sandbox-Vorschau, Dashboard); spart das Laden aller Kolonien des Accounts.
+   */
+  async boostsForUser(
+    userId: number | null | undefined,
+    now: Date = new Date(),
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<ColonyBalanceModifiers> {
+    if (userId == null) return NO_BALANCE_MODIFIERS;
+    return (await this.loadBoosts([userId], now, manager)).get(userId) ?? NO_BALANCE_MODIFIERS;
+  }
+
+  private async loadBoosts(
+    userIds: Iterable<number>,
+    now: Date,
+    manager: EntityManager,
+  ): Promise<Map<number, ColonyBalanceModifiers>> {
     const ids = [...new Set(userIds)];
     const result = new Map<number, ColonyBalanceModifiers>();
     if (ids.length === 0) return result;
@@ -37,27 +82,13 @@ export class ColonyBalanceModifiersLoader {
          FROM "users" u WHERE u."id" = ANY($1)`,
       [ids, now],
     );
-    const colonies = await manager.getRepository(Colony).find({
-      where: { userId: In(ids), isAbandoned: false },
-      relations: ['fields', 'changeable', 'stats'],
-    });
     for (const row of rows) {
-      const own = colonies.filter((colony) => colony.userId === row.id);
       result.set(row.id, {
         productionBoost: getProductionBoostState(row.createdAt, now),
         bugHunterBoosts: row.boosts,
-        lifeStandard: own.length > 0 ? accountLifeStandard(this.gameData, own) : NO_LIFE_STANDARD,
+        lifeStandard: NO_LIFE_STANDARD,
       });
     }
     return result;
-  }
-
-  async forUser(
-    userId: number | null | undefined,
-    now: Date = new Date(),
-    manager?: EntityManager,
-  ): Promise<ColonyBalanceModifiers> {
-    if (userId == null) return NO_BALANCE_MODIFIERS;
-    return (await this.forUsers([userId], now, manager)).get(userId) ?? NO_BALANCE_MODIFIERS;
   }
 }
