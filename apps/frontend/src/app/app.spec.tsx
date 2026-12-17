@@ -418,18 +418,6 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('marks operator placeholders on the privacy page', () => {
-    window.history.pushState({}, '', '/datenschutz');
-
-    render(<App />);
-
-    expect(
-      screen
-        .getByText('[[BETREIBER: Löschfrist Rohdaten]]')
-        .getAttribute('data-operator-placeholder'),
-    ).toBe('true');
-  });
-
   it('shows the fan-project and copyright notes and links the privacy policy from the imprint', () => {
     window.history.pushState({}, '', '/impressum');
 

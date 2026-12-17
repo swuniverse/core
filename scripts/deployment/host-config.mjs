@@ -56,6 +56,18 @@ WantedBy=multi-user.target
 `;
 }
 
+// Nebendienste im Netz swuniverse_proxy bzw. mailcow; bleiben auch im Wartungsmodus erreichbar.
+const SIDE_HOSTS = `wiki.swuniverse.net {
+ reverse_proxy wiki:3000
+}
+matomo.swuniverse.net {
+ reverse_proxy matomo-app:80
+}
+mail.swuniverse.net, autodiscover.swuniverse.net, autoconfig.swuniverse.net {
+ reverse_proxy nginx-mailcow:8080
+}
+`;
+
 export function onlineCaddy(manifest) {
   if (!/^[a-f0-9]{40}$/.test(manifest.releaseId) || !/^[a-f0-9]{40}$/.test(manifest.assetsId)) throw new Error('Ungültiger Proxy-Release');
   const frontend = '/srv/releases/' + manifest.releaseId + '/frontend';
@@ -90,13 +102,7 @@ export function onlineCaddy(manifest) {
   file_server
  }
 }
-wiki.swuniverse.net {
- reverse_proxy wiki:3000
-}
-mail.swuniverse.net, autodiscover.swuniverse.net, autoconfig.swuniverse.net {
- reverse_proxy nginx-mailcow:8080
-}
-`;
+${SIDE_HOSTS}`;
 }
 
 export function maintenanceCaddy(releaseId) {
@@ -119,11 +125,5 @@ export function maintenanceCaddy(releaseId) {
   file_server
  }
 }
-wiki.swuniverse.net {
- reverse_proxy wiki:3000
-}
-mail.swuniverse.net, autodiscover.swuniverse.net, autoconfig.swuniverse.net {
- reverse_proxy nginx-mailcow:8080
-}
-`;
+${SIDE_HOSTS}`;
 }

@@ -180,7 +180,7 @@ test('runtime URL escapes password and systemd/Proxy configuration preserve rout
   assert.equal(new URL(env.DATABASE_URL).password, 'p%40ss%25word');
   assert(environmentFile({ SMTP_PASS: 'quote" dollar$ slash\\ line\nnext' }).includes('quote\\" dollar$ slash\\\\ line\nnext'));
   const proxy = onlineCaddy({ releaseId: release, assetsId });
-  for (const required of ['swu-backend-host:3001', 'wiki:3000', 'nginx-mailcow:8080', 'try_files', '/srv/static-assets/']) assert(proxy.includes(required));
+  for (const required of ['swu-backend-host:3001', 'wiki:3000', 'matomo-app:80', 'nginx-mailcow:8080', 'try_files', '/srv/static-assets/']) assert(proxy.includes(required));
   const unit = systemdUnit(root);
   assert(unit.includes('User=swuniverse') && unit.includes('KillMode=control-group') && unit.includes('deployment-cli.js check'));
   await verifyRelease(deployment.checkout, release);
@@ -197,6 +197,6 @@ test('maintenance proxy serves the release maintenance page as 503 and keeps wik
   const proxy = maintenanceCaddy(release);
   assert(proxy.includes('/srv/releases/' + release + '/frontend/wartung'));
   assert(proxy.includes('error 503') && proxy.includes('Retry-After 60'));
-  assert(proxy.includes('wiki:3000') && proxy.includes('nginx-mailcow:8080'));
+  assert(proxy.includes('wiki:3000') && proxy.includes('matomo-app:80') && proxy.includes('nginx-mailcow:8080'));
   assert.throws(() => maintenanceCaddy('not-a-sha'), /Ungültiger Proxy-Release/);
 });

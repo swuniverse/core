@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { initAnalytics, trackPageView } from '../lib/analytics';
+import { initAnalytics, schedulePageView } from '../lib/analytics';
 import { ToastProvider } from '../components/Toast';
 import { DatabaseNotices } from '../components/database/DatabaseNotices';
 import { useAuthStore } from '../stores/auth.store';
@@ -108,7 +108,7 @@ function AnalyticsTracker() {
   const { pathname } = useLocation();
   useEffect(() => {
     initAnalytics();
-    trackPageView(pathname, document.title);
+    return schedulePageView(pathname);
   }, [pathname]);
   return null;
 }

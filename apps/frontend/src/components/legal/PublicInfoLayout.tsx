@@ -53,14 +53,3 @@ export function InfoSection({ title, children }: { title: string; children: Reac
     </section>
   );
 }
-
-export function OperatorPlaceholder({ children }: { children: ReactNode }) {
-  return (
-    <mark
-      className="border border-amber-400 bg-amber-400/10 px-1 py-0.5 font-mono text-amber-200"
-      data-operator-placeholder="true"
-    >
-      {children}
-    </mark>
-  );
-}
