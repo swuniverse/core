@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import type {
@@ -19,6 +20,8 @@ import { Colony } from './entities/colony.entity';
 import { ColonyField } from './entities/colony-field.entity';
 import { ColonyStatsService } from './colony-stats.service';
 import { colonySandboxContext } from './colony-sandbox-context';
+import { NO_BALANCE_MODIFIERS } from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 
 /** Mutates only JSON planning inputs. Never calls the live construction/lifecycle actions. */
 @Injectable()
@@ -31,6 +34,7 @@ export class ColonySandboxPlanningService {
     private readonly management: ColonyBuildingManagementService,
     private readonly unlocks: UnlockResolverService,
     private readonly stats: ColonyStatsService,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   private async owned(
@@ -255,6 +259,8 @@ export class ColonySandboxPlanningService {
         sandbox,
         colony,
       );
+      const modifiers =
+        (await this.modifiersLoader?.boostsForUser(userId, new Date(), manager)) ?? NO_BALANCE_MODIFIERS;
       const result: ColonySandboxOptionsDto = {
         buildingIds: [],
         upgrades: [],
@@ -302,7 +308,7 @@ export class ColonySandboxPlanningService {
           )
             result.upgrades.push({
               ...upgrade,
-              yield: this.stats.getPlanningFieldYield(colony, field, upgrade.toBuildingId),
+              yield: this.stats.getPlanningFieldYield(colony, field, upgrade.toBuildingId, modifiers),
             });
         }
       for (const option of this.gameData.getAllTerraforming()) {

@@ -24,6 +24,7 @@ import { ColonyStatsService } from './colony-stats.service';
 import { ColonyBuildingEffectsService } from './colony-building-effects.service';
 import { ColonyFunctionManagerService } from './colony-function-manager.service';
 import { ColonySandbox } from './entities/colony-sandbox.entity';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 import { Colony } from './entities/colony.entity';
 import { ColonyChangeable } from './entities/colony-changeable.entity';
 import type { BuildingDef } from '../game-data/game-data.service';
@@ -109,6 +110,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       hasTech: async () => true,
     };
     const stats = new ColonyStatsService(gameData as never);
+    const modifiers = new ColonyBalanceModifiersLoader(source, gameData as never);
     const effects = new ColonyBuildingEffectsService(
       gameData as never,
       new ColonyFunctionManagerService(gameData as never),
@@ -150,6 +152,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       source,
       unlocks as never,
       stats,
+      modifiers,
     );
     const planning = new ColonySandboxPlanningService(
       source,
@@ -159,6 +162,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       management,
       unlocks as never,
       stats,
+      modifiers,
     );
     const module = await Test.createTestingModule({
       controllers: [ColonySandboxController],
@@ -172,6 +176,7 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
             stats,
             new ColonySocialService(gameData as never),
             gameData as never,
+            modifiers,
           ),
         },
       ],
@@ -383,6 +388,33 @@ describe('sandbox planning HTTP (PostgreSQL)', () => {
       .update({ id: colonyId }, { userId: otherId });
     // Never left behind in practice: giving up the colony deletes the sandbox.
     await http('GET', path, ownerId, undefined, 404);
+  });
+
+  it('shows the field yield with the same account boosts as the preview totals', async () => {
+    const DOONIUM = 800000276; // vom Start-Boost erfasst
+    const original = structuredClone(definition);
+    Object.assign(definition, { production: [{ commodityId: DOONIUM, amount: 5 }] });
+    try {
+      // Konto von heute: Start-Boost aktiv.
+      await source.query(`UPDATE "users" SET "createdAt" = now() WHERE "id" = $1`, [ownerId]);
+      const built = await http(
+        'POST',
+        actionUrl(),
+        ownerId,
+        { action: 'build', fieldIndex: 20, buildingId: 800300259 },
+        201,
+      );
+      const line = built.body.snapshot.fields
+        .find((field) => field.fieldIndex === 20)!
+        .yield!.production.find((entry) => entry.commodityId === DOONIUM)!;
+      expect(line.boost).toBeGreaterThan(0);
+      const preview = await http('GET', `/colonies/sandboxes/${sandboxId}/preview`, ownerId, undefined, 200);
+      expect(preview.body.production.find((entry) => entry.commodityId === DOONIUM)?.sandbox).toBe(
+        line.base + line.marker + line.boost + line.bugHunter,
+      );
+    } finally {
+      Object.assign(definition, original);
+    }
   });
 
   it('captures housing without double counting existing buildings and updates every planning metric after demolition', async () => {

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -17,6 +18,8 @@ import { ColonyField } from './entities/colony-field.entity';
 import { ColonyStatsService } from './colony-stats.service';
 import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonySandbox } from './entities/colony-sandbox.entity';
+import { NO_BALANCE_MODIFIERS } from './colony-balance';
+import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
 
 @Injectable()
 export class ColonySandboxService {
@@ -26,6 +29,7 @@ export class ColonySandboxService {
     private readonly dataSource: DataSource,
     private readonly unlocks: UnlockResolverService,
     private readonly statsCalculator: ColonyStatsService,
+    @Optional() private readonly modifiersLoader?: ColonyBalanceModifiersLoader,
   ) {}
 
   private name(value: string): string {
@@ -71,6 +75,7 @@ export class ColonySandboxService {
       userId,
       'Untergrund-Wissen',
     );
+    const modifiers = (await this.modifiersLoader?.boostsForUser(userId)) ?? NO_BALANCE_MODIFIERS;
     return {
       ...this.summary(sandbox),
       snapshot: {
@@ -80,7 +85,7 @@ export class ColonySandboxService {
             return {
               ...field,
               yield: field.buildingId
-                ? this.statsCalculator.getPlanningFieldYield(sandbox.snapshot, field, field.buildingId)
+                ? this.statsCalculator.getPlanningFieldYield(sandbox.snapshot, field, field.buildingId, modifiers)
                 : null,
             };
           return {

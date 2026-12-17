@@ -7,7 +7,6 @@ import {
   calculateColonyCapacity,
   calculateFieldYield,
   fieldEpsProc,
-  NO_BALANCE_MODIFIERS,
   type ColonyBalance,
   type ColonyBalanceModifiers,
   type ColonyCapacity,
@@ -223,12 +222,13 @@ export class ColonyStatsService {
     return fieldEpsProc(this.gameData, colony, field, definition);
   }
 
-  /** Feldertrag für die Planung (Sandbox): ohne Account-Boosts. */
+  /** Feldertrag für die Planung (Sandbox) mit denselben Boosts wie die Summen-Vorschau. */
   getPlanningFieldYield(
     colony: Pick<Colony, 'solarOutputTJ'>,
     field: Pick<ColonyField, 'bonusMarker' | 'terrainTileId'>,
     buildingId: number,
+    modifiers: ColonyBalanceModifiers,
   ) {
-    return calculateFieldYield(this.gameData, colony, field, buildingId, NO_BALANCE_MODIFIERS);
+    return calculateFieldYield(this.gameData, colony, field, buildingId, modifiers);
   }
 }
