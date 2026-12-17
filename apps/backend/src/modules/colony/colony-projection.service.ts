@@ -81,7 +81,7 @@ import {
 import { hangarBuildCosts } from './hangar-build-costs';
 import type { ProductionBoostState } from '@swuniverse/shared';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
-import { calculateColonyBalance } from './colony-balance';
+import { calculateColonyBalance, simulateColonyTick } from './colony-balance';
 import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
@@ -633,6 +633,20 @@ export class ColonyProjectionService {
             where: { colonyId: colony.id, userId },
             order: { commodityId: 'ASC' },
           });
+    // Vorhersage des nächsten Ticks: dieselbe Simulation ohne Zufall; fehlende Vorkommen mit Katalog-Mindestmenge.
+    // Asteroiden: der Tick legt keine Zeile an, fehlend bleibt Mangel.
+    const depositsLeft = new Map(
+      colony.celestialObject?.objectType === 3
+        ? []
+        : this.gameData
+            .getColonyClassDeposits(colony.colonyClassId)
+            .map((deposit) => [deposit.commodityId, deposit.minAmount]),
+    );
+    for (const deposit of depositMining) depositsLeft.set(deposit.commodityId, deposit.amountLeft);
+    const forecast = simulateColonyTick(this.gameData, colony, modifiers, {
+      storage: new Map(storage.map((item) => [item.commodityId, item.amount])),
+      depositsLeft,
+    });
     const shipBuildQueue = await this.shipBuildQueueRepo.find({
       where: {
         colonyId: colony.id,
@@ -857,6 +871,16 @@ export class ColonyProjectionService {
       storageItemCount: storage.length,
       detailV2: {
         featureAccess,
+        tickForecast: {
+          deactivations: forecast.deactivations.map(({ fieldId: _fieldId, ...entry }) => entry),
+          storageFull:
+            forecast.storageFull === undefined
+              ? null
+              : {
+                  commodityId: forecast.storageFull,
+                  name: this.gameData.getCommodity(forecast.storageFull)?.name ?? `Ware #${forecast.storageFull}`,
+                },
+        },
         activeFunctions: effectiveState.functions.active,
         effectiveState,
         surface: this.buildSurfaceInfo(colony, fields),

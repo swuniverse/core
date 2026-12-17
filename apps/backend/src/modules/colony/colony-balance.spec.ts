@@ -4,6 +4,7 @@ import { catalogDomains, catalogIds } from '../game-data/testing/real-game-data'
 import {
   calculateColonyBalance,
   NO_BALANCE_MODIFIERS,
+  simulateColonyTick,
   type ColonyBalanceModifiers,
 } from './colony-balance';
 import { Colony } from './entities/colony.entity';
@@ -182,5 +183,105 @@ describe('Katalog-Invariante der Koloniebilanz', () => {
       .filter((b) => b.production.some((p) => p.amount > 0 && commodities.get(p.commodityId)?.isSaveable === false))
       .map((b) => b.id);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('simulateColonyTick', () => {
+  const DOONIUM = 1;
+  const FOOD = 2;
+  const ORE = 3; // Vorkommen
+  const B = { DOONIUM_SMELTER: 10, FARM: 11, EMPLOYER: 12, ENERGY: 13, MINE: 14, WAREHOUSE: 15 };
+  const building = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
+    id, name, epsProc: 0, bevUse: 0, bevPro: 0, researchPoints: 0, bonuses: { storage: 0 }, production: [], ...extra,
+  });
+  const buildings: Record<number, unknown> = {
+    [B.DOONIUM_SMELTER]: building(B.DOONIUM_SMELTER, 'Schmelze', { production: [{ commodityId: DOONIUM, amount: 10 }] }),
+    [B.FARM]: building(B.FARM, 'Farm', { epsProc: -1, production: [{ commodityId: FOOD, amount: -2 }] }),
+    [B.EMPLOYER]: building(B.EMPLOYER, 'Arbeitgeber', { bevUse: 5 }),
+    [B.ENERGY]: building(B.ENERGY, 'Verbraucher', { epsProc: -1 }),
+    [B.MINE]: building(B.MINE, 'Mine', { production: [{ commodityId: ORE, amount: -3 }] }),
+    16: building(16, 'Mehrfachverbraucher', { production: [{ commodityId: DOONIUM, amount: -1 }, { commodityId: FOOD, amount: -1 }] }),
+    17: building(17, 'Erzeuger', { production: [{ commodityId: FOOD, amount: 1 }] }),
+    18: building(18, 'Verbraucher B', { production: [{ commodityId: FOOD, amount: -1 }] }),
+    [B.WAREHOUSE]: building(B.WAREHOUSE, 'Lager', { bonuses: { storage: 100 }, production: [{ commodityId: FOOD, amount: -1 }] }),
+  };
+  const catalog = {
+    getBuildingFunctions: () => [],
+    getBuilding: (id: number) => buildings[id],
+    getColonyClass: () => undefined,
+    getCategoriesForTerrainTile: () => [],
+    getCommodity: (id: number) => ({ id, name: `Ware ${id}`, sort: id, isDeposit: id === ORE, isSaveable: id !== ORE }),
+  } as never;
+
+  const simulate = (
+    buildingIds: number[],
+    { storage = {}, deposits = {}, energy = 10, housing = 20, workers = 0, storageMax = 100, bugHunter = 0 }:
+      { storage?: Record<number, number>; deposits?: Record<number, number>; energy?: number; housing?: number;
+        workers?: number; storageMax?: number; bugHunter?: number } = {},
+  ) => {
+    const colony = {
+      id: 1, energy, energyMax: 100, population: 20, populationMax: housing, storageMax,
+      stats: { colonyId: 1, workers, workless: 20 - workers, maxPopulation: housing, maxEnergy: 100, maxStorage: storageMax },
+      fields: buildingIds.map((buildingId, index) => ({
+        id: index + 1, fieldIndex: index + 1, buildingId, isBuilding: false, isActive: true, bonusMarker: null, terrainTileId: 'S',
+      })),
+    } as unknown as Colony;
+    const entries = (record: Record<number, number>) => new Map(Object.entries(record).map(([k, v]) => [Number(k), v]));
+    const result = simulateColonyTick(
+      catalog, colony, { productionBoost: null, bugHunterBoosts: bugHunter },
+      { storage: entries(storage), depositsLeft: entries(deposits) },
+    );
+    return { ...result, colony, removed: result.deactivations.map((d) => `${d.buildingName}:${d.reason}`) };
+  };
+
+  it.each([
+    // Lager 95/100, +10 Doonium, 1 Kammerjäger (10,5 → 10 ohne Zufall): gebucht +5, Lager voll.
+    ['Lager voll', { storage: { [DOONIUM]: 95 }, bugHunter: 1 }, [B.DOONIUM_SMELTER], [[DOONIUM, 5]], DOONIUM, 100],
+    ['Lager frei', { storage: { [DOONIUM]: 10 } }, [B.DOONIUM_SMELTER], [[DOONIUM, 10]], undefined, 20],
+  ] as const)('%s', (_name, options, ids, booked, storageFull, storageUsed) => {
+    const result = simulate([...ids], options);
+    expect([...result.booked]).toEqual(booked);
+    expect(result.storageFull).toBe(storageFull);
+    expect(result.storageUsed).toBe(storageUsed);
+  });
+
+  it.each([
+    ['Farm ohne Input wird zuerst abgeschaltet', [B.ENERGY, B.FARM], { energy: 1 }, ['Farm:kein Ware 2']],
+    ['Ware vor Wohnraum vor Energie', [B.ENERGY, B.EMPLOYER, B.FARM], { energy: 0, housing: 0, workers: 5 },
+      ['Farm:kein Ware 2', 'Arbeitgeber:Wohnraum', 'Verbraucher:Energie']],
+    ['erschöpftes Vorkommen ist Mangel', [B.MINE], { deposits: { [ORE]: 2 } }, ['Mine:kein Ware 3']],
+    ['fehlendes Vorkommen ist Mangel', [B.MINE], {}, ['Mine:kein Ware 3']],
+    ['Vorkommen deckt den Bedarf', [B.MINE], { deposits: { [ORE]: 3 } }, []],
+    ['rechnet nach jeder Abschaltung neu (Mehrfachverbraucher)', [16, 18, 17], {}, ['Mehrfachverbraucher:kein Ware 1']],
+    ['je Ware eine Abschaltung pro Runde, dann Energie, dann wiederholen', [18, 18, B.ENERGY], { energy: 0 },
+      ['Verbraucher B:kein Ware 2', 'Verbraucher:Energie', 'Verbraucher B:kein Ware 2']],
+    ['Lager deckt den Verbrauch', [B.FARM], { storage: { [FOOD]: 2 } }, []],
+  ] as const)('%s', (_name, ids, options, removed) => {
+    expect(simulate([...ids], options).removed).toEqual(removed);
+  });
+
+  it('verbraucht Vorkommen und bucht Verbrauch', () => {
+    const result = simulate([B.MINE, B.FARM], { deposits: { [ORE]: 10 }, storage: { [FOOD]: 5 } });
+    expect(result.depositsLeft.get(ORE)).toBe(7);
+    expect(result.booked.get(FOOD)).toBe(-2);
+    expect(result.energy).toBe(9);
+  });
+
+  it('abgeschaltetes Gebäude behält seinen Lagerbonus', () => {
+    const result = simulate([B.WAREHOUSE, B.DOONIUM_SMELTER], { storage: { [DOONIUM]: 95 } });
+    expect(result.removed).toEqual(['Lager:kein Ware 2']);
+    expect(result.booked.get(DOONIUM)).toBe(10);
+    expect(result.storageFull).toBeUndefined();
+  });
+
+  it('gibt Arbeiter und Wohnraum abgeschalteter Gebäude frei, ohne die Kolonie zu ändern', () => {
+    const result = simulate([B.EMPLOYER, B.EMPLOYER], { housing: 5, workers: 10 });
+    expect(result.removed).toEqual(['Arbeitgeber:Wohnraum']);
+    expect(result.colony.fields.every((field) => field.isActive)).toBe(true);
+    expect(result.colony.stats).toMatchObject({ workers: 10, maxPopulation: 5 });
+  });
+
+  it('schaltet ab, bis die Energie reicht, auch über 100 Gebäude', () => {
+    expect(simulate(Array(105).fill(B.ENERGY), { energy: 0 }).deactivations).toHaveLength(105);
   });
 });

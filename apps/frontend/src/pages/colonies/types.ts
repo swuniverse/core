@@ -328,6 +328,17 @@ export interface ColonyDetailV2 {
   };
   energy: { current: number; max: number; delta: number };
   storage: { current: number; max: number; delta: number };
+  /** Was der nächste Tick abschaltet und ob das Lager voll läuft (Koloniebilanz). */
+  tickForecast?: {
+    deactivations: Array<{
+      fieldIndex: number;
+      buildingId: number;
+      buildingName: string;
+      reason: string;
+      commodityId?: number;
+    }>;
+    storageFull: { commodityId: number; name: string } | null;
+  };
   waste?: { canDiscard: boolean; requiredFunctionId: number };
   options?: {
     name: string;

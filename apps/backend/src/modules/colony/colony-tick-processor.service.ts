@@ -7,7 +7,7 @@ import {
 } from '@swuniverse/shared';
 import { EntityManager, Repository } from 'typeorm';
 import { User } from '../auth/user.entity';
-import { BuildingDef, GameDataService } from '../game-data/game-data.service';
+import { GameDataService } from '../game-data/game-data.service';
 import { rollDepositAmount } from './colony-seed.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import {
@@ -52,6 +52,7 @@ const COLONY_EXPLORATION_TICKS = 35;
 import {
   calculateColonyBalance,
   effectAmount,
+  simulateColonyTick,
   NO_BALANCE_MODIFIERS,
   type ColonyBalanceModifiers,
   type ColonyEffectsView,
@@ -447,225 +448,62 @@ export class ColonyTickProcessorService {
     modifiers: ColonyBalanceModifiers,
     events: ColonyTickEvent[] = [],
   ): Promise<Map<number, number>> {
-    const deactivatedFieldIds = new Set<number>();
+    const storageRows = await this.storageRepo.find({ where: { colonyId: colony.id } });
+    const storage = new Map(storageRows.map((row) => [row.commodityId, row.amount]));
+    const depositRows = new Map<number, ColonyDepositMining | AsteroidResourceDeposit>();
+    // Fehlende Vorkommenszeilen legt der Tick an (die Ansicht nimmt die Katalog-Mindestmenge an).
+    for (const commodityId of this.depositCommodityIds(colony, modifiers)) {
+      const mining = await this.ensureDepositMining(colony, commodityId);
+      if (mining) depositRows.set(commodityId, mining);
+    }
+    const depositsLeft = new Map([...depositRows].map(([id, row]) => [id, row.amountLeft]));
 
-    while (true) {
-      let deactivated = false;
-      // Mangel hängt am geboosteten Verbrauch: dieselbe Bilanz wie bei der Buchung, ohne Zufall.
-      const balanceOf = () =>
-        calculateColonyBalance(this.gameData, colony, modifiers, { excludedFieldIds: deactivatedFieldIds });
-      let currentSummary = balanceOf();
-      const commodityIds = [
-        ...new Set([
-          ...currentSummary.productionDelta.keys(),
-          ...currentSummary.depositConsumption.keys(),
-        ]),
-      ].sort((a, b) => a - b);
+    const result = simulateColonyTick(this.gameData, colony, modifiers, { storage, depositsLeft, roll: Math.random });
 
-      // STU checks every commodity before housing and energy, removing at most
-      // one consumer per commodity in each round. Recalculate after each removal
-      // because a building can consume or produce several different commodities.
-      for (const commodityId of commodityIds) {
-        const current = currentSummary;
-        const commodity = this.gameData.getCommodity(commodityId);
-        const depositDelta = current.depositDelta.get(commodityId) ?? 0;
-        let shortage = false;
-        if (current.depositConsumption.has(commodityId) && depositDelta < 0) {
-          const mining = await this.ensureDepositMining(colony, commodityId);
-          shortage = !mining || mining.amountLeft < Math.abs(depositDelta);
-        }
-        const amount = current.productionDelta.get(commodityId) ?? 0;
-        if (amount < 0 && !(commodity?.isTradeOnly && !commodity.isEffect)) {
-          const storage = await this.storageRepo.findOne({
-            where: { colonyId: colony.id, commodityId },
-          });
-          shortage ||= (storage?.amount ?? 0) + amount < 0;
-        }
-        if (!shortage) continue;
-        const changed = await this.deactivateFirstMatchingField(
-          colony,
-          current.activeFields,
-          deactivatedFieldIds,
-          events,
-          `kein ${commodity?.name ?? 'Rohstoff'}`,
-          (definition) =>
-            definition.production.some(
-              (entry) => entry.commodityId === commodityId && entry.amount < 0,
-            ),
-          { commodityId },
-        );
-        if (changed) {
-          deactivated = true;
-          currentSummary = balanceOf();
-        }
-      }
-
-      const housingSummary = currentSummary;
-      // The changeable capacity is maintained by building activation/deactivation.
-      // summary.maxHousing also includes current population and masks lost housing.
-      if (housingSummary.workersUsed > getColonyChangeable(colony).maxPopulation) {
-        const changed = await this.deactivateFirstMatchingField(
-          colony,
-          housingSummary.activeFields,
-          deactivatedFieldIds,
-          events,
-          'Wohnraum',
-          (definition) => (definition.bevUse || 0) > 0,
-        );
-        if (changed) {
-          deactivated = true;
-          currentSummary = balanceOf();
-        }
-      }
-
-      const energySummary = currentSummary;
-      if (
-        energySummary.energyDelta < 0 &&
-        getColonyChangeable(colony).energy + energySummary.energyDelta < 0
-      ) {
-        const changed = await this.deactivateFirstMatchingField(
-          colony,
-          energySummary.activeFields,
-          deactivatedFieldIds,
-          events,
-          'Energie',
-          (definition) => (definition.epsProc || 0) < 0,
-        );
-        deactivated ||= changed;
-      }
-      // Each successful pass removes an active building, so this terminates
-      // without leaving an unresolved shortage after an arbitrary round limit.
-      if (!deactivated) break;
+    for (const entry of result.deactivations) {
+      const field = colony.fields.find((candidate) => candidate.id === entry.fieldId)!;
+      await this.buildingLifecycleService.deactivateBuilding(colony, field, this.gameData.getBuilding(entry.buildingId)!);
+      const { fieldId: _fieldId, ...event } = entry;
+      events.push({ type: 'BUILDING_DEACTIVATED', ...event });
     }
 
-    const summary = calculateColonyBalance(this.gameData, colony, modifiers, {
-      excludedFieldIds: deactivatedFieldIds,
-      roll: Math.random,
-    });
-    const finalProduction = summary.productionDelta;
-    await this.applyDepositConsumption(
-      colony,
-      summary.depositConsumption,
-      summary.depositDelta,
-    );
-
-    if (summary.energyDelta !== 0) {
-      const changeable = getColonyChangeable(colony);
-      setColonyEnergy(
-        colony,
-        Math.max(
-          0,
-          Math.min(
-            changeable.energy + summary.energyDelta,
-            summary.effectiveState.energy.max,
-          ),
-        ),
-      );
+    for (const [commodityId, left] of result.depositsLeft) {
+      const row = depositRows.get(commodityId);
+      if (!row || row.amountLeft === left) continue;
+      row.amountLeft = left;
+      if ('celestialObjectId' in row) {
+        await this.depositMiningRepo.manager.getRepository(AsteroidResourceDeposit).save(row);
+      } else {
+        await this.depositMiningRepo.save(row);
+      }
     }
 
-    if (finalProduction.size > 0) {
-      let currentStored = await this.colonyStorageService.getStorageUsed(
-        colony.id,
-      );
+    const energyChanged = result.energy !== getColonyChangeable(colony).energy;
+    if (energyChanged) setColonyEnergy(colony, result.energy);
 
-      for (const [commodityId, amount] of finalProduction) {
-        if (amount >= 0) continue;
-        const commodity = this.gameData.getCommodity(commodityId);
-        if (!commodity?.isSaveable) continue;
-        try {
-          await this.colonyStorageService.lowerStorage(
-            colony,
-            commodityId,
-            Math.abs(amount),
-          );
-          currentStored += amount;
-        } catch {
-          continue;
-        }
+    for (const [commodityId, amount] of result.booked) {
+      if (amount < 0) {
+        await this.colonyStorageService.lowerStorage(colony, commodityId, -amount);
+      } else {
+        await this.colonyStorageService.upperStorage(colony, commodityId, amount, result.balance.effectiveStorageMax);
       }
-
-      // STU `ProceedStorage`: book in commodity sort order; the first commodity
-      // that no longer fits is filled up to the limit, later ones are lost.
-      const bookingOrder = [...finalProduction].sort(
-        ([a], [b]) =>
-          (this.gameData.getCommodity(a)?.sort ?? Number.MAX_SAFE_INTEGER) -
-            (this.gameData.getCommodity(b)?.sort ?? Number.MAX_SAFE_INTEGER) || a - b,
-      );
-      for (const [commodityId, amount] of bookingOrder) {
-        if (amount <= 0) continue;
-        const commodity = this.gameData.getCommodity(commodityId);
-        if (!commodity?.isSaveable) continue;
-        const freeStorage = summary.effectiveStorageMax - currentStored;
-        if (freeStorage <= 0) {
-          events.push({ type: 'STORAGE_FULL', commodityId });
-          break;
-        }
-        const storedAmount = this.colonyStorageService.capToMax(
-          amount,
-          freeStorage,
-        );
-        if (storedAmount < amount) {
-          events.push({ type: 'STORAGE_FULL', commodityId });
-        }
-        const actualStored = await this.colonyStorageService.upperStorage(
-          colony,
-          commodityId,
-          storedAmount,
-          summary.effectiveStorageMax,
-        );
-        currentStored += actualStored;
-        if (storedAmount < amount) break;
-      }
-
-      colony.storageUsed = currentStored;
     }
+    if (result.storageFull !== undefined) events.push({ type: 'STORAGE_FULL', commodityId: result.storageFull });
+    const finalProduction = result.balance.productionDelta;
+    if (finalProduction.size > 0) colony.storageUsed = result.storageUsed;
 
-    if (
-      summary.energyDelta !== 0 ||
-      finalProduction.size > 0 ||
-      deactivatedFieldIds.size > 0
-    ) {
+    if (energyChanged || finalProduction.size > 0 || result.deactivations.length > 0) {
       await this.colonyRepo.save(colony);
     }
     return finalProduction;
   }
 
-  private async deactivateFirstMatchingField(
-    colony: Colony,
-    activeFields: ColonyField[],
-    deactivatedFieldIds: Set<number>,
-    events: ColonyTickEvent[],
-    reason: string,
-    matches: (definition: BuildingDef) => boolean,
-    eventExtra: Partial<ColonyTickEvent> = {},
-  ): Promise<boolean> {
-    // STU's selection query has no ordering; field index keeps SWU deterministic.
-    for (const field of [...activeFields].sort(
-      (a, b) => a.fieldIndex - b.fieldIndex || a.id - b.id,
-    )) {
-      if (
-        !field.isActive || field.isBuilding || deactivatedFieldIds.has(field.id)
-      ) continue;
-      const definition = this.gameData.getBuilding(field.buildingId!);
-      if (!definition || !matches(definition)) continue;
-
-      await this.buildingLifecycleService.deactivateBuilding(
-        colony,
-        field,
-        definition,
-      );
-      deactivatedFieldIds.add(field.id);
-      events.push({
-        type: 'BUILDING_DEACTIVATED',
-        fieldIndex: field.fieldIndex,
-        buildingId: field.buildingId,
-        buildingName: definition.name,
-        reason,
-        ...eventExtra,
-      });
-      return true;
-    }
-    return false;
+  /** Wie die frühere Mangelprüfung: nur Waren mit Netto-Abbau in der Ausgangsbilanz. */
+  private depositCommodityIds(colony: Colony, modifiers: ColonyBalanceModifiers): number[] {
+    const balance = calculateColonyBalance(this.gameData, colony, modifiers);
+    return [...balance.depositConsumption.keys()]
+      .filter((id) => (balance.depositDelta.get(id) ?? 0) < 0)
+      .sort((a, b) => a - b);
   }
 
   private async ensureDepositMining(
@@ -704,28 +542,6 @@ export class ColonyTickProcessorService {
     await this.depositMiningRepo.save(mining);
     return mining;
   }
-
-  private async applyDepositConsumption(
-    colony: Colony,
-    depositConsumption: Map<number, number>,
-    depositDelta: Map<number, number>,
-  ): Promise<void> {
-    for (const commodityId of depositConsumption.keys()) {
-      const netDelta = depositDelta.get(commodityId) ?? 0;
-      if (netDelta >= 0) continue;
-      const mining = await this.ensureDepositMining(colony, commodityId);
-      if (!mining) continue;
-      mining.amountLeft = Math.max(0, mining.amountLeft + netDelta);
-      if ('celestialObjectId' in mining) {
-        await this.depositMiningRepo.manager
-          .getRepository(AsteroidResourceDeposit)
-          .save(mining);
-      } else {
-        await this.depositMiningRepo.save(mining);
-      }
-    }
-  }
-
 
   async growPopulation(colony: Colony): Promise<void> {
     const summary = this.colonyStatsService.calculateSummary(colony);

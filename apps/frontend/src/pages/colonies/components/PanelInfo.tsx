@@ -88,8 +88,28 @@ export function PanelInfo({
       ? colonyClock(rotationFactor, Math.floor(Date.now() / 1000))
       : null;
 
+  const forecast = detail?.tickForecast;
+
   return (
     <div className="space-y-2">
+      {forecast && (forecast.storageFull || forecast.deactivations.length > 0) && (
+        <section
+          className="border border-yellow-400/60 bg-swu-surface px-3 py-2 text-xs text-yellow-300"
+          aria-label="Hinweise zum nächsten Tick"
+        >
+          <h3 className={headingClass}>Nächster Tick</h3>
+          <ul className="space-y-0.5">
+            {forecast.storageFull && (
+              <li>Lager voll: {forecast.storageFull.name} wird nicht vollständig eingelagert.</li>
+            )}
+            {forecast.deactivations.map((entry) => (
+              <li key={entry.fieldIndex}>
+                {entry.buildingName} (Feld {entry.fieldIndex}) wird im nächsten Tick abgeschaltet: {entry.reason}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {ecosystem === null && colony.celestialObject?.objectType !== 3 && (
         <ColonyConversionNotice colonyId={colony.id} />
       )}

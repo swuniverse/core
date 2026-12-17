@@ -317,6 +317,50 @@ describe('PanelInfo', () => {
     expect(scan?.textContent).toContain('Umgebungsscan nicht verfügbar');
   });
 
+  it('shows the next tick forecast above the panel', () => {
+    render(
+      <MemoryRouter>
+        <PanelInfo
+          colony={colony}
+          detail={{
+            ...detail,
+            tickForecast: {
+              deactivations: [
+                { fieldIndex: 4, buildingId: 9, buildingName: 'Farm', reason: 'kein Wasser', commodityId: 3 },
+              ],
+              storageFull: { commodityId: 1, name: 'Durastahl' },
+            },
+          }}
+          environmentScan={null}
+          environmentScanError={null}
+          onOpenOrbitManagement={vi.fn()}
+          orbitProps={orbitProps}
+        />
+      </MemoryRouter>,
+    );
+
+    const hints = screen.getByRole('region', { name: 'Hinweise zum nächsten Tick' });
+    expect(hints.textContent).toContain('Lager voll: Durastahl');
+    expect(hints.textContent).toContain('Farm (Feld 4) wird im nächsten Tick abgeschaltet: kein Wasser');
+  });
+
+  it('shows no forecast block when the next tick changes nothing', () => {
+    render(
+      <MemoryRouter>
+        <PanelInfo
+          colony={colony}
+          detail={{ ...detail, tickForecast: { deactivations: [], storageFull: null } }}
+          environmentScan={null}
+          environmentScanError={null}
+          onOpenOrbitManagement={vi.fn()}
+          orbitProps={orbitProps}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('region', { name: 'Hinweise zum nächsten Tick' })).toBeNull();
+  });
+
   it('never links a foreign first orbit ship', () => {
     render(
       <MemoryRouter>

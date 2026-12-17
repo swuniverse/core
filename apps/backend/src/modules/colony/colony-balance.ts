@@ -421,6 +421,174 @@ export function calculateColonyBalance(
   };
 }
 
+export interface ColonyTickInputs {
+  /** Lagerstand je Ware. */
+  storage: ReadonlyMap<number, number>;
+  /** Vorkommen-Rest je Ware; fehlende Ware = kein Vorkommen (Mangel). */
+  depositsLeft: ReadonlyMap<number, number>;
+  /** Tick: Math.random; Anzeige: weglassen (Kammerjäger-Nachkomma abgerundet). */
+  roll?: () => number;
+}
+
+export interface ColonyTickDeactivation {
+  fieldId: number;
+  fieldIndex: number;
+  buildingId: number;
+  buildingName: string;
+  reason: string;
+  commodityId?: number;
+}
+
+export interface ColonyTickSimulation {
+  deactivations: ColonyTickDeactivation[];
+  /** Bilanz nach den Abschaltungen, mit `roll`. */
+  balance: ColonyBalance;
+  /** Gebuchte Lagerdeltas: erst Abzüge, dann Zugänge in STU-Buchungsreihenfolge. */
+  booked: Map<number, number>;
+  /** Erste Ware, die nicht mehr (vollständig) ins Lager passt. */
+  storageFull?: number;
+  storageUsed: number;
+  energy: number;
+  depositsLeft: Map<number, number>;
+}
+
+/**
+ * Ein Haupttick der Kolonie ohne Datenbank: Mangel-Abschaltung, dann Buchung bis zur Lagergrenze.
+ * Ändert `colony` nicht. Abgeschaltete Gebäude bleiben inaktiv in der Kolonie und behalten
+ * ihren Lagerbonus (STU `BuildingActivationHandler::deactivate`).
+ */
+export function simulateColonyTick(
+  catalog: BalanceCatalog,
+  colony: Colony,
+  modifiers: ColonyBalanceModifiers,
+  inputs: ColonyTickInputs,
+): ColonyTickSimulation {
+  const changeable = { ...getColonyChangeable(colony) };
+  const sim = { ...colony, fields: (colony.fields ?? []).map((field) => ({ ...field })), changeable } as Colony;
+  const deactivations: ColonyTickDeactivation[] = [];
+  const balanceOf = () => calculateColonyBalance(catalog, sim, modifiers);
+
+  const deactivateFirst = (
+    activeFields: ColonyField[],
+    reason: string,
+    matches: (definition: BuildingDef) => boolean,
+    commodityId?: number,
+  ): boolean => {
+    // STU's selection query has no ordering; field index keeps SWU deterministic.
+    for (const field of [...activeFields].sort((a, b) => a.fieldIndex - b.fieldIndex || a.id - b.id)) {
+      const definition = catalog.getBuilding(field.buildingId!);
+      if (!definition || !matches(definition)) continue;
+      // Wie BuildingLifecycleService.deactivateBuildingStats.
+      const workers = Math.min(changeable.workers, definition.bevUse || 0);
+      changeable.workers -= workers;
+      changeable.workless += workers;
+      changeable.maxPopulation = Math.max(
+        0,
+        (changeable.maxPopulation ?? 0) - (definition.bevPro || 0) * housingYieldFactor(field, catalog),
+      );
+      field.isActive = false;
+      deactivations.push({
+        fieldId: field.id,
+        fieldIndex: field.fieldIndex,
+        buildingId: field.buildingId!,
+        buildingName: definition.name,
+        reason,
+        ...(commodityId !== undefined ? { commodityId } : {}),
+      });
+      return true;
+    }
+    return false;
+  };
+
+  while (true) {
+    let deactivated = false;
+    let current = balanceOf();
+    const commodityIds = [
+      ...new Set([...current.productionDelta.keys(), ...current.depositConsumption.keys()]),
+    ].sort((a, b) => a - b);
+
+    // STU checks every commodity before housing and energy, removing at most one consumer
+    // per commodity in each round; a building can consume several commodities, so recalc.
+    for (const commodityId of commodityIds) {
+      const commodity = catalog.getCommodity(commodityId);
+      const depositDelta = current.depositDelta.get(commodityId) ?? 0;
+      let shortage = false;
+      if (current.depositConsumption.has(commodityId) && depositDelta < 0) {
+        const left = inputs.depositsLeft.get(commodityId);
+        shortage = left === undefined || left < Math.abs(depositDelta);
+      }
+      const amount = current.productionDelta.get(commodityId) ?? 0;
+      if (amount < 0 && !(commodity?.isTradeOnly && !commodity.isEffect)) {
+        shortage ||= (inputs.storage.get(commodityId) ?? 0) + amount < 0;
+      }
+      if (!shortage) continue;
+      const changed = deactivateFirst(
+        current.activeFields,
+        `kein ${commodity?.name ?? 'Rohstoff'}`,
+        (definition) => definition.production.some((entry) => entry.commodityId === commodityId && entry.amount < 0),
+        commodityId,
+      );
+      if (changed) {
+        deactivated = true;
+        current = balanceOf();
+      }
+    }
+
+    // Persisted housing capacity; balance.maxHousing also includes population and masks lost housing.
+    if (current.workersUsed > changeable.maxPopulation) {
+      if (deactivateFirst(current.activeFields, 'Wohnraum', (definition) => (definition.bevUse || 0) > 0)) {
+        deactivated = true;
+        current = balanceOf();
+      }
+    }
+
+    if (current.energyDelta < 0 && changeable.energy + current.energyDelta < 0) {
+      if (deactivateFirst(current.activeFields, 'Energie', (definition) => (definition.epsProc || 0) < 0)) deactivated = true;
+    }
+    // Each pass removes an active building, so this terminates.
+    if (!deactivated) break;
+  }
+
+  const balance = calculateColonyBalance(catalog, sim, modifiers, { roll: inputs.roll });
+
+  const depositsLeft = new Map(inputs.depositsLeft);
+  for (const commodityId of balance.depositConsumption.keys()) {
+    const netDelta = balance.depositDelta.get(commodityId) ?? 0;
+    const left = depositsLeft.get(commodityId);
+    if (netDelta < 0 && left !== undefined) depositsLeft.set(commodityId, Math.max(0, left + netDelta));
+  }
+
+  const energy =
+    balance.energyDelta !== 0
+      ? Math.max(0, Math.min(changeable.energy + balance.energyDelta, balance.effectiveState.energy.max))
+      : changeable.energy;
+
+  const booked = new Map<number, number>();
+  let storageUsed = [...inputs.storage.values()].reduce((sum, amount) => sum + amount, 0);
+  let storageFull: number | undefined;
+  const saveable = [...balance.productionDelta].filter(([id]) => catalog.getCommodity(id)?.isSaveable);
+  for (const [commodityId, amount] of saveable) {
+    if (amount >= 0 || (inputs.storage.get(commodityId) ?? 0) < -amount) continue;
+    booked.set(commodityId, amount);
+    storageUsed += amount;
+  }
+  // STU `ProceedStorage`: book in commodity sort order; the first commodity
+  // that no longer fits is filled up to the limit, later ones are lost.
+  const sortOf = (id: number) => catalog.getCommodity(id)?.sort ?? Number.MAX_SAFE_INTEGER;
+  for (const [commodityId, amount] of saveable.sort(([a], [b]) => sortOf(a) - sortOf(b) || a - b)) {
+    if (amount <= 0) continue;
+    const stored = Math.max(0, Math.min(amount, balance.effectiveStorageMax - storageUsed));
+    if (stored > 0) booked.set(commodityId, stored);
+    storageUsed += stored;
+    if (stored < amount) {
+      storageFull = commodityId;
+      break;
+    }
+  }
+
+  return { deactivations, balance, booked, storageFull, storageUsed, energy, depositsLeft };
+}
+
 /**
  * Rohstoff-Produktion einer SWU-Archetyp-Kolonie: haengt am Biom-Buchstaben
  * der GEWAEHLTEN ZONE (colony.swuZoneSlot), nicht an einer festen classId

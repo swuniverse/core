@@ -108,7 +108,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     findOne: jest.fn(async () => ({ id: 1, faction: 'REBEL_ALLIANCE' })),
   };
   const shipRepo = {
-    find: jest.fn(async () => []),
+    find: jest.fn(async (): Promise<unknown[]> => []),
     findOne: jest.fn(),
     count: jest.fn(async () => 0),
     create: jest.fn((value) => value),
@@ -145,7 +145,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const shipClassRepo = {
     findOneBy: jest.fn(),
     findOne: jest.fn(),
-    find: jest.fn(async () => []),
+    find: jest.fn(async (): Promise<unknown[]> => []),
     findBy: jest.fn(async () => []),
   };
   const shipBuildQueueRepo = {
@@ -224,12 +224,13 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     delete: jest.fn(async () => ({ affected: 1 })),
   };
   const depositMiningRepo = {
-    find: jest.fn(async () => []),
+    find: jest.fn(async (): Promise<unknown[]> => []),
     findOne: jest.fn(),
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => value),
   };
   const storageRepo = {
+    find: jest.fn(async (): Promise<unknown[]> => []),
     findOne: jest.fn(),
     save: jest.fn(async (value) => value),
     create: jest.fn((value) => value),
@@ -1828,17 +1829,6 @@ describe('colony tick shortage priority', () => {
       run: () => fixture.tickProcessorService.balanceAndProduce(colony as never, NO_BALANCE_MODIFIERS, events) };
   }
 
-  it('handles a commodity shortage before simultaneous energy shortage', async () => {
-    const { run, events } = setup({
-      1: { name: 'Energieverbraucher', epsProc: -1 },
-      2: { name: 'Warenverbraucher', epsProc: -1, production: [{ commodityId: 800000276, amount: -1 }] },
-    }, [field(1, 0), field(2, 10)]);
-    await run();
-    expect(events.map((event) => event.fieldIndex)).toEqual([10, 0]);
-    expect(events[0]).toMatchObject({ buildingName: 'Warenverbraucher', commodityId: 800000276 });
-    expect(events[1]).toMatchObject({ buildingName: 'Energieverbraucher', reason: 'Energie' });
-  });
-
   it('deactivates employers after housing is lost, before checking energy', async () => {
     const { run, colony, events } = setup({
       1: { name: 'Energieverbraucher', epsProc: -1 },
@@ -1849,28 +1839,6 @@ describe('colony tick shortage priority', () => {
     expect(events.map((event) => event.fieldIndex)).toEqual([20, 10, 0]);
     expect(events[1]).toMatchObject({ buildingName: 'Arbeitgeber', reason: 'Wohnraum' });
     expect(colony.stats).toMatchObject({ workers: 0, workless: 20, maxPopulation: 0 });
-  });
-
-  it('checks every commodity once per round before energy and then repeats', async () => {
-    const { run, events } = setup({
-      1: { name: 'Verbraucher A1', production: [{ commodityId: 800000276, amount: -1 }] },
-      2: { name: 'Verbraucher A2', production: [{ commodityId: 800000276, amount: -1 }] },
-      3: { name: 'Verbraucher B', production: [{ commodityId: 800000336, amount: -1 }] },
-      4: { name: 'Energieverbraucher', epsProc: -1 },
-    }, [field(4, 4), field(3, 3), field(2, 2), field(1, 1)]);
-    await run();
-    expect(events.map((event) => event.fieldIndex)).toEqual([1, 3, 4, 2]);
-  });
-
-  it('recalculates later commodity balances after a multi-commodity consumer is removed', async () => {
-    const { run, colony, events } = setup({
-      1: { name: 'Mehrfachverbraucher', production: [{ commodityId: 800000276, amount: -1 }, { commodityId: 800000336, amount: -1 }] },
-      2: { name: 'Verbraucher B', production: [{ commodityId: 800000336, amount: -1 }] },
-      3: { name: 'Erzeuger B', production: [{ commodityId: 800000336, amount: 1 }] },
-    }, [field(1, 1), field(2, 2), field(3, 3)]);
-    await run();
-    expect(events.map((event) => event.fieldIndex)).toEqual([1]);
-    expect(colony.fields[1].isActive).toBe(true);
   });
 
   it.each(['commodity', 'housing', 'energy'] as const)(
@@ -1899,13 +1867,6 @@ describe('colony tick shortage priority', () => {
     expect(events[0]).toMatchObject({ buildingName: 'Förderanlage', commodityId: 800000224 });
   });
 
-  it('continues until energy is balanced even when more than 100 removals are needed', async () => {
-    const fields = Array.from({ length: 105 }, (_, index) => field(index + 1, index, 1));
-    const { run, events } = setup({ 1: { name: 'Energieverbraucher', epsProc: -1 } }, fields);
-    await run();
-    expect(fields.every((entry) => !entry.isActive)).toBe(true);
-    expect(events).toHaveLength(105);
-  });
 });
 
 describe('colony tick calculations', () => {
@@ -2744,6 +2705,7 @@ describe('colony tick calculations', () => {
     const { service, storageRepo } = createColonyService();
     const storage = { id: 1, colonyId: 1, commodityId: 800000276, amount: 95 };
     storageRepo.findOne.mockResolvedValue(storage);
+    storageRepo.find.mockResolvedValue([storage]);
     storageRepo.createQueryBuilder.mockReturnValue({
       select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
@@ -4235,62 +4197,6 @@ describe('colony tick calculations', () => {
 
     expect(mining.amountLeft).toBe(7);
     expect(depositMiningRepo.save).toHaveBeenCalledWith(mining);
-  });
-
-  it('books production in commodity sort order and fills the first overflowing commodity up to the limit', async () => {
-    const upperStorage = jest.fn(async (_colony, _commodityId, amount: number) => amount);
-    // One building whose production map order is the opposite of the STU sort order.
-    const building = {
-      id: 1,
-      epsProc: 0,
-      bonuses: { storage: 0, energy: 0 },
-      production: [
-        { commodityId: 20, amount: 30 },
-        { commodityId: 10, amount: 30 },
-        { commodityId: 30, amount: 5 },
-      ],
-    };
-    const fields = [{ id: 1, buildingId: 1, isBuilding: false, isActive: true }];
-    const processor = Object.assign(Object.create(ColonyTickProcessorService.prototype), {
-      colonyStatsService: {
-        calculateSummary: () => ({
-          productionDelta: new Map([[20, 30], [10, 30], [30, 5]]),
-          depositConsumption: new Map(),
-          depositDelta: new Map(),
-          activeFields: [],
-          workersUsed: 0,
-          energyDelta: 0,
-        }),
-      },
-      gameData: {
-        getCommodity: (id: number) => ({ id, name: String(id), sort: { 10: 1, 20: 2, 30: 3 }[id], isSaveable: true }),
-        getBuilding: () => building,
-        getBuildingFunctions: () => [],
-        getColonyClass: () => undefined,
-      },
-      colonyStorageService: {
-        getStorageUsed: async () => 0,
-        capToMax: (amount: number, free: number) => Math.min(amount, free),
-        upperStorage,
-        lowerStorage: jest.fn(),
-      },
-      storageRepo: { findOne: async () => ({ amount: 1000 }) },
-      colonyRepo: { save: jest.fn() },
-      applyDepositConsumption: jest.fn(),
-    });
-    const events: Array<{ type: string; commodityId?: number }> = [];
-
-    await processor.balanceAndProduce(
-      { id: 1, stats: { maxPopulation: 100, energy: 0, maxStorage: 40 }, fields },
-      NO_BALANCE_MODIFIERS,
-      events,
-    );
-
-    expect(upperStorage.mock.calls.map(([, id, amount]) => [id, amount])).toEqual([
-      [10, 30],
-      [20, 10],
-    ]);
-    expect(events).toEqual([{ type: 'STORAGE_FULL', commodityId: 20 }]);
   });
 
   it('deactivates a mine-like building when deposit remainder is insufficient', async () => {

@@ -84,6 +84,11 @@ export function SupplyDock({
             )}
             {max > 0 && <span className="text-swu-muted"> · {percent}%</span>}
           </div>
+          {detail?.tickForecast?.storageFull && (
+            <div className="mt-0.5 text-xs text-red-400">
+              Lager voll: {detail.tickForecast.storageFull.name} passt im nächsten Tick nicht mehr ganz hinein.
+            </div>
+          )}
         </div>
       </div>
 

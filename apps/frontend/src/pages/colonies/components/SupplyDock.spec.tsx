@@ -109,4 +109,17 @@ describe('SupplyDock', () => {
     expect(onOpenCommodityLocations).toHaveBeenCalledOnce();
     expect(onOpenCommodityLocations).toHaveBeenCalledWith(1, trigger);
   });
+
+  it('warns at the storage gauge when the next tick fills the storage', () => {
+    render(
+      <SupplyDock
+        storage={[]}
+        detail={{ ...detail, tickForecast: { deactivations: [], storageFull: { commodityId: 1, name: 'Durastahl' } } }}
+        commodityMap={{}}
+        onOpenCommodityLocations={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Lager voll: Durastahl/)).toBeTruthy();
+  });
 });

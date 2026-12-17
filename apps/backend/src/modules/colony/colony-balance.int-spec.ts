@@ -32,7 +32,7 @@ import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { ColonyBalanceModifiersLoader } from './colony-balance-modifiers.loader';
-import { calculateColonyBalance } from './colony-balance';
+import { calculateColonyBalance, simulateColonyTick } from './colony-balance';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 
 /**
@@ -212,6 +212,22 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     expect(await stored(DOONIUM)).toBe(shown);
   });
 
+  it('sagt vor dem Tick dieselben Abschaltungen voraus, die der Tick vornimmt', async () => {
+    const colony = await loadColony();
+    const modifiers = await module.get(ColonyBalanceModifiersLoader).forUser(ownerId);
+    // Eingaben wie in ColonyProjectionService.toColonyDetail: Lager aus colony.storage, ohne Zufall.
+    const forecast = simulateColonyTick(module.get(GameDataService), colony, modifiers, {
+      storage: new Map(colony.storage.map((item) => [item.commodityId, item.amount])),
+      depositsLeft: new Map(),
+    });
+
+    const result = await processor.processTick(colony, 1);
+
+    expect(forecast.deactivations.map(({ fieldId: _fieldId, ...entry }) => ({ type: 'BUILDING_DEACTIVATED', ...entry })))
+      .toEqual(result.events.filter((event) => event.type === 'BUILDING_DEACTIVATED'));
+    expect(forecast.deactivations).toHaveLength(1);
+  });
+
   it('lädt Modifier je Account und zählt abgelaufene Kammerjäger-Boosts nicht', async () => {
     const veteran = await createUser(source, { createdAt: new Date('2020-01-01T00:00:00Z') });
     await source.query(
@@ -247,18 +263,15 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     expect(result.events).toEqual([expect.objectContaining({ type: 'STORAGE_FULL', commodityId: DOONIUM })]);
   });
 
-  it('rechnet im Abschalt-Tick ohne den Lagerbonus des abgeschalteten Gebäudes (aktuelles Verhalten)', async () => {
-    // Das abgeschaltete Kunststoffwerk zählt in diesem Tick nicht zur Lagergrenze (200 → 100),
-    // obwohl inaktive Gebäude sonst mitzählen. Festgehalten, nicht bewertet.
+  it('behält im Abschalt-Tick den Lagerbonus des abgeschalteten Gebäudes (STU)', async () => {
+    // Entscheidung 2026-12-17: abgeschaltete Gebäude zählen wie inaktive weiter zur Lagergrenze (200).
     await source.getRepository(ColonyStorage).save({ colonyId, commodityId: DOONIUM, amount: 90 });
     const colony = await loadColony();
     colony.storageUsed = 90;
 
     const result = await processor.processTick(colony, 1);
 
-    expect(await stored(DOONIUM)).toBe(100);
-    expect(result.events).toEqual(
-      expect.arrayContaining([expect.objectContaining({ type: 'STORAGE_FULL', commodityId: DOONIUM })]),
-    );
+    expect(await stored(DOONIUM)).toBe(121);
+    expect(result.events.some((event) => event.type === 'STORAGE_FULL')).toBe(false);
   });
 });
