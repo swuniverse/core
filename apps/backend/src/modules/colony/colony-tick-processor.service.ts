@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  clearDomeOffDomeTerrain,
   pickWreckShip,
   WRECK_SALVAGED_TILE_ID,
   type ColonyTickEvent,
@@ -325,6 +326,7 @@ export class ColonyTickProcessorService {
             );
           }
           field.terrainTileId = String(terraforming.toFieldType);
+          clearDomeOffDomeTerrain(field);
         }
         field.terraformingId = null;
         field.terraformingFinishesAt = null;

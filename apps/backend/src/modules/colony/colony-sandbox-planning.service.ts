@@ -4,6 +4,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { clearDomeOffDomeTerrain } from '@swuniverse/shared';
 import { DataSource, EntityManager } from 'typeorm';
 import type {
   ColonySandboxActionDto,
@@ -225,6 +226,7 @@ export class ColonySandboxPlanningService {
                 Number(terraforming.toFieldType),
               );
             field.terrainTileId = terraforming.toFieldType;
+            clearDomeOffDomeTerrain(field);
             field.terraformingId = null;
             field.terraformingFinishesAt = null;
             break;

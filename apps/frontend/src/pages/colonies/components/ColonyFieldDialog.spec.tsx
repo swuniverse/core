@@ -755,6 +755,7 @@ describe('ColonyFieldDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Ebene vorbereiten' }),
     ).toBeTruthy();
+    expect(screen.queryByText('Die Kuppel geht dabei verloren.')).toBeNull();
     expect(screen.getByText('Kosten')).toBeTruthy();
     expect(screen.getByAltText('Energie').getAttribute('src')).toBe(
       '/assets/buttons/e_trans2.png',
@@ -778,6 +779,27 @@ describe('ColonyFieldDialog', () => {
     expect(screen.getAllByText('4h')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Baumenü öffnen' }));
     expect(onOpenBuildMenu).toHaveBeenCalledOnce();
+  });
+
+  it('warns that terraforming a domed field removes the dome', () => {
+    render(
+      <ColonyFieldDialog
+        {...defaultProps}
+        field={{
+          ...builtField,
+          fieldType: 801000001,
+          layer: 'SURFACE',
+          buildingId: null,
+          availableUpgrades: [],
+          hasDome: true,
+        }}
+        building={undefined}
+      />,
+    );
+
+    expect(screen.getByRole('note').textContent).toBe(
+      'Die Kuppel geht dabei verloren.',
+    );
   });
 
   it('shows field transformation progress while terraforming is active', () => {

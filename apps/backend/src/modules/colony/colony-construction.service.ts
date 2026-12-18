@@ -1069,6 +1069,11 @@ export class ColonyConstructionService {
     if (field.terraformingId) {
       throw new BadRequestException('Field is already being terraformed');
     }
+    if (field.domeFinishesAt && !field.hasDome) {
+      throw new BadRequestException(
+        'Cannot terraform a field while its dome is being built',
+      );
+    }
 
     const selectedTerraforming = this.gameData.getTerraforming(terraformingId);
     if (

@@ -1118,6 +1118,15 @@ export function ColonyFieldDialog({
                                 : formatDuration(option.duration)}
                             </span>
                           </div>
+                          {field.hasDome &&
+                            !isDomeTerrainTile(option.toFieldType) && (
+                              <p
+                                role="note"
+                                className="mt-1 text-center text-xs text-orange-400"
+                              >
+                                Die Kuppel geht dabei verloren.
+                              </p>
+                            )}
                         </div>
                         {!sandboxMode && (
                           <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">

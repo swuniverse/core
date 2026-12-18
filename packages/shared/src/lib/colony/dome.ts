@@ -30,3 +30,14 @@ export function isDomeTerrainTile(
     (DOME_TERRAIN_TILES as readonly string[]).includes(terrainTileId)
   );
 }
+
+/** Eine Kuppel steht nur auf Kuppel-Terrain; wird das Feld umgeformt, faellt sie weg. */
+export function clearDomeOffDomeTerrain(field: {
+  terrainTileId: string | null;
+  hasDome: boolean;
+  domeFinishesAt: Date | null;
+}): void {
+  if (isDomeTerrainTile(field.terrainTileId)) return;
+  field.hasDome = false;
+  field.domeFinishesAt = null;
+}

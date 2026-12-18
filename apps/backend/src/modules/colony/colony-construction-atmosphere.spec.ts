@@ -106,4 +106,12 @@ describe('ColonyConstructionService atmosphere check', () => {
       /requires an atmosphere/,
     );
   });
+
+  it('refuses to terraform a field while its dome is being built', async () => {
+    const { service } = setup(MOON_CLASS_ID);
+    const field = { buildingId: null, isBuilding: false, terraformingId: null, hasDome: false, domeFinishesAt: new Date() };
+    await expect(
+      service.validateTerraforming(1, field as never, 'G612G617'),
+    ).rejects.toThrow('dome is being built');
+  });
 });

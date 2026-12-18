@@ -252,6 +252,7 @@ describe('sandbox planning', () => {
       f.service.act(1, 8, { action: 'toggle', fieldIndex: 20 }),
     ).rejects.toThrow('Nicht genug Energie');
     await f.service.act(1, 8, { action: 'demolish', fieldIndex: 20 });
+    Object.assign(f.sandbox.snapshot.fields[0], { hasDome: true });
     await f.service.act(1, 8, {
       action: 'terraform',
       fieldIndex: 20,
@@ -263,6 +264,7 @@ describe('sandbox planning', () => {
       terrainTileId: '801000004',
       terraformingId: null,
       terraformingFinishesAt: null,
+      hasDome: false,
     });
     for (const spy of Object.values(f.lifecycle))
       expect(spy).not.toHaveBeenCalled();
