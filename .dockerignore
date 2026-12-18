@@ -37,8 +37,8 @@ ohmygame.json
 .playwright-mcp
 .interface-design
 AGENTS.md
-CONTEXT.md
-CONTEXT-MAP.md
+GLOSSARY.md
+GLOSSARY-MAP.md
 CONTRIBUTING.md
 stu-swu-ui-parity-audit.md
 pnpm-lock.yaml

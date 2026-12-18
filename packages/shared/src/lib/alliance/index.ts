@@ -1,7 +1,7 @@
 import type { Faction } from '../auth/index.js';
 import type { SpaceLocationDto } from '../starmap/index.js';
 
-/** Freund, Feind or Neutral between two players (see CONTEXT.md). */
+/** Freund, Feind or Neutral between two players (see GLOSSARY.md). */
 export type Stance = 'FRIEND' | 'NEUTRAL' | 'ENEMY';
 
 /**

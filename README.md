@@ -126,7 +126,7 @@ Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) baut
 
 ## Lokales Arbeitsmaterial
 
-Dokumentation unter `docs/`, Tickets und Specs unter `.scratch/`, Ergebnisse unter `output/` sowie persönliche Editor- und Agentenkonfiguration bleiben lokal und werden ignoriert. Sie werden für Installation, Build und Deployment nicht benötigt.
+Dokumentation unter `docs/`, Tickets und Specs im CLI-Tool `aven`, Ergebnisse unter `output/` sowie persönliche Editor- und Agentenkonfiguration bleiben lokal (Dateien werden ignoriert). Sie werden für Installation, Build und Deployment nicht benötigt.
 
 ## Lizenz
 
