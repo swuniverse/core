@@ -48,8 +48,7 @@ interface NavigationPanelProps {
   onActionResult: (lines: string[]) => void;
 }
 
-const STOP_MESSAGES: Record<MovementStopReason, string> = {
-  ARRIVED: 'Position aktualisiert',
+const STOP_MESSAGES: Record<Exclude<MovementStopReason, 'ARRIVED'>, string> = {
   ALERT_COMBAT: 'Flug durch Reaktion gestoppt',
   DESTROYED: 'Flug nach Schiffsverlusten abgebrochen',
   INSUFFICIENT_ENERGY: 'Flug mangels Energie oder Hyperantrieb abgebrochen',
@@ -180,10 +179,10 @@ export function NavigationPanel({
       });
       const movement = response?.movement;
       await tutorialEvent('spacecraft.flight.started');
-      const stop = STOP_MESSAGES[movement?.stopReason ?? 'ARRIVED'];
+      const stopReason = movement?.stopReason ?? 'ARRIVED';
       const lines = [...combatReportsLines(movement?.combatReports), ...(movement?.information ?? [])];
       if (lines.length) onActionResult(lines);
-      if (!lines.length || movement?.stopReason !== 'ARRIVED') setNavMessage(stop);
+      if (stopReason !== 'ARRIVED') setNavMessage(STOP_MESSAGES[stopReason]);
       await onShipUpdate();
       await fetchLocalMap();
     } catch (err: unknown) {
