@@ -9,7 +9,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { useHolonetUnreadStore } from '../stores/holonet-unread.store';
 import { PmLink } from '../components/PmLink';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { factionAvatarImage } from '../lib/assets';
+import { buttonImage, factionAvatarImage } from '../lib/assets';
 import { Faction, type RpgPlotDto, type RpgPlotListDto, type UserCharacterDto } from '@swuniverse/shared';
 import { tutorialEvent } from '../components/tutorial/useTutorial';
 
@@ -234,6 +234,9 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
         ? res.data.filter((post) => post.category === filter)
         : res.data;
       setPosts(filteredPosts);
+      for (const post of filteredPosts) {
+        if (post.authorId !== user?.id) void loadMyRating(post.id).catch(() => undefined);
+      }
       setTotal(res.total);
       setUnreadCount(
         res.unreadCount ?? res.data.filter((post) => post.isUnread).length,
@@ -263,7 +266,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
         });
       }
     },
-    [authorSearch, filter, openPost, page, plotId, postSearch, selectedPostId, sort, textSearch],
+    [authorSearch, filter, loadMyRating, openPost, page, plotId, postSearch, selectedPostId, sort, textSearch, user?.id],
   );
 
   const loadPlotWorkflow = useCallback(async () => {
@@ -732,55 +735,6 @@ posts.map((post) => {
 
                       {isOpen && (
                         <>
-                          {isOwn ? (
-                            <div className="mt-3 border-y border-swu-border/50 py-2 text-xs text-swu-muted">
-                              Eigene Beiträge können nicht bewertet werden.
-                            </div>
-                          ) : (
-                            <div className="mt-3 flex flex-wrap items-center gap-2 border-y border-swu-border/50 py-2 text-xs">
-                              <button
-                                onClick={() => rate(post, -1)}
-                                disabled={myRating !== 0}
-                                className={`border px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
-                                  myRating === -1
-                                    ? 'border-red-400 bg-red-500/20 text-red-300'
-                                    : 'border-red-500/50 text-red-400 hover:bg-red-500/10 disabled:hover:bg-transparent'
-                                }`}
-                              >
-                                -
-                              </button>
-                              {post.totalCount > 0 && (
-                                <div
-                                  role="progressbar"
-                                  aria-label={`Bewertung ${post.positiveCount} von ${post.totalCount}`}
-                                  aria-valuemin={0}
-                                  aria-valuemax={post.totalCount}
-                                  aria-valuenow={post.positiveCount}
-                                  className="relative h-5 min-w-28 overflow-hidden border border-yellow-500/60 bg-black/50 text-center text-[10px] text-yellow-100"
-                                >
-                                  <div
-                                    className="absolute inset-y-0 left-0 bg-yellow-500/40"
-                                    style={{
-                                      width: `${(post.positiveCount / post.totalCount) * 100}%`,
-                                    }}
-                                  />
-                                  <span className="relative">Bewertung {post.positiveCount} / {post.totalCount}</span>
-                                </div>
-                              )}
-                              <button
-                                onClick={() => rate(post, 1)}
-                                disabled={myRating !== 0}
-                                className={`border px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
-                                  myRating === 1
-                                    ? 'border-green-400 bg-green-500/20 text-green-300'
-                                    : 'border-green-500/50 text-green-400 hover:bg-green-500/10 disabled:hover:bg-transparent'
-                                }`}
-                              >
-                                +
-                              </button>
-                            </div>
-                          )}
-
                           <section className="mt-3 space-y-2">
                             <h4 className="text-xs font-bold text-swu-primary">
                               Kommentare ({post.commentCount})
@@ -851,7 +805,7 @@ posts.map((post) => {
                       )}
                     </div>
 
-                    <aside className="border-t border-swu-border/70 bg-black/30 p-3 text-center md:border-l md:border-t-0">
+                    <aside className="flex flex-col border-t border-swu-border/70 bg-black/30 p-3 text-center md:border-l md:border-t-0">
                       <p className={`mb-3 text-[11px] font-bold ${post.id > lastReadPostId ? 'text-red-400' : 'text-swu-muted'}`}>
                         {formatGameDateTime(post.createdAt)}
                       </p>
@@ -884,23 +838,87 @@ posts.map((post) => {
                             <PmLink
                               playerId={post.authorId}
                               playerName={post.author.username}
-                              className="border border-swu-border p-1 text-swu-primary hover:border-swu-accent"
+                              className="shrink-0 border border-swu-border p-1 text-swu-primary hover:border-swu-accent"
                             />
                             <Link
                               to={`/players/${post.authorId}`}
-                              className="border border-swu-border p-1 text-swu-primary hover:border-swu-accent"
+                              className="shrink-0 border border-swu-border p-1 text-swu-primary hover:border-swu-accent"
                               title={`Profil von ${post.author.username} öffnen`}
                               aria-label={`Profil von ${post.author.username} öffnen`}
                             >
-                              <img src="/assets/buttons/info1.png" alt="" className="size-4" />
+                              <img src="/assets/buttons/info1.png" alt="" className="size-4 max-w-none" />
                             </Link>
                           </>
                         )}
+                      </div>
+                      <div className="mt-2 flex justify-center">
                         <button
+                          type="button"
                           onClick={() => setBookmark(post)}
-                          className="border border-swu-accent/60 px-1.5 py-0.5 text-[10px] text-swu-accent hover:bg-swu-accent/10"
+                          className="group border border-swu-border p-1 hover:border-swu-accent"
+                          title="Lesezeichen setzen"
+                          aria-label="Lesezeichen"
                         >
-                          Lesezeichen
+                          <img src={buttonImage('lese1')} alt="" className="size-4 max-w-none group-hover:hidden" />
+                          <img src={buttonImage('lese2')} alt="" className="hidden size-4 max-w-none group-hover:block" />
+                        </button>
+                      </div>
+                      <div className="mt-auto space-y-2 pt-4 text-xs">
+                        <div className="flex items-center justify-center gap-1">
+                          {!isOwn && (
+                            <button
+                              onClick={() => rate(post, -1)}
+                              disabled={myRating !== 0}
+                              aria-label="-"
+                              className={`shrink-0 border px-1.5 py-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
+                                myRating === -1
+                                  ? 'border-red-400 bg-red-500/20 text-red-300'
+                                  : 'border-red-500/50 text-red-400 hover:bg-red-500/10 disabled:hover:bg-transparent'
+                              }`}
+                            >
+                              -
+                            </button>
+                          )}
+                          {post.totalCount > 0 && (
+                            <div
+                              role="progressbar"
+                              aria-label={`Bewertung ${post.positiveCount} von ${post.totalCount}`}
+                              aria-valuemin={0}
+                              aria-valuemax={post.totalCount}
+                              aria-valuenow={post.positiveCount}
+                              title={`Bewertung ${post.positiveCount} / ${post.totalCount}`}
+                              className="relative h-3 min-w-0 flex-1 overflow-hidden border border-yellow-500/60 bg-black/50"
+                            >
+                              <div
+                                className="absolute inset-y-0 left-0 bg-yellow-500/60"
+                                style={{
+                                  width: `${(post.positiveCount / post.totalCount) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          )}
+                          {!isOwn && (
+                            <button
+                              onClick={() => rate(post, 1)}
+                              disabled={myRating !== 0}
+                              aria-label="+"
+                              className={`shrink-0 border px-1.5 py-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
+                                myRating === 1
+                                  ? 'border-green-400 bg-green-500/20 text-green-300'
+                                  : 'border-green-500/50 text-green-400 hover:bg-green-500/10 disabled:hover:bg-transparent'
+                              }`}
+                            >
+                              +
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleDiscussion(post)}
+                          className="text-swu-muted hover:text-swu-accent hover:underline"
+                        >
+                          {post.commentCount} Kommentare
                         </button>
                       </div>
                     </aside>

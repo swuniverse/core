@@ -527,7 +527,6 @@ describe('HolonetPage routing', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Kommentare (0)' }));
     const plusButton = await screen.findByRole('button', { name: '+' });
     const minusButton = await screen.findByRole('button', { name: '-' });
     fireEvent.click(plusButton);
@@ -541,7 +540,7 @@ describe('HolonetPage routing', () => {
     expect(minusButton.hasAttribute('disabled')).toBe(true);
   });
 
-  it('shows a yellow positive-over-total rating bar only when votes exist', async () => {
+  it('shows a yellow positive-over-total rating bar in the sidebar without opening comments', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/holonet?page=1') {
         return Promise.resolve(
@@ -562,10 +561,8 @@ describe('HolonetPage routing', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('progressbar', { name: 'Bewertung 3 von 5' })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Kommentare (0)' }));
     const bar = await screen.findByRole('progressbar', { name: 'Bewertung 3 von 5' });
-    expect(bar.textContent).toContain('3 / 5');
+    expect(bar.getAttribute('title')).toBe('Bewertung 3 / 5');
     expect(bar.className).toContain('yellow');
   });
 
