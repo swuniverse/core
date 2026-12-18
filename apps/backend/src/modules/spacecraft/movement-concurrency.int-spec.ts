@@ -1632,6 +1632,35 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
     expect(fixture.messaging.sendSystem).not.toHaveBeenCalled();
   });
 
+  it('lets a ship fly into a star core, where it is destroyed, and stops the flight there', async () => {
+    const layer = await dataSource.getRepository(Layer).findOneByOrFail({ name: 'Movement test layer' });
+    const system = await dataSource.getRepository(StarSystem).save({
+      name: 'Sun system', layerId: layer.id, cx: 1, cy: 1, maxX: 5, maxY: 5, systemTypeId: 1,
+    });
+    const types = dataSource.getRepository('GalaxyFieldType');
+    const star = (await types.findOneBy({ key: 'STAR_CORE' })) ?? (await types.save({ key: 'STAR_CORE', name: 'Sternkern', passable: false }));
+    const start = await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 1, sy: 1, fieldTypeId: 1 });
+    await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 2, sy: 1, fieldTypeId: star.id, isPassable: false });
+    await dataSource.getRepository(SystemField).save({ starSystemId: system.id, sx: 3, sy: 1, fieldTypeId: 1 });
+    const location = await dataSource.getRepository(SpaceLocation).findOneByOrFail({ systemFieldId: start.id });
+    await dataSource.getRepository(Spacecraft).update(ship.id, { locationId: location.id });
+    await dataSource.getRepository(SpacecraftModule).save({ spacecraftId: ship.id, category: 'SUBLIGHT_DRIVE', moduleType: 'Sublight', isActive: true });
+    const destroyed: number[] = [];
+    fixture.consequences.splice(0, fixture.consequences.length, {
+      onEnterField: async (entering, field) => {
+        if ((field as { fieldType?: { key: string } }).fieldType?.key !== 'STAR_CORE') return;
+        destroyed.push(entering.id);
+        entering.status = SpacecraftStatus.DESTROYED;
+      },
+      onTick: () => undefined,
+    });
+
+    const result = await fixture.flight.fly(ship.id, ship.userId, { route: 'SYSTEM', x: 3, y: 1 });
+
+    expect(destroyed).toEqual([ship.id]);
+    expect(result).toMatchObject({ movement: { completedSteps: 1, stopReason: 'DESTROYED', destroyedShipIds: [ship.id] } });
+  });
+
   it('galaxy flight rejects a relocated origin without signatures, discovery or field effects', async () => {
     await dataSource.getRepository(SpacecraftModule).save({
       spacecraftId: ship.id,

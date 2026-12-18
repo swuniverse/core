@@ -24,6 +24,9 @@ import { terrainAppearance, nebulaEdgeMask } from '../../lib/map-terrain';
 import { getStarTileConfig, getStarTileIdAt } from '../../lib/star-tiles';
 import { getNebulaCloudDomStyle } from '../../lib/nebula-cloud';
 
+const CORONA_HINT = 'Korona: lädt Hyperantrieb und Reaktor um je 10 pro Tick, beschädigt Schilde und Hülle';
+const STAR_CORE_HINT = 'Sternkern: Einflug zerstört das Schiff';
+
 interface FieldType {
   id: number;
   key: string;
@@ -566,6 +569,10 @@ export function LssMap({
                   obj?.classId != null ? planetThumbnail(obj.classId) : null;
                 const terrain = terrainAppearance(field.fieldType, x, y);
                 const fieldTileImage = terrain.image;
+                // Mirrors the backend SunCoronaConsequence: passable field next to a star core.
+                const isCorona =
+                  field.fieldType.key !== 'STAR_CORE' &&
+                  terrainNeighbors(x, y).some((neighbor) => neighbor?.key === 'STAR_CORE');
                 const fallbackLabel = obj
                   ? OBJECT_TYPE_EMOJI[obj.objectType] || '●'
                   : field.fieldType.key === 'STAR_CORE'
@@ -580,7 +587,8 @@ export function LssMap({
                     type="button"
                     onClick={() => onFieldClick(x, y)}
                     style={{ width: cellSize, height: cellSize }}
-                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${field.fieldType.key === 'STAR_CORE' ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                    title={isCorona ? CORONA_HINT : field.fieldType.key === 'STAR_CORE' ? STAR_CORE_HINT : undefined}
                     className={[
                       showStarTile
                         ? 'relative flex items-center justify-center overflow-hidden border-0 rounded-none'
@@ -596,6 +604,7 @@ export function LssMap({
                       isCartographyPoint
                         ? 'ring-[3px] ring-amber-400 ring-inset z-10 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
                         : '',
+                      isCorona && !isShip && !isTarget && !isCartographyPoint ? 'ring-1 ring-orange-400/60 ring-inset' : '',
                     ].join(' ')}
                   >
                     {obj?.isColonizable && !isShip && (

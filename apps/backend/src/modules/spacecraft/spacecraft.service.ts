@@ -33,7 +33,8 @@ import {
   SpacecraftLssMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { spacecraftMessageTarget } from './spacecraft-status.util';
+import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
+import { starsInView } from './sun-corona-consequence';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
@@ -3503,8 +3504,10 @@ export class SpacecraftService {
         systemId: location.systemId,
         systemName: starSystem?.name ?? null,
         systemTypeId: starSystem?.systemTypeId ?? null,
-        stars: starObjects
-          .filter((star) => visiblePositions.has(`${star.posX},${star.posY}`))
+        stars: starsInView(
+          starObjects,
+          sensorView.fields.flatMap((field) => ('redacted' in field ? [] : [field])),
+        )
           .map((star) => ({
             centerX: star.posX,
             centerY: star.posY,
@@ -4073,6 +4076,8 @@ export class SpacecraftService {
       ship.location?.systemField ?? ship.location?.galaxyField;
     if (tickLocation) {
       await this.flightConsequencePipeline.onTick(ship, tickLocation);
+      // A tick consequence (sun corona) may have destroyed and removed the ship; saving would recreate it.
+      if (isSpacecraftDestroyed(ship)) return;
     }
     const [modules, shipClass] = await Promise.all([
       this.moduleRepo.find({ where: { spacecraftId: ship.id } }),

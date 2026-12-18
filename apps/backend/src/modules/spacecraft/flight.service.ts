@@ -1,3 +1,4 @@
+import { isStarCore } from './sun-corona-consequence';
 import { Inject, Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, QueryFailedError, Repository } from 'typeorm';
@@ -224,8 +225,10 @@ export class FlightService {
       resource: 'energy',
       exhausted: 'Nicht genügend EPS für die Navigation',
       findField: (x, y) =>
-        this.systemFieldRepo.findOne({ where: { starSystemId: start.systemId, sx: x, sy: y } }),
+        this.systemFieldRepo.findOne({ where: { starSystemId: start.systemId, sx: x, sy: y }, relations: { fieldType: true } }),
       findLocation: (field) => this.findLocationBySystemField(field.id),
+      // A star core can be flown into; SunCoronaConsequence destroys the ship there.
+      isPassable: (field) => field.isPassable || isStarCore(field),
     });
   }
 
@@ -260,6 +263,7 @@ export class FlightService {
       layerId?: number;
       findField(x: number, y: number): Promise<TField | null>;
       findLocation(field: TField): Promise<SpaceLocation | null>;
+      isPassable?(field: TField): boolean;
     },
   ): Promise<SpacecraftMovement> {
     this.assertBlindFlightDistance(
@@ -281,7 +285,7 @@ export class FlightService {
       start: { x: start.x, y: start.y },
       target: { x: target.x, y: target.y },
       resolveField: (x, y) => route.findField(x, y),
-      isPassable: (field) => field.isPassable,
+      isPassable: (field) => route.isPassable?.(field) ?? field.isPassable,
       participants: flight.participants.map((member) => ({
         id: member.id,
         canPay: () => member[route.resource] >= flightCost(member),

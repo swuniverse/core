@@ -149,6 +149,7 @@ import { AnomalyFlightConsequence } from '../anomaly/anomaly-flight-consequence'
 import { IonStormHandler } from '../anomaly/ion-storm.handler';
 import { createAnomalyRandom } from '../anomaly/stu-random';
 import { SpacecraftIonStormEffects } from './ion-storm-effects';
+import { SunCoronaConsequence } from './sun-corona-consequence';
 import { GameDataService } from '../game-data/game-data.service';
 import { MessagingService } from '../messaging/messaging.service';
 
@@ -294,6 +295,7 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     FieldEffectConsequence,
     DeflectorConsequence,
     CartographyArrivalConsequence,
+    SunCoronaConsequence,
     { provide: STU_RANDOM_TOKEN, useValue: Math.random },
     { provide: STU_CLOCK_TOKEN, useValue: () => new Date() },
     FlightConsequencePipeline,
@@ -330,15 +332,16 @@ import { TradeDealFulfillmentAdapter } from './trade-deal-fulfillment.adapter';
     },
     {
       provide: ARRIVAL_CONSEQUENCES,
-      // STU PostFlight order: cartography, deflector, field type effects, anomalies.
+      // STU PostFlight order: cartography, deflector, field type effects, anomalies; then the SWU sun corona.
       useFactory: (
         collection: ResourceCollectionService,
         cartography: CartographyArrivalConsequence,
         deflector: DeflectorConsequence,
         fieldEffects: FieldEffectConsequence,
         anomalies: AnomalyFlightConsequence,
-      ) => [collection, cartography, deflector, fieldEffects, anomalies],
-      inject: [ResourceCollectionService, CartographyArrivalConsequence, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence],
+        corona: SunCoronaConsequence,
+      ) => [collection, cartography, deflector, fieldEffects, anomalies, corona],
+      inject: [ResourceCollectionService, CartographyArrivalConsequence, DeflectorConsequence, FieldEffectConsequence, AnomalyFlightConsequence, SunCoronaConsequence],
     },
   ],
   exports: [

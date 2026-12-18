@@ -65,24 +65,53 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
     for (const ship of ships) {
       if (vacationing.has(ship.userId) || ship.status === SpacecraftStatus.DESTROYED) continue;
       const info = [`Die ${ship.name} in Sektor ${sectors.get(ship.locationId) ?? '?'} befindet sich in einem gefährlichen Ionensturm.`];
-      const intensity = intensityByLocation.get(ship.locationId) ?? 0;
-      if (ship.kind === SpacecraftKind.STATION) {
-        this.deactivateShields(ship, info);
-        await this.persist(manager, ship);
-      } else {
-        await this.damageSpacecraft(manager, ship, modules.get(ship.id) ?? [], intensity, TICK_DAMAGE_PERCENTAGE, info, transaction);
-      }
-      const destroyed = isSpacecraftDestroyed(ship);
-      await this.deps.messaging.sendSystem(
-        ship.userId,
-        info.join('\n'),
-        undefined,
-        ship.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
-        destroyed ? undefined : { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
-        false,
-        transaction,
-      );
+      await this.tickDamage(manager, ship, modules.get(ship.id) ?? [], intensityByLocation.get(ship.locationId) ?? 0, info, transaction);
     }
+  }
+
+  /** Storm-like tick damage outside a storm (sun corona), for the ship in hand. */
+  async affectInPlace(
+    manager: EntityManager,
+    ship: Spacecraft,
+    intensity: number,
+    header: string,
+    cause: string,
+    extra: string[] = [],
+  ): Promise<void> {
+    const owner = await manager.getRepository(User).findOne({
+      select: { id: true, vacationMode: true, vacationStartedAt: true },
+      where: { id: ship.userId },
+    });
+    if (owner && isVacationEffective(owner, new Date(this.now()))) return;
+    const sector = (await this.sectors(manager, [ship.locationId])).get(ship.locationId) ?? '?';
+    const modules = (await this.modulesByShip(manager, [ship.id])).get(ship.id) ?? [];
+    await this.tickDamage(manager, ship, modules, intensity, [`Die ${ship.name} in Sektor ${sector} ${header}`, ...extra], undefined, cause);
+  }
+
+  private async tickDamage(
+    manager: EntityManager,
+    ship: Spacecraft,
+    modules: SpacecraftModule[],
+    intensity: number,
+    info: string[],
+    transaction?: TransactionalNotifications,
+    cause = 'Ionensturm',
+  ): Promise<void> {
+    if (ship.kind === SpacecraftKind.STATION) {
+      this.deactivateShields(ship, info);
+      await this.persist(manager, ship);
+    } else {
+      await this.damageSpacecraft(manager, ship, modules, intensity, TICK_DAMAGE_PERCENTAGE, info, transaction, cause);
+    }
+    await this.deps.messaging.sendSystem(
+      ship.userId,
+      info.join('\n'),
+      undefined,
+      ship.kind === SpacecraftKind.STATION ? MessageFolder.STATION : MessageFolder.SHIP,
+      isSpacecraftDestroyed(ship) ? undefined : { kind: MessageTargetKind.SPACECRAFT, id: ship.id },
+      false,
+      transaction,
+    );
   }
 
   async affectEntering(
@@ -139,6 +168,7 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
     percentage: number,
     info: string[],
     transaction?: TransactionalNotifications,
+    cause = 'Ionensturm',
   ): Promise<void> {
     const netDamage = Math.ceil((this.deps.random.normal(1, percentage) * ship.hullMax * intensity) / 10000);
     const shields = this.systems(ship).SHIELDS ? this.moduleLevel(modules, 'SHIELDS') ?? 1 : 0;
@@ -153,7 +183,7 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
       await this.persist(manager, ship);
       return;
     }
-    await this.deps.destruction.destroyInManager(manager, ship.id, 'ANOMALY', transaction, undefined, 'Ionensturm');
+    await this.deps.destruction.destroyInManager(manager, ship.id, 'ANOMALY', transaction, undefined, cause);
     ship.status = SpacecraftStatus.DESTROYED;
   }
 

@@ -500,4 +500,23 @@ describe('LssMap', () => {
     expect(screen.queryByRole('button', { name: /Geheimer Nebel/ })).toBeNull();
   });
 
+  it('marks fields next to a star core as corona, but not the core or fields further out', () => {
+    const field = (id: number, sx: number, key: string) => ({ id, sx, sy: 1, fieldType: { id, key, name: key } });
+    const localMap: LocalMapSystem = {
+      ...systemMap(1),
+      shipX: 9,
+      shipY: 9,
+      systemTypeId: undefined,
+      stars: [],
+      bounds: { minX: 1, maxX: 3, minY: 1, maxY: 1 },
+      fields: [field(1, 1, 'STAR_CORE'), field(2, 2, 'EMPTY_SPACE'), field(3, 3, 'EMPTY_SPACE')],
+    };
+    render(<LssMap localMap={localMap} navTarget={null} onFieldClick={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /Feld 2,1: .*Korona/ }).getAttribute('title')).toContain('Korona');
+    expect(screen.getByRole('button', { name: /Feld 1,1/ }).getAttribute('aria-label')).not.toContain('Korona');
+    expect(screen.getByRole('button', { name: /Feld 1,1/ }).getAttribute('title')).toContain('zerstört');
+    expect(screen.getByRole('button', { name: /Feld 3,1/ }).getAttribute('aria-label')).not.toContain('Korona');
+  });
+
 });
