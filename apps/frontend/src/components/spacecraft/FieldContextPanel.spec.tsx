@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState, type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { FieldContextPanel, gradientColor } from './FieldContextPanel';
+import { systemTypeImage } from '../../lib/assets';
 
 const apiMocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -794,6 +795,7 @@ describe('FieldContextPanel', () => {
             starSystem: {
               id: 8,
               name: 'Testsystem',
+              systemTypeId: 1052,
               canLeave: true,
               leaveReason: null,
             },
@@ -813,7 +815,8 @@ describe('FieldContextPanel', () => {
       '/assets/buttons/map1.png',
     );
     expect(screen.getByRole('heading', { name: 'Sternensystem' })).toBeTruthy();
-    const systemLink = screen.getByRole('link', { name: '✦ Testsystem' });
+    const systemLink = screen.getByRole('link', { name: 'Testsystem' });
+    expect(systemLink.querySelector('img')?.getAttribute('src')).toBe(systemTypeImage(1052));
     expect(systemLink.getAttribute('href')).toBe('/database/systems/8');
     const systemActions = systemLink.parentElement;
     expect(systemActions?.className).toContain('flex-col');
@@ -867,7 +870,7 @@ describe('FieldContextPanel', () => {
       expect(await screen.findByText(expectedStatus)).toBeTruthy();
       expect(screen.queryByText('System ist kartographiert')).toBeNull();
       expect(
-        screen.getByRole('link', { name: '✦ Testsystem' }).getAttribute('href'),
+        screen.getByRole('link', { name: 'Testsystem' }).getAttribute('href'),
       ).toBe('/database/systems/8');
     },
   );
@@ -917,7 +920,7 @@ describe('FieldContextPanel', () => {
       '/assets/buttons/map1.png',
     );
     expect(
-      screen.getByRole('link', { name: '✦ Testsystem' }).getAttribute('href'),
+      screen.getByRole('link', { name: 'Testsystem' }).getAttribute('href'),
     ).toBe('/database/systems/8');
     expect(screen.queryByText('Kartographiestatus unbekannt')).toBeNull();
   });
@@ -1514,7 +1517,7 @@ describe('FieldContextPanel', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'System verlassen' })).toBeNull();
-    expect(screen.getByRole('link', { name: '✦ Testsystem' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Testsystem' })).toBeTruthy();
   });
 
   it('lands from the ship colony controls after both transfer buttons', async () => {

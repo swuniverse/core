@@ -1212,6 +1212,7 @@ export interface SpacecraftFieldContextDto {
   starSystem: {
     id: number;
     name: string;
+    systemTypeId?: number | null;
     canLeave: boolean;
     leaveReason: string | null;
   } | null;

@@ -683,9 +683,16 @@ export function FieldContextPanel({
               <div className="flex flex-col items-start gap-1">
                 <Link
                   to={`/database/systems/${context.starSystem.id}`}
-                  className="text-swu-primary hover:text-swu-accent hover:underline"
+                  className="inline-flex items-center gap-1 text-swu-primary hover:text-swu-accent hover:underline"
                 >
-                  ✦ {context.starSystem.name}
+                  {context.starSystem.systemTypeId != null && (
+                    <img
+                      src={systemTypeImage(context.starSystem.systemTypeId)}
+                      alt=""
+                      className="size-5 object-contain"
+                    />
+                  )}
+                  {context.starSystem.name}
                 </Link>
                 {/* STU control_mid.twig: "verlassen" only with a warp drive; other reasons on click. */}
                 {runtimeSystems?.WARPDRIVE && (

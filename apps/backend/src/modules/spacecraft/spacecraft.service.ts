@@ -2959,6 +2959,7 @@ export class SpacecraftService {
               name:
                 ship.location?.systemField?.starSystem?.name ??
                 `System ${location.systemId}`,
+              systemTypeId: ship.location?.systemField?.starSystem?.systemTypeId ?? null,
               canLeave: leaveReason == null,
               leaveReason,
             }
