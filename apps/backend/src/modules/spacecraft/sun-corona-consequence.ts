@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { buildStarTileLayers, sunZoneAt, type StarTileLayer } from '@swuniverse/shared';
+import { DataSource, In, type EntityManager } from 'typeorm';
 import type { TransactionalNotifications } from '../messaging/messaging.service';
-import { SystemField } from '../starmap/entities/system-field.entity';
+import { CelestialObject } from '../starmap/entities/celestial-object.entity';
+import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SpacecraftStatus, type Spacecraft } from './entities/spacecraft.entity';
 import type { FlightConsequence, FlightConsequenceField } from './flight-consequence-pipeline';
 import { SpacecraftIonStormEffects } from './ion-storm-effects';
@@ -14,39 +16,27 @@ export const CORONA_CHARGE = 10;
 /** Storm-like tick damage; ion storms roll 50–200. */
 export const CORONA_INTENSITY = 200;
 
-/** Largest star tile grid is 10×10 (apps/frontend/src/lib/star-tiles.ts): its core fields lie within 5 of the centre. */
-const STAR_DISC_RADIUS = 5;
-
-/** Stars whose disc reaches a visible core field, so the sun shows before its centre is in sensor range. */
-export function starsInView<T extends { posX: number; posY: number }>(
-  stars: T[],
-  visibleFields: ReadonlyArray<{ sx: number; sy: number; fieldType?: { key: string } | null }>,
-): T[] {
-  return stars.filter((star) =>
-    visibleFields.some(
-      (field) =>
-        field.fieldType?.key === STAR_CORE_KEY &&
-        Math.max(Math.abs(field.sx - star.posX), Math.abs(field.sy - star.posY)) <= STAR_DISC_RADIUS,
-    ),
-  );
+/** Sun tile areas exactly as the starmap draws them (shared `buildStarTileLayers`). */
+export async function loadStarLayers(manager: EntityManager, systemId: number): Promise<StarTileLayer[]> {
+  const [system, stars] = await Promise.all([
+    manager.getRepository(StarSystem).findOne({ where: { id: systemId }, select: { id: true, systemTypeId: true, maxX: true, maxY: true } }),
+    manager.getRepository(CelestialObject).find({ where: { systemId, classId: In([9001, 9002]) }, select: { id: true, classId: true, posX: true, posY: true }, order: { classId: 'ASC', id: 'ASC' } }),
+  ]);
+  return system ? buildStarTileLayers({ system, celestialObjects: stars }) : [];
 }
 
-/** Star core of a system: flyable, but entering it destroys the ship. */
-export function isStarCore(field: FlightConsequenceField): boolean {
-  return 'sx' in field && field.fieldType?.key === STAR_CORE_KEY;
+/** Sun layers touching at least one visible field, so the sun shows as soon as its edge is in range. */
+export function layersInView(layers: StarTileLayer[], visibleFields: ReadonlyArray<{ sx: number; sy: number }>): StarTileLayer[] {
+  return layers.filter((layer) => visibleFields.some((field) => sunZoneAt([layer], field.sx, field.sy) != null));
 }
 
-/** Corona = passable system field next to a star core (8-neighbourhood). */
-export function isCoronaField(
-  field: { sx: number; sy: number; fieldType?: { key: string } | null },
-  cores: ReadonlyArray<{ sx: number; sy: number }>,
-): boolean {
-  if (field.fieldType?.key === STAR_CORE_KEY) return false;
-  return cores.some((core) => Math.abs(core.sx - field.sx) <= 1 && Math.abs(core.sy - field.sy) <= 1);
+/** Star core: inside of the sun tile area, or a field the map marks as core. */
+export function isStarCore(field: FlightConsequenceField, layers: ReadonlyArray<StarTileLayer>): boolean {
+  return 'sx' in field && (field.fieldType?.key === STAR_CORE_KEY || sunZoneAt(layers, field.sx, field.sy) === 'core');
 }
 
 /**
- * Sun: entering a star core destroys the ship. The corona around it is survivable:
+ * Sun: entering its core destroys the ship. The corona (outer ring of the sun tile area) is survivable:
  * ships left there charge hyperdrive and reactor, but lose shields and hull every tick.
  */
 @Injectable()
@@ -64,7 +54,9 @@ export class SunCoronaConsequence implements FlightConsequence {
     messages: string[],
     transaction?: TransactionalNotifications,
   ): Promise<void> {
-    if (!isStarCore(field)) return;
+    if (!('sx' in field)) return;
+    const layers = await loadStarLayers(transaction?.manager ?? this.dataSource.manager, field.starSystemId);
+    if (!isStarCore(field, layers)) return;
     const detail = `Die ${ship.name} ist in Sektor ${'sx' in field ? `${field.sx}|${field.sy}` : '?'} in den Kern einer Sonne geflogen und verglüht`;
     if (transaction) {
       await this.destruction.destroyInManager(transaction.manager, ship.id, 'FIELD_DAMAGE', transaction, detail);
@@ -77,15 +69,9 @@ export class SunCoronaConsequence implements FlightConsequence {
 
   async onTick(ship: Spacecraft, field: FlightConsequenceField): Promise<void> {
     if (!('sx' in field) || ship.carriedById != null) return;
-    const cores = await this.dataSource.getRepository(SystemField).createQueryBuilder('core')
-      .innerJoin('core.fieldType', 'type')
-      .select(['core.sx', 'core.sy'])
-      .where('core.starSystemId = :system', { system: field.starSystemId })
-      .andWhere('type.key = :key', { key: STAR_CORE_KEY })
-      .andWhere('core.sx BETWEEN :minX AND :maxX', { minX: field.sx - 1, maxX: field.sx + 1 })
-      .andWhere('core.sy BETWEEN :minY AND :maxY', { minY: field.sy - 1, maxY: field.sy + 1 })
-      .getMany();
-    if (!isCoronaField(field, cores)) return;
+    const layers = await loadStarLayers(this.dataSource.manager, field.starSystemId);
+    // Ships already inside the core (e.g. from before suns were deadly) only take corona damage.
+    if (!isStarCore(field, layers) && sunZoneAt(layers, field.sx, field.sy) == null) return;
 
     const charged: string[] = [];
     if (ship.kind !== 'STATION') {

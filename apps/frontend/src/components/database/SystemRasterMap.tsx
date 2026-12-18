@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { PlanetImg } from '../PlanetImg';
 import { starTileImage } from '../../lib/assets';
-import { terrainAppearance, nebulaEdgeMask, isNebulaTerrain } from '../../lib/map-terrain';
+import { nebulaEdgeMask, isNebulaTerrain, systemFieldBackground } from '../../lib/map-terrain';
 import { getSystemFieldStyle } from '../spacecraft/field-styles';
 import {
   buildStarTileLayers,
@@ -54,21 +54,7 @@ export function SystemRasterMap({
     detail.fields.map((field) => [`${field.sx}:${field.sy}`, field]),
   );
   const starLayers = buildStarTileLayers({
-    system: {
-      id: 0,
-      name: '',
-      cx: 0,
-      cy: 0,
-      maxX: detail.maxX,
-      maxY: detail.maxY,
-      systemTypeId: detail.systemTypeId,
-      systemTypeName: '',
-      isLandmark: false,
-      isMapOnly: false,
-      landmarkKey: null,
-      landmarkCategory: null,
-    },
-    fields: [],
+    system: { maxX: detail.maxX, maxY: detail.maxY, systemTypeId: detail.systemTypeId },
     celestialObjects: detail.fields.flatMap((field) =>
       field.celestialObject ? [field.celestialObject] : [],
     ),
@@ -115,7 +101,7 @@ export function SystemRasterMap({
               const isStar = object ? isStarObject(object.classId) : false;
               const showStarTile = starTileId != null && (!object || isStar);
               const fieldType = field?.fieldType;
-              const terrain = terrainAppearance(fieldType, x, y);
+              const terrain = field ? systemFieldBackground(fieldType, x, y) : null;
               const mask = nebulaEdgeMask(fieldType, { top: fieldsByCoordinate.get(`${x}:${y - 1}`)?.fieldType, right: fieldsByCoordinate.get(`${x + 1}:${y}`)?.fieldType, bottom: fieldsByCoordinate.get(`${x}:${y + 1}`)?.fieldType, left: fieldsByCoordinate.get(`${x - 1}:${y}`)?.fieldType });
               const label = field
                 ? `Feld ${x}:${y}: ${object?.name ?? fieldType?.name ?? 'Unbekannt'}`
@@ -132,7 +118,7 @@ export function SystemRasterMap({
                   className={[
                     'relative flex items-center justify-center overflow-hidden border-b border-r text-xs',
                     getSystemFieldStyle(
-                      showStarTile ? 'EMPTY_SPACE' : fieldType?.key,
+                      fieldType && isNebulaTerrain(fieldType) ? fieldType.key : 'EMPTY_SPACE',
                     ),
                     selectedFieldId === field?.id
                       ? 'ring-2 ring-inset ring-swu-accent z-10'
@@ -140,7 +126,7 @@ export function SystemRasterMap({
                     !field ? 'cursor-default opacity-50' : 'hover:brightness-125',
                   ].join(' ')}
                 >
-                  {!showStarTile && terrain.image && (!object || (fieldType && isNebulaTerrain(fieldType))) && (
+                  {terrain?.image && (
                     <img src={terrain.image} alt="" className="absolute inset-0 h-full w-full object-cover"
                       style={{ opacity: terrain.alpha, filter: terrain.filter, ...mask }} />
                   )}

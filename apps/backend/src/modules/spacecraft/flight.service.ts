@@ -1,4 +1,4 @@
-import { isStarCore } from './sun-corona-consequence';
+import { STAR_CORE_KEY } from './sun-corona-consequence';
 import { Inject, Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, QueryFailedError, Repository } from 'typeorm';
@@ -227,8 +227,8 @@ export class FlightService {
       findField: (x, y) =>
         this.systemFieldRepo.findOne({ where: { starSystemId: start.systemId, sx: x, sy: y }, relations: { fieldType: true } }),
       findLocation: (field) => this.findLocationBySystemField(field.id),
-      // A star core can be flown into; SunCoronaConsequence destroys the ship there.
-      isPassable: (field) => field.isPassable || isStarCore(field),
+      // Only STAR_CORE fields are impassable inside a sun; flying in lets SunCoronaConsequence destroy the ship.
+      isPassable: (field) => field.isPassable || field.fieldType?.key === STAR_CORE_KEY,
     });
   }
 

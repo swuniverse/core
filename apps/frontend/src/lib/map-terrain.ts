@@ -85,3 +85,8 @@ export function nebulaEdgeMask(
     ? { maskImage: masks.join(', '), maskComposite: 'intersect' }
     : undefined;
 }
+
+/** Inside a star system STU lays space under every field (planets, suns, orbits); only nebulae keep their own texture. */
+export function systemFieldBackground(type: TerrainFieldType | undefined, x: number, y: number) {
+  return terrainAppearance(type && isNebulaTerrain(type) ? type : { id: 1, key: 'EMPTY_SPACE' }, x, y);
+}

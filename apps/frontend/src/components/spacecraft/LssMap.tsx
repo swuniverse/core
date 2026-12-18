@@ -20,7 +20,7 @@ import {
   systemTypeImage,
 } from '../../lib/assets';
 import { isStarObject } from '../../lib/starmap-render';
-import { terrainAppearance, nebulaEdgeMask } from '../../lib/map-terrain';
+import { terrainAppearance, nebulaEdgeMask, systemFieldBackground, isNebulaTerrain } from '../../lib/map-terrain';
 import { getStarTileConfig, getStarTileIdAt } from '../../lib/star-tiles';
 import { getNebulaCloudDomStyle } from '../../lib/nebula-cloud';
 
@@ -61,6 +61,8 @@ interface SystemLocalField {
   sx: number;
   sy: number;
   redacted?: boolean;
+  /** Backend SunCoronaConsequence: outer ring of a sun is corona, the inside is core. */
+  sunZone?: 'core' | 'corona' | null;
   fieldType?: FieldType;
   celestialObjectId?: number | null;
   celestialObject?: {
@@ -567,12 +569,10 @@ export function LssMap({
                     : null;
                 const objectAsset =
                   obj?.classId != null ? planetThumbnail(obj.classId) : null;
-                const terrain = terrainAppearance(field.fieldType, x, y);
+                const terrain = systemFieldBackground(field.fieldType, x, y);
                 const fieldTileImage = terrain.image;
-                // Mirrors the backend SunCoronaConsequence: passable field next to a star core.
-                const isCorona =
-                  field.fieldType.key !== 'STAR_CORE' &&
-                  terrainNeighbors(x, y).some((neighbor) => neighbor?.key === 'STAR_CORE');
+                const isCorona = field.sunZone === 'corona';
+                const isSunCore = field.sunZone === 'core';
                 const fallbackLabel = obj
                   ? OBJECT_TYPE_EMOJI[obj.objectType] || '●'
                   : field.fieldType.key === 'STAR_CORE'
@@ -587,14 +587,14 @@ export function LssMap({
                     type="button"
                     onClick={() => onFieldClick(x, y)}
                     style={{ width: cellSize, height: cellSize }}
-                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${field.fieldType.key === 'STAR_CORE' ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
-                    title={isCorona ? CORONA_HINT : field.fieldType.key === 'STAR_CORE' ? STAR_CORE_HINT : undefined}
+                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                    title={isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : undefined}
                     className={[
                       showStarTile
                         ? 'relative flex items-center justify-center overflow-hidden border-0 rounded-none'
                         : 'relative border rounded-sm text-[10px] flex items-center justify-center transition-all overflow-hidden',
                       getSystemFieldStyle(
-                        showStarTile ? 'EMPTY_SPACE' : field.fieldType.key,
+                        isNebulaTerrain(field.fieldType) ? field.fieldType.key : 'EMPTY_SPACE',
                       ),
                       field.fieldType.key === 'STAR_CORE' && !showStarTile
                         ? 'shadow-[0_0_14px_rgba(255,210,80,0.5)]'
@@ -604,7 +604,6 @@ export function LssMap({
                       isCartographyPoint
                         ? 'ring-[3px] ring-amber-400 ring-inset z-10 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
                         : '',
-                      isCorona && !isShip && !isTarget && !isCartographyPoint ? 'ring-1 ring-orange-400/60 ring-inset' : '',
                     ].join(' ')}
                   >
                     {obj?.isColonizable && !isShip && (
@@ -614,7 +613,7 @@ export function LssMap({
                       <img
                         src={starTileAsset}
                         alt=""
-                        className="h-full w-full object-cover"
+                        className="relative z-[1] h-full w-full object-cover"
                       />
                     ) : objectAsset ? (
                       <PlanetImg
@@ -628,7 +627,7 @@ export function LssMap({
                     ) : (
                       fallbackLabel
                     )}
-                    {!starTileAsset && fieldTileImage && <img src={fieldTileImage} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: terrain.alpha, filter: terrain.filter, ...terrainMask(x, y, field.fieldType) }} />}
+                    {fieldTileImage && <img src={fieldTileImage} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: terrain.alpha, filter: terrain.filter, ...terrainMask(x, y, field.fieldType) }} />}
                     <AnomalyMarkers anomalies={field.anomalies} />
                     <SubspaceTraces traces={subspaceTraces} />
                     {isShip && shipCursorUrl && (

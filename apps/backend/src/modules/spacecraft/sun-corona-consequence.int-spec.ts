@@ -2,29 +2,20 @@ import { DataSource } from 'typeorm';
 import type { AnomalyRandom } from '../anomaly/stu-random';
 import { MessagingService } from '../messaging/messaging.service';
 import { SpacecraftIonStormEffects } from './ion-storm-effects';
-import { isCoronaField, starsInView, SunCoronaConsequence } from './sun-corona-consequence';
+import { buildStarTileLayers } from '@swuniverse/shared';
+import { layersInView, SunCoronaConsequence } from './sun-corona-consequence';
 import { connectIntegrationDatabase, createUser, resetDatabase } from '../../testing/integration/database';
 
 const NOW = 1_800_000_000_000;
 
-describe('isCoronaField', () => {
-  const core = [{ sx: 5, sy: 5 }];
-  it('marks the 8 neighbours of a core field, not the core itself or fields two away', () => {
-    expect(isCoronaField({ sx: 6, sy: 5 }, core)).toBe(true);
-    expect(isCoronaField({ sx: 4, sy: 4 }, core)).toBe(true);
-    expect(isCoronaField({ sx: 7, sy: 5 }, core)).toBe(false);
-    expect(isCoronaField({ sx: 5, sy: 5, fieldType: { key: 'STAR_CORE' } }, core)).toBe(false);
+describe('layersInView', () => {
+  // Blue dwarf 4×4 centred on 10|10 covers 8–11 × 8–11.
+  const layers = buildStarTileLayers({ system: { systemTypeId: 1057, maxX: 20, maxY: 20 }, celestialObjects: [{ id: 1, classId: 9001, posX: 10, posY: 10 }] });
+  it('shows a sun as soon as one field of its tile area is visible, without any STAR_CORE field', () => {
+    expect(layersInView(layers, [{ sx: 11, sy: 8 }])).toEqual(layers);
   });
-});
-
-describe('starsInView', () => {
-  const star = { posX: 10, posY: 10 };
-  const core = (sx: number, sy: number) => ({ sx, sy, fieldType: { key: 'STAR_CORE' } });
-  it('shows a star as soon as one core field of its disc is visible, even with the centre out of range', () => {
-    expect(starsInView([star], [core(14, 10)])).toEqual([star]);
-  });
-  it('hides a star when only empty space or core fields of another star are visible', () => {
-    expect(starsInView([star], [{ sx: 11, sy: 10, fieldType: { key: 'EMPTY_SPACE' } }, core(20, 10)])).toEqual([]);
+  it('hides a sun when no visible field touches its tile area', () => {
+    expect(layersInView(layers, [{ sx: 12, sy: 8 }, { sx: 7, sy: 10 }])).toEqual([]);
   });
 });
 
@@ -37,15 +28,17 @@ describe('sun corona tick (PostgreSQL)', () => {
   async function setup() {
     const owner = await createUser(source);
     const layer = await source.getRepository('Layer').save({ name: 'Sun', width: 10, height: 10 });
-    const system = await source.getRepository('StarSystem').save({ name: 'Tatoo', cx: 1, cy: 1, layerId: layer.id, systemTypeId: 1 });
-    const types = source.getRepository('GalaxyFieldType');
-    const empty = await types.findOneByOrFail({});
-    const star = (await types.findOneBy({ key: 'STAR_CORE' })) ?? (await types.save({ key: 'STAR_CORE', name: 'Sternkern', passable: false }));
-    const field = (sx: number, sy: number, fieldTypeId: number) =>
-      source.getRepository('SystemField').save({ starSystemId: system.id, sx, sy, fieldTypeId });
-    await field(5, 5, star.id);
-    const corona = await field(6, 5, empty.id);
-    const outside = await field(8, 5, empty.id);
+    // Blue dwarf 4×4 centred on 5|5: corona ring 3–6, core 4–5 × 4–5; no STAR_CORE fields, like live systems.
+    const system = await source.getRepository('StarSystem').save({ name: 'Tatoo', cx: 1, cy: 1, layerId: layer.id, systemTypeId: 1057, maxX: 10, maxY: 10 });
+    await source.getRepository('CelestialObject').save({ systemId: system.id, objectType: 0, classId: 9001, posX: 5, posY: 5 });
+    const empty = await source.getRepository('GalaxyFieldType').findOneByOrFail({});
+    const field = async (sx: number, sy: number) => {
+      const saved = await source.getRepository('SystemField').save({ starSystemId: system.id, sx, sy, fieldTypeId: empty.id });
+      return source.getRepository('SystemField').findOneOrFail({ where: { id: saved.id }, relations: { fieldType: true } });
+    };
+    const core = await field(5, 5);
+    const corona = await field(6, 5);
+    const outside = await field(7, 5);
     const shipClass = await source.getRepository('ShipClassDef').save({ key: 'SUN_TEST', name: 'Test', category: 'SHIP', role: 'SHIP' });
     const ship = async (name: string, systemFieldId: number) => {
       const location = await source.getRepository('SpaceLocation').findOneByOrFail({ systemFieldId });
@@ -67,7 +60,6 @@ describe('sun corona tick (PostgreSQL)', () => {
       random, messaging, destruction: destruction as never,
       crewEnhancement: { enhanceSpacecraft: jest.fn() }, hasIonStormReduction: () => false, now: () => NOW,
     });
-    const core = await source.getRepository('SystemField').findOneOrFail({ where: { starSystemId: system.id, sx: 5, sy: 5 }, relations: { fieldType: true } });
     return { consequence: new SunCoronaConsequence(source, storm, destruction as never), core, corona, outside, ship, destruction };
   }
 
@@ -88,7 +80,7 @@ describe('sun corona tick (PostgreSQL)', () => {
     expect(message.body).toContain('Sonnenenergie: Hyperantrieb +10, Reaktor +2.');
   });
 
-  it('leaves ships two fields from the core alone', async () => {
+  it('leaves ships next to the sun alone', async () => {
     const { consequence, outside, ship } = await setup();
     const fern = await ship('Fern', outside.id);
 
@@ -123,5 +115,15 @@ describe('sun corona tick (PostgreSQL)', () => {
     expect(destruction.destroyInManager).toHaveBeenCalledWith(expect.anything(), ikarus.id, 'FIELD_DAMAGE', undefined, expect.stringContaining('Kern einer Sonne'));
     expect(ikarus.status).toBe('DESTROYED');
     expect(messages).toEqual([expect.stringContaining('verglüht')]);
+  });
+
+  it('damages but does not destroy a ship already standing in the core on the tick', async () => {
+    const { consequence, core, ship, destruction } = await setup();
+    const alt = await ship('Alt', core.id);
+
+    await consequence.onTick(alt as never, core as never);
+
+    expect(destruction.destroyInManager).not.toHaveBeenCalled();
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: alt.id })).toMatchObject({ hull: 80 });
   });
 });

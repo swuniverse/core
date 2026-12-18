@@ -34,7 +34,8 @@ import {
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
 import { isSpacecraftDestroyed, spacecraftMessageTarget } from './spacecraft-status.util';
-import { starsInView } from './sun-corona-consequence';
+import { buildStarTileLayers, sunZoneAt } from '@swuniverse/shared';
+import { layersInView, STAR_CORE_KEY } from './sun-corona-consequence';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftWreck } from './entities/spacecraft-wreck.entity';
 import { ShipLogEntry } from './entities/ship-log-entry.entity';
@@ -3488,6 +3489,10 @@ export class SpacecraftService {
           'redacted' in field ? [] : [`${field.sx},${field.sy}`],
         ),
       );
+      const starLayers = starSystem
+        ? buildStarTileLayers({ system: starSystem, celestialObjects: starObjects })
+        : [];
+      const visibleSystemFields = sensorView.fields.flatMap((field) => ('redacted' in field ? [] : [field]));
       const anomaliesByField =
         (await this.anomalyQuery?.findAtSystemFields(
           sensorView.fields.flatMap((field) => ('redacted' in field ? [] : [field.id])),
@@ -3504,21 +3509,18 @@ export class SpacecraftService {
         systemId: location.systemId,
         systemName: starSystem?.name ?? null,
         systemTypeId: starSystem?.systemTypeId ?? null,
-        stars: starsInView(
-          starObjects,
-          sensorView.fields.flatMap((field) => ('redacted' in field ? [] : [field])),
-        )
-          .map((star) => ({
-            centerX: star.posX,
-            centerY: star.posY,
-            role: star.classId === 9002 ? 'secondary' : 'primary',
-          })),
+        stars: layersInView(starLayers, visibleSystemFields).map((layer) => ({
+          centerX: layer.center.x,
+          centerY: layer.center.y,
+          role: layer.key,
+        })),
         fields: sensorView.fields.map((f) => {
           if ('redacted' in f) return { sx: f.x, sy: f.y, redacted: true as const };
           return {
             id: f.id,
             sx: f.sx,
             sy: f.sy,
+            sunZone: f.fieldType.key === STAR_CORE_KEY ? 'core' as const : sunZoneAt(starLayers, f.sx, f.sy),
             effects: f.effects,
             anomalies: anomaliesByField.get(f.id) ?? [],
             fieldType: {

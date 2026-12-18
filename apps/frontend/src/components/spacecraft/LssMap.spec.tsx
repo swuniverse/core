@@ -396,7 +396,8 @@ describe('LssMap', () => {
     const field = screen.getByRole('button', { name: /Feld 1,14/ });
     expect(field.querySelector('img')?.getAttribute('src')).toMatch(
       /^\/star-\d+\.png$/,
-    );
+    );    // space background under the transparent sun edge, as in the starmap
+    expect(Array.from(field.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toContain('/space.png');
   });
 
   it('marks supplied cartography points on system fields', () => {
@@ -500,8 +501,8 @@ describe('LssMap', () => {
     expect(screen.queryByRole('button', { name: /Geheimer Nebel/ })).toBeNull();
   });
 
-  it('marks fields next to a star core as corona, but not the core or fields further out', () => {
-    const field = (id: number, sx: number, key: string) => ({ id, sx, sy: 1, fieldType: { id, key, name: key } });
+  it('shows the corona and core hints the backend sends per field', () => {
+    const field = (id: number, sx: number, sunZone: 'core' | 'corona' | null) => ({ id, sx, sy: 1, sunZone, fieldType: { id, key: 'EMPTY_SPACE', name: 'Weltraum' } });
     const localMap: LocalMapSystem = {
       ...systemMap(1),
       shipX: 9,
@@ -509,14 +510,27 @@ describe('LssMap', () => {
       systemTypeId: undefined,
       stars: [],
       bounds: { minX: 1, maxX: 3, minY: 1, maxY: 1 },
-      fields: [field(1, 1, 'STAR_CORE'), field(2, 2, 'EMPTY_SPACE'), field(3, 3, 'EMPTY_SPACE')],
+      fields: [field(1, 1, 'core'), field(2, 2, 'corona'), field(3, 3, null)],
     };
     render(<LssMap localMap={localMap} navTarget={null} onFieldClick={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: /Feld 2,1: .*Korona/ }).getAttribute('title')).toContain('Korona');
+    expect(screen.getByRole('button', { name: /Feld 2,1/ }).className).not.toContain('ring-orange');
     expect(screen.getByRole('button', { name: /Feld 1,1/ }).getAttribute('aria-label')).not.toContain('Korona');
     expect(screen.getByRole('button', { name: /Feld 1,1/ }).getAttribute('title')).toContain('zerstört');
     expect(screen.getByRole('button', { name: /Feld 3,1/ }).getAttribute('aria-label')).not.toContain('Korona');
+  });
+
+  it('lays the space background under every system field, like STU', () => {
+    const localMap: LocalMapSystem = {
+      ...systemMap(1), shipX: 9, shipY: 9, systemTypeId: undefined, stars: [],
+      bounds: { minX: 1, maxX: 1, minY: 1, maxY: 1 },
+      fields: [{ id: 1, sx: 1, sy: 1, fieldType: { id: 4, key: 'PLANET_ORBIT', name: 'Planetenorbit' } }],
+    };
+    render(<LssMap localMap={localMap} navTarget={null} onFieldClick={vi.fn()} />);
+    const field = screen.getByRole('button', { name: /Feld 1,1/ });
+    expect(Array.from(field.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toContain('/space.png');
+    expect(field.className).not.toContain('bg-sky-900');
   });
 
 });
