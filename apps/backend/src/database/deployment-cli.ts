@@ -26,4 +26,8 @@ async function main() {
     }
   } finally { await dataSource.destroy(); }
 }
-main().catch(() => { console.error('Deployment-Datenbankprüfung fehlgeschlagen'); process.exitCode = 1; });
+// Messages name tables only, never row data.
+main().catch((error: unknown) => {
+  console.error('Deployment-Datenbankprüfung fehlgeschlagen: ' + (error instanceof Error ? error.message : String(error)));
+  process.exitCode = 1;
+});

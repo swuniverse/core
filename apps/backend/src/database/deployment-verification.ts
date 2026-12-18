@@ -7,6 +7,7 @@ import { COMMODITY_ID_FIELDS, COMMODITY_ID_ARRAY_FIELDS } from './migrations/sup
 import identities from './migrations/support/swu-catalog-ids.json';
 import { verifyRegisteredMigrations } from './production-startup';
 import { REMOVED_RESEARCH_TECH_IDS } from './migrations/support/retired-research-v1';
+import { DOME_TERRAIN_TILES } from './migrations/20270105090000-clear-domes-off-dome-terrain';
 
 // Only reference fields and explicitly removed diagnostic columns may change.
 const references = new Set([
@@ -60,11 +61,18 @@ export async function captureDeploymentState(db: DataSource, includeReferences =
         // Only the explicitly approved obsolete research is outside preservation checks.
         table !== 'research' || !REMOVED_RESEARCH_TECH_IDS.some(id => id === Number(row.techId)),
       ).map(({ row }) =>
-        includeReferences ? row : stripReferences(row) as Record<string, unknown>,
+        includeReferences ? row : stripReferences(stripApprovedRepairs(table, row)) as Record<string, unknown>,
       ));
     }
     return result;
   });
+}
+
+/** Only domes off dome terrain may be cleared (ClearDomesOffDomeTerrain); domes on dome terrain stay checked. */
+function stripApprovedRepairs(table: string, row: Record<string, unknown>): Record<string, unknown> {
+  if (table !== 'colony_fields' || DOME_TERRAIN_TILES.includes(row.terrainTileId as string)) return row;
+  const { hasDome: _hasDome, domeFinishesAt: _domeFinishesAt, ...rest } = row;
+  return rest;
 }
 
 function stripReferences(value: unknown, field = '', moduleSnapshot = false): unknown {

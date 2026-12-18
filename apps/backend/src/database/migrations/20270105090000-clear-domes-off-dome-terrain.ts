@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 /** Stand von DOME_TERRAIN_TILES (shared/colony/dome.ts) zum Zeitpunkt der Migration. */
-const DOME_TERRAIN_TILES = ['G612', 'G6A2', 'G6B2', 'G6C2', 'G6D2'];
+export const DOME_TERRAIN_TILES = ['G612', 'G6A2', 'G6B2', 'G6C2', 'G6D2'];
 
 /**
  * Terraforming hat bisher das Kuppel-Flag stehen lassen, z.B. auf einem zu
