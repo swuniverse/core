@@ -177,7 +177,7 @@ export class CrewTransferService {
       if (active(ship, 'SHIELDS')) return shipIsSource ? 'Die Schilde sind aktiviert' : 'Das Ziel hat die Schilde aktiviert';
       if (active(ship, 'CLOAK')) return shipIsSource ? 'Die Tarnung ist aktiviert' : 'Das Ziel ist nicht erreichbar';
       if (ship.dockedAtId == null && (await this.anomalyQuery?.findAtLocation(ship.locationId))?.some((anomaly) => anomaly.type === 'ION_STORM'))
-        return 'Beamen nicht möglich während eines Ionensturms';
+        return 'Transfer nicht möglich während eines Ionensturms';
       if (await this.colonyBlockaded(manager, colony)) return shipIsSource ? 'Das Ziel wird blockiert.' : 'Die Kolonie wird blockiert.';
     }
     // STU `canTransfer` of the acting source.

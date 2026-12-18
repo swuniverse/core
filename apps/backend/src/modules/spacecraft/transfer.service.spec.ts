@@ -201,6 +201,44 @@ describe('TransferService ship transfers', () => {
     expect(quote.torpedoTransferAvailable).toBe(true);
   });
 
+  it('lists only beamable commodities in the ship transfer quote (STU getBeamableStorage)', async () => {
+    const ship = (id: number, userId: number) => ({
+      id, userId, status: 'IDLE', runtimeSystems: {}, cargoMax: 10, crewMax: 10, locationId: 20,
+      location: { id: 20, kind: 'GALAXY_FIELD' },
+    });
+    const spacecraftRepo = {
+      findOne: jest.fn().mockResolvedValueOnce(ship(1, 10)).mockResolvedValueOnce(ship(2, 10)),
+    };
+    const dataSource = {
+      manager: { sum: async () => 0 },
+      getRepository: jest.fn((entity) =>
+        entity === Spacecraft ? spacecraftRepo : { count: jest.fn().mockResolvedValue(0), findOneBy: jest.fn().mockResolvedValue(null) },
+      ),
+    };
+    const cargoRepo = {
+      find: jest.fn().mockResolvedValue([
+        { spacecraftId: 1, commodityId: 1, amount: 5 },
+        { spacecraftId: 1, commodityId: 2, amount: 1 },
+      ]),
+    };
+    const service = new TransferService(
+      cargoRepo as never,
+      {} as never,
+      dataSource as never,
+      {} as never,
+      {
+        getCommodity: (id: number) =>
+          id === 1 ? { name: 'Erz', isBeamable: true } : { name: 'X-Wing Starfighter Rumpf', isBeamable: false },
+      } as never,
+      { resolve: jest.fn().mockResolvedValue(relationship('FRIEND')) } as never,
+      { load: jest.fn().mockResolvedValue({ targetOnVacation: false }) } as never,
+    );
+
+    const quote = await service.getShipTransferQuote(1, 10, 2);
+
+    expect(quote.sourceCargo.map((item) => item.commodityId)).toEqual([1]);
+  });
+
   it.each([
     ['FRIEND', true],
     ['NEUTRAL', false],
@@ -309,7 +347,7 @@ describe('TransferService ship transfers', () => {
     const stormy = cargoTransfer('FRIEND', undefined, false, { ionStorm: true });
     await expect(
       stormy.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
-    ).rejects.toThrow('Beamen nicht möglich während eines Ionensturms');
+    ).rejects.toThrow('Transfer nicht möglich während eines Ionensturms');
     expect(stormy.targetCargo.amount).toBe(0);
 
     const docked = cargoTransfer('FRIEND', undefined, false, {
@@ -329,7 +367,7 @@ describe('TransferService ship transfers', () => {
 
     await expect(
       service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
-    ).rejects.toThrow('Diese Ware kann nicht gebeamt werden');
+    ).rejects.toThrow('Diese Ware kann nicht verladen werden');
     expect(targetCargo.amount).toBe(0);
   });
 
@@ -342,7 +380,7 @@ describe('TransferService ship transfers', () => {
 
     await expect(
       service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET'),
-    ).rejects.toThrow('Diese Ware kann nicht gebeamt werden');
+    ).rejects.toThrow('Diese Ware kann nicht verladen werden');
     expect(targetCargo.amount).toBe(0);
   });
 

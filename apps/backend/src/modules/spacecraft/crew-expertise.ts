@@ -102,7 +102,7 @@ export const CREW_ENHANCEMENT_DESCRIPTIONS: Record<CrewEnhancementEvent, string>
   [CrewEnhancementEvent.SUBSPACE_ELLIPSE_TICK]: 'den Aufenthalt in einer Subraumellipse',
   [CrewEnhancementEvent.ATTACK_FOREIGN_COLONY]: 'den Angriff auf eine fremde Kolonie',
   [CrewEnhancementEvent.CONSTRUCTION_CREATED]: 'die Errichtung eines Konstrukts',
-  [CrewEnhancementEvent.BEAM_COMMODITIES]: 'das Beamen von Waren',
+  [CrewEnhancementEvent.BEAM_COMMODITIES]: 'das Verladen von Waren',
   [CrewEnhancementEvent.WARP_FLIGHT_WITHOUT_DEFLECTOR_ENERGY]: 'einen Warpflug ohne Deflektorenergie',
   [CrewEnhancementEvent.MAINTENANCE_TICK]: 'die Wartung des Schiffs',
 };

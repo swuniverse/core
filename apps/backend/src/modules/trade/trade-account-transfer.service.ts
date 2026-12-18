@@ -141,7 +141,7 @@ export class TradeAccountTransferService {
     for (const line of lines) {
       const name = this.commodityName(line.commodityId);
       if (this.gameData.getCommodity(line.commodityId)?.isBeamable !== true) {
-        messages.push(`${name} ist nicht beambar`);
+        messages.push(`${name} kann nicht verladen werden`);
         continue;
       }
       const stock = await manager.findOne(TradeAccountStorage, {

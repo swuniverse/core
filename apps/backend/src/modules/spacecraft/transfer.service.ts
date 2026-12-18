@@ -96,7 +96,7 @@ export class TransferService {
       !commodity?.isBeamable ||
       (commodity.bound && sourceUserId !== targetUserId)
     ) {
-      throw new BadRequestException('Diese Ware kann nicht gebeamt werden');
+      throw new BadRequestException('Diese Ware kann nicht verladen werden');
     }
   }
 
@@ -405,8 +405,8 @@ export class TransferService {
     return {
       available: reason === null,
       reason,
-      sourceCargo: this.withCommodityNames(sourceCargo),
-      targetCargo: reason === null ? this.withCommodityNames(targetCargo) : [],
+      sourceCargo: this.withCommodityNames(this.beamable(sourceCargo)),
+      targetCargo: reason === null ? this.withCommodityNames(this.beamable(targetCargo)) : [],
       sourceUsed,
       sourceMax: sourceShip.cargoMax,
       targetUsed,
@@ -601,6 +601,11 @@ export class TransferService {
       for (const listener of this.wreckRecoveryListeners)
         await listener({ userId, wreckId, commodityId, amount, shipId });
     }
+  }
+
+  /** STU `getBeamableStorage`: the transfer window lists only beamable commodities (no hulls). */
+  private beamable(items: CargoItem[]) {
+    return items.filter((item) => this.gameData.getCommodity(item.commodityId)?.isBeamable);
   }
 
   private withCommodityNames(items: CargoItem[]) {
@@ -819,7 +824,7 @@ export class TransferService {
         (anomaly) => anomaly.type === 'ION_STORM',
       )
     )
-      return 'Beamen nicht möglich während eines Ionensturms';
+      return 'Transfer nicht möglich während eines Ionensturms';
     return null;
   }
 

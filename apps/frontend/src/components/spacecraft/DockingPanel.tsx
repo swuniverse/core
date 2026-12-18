@@ -74,7 +74,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
       <button
         type="button"
         onClick={() => setTransfer({ target: entry, direction: 'TO_TARGET' })}
-        title={`Fracht an ${stripShipNameBbCode(entry.name)} beamen`}
+        title={`Fracht an ${stripShipNameBbCode(entry.name)} übergeben`}
         className="group"
       >
         <HoverIcon
@@ -82,12 +82,12 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           hoverSrc="/assets/buttons/b_down2.png"
           className="size-4"
         />
-        <span className="sr-only">Fracht an {stripShipNameBbCode(entry.name)} beamen</span>
+        <span className="sr-only">Fracht an {stripShipNameBbCode(entry.name)} übergeben</span>
       </button>
       <button
         type="button"
         onClick={() => setTransfer({ target: entry, direction: 'FROM_TARGET' })}
-        title={`Fracht von ${stripShipNameBbCode(entry.name)} beamen`}
+        title={`Fracht von ${stripShipNameBbCode(entry.name)} übernehmen`}
         className="group"
       >
         <HoverIcon
@@ -95,7 +95,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           hoverSrc="/assets/buttons/b_up2.png"
           className="size-4"
         />
-        <span className="sr-only">Fracht von {stripShipNameBbCode(entry.name)} beamen</span>
+        <span className="sr-only">Fracht von {stripShipNameBbCode(entry.name)} übernehmen</span>
       </button>
     </>
   );

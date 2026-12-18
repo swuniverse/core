@@ -176,33 +176,45 @@ export function TransferDialog({
     }
   }
 
-  async function transfer(commodityId: number, available: number) {
-    const amount = Math.min(
-      available,
-      amounts[commodityId] ?? 1,
-      capacity ?? available,
-    );
-    if (amount < 1) return;
+  const hasAmounts = items.some((item) => (amounts[item.commodityId] ?? 0) > 0);
+
+  /** STU "Beamen": every filled commodity in one go; one failure does not stop the rest. */
+  async function transferAll() {
     setPending(true);
     setError(null);
     setNotice(null);
-    try {
-      const result = await api.post<{ message?: string } | undefined>(
-        isShipTransfer
-          ? `/spacecraft/${shipId}/cargo/ship-transfer`
-          : `/spacecraft/${shipId}/cargo/${direction === 'TO_SHIP' ? 'load' : 'unload'}`,
-        isShipTransfer
-          ? { targetShipId, commodityId, amount, direction }
-          : { colonyId, commodityId, amount, initiator },
-      );
-      setNotice(result?.message ?? null);
-      await refresh();
-      onTransfer();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
-    } finally {
-      setPending(false);
+    const done: string[] = [];
+    const failed: string[] = [];
+    let remaining = capacity;
+    for (const item of items) {
+      const amount = Math.min(item.amount, amounts[item.commodityId] ?? 0, remaining);
+      if (amount < 1) continue;
+      const name = item.commodityName ?? `Ware #${item.commodityId}`;
+      try {
+        const result = await api.post<{ message?: string } | undefined>(
+          isShipTransfer
+            ? `/spacecraft/${shipId}/cargo/ship-transfer`
+            : `/spacecraft/${shipId}/cargo/${direction === 'TO_SHIP' ? 'load' : 'unload'}`,
+          isShipTransfer
+            ? { targetShipId, commodityId: item.commodityId, amount, direction }
+            : { colonyId, commodityId: item.commodityId, amount, initiator },
+        );
+        done.push(result?.message ?? `${amount} ${name}`);
+        remaining -= amount;
+      } catch (err: unknown) {
+        failed.push(`${name}: ${err instanceof Error ? err.message : 'Transfer fehlgeschlagen'}`);
+      }
     }
+    setAmounts({});
+    if (done.length) setNotice(done.join('\n'));
+    if (failed.length) setError(failed.join('\n'));
+    try {
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Transferdaten fehlen');
+    }
+    if (done.length) onTransfer();
+    setPending(false);
   }
 
   return (
@@ -231,17 +243,11 @@ export function TransferDialog({
             Schließen
           </button>
         </header>
-        <div className="border-b border-swu-border px-3 py-2 text-xs text-swu-muted">
-          {transferType === 'CREW'
-            ? 'Crew beamen · Kein Energieverbrauch'
-            : isShipTransfer
-            ? `Eigenes Lager: ${shipQuote?.sourceUsed ?? '—'}/${shipQuote?.sourceMax ?? '—'} · Ziel-Lager: ${shipQuote?.targetUsed ?? '—'}/${shipQuote?.targetMax ?? '—'} · Freie Kapazität: ${capacity}`
-            : transferType !== 'CARGO'
-              ? `Kein Energieverbrauch · Freie Kapazität: ${capacity}`
-              : `Energie: ${initiator === 'COLONY' ? 'Kolonie' : 'Schiff'} · Transferkapazität pro Energie: ${quote?.energyPerCapacity ?? '—'} · Freie Kapazität: ${capacity}`}
-          {transferType === 'CARGO' && shipQuote?.reason && ` · ${shipQuote.reason}`}
-          {!isShipTransfer && quote?.reason && ` · ${quote.reason}`}
-        </div>
+        {transferType === 'CARGO' && (shipQuote?.reason || quote?.reason) && (
+          <p className="border-b border-swu-border px-3 py-2 text-xs text-red-300">
+            {isShipTransfer ? shipQuote?.reason : quote?.reason}
+          </p>
+        )}
         {(isShipTransfer || colonyId != null) && (
           <div className="flex border-b border-swu-border text-xs">
             <button
@@ -402,54 +408,50 @@ export function TransferDialog({
             )}
           </div>
         ) : (
-          <div className="min-h-28 divide-y divide-swu-border/60">
+          <div className="min-h-28">
             {items.length === 0 ? (
               <p className="p-3 text-xs text-swu-muted">
                 Keine Waren verfügbar.
               </p>
             ) : (
-              items.map((item) => (
-                <div
-                  key={item.commodityId}
-                  className="flex items-center gap-2 p-2 text-xs"
-                >
-                  <img
-                    src={commodityImage(item.commodityId)}
-                    alt=""
-                    className="size-6 object-contain"
-                  />
-                  <span className="flex-1">
-                    {item.commodityName ?? `Ware #${item.commodityId}`} ·{' '}
-                    {item.amount}
-                  </span>
-                  <NumberInput
-                    aria-label={`Menge Ware ${item.commodityId}`}
-                    min={1}
-                    max={Math.min(item.amount, capacity ?? item.amount)}
-                    value={(amounts[item.commodityId] ?? 1) || ''}
-                    onChange={(event) =>
-                      setAmounts((current) => ({
-                        ...current,
-                        [item.commodityId]: Math.max(
-                          1,
-                          Number(event.target.value) || 1,
-                        ),
-                      }))
-                    }
-                    className="w-16 border border-swu-border bg-black px-1 py-0.5 text-center"
-                  />
+              <>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 p-2 text-xs">
+                  {items.map((item) => (
+                    <label
+                      key={item.commodityId}
+                      title={item.commodityName ?? `Ware #${item.commodityId}`}
+                      className="flex items-center gap-2"
+                    >
+                      <img
+                        src={commodityImage(item.commodityId)}
+                        alt=""
+                        className="size-6 object-contain"
+                      />
+                      <span className="flex-1 font-mono">{item.amount}</span>
+                      <NumberInput
+                        aria-label={`Menge ${item.commodityName ?? `Ware ${item.commodityId}`}`}
+                        min={0}
+                        max={item.amount}
+                        value={amounts[item.commodityId] ?? ''}
+                        onChange={(event) =>
+                          setAmounts((current) => ({
+                            ...current,
+                            [item.commodityId]: Math.max(0, Number(event.target.value) || 0),
+                          }))
+                        }
+                        className="w-16 border border-swu-border bg-black px-1 py-0.5 text-center"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className="flex justify-center gap-1 border-t border-swu-border p-2 text-xs">
                   <button
                     type="button"
+                    disabled={pending}
                     onClick={() =>
-                      setAmounts((current) => ({
-                        ...current,
-                        [item.commodityId]: Math.min(
-                          item.amount,
-                          capacity ?? item.amount,
-                        ),
-                      }))
+                      setAmounts(Object.fromEntries(items.map((item) => [item.commodityId, item.amount])))
                     }
-                    className="border border-swu-border px-1"
+                    className="border border-swu-border px-2 py-0.5"
                   >
                     max
                   </button>
@@ -457,16 +459,17 @@ export function TransferDialog({
                     type="button"
                     disabled={
                       pending ||
+                      !hasAmounts ||
                       capacity === 0 ||
                       shipQuote?.available === false
                     }
-                    onClick={() => void transfer(item.commodityId, item.amount)}
+                    onClick={() => void transferAll()}
                     className="border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
                   >
                     {unload ? 'Entladen' : 'Verladen'}
                   </button>
                 </div>
-              ))
+              </>
             )}
           </div>
         )}

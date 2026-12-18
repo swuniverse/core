@@ -118,7 +118,7 @@ describe('DockingPanel', () => {
     renderPanel({ ...station, dockCapacity: 3 });
     expect(screen.getByRole('heading', { name: /Angedockte Schiffe/ }).querySelector('.text-red-500')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Management' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Fracht an Falke beamen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fracht an Falke übergeben' }));
     expect(await screen.findByRole('dialog', { name: 'Fracht an Falke übergeben' })).toBeTruthy();
     await waitFor(() =>
       expect(apiMocks.get).toHaveBeenCalledWith(

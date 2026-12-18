@@ -76,13 +76,16 @@ it('lets the colony act as source from the colony screen and flips the direction
   );
   await waitFor(() => expect(mocks.get).toHaveBeenCalled());
   fireEvent.click(screen.getByRole('button', { name: 'Crew' }));
-  expect(await screen.findByText('Crew zu Falke beamen')).toBeTruthy();
+  expect(await screen.findByText('Crew zu Falke transferieren')).toBeTruthy();
   expect(mocks.get).toHaveBeenCalledWith(
     '/transfer/quote?transferType=CREW&sourceType=COLONY&sourceId=3&targetType=SHIP&targetId=8&isUnload=true',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Richtung wechseln' }));
-  expect(await screen.findByText('Es konnten keine Crewman transferiert werden')).toBeTruthy();
-  expect(screen.getByText('Crew von Falke beamen')).toBeTruthy();
+  expect(await screen.findByText('Crew von Falke transferieren')).toBeTruthy();
+  // STU: nothing to move is a slider at 0, not an error.
+  await waitFor(() => expect((screen.getByLabelText('Crewmenge') as HTMLInputElement).max).toBe('0'));
+  expect(screen.queryByText('Es konnten keine Crewman transferiert werden')).toBeNull();
+  expect((screen.getByRole('button', { name: 'Transferieren' }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it('quotes a foreign orbit ship as the colony without crew transfer and shows the block reason', async () => {
@@ -131,4 +134,40 @@ it('switches the crew tab to individual crewmen (STU Einzelne Crewman transferie
 
   expect(await screen.findByRole('button', { name: 'Transferieren' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Einzelne Crewman' }).getAttribute('aria-pressed')).toBe('true');
+});
+
+it('beams every filled commodity with one Verladen click (STU), capped by free capacity', async () => {
+  mocks.get.mockReset();
+  mocks.post.mockReset();
+  mocks.get.mockResolvedValue({
+    available: true,
+    reason: null,
+    colonyId: 5,
+    cargo: { shipUsed: 0, shipMax: 30, colonyFree: 100 },
+    shipCargo: [],
+    colonyCargo: [
+      { commodityId: 1, commodityName: 'Deuterium', amount: 20 },
+      { commodityId: 2, commodityName: 'Erz', amount: 15 },
+      { commodityId: 3, commodityName: 'Nahrung', amount: 9 },
+    ],
+    energyPerCapacity: 25,
+  });
+  mocks.post.mockResolvedValue(undefined);
+  const update = vi.fn();
+  render(
+    <TransferDialog shipId={7} colonyId={5} colonyName="Alpha" direction="TO_SHIP" onClose={vi.fn()} onTransfer={update} />,
+  );
+  const beam = await screen.findByRole('button', { name: 'Verladen' });
+  expect((beam as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: 'max' }));
+  expect((screen.getByLabelText('Menge Erz') as HTMLInputElement).value).toBe('15');
+  fireEvent.change(screen.getByLabelText('Menge Nahrung'), { target: { value: '' } });
+  fireEvent.click(beam);
+
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  expect(mocks.post.mock.calls).toEqual([
+    ['/spacecraft/7/cargo/load', { colonyId: 5, commodityId: 1, amount: 20, initiator: 'SHIP' }],
+    ['/spacecraft/7/cargo/load', { colonyId: 5, commodityId: 2, amount: 10, initiator: 'SHIP' }],
+  ]);
 });

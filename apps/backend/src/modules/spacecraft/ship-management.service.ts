@@ -102,7 +102,7 @@ export class ShipManagementService {
     if (!amount) return;
     const result = await source.beamCrew(ship, true, amount);
     if (!result.amount) throw new BadRequestException(noCrewReason(result.message, `Keine Crew auf der ${source.name} vorhanden`));
-    applied.push(`${result.amount} Crewman wurde(n) hochgebeamt`);
+    applied.push(`${result.amount} Crewman an Bord gebracht`);
   }
 
   private async shrinkCrew(
@@ -117,7 +117,7 @@ export class ShipManagementService {
     if (!amount) return;
     const result = await source.beamCrew(ship, false, amount);
     if (!result.amount) throw new BadRequestException(noCrewReason(result.message, `Kein Platz für die Crew auf der ${source.name}`));
-    applied.push(`${result.amount} Crewman wurde(n) runtergebeamt`);
+    applied.push(`${result.amount} Crewman von Bord gebracht`);
   }
 
   private async chargeBattery(

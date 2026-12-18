@@ -8,6 +8,7 @@ import {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { NO_CREW_TRANSFERRED } from './CrewSelectionTransfer';
 
 type Props = {
   source: TransferEntityRefDto;
@@ -66,7 +67,7 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
     <div className="space-y-2 p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-bold text-swu-primary">
-          Crew {isUnload ? 'zu' : 'von'} {name(quote.target)} beamen
+          Crew {isUnload ? 'zu' : 'von'} {name(quote.target)} transferieren
         </h3>
         <button type="button" onClick={() => setIsUnload((value) => !value)} disabled={pending} className="border border-swu-border px-2">
           Richtung wechseln
@@ -82,7 +83,8 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
           {name(colony)}: {colony.ownCrew} Crew · {Math.max(0, colony.capacity - colony.crew)} frei
         </p>
       )}
-      {quote.reason && quote.maximum < 1 ? (
+      {/* STU shows the slider at 0 when nothing can move; only real blockers are errors. */}
+      {quote.reason && quote.reason !== NO_CREW_TRANSFERRED && quote.maximum < 1 ? (
         <p className="text-red-300">{quote.reason}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
@@ -96,9 +98,9 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
           />
           <span aria-live="polite">{amount}</span>
           <button type="button" disabled={pending || amount < 1} onClick={() => void beam(amount)} className="border border-swu-accent px-2 text-swu-primary disabled:opacity-40">
-            Beamen
+            Transferieren
           </button>
-          <button type="button" disabled={pending} onClick={() => void beam(quote.maximum)} className="border border-swu-border px-2">
+          <button type="button" disabled={pending || quote.maximum < 1} onClick={() => void beam(quote.maximum)} className="border border-swu-border px-2 disabled:opacity-40">
             max
           </button>
         </div>
@@ -110,7 +112,7 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
 /** STU `ShowTransfer` for crew, opened from the colony screen ("Crew zu/von Schiff beamen"). */
 export function CrewTransferDialog({ onClose, ...props }: Props & { onClose: () => void }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label="Crew beamen" className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4">
+    <div role="dialog" aria-modal="true" aria-label="Crew transferieren" className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4">
       <section className="w-full max-w-lg border border-swu-border bg-swu-bg shadow-xl">
         <header className="flex items-center justify-end border-b border-swu-border px-3 py-2">
           <button type="button" onClick={onClose} className="text-xs text-swu-muted">

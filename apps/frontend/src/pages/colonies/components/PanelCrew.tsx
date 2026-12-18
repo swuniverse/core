@@ -162,18 +162,18 @@ export function PanelCrew({
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: true })}
-                    aria-label={`Crew zur ${ship.name} beamen`}
+                    aria-label={`Crew zur ${ship.name} transferieren`}
                     className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent"
                   >
-                    Zu Schiff beamen
+                    Zu Schiff transferieren
                   </button>
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: false })}
-                    aria-label={`Crew von der ${ship.name} beamen`}
+                    aria-label={`Crew von der ${ship.name} transferieren`}
                     className="px-2 py-1 rounded bg-red-500/10 text-red-300"
                   >
-                    Von Schiff beamen
+                    Von Schiff transferieren
                   </button>
                 </div>
               </div>

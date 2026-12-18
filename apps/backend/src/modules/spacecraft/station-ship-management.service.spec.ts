@@ -144,7 +144,7 @@ describe('StationShipManagementService', () => {
   it('beams station crew aboard through the generic crew transfer, the station as acting source (STU ManageCrew)', async () => {
     const { service, station, ship, crewTransfer } = setup();
     const { results } = await service.execute(100, 1, [{ shipId: 7, targetCrew: 4 }]);
-    expect(results[0].applied).toEqual(['2 Crewman wurde(n) hochgebeamt']);
+    expect(results[0].applied).toEqual(['2 Crewman an Bord gebracht']);
     expect(ship.crew).toBe(4);
     expect(crewTransfer.transferInManager).toHaveBeenCalledWith(expect.anything(), 1, {
       source: { type: 'SHIP', ship: station },

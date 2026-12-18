@@ -122,7 +122,7 @@ export function TradeMenuDialog({
                 goods={menu.account}
                 direction="from-account"
                 action="aufs Schiff"
-                blockedLabel="nicht beambar"
+                blockedLabel="nicht verladbar"
                 amounts={amounts}
                 setAmounts={setAmounts}
                 pending={pending}

@@ -143,7 +143,7 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
       { commodityId: BEAM_ONLY, commodityName: 'Kartenmaterial', amount: 2 },
       { commodityId: AURODIUM, commodityName: 'Aurodium', amount: 5 },
     ]);
-    expect(result.messages).toEqual(['Gefangene ist nicht beambar', 'Aurodium: gekürzt auf 5, Frachtraum ist voll']);
+    expect(result.messages).toEqual(['Gefangene kann nicht verladen werden', 'Aurodium: gekürzt auf 5, Frachtraum ist voll']);
     expect(await accountOf(AURODIUM)).toBe(35);
     expect(await accountOf(BEAM_ONLY)).toBe(0);
     expect(await cargoOf(barke.id, AURODIUM)).toBe(5);

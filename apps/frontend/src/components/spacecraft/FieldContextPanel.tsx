@@ -879,7 +879,7 @@ export function FieldContextPanel({
                   <button
                     type="button"
                     onClick={() => setTransfer('TO_COLONY')}
-                    title="Zur Kolonie beamen"
+                    title="Fracht zur Kolonie entladen"
                   >
                     <img
                       src="/assets/buttons/b_down1.png"
@@ -890,7 +890,7 @@ export function FieldContextPanel({
                   <button
                     type="button"
                     onClick={() => setTransfer('TO_SHIP')}
-                    title="Von der Kolonie beamen"
+                    title="Fracht von der Kolonie verladen"
                   >
                     <img
                       src="/assets/buttons/b_up1.png"

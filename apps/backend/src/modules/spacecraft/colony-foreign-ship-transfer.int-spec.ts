@@ -153,7 +153,7 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     expect(messaging.sendSystem).toHaveBeenCalledTimes(2);
     expect(messaging.sendSystem).toHaveBeenCalledWith(
       captain.id,
-      'Die Kolonie Wolkenstadt hat folgende Waren zur Rasender Falke gebeamt: 10 Tibanna',
+      'Die Kolonie Wolkenstadt hat folgende Waren zur Rasender Falke verladen: 10 Tibanna',
       undefined,
       'TRADE',
       { kind: MessageTargetKind.SPACECRAFT, id: ship.id },

@@ -19,7 +19,7 @@ type SideKey = 'source' | 'target';
 type Placement = { side: SideKey; slot: SpacecraftCrewPosition | null };
 type Member = SpacecraftCrewManagementMemberDto;
 
-const NO_CREW_TRANSFERRED = 'Es konnten keine Crewman transferiert werden';
+export const NO_CREW_TRANSFERRED = 'Es konnten keine Crewman transferiert werden';
 const label = (slot: SpacecraftCrewPosition) => SPACECRAFT_CREW_POSITION_LABELS[slot] ?? slot;
 /** Unpositioned crew aboard counts as crewman, like the ship's crew list. */
 const group = (slot: SpacecraftCrewPosition | null) => slot ?? 'CREWMAN';

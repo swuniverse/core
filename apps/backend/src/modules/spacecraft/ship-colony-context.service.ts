@@ -157,11 +157,16 @@ export class ShipColonyContextService {
       this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
     await this.messaging?.sendSystem(
       ship.userId,
-      `Die Kolonie ${colony.name} hat folgende Waren ${direction === 'TO_SHIP' ? 'zur' : 'von der'} ${ship.name} gebeamt: ${amount} ${commodity}`,
+      `Die Kolonie ${colony.name} hat folgende Waren ${direction === 'TO_SHIP' ? 'zur' : 'von der'} ${ship.name} verladen: ${amount} ${commodity}`,
       undefined,
       MessageFolder.TRADE,
       spacecraftMessageTarget(ship),
     );
+  }
+
+  /** STU `getBeamableStorage`: the transfer window lists only beamable commodities (no hulls, no settlers). */
+  private beamable<T extends { commodityId: number }>(items: T[]): T[] {
+    return items.filter((item) => this.gameData.getCommodity(item.commodityId)?.isBeamable);
   }
 
   chargeEnergy(ship: Spacecraft, amount: number): number {
@@ -234,14 +239,14 @@ export class ShipColonyContextService {
           shipMax: ship.cargoMax,
           colonyFree,
         },
-        shipCargo: shipCargo.map((item) => ({
+        shipCargo: this.beamable(shipCargo).map((item) => ({
           commodityId: item.commodityId,
           commodityName:
             this.gameData.getCommodity(item.commodityId)?.name ??
             `Ware #${item.commodityId}`,
           amount: item.amount,
         })),
-        colonyCargo: colonyStorage
+        colonyCargo: this.beamable(colonyStorage)
           .filter((item) => item.amount > 0)
           .map((item) => ({
             commodityId: item.commodityId,
@@ -292,7 +297,7 @@ export class ShipColonyContextService {
         : [],
     ]);
     const named = (items: Array<{ commodityId: number; amount: number }>) =>
-      items
+      this.beamable(items)
         .filter((item) => item.amount > 0)
         .map((item) => ({
           commodityId: item.commodityId,

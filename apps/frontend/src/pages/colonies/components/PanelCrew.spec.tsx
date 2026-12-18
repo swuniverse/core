@@ -26,8 +26,8 @@ it('opens the generic crew transfer with the colony as acting source (STU "Zu Sc
     <PanelCrew crew={crew} orbitShips={orbitShips} colonyId={3} onQueueCrewTraining={vi.fn()} onCrewTransferred={transferred} onDisassembleShip={vi.fn()} />,
   );
 
-  fireEvent.click(screen.getByRole('button', { name: 'Crew zur Falke beamen' }));
-  expect(await screen.findByRole('dialog', { name: 'Crew beamen' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Crew zur Falke transferieren' }));
+  expect(await screen.findByRole('dialog', { name: 'Crew transferieren' })).toBeTruthy();
   expect(apiMocks.get).toHaveBeenCalledWith(
     '/transfer/quote?transferType=CREW&sourceType=COLONY&sourceId=3&targetType=SHIP&targetId=8&isUnload=true',
   );
