@@ -10,6 +10,7 @@ import {
 } from '../../../components/starmap/AnomalyMarker';
 import { SettlementBadge } from '../../../lib/settlement-rating';
 import { swuColonyClock } from '../../../lib/daylight';
+import { systemFieldBackground } from '../../../lib/map-terrain';
 import {
   buttonImage,
   commodityImage,
@@ -636,6 +637,10 @@ function ScanCell({
   anomalies?: AnomalyViewDto[];
 }) {
   const object = field?.celestialObject;
+  const background =
+    field && object?.classId
+      ? systemFieldBackground({ id: field.fieldTypeId, key: '' }, x, y)
+      : null;
   const image = object?.classId
     ? planetThumbnail(object.classId)
     : field
@@ -658,8 +663,16 @@ function ScanCell({
       title={label}
       className="relative flex h-10 w-10 items-center justify-center bg-swu-bg text-[9px] text-swu-muted"
     >
+      {background?.image && (
+        <img
+          src={background.image}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: background.alpha, filter: background.filter }}
+        />
+      )}
       {image ? (
-        <img src={image} alt="" className="h-full w-full object-contain" />
+        <img src={image} alt="" className="relative h-full w-full object-contain" />
       ) : (
         '–'
       )}

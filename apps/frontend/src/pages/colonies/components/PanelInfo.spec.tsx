@@ -387,6 +387,27 @@ describe('PanelInfo', () => {
     expect(screen.getByText('Fremdes Schiff').closest('a')).toBeNull();
   });
 
+  it('lays the space background under celestial objects in the environment scan', () => {
+    render(
+      <MemoryRouter>
+        <PanelInfo
+          colony={colony}
+          detail={detail}
+          environmentScan={environmentScan}
+          environmentScanError={null}
+          onOpenOrbitManagement={vi.fn()}
+          orbitProps={orbitProps}
+        />
+      </MemoryRouter>,
+    );
+
+    const cell = screen.getByLabelText(/^2\|2: Leerer Raum, Testwelt/);
+    const sources = Array.from(cell.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(sources).toHaveLength(2);
+    expect(sources[0]).toBe('/assets/map/starmap/0303.png');
+    expect(sources[1]).toContain('201');
+  });
+
   it('shows anomalies from the environment scan with name and remaining duration', () => {
     render(
       <MemoryRouter>

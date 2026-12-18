@@ -794,9 +794,10 @@ describe('DatabasePage', () => {
     const asteroidField = screen.getByRole('button', {
       name: /Feld 3:1: Asteroidengürtel/,
     });
-    expect(asteroidField.querySelector('img')?.getAttribute('src')).toBe(
-      '/assets/planets/800800044s.png',
-    );
+    // STU lays the space background under every system field, the asteroid sits on top.
+    expect(
+      Array.from(asteroidField.querySelectorAll('img')).map((img) => img.getAttribute('src')),
+    ).toEqual(['/assets/map/starmap/0204.png', '/assets/planets/800800044s.png']);
     expect(asteroidField.textContent).toBe('');
 
     fireEvent.click(
