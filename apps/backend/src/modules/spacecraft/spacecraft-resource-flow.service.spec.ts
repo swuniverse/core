@@ -241,6 +241,42 @@ describe('SpacecraftResourceFlowService', () => {
     ]);
   });
 
+  it('pays system usage from stored EPS before browning out with an empty reactor', () => {
+    const service = createService();
+    const ship = makeShip({ reactorFuel: 0, energy: 99 });
+    const result = service.recharge(ship as never, 1);
+
+    expect(result.deactivatedSystems).toEqual([]);
+    expect(ship.energy).toBe(93);
+    const systems = ship.runtimeSystems as Record<string, { active: boolean }>;
+    expect(systems.WEAPONS?.active).toBe(true);
+    expect(systems.LONG_RANGE_SENSORS?.active).toBe(true);
+  });
+
+  it('browns out only the systems stored EPS cannot cover', () => {
+    const service = createService();
+    const ship = makeShip({ reactorFuel: 0, energy: 4 });
+    const result = service.recharge(ship as never, 1);
+
+    // Usage 6 against 4 stored EPS: SPECIAL and TORPEDO_BANK go dark.
+    expect(result.deactivatedSystems).toEqual(['Spezialsysteme', 'Torpedobank']);
+    expect(ship.energy).toBe(0);
+  });
+
+  it('names the Astrometrie-Labor in brownout messages', () => {
+    const service = createService();
+    const ship = makeShip({
+      reactorFuel: 0,
+      energy: 0,
+      modules: [{ category: 'SPECIAL', moduleType: 'Astrometrie-Labor', isActive: true, integrity: 100 }],
+      runtimeSystems: {
+        ASTROMETRY_LAB: { active: true, cooldown: 0, integrity: 100 },
+      },
+    });
+    const result = service.recharge(ship as never, 1);
+    expect(result.deactivatedSystems).toContain('Astrometrie-Labor');
+  });
+
   it('reports no deactivated systems when no brownout occurs', () => {
     const service = createService();
     const ship = makeShip({ reactorOutput: 10 });

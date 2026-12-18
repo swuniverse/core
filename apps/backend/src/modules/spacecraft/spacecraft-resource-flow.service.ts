@@ -50,6 +50,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   WEAPONS: 'Waffen',
   TORPEDO_BANK: 'Torpedobank',
   SPECIAL: 'Spezialsysteme',
+  ASTROMETRY_LAB: 'Astrometrie-Labor',
   SUBSPACE_SCANNER: 'Subraumfeldsensoren',
   TACHYON_SCANNER: 'Gravitationswellenscanner',
   MATRIX_SCANNER: 'Matrixsensoren',
@@ -76,7 +77,7 @@ export class SpacecraftResourceFlowService {
     const systems = this.runtimeState.initialize(ship);
     let deactivatedSystems: string[] = [];
 
-    // Brownout: reactor output is capped by the remaining reactor load.
+    // STU EnergyConsumeHandler: stored EPS plus reactor output pays usage; only the rest browns out.
     if (flow.netEps < 0) {
       deactivatedSystems = this.handleBrownout(ship, systems, -flow.netEps);
       flow = this.calculate(ship, flightCost);
@@ -179,7 +180,10 @@ export class SpacecraftResourceFlowService {
       'SHORT_RANGE_SENSORS',
     ];
 
-    let remaining = deficit;
+    // Stored EPS pays first, so systems only go dark for what it cannot cover.
+    const paidFromEps = Math.min(ship.energy, deficit);
+    ship.energy -= paidFromEps;
+    let remaining = deficit - paidFromEps;
     const deactivatedSystems: string[] = [];
     for (const key of deactivationOrder) {
       if (remaining <= 0) break;
