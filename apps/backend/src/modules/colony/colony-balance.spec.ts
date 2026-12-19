@@ -330,6 +330,13 @@ describe('Wachstum und Lebensstandard', () => {
     expect(growth(c, 100)).toBe(57);
   });
 
+  it('zählt Effektwaren nicht ins Lager-Delta', () => {
+    const producer = { ...colony({ workers: 20, workless: 0 }), fields: [{ id: 1, buildingId: 1, isActive: true, isBuilding: false }] } as unknown as Colony;
+    const { effectiveState } = calculateColonyBalance(catalog, producer, NO_BALANCE_MODIFIERS);
+    expect(effectiveState.production.effects).toEqual([{ commodityId: LIFE, amount: 30 }]);
+    expect(effectiveState.storage.delta).toBe(0);
+  });
+
   it('poolt Grundversorgung über aktive Kolonien des Accounts', () => {
     const producer = { ...colony({ workers: 20, workless: 0 }), id: 1, fields: [{ id: 1, buildingId: 1, isActive: true, isBuilding: false }] } as unknown as Colony;
     const hungry = { ...colony({ workers: 20, workless: 0 }), id: 2 } as unknown as Colony;

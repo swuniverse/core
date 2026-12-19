@@ -438,10 +438,8 @@ export function calculateColonyBalance(
       current: storageCurrent,
       max: effectiveStorageMax,
       free: Math.max(0, effectiveStorageMax - storageCurrent),
-      delta: Array.from(productionDelta.values()).reduce(
-        (sum, value) => sum + value,
-        0,
-      ),
+      // Effect commodities (isSaveable=false) never reach storage.
+      delta: storageProduction.reduce((sum, entry) => sum + entry.amount, 0),
       bonus: storageBonus,
     },
     functions: {
