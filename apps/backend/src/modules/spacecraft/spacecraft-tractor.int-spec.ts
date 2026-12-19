@@ -1,3 +1,4 @@
+import { BadRequestException, HttpException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import {
   connectIntegrationDatabase,
@@ -16,8 +17,9 @@ describe('tractor beam activation (PostgreSQL)', () => {
   beforeEach(async () => resetDatabase(source));
   afterAll(async () => source?.destroy());
 
-  async function setup(targetShields: boolean) {
+  async function setup(targetShields: boolean, threatReactions: unknown[] = []) {
     const owner = await createUser(source);
+    const stranger = await createUser(source);
     const shipClass = await source.getRepository('ShipClassDef').save({
       key: 'TRACTOR_ESCORT',
       name: 'Eskorte',
@@ -36,10 +38,10 @@ describe('tractor beam activation (PostgreSQL)', () => {
     const location = await source
       .getRepository('SpaceLocation')
       .findOneByOrFail({ galaxyFieldId: field.id });
-    const ship = async (name: string, shields: boolean) => {
+    const ship = async (name: string, shields: boolean, userId = owner.id) => {
       const saved = await source.getRepository('Spacecraft').save({
         name,
-        userId: owner.id,
+        userId,
         shipClassId: shipClass.id,
         locationId: location.id,
         energy: 20,
@@ -59,16 +61,65 @@ describe('tractor beam activation (PostgreSQL)', () => {
     };
     const puller = await ship('Hammer 1', false);
     const target = await ship('Hammer 2', targetShields);
+    const foreign = await ship('Fremder', false, stranger.id);
     const messaging = { sendSystem: jest.fn(async () => undefined), sendFromPlayer: jest.fn(async () => undefined) };
     const service = new SpacecraftTractorService(
       source,
       new SpacecraftRuntimeStateService(),
       messaging as never,
       { destroyFromCombatInManager: jest.fn(async () => ({ lines: [], afterCommit: async () => undefined })) } as never,
-      [],
+      threatReactions as never,
     );
-    return { owner, puller, target, service };
+    return { owner, puller, target, foreign, service };
   }
+
+  /** What the destruction pipeline persists for a held ship (STU `ClearTractoringBeam`). */
+  const destroyHeld = (heldId: number, pullerId: number) =>
+    source.transaction(async (manager) => {
+      await manager.update('Spacecraft', heldId, { status: 'DESTROYED', hull: 0 });
+      await manager.update('Spacecraft', pullerId, { tractoredShipId: null });
+    });
+
+  it('refuses cleanly when the foreign target is destroyed during the threat reaction', async () => {
+    let foreignId = 0;
+    const reaction = {
+      reactToThreat: jest.fn(async () => {
+        await source.getRepository('Spacecraft').update(foreignId, { status: 'DESTROYED', hull: 0 });
+        return null;
+      }),
+    };
+    const { owner, puller, foreign, service } = await setup(false, [reaction]);
+    foreignId = foreign.id;
+
+    await expect(service.activate(puller.id, owner.id, foreign.id)).rejects.toBeInstanceOf(BadRequestException);
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: puller.id })).toMatchObject({
+      tractoredShipId: null,
+    });
+  });
+
+  it('refuses a destroyed foreign target without a server error', async () => {
+    const { owner, puller, foreign, service } = await setup(false);
+    await source.getRepository('Spacecraft').update(foreign.id, { status: 'DESTROYED', hull: 0 });
+
+    await expect(service.activate(puller.id, owner.id, foreign.id)).rejects.toBeInstanceOf(HttpException);
+  });
+
+  it('releases the beam without a server error while the foreign target is destroyed at the same time', async () => {
+    const { owner, puller, foreign, service } = await setup(false);
+    await service.activate(puller.id, owner.id, foreign.id);
+
+    const results = await Promise.allSettled([
+      service.deactivate(puller.id, owner.id),
+      destroyHeld(foreign.id, puller.id),
+    ]);
+
+    for (const result of results) {
+      if (result.status === 'rejected') expect(result.reason).toBeInstanceOf(HttpException);
+    }
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: puller.id })).toMatchObject({
+      tractoredShipId: null,
+    });
+  });
 
   it('locks both ships and captures the target', async () => {
     const { owner, puller, target, service } = await setup(false);

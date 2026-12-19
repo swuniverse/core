@@ -2,7 +2,7 @@ import type { CombatReportDto } from '@swuniverse/shared';
 import 'reflect-metadata';
 import { setTimeout as pause } from 'node:timers/promises';
 import { Test } from '@nestjs/testing';
-import type { Type } from '@nestjs/common';
+import { BadRequestException, type Type } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { INTEGRATION_ENTITIES } from '../../testing/integration/data-source';
 import { GameDataService } from '../game-data/game-data.service';
@@ -3066,6 +3066,66 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
         expect.stringContaining(`Die Towed ship ${text}`),
         'SHIP',
       );
+    });
+
+    /** STU `ClearTractoringBeam` as the destruction pipeline persists it. */
+    const destroyTowed = (towedId: number) =>
+      dataSource.transaction(async (manager) => {
+        await manager.update(Spacecraft, towedId, { status: SpacecraftStatus.DESTROYED, hull: 0, fleetId: null });
+        await manager.update(Spacecraft, ship.id, {
+          tractoredShipId: null,
+          runtimeSystems: { ...SENSORS_ON, TRACTOR_BEAM: { active: false, integrity: 100, cooldown: 0 } },
+        });
+      });
+
+    it.each(modes)('refuses a %s tow cleanly when the foreign towed ship is destroyed before departure', async (mode) => {
+      const { towed, run } = await busyFlight(mode);
+      const acquired = barrier();
+      const release = barrier();
+      const subscriber: EntitySubscriberInterface<Spacecraft> = {
+        listenTo: () => Spacecraft,
+        afterLoad: async (loaded) => {
+          if (loaded.id !== towed.id) return;
+          dataSource.subscribers.splice(dataSource.subscribers.indexOf(subscriber), 1);
+          acquired.release();
+          await release.promise;
+        },
+      };
+      dataSource.subscribers.push(subscriber);
+      const pending = run().then(
+        (value) => ({ value }),
+        (error: unknown) => ({ error }),
+      );
+      try {
+        await waitForControlledLoad(acquired.promise, pending);
+        await destroyTowed(towed.id);
+      } finally {
+        if (dataSource.subscribers.includes(subscriber))
+          dataSource.subscribers.splice(dataSource.subscribers.indexOf(subscriber), 1);
+        release.release();
+      }
+
+      const result = await pending;
+      expect(result).toEqual({ error: expect.any(BadRequestException) });
+    });
+
+    it('flies on without the foreign towed ship when an alert reaction destroys it on the way', async () => {
+      const { towed, destinations, run } = await busyFlight('GALAXY');
+      fixture.reactions.push({
+        afterTransition: async ({ coordinate }) => {
+          if (coordinate.x !== 2) return;
+          await destroyTowed(towed.id);
+          return { reports: [battleReport('Towed ship zerstört')], changedParticipants: true };
+        },
+      });
+
+      await expect(run()).resolves.toBeDefined();
+
+      expect(await leader()).toMatchObject({ locationId: destinations[1].id, tractoredShipId: null });
+      expect(await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id })).toMatchObject({
+        locationId: destinations[0].id,
+        status: SpacecraftStatus.DESTROYED,
+      });
     });
 
     it('lets a towed ship go when the puller cannot pay for both', async () => {
