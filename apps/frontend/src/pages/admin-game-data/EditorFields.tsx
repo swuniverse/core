@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AdminGameDataReferences } from '@swuniverse/shared';
+import { MODULE_SPECIAL_ABILITY_SYSTEMS } from '@swuniverse/shared';
 import { NumberInput } from '../../components/NumberInput';
 import {
   type Entry,
@@ -1727,6 +1728,13 @@ export function EditorFields(props: Props) {
         label: 'Maximalstufe',
         type: 'number',
         required: true,
+      },
+      {
+        // STU stu_modules_specials: the ability gives the ship its system on build/retrofit.
+        key: 'specialAbility',
+        label: 'Spezialfähigkeit',
+        type: 'select',
+        choices: staticChoices(Object.keys(MODULE_SPECIAL_ABILITY_SYSTEMS)),
       },
     ],
     item: [

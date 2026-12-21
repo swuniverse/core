@@ -56,6 +56,9 @@ const activeScanner = {
   isActive: true,
 };
 
+/** STU isSystemHealthy(MATRIX_SCANNER): the colony scan reads the runtime system. */
+const matrixReady = () => ({ MATRIX_SCANNER: { active: false, cooldown: 0, integrity: 100 } });
+
 function createService() {
   const shipRepo = {
     findOne: jest.fn(),
@@ -338,6 +341,7 @@ describe('SpacecraftScanService colonyScan', () => {
       },
       status: SpacecraftStatus.IDLE,
       modules: [activeScanner],
+      runtimeSystems: matrixReady(),
     });
     colonyRepo.findOne.mockResolvedValue({
       id: 20,
@@ -449,6 +453,7 @@ describe('SpacecraftScanService colonyScan', () => {
       userId: 1,
       status: SpacecraftStatus.IDLE,
       modules: [activeScanner],
+      runtimeSystems: matrixReady(),
       location: {
         kind: 'SYSTEM_FIELD',
         systemField: { starSystemId: 8, sx: 6, sy: 6 },
@@ -494,6 +499,7 @@ describe('SpacecraftScanService colonyScan', () => {
       },
       status: SpacecraftStatus.IDLE,
       modules: [activeScanner],
+      runtimeSystems: matrixReady(),
     });
     colonyRepo.findOne.mockResolvedValue({
       id: 20,
@@ -507,6 +513,26 @@ describe('SpacecraftScanService colonyScan', () => {
     await expect(service.colonyScan(10, 1, 20)).rejects.toThrow(
       new BadRequestException('Für einen Kolonie-Scan muss das Schiff die Kolonie umkreisen'),
     );
+  });
+
+  it('requires healthy matrix sensors like STU ShowColonyScan', async () => {
+    const { service, shipRepo, colonyRepo } = createService();
+    shipRepo.findOne.mockResolvedValue({
+      id: 10,
+      userId: 1,
+      location: {
+        kind: 'SYSTEM_FIELD',
+        systemField: { starSystemId: 8, sx: 2, sy: 2 },
+      },
+      status: SpacecraftStatus.IDLE,
+      modules: [activeScanner],
+      runtimeSystems: { MATRIX_SCANNER: { active: false, cooldown: 0, integrity: 0 } },
+    });
+
+    await expect(service.colonyScan(10, 1, 20)).rejects.toThrow(
+      new BadRequestException('Matrixsensoren-Modul erforderlich'),
+    );
+    expect(colonyRepo.findOne).not.toHaveBeenCalled();
   });
 
   it('does not load colonies by requester ownership', async () => {
@@ -524,6 +550,7 @@ describe('SpacecraftScanService colonyScan', () => {
       },
       status: SpacecraftStatus.IDLE,
       modules: [activeScanner],
+      runtimeSystems: matrixReady(),
     });
     colonyRepo.findOne.mockResolvedValue(null);
 

@@ -85,7 +85,7 @@ export async function saveFabrication(
     manager,
     'module_defs',
     ['name'],
-    ['description', 'category', 'maxLevel', 'fileKey', 'sortOrder'],
+    ['description', 'category', 'maxLevel', 'specialAbility', 'fileKey', 'sortOrder'],
     [...docs.modules].flatMap(([fileKey, rows]) =>
       rows.map((row, sortOrder) => ({ ...row, fileKey, sortOrder })),
     ),
@@ -284,7 +284,8 @@ export async function loadFabricationDocs(
   const modules = new Map<string, ModuleDef[]>(files.map((file) => [file, []]));
   const rows: { fileKey: string; definition: ModuleDef }[] =
     await manager.query(
-      `SELECT "fileKey", (to_jsonb(m) - 'fileKey' - 'sortOrder') || jsonb_build_object(
+      `SELECT "fileKey", (to_jsonb(m) - 'fileKey' - 'sortOrder' - 'specialAbility')
+        || jsonb_strip_nulls(jsonb_build_object('specialAbility', m."specialAbility")) || jsonb_build_object(
         'public',jsonb_strip_nulls(to_jsonb(p)-'name'),
         'secret',jsonb_strip_nulls(to_jsonb(s)-'name'),
         'costs',jsonb_strip_nulls(to_jsonb(c)-'name'),

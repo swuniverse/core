@@ -17,7 +17,11 @@ import {
 } from './entities/spacecraft.entity';
 import { calculateShipCrewRequired } from './ship-crew-required';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
-import { initializeSpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
+import {
+  initializeSpacecraftRuntimeSystems,
+  installSpecialAbilitySystems,
+  specialAbilitySystems,
+} from './spacecraft-runtime-state.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 
 /** One module of a new ship. */
@@ -131,6 +135,7 @@ export async function commissionShip(
   if (Array.isArray(crew)) await boardCrew(manager, gameData, ship, crew);
   else if (crew === 'CREATE') await createShipCrew(manager, gameData, ship, ship.crewRequired);
 
+  installSpecialAbilitySystems(ship, specialAbilitySystems(modules, gameData.getAllModules()));
   initializeSpacecraftRuntimeSystems(ship);
   if (isCrewlessShip(ship)) ship.runtimeSystems = allSystemsOff(ship.runtimeSystems) ?? ship.runtimeSystems;
   return manager.save(Spacecraft, ship);

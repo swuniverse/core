@@ -3,11 +3,52 @@ jest.mock('./entities/spacecraft.entity', () => ({
 }));
 
 import {
+  getRuntimeSystemsForModule,
+  installSpecialAbilitySystems,
   isCoolingDown,
+  isMatrixScannerHealthy,
   SpacecraftRuntimeStateService,
+  specialAbilitySystems,
 } from './spacecraft-runtime-state.service';
 
 describe('SpacecraftRuntimeStateService', () => {
+  describe('special ability systems (STU stu_modules_specials / SpacecraftSystemCreation)', () => {
+    const defs = [
+      { name: 'Matrixsensoren', specialAbility: 'MATRIX_SENSOR' as const },
+      { name: 'Sensorphalanx', specialAbility: null },
+    ];
+    const matrix = { category: 'SPECIAL', moduleType: 'Matrixsensoren', isActive: true, integrity: 100, cooldown: 0 };
+
+    it('takes the system from the DB ability, not from the module name', () => {
+      expect([...specialAbilitySystems([matrix], defs)]).toEqual(['MATRIX_SCANNER']);
+      expect([...specialAbilitySystems([matrix], [{ name: 'Matrixsensoren', specialAbility: null }])]).toEqual([]);
+      expect([...specialAbilitySystems([{ moduleType: 'Neuer Scanner' }], [{ name: 'Neuer Scanner', specialAbility: 'MATRIX_SENSOR' }])])
+        .toEqual(['MATRIX_SCANNER']);
+      expect(getRuntimeSystemsForModule(matrix)).not.toContain('MATRIX_SCANNER');
+    });
+
+    it('installs the system off and whole, keeps its state and removes it once no module provides it', () => {
+      const ship = { modules: [matrix], runtimeSystems: {} } as never as { modules: unknown[]; runtimeSystems: Record<string, any> };
+      installSpecialAbilitySystems(ship as never, specialAbilitySystems([matrix], defs));
+      expect(ship.runtimeSystems.MATRIX_SCANNER).toEqual({ active: false, cooldown: 0, integrity: 100 });
+
+      ship.runtimeSystems.MATRIX_SCANNER.integrity = 40;
+      const systems = new SpacecraftRuntimeStateService().initialize(ship as never);
+      expect(systems.MATRIX_SCANNER).toMatchObject({ integrity: 40 });
+      expect(systems.LONG_RANGE_SENSORS).toBeUndefined();
+      expect(isMatrixScannerHealthy(systems)).toBe(true);
+
+      installSpecialAbilitySystems(ship as never, new Set());
+      expect(ship.runtimeSystems.MATRIX_SCANNER).toBeUndefined();
+    });
+
+    it('never grants an ability system to a ship without stored state', () => {
+      const service = new SpacecraftRuntimeStateService();
+      expect(isMatrixScannerHealthy(service.initialize({ modules: [matrix], runtimeSystems: {} } as never))).toBe(false);
+      expect(service.initialize({ runtimeSystems: {} } as never).MATRIX_SCANNER).toBeUndefined();
+      expect(isMatrixScannerHealthy({ MATRIX_SCANNER: { active: false, cooldown: 0, integrity: 0 } })).toBe(false);
+    });
+  });
   it('preserves the shield regeneration timer and drops the stale shield/EPS mirror', () => {
     // spacecraft.shields/energy are the only source; old rows carried a copy that went stale after combat.
     const ship = { shields: 20, shieldsMax: 100, energy: 5, modules: [

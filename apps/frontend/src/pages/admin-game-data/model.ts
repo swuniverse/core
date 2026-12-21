@@ -104,6 +104,7 @@ const topFields: Record<GameDataKind, readonly string[]> = {
     'description',
     'category',
     'maxLevel',
+    'specialAbility',
     'public',
     'secret',
     'costs',
@@ -415,6 +416,7 @@ export function newEntry(kind: GameDataKind): Entry {
           buildTime: 1,
         },
         research: null,
+        specialAbility: null,
       };
     case 'item':
       return {

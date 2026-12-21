@@ -9,17 +9,20 @@ const result = {
   username: 'Han',
   hull: 10,
   hullMax: 10,
-  shields: 0,
-  shieldsMax: 0,
-  crew: 2,
   crewMax: 4,
-  energy: 3,
-  battery: 0,
-  reactorFuel: 0,
-  reactorFuelMax: 0,
-  alertState: 'GREEN',
-  modules: [],
-  runtimeSystems: {},
+  details: {
+    crew: 2,
+    alertState: 'GREEN',
+    shields: 0,
+    shieldsMax: 0,
+    energy: 3,
+    battery: 0,
+    reactorFuel: 0,
+    reactorFuelMax: 0,
+    modules: [],
+    tractoredBy: null,
+  },
+  runtimeSystems: { LIFE_SUPPORT: { active: true, cooldown: 0, integrity: 100 } },
   logbook: [
     {
       id: 1,
@@ -64,5 +67,25 @@ describe('TargetScanDialog', () => {
     expect(screen.queryByText('Logbuch verfügbar')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Logbuch' }));
     expect(screen.getByText('Keine Logbucheinträge vorhanden')).toBeTruthy();
+  });
+  it('hides details and modules without matrix sensors but keeps the system state (STU)', () => {
+    render(<TargetScanDialog result={{ ...result, details: null }} onClose={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Details · Falke' })).toBeTruthy();
+    expect(screen.queryByText('Lebenszeichen')).toBeNull();
+    expect(screen.queryByText('Verbaute Module')).toBeNull();
+    expect(screen.getByText('Systemzustand')).toBeTruthy();
+  });
+
+  it('names the tractoring ship with its BB-Code rendered', () => {
+    render(
+      <TargetScanDialog
+        result={{ ...result, details: { ...(result.details as NonNullable<typeof result.details>), tractoredBy: '[color=#ff0000]Sklave I[/color]' } }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Das Schiff ist im Traktorstrahl von der/).textContent).toContain('Sklave I');
+    expect(screen.queryByText(/\[color/)).toBeNull();
   });
 });

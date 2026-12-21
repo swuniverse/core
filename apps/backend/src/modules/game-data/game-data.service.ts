@@ -17,7 +17,7 @@ import {
 } from './ship-class-rules';
 import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { Faction } from '@swuniverse/shared';
+import { Faction, type ModuleSpecialAbility } from '@swuniverse/shared';
 import { CATALOG_SYNCS, type CatalogDocument } from './catalog-sync';
 
 export interface Commodity {
@@ -182,6 +182,8 @@ export interface ModuleDef {
   secret: Record<string, unknown>;
   costs: ModuleCosts;
   research: { name: string; level: number } | null;
+  /** STU `stu_modules_specials`: the special ability that gives the ship a system. */
+  specialAbility?: ModuleSpecialAbility | null;
 }
 
 export interface TechDependency {

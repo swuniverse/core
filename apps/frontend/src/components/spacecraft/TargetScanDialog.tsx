@@ -25,16 +25,17 @@ export function TargetScanDialog({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<'details' | 'logbook' | 'crew'>('details');
-  const modules = result.modules ?? [];
-  const shieldPercent = percent(result.shields, result.shieldsMax);
+  // STU showshipscan.twig: details only with healthy matrix sensors on an uncloaked scanner.
+  const details = result.details;
+  const modules = details?.modules ?? [];
   const reactorPercent =
-    result.reactorFuelMax > 0
-      ? percent(result.reactorFuel, result.reactorFuelMax)
+    details && details.reactorFuelMax > 0
+      ? percent(details.reactorFuel, details.reactorFuelMax)
       : null;
   const alertAsset =
-    result.alertState === 'GREEN'
+    details?.alertState === 'GREEN'
       ? 'alert1_1.png'
-      : result.alertState === 'YELLOW'
+      : details?.alertState === 'YELLOW'
         ? 'alert2_1.png'
         : 'alert3_1.png';
 
@@ -127,25 +128,32 @@ export function TargetScanDialog({
                   {result.discovery.prestigeAwarded} Ansehen)
                 </p>
               )}
-              <div className="grid grid-cols-[1fr_1fr] border border-swu-border">
-                <ScanRow label="Lebenszeichen" value={result.crew} />
-                <ScanRow
-                  label="Alarmstufe"
-                  value={
-                    <img
-                      src={`/assets/buttons/${alertAsset}`}
-                      alt={`Alarmstufe ${result.alertState}`}
-                      className="size-5"
-                    />
-                  }
-                />
-                <ScanRow label="Schilde" value={`${shieldPercent}%`} />
-                <ScanRow label="Energie" value={result.energy ?? 0} />
-                <ScanRow label="Ersatzbatterie" value={result.battery ?? 0} />
-                {reactorPercent != null && (
-                  <ScanRow label="Reaktor" value={`${reactorPercent}%`} />
-                )}
-              </div>
+              {details && (
+                <div className="grid grid-cols-[1fr_1fr] border border-swu-border">
+                  <ScanRow label="Lebenszeichen" value={details.crew} />
+                  <ScanRow
+                    label="Alarmstufe"
+                    value={
+                      <img
+                        src={`/assets/buttons/${alertAsset}`}
+                        alt={`Alarmstufe ${details.alertState}`}
+                        className="size-5"
+                      />
+                    }
+                  />
+                  <ScanRow label="Schilde" value={`${percent(details.shields, details.shieldsMax)}%`} />
+                  <ScanRow label="Energie" value={details.energy ?? 0} />
+                  <ScanRow label="Ersatzbatterie" value={details.battery ?? 0} />
+                  {reactorPercent != null && (
+                    <ScanRow label="Reaktor" value={`${reactorPercent}%`} />
+                  )}
+                  {details.tractoredBy && (
+                    <span className="col-span-2 border-b border-swu-border p-1">
+                      Das Schiff ist im Traktorstrahl von der <ShipName name={details.tractoredBy} />
+                    </span>
+                  )}
+                </div>
+              )}
               {modules.length > 0 && (
                 <div className="mt-3 grid grid-cols-[1fr_2fr] border border-swu-border">
                   <span className="border-r border-swu-border p-1 font-bold text-swu-muted">

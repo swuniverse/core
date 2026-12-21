@@ -1,3 +1,4 @@
+import { MODULE_SPECIAL_ABILITY_SYSTEMS } from '@swuniverse/shared';
 import { SHIPYARD_TYPE_TO_GROUP } from './shipyard-types';
 import { isDeepStrictEqual } from 'node:util';
 import { check, fields, integer, name, numbers, object } from './editor-fields';
@@ -31,7 +32,11 @@ export function moduleFile(category: string) {
 }
 
 export function validateModule(m: ModuleDef, old?: ModuleDef) {
-  fields(m, 'name description category maxLevel public secret costs research');
+  fields(m, 'name description category maxLevel public secret costs research specialAbility');
+  check(
+    m.specialAbility == null || Object.hasOwn(MODULE_SPECIAL_ABILITY_SYSTEMS, m.specialAbility),
+    'Spezialfähigkeit',
+  );
   check(
     name(m.name, 100) && !m.name.includes('/') && name(m.description, 10000),
     'Name oder Beschreibung',

@@ -345,27 +345,129 @@ describe('spacecraft core detail controls', () => {
     expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(2, 'SET_ALERT_YELLOW_OR_RED');
   });
 
-  it('judges a ship scan for crew experience against the target owner (STU ShowScan)', async () => {
-    const { service, ship, shipRepo } = createService();
-    const location = { id: 5, kind: 'GALAXY_FIELD', galaxyField: { id: 5, cx: 1, cy: 1, layerId: 1 } };
-    Object.assign(ship, { locationId: 5, location, status: 'IDLE' });
-    const target = {
-      id: 9, userId: 4, name: 'Ziel', shipClassId: 3, locationId: 5, location, status: 'IDLE',
-      runtimeSystems: {}, modules: [], user: { id: 4, username: 'Han' },
-    };
-    shipRepo.findOne.mockResolvedValue(target as never);
-    const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
-    const query = { where: () => query, andWhere: () => query, orderBy: () => query, addOrderBy: () => query, getMany: async () => [] };
-    Object.assign(service as any, {
-      foreignCrewExperience,
-      shipClassDiscoveryService: { discover: async () => ({ discovered: false, prestigeAwarded: 0, name: null }) },
-      dataSource: { manager: { findOneBy: async () => null, getRepository: () => ({ createQueryBuilder: () => query }) } },
-      spacecraftCrewService: { getScanCrew: async () => [] },
+  describe('ship scan (STU ShowScan / showshipscan.twig)', () => {
+    const healthy = { active: false, cooldown: 0, integrity: 100 };
+
+    function setupScan(targetOverrides: Record<string, unknown> = {}, tractoring: { id: number; name: string } | null = null) {
+      const created = createService();
+      const { service, ship, shipRepo } = created;
+      const location = {
+        id: 5, kind: 'SYSTEM_FIELD',
+        systemField: { id: 5, sx: 3, sy: 4, starSystem: { name: 'Hoth' } },
+      };
+      Object.assign(ship, { locationId: 5, location, status: 'IDLE' });
+      const target = {
+        id: 9, userId: 4, name: 'Ziel', kind: 'SHIP', shipClassId: 3, locationId: 5, location, status: 'IDLE',
+        crew: 2, crewMax: 4, energy: 7, battery: 1, shields: 5, shieldsMax: 10, reactorFuel: 0, reactorFuelMax: 0,
+        alertState: AlertState.GREEN, runtimeSystems: {},
+        modules: [{ moduleType: 'Deflektor', category: 'SHIELDS', integrity: 100, isActive: true }],
+        user: { id: 4, username: 'Han' },
+        ...targetOverrides,
+      };
+      (shipRepo.findOne as jest.Mock).mockImplementation(async (options: any) =>
+        options?.where?.tractoredShipId === target.id ? tractoring : target,
+      );
+      const foreignCrewExperience = { grant: jest.fn(async () => undefined) };
+      const discover = jest.fn(async () => ({ discovered: true, prestigeAwarded: 0, name: 'Korvette' }));
+      const sendFromPlayer = jest.fn(async () => undefined);
+      const query = { where: () => query, andWhere: () => query, orderBy: () => query, addOrderBy: () => query, getMany: async () => [] };
+      Object.assign(service as any, {
+        foreignCrewExperience,
+        shipClassDiscoveryService: { discover },
+        stationClassDiscoveryService: { discover },
+        messagingService: { sendFromPlayer },
+        userRepo: { findOneBy: async () => ({ id: 1, username: 'luke', displayName: 'Luke' }) },
+        dataSource: { manager: { findOneBy: async () => null, getRepository: () => ({ createQueryBuilder: () => query }) } },
+        spacecraftCrewService: { getScanCrew: async () => [] },
+      });
+      return { ...created, target, foreignCrewExperience, discover, sendFromPlayer };
+    }
+
+    it('judges a ship scan for crew experience against the target owner', async () => {
+      const { service, ship, foreignCrewExperience } = setupScan();
+
+      await service.scanNearbyTarget(2, 1, 9);
+
+      expect(foreignCrewExperience.grant).toHaveBeenCalledWith(ship, 4, 'FOREIGN_SPACECRAFT_SCAN');
     });
 
-    await service.scanNearbyTarget(2, 1, 9);
+    it('withholds the details without matrix sensors', async () => {
+      const { service } = setupScan();
 
-    expect(foreignCrewExperience.grant).toHaveBeenCalledWith(ship, 4, 'FOREIGN_SPACECRAFT_SCAN');
+      const result = await service.scanNearbyTarget(2, 1, 9);
+
+      expect(result.details).toBeNull();
+      expect(result.runtimeSystems).toBeDefined();
+    });
+
+    it('shows details, modules and the tractoring ship with healthy matrix sensors', async () => {
+      const { service, ship } = setupScan({}, { id: 11, name: '[color=#ff0000]Sklave I[/color]' });
+      ship.runtimeSystems = { MATRIX_SCANNER: healthy };
+
+      const result = await service.scanNearbyTarget(2, 1, 9);
+
+      expect(result.details).toMatchObject({
+        crew: 2,
+        energy: 7,
+        modules: [{ moduleType: 'Deflektor', category: 'SHIELDS', integrity: 100, isActive: true }],
+        tractoredBy: '[color=#ff0000]Sklave I[/color]',
+      });
+    });
+
+    it('withholds the details while the scanner is cloaked', async () => {
+      const { service, ship } = setupScan();
+      ship.runtimeSystems = { MATRIX_SCANNER: healthy, CLOAK: { active: true, cooldown: 0, integrity: 100 } };
+
+      expect((await service.scanNearbyTarget(2, 1, 9)).details).toBeNull();
+    });
+
+    it('withholds the details with destroyed matrix sensors', async () => {
+      const { service, ship } = setupScan();
+      ship.runtimeSystems = { MATRIX_SCANNER: { ...healthy, integrity: 0 } };
+
+      expect((await service.scanNearbyTarget(2, 1, 9)).details).toBeNull();
+    });
+
+    it('scans with switched-off short-range sensors', async () => {
+      const { service, ship } = setupScan();
+      ship.runtimeSystems = { SHORT_RANGE_SENSORS: { active: false, cooldown: 0, integrity: 100 } };
+
+      await expect(service.scanNearbyTarget(2, 1, 9)).resolves.toMatchObject({ id: 9 });
+    });
+
+    it('records the hull in the database for own ships too', async () => {
+      const { service, discover } = setupScan({ userId: 1 });
+
+      const result = await service.scanNearbyTarget(2, 1, 9);
+
+      expect(discover).toHaveBeenCalledWith({ userId: 1, shipClassId: 3, sourceSpacecraftId: 2, targetSpacecraftId: 9 });
+      expect(result.discovery).toMatchObject({ discovered: true });
+    });
+
+    it('tells the target owner with the raw ship names', async () => {
+      const { service, ship, sendFromPlayer } = setupScan({ name: '[color=#00ff00]Ziel[/color]' });
+      ship.name = '[color=#ff0000]Falke[/color]';
+
+      await service.scanNearbyTarget(2, 1, 9);
+
+      expect(sendFromPlayer).toHaveBeenCalledWith(
+        1,
+        4,
+        'Die [color=#ff0000]Falke[/color] von Spieler Luke hat dein Schiff [color=#00ff00]Ziel[/color] bei 3|4 (Hoth-System) gescannt.',
+        'SHIP',
+        { kind: MessageTargetKind.SPACECRAFT, id: 9 },
+      );
+    });
+
+    it('files the notice for a station in the station folder', async () => {
+      const { service, sendFromPlayer } = setupScan({ kind: 'STATION', name: 'Basis' });
+
+      await service.scanNearbyTarget(2, 1, 9);
+
+      expect(sendFromPlayer).toHaveBeenCalledWith(
+        1, 4, expect.stringContaining('hat deine Station Basis bei'), 'STATION', expect.anything(),
+      );
+    });
   });
 
   it('persists reactor split and automatic energy transfer together', async () => {

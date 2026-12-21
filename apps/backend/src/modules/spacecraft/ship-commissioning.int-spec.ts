@@ -79,6 +79,15 @@ describe('Ship commissioning (PostgreSQL)', () => {
     expect(running(ship)).toEqual([]);
   });
 
+  it('builds in the matrix scanner from the DB module ability, switched off (STU SpacecraftSystemCreation)', async () => {
+    const plain = await commission({ crew: 'NONE' });
+    expect(plain.runtimeSystems).not.toHaveProperty('MATRIX_SCANNER');
+
+    const matrix = { commodityId: 800000266, moduleType: 'Matrixsensoren', category: 'SPECIAL', level: 3 };
+    const ship = await commission({ crew: 'NONE', fit: [...hangarFit(gameData, hull), matrix] });
+    expect((ship.runtimeSystems as Record<string, unknown>).MATRIX_SCANNER).toEqual({ active: false, cooldown: 0, integrity: 100 });
+  });
+
   it('commissions an X-Wing without crew bonuses with room for two', async () => {
     const ship = await commission({ load: 'EMPTY', crew: 'NONE', fit: [] });
     expect(ship).toMatchObject({ crewRequired: 1, crewMax: 2 });

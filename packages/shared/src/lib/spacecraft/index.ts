@@ -159,6 +159,16 @@ export const SPACECRAFT_RUNTIME_SYSTEM_KEYS = [
 export type SpacecraftRuntimeSystemKey =
   (typeof SPACECRAFT_RUNTIME_SYSTEM_KEYS)[number];
 
+/**
+ * STU `ModuleSpecialAbilityEnum::getSystemType`: the system a module's special
+ * ability (`module_defs.specialAbility`) provides. Abilities, not module names.
+ */
+export const MODULE_SPECIAL_ABILITY_SYSTEMS = {
+  MATRIX_SENSOR: 'MATRIX_SCANNER',
+} as const satisfies Record<string, SpacecraftRuntimeSystemKey>;
+
+export type ModuleSpecialAbility = keyof typeof MODULE_SPECIAL_ABILITY_SYSTEMS;
+
 export interface SpacecraftRuntimeSystemStateDto {
   active: boolean;
   cooldown: number;
@@ -972,21 +982,9 @@ export interface SpacecraftTargetScanDto {
   username: string | null;
   hull: number;
   hullMax: number;
-  shields: number;
-  shieldsMax: number;
-  crew: number;
   crewMax: number;
-  energy: number;
-  battery: number;
-  reactorFuel: number;
-  reactorFuelMax: number;
-  alertState: SpacecraftAlertState;
-  modules: Array<{
-    moduleType: string;
-    category: string;
-    integrity: number;
-    isActive: boolean;
-  }>;
+  /** STU `showshipscan.twig`: only with healthy matrix sensors on an uncloaked scanner. */
+  details: SpacecraftTargetScanDetailsDto | null;
   runtimeSystems: SpacecraftRuntimeSystemsDto;
   discovery?: {
     discovered: boolean;
@@ -1001,6 +999,25 @@ export interface SpacecraftTargetScanDto {
     target: number | null;
     crew: Array<{ id: number; name: string; rankLabel: string; speciesLabel: string; ownerName: string | null }>;
   }>;
+}
+
+export interface SpacecraftTargetScanDetailsDto {
+  crew: number;
+  alertState: SpacecraftAlertState;
+  shields: number;
+  shieldsMax: number;
+  energy: number;
+  battery: number;
+  reactorFuel: number;
+  reactorFuelMax: number;
+  modules: Array<{
+    moduleType: string;
+    category: string;
+    integrity: number;
+    isActive: boolean;
+  }>;
+  /** Name (with BB-Code) of the ship holding the target in its tractor beam. */
+  tractoredBy: string | null;
 }
 
 export interface SpacecraftLogbookEntryDto {

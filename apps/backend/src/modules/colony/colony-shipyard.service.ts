@@ -21,6 +21,8 @@ import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import {
   getRuntimeSystemsForModule,
   initializeSpacecraftRuntimeSystems,
+  installSpecialAbilitySystems,
+  specialAbilitySystems,
 } from '../spacecraft/spacecraft-runtime-state.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
@@ -1715,11 +1717,17 @@ export class ColonyShipyardService {
     ship.modules = finalModules;
     // A replacement in the same system category must not inherit the old
     // module's running switch, damage or cooldown. Untouched systems retain it.
+    const moduleDefs = this.gameData.getAllModules();
     for (const module of createdModules) {
       for (const key of getRuntimeSystemsForModule(module)) {
         delete ship.runtimeSystems?.[key];
       }
     }
+    for (const key of specialAbilitySystems(createdModules, moduleDefs)) {
+      delete ship.runtimeSystems?.[key];
+    }
+    // STU rebuilds the ability systems from the DB module specials on retrofit.
+    installSpecialAbilitySystems(ship, specialAbilitySystems(finalModules, moduleDefs));
     initializeSpacecraftRuntimeSystems(ship);
     await manager.save(Spacecraft, ship);
     job.retrofitSnapshot = {

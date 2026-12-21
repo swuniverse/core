@@ -80,6 +80,7 @@ import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.servic
 import {
   getRuntimeSystemsForModule,
   isCoolingDown,
+  isMatrixScannerHealthy,
   SpacecraftRuntimeStateService,
   SpacecraftRuntimeSystemKey,
 } from './spacecraft-runtime-state.service';
@@ -149,6 +150,7 @@ import {
   resolveContextualCelestialObject,
   resolveContextualCelestialObjectId,
   resolveSpacecraftLocation,
+  spacecraftSectorString,
 } from './spacecraft-field';
 import { FlightSignatureService, isSubspaceTraceHighlighted } from './flight-signature.service';
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
@@ -1594,7 +1596,7 @@ export class SpacecraftService {
         'Für einen Oberflächenscan muss sich das Schiff in einem System befinden',
       );
     }
-    if (!this.hasSurfaceScanner(ship.modules ?? [])) {
+    if (!this.hasSurfaceScanner(ship)) {
       throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
 
@@ -2615,28 +2617,15 @@ export class SpacecraftService {
     );
   }
 
-  private hasSurfaceScanner(modules: SpacecraftModule[]): boolean {
-    return modules.some((module) => {
-      if (!module.isActive || module.integrity <= 0) return false;
-      const def = this.gameData
-        .getAllModules()
-        .find((candidate) => candidate.name === module.moduleType);
-      return Boolean(
-        def &&
-        def.category === 'SENSORS' &&
-        (def.public as Record<string, unknown>)?.canSurfaceScan === true,
-      );
-    });
+  /** STU `ShowColonyScan`: the surface scan needs healthy matrix sensors. */
+  private hasSurfaceScanner(ship: Spacecraft): boolean {
+    return isMatrixScannerHealthy(this.spacecraftRuntimeStateService.initialize(ship));
   }
 
   async scanNearbyTarget(shipId: number, userId: number, targetShipId: number) {
+    // STU ShowScan: position, an uncloaked target and 1 EPS; no short-range sensor check.
     const ship = await this.findOne(shipId, userId);
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
-    if (
-      !systems.SHORT_RANGE_SENSORS?.active ||
-      systems.SHORT_RANGE_SENSORS.integrity <= 0
-    )
-      throw new BadRequestException('Nahbereichssensoren sind nicht aktiv');
     if (ship.energy < 1) throw new BadRequestException('Nicht genug EPS');
     const target = await this.shipRepo.findOne({
       where: { id: targetShipId },
@@ -2646,6 +2635,7 @@ export class SpacecraftService {
         'location',
         'location.galaxyField',
         'location.systemField',
+        'location.systemField.starSystem',
       ],
     });
     if (!target || isRpgHidden(target) || target.status === SpacecraftStatus.DESTROYED)
@@ -2668,24 +2658,33 @@ export class SpacecraftService {
     await this.foreignCrewExperience
       ?.grant(ship, target.userId, CrewEnhancementEvent.FOREIGN_SPACECRAFT_SCAN)
       .catch((error: unknown) => this.logger.error('Crew experience for ship scan failed', error));
+    // STU checkDatabaseItem: own ships count as well.
     const discoveryService =
       target.kind === SpacecraftKind.STATION
         ? this.stationClassDiscoveryService
         : this.shipClassDiscoveryService;
-    const discovery =
-      target.userId === userId
-        ? { discovered: false, prestigeAwarded: 0, name: null }
-        : await discoveryService.discover({
-            userId,
-            shipClassId: target.shipClassId,
-            sourceSpacecraftId: ship.id,
-            targetSpacecraftId: target.id,
-          });
-    const rpgEntry =
-      target.userId === userId
-        ? null
-        : await this.dataSource.manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: target.id });
+    const discovery = await discoveryService.discover({
+      userId,
+      shipClassId: target.shipClassId,
+      sourceSpacecraftId: ship.id,
+      targetSpacecraftId: target.id,
+    });
+    const rpgEntry = await this.dataSource.manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: target.id });
     if (rpgEntry) await this.rpgShipDatabase?.discover(userId, rpgEntry);
+    const scanner = await this.userRepo.findOneBy({ id: userId });
+    const isStation = target.kind === SpacecraftKind.STATION;
+    await this.messagingService.sendFromPlayer(
+      userId,
+      target.userId,
+      `Die ${ship.name} von Spieler ${scanner?.displayName || scanner?.username || 'Unbekannt'} hat ${isStation ? 'deine Station' : 'dein Schiff'} ${target.name} bei ${spacecraftSectorString(target)} gescannt.`,
+      isStation ? MessageFolder.STATION : MessageFolder.SHIP,
+      spacecraftMessageTarget(target),
+    );
+    // STU showshipscan.twig: details only with healthy matrix sensors and while uncloaked.
+    const showDetails = isMatrixScannerHealthy(systems) && systems.CLOAK?.active !== true;
+    const tractoringShip = showDetails
+      ? await this.shipRepo.findOne({ where: { tractoredShipId: target.id }, select: { id: true, name: true } })
+      : null;
     const [logbook, crewPositions] = await Promise.all([
       scanLogbook(this.dataSource.manager, userId, target.id, new Date()),
       this.spacecraftCrewService.getScanCrew(target),
@@ -2697,21 +2696,26 @@ export class SpacecraftService {
       username: target.user ? target.user.displayName || target.user.username : null,
       hull: target.hull,
       hullMax: target.hullMax,
-      shields: target.shields,
-      shieldsMax: target.shieldsMax,
-      crew: target.crew,
       crewMax: target.crewMax,
-      energy: target.energy,
-      battery: target.battery,
-      reactorFuel: target.reactorFuel,
-      reactorFuelMax: target.reactorFuelMax,
-      alertState: target.alertState,
-      modules: (target.modules ?? []).map((module) => ({
-        moduleType: module.moduleType,
-        category: module.category,
-        integrity: module.integrity,
-        isActive: module.isActive,
-      })),
+      details: showDetails
+        ? {
+            crew: target.crew,
+            alertState: target.alertState,
+            shields: target.shields,
+            shieldsMax: target.shieldsMax,
+            energy: target.energy,
+            battery: target.battery,
+            reactorFuel: target.reactorFuel,
+            reactorFuelMax: target.reactorFuelMax,
+            modules: (target.modules ?? []).map((module) => ({
+              moduleType: module.moduleType,
+              category: module.category,
+              integrity: module.integrity,
+              isActive: module.isActive,
+            })),
+            tractoredBy: tractoringShip?.name ?? null,
+          }
+        : null,
       runtimeSystems: this.spacecraftRuntimeStateService.initialize(target),
       discovery,
       logbook,
@@ -2845,7 +2849,7 @@ export class SpacecraftService {
       : null;
     const canSurfaceScan =
       colony != null &&
-      this.hasSurfaceScanner(ship.modules ?? []) &&
+      this.hasSurfaceScanner(ship) &&
       colony.userId !== userId;
     const canLand =
       colony?.userId === userId &&

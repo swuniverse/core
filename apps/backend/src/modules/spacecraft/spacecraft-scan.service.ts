@@ -55,7 +55,7 @@ import {
   SpacecraftScanType,
 } from './entities/spacecraft-scan-result.entity';
 import { findShieldedColonyObjectIds } from './shielded-colonies.util';
-import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
+import { isMatrixScannerHealthy, SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 import { resolveSpacecraftLocation } from './spacecraft-field';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ColonyScanProjectionService } from './colony-scan-projection.service';
@@ -510,8 +510,7 @@ export class SpacecraftScanService {
     if (!subspace?.active || subspace.integrity <= 0) {
       throw new BadRequestException('Subraumfeldsensoren sind nicht betriebsbereit');
     }
-    const matrix = systems.MATRIX_SCANNER;
-    if (!matrix || matrix.integrity <= 0) {
+    if (!isMatrixScannerHealthy(systems)) {
       throw new BadRequestException('Matrixsensoren sind nicht betriebsbereit');
     }
     if (ship.energy < 100) {
@@ -606,8 +605,7 @@ export class SpacecraftScanService {
     if (!ship || isRpgHidden(ship)) throw new NotFoundException('Schiff nicht gefunden');
     const systems = this.runtimeState.initialize(ship);
     const subspace = systems.SUBSPACE_SCANNER;
-    const matrix = systems.MATRIX_SCANNER;
-    if (!subspace?.active || subspace.integrity <= 0 || !matrix || matrix.integrity <= 0) {
+    if (!subspace?.active || subspace.integrity <= 0 || !isMatrixScannerHealthy(systems)) {
       return { systemWarning: true, signatures: [], analysis: null };
     }
     const signatures = await this.findSubspaceSignatures(ship, userId);
@@ -855,7 +853,7 @@ export class SpacecraftScanService {
         'Für einen Oberflächenscan muss sich das Schiff in einem System befinden',
       );
     }
-    if (!this.hasSurfaceScanner(ship.modules ?? [])) {
+    if (!this.hasSurfaceScanner(ship)) {
       throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
     if (ship.status === SpacecraftStatus.DESTROYED) {
@@ -952,7 +950,7 @@ export class SpacecraftScanService {
         'Für einen Kolonie-Scan muss sich das Schiff in einem System befinden',
       );
     }
-    if (!this.hasSurfaceScanner(ship.modules ?? [])) {
+    if (!this.hasSurfaceScanner(ship)) {
       throw new BadRequestException('Matrixsensoren-Modul erforderlich');
     }
     if (ship.status === SpacecraftStatus.DESTROYED) {
@@ -1084,18 +1082,9 @@ export class SpacecraftScanService {
     };
   }
 
-  private hasSurfaceScanner(modules: SpacecraftModule[]): boolean {
-    return modules.some((module) => {
-      if (!module.isActive || module.integrity <= 0) return false;
-      const def = this.gameData
-        .getAllModules()
-        .find((candidate) => candidate.name === module.moduleType);
-      return Boolean(
-        def &&
-        def.category === 'SENSORS' &&
-        (def.public as Record<string, unknown>)?.canSurfaceScan === true,
-      );
-    });
+  /** STU `ShowColonyScan`: the surface scan needs healthy matrix sensors. */
+  private hasSurfaceScanner(ship: Spacecraft): boolean {
+    return isMatrixScannerHealthy(this.runtimeState.initialize(ship));
   }
 
   async listColonyScans(userId: number) {

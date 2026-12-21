@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { SPACECRAFT_RUNTIME_SYSTEM_KEYS } from '@swuniverse/shared';
+import { MODULE_SPECIAL_ABILITY_SYSTEMS, SPACECRAFT_RUNTIME_SYSTEM_KEYS } from '@swuniverse/shared';
 import type {
   SpacecraftRuntimeSystemKey,
   SpacecraftRuntimeSystemStateDto,
@@ -24,6 +24,49 @@ const STARTUP_ACTIVE_SYSTEMS = new Set<SpacecraftRuntimeSystemKey>([
   'EPS',
   'REACTOR_CHARGE_TRANSFER',
 ]);
+
+/** Systems that only come from a module's special ability in the DB (STU `stu_modules_specials`). */
+const SPECIAL_ABILITY_SYSTEMS = new Set<SpacecraftRuntimeSystemKey>(
+  Object.values(MODULE_SPECIAL_ABILITY_SYSTEMS),
+);
+
+/**
+ * STU `SpacecraftSystemCreation::addSpecialSystem`: the systems the installed
+ * modules provide through `module_defs.specialAbility`. Built in when a ship is
+ * created or retrofitted; afterwards only the stored runtime state counts.
+ */
+export function specialAbilitySystems(
+  modules: ReadonlyArray<Pick<SpacecraftModule, 'moduleType'>>,
+  moduleDefs: ReadonlyArray<{ name: string; specialAbility?: string | null }>,
+): Set<SpacecraftRuntimeSystemKey> {
+  const abilities = new Map(moduleDefs.map((def) => [def.name, def.specialAbility]));
+  const systems = new Set<SpacecraftRuntimeSystemKey>();
+  for (const module of modules) {
+    const ability = abilities.get(module.moduleType);
+    if (ability && Object.hasOwn(MODULE_SPECIAL_ABILITY_SYSTEMS, ability))
+      systems.add(MODULE_SPECIAL_ABILITY_SYSTEMS[ability as keyof typeof MODULE_SPECIAL_ABILITY_SYSTEMS]);
+  }
+  return systems;
+}
+
+/** Brings the stored ability systems in line with the modules: new ones off and whole, gone ones removed. */
+export function installSpecialAbilitySystems(
+  ship: Pick<Spacecraft, 'runtimeSystems'>,
+  provided: ReadonlySet<SpacecraftRuntimeSystemKey>,
+): void {
+  const systems = (ship.runtimeSystems ?? {}) as SpacecraftRuntimeSystems;
+  for (const key of SPECIAL_ABILITY_SYSTEMS) {
+    if (!provided.has(key)) delete systems[key];
+    else systems[key] ??= { active: false, cooldown: 0, integrity: 100 };
+  }
+  ship.runtimeSystems = systems;
+}
+
+/** STU `isSystemHealthy(MATRIX_SCANNER)`: a passive system, so presence and integrity count. */
+export function isMatrixScannerHealthy(systems: SpacecraftRuntimeSystems): boolean {
+  const matrix = systems.MATRIX_SCANNER;
+  return matrix != null && matrix.integrity > 0;
+}
 
 export function getRuntimeSystemsForModule(
   module: Pick<SpacecraftModule, 'category' | 'moduleType'>,
@@ -58,7 +101,6 @@ export function getRuntimeSystemsForModule(
       return ['HYPERDRIVE_BOOSTER'];
     }
     if (name === 'subraumfeldsensoren') return ['SUBSPACE_SCANNER'];
-    if (name === 'matrixsensoren') return ['MATRIX_SCANNER'];
     if (name === 'gravitationswellenscanner') return ['TACHYON_SCANNER'];
     if (name === 'molekular-raffinerie') return ['RESOURCE_CONVERTER'];
     if (name === 'shuttlerampe' || name === 'schiffshangar') return ['SHUTTLE_RAMP'];
@@ -145,7 +187,8 @@ export function initializeSpacecraftRuntimeSystems(
     if (ship.kind === 'STATION') availableSystems.add('BEAM_BLOCKER');
     if (ship.kind === 'STATION' && ship.stationRole === 'SENSOR') availableSystems.add('UPLINK');
     for (const key of Object.keys(systems) as SpacecraftRuntimeSystemKey[]) {
-      if (!availableSystems.has(key)) delete systems[key];
+      // Ability systems are stored at build/retrofit (STU stu_spacecraft_system), not derived here.
+      if (!availableSystems.has(key) && !SPECIAL_ABILITY_SYSTEMS.has(key)) delete systems[key];
     }
     for (const key of availableSystems) {
       const backingModules = ship.modules.filter((module) =>
@@ -171,6 +214,7 @@ export function initializeSpacecraftRuntimeSystems(
   } else {
     for (const key of SPACECRAFT_RUNTIME_SYSTEM_KEYS) {
       if (
+        SPECIAL_ABILITY_SYSTEMS.has(key) ||
         key === 'ASTROMETRY_LAB' ||
         key === 'CLOAK' ||
         key === 'SUBSPACE_SCANNER' ||
