@@ -23463,7 +23463,8 @@
         "name": "Matrixsensoren",
         "level": 1
       },
-      "description": "Spezialmodul für Oberflächenscans und intensive Schiffsscans"
+      "description": "Spezialmodul für Oberflächenscans und intensive Schiffsscans",
+      "specialAbility": "MATRIX_SENSOR"
     },
     {
       "name": "Sensorphalanx",
@@ -24672,7 +24673,8 @@
         "name": "Matrixsensoren",
         "level": 1
       },
-      "description": "Spezialmodul für Oberflächenscans und intensive Schiffsscans"
+      "description": "Spezialmodul für Oberflächenscans und intensive Schiffsscans",
+      "specialAbility": "MATRIX_SENSOR"
     },
     {
       "name": "Sensorphalanx",

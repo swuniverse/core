@@ -883,7 +883,8 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
       expect((await hub(viewer)).entries.map((entry) => entry.name)).toEqual(['Devastator', 'Executor']);
     });
 
-    it('does not discover entries on own ships', async () => {
+    // STU ShowScan::checkDatabaseItem runs for every scanned target, own ships included.
+    it('discovers entries on own ships like STU', async () => {
       await scenes().setDatabaseEntry(scene.id, admin, { name: 'Executor', description: '' });
       const ownObserver = await db.manager.save(Spacecraft, {
         userId: admin,
@@ -897,7 +898,7 @@ describe('RPG transponder (production HTTP/PostgreSQL)', () => {
 
       await scan(ownObserver.id, admin);
 
-      expect((await hub(admin)).discovered).toBe(0);
+      expect((await hub(admin)).discovered).toBe(1);
     });
   });
 });
