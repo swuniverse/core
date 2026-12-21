@@ -687,6 +687,8 @@ export interface AllianceMemberColonyDto {
   id: number;
   name: string;
   location: SpaceLocationDto | null;
+  /** STU `getSectorString`: `x|y (Name-System)`. */
+  sector: string;
   energy: number;
   energyMax: number;
   storageUsed: number;
@@ -699,6 +701,8 @@ export interface AllianceMemberShipDto {
   id: number;
   name: string;
   location: SpaceLocationDto | null;
+  /** STU `getSectorString`: `x|y (Name-System)`, in open space `x|y`. */
+  sector: string;
 }
 
 export interface AllianceMemberShipGroupDto {

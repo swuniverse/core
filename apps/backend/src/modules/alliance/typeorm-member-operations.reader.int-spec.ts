@@ -199,17 +199,20 @@ describe('member operations reader (Postgres)', () => {
     expect(l.colonies.map((c) => c.name)).toEqual(['Hoth Base']);
     expect(l.colonies[0]).toMatchObject({
       location: { scope: 'SYSTEM', systemId: starSystem.id, x: 2, y: 5 },
+      sector: '2|5 (Hoth-System)',
     });
     expect(l.ships.map((s) => s.name)).toEqual(['Red 5']);
     expect(l.ships[0]).toMatchObject({
       shipClassName: 'X-Wing',
       location: { scope: 'SYSTEM', systemId: starSystem.id, x: 3, y: 4 },
+      sector: '3|4 (Hoth-System)',
     });
 
     expect(h.lastActiveAt).toBeNull();
     expect(h.crew).toEqual({ assigned: 0, limit: expect.any(Number) });
     expect(h.colonies.map((c) => c.name)).toEqual(['Corellia']);
     expect(h.ships[0].location).toMatchObject({ scope: 'GALAXY', x: 7, y: 8 });
+    expect(h.ships[0].sector).toBe('7|8');
   });
 
   it('returns an empty list for no players', async () => {

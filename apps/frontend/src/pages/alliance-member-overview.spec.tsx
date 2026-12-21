@@ -30,6 +30,7 @@ const overview: AllianceMemberOverviewDto = {
           id: 9,
           name: 'Hoth Base',
           location,
+          sector: '3|4 (Hoth-System)',
           energy: 5,
           energyMax: 50,
           storageUsed: 100,
@@ -42,7 +43,7 @@ const overview: AllianceMemberOverviewDto = {
         {
           shipClassId: 1,
           shipClassName: 'X-Wing',
-          ships: [{ id: 2, name: 'Red Five', location }],
+          ships: [{ id: 2, name: 'Red Five', location, sector: '5|6 (Hoth-System)' }],
         },
       ],
     },
@@ -101,6 +102,10 @@ describe('AllianceMemberOverviewPage', () => {
     expect(screen.getByText('Bevölkerung 20/80')).toBeTruthy();
     expect(screen.getByText('X-Wing (1)')).toBeTruthy();
     expect(screen.getByText(/Red Five/)).toBeTruthy();
+    // STU getSectorString: the system's name, never its internal id.
+    expect(screen.getByText('3|4 (Hoth-System)')).toBeTruthy();
+    expect(screen.getByText(/5\|6 \(Hoth-System\)/)).toBeTruthy();
+    expect(screen.queryByText(/System 7/)).toBeNull();
     expect(screen.getByText('Crew-Auslastung: 12 von 40')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Profil' }).getAttribute('href'),

@@ -128,6 +128,7 @@ describe('MemberOverviewService', () => {
           id: 9,
           name: 'Hoth Base',
           location,
+          sector: '3|4 (Hoth-System)',
           energy: 5,
           energyMax: 50,
           storageUsed: 100,
@@ -143,14 +144,16 @@ describe('MemberOverviewService', () => {
           shipClassId: 2,
           shipClassName: 'Fregatte',
           location,
+          sector: '3|4 (Hoth-System)',
         },
-        { id: 2, name: 'A1', shipClassId: 1, shipClassName: 'Jäger', location },
+        { id: 2, name: 'A1', shipClassId: 1, shipClassName: 'Jäger', location, sector: '3|4 (Hoth-System)' },
         {
           id: 3,
           name: 'A2',
           shipClassId: 1,
           shipClassName: 'Jäger',
           location: null,
+          sector: '?',
         },
       ],
     });
@@ -162,6 +165,7 @@ describe('MemberOverviewService', () => {
         id: 9,
         name: 'Hoth Base',
         location,
+        sector: '3|4 (Hoth-System)',
         energy: 5,
         energyMax: 50,
         storageUsed: 100,
@@ -174,14 +178,14 @@ describe('MemberOverviewService', () => {
       {
         shipClassId: 2,
         shipClassName: 'Fregatte',
-        ships: [{ id: 1, name: 'Z1', location }],
+        ships: [{ id: 1, name: 'Z1', location, sector: '3|4 (Hoth-System)' }],
       },
       {
         shipClassId: 1,
         shipClassName: 'Jäger',
         ships: [
-          { id: 2, name: 'A1', location },
-          { id: 3, name: 'A2', location: null },
+          { id: 2, name: 'A1', location, sector: '3|4 (Hoth-System)' },
+          { id: 3, name: 'A2', location: null, sector: '?' },
         ],
       },
     ]);

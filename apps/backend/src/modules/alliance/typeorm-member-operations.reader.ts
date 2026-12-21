@@ -3,7 +3,7 @@ import { DataSource, In } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import { ColonyStatsService } from '../colony/colony-stats.service';
-import { resolveColonyLocation } from '../colony/colony-location';
+import { colonySectorString, resolveColonyLocation } from '../colony/colony-location';
 import { Colony } from '../colony/entities/colony.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
@@ -11,7 +11,7 @@ import {
   Spacecraft,
   SpacecraftStatus,
 } from '../spacecraft/entities/spacecraft.entity';
-import { resolveSpacecraftLocation } from '../spacecraft/spacecraft-field';
+import { resolveSpacecraftLocation, spacecraftSectorString } from '../spacecraft/spacecraft-field';
 import { GameDataService } from '../game-data/game-data.service';
 import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import type {
@@ -67,12 +67,12 @@ export class TypeOrmMemberOperationsReader implements MemberOperationsReader {
       manager.find(User, { where: { id: In(ids) } }),
       manager.find(Colony, {
         where: { userId: In(ids) },
-        relations: ['fields', 'changeable', 'systemField'],
+        relations: ['fields', 'changeable', 'systemField', 'starSystem'],
         order: { id: 'ASC' },
       }),
       manager.find(Spacecraft, {
         where: { userId: In(ids) },
-        relations: ['location', 'location.systemField', 'location.galaxyField'],
+        relations: ['location', 'location.systemField', 'location.systemField.starSystem', 'location.galaxyField'],
         order: { id: 'ASC' },
       }),
       manager
@@ -112,6 +112,7 @@ export class TypeOrmMemberOperationsReader implements MemberOperationsReader {
             id: colony.id,
             name: colony.name,
             location: resolveColonyLocation(colony),
+            sector: colonySectorString(colony),
             energy: state.energy.current,
             energyMax: state.energy.max,
             storageUsed: state.storage.current,
@@ -128,6 +129,7 @@ export class TypeOrmMemberOperationsReader implements MemberOperationsReader {
             shipClassId: ship.shipClassId,
             shipClassName: className.get(ship.shipClassId) ?? 'Unbekannt',
             location: resolveSpacecraftLocation(ship),
+            sector: spacecraftSectorString(ship),
           })),
       };
     });

@@ -6,6 +6,8 @@ export interface MemberColonyRecord {
   id: number;
   name: string;
   location: SpaceLocationDto | null;
+  /** STU `getSectorString`: `x|y (Name-System)`. */
+  sector: string;
   energy: number;
   energyMax: number;
   storageUsed: number;
@@ -20,6 +22,8 @@ export interface MemberShipRecord {
   shipClassId: number;
   shipClassName: string;
   location: SpaceLocationDto | null;
+  /** STU `getSectorString`: `x|y (Name-System)`, in open space `x|y`. */
+  sector: string;
 }
 
 /** Operational data of one player; never contains anything private. */

@@ -85,6 +85,7 @@ export class MemberOverviewService {
             id: c.id,
             name: c.name,
             location: c.location,
+            sector: c.sector,
             energy: c.energy,
             energyMax: c.energyMax,
             storageUsed: c.storageUsed,
@@ -161,6 +162,7 @@ export class MemberOverviewService {
         id: ship.id,
         name: ship.name,
         location: ship.location,
+        sector: ship.sector,
       });
     }
     return [...groups.values()].sort((a, b) =>

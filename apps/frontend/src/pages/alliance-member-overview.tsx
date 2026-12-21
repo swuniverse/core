@@ -8,7 +8,6 @@ import {
   type AllianceMemberColonyDto,
   type AllianceMemberOperationsDto,
   type AllianceMemberOverviewDto,
-  type SpaceLocationDto,
 } from '@swuniverse/shared';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ApiError, api } from '../services/api';
@@ -22,13 +21,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', {
   hour: '2-digit',
   minute: '2-digit',
 });
-
-function formatLocation(location: SpaceLocationDto | null): string {
-  if (!location) return 'unbekannt';
-  return location.scope === 'SYSTEM'
-    ? `System ${location.systemId} (${location.x}|${location.y})`
-    : `Sektor (${location.x}|${location.y})`;
-}
 
 function formatLastActive(lastActiveAt: string | null): string {
   return lastActiveAt
@@ -107,7 +99,7 @@ function ColonyRow({
         className="flex w-full flex-wrap gap-x-4 gap-y-1 text-left"
       >
         <span className="font-bold text-swu-primary"><BbCodeText text={colony.name} as="span" inlineOnly /></span>
-        <span>{formatLocation(colony.location)}</span>
+        <span>{colony.sector}</span>
         <span>
           Energie {colony.energy}/{colony.energyMax}
         </span>
@@ -196,7 +188,7 @@ function MemberRow({
                   <ul>
                     {group.ships.map((ship) => (
                       <li key={ship.id} className="text-xs">
-                        <ShipName name={ship.name} /> – {formatLocation(ship.location)}
+                        <ShipName name={ship.name} /> – {ship.sector}
                       </li>
                     ))}
                   </ul>
