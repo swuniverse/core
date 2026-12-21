@@ -5,6 +5,7 @@ import type {
   DockingPrivilegeTargetType,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 
 const TYPE_LABELS: Record<DockingPrivilegeTargetType, string> = {
@@ -89,7 +90,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
             {data.privileges.map((rule) => (
               <tr key={rule.id} className="border-t border-swu-border/50">
                 <td className="px-3 py-1">
-                  {rule.targetName}{' '}
+                  {rule.targetType === 'SHIP' ? <ShipName name={rule.targetName} /> : rule.targetName}{' '}
                   <span className="text-swu-muted">({TYPE_LABELS[rule.targetType]} {rule.targetId})</span>
                 </td>
                 <td

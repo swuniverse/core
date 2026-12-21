@@ -425,7 +425,7 @@ describe('DatabasePage', () => {
             {
               type: 'SPACECRAFT',
               id: 9,
-              name: 'Falcon',
+              name: '[color=#ff0000]Falcon[/color]',
               location: 'Core',
               amount: 34,
             },
@@ -450,6 +450,7 @@ describe('DatabasePage', () => {
     expect(
       screen.getByRole('link', { name: 'Falcon' }).getAttribute('href'),
     ).toBe('/spacecraft/9');
+    expect(screen.queryByText(/\[color/)).toBeNull();
   });
 
   it('opens the most active trade posts from the Handel group as a post table', async () => {

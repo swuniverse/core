@@ -1156,7 +1156,7 @@ export function PanelShipyard({
       }));
     setDesignerMode('retrofit');
     setSelectedClass(shipClass);
-    setBuildPlanName(`${ship.name} Umrüstung`);
+    setBuildPlanName(`${stripShipNameBbCode(ship.name)} Umrüstung`);
     setShipName(ship.name);
     setModuleSelections(selections);
     setRetrofitShipId(ship.id);
@@ -1359,9 +1359,13 @@ export function PanelShipyard({
                 <div
                   className={`text-[10px] ${occupyingJob ? 'text-yellow-300' : 'text-swu-muted'}`}
                 >
-                  {occupyingJob
-                    ? `Belegt: ${queueModeLabel[occupyingJob.mode ?? 'BUILD']} „${occupyingJob.name}“ – Bau und Umrüstung nur nacheinander.`
-                    : 'Frei: ein Bau- oder Umrüstauftrag möglich.'}
+                  {occupyingJob ? (
+                    <>
+                      Belegt: {queueModeLabel[occupyingJob.mode ?? 'BUILD']} „<ShipName name={occupyingJob.name} />“ – Bau und Umrüstung nur nacheinander.
+                    </>
+                  ) : (
+                    'Frei: ein Bau- oder Umrüstauftrag möglich.'
+                  )}
                 </div>
                 {queueForSelectedShipyard.length > 0 && (
                   <div className="text-[10px] text-swu-muted">

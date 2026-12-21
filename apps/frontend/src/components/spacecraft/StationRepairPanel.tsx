@@ -121,7 +121,7 @@ export function StationRepairPanel({
               <button
                 type="button"
                 disabled={busy}
-                aria-label={`Reparatur von ${job.name} abbrechen`}
+                aria-label={`Reparatur von ${stripShipNameBbCode(job.name)} abbrechen`}
                 onClick={() =>
                   void run(() => api.delete<{ message: string }>(`${base}/${job.shipId}`))
                 }

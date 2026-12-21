@@ -269,7 +269,7 @@ describe('PlayerProfilePage', () => {
       logbooks: [
         {
           spacecraftId: 9,
-          name: 'Executor',
+          name: '[color=#ff0000]Executor[/color]',
           shipClassName: 'Supersternzerstörer',
           scannedAt: '2026-11-20T12:30:00.000Z',
           entries: [
@@ -287,8 +287,9 @@ describe('PlayerProfilePage', () => {
     renderProfile('/players/1');
 
     await screen.findByRole('heading', { name: 'Schiffslogbücher' });
-    const group = screen.getByText(/Executor \(Supersternzerstörer\)/);
-    expect(group.textContent).toMatch(/1 Einträge · gescannt/);
+    const group = screen.getByText('Executor').closest('summary')!;
+    expect(group.textContent).toMatch(/^Executor \(Supersternzerstörer\) · 1 Einträge · gescannt/);
+    expect(screen.queryByText(/\[color/)).toBeNull();
     fireEvent.click(group);
     expect(screen.getByText('Kurs auf Hoth')).toBeTruthy();
     expect(screen.getByText(/^Bearbeitet:/)).toBeTruthy();

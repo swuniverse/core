@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { ShipName } from '../../../components/ShipName';
 import type { ColonyDetailV2 } from '../types';
 import { CrewSocialSection } from './CrewSocialSection';
@@ -162,7 +163,7 @@ export function PanelCrew({
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: true })}
-                    aria-label={`Crew zur ${ship.name} transferieren`}
+                    aria-label={`Crew zur ${stripShipNameBbCode(ship.name)} transferieren`}
                     className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent"
                   >
                     Zu Schiff transferieren
@@ -170,7 +171,7 @@ export function PanelCrew({
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: false })}
-                    aria-label={`Crew von der ${ship.name} transferieren`}
+                    aria-label={`Crew von der ${stripShipNameBbCode(ship.name)} transferieren`}
                     className="px-2 py-1 rounded bg-red-500/10 text-red-300"
                   >
                     Von Schiff transferieren

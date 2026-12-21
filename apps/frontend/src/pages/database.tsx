@@ -1,5 +1,6 @@
 import { PlayerName } from '../components/PlayerName';
 import { BbCodeText } from '../components/BbCodeText';
+import { ShipName } from '../components/ShipName';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PlanetImg } from '../components/PlanetImg';
@@ -837,7 +838,7 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
                       }
                       className="text-swu-accent hover:underline"
                     >
-                      {location.name}
+                      <ShipName name={location.name} />
                     </Link>
                     {location.location && (
                       <span className="ml-2 text-[10px] text-swu-muted">

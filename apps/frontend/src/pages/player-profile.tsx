@@ -5,6 +5,7 @@ import { BbCodeText } from '../components/BbCodeText';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { CharacterSection } from '../components/CharacterSection';
 import { PmLink } from '../components/PmLink';
+import { ShipName } from '../components/ShipName';
 import {
   Faction,
   type AllianceRefDto,
@@ -472,7 +473,7 @@ export function PlayerProfilePage() {
                 className="border border-swu-border"
               >
                 <summary className="cursor-pointer px-2 py-1 text-swu-primary">
-                  {logbook.name}
+                  <ShipName name={logbook.name} />
                   {logbook.shipClassName && ` (${logbook.shipClassName})`}
                   <span className="text-swu-muted">
                     {' '}

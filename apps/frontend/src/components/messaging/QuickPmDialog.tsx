@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { stripShipNameBbCode } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { PlayerName } from '../PlayerName';
 
@@ -93,7 +94,7 @@ export function QuickPmDialog({
       ) : (
         <>
           <label className="block text-xs text-swu-muted" htmlFor="quick-pm-body">
-            Nachricht{nearby ? ` an ${nearby.targetName}` : ''}
+            Nachricht{nearby ? ` an ${stripShipNameBbCode(nearby.targetName)}` : ''}
           </label>
           <textarea
             id="quick-pm-body"
