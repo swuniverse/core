@@ -15,6 +15,8 @@ export const departureConsequences = (
       'Der Flug',
       transaction,
     ),
-  (ship, transaction) => takeovers.cancelForShipsInTransaction([ship.id], transaction),
+  // STU TakeoverConsequence: a takeover survives when its attacker tows the target along.
+  (ship, transaction) =>
+    takeovers.cancelForShipsInTransaction([ship.id], transaction, { cause: ', da das Schiff bewegt wurde', keepTowed: true }),
   (ship, transaction) => cartography.resetFinishingForSpacecraft(ship.id, transaction.manager),
 ];

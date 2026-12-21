@@ -19,6 +19,8 @@ import { CrewTransferService, NO_CREW_TRANSFERRED } from './crew-transfer.servic
 import { Fleet } from './entities/fleet.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
+import { SpacecraftTakeover } from './entities/spacecraft-takeover.entity';
+import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { TransferService } from './transfer.service';
 
 const RUNNING = {
@@ -103,6 +105,34 @@ describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopT
     expect(await aboard(falke.id)).toEqual({ CAPTAIN: 1, COMMAND: 1, SECURITY: 1, TECHNICAL: 2, NAVIGATION: 1, CREWMAN: 2 });
     expect((await reload(falke.id)).crew).toBe(8);
     expect((await dataSource.getRepository(ColonyChangeable).findOneByOrFail({ colonyId: colony.id })).trainedCrew).toBe(0);
+  });
+
+  it('crew coming aboard ends a takeover of the ship (STU TroopTransferUtility)', async () => {
+    const falke = await ship({ crew: 0 });
+    await crew({ colonyId: colony.id }, 2);
+    const pirate = await createUser(dataSource, { username: 'pirat' });
+    const raider = await ship({ name: 'Raider', userId: pirate.id });
+    await dataSource.getRepository(SpacecraftTakeover).save({
+      attackerId: raider.id, targetId: falke.id, attackerUserId: pirate.id, targetUserId: me.id, prestigeCost: 14,
+    });
+    const prestige = { change: jest.fn(async () => undefined) };
+    const messaging = { sendSystem: jest.fn(async () => undefined) };
+    const takeovers = new SpacecraftTakeoverService(dataSource, prestige as never, messaging as never, {} as never, {} as never);
+    const interaction = { load: async () => ({ sourceCloaked: false, targetCloaked: false, targetOnVacation: false }) };
+    const transfers = new TransferService({} as never, {} as never, dataSource, {} as never, gameData, {} as never, interaction as never);
+    const guarded = new CrewTransferService(
+      dataSource, { getLocalCrewLimit: async () => localLimit } as never, transfers, gameData, undefined, undefined, takeovers,
+    );
+
+    await guarded.transfer(me.id, fromColony(falke.id, true, 2));
+
+    expect(await dataSource.getRepository(SpacecraftTakeover).count()).toBe(0);
+    expect(prestige.change).toHaveBeenCalledWith(pirate.id, 14, expect.any(String), expect.anything());
+    expect(messaging.sendSystem).toHaveBeenCalledWith(
+      pirate.id,
+      'Die Übernahme der Falke wurde abgebrochen, da das Schiff bemannt wurde. Das eingesetzte Ansehen wurde erstattet.',
+      undefined, 'SHIP', { kind: 'SPACECRAFT', id: raider.id }, false, expect.anything(),
+    );
   });
 
   it('caps the amount at the ship quarters and refuses when nothing can move', async () => {

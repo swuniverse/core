@@ -2865,6 +2865,31 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       },
     );
 
+    it.each(modes)(
+      'keeps a takeover whose attacker tows its target through %s (STU TakeoverConsequence)',
+      async (mode) => {
+        const { destinations, stranger, towed, run } = await busyFlight(mode);
+        await dataSource.getRepository(SpacecraftTakeover).clear();
+        await dataSource.getRepository(SpacecraftTakeover).save({
+          attackerId: ship.id,
+          targetId: towed.id,
+          attackerUserId: ship.userId,
+          targetUserId: stranger.id,
+          prestigeCost: 5,
+        });
+
+        await run();
+
+        expect(await dataSource.getRepository(SpacecraftTakeover).findOneBy({ attackerId: ship.id })).toMatchObject({
+          targetId: towed.id,
+          ticksRemaining: 10,
+        });
+        expect(
+          await dataSource.getRepository(Spacecraft).findOneByOrFail({ id: towed.id }),
+        ).toMatchObject({ locationId: destinations.at(-1)!.id });
+      },
+    );
+
     it.each(modes)('changes nothing when the first field of %s fails', async (mode) => {
       const { members, busy, run } = await busyFlight(mode);
       // This member cannot fly and would leave the fleet.

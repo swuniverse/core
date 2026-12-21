@@ -53,3 +53,19 @@ export async function leaveFleetOnDestruction(
   );
   return NOTHING;
 }
+
+/**
+ * STU `LeaveFleet::leaveFleet` for a ship that stays in play (takeover start):
+ * the same leader succession, then the ship is out of the fleet.
+ */
+export async function leaveFleetInManager(
+  manager: EntityManager,
+  ship: Pick<Spacecraft, 'id' | 'fleetId'>,
+  orbitOrders?: OrbitOrderLifecycle | null,
+): Promise<() => Promise<void>> {
+  if (ship.fleetId == null) return NOTHING;
+  const notify = await leaveFleetOnDestruction(manager, ship, orbitOrders);
+  await manager.update(Spacecraft, ship.id, { fleetId: null });
+  ship.fleetId = null;
+  return notify;
+}

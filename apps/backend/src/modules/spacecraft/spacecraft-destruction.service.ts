@@ -411,8 +411,8 @@ export class SpacecraftDestructionService {
     await this.takeoverService.cancelForShipsInTransaction(
       [ship.id],
       { manager, afterCommit: takeoverNotices },
-      'ein beteiligtes Schiff wurde zerstört',
-      false,
+      // STU CancelTakeover; only ships are taken over, and only the target's side names the cause.
+      { cause: ', da das Schiff zerstört wurde', nowait: false },
     );
     // Hangar: each carried ship escapes with chance 1:X by size, the others go down with their carrier.
     const lostWithCarrier: Array<() => Promise<void>> = [];

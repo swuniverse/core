@@ -30,6 +30,7 @@ import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
 import { sendTractorReleaseNotices, type TractorReleaseNotice } from './tractor-beam-release';
 import { matchesColonyOrbit } from './spacecraft-field';
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
+import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { TransferService } from './transfer.service';
 
 /** A loaded transfer side (STU `StorageEntityWrapper`). */
@@ -75,15 +76,17 @@ export class CrewTransferService {
     private readonly gameData: GameDataService,
     @Optional() private readonly anomalyQuery?: AnomalyQueryService,
     @Optional() private readonly messaging?: MessagingService,
+    @Optional() private readonly takeovers?: SpacecraftTakeoverService,
   ) {}
 
   async transfer(userId: number, request: TransferRequestDto): Promise<TransferResultDto> {
-    const { result, notices } = await this.dataSource.transaction(async (manager) => {
+    const { result, notices, afterCommit } = await this.dataSource.transaction(async (manager) => {
       const command = await this.load(manager, userId, request, true);
       const blocked = await this.blockReason(manager, userId, command);
       if (blocked) throw new BadRequestException(blocked);
       return request.crew ? this.moveSelected(manager, userId, command, request.crew) : this.execute(manager, userId, command);
     });
+    for (const notify of afterCommit) notify();
     await this.afterCommit(userId, notices, result, request);
     return result;
   }
@@ -115,10 +118,11 @@ export class CrewTransferService {
     const run = async (inner: EntityManager) => {
       const { from, to } = await this.sides(inner, userId, command);
       const limit = await this.maximum(inner, userId, command, from, to);
-      if (limit.maximum < 1) return { result: { amount: 0, message: limit.reason }, notices: [] as TractorReleaseNotice[] };
+      if (limit.maximum < 1) return { result: { amount: 0, message: limit.reason }, notices: [] as TractorReleaseNotice[], afterCommit: [] as Array<() => void> };
       return this.move(inner, userId, command, from, to, Math.min(command.amount, limit.maximum));
     };
-    const { result, notices } = manager.queryRunner?.isTransactionActive ? await run(manager) : await manager.transaction(run);
+    const { result, notices, afterCommit } = manager.queryRunner?.isTransactionActive ? await run(manager) : await manager.transaction(run);
+    for (const notify of afterCommit) notify();
     if (this.messaging) await sendTractorReleaseNotices(this.messaging, notices);
     return result;
   }
@@ -265,10 +269,19 @@ export class CrewTransferService {
     await manager.save(leaving);
     if (to.entity.type === 'SHIP') await staffCrewPositions(manager, this.gameData, [to.entity.ship.id]);
     for (const side of [from, to]) await this.refreshCount(manager, side.entity);
+    const afterCommit = await this.endTakeoversOfManned(manager, to.entity.type === 'SHIP' ? [to.entity.ship.id] : []);
     const notices = from.entity.type === 'SHIP' ? await shutdownSystemsBelowMinimumCrew(manager, [from.entity.ship.id]) : [];
     const [source, target] = [command.source, command.target];
     const message = `Die ${entityName(source)} hat ${amount} Crewman ${command.isUnload ? 'zu' : 'von'} der ${entityName(target)} transferiert.`;
-    return { result: { amount, message }, notices };
+    return { result: { amount, message }, notices, afterCommit };
+  }
+
+  /** STU `TroopTransferUtility`: crew coming aboard ends a takeover of that ship. */
+  private async endTakeoversOfManned(manager: EntityManager, shipIds: number[]): Promise<Array<() => void>> {
+    const afterCommit: Array<() => void> = [];
+    if (this.takeovers && shipIds.length)
+      await this.takeovers.cancelForShipsInTransaction(shipIds, { manager, afterCommit }, { cause: ', da das Schiff bemannt wurde', passiveOnly: true, nowait: false });
+    return afterCommit;
   }
 
   private async refreshCount(manager: EntityManager, entity: CrewTransferEntity): Promise<void> {
@@ -408,12 +421,16 @@ export class CrewTransferService {
     const ships = [source, target].flatMap((side) => (side.entity.type === 'SHIP' ? [side.entity.ship.id] : []));
     await staffCrewPositions(manager, this.gameData, ships);
     for (const side of [source, target]) await this.refreshCount(manager, side.entity);
+    const afterCommit = await this.endTakeoversOfManned(
+      manager,
+      [source, target].flatMap((side) => (side.entity.type === 'SHIP' && incoming(side) > 0 ? [side.entity.ship.id] : [])),
+    );
     const losing = [source, target].flatMap((side) => (side.entity.type === 'SHIP' && outgoing(side) > 0 ? [side.entity.ship.id] : []));
     const notices = losing.length ? await shutdownSystemsBelowMinimumCrew(manager, losing) : [];
     const sentences = [
       outgoing(source) > 0 && `Die ${entityName(source.entity)} hat ${outgoing(source)} Crewman zu der ${entityName(target.entity)} transferiert.`,
       outgoing(target) > 0 && `Die ${entityName(source.entity)} hat ${outgoing(target)} Crewman von der ${entityName(target.entity)} transferiert.`,
     ].filter(Boolean);
-    return { result: { amount: moves.length, message: sentences.join(' ') }, notices };
+    return { result: { amount: moves.length, message: sentences.join(' ') }, notices, afterCommit };
   }
 }

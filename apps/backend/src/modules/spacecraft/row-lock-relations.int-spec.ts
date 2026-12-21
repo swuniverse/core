@@ -24,6 +24,7 @@ describe('row locks with loaded relations (PostgreSQL)', () => {
 
   const stub = () => ({
     sendSystem: jest.fn(async () => undefined),
+    sendFromPlayer: jest.fn(async () => undefined),
     change: jest.fn(async () => undefined),
     enhanceSpacecraft: jest.fn(async () => undefined),
     recordSpacecraft: jest.fn(async () => undefined),
@@ -85,6 +86,28 @@ describe('row locks with loaded relations (PostgreSQL)', () => {
     );
 
     await expectDomainOutcome(service.start(attacker.id, target.id, owner.id));
+  });
+
+  it('lets the target leave its fleet when the takeover starts (STU startTakeover)', async () => {
+    const { owner, rival, attacker, target } = await twoShips();
+    await source.getRepository('User').update(owner.id, { prestige: 100 });
+    const { id: crewId } = await source.getRepository('Crew').save({ userId: owner.id, name: 'Entertrupp' });
+    await source.getRepository('CrewAssignment').save({ crewId, userId: owner.id, spacecraftId: attacker.id });
+    const wingman = await source.getRepository('Spacecraft').save({
+      name: 'Wingman', userId: rival.id, shipClassId: target.shipClassId, locationId: target.locationId, energy: 20, runtimeSystems: {},
+    });
+    const fleet = await source.getRepository('Fleet').save({ name: 'Rotte', userId: rival.id, leaderId: target.id });
+    await source.getRepository('Spacecraft').update([target.id, wingman.id], { fleetId: fleet.id, crew: 0 });
+    const s = stub();
+    const service = new SpacecraftTakeoverService(source, s as never, s as never, s as never, s as never);
+
+    await service.start(attacker.id, target.id, owner.id);
+
+    expect(await source.getRepository('Spacecraft').findOneByOrFail({ id: target.id })).toMatchObject({ fleetId: null });
+    expect(await source.getRepository('Fleet').findOneByOrFail({ id: fleet.id })).toMatchObject({ leaderId: wingman.id });
+    expect(s.sendFromPlayer).toHaveBeenCalledWith(
+      owner.id, rival.id, expect.stringContaining('begonnen.\nDie Flotte wurde daher verlassen.\n'), expect.anything(), expect.anything(),
+    );
   });
 
   it('completes a takeover tick without a lock error', async () => {

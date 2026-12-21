@@ -1534,7 +1534,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
     expect(
       await dataSource
         .getRepository(Message)
-        .count({ where: { body: Like('Die Übernahme wurde abgebrochen%') } }),
+        .count({ where: { body: Like('Die Übernahme der %wurde abgebrochen%') } }),
     ).toBe(2);
     expect(
       (
