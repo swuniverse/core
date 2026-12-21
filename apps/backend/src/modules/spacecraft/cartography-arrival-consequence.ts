@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { MessagingService, type TransactionalNotifications } from '../messaging/messaging.service';
 import { STU_PRESTIGE } from '../prestige/prestige.constants';
+import { StarSystem } from '../starmap/entities/star-system.entity';
 import { PrestigeService } from '../prestige/prestige.service';
 import { CartographyPlanService, regionTarget, systemTarget } from './cartography-plan.service';
 import { CrewEnhancementService } from './crew-enhancement.service';
@@ -47,6 +48,10 @@ export class CartographyArrivalConsequence implements FlightConsequence {
       'Kartographie-Messpunkt erreicht',
       manager,
     );
+    // STU `getSectorString`: `x|y`, in a system `x|y (Name-System)`.
+    const sector = inGalaxy
+      ? `${field.cx}|${field.cy}`
+      : `${field.sx}|${field.sy} (${(field.starSystem ?? (await manager?.findOneBy(StarSystem, { id: field.starSystemId })))?.name ?? '?'}-System)`;
     const key = inGalaxy ? 'cartography-region' : 'cartography';
     const send = (text: string, deliveryKey: string) =>
       this.messaging.sendSystem(
@@ -59,7 +64,8 @@ export class CartographyArrivalConsequence implements FlightConsequence {
         transaction,
       );
     await send(
-      `Ein Messpunkt der ${inGalaxy ? 'Regionskartographie' : 'Systemkartographie'} wurde erreicht.`,
+      // STU: `Die %s hat einen Kartographierungs-Messpunkt erreicht: %s`.
+      `Die ${ship.name} hat einen Messpunkt der ${inGalaxy ? 'Regionskartographie' : 'Systemkartographie'} erreicht: ${sector}.`,
       `${key}-measurement:${ship.userId}:${targetId}:${field.id}`,
     );
     if (result.completed) {

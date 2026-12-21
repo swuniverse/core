@@ -13,6 +13,10 @@ import {
   CreateColonyEventInput,
 } from './colony-event.types';
 
+/** STU `%s auf Feld %d …`: several buildings of one kind finish in the same tick. */
+const onField = (event: ColonyTickEvent) =>
+  event.fieldIndex == null ? '' : ` auf Feld ${event.fieldIndex}`;
+
 @Injectable()
 export class ColonyEventService {
   constructor(
@@ -100,7 +104,7 @@ export class ColonyEventService {
         return {
           type: ColonyEventType.BUILDING_DEACTIVATED,
           severity: ColonyEventSeverity.WARNING,
-          message: `${event.buildingName ?? 'Gebäude'} wurde deaktiviert (${event.reason ?? 'Mangel'}).`,
+          message: `${event.buildingName ?? 'Gebäude'}${onField(event)} wurde deaktiviert (${event.reason ?? 'Mangel'}).`,
           payload: { ...event },
         };
       case 'STORAGE_FULL':
@@ -116,8 +120,8 @@ export class ColonyEventService {
           severity: ColonyEventSeverity.INFO,
           message:
             (event.activated
-              ? `${event.buildingName ?? 'Gebäude'} wurde fertiggestellt und aktiviert.`
-              : `${event.buildingName ?? 'Gebäude'} wurde fertiggestellt, aber nicht aktiviert (${event.reason ?? 'Grund unbekannt'}).`) +
+              ? `${event.buildingName ?? 'Gebäude'}${onField(event)} wurde fertiggestellt und aktiviert.`
+              : `${event.buildingName ?? 'Gebäude'}${onField(event)} wurde fertiggestellt, aber nicht aktiviert (${event.reason ?? 'Grund unbekannt'}).`) +
             ((event.reactivatedCount ?? 0) > 0
               ? ` Es wurden ${event.reactivatedCount} Orbitalgebäude reaktiviert.`
               : ''),

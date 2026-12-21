@@ -2368,7 +2368,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       );
       expect(fixture.messaging.sendSystem).toHaveBeenCalledWith(
         ship.userId,
-        'Ein Messpunkt der Regionskartographie wurde erreicht.',
+        `Die ${ship.name} hat einen Messpunkt der Regionskartographie erreicht: 3|1.`,
         expect.stringContaining('cartography-region-measurement'),
         undefined,
         { kind: MessageTargetKind.SPACECRAFT, id: ship.id },

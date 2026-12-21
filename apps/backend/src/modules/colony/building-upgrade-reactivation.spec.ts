@@ -498,7 +498,7 @@ describe('orbital maintenance upgrade reactivation', () => {
     expect(messageRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({
         recipientId: 7,
-        body: 'Gebäude 101 wurde fertiggestellt und aktiviert. Es wurden 2 Orbitalgebäude reaktiviert.',
+        body: 'Gebäude 101 auf Feld 11 wurde fertiggestellt und aktiviert. Es wurden 2 Orbitalgebäude reaktiviert.',
         originPayload: expect.objectContaining({ reactivatedCount: 2 }),
       }),
     );

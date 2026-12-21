@@ -495,6 +495,16 @@ describe('cartography lifecycle integration (in-process)', () => {
       remainingFieldIds: [],
     });
     expect(harness.prestige.change).toHaveBeenCalledTimes(2);
+    // STU: the ship and the sector of the point, so several points stay distinguishable.
+    expect(harness.messages.sendSystem).toHaveBeenCalledWith(
+      11,
+      expect.stringMatching(/^Die .+ hat einen Messpunkt der Systemkartographie erreicht: 1\|3 \(.+-System\)\.$/),
+      expect.stringContaining('cartography-measurement'),
+      undefined,
+      { kind: MessageTargetKind.SPACECRAFT, id: 2 },
+      false,
+      expect.anything(),
+    );
 
     await harness.service.startCartographyFinalization(2, 11);
     expect(harness.ships.get(2).energy).toBe(23);

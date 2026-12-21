@@ -72,4 +72,21 @@ describe('ColonyEventService', () => {
       }),
     ]);
   });
+
+  it('names the field like STU, so several buildings of one kind finishing together stay distinguishable', async () => {
+    const repository = { create: jest.fn((value) => value), save: jest.fn(async (value) => value) };
+    const service = new ColonyEventService(repository as never);
+    const created = await service.createTickEvents(7, 4, [
+      { type: 'BUILDING_FINISHED', buildingName: 'Bantha-Farm', fieldIndex: 14, activated: true },
+      { type: 'BUILDING_FINISHED', buildingName: 'Bantha-Farm', fieldIndex: 15, activated: true },
+      { type: 'BUILDING_DEACTIVATED', buildingName: 'Mine', fieldIndex: 3, reason: 'Energie' },
+      { type: 'BUILDING_FINISHED', buildingName: 'Altbau', activated: true },
+    ]);
+    expect(created.map((message) => message.body)).toEqual([
+      'Bantha-Farm auf Feld 14 wurde fertiggestellt und aktiviert.',
+      'Bantha-Farm auf Feld 15 wurde fertiggestellt und aktiviert.',
+      'Mine auf Feld 3 wurde deaktiviert (Energie).',
+      'Altbau wurde fertiggestellt und aktiviert.',
+    ]);
+  });
 });

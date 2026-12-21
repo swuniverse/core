@@ -446,7 +446,7 @@ export class ColonyTickProcessorService {
       const field = colony.fields.find((candidate) => candidate.id === entry.fieldId)!;
       await this.buildingLifecycleService.deactivateBuilding(colony, field, this.gameData.getBuilding(entry.buildingId)!);
       const { fieldId: _fieldId, ...event } = entry;
-      events.push({ type: 'BUILDING_DEACTIVATED', ...event });
+      events.push({ type: 'BUILDING_DEACTIVATED', ...event, fieldIndex: field.fieldIndex });
     }
 
     for (const [commodityId, left] of result.depositsLeft) {
