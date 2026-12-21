@@ -67,7 +67,8 @@ export function MessageCard({
   const party = (outbox ? message.recipient : message.isSystem ? null : message.sender) ?? null;
   const isNew = !outbox && message.isRead === false;
   const canReply = !outbox && !message.isSystem && message.senderId !== null;
-  const canSwitchContact = canReply && !party?.isNpc;
+  // STU pmCategory: the switcher only for a sender who is already a contact.
+  const canSwitchContact = canReply && !party?.isNpc && !!message.senderContact;
   const label = messagePreview(message.body);
 
   return (

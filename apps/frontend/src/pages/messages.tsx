@@ -662,13 +662,11 @@ export function MessagesPage() {
     switchToCompose();
   };
 
-  // STU SwitchContactMode: set the sender's mode, creating the contact if needed.
+  // STU SwitchContactMode: change the mode of the sender's existing contact.
   const setSenderContactMode = async (message: MessageSummary, mode: ContactMode) => {
-    if (message.senderId === null) return;
+    if (message.senderId === null || !message.senderContact) return;
     try {
-      const contact = message.senderContact
-        ? await api.patch<ContactDto>(`/contacts/${message.senderContact.id}/mode`, { mode })
-        : await api.post<ContactDto>('/contacts', { playerId: message.senderId, mode });
+      const contact = await api.patch<ContactDto>(`/contacts/${message.senderContact.id}/mode`, { mode });
       setMessages((current) =>
         current.map((entry) =>
           entry.senderId === message.senderId

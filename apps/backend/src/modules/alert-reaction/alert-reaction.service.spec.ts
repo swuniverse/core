@@ -351,6 +351,19 @@ describe('AlertReactionService', () => {
     ]);
   });
 
+  it('explains an empty fight log instead of sending a bare header', async () => {
+    const mover = ship(10, INCOMING, { location: corell });
+    const { service, sendFromPlayer } = createService({
+      ships: [mover, ship(20, 2, { alertState: AlertState.RED })],
+      lines: [],
+    });
+
+    await service.afterTransition(context([mover]));
+
+    const noShots = 'Die Schiff 20 konnte nicht feuern (Nahbereichssensoren, Energie oder einsatzbereite Waffe fehlen) – es wurden keine Schüsse abgegeben';
+    expect(sendFromPlayer.mock.calls.map((call) => String((call as unknown[])[2]).split('\n')[1])).toEqual([noShots, noShots]);
+  });
+
   it('names yellow alert like STU and links no destroyed alert ship', async () => {
     const mover = ship(10, INCOMING, { location: corell });
     const { service, sendFromPlayer } = createService({

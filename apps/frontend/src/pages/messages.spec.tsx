@@ -537,9 +537,21 @@ describe('MessagesPage folders', () => {
     expect(screen.queryByRole('combobox', { name: /verschieben/ })).toBeNull();
   });
 
-  it('creates a contact from the card switcher and updates an existing one', async () => {
-    api.post.mockResolvedValue({ id: 5, mode: 'ENEMY' });
-    api.patch.mockResolvedValue({ id: 5, mode: 'FRIEND' });
+  it('offers the card switcher only for a sender who is already a contact', async () => {
+    renderPage();
+    expect(await screen.findByText('Private Nachricht')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: /Kontaktmodus/ })).toBeNull();
+  });
+
+  it('switches the mode of an existing contact from the card', async () => {
+    const baseGet = api.get.getMockImplementation() as (url: string) => Promise<{ data: object[] }>;
+    api.get.mockImplementation(async (url: string) => {
+      const response = await baseGet(url);
+      return url === '/messages/folders/personal?page=1'
+        ? { ...response, data: response.data.map((message) => ({ ...message, senderContact: { id: 5, mode: 'NEUTRAL' } })) }
+        : response;
+    });
+    api.patch.mockResolvedValue({ id: 5, mode: 'ENEMY' });
     renderPage();
 
     const group = await screen.findByRole('group', { name: 'Kontaktmodus für Leia' });
@@ -547,10 +559,8 @@ describe('MessagesPage folders', () => {
     await waitFor(() =>
       expect(within(group).getByRole('button', { name: 'Feind' }).getAttribute('aria-pressed')).toBe('true'),
     );
-    expect(api.post).toHaveBeenCalledWith('/contacts', { playerId: 7, mode: 'ENEMY' });
-
-    fireEvent.click(within(group).getByRole('button', { name: 'Freund' }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/contacts/5/mode', { mode: 'FRIEND' }));
+    expect(api.patch).toHaveBeenCalledWith('/contacts/5/mode', { mode: 'ENEMY' });
+    expect(api.post).not.toHaveBeenCalledWith('/contacts', expect.anything());
   });
 
   it('moves a single personal message into a custom folder from its card', async () => {

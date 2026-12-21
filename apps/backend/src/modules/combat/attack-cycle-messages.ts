@@ -32,7 +32,9 @@ export async function sendAttackCycleMessages(
   },
 ): Promise<void> {
   const owners = new Map(participants.map((ship) => [ship.id, ship.userId]));
-  const body = (userId: number) => `, Kampf in Sektor ${sector}\n${fightLogFor(report, owners, userId)}`;
+  // Unlike STU, an empty log names why nothing happened: the alerted party could not open fire.
+  const noShots = `Die ${alerted.name} konnte nicht feuern (Nahbereichssensoren, Energie oder einsatzbereite Waffe fehlen) – es wurden keine Schüsse abgegeben`;
+  const body = (userId: number) => `, Kampf in Sektor ${sector}\n${fightLogFor(report, owners, userId) || noShots}`;
   await messaging.sendFromPlayer(
     incomingUserId,
     alerted.userId,
