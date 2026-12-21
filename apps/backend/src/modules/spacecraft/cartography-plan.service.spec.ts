@@ -24,9 +24,24 @@ import { CartographyPlanStatus } from './entities/cartography-plan.entity';
 import {
   CartographyPlanService,
   cartographyPlanTarget,
+  isSystemCharted,
   regionTarget,
   systemTarget,
 } from './cartography-plan.service';
+
+/** Insert query builder whose `execute` returns the given RETURNING rows. */
+const insertReturning = (raw: unknown[]) => ({
+  createQueryBuilder: () => {
+    const qb = {
+      insert: () => qb,
+      values: () => qb,
+      orIgnore: () => qb,
+      returning: () => qb,
+      execute: async () => ({ raw }),
+    };
+    return qb;
+  },
+});
 
 describe('CartographyPlanService', () => {
   it('returns the existing player/system plan without replacing its persisted measurement fields', async () => {
@@ -164,6 +179,7 @@ describe('CartographyPlanService', () => {
     };
     const repo = {
       findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false),
       save: jest.fn(async (value) => value),
     };
     const service = new CartographyPlanService(repo as never);
@@ -198,6 +214,7 @@ describe('CartographyPlanService', () => {
                   ? { find: jest.fn(async () => [{ id: 7 }]) }
                   : {
                       findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false),
                       save: jest.fn(async (value) => value),
                     },
           }),
@@ -234,7 +251,8 @@ describe('CartographyPlanService', () => {
                 ? { findOne: jest.fn(async () => null) }
                 : entity.name === 'SystemField'
                   ? { find: jest.fn(async () => []) }
-                  : { findOne: jest.fn(async () => plan), save },
+                  : { findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false), save },
           }),
         ),
       },
@@ -272,7 +290,8 @@ describe('CartographyPlanService', () => {
                 ? { findOne: jest.fn(async () => null) }
                 : entity.name === 'SystemField'
                   ? { find: jest.fn(async () => [{ id: 8 }]) }
-                  : { findOne: jest.fn(async () => plan), save },
+                  : { findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false), save },
           }),
         ),
       },
@@ -305,6 +324,7 @@ describe('CartographyPlanService', () => {
     };
     const repo = {
       findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false),
       save: jest.fn(async (value) => value),
     };
     const service = new CartographyPlanService(repo as never);
@@ -339,6 +359,7 @@ describe('CartographyPlanService', () => {
     };
     const repo = {
       findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false),
       save: jest.fn(async (value) => value),
     };
     const service = new CartographyPlanService(repo as never);
@@ -373,12 +394,9 @@ describe('CartographyPlanService', () => {
           work({
             getRepository: (entity: { name: string }) =>
               entity.name === 'SystemExploration'
-                ? {
-                    findOne: jest.fn(async () => null),
-                    create: jest.fn((value) => value),
-                    save: jest.fn(),
-                  }
-                : { findOne: jest.fn(async () => plan), save: jest.fn() },
+                ? insertReturning([{ id: 1 }])
+                : { findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false), save: jest.fn() },
           }),
         ),
       },
@@ -398,7 +416,7 @@ describe('CartographyPlanService', () => {
     });
   });
 
-  it('invalidates the plan when cartography discovery loses a unique-key race', async () => {
+  it('charts without reward when the player already has a database entry for the system', async () => {
     const plan = {
       id: 3,
       userId: 11,
@@ -415,14 +433,9 @@ describe('CartographyPlanService', () => {
           work({
             getRepository: (entity: { name: string }) =>
               entity.name === 'SystemExploration'
-                ? {
-                    findOne: jest.fn(async () => null),
-                    create: jest.fn((value) => value),
-                    save: jest.fn(async () => {
-                      throw { code: '23505' };
-                    }),
-                  }
-                : { findOne: jest.fn(async () => plan), save: jest.fn() },
+                ? insertReturning([])
+                : { findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false), save: jest.fn() },
           }),
         ),
       },
@@ -444,7 +457,7 @@ describe('CartographyPlanService', () => {
     });
   });
 
-  it('ends an open finalization without a reward when the system was discovered elsewhere', async () => {
+  it('ends an open finalization without a reward when an own colony already charted the system', async () => {
     const plan = {
       id: 3,
       userId: 11,
@@ -460,9 +473,10 @@ describe('CartographyPlanService', () => {
         transaction: jest.fn(async (work) =>
           work({
             getRepository: (entity: { name: string }) =>
-              entity.name === 'SystemExploration'
-                ? { findOne: jest.fn(async () => ({ id: 44 })) }
-                : { findOne: jest.fn(async () => plan), save: jest.fn() },
+              entity.name === 'Colony'
+                ? { existsBy: jest.fn(async () => true) }
+                : { findOne: jest.fn(async () => plan),
+                      existsBy: jest.fn(async () => false), save: jest.fn() },
           }),
         ),
       },
@@ -482,6 +496,32 @@ describe('CartographyPlanService', () => {
       finalizationStartedAt: null,
       completedAt: expect.any(Date),
     });
+  });
+
+  it('treats any finished system plan or a colony active for 35 ticks as charted', async () => {
+    const planExists = jest.fn(async () => false);
+    const colonyExists = jest.fn(async () => false);
+    const manager = {
+      getRepository: (entity: { name: string }) =>
+        entity.name === 'Colony' ? { existsBy: colonyExists } : { existsBy: planExists },
+    };
+
+    await expect(isSystemCharted(manager as never, 11, 42)).resolves.toBe(false);
+    // No completionOutcome filter: a plan finished without reward also charts the system.
+    expect(planExists).toHaveBeenCalledWith({
+      userId: 11,
+      targetType: 'SYSTEM',
+      starSystemId: 42,
+      status: 'DONE',
+    });
+    expect(colonyExists).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 11, starSystemId: 42, isAbandoned: false }),
+    );
+
+    planExists.mockResolvedValueOnce(true);
+    await expect(isSystemCharted(manager as never, 11, 42)).resolves.toBe(true);
+    colonyExists.mockResolvedValueOnce(true);
+    await expect(isSystemCharted(manager as never, 11, 42)).resolves.toBe(true);
   });
 
   it.each([0, -1, 1.5, Number.NaN])('rejects an invalid target id %p without querying', async (id) => {

@@ -782,7 +782,7 @@ export class SpacecraftService {
     if (!target) return this.toCartographyStateDto('NONE');
 
     const [discovered, plan] = await Promise.all([
-      this.isCartographyTargetDiscovered(userId, target),
+      this.isCartographyTargetCharted(userId, target),
       this.cartographyPlanService.getPlan(userId, target),
     ]);
     if (discovered && !plan) {
@@ -877,10 +877,10 @@ export class SpacecraftService {
       );
     }
 
-    if (await this.isCartographyTargetDiscovered(userId, target)) {
+    if (await this.isCartographyTargetCharted(userId, target)) {
       throw new BadRequestException(
         target.type === CartographyTargetType.SYSTEM
-          ? 'Das Sternensystem wurde bereits persönlich entdeckt'
+          ? 'Das Sternensystem wurde bereits kartographiert'
           : 'Die Region wurde bereits persönlich entdeckt',
       );
     }
@@ -941,12 +941,12 @@ export class SpacecraftService {
       : null;
   }
 
-  private async isCartographyTargetDiscovered(
+  private async isCartographyTargetCharted(
     userId: number,
     target: CartographyTarget,
   ): Promise<boolean> {
     return target.type === CartographyTargetType.SYSTEM
-      ? this.explorationService.isSystemExplored(userId, target.starSystemId)
+      ? this.cartographyPlanService.isSystemCharted(userId, target.starSystemId)
       : this.dataSource
           .getRepository(RegionDiscovery)
           .existsBy({ userId, mapRegionId: target.mapRegionId });
@@ -2995,9 +2995,7 @@ export class SpacecraftService {
       },
       information: {
         canSectorScan: systems.SHORT_RANGE_SENSORS?.active === true,
-        cartographyKnown:
-          cartography?.status === 'DONE' &&
-          cartography.completionOutcome !== 'INVALIDATED',
+        cartographyKnown: cartography?.status === 'DONE',
         ...proximity,
         territory: territoryOwner
           ? { ...territoryOwner, administrated: entryField?.adminRegionKey != null }

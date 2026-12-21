@@ -170,6 +170,7 @@ function createHarness() {
   const prestige = { change: jest.fn() };
   const messages = { sendSystem: jest.fn() };
   const cartography = {
+    isSystemCharted: jest.fn(async () => plan?.status === 'DONE'),
     getPlan: jest.fn(async (userId: number, target: { starSystemId: number }) =>
       plan?.userId === userId && plan.starSystemId === target.starSystemId ? plan : null,
     ),
@@ -360,7 +361,8 @@ function createHarness() {
     dataSource as never,
     { getCombatFormulas: jest.fn() } as never,
     { findById: jest.fn(async () => ({ flightEnergyCost: 1 })) } as never,
-    { isSystemExplored: jest.fn(async () => false) } as never,
+    // Legacy database entry: must neither read as charted nor block planning.
+    { isSystemExplored: jest.fn(async () => true) } as never,
     {} as never,
     {} as never,
     {} as never,
@@ -447,6 +449,22 @@ describe('cartography lifecycle integration (in-process)', () => {
     expect(module.integrity).toBe(42);
     expect(module.cooldown).toBe(1);
     expect(harness.moduleRepo.save).toHaveBeenCalledWith(module);
+  });
+
+  it('reports a system with only a database entry as plannable and charted after a finished plan', async () => {
+    const harness = createHarness();
+
+    await expect(harness.service.getCartography(1, 11)).resolves.toMatchObject({
+      status: 'PLANNABLE',
+    });
+
+    harness.cartography.isSystemCharted.mockResolvedValue(true);
+    await expect(harness.service.getCartography(1, 11)).resolves.toMatchObject({
+      status: 'DONE',
+    });
+    await expect(harness.service.createCartographyPlan(1, 11)).rejects.toThrow(
+      'Das Sternensystem wurde bereits kartographiert',
+    );
   });
 
   it('excludes fields that forbid measurement points from new plans', async () => {

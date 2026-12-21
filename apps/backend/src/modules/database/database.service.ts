@@ -1,7 +1,7 @@
 import { PLAYER_SHIPS } from '../spacecraft/escape-pod.service';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository, In, Not, IsNull, MoreThanOrEqual } from 'typeorm';
+import { Brackets, Repository, In, Not, IsNull } from 'typeorm';
 import { AllianceMembership } from '../alliance/entities/alliance-membership.entity';
 import type { SettlerListQuery } from './settler-list.query';
 import { TradePost } from '../trade/entities/trade-post.entity';
@@ -61,11 +61,8 @@ import { Layer } from '../starmap/entities/layer.entity';
 import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SystemExploration } from '../starmap/entities/system-exploration.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
-import {
-  CartographyCompletionOutcome,
-  CartographyPlan,
-  CartographyPlanStatus,
-} from '../spacecraft/entities/cartography-plan.entity';
+import { CartographyPlan } from '../spacecraft/entities/cartography-plan.entity';
+import { isSystemCharted } from '../spacecraft/cartography-plan.service';
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonySocialService } from '../colony/colony-social.service';
 import { accountLifeStandard } from '../colony/colony-balance';
@@ -806,24 +803,9 @@ export class DatabaseService {
     if (!system || !discovery)
       throw new NotFoundException('System nicht gefunden');
 
-    const [plan, settled] = await Promise.all([
-      this.cartographyPlanRepo.findOne({
-        where: { userId, starSystemId: systemId },
-      }),
-      // An own colony active for 35 ticks counts as cartography, like a scout survey.
-      this.colonyRepo.count({
-        where: {
-          userId,
-          starSystemId: systemId,
-          isAbandoned: false,
-          activeTicks: MoreThanOrEqual(35),
-        },
-      }),
-    ]);
-    const surveyed =
-      plan?.status === CartographyPlanStatus.DONE &&
-      plan.completionOutcome === CartographyCompletionOutcome.SUCCESS;
-    if (!surveyed && settled === 0) {
+    if (
+      !(await isSystemCharted(this.cartographyPlanRepo.manager, userId, systemId))
+    ) {
       return { availability: 'ASTROMETRY_REQUIRED' as const };
     }
 

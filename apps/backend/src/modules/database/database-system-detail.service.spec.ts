@@ -44,12 +44,17 @@ jest.mock('../starmap/entities/system-field.entity', () => ({
 }));
 jest.mock('../spacecraft/entities/cartography-plan.entity', () => ({
   CartographyPlan: class CartographyPlan {},
-  CartographyPlanStatus: { DONE: 'DONE' },
-  CartographyCompletionOutcome: { SUCCESS: 'SUCCESS' },
+}));
+jest.mock('../spacecraft/cartography-plan.service', () => ({
+  isSystemCharted: jest.fn(),
 }));
 
 import { NotFoundException } from '@nestjs/common';
+import { isSystemCharted } from '../spacecraft/cartography-plan.service';
 import { DatabaseService } from './database.service';
+
+const isSystemChartedMock = jest.mocked(isSystemCharted);
+const chartManager = {};
 
 function createService(overrides: Record<string, unknown> = {}) {
   const repos = {
@@ -68,12 +73,7 @@ function createService(overrides: Record<string, unknown> = {}) {
     explorationRepo: {
       findOne: jest.fn().mockResolvedValue({ userId: 42, starSystemId: 9 }),
     },
-    cartographyPlanRepo: {
-      findOne: jest.fn().mockResolvedValue({
-        status: 'DONE',
-        completionOutcome: 'SUCCESS',
-      }),
-    },
+    cartographyPlanRepo: { manager: chartManager },
     scanProjection: {
       newestAccessibleForSystem: jest.fn().mockResolvedValue([]),
     },
@@ -150,7 +150,9 @@ function createService(overrides: Record<string, unknown> = {}) {
 }
 
 describe('DatabaseService system detail', () => {
-  it('returns a static system map only after a successful finalization', async () => {
+  beforeEach(() => isSystemChartedMock.mockReset().mockResolvedValue(true));
+
+  it('returns a static system map once the system is charted', async () => {
     const { service, repos } = createService();
 
     await expect(service.getSystemDetail(42, 9)).resolves.toEqual({
@@ -235,41 +237,17 @@ describe('DatabaseService system detail', () => {
     );
   });
 
-  it.each([
-    undefined,
-    { status: 'PLANNED', completionOutcome: null },
-    { status: 'MEASURED', completionOutcome: null },
-    { status: 'FINISHING', completionOutcome: null },
-    { status: 'DONE', completionOutcome: 'INVALIDATED' },
-    { status: 'DONE', completionOutcome: null },
-  ])(
-    'withholds system structure unless the Kartographieplan completed successfully: %p',
-    async (plan) => {
-      const { service, repos } = createService({
-        cartographyPlanRepo: { findOne: jest.fn().mockResolvedValue(plan) },
-      });
+  it('withholds system structure until the system is charted', async () => {
+    isSystemChartedMock.mockResolvedValue(false);
+    const { service, repos } = createService();
 
-      await expect(service.getSystemDetail(42, 9)).resolves.toEqual({
-        availability: 'ASTROMETRY_REQUIRED',
-      });
-      expect(repos.fieldRepo.find).not.toHaveBeenCalled();
-      expect(repos.colonyRepo.find).not.toHaveBeenCalled();
-      expect(repos.scanProjection.newestAccessibleForSystem).not.toHaveBeenCalled();
-    },
-  );
-
-  it('treats a system with an own colony active for 35 ticks as cartographed', async () => {
-    const { service } = createService({
-      cartographyPlanRepo: { findOne: jest.fn().mockResolvedValue(undefined) },
-      colonyRepo: {
-        count: jest.fn().mockResolvedValue(1),
-        find: jest.fn().mockResolvedValue([]),
-      },
+    await expect(service.getSystemDetail(42, 9)).resolves.toEqual({
+      availability: 'ASTROMETRY_REQUIRED',
     });
-
-    const detail = await service.getSystemDetail(42, 9);
-
-    expect(detail).not.toEqual({ availability: 'ASTROMETRY_REQUIRED' });
+    expect(isSystemChartedMock).toHaveBeenCalledWith(chartManager, 42, 9);
+    expect(repos.fieldRepo.find).not.toHaveBeenCalled();
+    expect(repos.colonyRepo.find).not.toHaveBeenCalled();
+    expect(repos.scanProjection.newestAccessibleForSystem).not.toHaveBeenCalled();
   });
 
   it('passes through the newest accessible scan projection without rewriting its snapshot or provenance', async () => {

@@ -4,7 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, MoreThanOrEqual, Repository } from 'typeorm';
+import { Colony, COLONY_EXPLORATION_TICKS } from '../colony/entities/colony.entity';
 import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { RegionDiscovery, RegionDiscoverySource } from '../starmap/entities/region-discovery.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
@@ -73,6 +74,33 @@ export function cartographyPlanTarget(
     : systemTarget(plan.starSystemId as number);
 }
 
+/**
+ * A system counts as charted once the player finished its cartography (with or
+ * without reward) or an own colony there was active for 35 ticks. A database
+ * entry from another source (airfield start, legacy entry) does not open the map.
+ */
+export async function isSystemCharted(
+  manager: EntityManager,
+  userId: number,
+  starSystemId: number,
+): Promise<boolean> {
+  const [done, settled] = await Promise.all([
+    manager.getRepository(CartographyPlan).existsBy({
+      userId,
+      targetType: CartographyTargetType.SYSTEM,
+      starSystemId,
+      status: CartographyPlanStatus.DONE,
+    }),
+    manager.getRepository(Colony).existsBy({
+      userId,
+      starSystemId,
+      isAbandoned: false,
+      activeTicks: MoreThanOrEqual(COLONY_EXPLORATION_TICKS),
+    }),
+  ]);
+  return done || settled;
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -121,6 +149,10 @@ export class CartographyPlanService {
       if (concurrent) return concurrent;
       throw error;
     }
+  }
+
+  isSystemCharted(userId: number, starSystemId: number): Promise<boolean> {
+    return isSystemCharted(this.planRepo.manager, userId, starSystemId);
   }
 
   async getPlan(
@@ -212,11 +244,9 @@ export class CartographyPlanService {
     userId: number,
     target: CartographyTarget,
   ): Promise<boolean> {
-    const discovery =
-      target.type === CartographyTargetType.SYSTEM
-        ? await manager.getRepository(SystemExploration).findOne({ where: { userId, starSystemId: target.starSystemId } })
-        : await manager.getRepository(RegionDiscovery).findOne({ where: { userId, mapRegionId: target.mapRegionId } });
-    return discovery != null;
+    return target.type === CartographyTargetType.SYSTEM
+      ? isSystemCharted(manager, userId, target.starSystemId)
+      : manager.getRepository(RegionDiscovery).existsBy({ userId, mapRegionId: target.mapRegionId });
   }
 
   async transitionToMeasured(
@@ -287,11 +317,7 @@ export class CartographyPlanService {
         return { completed: false, userId: null, starSystemId: null };
       }
 
-      const explorationRepo = manager.getRepository(SystemExploration);
-      const alreadyExplored = await explorationRepo.findOne({
-        where: { userId: plan.userId, starSystemId: plan.starSystemId },
-      });
-      if (alreadyExplored) {
+      if (await isSystemCharted(manager, plan.userId, plan.starSystemId)) {
         this.completeWithoutReward(plan);
         await repo.save(plan);
         return { completed: false, userId: null, starSystemId: null };
@@ -303,15 +329,21 @@ export class CartographyPlanService {
         return { completed: false, userId: null, starSystemId: null };
       }
 
-      const discovery = explorationRepo.create({
-        userId: plan.userId,
-        starSystemId: plan.starSystemId,
-        discoverySource: 'CARTOGRAPHY',
-      });
-      try {
-        await explorationRepo.save(discovery);
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
+      // An existing database entry (e.g. legacy or airfield start) charts the
+      // system without a second discovery reward; orIgnore keeps the transaction alive.
+      const inserted = await manager
+        .getRepository(SystemExploration)
+        .createQueryBuilder()
+        .insert()
+        .values({
+          userId: plan.userId,
+          starSystemId: plan.starSystemId,
+          discoverySource: 'CARTOGRAPHY',
+        })
+        .orIgnore()
+        .returning('id')
+        .execute();
+      if ((inserted.raw as unknown[]).length === 0) {
         this.completeWithoutReward(plan);
         await repo.save(plan);
         return { completed: false, userId: null, starSystemId: null };

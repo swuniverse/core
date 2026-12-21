@@ -20,6 +20,9 @@ import type { ColonyStats } from './colony-stats.entity';
 import type { ColonyChangeable } from './colony-changeable.entity';
 import { SystemField } from '../../starmap/entities/system-field.entity';
 
+/** Active ticks after which an own colony counts as cartography of its system. */
+export const COLONY_EXPLORATION_TICKS = 35;
+
 @Entity('colonies')
 @Index(['userId'])
 @Index(['starSystemId'])

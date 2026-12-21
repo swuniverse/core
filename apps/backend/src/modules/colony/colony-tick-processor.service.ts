@@ -39,14 +39,13 @@ import { AsteroidResourceDeposit } from './entities/asteroid-resource-deposit.en
 import { ColonyField } from './entities/colony-field.entity';
 import { ColonyStats } from './entities/colony-stats.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
-import { Colony } from './entities/colony.entity';
+import { Colony, COLONY_EXPLORATION_TICKS } from './entities/colony.entity';
 import { isDroidClass } from '../game-data/ship-class-rules';
 import { createDroidCrew } from '../spacecraft/droid-crew';
 import { ExplorationService } from '../starmap/exploration.service';
 import { assertOwnedColony } from './colony-owner.util';
 import type { ColonyTickResult } from './colony.service';
 
-const COLONY_EXPLORATION_TICKS = 35;
 
 import {
   calculateColonyBalance,
