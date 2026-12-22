@@ -1,5 +1,5 @@
 import { MultiBadge } from '../components/admin/MultiReport';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PlayerName } from '../components/PlayerName';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PmLink } from '../components/PmLink';
@@ -34,7 +34,8 @@ interface UserEntry {
 export function AdminUsersPage() {
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState(new URLSearchParams(location.search).get('player') ?? '');
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('player') ?? '');
   const [lockUser, setLockUser] = useState<UserEntry | null>(null);
   const [ticks, setTicks] = useState('1');
   const [reason, setReason] = useState('');

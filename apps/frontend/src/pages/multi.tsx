@@ -1,3 +1,4 @@
+import { NumberInput } from '../components/NumberInput';
 import { useContext, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -171,9 +172,8 @@ function Settings({ rules }: { rules: Rules }) {
       {(Object.keys(labels) as (keyof typeof labels)[]).map((k) => (
         <label key={k} className="flex items-center justify-between max-w-md">
           {labels[k]}
-          <input
+          <NumberInput
             className={field + ' w-28'}
-            type="number"
             min={1}
             required
             value={value[k]}
