@@ -1,3 +1,4 @@
+import { NumberInput } from '../components/NumberInput';
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 export function Household() {
@@ -43,13 +44,12 @@ export function Household() {
           }
         }}
       >
-        <input
+        <NumberInput
           className="bg-swu-bg border border-swu-border p-2"
           required
           name="player"
           aria-label="Mitspieler-ID"
           placeholder="Mitspieler-ID"
-          type="number"
           min={1}
         />
         <textarea
