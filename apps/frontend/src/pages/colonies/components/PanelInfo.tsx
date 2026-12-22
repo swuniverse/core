@@ -8,7 +8,7 @@ import {
   AnomalyMarkers,
   formatAnomaly,
 } from '../../../components/starmap/AnomalyMarker';
-import { SettlementBadge } from '../../../lib/settlement-rating';
+import { SettlementBadge, SOLAR_OUTPUT_HINT } from '../../../lib/settlement-rating';
 import { swuColonyClock } from '../../../lib/daylight';
 import { systemFieldBackground } from '../../../lib/map-terrain';
 import {
@@ -238,8 +238,8 @@ export function PanelInfo({
                 )}
                 {ecosystem.solarOutputTJ != null && (
                   <>
-                    <span className="text-swu-muted">Solareintrag</span>
-                    <span className="text-swu-accent">
+                    <span className="text-swu-muted" title={SOLAR_OUTPUT_HINT}>Solareintrag</span>
+                    <span className="text-swu-accent" title={SOLAR_OUTPUT_HINT}>
                       {ecosystem.solarOutputTJ.toLocaleString('de-DE')} TJ
                     </span>
                   </>

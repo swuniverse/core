@@ -27,7 +27,7 @@ import {
 export const SWU_SOLAR_BASE_OUTPUT_TJ = 1600;
 export const SWU_SOLAR_MAX_OUTPUT_TJ = 3200;
 
-/** Atmosphaere schluckt/streut Licht - keine Atmosphaere ist sogar ein Bonus (ungefiltert), Gasriese kategorisch 0 (kein fester Boden fuer Solarpanele). */
+/** Atmosphaere schluckt/streut Licht - keine Atmosphaere ist sogar ein Bonus (ungefiltert), Gasriese kategorisch 0 (die dichte Atmosphaere schluckt das Licht). */
 const ATMOSPHERE_FACTOR: Record<SwuOrbitAtmosphereType, number> = {
   E: 1.2, // keine Atmosphaere (Mondartig, Lavaplanet)
   C: 1.1, // duenne Eisenatmosphaere (Marsartig)

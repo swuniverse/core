@@ -36,4 +36,44 @@ describe('ColonizationDialog', () => {
     fireEvent.click(fields[0]);
     expect((screen.getByRole('button', { name: 'Kolonie gründen' }) as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it('explains a zero solar yield by the atmosphere', async () => {
+    apiMocks.get.mockResolvedValue({
+      canColonize: true,
+      reasons: [],
+      target: {},
+      surface: { width: 1, allowedFieldTypes: [], fields: [] },
+      swu: {
+        archetype: 'gas',
+        rotation: 'rotating',
+        tidalLocked: false,
+        dayNightSwitchMinutes: 10,
+        proposals: [
+          {
+            zoneSlot: 1,
+            label: 'Sonnennah',
+            primaryBiome: 'Gas',
+            secondaryBiome: null,
+            temperatureRangeK: null,
+            seedQuality: 'JA',
+            colonizable: true,
+            previewSurface: null,
+            solarOutputTJ: 0,
+          },
+        ],
+      },
+    });
+    render(
+      <ColonizationDialog
+        shipId={1}
+        celestialObjectId={2}
+        planetName="Bespin"
+        isRuins={false}
+        onClose={vi.fn()}
+        onColonized={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/Gasriesen schluckt es ganz/)).toBeTruthy();
+  });
 });

@@ -15,6 +15,10 @@ export type SwuSettlementAssessment = {
   };
 };
 
+/** Why solar output varies, shown next to every solar yield (atmosphere is the main damper, see swu-solar.ts). */
+export const SOLAR_OUTPUT_HINT =
+  'Die Atmosphäre dämpft den Solarertrag: Je dichter sie ist, desto weniger Sonnenlicht kommt am Boden an. Die dichte Atmosphäre eines Gasriesen schluckt es ganz, deshalb liefert er keinen Solarertrag. Den höchsten Ertrag bringen mondartige Welten ohne Atmosphäre nah an der Sonne.';
+
 const RATING_CLASS: Record<SwuSettlementAssessment['rating'], string> = {
   PERFECT: 'text-emerald-400 border-emerald-400/60',
   GOOD: 'text-swu-accent border-swu-accent/60',

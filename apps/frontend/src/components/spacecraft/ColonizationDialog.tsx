@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { colonyFieldTileImage } from '../../lib/assets';
-import { SettlementBadge, type SwuSettlementAssessment } from '../../lib/settlement-rating';
+import { SettlementBadge, SOLAR_OUTPUT_HINT, type SwuSettlementAssessment } from '../../lib/settlement-rating';
 import { FIELD_TYPE_NAMES } from '../../pages/colonies/constants';
 import { BONUS_MARKER_FRAME_CLASS, BonusMarkerBadge } from '../../lib/bonus-markers';
 import { useToastSetter } from '../Toast';
@@ -187,9 +187,12 @@ function SwuZoneProposals({
                   </dd>
                   {proposal.solarOutputTJ != null && (
                     <>
-                      <dt className="text-swu-muted">Solarertrag</dt>
-                      <dd className="text-swu-accent">
+                      <dt className="text-swu-muted" title={SOLAR_OUTPUT_HINT}>Solarertrag</dt>
+                      <dd className="text-swu-accent" title={SOLAR_OUTPUT_HINT}>
                         {proposal.solarOutputTJ.toLocaleString('de-DE')} TJ
+                        {proposal.solarOutputTJ === 0 && (
+                          <span className="block text-[11px] text-swu-muted">{SOLAR_OUTPUT_HINT}</span>
+                        )}
                       </dd>
                     </>
                   )}
