@@ -79,7 +79,7 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
     ['max. Crew', detail.crewMax],
     ['EPS-Kapazität', formatNumber(detail.epsCapacity)],
     ...(detail.requiredWorkbees != null
-      ? [['Benötigte Workbees', detail.requiredWorkbees] as [string, ReactNode]]
+      ? [['Benötigte Arbeitsdroiden', detail.requiredWorkbees] as [string, ReactNode]]
       : []),
     [
       'Baukosten',

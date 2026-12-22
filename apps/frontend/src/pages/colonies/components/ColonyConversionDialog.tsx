@@ -218,7 +218,7 @@ export function ColonyConversionDialog({
                 </dd>
               </dl>
               {!preview.possible && (
-                <p className="text-red-300">In dieser Zone findet die Koloniezentrale kein Feld.</p>
+                <p className="text-red-300">In dieser Zone findet die Kommandozentrale kein Feld.</p>
               )}
             </>
           )}

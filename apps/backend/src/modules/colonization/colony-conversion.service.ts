@@ -121,7 +121,7 @@ export class ColonyConversionService {
       const plan = await this.plan(userId, colony, target.object, zoneSlot as SwuZoneSlot);
       if (!plan.preview.possible)
         throw new BadRequestException(
-          'In dieser Zone findet die Koloniezentrale kein Feld',
+          'In dieser Zone findet die Kommandozentrale kein Feld',
         );
       await this.apply(manager, colony, target.object, zoneSlot as SwuZoneSlot, plan);
       return { colony, plan };

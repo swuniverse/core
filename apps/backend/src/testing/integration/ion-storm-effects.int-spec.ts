@@ -196,7 +196,7 @@ describe('ion storm effects on spacecraft (PostgreSQL)', () => {
     expect(destruction.destroyInManager).toHaveBeenCalledWith(expect.anything(), ship.id, 'ANOMALY', expect.anything(), undefined, 'Ionensturm');
     expect(ship.status).toBe('DESTROYED');
     expect(await source.getRepository('Spacecraft').findOneBy({ id: ship.id })).toBeNull();
-    expect(messages).toContain('Der Impulsantrieb ist ausgefallen und kann vorerst nicht mehr aktiviert werden');
+    expect(messages).toContain('Der Sublichtantrieb ist ausgefallen und kann vorerst nicht mehr aktiviert werden');
     expect(messages).toContain('-- Das Schiff wurde zerstört!');
     expect(await source.getRepository('Message').find()).toMatchObject([{ targetId: null }]);
   });

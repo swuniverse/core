@@ -78,14 +78,14 @@ export function StationScrappingPanel({
             Demontage läuft · {data.remainingTicks} Ticks verbleibend
           </p>
           <p>
-            {data.dockedWorkbees}/{data.requiredWorkbees} einsatzfähige Workbees
+            {data.dockedWorkbees}/{data.requiredWorkbees} einsatzfähige Arbeitsdroiden
             angedockt
           </p>
           {(data.blockReason ||
             data.dockedWorkbees < data.requiredWorkbees) && (
             <p className="text-amber-300">
               Pausiert:{' '}
-              {data.blockReason ?? 'Nicht genügend Workbees angedockt.'}
+              {data.blockReason ?? 'Nicht genügend Arbeitsdroiden angedockt.'}
             </p>
           )}
         </>
@@ -95,7 +95,7 @@ export function StationScrappingPanel({
             <p>
               {data.immediate
                 ? 'Das Konstrukt wird sofort entfernt.'
-                : `Dauer: ${data.remainingTicks} Ticks · ${data.requiredWorkbees} einsatzfähige angedockte Workbees erforderlich.`}
+                : `Dauer: ${data.remainingTicks} Ticks · ${data.requiredWorkbees} einsatzfähige angedockte Arbeitsdroiden erforderlich.`}
             </p>
             <p>
               Die Demontage kann nicht abgebrochen werden. Stationslager und

@@ -348,7 +348,7 @@ export class EscapePodService {
       }
       const systems = this.runtimeState.initialize(ship);
       if (systems.WARPDRIVE?.active === true) {
-        throw new BadRequestException('Der Warpantrieb ist aktiviert');
+        throw new BadRequestException('Der Hyperantrieb ist aktiviert');
       }
       if (systems.SHIELDS?.active === true) {
         throw new BadRequestException('Die Schilde sind aktiviert');

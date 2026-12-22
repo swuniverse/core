@@ -49,7 +49,7 @@ describe('hull catalogue', () => {
 
     expect(await screen.findByRole('img', { name: 'Außenposten' })).toBeTruthy();
     expect(apiMocks.get).toHaveBeenCalledWith('/database/station-classes/rebel_outpost');
-    expect(screen.getByRole('row', { name: /Benötigte Workbees 3/ })).toBeTruthy();
+    expect(screen.getByRole('row', { name: /Benötigte Arbeitsdroiden 3/ })).toBeTruthy();
     expect(screen.getByRole('row', { name: /Lagerraum/ }).textContent).toContain('5');
     expect(screen.getByText(/500 Durastahl/)).toBeTruthy();
     expect(screen.getByRole('row', { name: /Bauzeit 2 h 0 min/ })).toBeTruthy();

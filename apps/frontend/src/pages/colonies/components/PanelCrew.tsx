@@ -90,11 +90,11 @@ export function PanelCrew({
         <div className="text-[10px] font-bold text-swu-muted uppercase">
           {crew.trainingFacility?.mode === 'ACADEMY'
             ? 'Akademie'
-            : 'Koloniezentrale'}
+            : 'Kommandozentrale'}
         </div>
         {crew.trainingFacility?.mode === 'CENTRAL' && (
           <div className="text-[10px] text-swu-muted">
-            Begrenzte Grundausbildung über die Koloniezentrale: maximal 2 Crew
+            Begrenzte Grundausbildung über die Kommandozentrale: maximal 2 Crew
             gleichzeitig.
           </div>
         )}

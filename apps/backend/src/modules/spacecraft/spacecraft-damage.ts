@@ -59,7 +59,7 @@ export const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
   REACTOR: 'Reaktor',
   EPS: 'Energiesystem',
   WARPDRIVE: 'Hyperantrieb',
-  SUBLIGHT_DRIVE: 'Impulsantrieb',
+  SUBLIGHT_DRIVE: 'Sublichtantrieb',
   LONG_RANGE_SENSORS: 'Langstreckensensoren',
   SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
   COMPUTER: 'Navigationscomputer',

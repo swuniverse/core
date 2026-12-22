@@ -63,7 +63,7 @@ describe('nearby interaction decisions', () => {
     );
     expect(decideNearbyInteraction('ATTACK', context)).toEqual({
       allowed: false,
-      reason: 'Das Ziel hat den Warpantrieb aktiviert',
+      reason: 'Das Ziel hat den Hyperantrieb aktiviert',
     });
     expect(decideNearbyInteraction('SCAN', context).allowed).toBe(true);
   });

@@ -47,7 +47,7 @@ export function StationConstructionProgressPanel({
           <td className="text-center">{progress.remainingTicks}</td>
         </tr>
         <tr>
-          <td className="px-2">Benötigte angedockte Workbees:</td>
+          <td className="px-2">Benötigte angedockte Arbeitsdroiden:</td>
           <td
             className={`text-center ${progress.workbees.sufficient ? 'text-emerald-300' : 'text-red-300'}`}
           >

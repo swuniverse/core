@@ -84,7 +84,7 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   },
   {
     view: 'telescope',
-    label: 'Subraumteleskop',
+    label: 'Hyperraum-Teleskop',
     functionIds: [800400023],
     requiresActiveField: false,
   },

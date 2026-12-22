@@ -59,8 +59,8 @@ export const SHIP_SYSTEMS: ShipSystemPresentation[] = [
   ),
   system(
     'SUBLIGHT_DRIVE',
-    'Impuls',
-    'Impulsantrieb für lokale Bewegung',
+    'Sublicht',
+    'Sublichtantrieb für lokale Bewegung',
     '▲',
     'border-indigo-400/60 bg-indigo-500/10 text-indigo-100',
   ),

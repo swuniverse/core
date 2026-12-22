@@ -1471,7 +1471,7 @@ export function ColonyDetail({
         );
         break;
       case 'telescope':
-        title = 'Subraumteleskop';
+        title = 'Hyperraum-Teleskop';
         content = <PanelTelescope colonyId={colony.id} />;
         break;
     }

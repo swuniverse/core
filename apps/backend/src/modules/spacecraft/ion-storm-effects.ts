@@ -157,7 +157,7 @@ export class SpacecraftIonStormEffects implements IonStormEffects {
     drive.active = false;
     const seconds = this.deps.random.skewed(0, 2 * DRIVE_DEACTIVATION_MEAN_SECONDS, 10 * 60, 2);
     drive.cooldown = this.now() + seconds * 1000;
-    info.push(`Der ${key === 'WARPDRIVE' ? 'Hyperantrieb' : 'Impulsantrieb'} ist ausgefallen und kann vorerst nicht mehr aktiviert werden`);
+    info.push(`Der ${key === 'WARPDRIVE' ? 'Hyperantrieb' : 'Sublichtantrieb'} ist ausgefallen und kann vorerst nicht mehr aktiviert werden`);
   }
 
   private async damageSpacecraft(

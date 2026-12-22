@@ -88,7 +88,7 @@ export function StationRepairPanel({
           <span>
             Stationsreparatur: {selfRepair.active ? 'läuft' : 'inaktiv'}
             <span className="ml-2 text-swu-muted">
-              Workbees {selfRepair.workbees.docked}/{selfRepair.workbees.required}
+              Arbeitsdroiden {selfRepair.workbees.docked}/{selfRepair.workbees.required}
             </span>
           </span>
           {!selfRepair.active && (

@@ -69,11 +69,11 @@ const CHECKS: Record<InteractionRule, InteractionCheck> = {
   },
   [InteractionRule.SOURCE_UNHYPERSPACED]: {
     rejected: (context) => context.sourceInHyperspace,
-    reason: 'Der Warpantrieb ist aktiviert',
+    reason: 'Der Hyperantrieb ist aktiviert',
   },
   [InteractionRule.TARGET_UNHYPERSPACED]: {
     rejected: (context) => context.targetInHyperspace,
-    reason: 'Das Ziel hat den Warpantrieb aktiviert',
+    reason: 'Das Ziel hat den Hyperantrieb aktiviert',
   },
   [InteractionRule.SOURCE_UNCLOAKED]: {
     rejected: (context) => context.sourceCloaked,

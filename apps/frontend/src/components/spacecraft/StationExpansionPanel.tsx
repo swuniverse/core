@@ -97,7 +97,7 @@ export function StationExpansionPanel({
               </button>
             </div>
             <p className={option.workbees.sufficient ? 'text-emerald-300' : 'text-red-300'}>
-              {option.workbees.docked} / {option.workbees.required} Workbees
+              {option.workbees.docked} / {option.workbees.required} Arbeitsdroiden
             </p>
             {!option.location.allowed && (
               <p className="text-red-300">Standort nicht geeignet</p>

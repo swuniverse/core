@@ -3052,7 +3052,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
       await dataSource
         .getRepository(SpacecraftModule)
         .delete({ spacecraftId: ship.id, category: hyper ? 'HYPERDRIVE' : 'SUBLIGHT_DRIVE' });
-      await expect(run()).rejects.toThrow(hyper ? 'Kein Hyperantrieb installiert' : 'Kein Impulsantrieb installiert');
+      await expect(run()).rejects.toThrow(hyper ? 'Kein Hyperantrieb installiert' : 'Kein Sublichtantrieb installiert');
 
       expect((await leader()).locationId).toBe(before.locationId);
     });

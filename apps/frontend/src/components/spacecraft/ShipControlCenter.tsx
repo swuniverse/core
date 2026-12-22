@@ -404,7 +404,7 @@ export function ShipControlCenter({
       )}
       {constructionConfirm && (
         <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(false)}>
-          <p>Konstrukt für 5 Workbees, 100 Doonium und 50 Durastahl-Legierung errichten?</p>
+          <p>Konstrukt für 5 Arbeitsdroiden, 100 Doonium und 50 Durastahl-Legierung errichten?</p>
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => setConstructionConfirm(false)}>Abbrechen</button>
             <button type="button" onClick={() => void buildConstruction()} className="text-swu-primary">Bestätigen</button>

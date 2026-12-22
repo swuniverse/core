@@ -40,12 +40,12 @@ describe('interaction policy', () => {
     [
       'source hyperspace',
       { sourceInHyperspace: true },
-      'Der Warpantrieb ist aktiviert',
+      'Der Hyperantrieb ist aktiviert',
     ],
     [
       'target hyperspace',
       { targetInHyperspace: true },
-      'Das Ziel hat den Warpantrieb aktiviert',
+      'Das Ziel hat den Hyperantrieb aktiviert',
     ],
     ['source shields', { sourceShieldsActive: true }, 'Die Schilde sind aktiviert'],
     [

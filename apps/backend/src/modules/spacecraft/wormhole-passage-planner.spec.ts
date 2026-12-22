@@ -173,9 +173,9 @@ describe('wormhole passage planner', () => {
       fields: [field(20, 2, 8, 9)],
     };
     for (const [state, message] of [
-      [undefined, 'Kein Impulsantrieb'],
-      [{ active: true, integrity: 0, cooldown: 0 }, 'Impulsantrieb zerstört'],
-      [{ active: true, integrity: 100, cooldown: 1 }, 'Impulsantrieb kühlt'],
+      [undefined, 'Kein Sublichtantrieb'],
+      [{ active: true, integrity: 0, cooldown: 0 }, 'Sublichtantrieb zerstört'],
+      [{ active: true, integrity: 100, cooldown: 1 }, 'Sublichtantrieb kühlt'],
     ] as const) {
       const participant = ship();
       participant.runtimeSystems = state ? { SUBLIGHT_DRIVE: state } : {};
@@ -188,7 +188,7 @@ describe('wormhole passage planner', () => {
     uninstalled.modules = [];
     await expect(
       planWormholePassage({ ...input, ships: [uninstalled] }),
-    ).rejects.toThrow('Kein Impulsantrieb');
+    ).rejects.toThrow('Kein Sublichtantrieb');
     const inactive = ship();
     inactive.runtimeSystems.SUBLIGHT_DRIVE = {
       active: false,
@@ -255,7 +255,7 @@ describe('wormhole passage planner', () => {
             } as Spacecraft['modules'][number],
           ],
         },
-        'Warpantrieb',
+        'Hyperantrieb',
       ],
       [
         { location: { kind: 'SYSTEM_FIELD' } as Spacecraft['location'] },

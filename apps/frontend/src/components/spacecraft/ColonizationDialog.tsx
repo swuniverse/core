@@ -174,7 +174,7 @@ function SwuZoneProposals({
                           Atmosphäre{' '}
                           {proposal.settlement.factors.atmosphere.present ? 'ja' : 'nein'} ·
                           Solar {proposal.settlement.factors.solar.points}/2 ·
-                          Deuterium {proposal.settlement.factors.deuterium.points}/2
+                          Hypermaterie {proposal.settlement.factors.deuterium.points}/2
                         </span>
                       </dd>
                     </>
@@ -280,7 +280,7 @@ function SwuZoneProposals({
                           <div
                             key={`${y}-${x}`}
                             role={startable ? 'button' : undefined}
-                            title={startable ? 'Koloniezentrale hier bauen' : undefined}
+                            title={startable ? 'Kommandozentrale hier bauen' : undefined}
                             onClick={
                               startable
                                 ? (event) => {
@@ -424,12 +424,12 @@ export function ColonizationDialog({
           <p className="text-swu-muted">
             {isRuins
               ? ruinsNeedHq
-                ? `Bestehende Gebäude und Lager werden übernommen. Es ist keine Koloniezentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. ${consumed}`
+                ? `Bestehende Gebäude und Lager werden übernommen. Es ist keine Kommandozentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. ${consumed}`
                 : check?.ruins?.replacesForeignHeadquarters
-                  ? `Bestehende Gebäude und Lager werden übernommen. Die fremde Koloniezentrale wird durch die deiner Fraktion ersetzt. ${consumed}`
+                  ? `Bestehende Gebäude und Lager werden übernommen. Die fremde Kommandozentrale wird durch die deiner Fraktion ersetzt. ${consumed}`
                   : `Bestehende Gebäude und Lager werden übernommen. ${consumed}`
               : isSwu
-                ? `Wähle eine Zone und das Feld für die Koloniezentrale. ${consumed}`
+                ? `Wähle eine Zone und das Feld für die Kommandozentrale. ${consumed}`
                 : `Wähle das Feld für das Startgebäude. ${consumed}`}
           </p>
           {check?.reasons.length ? (

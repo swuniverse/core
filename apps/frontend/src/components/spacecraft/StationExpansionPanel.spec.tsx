@@ -42,7 +42,7 @@ describe('StationExpansionPanel', () => {
     expect(await screen.findByText('Versorgungsdepot')).toBeTruthy();
     expect(screen.getByText('Stationsmodul L1')).toBeTruthy();
     expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === 'Stationsmodul L1: 4 / 4')).toBeTruthy();
-    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '15 / 15 Workbees')).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '15 / 15 Arbeitsdroiden')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Station ausbauen' }));
     await waitFor(() =>

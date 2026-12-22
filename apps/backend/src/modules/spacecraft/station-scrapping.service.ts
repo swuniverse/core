@@ -195,7 +195,7 @@ export class StationScrappingService {
           station,
           crew > 0
             ? 'Demontage pausiert: Station ist bemannt.'
-            : `Demontage pausiert: ${workbees.length}/${required} einsatzfähige Workbees angedockt.`,
+            : `Demontage pausiert: ${workbees.length}/${required} einsatzfähige Arbeitsdroiden angedockt.`,
           transaction,
         );
         return true;

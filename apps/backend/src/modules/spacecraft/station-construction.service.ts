@@ -130,7 +130,7 @@ export class StationConstructionService {
       const cargo = await cargoRepo.find({ where: { spacecraftId: ship.id } });
       const workbeeCargo = cargo.filter((item) => WORKBEE_COMMODITY_IDS.includes(item.commodityId));
       if (workbeeCargo.reduce((sum, item) => sum + item.amount, 0) < workbeeCount) {
-        throw new BadRequestException(`Es werden ${workbeeCount} Workbees im Lager benötigt`);
+        throw new BadRequestException(`Es werden ${workbeeCount} Arbeitsdroiden im Lager benötigt`);
       }
       for (const cost of constructionCosts) {
         this.requireCargo(cargo, cost.commodityId, cost.amount, `${cost.amount} ${this.moduleName(cost.commodityId)} werden benötigt`);
@@ -138,7 +138,7 @@ export class StationConstructionService {
       const launch = prepareSmallCraft(workbeeClass, this.gameData);
       const energyCost = launch.energyCost * workbeeCount;
       if (ship.energy < energyCost) {
-        throw new BadRequestException(`Es wird insgesamt ${energyCost} Energie für den Start der ${workbeeCount} Workbees benötigt`);
+        throw new BadRequestException(`Es wird insgesamt ${energyCost} Energie für den Start der ${workbeeCount} Arbeitsdroiden benötigt`);
       }
       const requiredCrew = launch.crewRequired * workbeeCount;
       const assignedCrew = await manager.getRepository(CrewAssignment).find({
@@ -146,7 +146,7 @@ export class StationConstructionService {
       });
       const excessCrew = Math.max(0, assignedCrew.length - (ship.crewRequired ?? 0));
       if (excessCrew < requiredCrew) {
-        throw new BadRequestException(`Nicht genügend Crew für den Start der ${workbeeCount} Workbees vorhanden, benötigt wird ${requiredCrew}`);
+        throw new BadRequestException(`Nicht genügend Crew für den Start der ${workbeeCount} Arbeitsdroiden vorhanden, benötigt wird ${requiredCrew}`);
       }
 
       ship.energy -= energyCost;
@@ -285,7 +285,7 @@ export class StationConstructionService {
       ) {
         throw new BadRequestException('An diesem Ort befindet sich bereits ein Handelsposten');
       }
-      if (!option.workbees.sufficient) throw new BadRequestException('Nicht genügend Workbees angedockt');
+      if (!option.workbees.sufficient) throw new BadRequestException('Nicht genügend Arbeitsdroiden angedockt');
       const missing = option.modules.find((module) => !module.sufficient);
       if (missing) throw new BadRequestException(`Nicht genügend ${missing.name} geladen`);
       const specials = this.chosenSpecialModules(option, specialModuleCommodityIds);

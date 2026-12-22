@@ -32,7 +32,7 @@ describe('colony navigation', () => {
     expect(getBuildingContextActions([800400023], false)).toEqual([
       {
         view: 'telescope',
-        label: 'Subraumteleskop',
+        label: 'Hyperraum-Teleskop',
         enabled: true,
         functionId: 800400023,
       },

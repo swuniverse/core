@@ -757,7 +757,7 @@ export class ColonizationService {
         );
         if (!field?.selectable) {
           throw new BadRequestException(
-            'Für die Koloniezentrale muss ein freies Feld gewählt werden',
+            'Für die Kommandozentrale muss ein freies Feld gewählt werden',
           );
         }
       }

@@ -4052,7 +4052,7 @@ export class SpacecraftService {
     if (construction.paused) {
       await this.messagingService.sendSystem(
         ship.userId,
-        `Der Bau von ${ship.name} wurde wegen unzureichender angedockter Workbees pausiert.`,
+        `Der Bau von ${ship.name} wurde wegen unzureichender angedockter Arbeitsdroiden pausiert.`,
         `station-construction-paused:${ship.id}:${ship.constructionTicksRemaining}`,
         MessageFolder.STATION,
         spacecraftMessageTarget(ship),

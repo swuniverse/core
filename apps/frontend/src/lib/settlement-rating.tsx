@@ -32,7 +32,7 @@ export function settlementTooltip(s: SwuSettlementAssessment): string {
     `Ressourcen-Zugang ${resources.points}/2: Bergbaufelder ${resources.mining.x}/${resources.mining.y}/${resources.mining.z} (Oberfläche/geoengineerbar/Wasser+Untergrund) für ${resources.oreSources} Erzquellen`,
     `Atmosphäre ${atmosphere.points}/2: ${atmosphere.present ? 'vorhanden' : 'keine nutzbare'}`,
     `Solareintrag ${solar.points}/2: ${(solar.outputTJ ?? 0).toLocaleString('de-DE')} TJ`,
-    `Deuterium ${deuterium.points}/2: ${deuterium.sources} ${deuterium.sources === 1 ? 'Quelle' : 'Quellen'}`,
+    `Hypermaterie ${deuterium.points}/2: ${deuterium.sources} ${deuterium.sources === 1 ? 'Quelle' : 'Quellen'}`,
   ].join('\n');
 }
 

@@ -788,21 +788,21 @@ export class FlightService {
       throw new BadRequestException(
         systemKey === 'WARPDRIVE'
           ? 'Kein Hyperantrieb installiert'
-          : 'Kein Impulsantrieb installiert',
+          : 'Kein Sublichtantrieb installiert',
       );
     }
     if (drive.integrity <= 0) {
       throw new BadRequestException(
         systemKey === 'WARPDRIVE'
           ? 'Hyperantrieb zerstört'
-          : 'Impulsantrieb zerstört',
+          : 'Sublichtantrieb zerstört',
       );
     }
     if (isCoolingDown(drive)) {
       throw new BadRequestException(
         systemKey === 'WARPDRIVE'
           ? 'Hyperantrieb kühlt noch ab'
-          : 'Impulsantrieb kühlt noch ab',
+          : 'Sublichtantrieb kühlt noch ab',
       );
     }
     if (drive.active) return;

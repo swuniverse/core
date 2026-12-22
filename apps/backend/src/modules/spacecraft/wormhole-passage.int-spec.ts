@@ -726,10 +726,10 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       }
       if (invalid !== 'foreign member' && invalid !== 'nonleader') {
         const reason = {
-          'missing impulse': 'Kein Impulsantrieb installiert',
-          'runtime damage': 'Impulsantrieb zerstört',
-          'runtime cooldown': 'Impulsantrieb kühlt noch ab',
-          'active warp': 'Der Warpantrieb ist aktiviert',
+          'missing impulse': 'Kein Sublichtantrieb installiert',
+          'runtime damage': 'Sublichtantrieb zerstört',
+          'runtime cooldown': 'Sublichtantrieb kühlt noch ab',
+          'active warp': 'Der Hyperantrieb ist aktiviert',
         }[invalid];
         expect(await service.enter(ship.id, ship.userId)).toMatchObject({
           shipIds: [ship.id],
@@ -1156,7 +1156,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       .getRepository(SpacecraftModule)
       .update({ spacecraftId: ship.id }, { cooldown: 2 });
     await expect(service.enter(ship.id, ship.userId)).rejects.toThrow(
-      'Impulsantrieb kühlt noch ab',
+      'Sublichtantrieb kühlt noch ab',
     );
     expect(
       (
@@ -1173,7 +1173,7 @@ describe('Atomic wormhole passage (PostgreSQL)', () => {
       .getRepository(SpacecraftModule)
       .update({ spacecraftId: ship.id }, { integrity: 0 });
     await expect(service.enter(ship.id, ship.userId)).rejects.toThrow(
-      'Impulsantrieb zerstört',
+      'Sublichtantrieb zerstört',
     );
     expect(
       (

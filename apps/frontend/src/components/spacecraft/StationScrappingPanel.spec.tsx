@@ -45,7 +45,7 @@ describe('StationScrappingPanel', () => {
       }),
     );
     await screen.findByText(/15 Ticks verbleibend/);
-    expect(screen.getByText(/Pausiert:/).textContent).toContain('Workbees');
+    expect(screen.getByText(/Pausiert:/).textContent).toContain('Arbeitsdroiden');
     expect(p.onChanged).toHaveBeenCalledTimes(1);
   });
   it('blocks a crewed station and shows the reason', async () => {

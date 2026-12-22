@@ -275,7 +275,7 @@ describe('StationConstructionService', () => {
     it.each([
       ['wrong location', { ...construction, location: { kind: 'GALAXY_FIELD', galaxyField: { starSystem: null } } }, enoughWorkbees, 0, 'nur innerhalb eines Systems'],
       ['role limit', construction, enoughWorkbees, 1, 'limit'],
-      ['too few Workbees', construction, [{ id: 201, shipClass: { role: 'WORKBEE' } }], 0, 'Nicht genügend Workbees'],
+      ['too few Workbees', construction, [{ id: 201, shipClass: { role: 'WORKBEE' } }], 0, 'Nicht genügend Arbeitsdroiden'],
     ])('rejects expansion for %s', async (_name, station, workbees, count, message) => {
       shipRepo.findOne.mockResolvedValue({ ...construction, ...station, status: SpacecraftStatus.IDLE, stationRole: StationRole.CONSTRUCTION });
       shipRepo.find.mockResolvedValue(workbees);

@@ -45,7 +45,7 @@ describe('StationRepairPanel', () => {
   it('shows the queue and queues a repairable ship', async () => {
     renderPanel();
     expect(await screen.findByText('Adler')).toBeTruthy();
-    expect(screen.getByText(/Workbees 1\/2/)).toBeTruthy();
+    expect(screen.getByText(/Arbeitsdroiden 1\/2/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Falke reparieren' }));
     await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/2/station-repair/6', {}));
   });

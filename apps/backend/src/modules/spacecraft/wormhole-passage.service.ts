@@ -307,9 +307,9 @@ export class WormholePassageService {
               getRuntimeSystemsForModule(module).includes('SUBLIGHT_DRIVE'),
             );
             if (!impulse.some((module) => module.integrity > 0))
-              throw new BadRequestException('Impulsantrieb zerstört');
+              throw new BadRequestException('Sublichtantrieb zerstört');
             if (impulse.some((module) => module.cooldown > 0))
-              throw new BadRequestException('Impulsantrieb kühlt noch ab');
+              throw new BadRequestException('Sublichtantrieb kühlt noch ab');
           }
         }
         const destinationField = await manager.findOneOrFail(GalaxyField, {

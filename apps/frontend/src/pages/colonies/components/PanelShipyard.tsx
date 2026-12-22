@@ -2147,7 +2147,7 @@ export function PanelShipyard({
             {isResourceOnlyFixedRump && (
               <div className="mt-2 rounded border border-swu-accent/40 bg-swu-accent/10 px-2 py-2 text-[10px] text-swu-accent">
                 Reiner Ressourcenrumpf: gemäß STU benötigen erste Frachtschiffe,
-                Workbees und erste unbemannte Kolonieschiffe nur Ressourcen und
+                Arbeitsdroiden und erste unbemannte Kolonieschiffe nur Ressourcen und
                 keine Module.
               </div>
             )}
@@ -2202,7 +2202,7 @@ export function PanelShipyard({
               </div>
               <div className="text-[10px] text-swu-muted">
                 Dieser Rumpf entspricht der STU-Regel für erste Frachtschiffe,
-                Workbees oder erste unbemannte Kolonieschiffe: Bau nur über
+                Arbeitsdroiden oder erste unbemannte Kolonieschiffe: Bau nur über
                 Ressourcen, ohne frei wählbare Module.
               </div>
               <div className="text-[10px] text-swu-muted">

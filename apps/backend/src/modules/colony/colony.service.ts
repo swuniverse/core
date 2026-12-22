@@ -491,8 +491,8 @@ export class ColonyService {
         label: `${tech?.name ?? 'Nahrungsforschung'} erforschen`,
         description:
           activeResearch?.techId === foodTechId
-            ? 'Forschung laeuft. Fehlt Baumaterial, pausiert der Fortschritt automatisch.'
-            : 'Erweitere deine Nahrungsproduktion auf Wasserfelder. Kostet Baumaterial pro Tick.',
+            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
+            : 'Erweitere deine Nahrungsproduktion auf Wasserfelder. Kostet Doonium pro Tick.',
         href: `/research?focus=${foodTechId}`,
         completed: false,
         colonyId: primaryColony.id,
@@ -506,7 +506,7 @@ export class ColonyService {
         label: `${tech?.name ?? 'Wasserenergieanlage'} erforschen`,
         description:
           activeResearch?.techId === waterPowerTechId
-            ? 'Forschung laeuft. Fehlt Baumaterial, pausiert der Fortschritt automatisch.'
+            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
             : 'Schalte eine fruehe Energieoption fuer Wasserfelder frei.',
         href: `/research?focus=${waterPowerTechId}`,
         completed: false,
@@ -521,7 +521,7 @@ export class ColonyService {
         label: `${tech?.name ?? 'Grundstoffchemie'} erforschen`,
         description:
           activeResearch?.techId === chemistryTechId
-            ? 'Forschung laeuft. Fehlt Baumaterial, pausiert der Fortschritt automatisch.'
+            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
             : 'Schalte chemische Komponenten als naechsten Industriezweig frei.',
         href: `/research?focus=${chemistryTechId}`,
         completed: false,

@@ -167,7 +167,7 @@ export async function planWormholePassage(
     } as Spacecraft;
     const systems = initializeSpacecraftRuntimeSystems(copy);
     if (systems.WARPDRIVE?.active)
-      throw new BadRequestException('Der Warpantrieb ist aktiviert');
+      throw new BadRequestException('Der Hyperantrieb ist aktiviert');
     let allowed = false;
     try {
       allowed = await policy.allows(ship, wormhole, direction);
@@ -183,11 +183,11 @@ export async function planWormholePassage(
     if (direction === 'EXIT')
       return { shipId: ship.id, activateSublight: false, activationEps: 0 };
     const drive = systems.SUBLIGHT_DRIVE;
-    if (!drive) throw new BadRequestException('Kein Impulsantrieb installiert');
+    if (!drive) throw new BadRequestException('Kein Sublichtantrieb installiert');
     if (drive.integrity <= 0)
-      throw new BadRequestException('Impulsantrieb zerstört');
+      throw new BadRequestException('Sublichtantrieb zerstört');
     if (isCoolingDown(drive))
-      throw new BadRequestException('Impulsantrieb kühlt noch ab');
+      throw new BadRequestException('Sublichtantrieb kühlt noch ab');
     const activationEps = drive.active ? 0 : (input.activationEps?.(ship) ?? 0);
     if (!Number.isFinite(activationEps) || activationEps < 0)
       throw new BadRequestException('Ungültige Aktivierungs-EPS');
