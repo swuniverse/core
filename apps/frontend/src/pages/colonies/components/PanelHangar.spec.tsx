@@ -165,4 +165,29 @@ describe('PanelHangar STU costs', () => {
         .disabled,
     ).toBe(true);
   });
+  it('starts every stored hull at the Landefeld but only fighters and shuttles at the Jägerwerft (STU StartAirfieldShip)', () => {
+    const shuttle = { ...colonizer(null), shipClassId: 2, shipClassKey: 'EMPIRE_SHUTTLE_LAMBDA', shipClassName: 'T-4a Lambda-Klasse Personenfähre' };
+    const freighter = { ...colonizer(null), shipClassId: 3, shipClassKey: 'REBEL_FREIGHTER_HAWK', shipClassName: 'HWK-260 Hawk Frachtfähre' };
+    const shipClasses = [
+      { id: 2, category: 'FIGHTER', role: 'SHUTTLE' },
+      { id: 3, category: 'FREIGHTER', role: 'FREIGHTER' },
+    ] as never;
+    const panel = (yard: 'airfield' | 'fighterYard') => (
+      <PanelHangar
+        initialView="start"
+        yard={yard}
+        shipClasses={shipClasses}
+        hangar={{ hasAirfield: true, hasFighterShipyard: true, inventory: [], buildable: [], startable: [shuttle, freighter], landableOrbitShips: [] }}
+        commodityMap={{}}
+        onBuildAirfieldRump={vi.fn()}
+        onStartHangarShip={vi.fn()}
+      />
+    );
+    const { rerender } = render(panel('airfield'));
+    expect(screen.getByText(/T-4a Lambda-Klasse Personenfähre ×1/)).toBeTruthy();
+    expect(screen.getByText(/HWK-260 Hawk Frachtfähre ×1/)).toBeTruthy();
+    rerender(panel('fighterYard'));
+    expect(screen.getByText(/T-4a Lambda-Klasse Personenfähre ×1/)).toBeTruthy();
+    expect(screen.queryByText(/HWK-260 Hawk Frachtfähre ×1/)).toBeNull();
+  });
 });

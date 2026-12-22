@@ -1558,7 +1558,8 @@ export class ColonyProjectionService {
           inventory: hangarInventory,
           buildable: startableHangarShips
             .filter(
-              ({ shipClass, hangarDef }) =>
+              ({ shipClass, hangarDef, unlocked }) =>
+                unlocked &&
                 !hangarDef.salvageOnly &&
                 this.unlockResolver.isShipClassBuildableForFaction(
                   shipClass.key,
@@ -1654,7 +1655,7 @@ export class ColonyProjectionService {
             active:
               featureAccess.functions.groups.airfield.activeFunctionIds.length >
               0,
-            buildableCount: startableHangarShips.length,
+            buildableCount: startableHangarShips.filter(({ unlocked }) => unlocked).length,
             startableCount: startableHangarShips.filter(
               ({ amount }) => amount > 0,
             ).length,
@@ -1896,6 +1897,7 @@ export class ColonyProjectionService {
       shipClass: ShipClassDef;
       hangarDef: HangarShipDef;
       amount: number;
+      unlocked: boolean;
     }>
   > {
     const result = [];
@@ -1904,15 +1906,17 @@ export class ColonyProjectionService {
         where: { key: def.shipClassKey },
       });
       if (!shipClass || shipClass.isNpc) continue;
+      // Building needs the research; starting a stored hull does not (STU StartAirfieldShip), e.g. a bought one.
       const unlocked = await this.unlockResolver.isShipClassUnlocked(
         userId,
         shipClass.id,
       );
-      if (!unlocked) continue;
       const storage = await this.storageRepo.findOne({
         where: { colonyId: colony.id, commodityId: def.hangarCommodityId },
       });
-      result.push({ shipClass, hangarDef: def, amount: storage?.amount ?? 0 });
+      const amount = storage?.amount ?? 0;
+      if (!unlocked && amount <= 0) continue;
+      result.push({ shipClass, hangarDef: def, amount, unlocked });
     }
     return result;
   }
