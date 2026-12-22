@@ -20,6 +20,7 @@ import { MessagingService } from './messaging.service';
 import { AdminBroadcastService } from './admin-broadcast.service';
 import { Message } from './entities/message.entity';
 import { MessageFolder } from './message-folder';
+import { FOLDER_PAGE_SIZE } from './folder-page';
 
 const JWT_SECRET = 'integration-secret';
 
@@ -372,6 +373,31 @@ describe('message folders HTTP contract (Postgres, HTTP)', () => {
       folder: MessageFolder.SYSTEM,
       isRead: false,
     })).toBe(1);
+  });
+
+  it('marks messages on later pages read, not just the shown page', async () => {
+    const messages = dataSource.getRepository(Message);
+    const count = FOLDER_PAGE_SIZE * 2 + 1;
+    await messages.save(
+      Array.from({ length: count }, (_, i) =>
+        messages.create({
+          senderId: users.han.id,
+          recipientId: users.leia.id,
+          body: `Nachricht ${i}`,
+        }),
+      ),
+    );
+
+    const response = await call(
+      'leia',
+      '/messages/folders/PERSONAL/mark-read',
+      'POST',
+    );
+    expect(response).toMatchObject({ status: 201, body: { affected: count } });
+
+    const page2 = await call('leia', '/messages/folders/PERSONAL?page=2');
+    expect(page2.body.data).toHaveLength(FOLDER_PAGE_SIZE);
+    expect(page2.body.data.every((m: Message) => m.isRead)).toBe(true);
   });
 
   it('empties only the callers selected received folder', async () => {
