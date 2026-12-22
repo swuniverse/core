@@ -8,6 +8,9 @@ import { verifyProductionStartup } from './database/production-startup';
 async function bootstrap() {
   await verifyProductionStartup();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Trust only explicitly listed upstream proxies, never arbitrary forwarded headers.
+  const proxies = process.env.MULTI_ACCOUNT_TRUSTED_PROXIES?.split(',').map(p => p.trim()).filter(Boolean);
+  if (process.env.MULTI_ACCOUNT_IP === 'true' && proxies?.length) app.set('trust proxy', proxies);
   const jsonBodyLimit = process.env.JSON_BODY_LIMIT || '50mb';
   app.useBodyParser('json', { limit: jsonBodyLimit });
 

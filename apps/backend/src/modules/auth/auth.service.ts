@@ -183,7 +183,7 @@ export class AuthService {
     return { message: 'Das Passwort wurde geändert' };
   }
 
-  async register(dto: RegisterDto): Promise<RegisterResponse> {
+  async register(dto: RegisterDto, onCreated?: (id: number) => void): Promise<RegisterResponse> {
     const passwordHash = await bcrypt.hash(dto.password, 12);
     const email = dto.email.trim().toLowerCase();
     await this.assertEmailNotBlocked(email);
@@ -232,6 +232,7 @@ export class AuthService {
       });
       return userRepo.save(createdUser);
     });
+    onCreated?.(user.id);
 
     void this.mailService.sendVerificationMail(
       user.email,

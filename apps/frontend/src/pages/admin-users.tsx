@@ -1,3 +1,4 @@
+import { MultiBadge } from '../components/admin/MultiReport';
 import { Link } from 'react-router-dom';
 import { PlayerName } from '../components/PlayerName';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -33,7 +34,7 @@ interface UserEntry {
 export function AdminUsersPage() {
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(new URLSearchParams(location.search).get('player') ?? '');
   const [lockUser, setLockUser] = useState<UserEntry | null>(null);
   const [ticks, setTicks] = useState('1');
   const [reason, setReason] = useState('');
@@ -136,7 +137,7 @@ export function AdminUsersPage() {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead><tr className="bg-black/40 text-center font-bold text-swu-primary">
-            {['ID', 'Spieler', 'Fraktion', 'Allianz', 'Registriert', 'Letzte Aktivität', 'Status', 'ADMIN', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
+            {['ID', 'Spieler', 'Fraktion', 'Allianz', 'Registriert', 'Letzte Aktivität', 'Status', 'Multi', 'ADMIN', ...AVAILABLE_PERMISSIONS, 'Aktion'].map((label) => <th key={label} className="border border-swu-border px-1.5 py-1">{label}</th>)}
           </tr></thead>
           <tbody>{visibleUsers.map((user) => (
             <tr key={user.id} className="hover:bg-white/5">
@@ -154,6 +155,7 @@ export function AdminUsersPage() {
               <td className="border border-swu-border px-1.5 py-1">{formatDateTime(user.createdAt)}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.lastActiveAt ? formatDateTime(user.lastActiveAt) : '—'}</td>
               <td className="border border-swu-border px-1.5 py-1">{user.isAdmin ? 'Admin' : user.isNpc ? 'NPC' : user.lock ? `Gesperrt (${user.lock.remainingTicks}): ${user.lock.reason}` : user.blocked ? 'Blockiert, zur Löschung freigegeben' : user.vacationMode ? 'Urlaub' : user.deletionMark === AccountDeletionMark.Forbidden ? 'Löschverbot' : user.deletionMark ? `Löschmarke ${user.deletionMark}` : 'Aktiv'}</td>
+              <td className="text-center">{!user.isNpc && <MultiBadge id={user.id}/>}</td>
               <td className="border border-swu-border px-1.5 py-1 text-center"><input type="checkbox" aria-label={`ADMIN für ${user.username}`} checked={user.isAdmin} disabled={user.isNpc || user.id === ownId} onChange={() => setAdminUser(user)} /></td>
               {AVAILABLE_PERMISSIONS.map((permission) => <td key={permission} className="border border-swu-border px-1.5 py-1 text-center"><input type="checkbox" aria-label={`${permission} für ${user.username}`} checked={user.isAdmin || user.permissions.includes(permission)} disabled={user.isAdmin} onChange={() => void togglePermission(user, permission)} /></td>)}
               <td className="border border-swu-border px-1.5 py-1 text-center">{!user.isAdmin && <div className="flex justify-center gap-2">{user.lock ? <button type="button" onClick={() => void unlock(user)}>Entsperren</button> : <button type="button" onClick={() => { setLockUser(user); setTicks('1'); setReason(''); }}>Sperren</button>}<label className="flex items-center gap-1"><input type="checkbox" checked={user.deletionMark === AccountDeletionMark.Forbidden} onChange={() => void toggleDeletionForbidden(user)} />Löschverbot</label>{!user.blocked && <button type="button" className="border border-red-500 px-1 text-red-400" onClick={() => setBlockUser(user)}>Blockieren</button>}{!user.isNpc && <button type="button" onClick={() => { setPrestigeUser(user); setPrestigeAmount(''); setPrestigeReason(''); setPrestigeError(''); }}>Ansehen</button>}<button type="button" onClick={() => setDeleteUser(user)}>Sofort löschen</button></div>}</td>

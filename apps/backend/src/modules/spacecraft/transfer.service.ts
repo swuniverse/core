@@ -1,3 +1,4 @@
+import { recordFlow } from '../multi-account/monitor';
 import { InteractionContextService } from './interaction-context.service';
 import { checkInteraction, InteractionRule } from './interaction-policy';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
@@ -147,6 +148,7 @@ export class TransferService {
       }
       return { cargoItem, ship, colony };
     });
+    recordFlow(this.dataSource, result.colony.userId, result.ship.userId, commodityId, amount);
     await this.contextService.notifyForeignOwner(
       result.ship,
       result.colony,
@@ -347,6 +349,7 @@ export class TransferService {
       }
       return { ship, colony };
     });
+    recordFlow(this.dataSource, ship.userId, colony.userId, commodityId, amount);
     await this.contextService.notifyForeignOwner(
       ship,
       colony,
@@ -439,7 +442,7 @@ export class TransferService {
     amount: number,
     direction: ShipTransferDirection,
   ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+    const movement = await this.dataSource.transaction(async (manager) => {
       const ships = await manager.getRepository(Spacecraft).find({
         where: [{ id: shipId, userId }, { id: targetShipId }],
         relations: { location: { galaxyField: true, systemField: true } },
@@ -485,7 +488,9 @@ export class TransferService {
       fromStorage.amount -= amount;
       toStorage.amount += amount;
       await repo.save([fromStorage, toStorage]);
+      return { from: from.userId, to: to.userId, commodity: fromStorage.commodityId };
     });
+    recordFlow(this.dataSource, movement.from, movement.to, movement.commodity, amount, 'Torpedos');
   }
 
   async transferShipCargo(
@@ -496,7 +501,7 @@ export class TransferService {
     amount: number,
     direction: ShipTransferDirection,
   ): Promise<{ message: string }> {
-    return this.dataSource.transaction(async (manager) => {
+    const movement = await this.dataSource.transaction(async (manager) => {
       const ships = await manager.getRepository(Spacecraft).find({
         where: [{ id: shipId, userId }, { id: targetShipId }],
         relations: { location: { galaxyField: true, systemField: true } },
@@ -525,8 +530,10 @@ export class TransferService {
       }
       const name =
         this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
-      return { message: `${amount} ${name} (Energieverbrauch: ${energy})` };
+      return { from: from.userId, to: to.userId,  message: `${amount} ${name} (Energieverbrauch: ${energy})` };
     });
+    recordFlow(this.dataSource, movement.from, movement.to, commodityId, amount);
+    return { message: movement.message };
   }
 
   private wreckRecoveryListeners: Array<

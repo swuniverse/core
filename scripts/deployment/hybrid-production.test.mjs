@@ -22,7 +22,8 @@ class Adapter {
     if (options.output) await fs.writeFile(options.output, args.includes('capture') ? '{}' : 'archive evidence', { mode: 0o600 });
     if (args[0] === 'inspect') {
       const name = args[1];
-      return JSON.stringify([{ Image: image(name), State: { Running: false }, Config: {
+      return JSON.stringify([{ Image: image(name), State: { Running: name.includes('caddy') },
+        NetworkSettings: { Networks: { core_default: { Gateway: '172.18.0.1', IPAddress: '172.18.0.7' } } }, Config: {
         Env: ['DATABASE_URL=postgresql://swuniverse:test@db:5432/swuniverse', 'JWT_SECRET=test'],
         WorkingDir: '/app', Cmd: name.includes('caddy') ? ['caddy', 'run', '--config', '/etc/caddy/deployment/Caddyfile'] : ['node', 'dist/main.js'],
         Labels: { 'com.docker.compose.project': this.project || 'core' },
@@ -87,6 +88,9 @@ const migration = call => call.args.includes('migration:run') && call.options.en
 test('hybrid migration uses a verified backup and rehearsal before one original migration and systemd start', async t => {
   const { root, adapter, deployment } = await fixture(t);
   const backup = await deployment.deploy();
+  const backend = await fs.readFile(path.join(root, 'config/backend.env'), 'utf8');
+  assert.match(backend, /MULTI_ACCOUNT_IP="true"/);
+  assert.match(backend, /MULTI_ACCOUNT_TRUSTED_PROXIES="172\.18\.0\.7"/);
   const index = predicate => adapter.calls.findIndex(predicate);
   assert(index(c => c.command === 'systemctl' && c.args[0] === 'stop') < index(c => c.args.includes('pg_dump')));
   assert(index(c => c.args.includes('pg_restore')) < index(migration));

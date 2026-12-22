@@ -264,7 +264,17 @@ export class ProductionDeployment {
     return this.command(this.node, args, { timeout: this.timeouts.database,
       ...options, env: { ...this.environment, DEPLOYMENT_DATABASE: database, ...options.env } });
   }
-  migrate(database) {
+  async configureCaddy(values) {
+    const caddy = await this.inspect('swuniverse-prod-caddy');
+    const bridge = caddy.NetworkSettings?.Networks?.[this.project + '_default'];
+    const valid = caddy.State?.Running && bridge?.Gateway === this.bindHost &&
+      net.isIP(bridge?.IPAddress) === 4 && bridge.IPAddress !== this.bindHost;
+    values.MULTI_ACCOUNT_IP = valid && values.MULTI_ACCOUNT_IP !== 'false' ? 'true' : 'false';
+    values.MULTI_ACCOUNT_TRUSTED_PROXIES = valid ? bridge.IPAddress : '';
+    if (!valid) console.warn('Caddy-Adresse nicht verifiziert. IP-Abgleich bleibt aus.');
+  }
+  async migrate(database) {
+    await this.configureCaddy(this.environment);
     return this.command(this.node, ['node_modules/typeorm/cli.js', 'migration:run', '-d', migrationConfig], {
       timeout: this.timeouts.database, output: path.join(this.backup, 'migration-' + database + '.log'),
       env: { ...this.environment, DEPLOYMENT_DATABASE: database },
@@ -310,6 +320,7 @@ export class ProductionDeployment {
     const temporary = path.join(this.root, 'current-' + randomUUID());
     await fs.symlink(manifest.checkout, temporary); await fs.rename(temporary, path.join(this.root, 'current'));
     const values = await backendEnvironment(this.envFile, this.root, manifest.releaseId, this.bindHost);
+    await this.configureCaddy(values);
     await atomic(path.join(this.root, 'config', 'backend.env'), environmentFile(values)); this.environment = values;
   }
   async health({ host = this.bindHost, port = 3001, release = this.release } = {}) {

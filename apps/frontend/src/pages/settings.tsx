@@ -1,3 +1,4 @@
+import { Household } from './household';
 import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
@@ -14,6 +15,7 @@ import { formatDate } from '../lib/format';
 import { NumberInput } from '../components/NumberInput';
 
 type Tab =
+  | 'household'
   | 'profile'
   | 'security'
   | 'notifications'
@@ -23,6 +25,7 @@ type Tab =
 const TABS: { key: Tab; label: string }[] = [
   { key: 'profile', label: 'Profil' },
   { key: 'security', label: 'Sicherheit' },
+  { key: 'household', label: 'Haushalt' },
   { key: 'notifications', label: 'Benachrichtigungen' },
   { key: 'gameplay', label: 'Gameplay' },
   { key: 'danger', label: 'Gefahrenzone' },
@@ -54,6 +57,7 @@ export function SettingsPage() {
       <div className="mt-4">
         {activeTab === 'profile' && <ProfileTab />}
         {activeTab === 'security' && <SecurityTab />}
+        {activeTab === 'household' && <Household />}
         {activeTab === 'notifications' && <NotificationsTab />}
         {activeTab === 'gameplay' && <GameplayTab />}
         {activeTab === 'danger' && <DangerTab />}

@@ -1,3 +1,4 @@
+import { MultiPage } from '../pages/multi';
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { initAnalytics, schedulePageView } from '../lib/analytics';
@@ -192,6 +193,7 @@ export function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminRoute><AdminPage /></AdminRoute>} />
               <Route path="users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
+              <Route path="multi-accounts" element={<AdminRoute><MultiPage /></AdminRoute>} />
               <Route path="awards" element={<AdminRoute><AdminAwardsPage /></AdminRoute>} />
               <Route path="factions" element={<AdminRoute><AdminFactionsPage /></AdminRoute>} />
               <Route path="research-tree" element={<AdminRoute><AdminResearchTreePage /></AdminRoute>} />

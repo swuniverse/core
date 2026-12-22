@@ -41,6 +41,9 @@ services:
       DATABASE_URL: postgresql://swuniverse:${DB_PASSWORD:-devpassword}@db:5432/swuniverse
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-prod}
+      MULTI_ACCOUNT_IP: ${MULTI_ACCOUNT_IP:-false}
+      MULTI_ACCOUNT_TRUSTED_PROXIES: ${MULTI_ACCOUNT_TRUSTED_PROXIES:-}
+      MULTI_ACCOUNT_SECRET: ${MULTI_ACCOUNT_SECRET:-}
       EMAIL_BLOCKLIST_PEPPER: ${EMAIL_BLOCKLIST_PEPPER:-dev-email-blocklist-pepper}
       GAME_DATA_PATH: /app/game-data/data
       TYPEORM_SYNCHRONIZE: ${TYPEORM_SYNCHRONIZE:-false}

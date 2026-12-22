@@ -1,3 +1,5 @@
+import { Monitor } from '../multi-account/monitor';
+import { MultiController } from '../multi-account/controller';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -52,8 +54,9 @@ import { AccountDeletionModule } from '../account-deletion/account-deletion.modu
     SettingsModule,
     AccountDeletionModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MultiController],
   providers: [
+    Monitor,
     AuthService,
     AccountTokenService,
     JwtStrategy,

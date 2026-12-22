@@ -1,3 +1,4 @@
+import { MultiContext, useReport, open } from './MultiReport';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
 
@@ -20,6 +21,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: 'Spieler',
     items: [
       { label: 'Spielerliste', path: '/admin/users', description: 'Rechte, Sperren, Löschmarken und Ansehen der Spieler verwalten.' },
+      { label: 'Multi-Accounts', path: '/admin/multi-accounts', description: 'Verbindungen prüfen, Haushalte und Regeln verwalten.' },
       { label: 'Awards', path: '/admin/awards', description: 'NPC-, Rollenspiel- und Community-Awards an Spieler vergeben.' },
       { label: 'Fraktionen', path: '/admin/factions', description: 'Wählbarkeit der Fraktionen für neue Spieler verwalten.' },
       { label: 'Forschungsbaum', path: '/admin/research-tree', description: 'Vollständigen Forschungsbaum einer Fraktion ansehen.' },
@@ -76,6 +78,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export function AdminLayout() {
   const groups = useAdminNav();
   const isAdmin = useAuthStore((state) => state.user?.isAdmin);
+  const multi = useReport(Boolean(isAdmin));
+  const threshold = multi.report?.rules.critical ?? 80;
+  const critical = multi.report?.cases.filter(p => open(p) && p.score >= threshold).length ?? 0;
   return (
     <div className="lg:flex">
       <nav
@@ -92,14 +97,14 @@ export function AdminLayout() {
             <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-swu-muted">{group.title}</div>
             {group.items.map((item) => (
               <NavLink key={item.path} to={item.path} className={linkClass}>
-                {item.label}
+                {item.label}{item.path==="/admin/multi-accounts" && critical>0 && <strong className="ml-2 text-red-400">{critical}</strong>}
               </NavLink>
             ))}
           </div>
         ))}
       </nav>
       <div className="min-w-0 flex-1">
-        <Outlet />
+        <MultiContext.Provider value={multi}><Outlet /></MultiContext.Provider>
       </div>
     </div>
   );

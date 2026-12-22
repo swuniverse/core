@@ -28,7 +28,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       sub: payload.sub,
       username: payload.username,
       faction: payload.faction,
-      isAdmin: Boolean(payload.isAdmin),
+      isAdmin: Boolean(payload.isAdmin && user.isAdmin),
       // From the database so a revoked grant applies before the token expires.
       permissions: user.permissions ?? [],
     };

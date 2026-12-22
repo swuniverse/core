@@ -73,6 +73,7 @@ export async function resetDatabase(
       `TRUNCATE ${tables.join(', ')} RESTART IDENTITY CASCADE`,
     );
   }
+  await dataSource.query("INSERT INTO ma_config(id) VALUES (true) ON CONFLICT DO NOTHING");
   await ensureFactions(dataSource);
   // Preserve catalog roots; reset only changed values and disposable class/plan fixtures.
   await restoreCatalogFixture(dataSource,withoutShipClasses);

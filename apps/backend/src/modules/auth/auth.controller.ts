@@ -1,3 +1,6 @@
+import { Monitor } from '../multi-account/monitor';
+import type { Request as HttpRequest } from 'express';
+import { Optional } from '@nestjs/common';
 import {
   Controller,
   Post,
@@ -27,16 +30,24 @@ import { AdminGuard } from './admin.guard';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    @Optional() private monitor?: Monitor,
+  ) {}
 
   @Post('register')
-  register(@Body() dto: RegisterRequestDto) {
-    return this.authService.register(dto);
+  register(@Body() dto: RegisterRequestDto, @Request() req?: HttpRequest) {
+    return this.authService.register(
+      dto,
+      req ? (id) => this.monitor?.record(req, id, 'Registrierung') : undefined,
+    );
   }
 
   @Post('login')
-  login(@Body() dto: LoginRequestDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginRequestDto, @Request() req?: HttpRequest) {
+    const result = await this.authService.login(dto);
+    if (req) this.monitor?.record(req, result.user.id, 'Login');
+    return result;
   }
 
   @Post('verify-email')
@@ -56,8 +67,9 @@ export class AuthController {
 
   @UseGuards(AuthGuard('jwt'))
   @Post('logout')
-  logout(@Request() req: { user: { sub: number } }) {
-    return this.authService.logout(req.user.sub);
+  async logout(@Request() req: { user: { sub: number } }) {
+    await this.authService.logout(req.user.sub);
+    this.monitor?.record(req as unknown as HttpRequest, req.user.sub, 'Logout');
   }
 
   @Get('features')
