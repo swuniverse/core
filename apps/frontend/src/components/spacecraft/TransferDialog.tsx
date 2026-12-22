@@ -64,6 +64,7 @@ export function TransferDialog({
     'CARGO' | 'CREW' | 'TORPEDO' | 'SETTLERS'
   >('CARGO');
   const [crewAmount, setCrewAmount] = useState(1);
+  const [shieldFrequency, setShieldFrequency] = useState('');
   const [crewMode, setCrewMode] = useState<'AMOUNT' | 'INDIVIDUAL'>('AMOUNT');
   const [pending, setPending] = useState(false);
   const setError = useToastSetter('error');
@@ -197,7 +198,13 @@ export function TransferDialog({
             : `/spacecraft/${shipId}/cargo/${direction === 'TO_SHIP' ? 'load' : 'unload'}`,
           isShipTransfer
             ? { targetShipId, commodityId: item.commodityId, amount, direction }
-            : { colonyId, commodityId: item.commodityId, amount, initiator },
+            : {
+                colonyId,
+                commodityId: item.commodityId,
+                amount,
+                initiator,
+                ...(quote?.shieldFrequencyRequired ? { frequency: Number(shieldFrequency) } : {}),
+              },
         );
         done.push(result?.message ?? `${amount} ${name}`);
         remaining -= amount;
@@ -444,6 +451,18 @@ export function TransferDialog({
                     </label>
                   ))}
                 </div>
+                {quote?.shieldFrequencyRequired && (
+                  <label className="flex items-center gap-2 border-t border-swu-border px-2 py-1 text-xs">
+                    Schildfrequenz
+                    <NumberInput
+                      aria-label="Schildfrequenz"
+                      min={0}
+                      value={shieldFrequency}
+                      onChange={(event) => setShieldFrequency(event.target.value)}
+                      className="w-24 border border-swu-border bg-black px-1 py-0.5 text-center"
+                    />
+                  </label>
+                )}
                 <div className="flex justify-center gap-1 border-t border-swu-border p-2 text-xs">
                   <button
                     type="button"
@@ -461,6 +480,7 @@ export function TransferDialog({
                       pending ||
                       !hasAmounts ||
                       capacity === 0 ||
+                      (quote?.shieldFrequencyRequired === true && shieldFrequency === '') ||
                       shipQuote?.available === false
                     }
                     onClick={() => void transferAll()}

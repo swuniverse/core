@@ -72,6 +72,8 @@ export class ShipColonyContextService {
     colonyId: number,
     manager?: EntityManager,
     initiator: TransferInitiator = 'SHIP',
+    /** STU `Transfer`: own ships may beam commodities with foreign colonies. */
+    allowForeignColony = false,
   ) {
     const shipRepo = manager?.getRepository(Spacecraft) ?? this.shipRepo;
     const colonyRepo = manager?.getRepository(Colony) ?? this.colonyRepo;
@@ -89,7 +91,10 @@ export class ShipColonyContextService {
         lock: lockFor('spacecraft'),
       }),
       colonyRepo.findOne({
-        where: { id: colonyId, userId },
+        where:
+          allowForeignColony && initiator === 'SHIP'
+            ? { id: colonyId }
+            : { id: colonyId, userId },
         relations: ['systemField', 'fields'],
         lock: lockFor('colonies'),
       }),
@@ -102,6 +107,8 @@ export class ShipColonyContextService {
     )
       throw new NotFoundException('Schiff nicht gefunden');
     if (!colony) throw new NotFoundException('Kolonie nicht gefunden');
+    if (colony.userId == null)
+      throw new BadRequestException('Es lebt niemand auf dieser Kolonie');
     const changeable = await (
       manager?.getRepository(ColonyChangeable) ??
       this.colonyRepo.manager.getRepository(ColonyChangeable)
@@ -144,6 +151,35 @@ export class ShipColonyContextService {
     return 'Schilde müssen deaktiviert sein';
   }
 
+  /**
+   * STU `Transfer` for a foreign target colony: no vacation, and an active
+   * shield with a frequency only lets through who names that frequency
+   * (CommodityTransferStrategy::shieldsAreBlocking).
+   */
+  async foreignColonyBlockReason(
+    colony: Colony,
+    userId: number,
+    /** Omitted for the quote: the frequency is only asked when beaming. */
+    shield?: { frequency?: number },
+  ): Promise<string | null> {
+    if (colony.userId === userId || colony.userId == null) return null;
+    const owner = await this.userRepo.findOneBy({ id: colony.userId });
+    if (owner && isVacationEffective(owner))
+      return 'Aktion nicht möglich, der Spieler befindet sich im Urlaubsmodus!';
+    if (!shield) return null;
+    const { frequency } = shield;
+    return this.colonyShieldFrequencyRequired(colony) &&
+      frequency !== getColonyChangeable(colony).shieldFrequency
+      ? 'Die Schildfrequenz ist nicht korrekt'
+      : null;
+  }
+
+  /** STU `isShieldingEnabled() && getShieldFrequency()`: shields are only above 0 with an active generator. */
+  colonyShieldFrequencyRequired(colony: Colony): boolean {
+    const changeable = getColonyChangeable(colony);
+    return (changeable.shields ?? 0) > 0 && !!changeable.shieldFrequency;
+  }
+
   /** STU sends the target owner a trade message about the beamed goods. */
   async notifyForeignOwner(
     ship: Spacecraft,
@@ -151,10 +187,20 @@ export class ShipColonyContextService {
     commodityId: number,
     amount: number,
     direction: ColonyTransferDirection,
+    actorUserId?: number,
   ): Promise<void> {
     if (ship.userId === colony.userId) return;
     const commodity =
       this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
+    if (actorUserId === ship.userId && colony.userId != null) {
+      await this.messaging?.sendSystem(
+        colony.userId,
+        `Die ${ship.name} hat folgende Waren ${direction === 'TO_COLONY' ? 'zur' : 'von der'} Kolonie ${colony.name} transferiert: ${amount} ${commodity}`,
+        undefined,
+        MessageFolder.TRADE,
+      );
+      return;
+    }
     await this.messaging?.sendSystem(
       ship.userId,
       `Die Kolonie ${colony.name} hat folgende Waren ${direction === 'TO_SHIP' ? 'zur' : 'von der'} ${ship.name} verladen: ${amount} ${commodity}`,
@@ -205,13 +251,13 @@ export class ShipColonyContextService {
         colonyId,
         undefined,
         initiator,
+        true,
       );
-      const blockReason = await this.foreignShipBlockReason(
-        ship,
-        userId,
-        direction,
-      );
+      const blockReason =
+        (await this.foreignShipBlockReason(ship, userId, direction)) ??
+        (await this.foreignColonyBlockReason(colony, userId));
       if (blockReason) throw new BadRequestException(blockReason);
+      const foreignColony = colony.userId !== userId;
       if (ship.userId !== userId) {
         return this.foreignQuote(ship, colony, colonyId, direction);
       }
@@ -255,7 +301,10 @@ export class ShipColonyContextService {
               `Ware #${item.commodityId}`,
             amount: item.amount,
           })),
-        settlers: this.settlersQuote(ship, colony, shipCargo),
+        // Settlers and crew stay own-colony only (STU acceptsCrewFrom).
+        settlers: foreignColony ? undefined : this.settlersQuote(ship, colony, shipCargo),
+        shieldFrequencyRequired:
+          foreignColony && this.colonyShieldFrequencyRequired(colony),
         energyPerCapacity: TRANSFER_CAPACITY_PER_EPS,
       };
     } catch (error) {

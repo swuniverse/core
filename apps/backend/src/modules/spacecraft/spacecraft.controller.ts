@@ -345,6 +345,12 @@ class CargoTransferDto {
   @IsOptional()
   @IsIn(['SHIP', 'COLONY'])
   initiator?: TransferInitiator;
+
+  /** Shield frequency of a shielded foreign colony (STU Transfer). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  frequency?: number;
 }
 
 class ColonyAmountTransferDto {
@@ -1661,6 +1667,7 @@ export class SpacecraftController {
       dto.commodityId,
       dto.amount,
       dto.initiator,
+      dto.frequency,
     );
   }
 
@@ -1979,6 +1986,7 @@ export class SpacecraftController {
       dto.commodityId,
       dto.amount,
       dto.initiator,
+      dto.frequency,
     );
   }
 }

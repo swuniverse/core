@@ -171,3 +171,44 @@ it('beams every filled commodity with one Verladen click (STU), capped by free c
     ['/spacecraft/7/cargo/load', { colonyId: 5, commodityId: 2, amount: 10, initiator: 'SHIP' }],
   ]);
 });
+
+it('asks a shielded foreign colony for its shield frequency before beaming', async () => {
+  mocks.get.mockResolvedValue({
+    available: true,
+    reason: null,
+    colonyId: 3,
+    cargo: { shipUsed: 0, shipMax: 100, colonyFree: 500 },
+    shipCargo: [],
+    colonyCargo: [{ commodityId: 7, commodityName: 'Tibanna', amount: 40 }],
+    shieldFrequencyRequired: true,
+    energyPerCapacity: 10,
+  });
+  mocks.post.mockResolvedValue(undefined);
+  render(
+    <TransferDialog
+      shipId={8}
+      colonyId={3}
+      colonyName="Wolkenstadt"
+      direction="TO_SHIP"
+      crewTransfer={false}
+      onClose={vi.fn()}
+      onTransfer={vi.fn()}
+    />,
+  );
+
+  fireEvent.change(await screen.findByLabelText('Menge Tibanna'), { target: { value: '5' } });
+  const beam = screen.getByRole('button', { name: 'Verladen' }) as HTMLButtonElement;
+  expect(beam.disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Crew' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Schildfrequenz'), { target: { value: '4711' } });
+  fireEvent.click(beam);
+  await waitFor(() =>
+    expect(mocks.post).toHaveBeenCalledWith('/spacecraft/8/cargo/load', {
+      colonyId: 3,
+      commodityId: 7,
+      amount: 5,
+      initiator: 'SHIP',
+      frequency: 4711,
+    }),
+  );
+});

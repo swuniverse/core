@@ -1081,6 +1081,7 @@ export function FieldContextPanel({
           colonyId={context.colony.id}
           colonyName={context.colony.name}
           direction={transfer}
+          crewTransfer={context.colony.isOwn}
           onClose={() => setTransfer(null)}
           onTransfer={onUpdate}
         />

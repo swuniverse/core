@@ -239,4 +239,76 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     ]);
     expect(toColony.colonyCargo).toEqual([]);
   });
+
+  describe('own ship with a foreign colony (STU Transfer)', () => {
+    async function foreignColonySetup(shield?: { shields: number; frequency: number }) {
+      const ctx = await setup();
+      await source.getRepository('Spacecraft').update(ctx.ship.id, { energy: 50 });
+      if (shield)
+        await source
+          .getRepository('ColonyChangeable')
+          .update({ colonyId: ctx.colony.id }, { shields: shield.shields, shieldFrequency: shield.frequency });
+      return ctx;
+    }
+
+    it('beams to and from the colony, charges the ship and notifies the colony owner', async () => {
+      const { colonist, captain, colony, ship, transfer, messaging } = await foreignColonySetup();
+
+      await transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 10);
+      expect(await shipCargo(ship.id)).toBe(15);
+      expect(await colonyStock(colony.id)).toBe(30);
+      await transfer.unloadCargo(ship.id, captain.id, colony.id, COMMODITY, 15);
+      expect(await colonyStock(colony.id)).toBe(45);
+      expect(await colonyEnergy(colony.id)).toBe(50);
+
+      expect(messaging.sendSystem).toHaveBeenCalledWith(
+        colonist.id,
+        'Die Rasender Falke hat folgende Waren von der Kolonie Wolkenstadt transferiert: 10 Tibanna',
+        undefined,
+        'TRADE',
+      );
+      expect(messaging.sendSystem).toHaveBeenCalledWith(
+        colonist.id,
+        'Die Rasender Falke hat folgende Waren zur Kolonie Wolkenstadt transferiert: 15 Tibanna',
+        undefined,
+        'TRADE',
+      );
+    });
+
+    it('needs the shield frequency of a shielded colony in both directions', async () => {
+      const { captain, colony, ship, context, transfer } = await foreignColonySetup({ shields: 10, frequency: 4711 });
+
+      const quote = await context.getQuote(ship.id, captain.id, colony.id, 'SHIP', 'TO_SHIP');
+      expect(quote).toMatchObject({ available: true, shieldFrequencyRequired: true });
+      expect(quote.settlers).toBeUndefined();
+
+      await expect(transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 1)).rejects.toThrow(
+        'Die Schildfrequenz ist nicht korrekt',
+      );
+      await expect(
+        transfer.unloadCargo(ship.id, captain.id, colony.id, COMMODITY, 1, 'SHIP', 1234),
+      ).rejects.toThrow('Die Schildfrequenz ist nicht korrekt');
+      await transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 1, 'SHIP', 4711);
+      expect(await colonyStock(colony.id)).toBe(39);
+    });
+
+    it('ignores the frequency when the shields are down', async () => {
+      const { captain, colony, ship, context, transfer } = await foreignColonySetup({ shields: 0, frequency: 4711 });
+      expect((await context.getQuote(ship.id, captain.id, colony.id)).shieldFrequencyRequired).toBe(false);
+      await transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 1);
+      expect(await colonyStock(colony.id)).toBe(39);
+    });
+
+    it('blocks colonies of players on vacation', async () => {
+      const { colonist, captain, colony, ship, context, transfer } = await foreignColonySetup();
+      await source
+        .getRepository('User')
+        .update(colonist.id, { vacationMode: true, vacationStartedAt: new Date(Date.now() - 3 * 86_400_000) });
+      expect(await context.getQuote(ship.id, captain.id, colony.id)).toMatchObject({
+        available: false,
+        reason: 'Aktion nicht möglich, der Spieler befindet sich im Urlaubsmodus!',
+      });
+      await expect(transfer.loadCargo(ship.id, captain.id, colony.id, COMMODITY, 1)).rejects.toThrow('Urlaubsmodus');
+    });
+  });
 });

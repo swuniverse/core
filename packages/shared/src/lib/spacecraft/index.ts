@@ -1335,6 +1335,8 @@ export interface SpacecraftTransferQuoteDto {
     maxLoad: number;
     maxUnload: number;
   };
+  /** Foreign colony with an active shield: beaming needs its shield frequency (STU Transfer). */
+  shieldFrequencyRequired?: boolean;
   energyPerCapacity: number;
 }
 

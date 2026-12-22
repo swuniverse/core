@@ -107,6 +107,7 @@ export class TransferService {
     commodityId: number,
     amount: number,
     initiator: TransferInitiator = 'SHIP',
+    frequency?: number,
   ): Promise<CargoItem> {
     const result = await this.dataSource.transaction(async (manager) => {
       const { ship, colony } = await this.requireColonyTransfer(
@@ -116,6 +117,7 @@ export class TransferService {
         manager,
         initiator,
         'TO_SHIP',
+        { allowForeignColony: true, frequency },
       );
       this.assertCommodityBeamable(
         commodityId,
@@ -151,6 +153,7 @@ export class TransferService {
       commodityId,
       amount,
       'TO_SHIP',
+      userId,
     );
     return result.cargoItem;
   }
@@ -163,6 +166,7 @@ export class TransferService {
     manager: EntityManager,
     initiator: TransferInitiator,
     direction: ColonyTransferDirection,
+    foreignColony?: { allowForeignColony: true; frequency?: number },
   ) {
     const context = await this.contextService.requireContext(
       shipId,
@@ -170,12 +174,19 @@ export class TransferService {
       colonyId,
       manager,
       initiator,
+      !!foreignColony,
     );
-    const reason = await this.contextService.foreignShipBlockReason(
-      context.ship,
-      userId,
-      direction,
-    );
+    const reason =
+      (await this.contextService.foreignShipBlockReason(
+        context.ship,
+        userId,
+        direction,
+      )) ??
+      (await this.contextService.foreignColonyBlockReason(
+        context.colony,
+        userId,
+        foreignColony && { frequency: foreignColony.frequency },
+      ));
     if (reason) throw new BadRequestException(reason);
     return context;
   }
@@ -292,6 +303,7 @@ export class TransferService {
     commodityId: number,
     amount: number,
     initiator: TransferInitiator = 'SHIP',
+    frequency?: number,
   ): Promise<void> {
     const { ship, colony } = await this.dataSource.transaction(async (manager) => {
       const { ship, colony } = await this.requireColonyTransfer(
@@ -301,6 +313,7 @@ export class TransferService {
         manager,
         initiator,
         'TO_COLONY',
+        { allowForeignColony: true, frequency },
       );
       this.assertCommodityBeamable(
         commodityId,
@@ -340,6 +353,7 @@ export class TransferService {
       commodityId,
       amount,
       'TO_COLONY',
+      userId,
     );
   }
 
