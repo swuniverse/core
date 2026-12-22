@@ -1258,10 +1258,6 @@ export interface SpacecraftFieldContextDto {
   information: {
     canSectorScan: boolean;
     cartographyKnown: boolean;
-    /** Active LSS range; the hint colours scale with twice this range like STU. */
-    sensorRange?: number;
-    /** STU "Anomalie in der Nähe": nearest active anomaly within twice the LSS range, only without anomalies on this field. */
-    nearbyAnomalyDistance?: number | null;
     /** STU `influenceArea` macro: station territory of the galaxy field; `administrated` reads "Einflussbereich". */
     territory?: (StarmapTerritoryOwnerDto & { administrated: boolean }) | null;
     entrySystem?: {

@@ -79,24 +79,6 @@ type SubspaceAnalysisResult = {
   energy: number;
 };
 
-/** STU `GradientColor`: green → yellow → red as `value` moves from `lowest` to `highest`. */
-export function gradientColor(value: number, lowest: number, highest: number): string {
-  const diff = highest - lowest;
-  const percent =
-    diff === 0 ? (value <= lowest ? 0 : 100) : Math.min(100, (100 / diff) * (value - lowest));
-  const [from, to, part] =
-    percent <= 50
-      ? [[0x00, 0xff, 0x00], [0xff, 0xd5, 0x00], percent * 2]
-      : [[0xff, 0xd5, 0x00], [0xff, 0x00, 0x00], (percent - 50) * 2];
-  return `#${from
-    .map((channel, index) =>
-      Math.round(channel + ((to[index] - channel) * part) / 100)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`;
-}
-
 /** STU `influenceArea` macro in `control_mid.twig`. */
 function TerritoryLine({
   territory,
@@ -661,21 +643,6 @@ export function FieldContextPanel({
                 <OpenSeasonalAnomalyButton shipId={shipId} anomaly={anomaly} onUpdate={onUpdate} />
               </span>
             ))}
-            {context.information.nearbyAnomalyDistance != null && (
-              <span
-                className="inline-block px-1"
-                style={{
-                  border: `2px solid ${gradientColor(
-                    context.information.nearbyAnomalyDistance,
-                    (context.information.sensorRange ?? 0) * 2,
-                    0,
-                  )}`,
-                }}
-                title="Es wurde eine Anomalie in der Nähe detektiert"
-              >
-                Anomalie in der Nähe
-              </span>
-            )}
           </div>
           {hasSystemColumn && (
           <div className="min-w-0 space-y-2 border-l border-swu-border p-2">

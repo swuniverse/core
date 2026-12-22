@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState, type ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { FieldContextPanel, gradientColor } from './FieldContextPanel';
+import { FieldContextPanel } from './FieldContextPanel';
 import { systemTypeImage } from '../../lib/assets';
 
 const apiMocks = vi.hoisted(() => ({
@@ -251,26 +251,12 @@ describe('FieldContextPanel', () => {
               coordinates: { x: 1, y: 2 },
               starSystem: null,
               colony: null,
-              information: { canSectorScan: false, cartographyKnown: false, sensorRange: 3, ...information },
+              information: { canSectorScan: false, cartographyKnown: false, ...information },
             }}
             onUpdate={vi.fn()}
           />
         </MemoryRouter>,
       );
-
-    it('colours the nearby anomaly hint red when close', () => {
-      renderInformation({ nearbyAnomalyDistance: 0 });
-
-      const anomaly = screen.getByTitle('Es wurde eine Anomalie in der Nähe detektiert');
-      expect(anomaly.textContent).toBe('Anomalie in der Nähe');
-      expect(anomaly.style.border).toBe('2px solid #ff0000');
-    });
-
-    it('hides the anomaly hint without a nearby anomaly', () => {
-      renderInformation({ nearbyAnomalyDistance: null });
-
-      expect(screen.queryByText('Anomalie in der Nähe')).toBeNull();
-    });
 
     it('shows the alliance territory and the settler influence area like STU', () => {
       const { unmount } = renderInformation({
@@ -283,13 +269,6 @@ describe('FieldContextPanel', () => {
         territory: { playerId: 4, playerName: 'Mon', allianceId: null, allianceName: null, administrated: true },
       });
       expect(screen.getByRole('link', { name: 'Einflussbereich des Siedlers Mon' }).getAttribute('href')).toBe('/players/4');
-    });
-
-    it('computes the STU gradient from green over yellow to red', () => {
-      expect(gradientColor(0, 0, 10)).toBe('#00ff00');
-      expect(gradientColor(5, 0, 10)).toBe('#ffd500');
-      expect(gradientColor(12, 0, 10)).toBe('#ff0000');
-      expect(gradientColor(2, 6, 0)).toBe(gradientColor(4, 0, 6));
     });
   });
 

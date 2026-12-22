@@ -2925,7 +2925,6 @@ export class SpacecraftService {
         )
       : false;
     const anomalies = (await this.anomalyQuery?.findAtLocation(ship.locationId)) ?? [];
-    const proximity = await this.getFieldProximityHints(ship, location, anomalies.length > 0);
     const territoryOwner =
       entryField && this.fieldDetails
         ? await this.fieldDetails.territoryOwnerAt(entryField.layerId, entryField.cx, entryField.cy)
@@ -3000,7 +2999,6 @@ export class SpacecraftService {
       information: {
         canSectorScan: systems.SHORT_RANGE_SENSORS?.active === true,
         cartographyKnown: cartography?.status === 'DONE',
-        ...proximity,
         territory: territoryOwner
           ? { ...territoryOwner, administrated: entryField?.adminRegionKey != null }
           : null,
@@ -3028,20 +3026,6 @@ export class SpacecraftService {
           : null,
       },
     };
-  }
-
-  /** STU `control_mid.twig` "Anomalie in der Nähe"; needs running long range sensors. */
-  private async getFieldProximityHints(
-    ship: Spacecraft,
-    location: ReturnType<typeof resolveSpacecraftLocation>,
-    anomaliesHere: boolean,
-  ) {
-    const sensorRange = await this.getSensorRange(ship);
-    const nearbyAnomalyDistance =
-      sensorRange > 0 && !anomaliesHere && location?.scope === 'GALAXY' && this.anomalyQuery
-        ? await this.anomalyQuery.closestDistance(location.layerId, location.x, location.y, sensorRange)
-        : null;
-    return { sensorRange, nearbyAnomalyDistance };
   }
 
   private getSystemExitUnavailableReason(

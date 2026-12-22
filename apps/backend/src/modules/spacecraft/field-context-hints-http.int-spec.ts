@@ -27,8 +27,6 @@ import { GalaxyField } from '../starmap/entities/galaxy-field.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { InfluenceArea, InfluenceSourceType } from '../starmap/entities/influence-area.entity';
-import { Anomaly } from '../anomaly/entities/anomaly.entity';
-import { AnomalyType } from '../anomaly/entities/anomaly-type.entity';
 
 const JWT_SECRET = 'field-context-hints-http-integration-secret';
 
@@ -37,7 +35,6 @@ describe('field context hints (PostgreSQL, HTTP)', () => {
   let app: INestApplication;
   let ownerId: number;
   let shipClassId: number;
-  let ellipseTypeId: number;
   const jwt = new JwtService({ secret: JWT_SECRET });
 
   beforeAll(async () => {
@@ -107,9 +104,6 @@ describe('field context hints (PostgreSQL, HTTP)', () => {
         anomalyMass: 1,
       })
     ).id;
-    ellipseTypeId = (
-      await source.getRepository(AnomalyType).save({ key: 'SUBSPACE_ELLIPSE' })
-    ).id;
   });
 
   async function get<T>(path: string): Promise<T> {
@@ -148,23 +142,6 @@ describe('field context hints (PostgreSQL, HTTP)', () => {
     });
     return ship;
   }
-
-  it('reports the nearest anomaly within twice the LSS range', async () => {
-    const { field } = await galaxy();
-    const here = await field(2, 2);
-    const anomaly = await field(5, 6);
-    await source.getRepository(Anomaly).save({ typeId: ellipseTypeId, locationId: anomaly.location.id, remainingTicks: 3 });
-    const ship = await scoutAt(here.location.id);
-
-    const context = await get<SpacecraftFieldContextDto>(`spacecraft/${ship.id}/field-context`);
-    expect(context.information.sensorRange).toBeGreaterThanOrEqual(3);
-    expect(context.information.nearbyAnomalyDistance).toBe(5);
-
-    // Without running long range sensors the hint does not appear.
-    const blind = await scoutAt(here.location.id, false);
-    const blindContext = await get<SpacecraftFieldContextDto>(`spacecraft/${blind.id}/field-context`);
-    expect(blindContext.information.nearbyAnomalyDistance).toBeNull();
-  });
 
   it('reports the station territory of the field, as influence area in an administrated region', async () => {
     const { layer, field } = await galaxy();
