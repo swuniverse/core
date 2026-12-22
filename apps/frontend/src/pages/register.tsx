@@ -1,9 +1,10 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
-import { AuthShell } from '../components/auth/AuthShell';
 import { WIKI_URL } from '../lib/external-links';
 import { useAuthStore } from '../stores/auth.store';
+import { factionColor, factionPoster } from '../components/auth/faction-posters';
+import { MusterungShell } from '../components/auth/MusterungShell';
 import type { AuthResponse, RegisterResponse } from '@swuniverse/shared';
 
 interface FactionOption {
@@ -30,7 +31,6 @@ function passwordStrength(pw: string): number {
 export function RegisterPage() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [step, setStep] = useState<1 | 2>(1);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,9 +41,7 @@ export function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
-  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>(
-    'idle',
-  );
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   useEffect(() => {
     api.get<FactionOption[]>('/factions').then(setFactions);
@@ -55,7 +53,6 @@ export function RegisterPage() {
     e.preventDefault();
     if (!factionId) {
       setError('Wähle eine Fraktion');
-      setStep(1);
       return;
     }
     setError('');
@@ -76,9 +73,7 @@ export function RegisterPage() {
         setRegisteredEmail(res.email);
       }
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Registrierung fehlgeschlagen',
-      );
+      setError(err instanceof ApiError ? err.message : 'Registrierung fehlgeschlagen');
     } finally {
       setLoading(false);
     }
@@ -96,228 +91,176 @@ export function RegisterPage() {
 
   if (registeredEmail) {
     return (
-      <AuthShell
-        title="Prüfe dein Postfach."
-        lead={
-          <>
-            Wir haben einen Bestätigungslink an <strong>{registeredEmail}</strong>{' '}
-            geschickt. Sobald du ihn geöffnet hast, ist dein Konto aktiv und du
-            kannst dich anmelden. Der Link ist 24 Stunden gültig.
-          </>
-        }
-      >
-        <div className="swu-auth__form">
-          <button
-            className="swu-btn swu-btn--ghost swu-btn--wide"
-            type="button"
-            onClick={handleResend}
-            disabled={resendState !== 'idle'}
-          >
-            {resendState === 'sending'
-              ? 'Wird gesendet...'
-              : resendState === 'sent'
-                ? 'Mail wurde erneut gesendet'
-                : 'Mail erneut senden'}
-          </button>
-          <div className="swu-auth__meta">
-            <Link to="/login">Zurück zum Login</Link>
+      <MusterungShell>
+        <section className="mus-mail" aria-labelledby="mail-title">
+          <h1 id="mail-title">Dein Bescheid ist unterwegs.</h1>
+          <p>
+            Der Bestätigungslink ging an <strong>{registeredEmail}</strong> und gilt 24 Stunden.
+          </p>
+          <div className="mus-actions">
+            <button
+              className="mus-btn mus-btn--line"
+              type="button"
+              onClick={handleResend}
+              disabled={resendState !== 'idle'}
+            >
+              {resendState === 'sending'
+                ? 'Wird gesendet...'
+                : resendState === 'sent'
+                  ? 'Mail wurde erneut gesendet'
+                  : 'Mail erneut senden'}
+            </button>
+            <Link className="mus-btn mus-btn--line" to="/login">
+              Zum Login
+            </Link>
           </div>
-        </div>
-      </AuthShell>
+        </section>
+      </MusterungShell>
     );
   }
 
   return (
-    <AuthShell
-      wide
-      title={step === 1 ? 'Wähle deine Fraktion.' : 'Lege deinen Zugang an.'}
-      lead={
-        step === 1
-          ? 'Sie bestimmt deine Seite im Konflikt.'
-          : selected
-            ? `Du startest bei ${selected.name}.`
-            : undefined
-      }
-    >
-      <ol className="swu-steps-bar" aria-label="Fortschritt">
-        <li aria-current={step === 1 ? 'step' : undefined}>1 Fraktion</li>
-        <li aria-current={step === 2 ? 'step' : undefined}>2 Zugang</li>
-        <li>3 E-Mail bestätigen</li>
-      </ol>
+    <MusterungShell>
+      <form className="mus-draft" onSubmit={handleSubmit}>
+        <section aria-labelledby="draft-title">
+          <h1 id="draft-title">Musterungsbogen</h1>
+          <p className="mus-draft__lead">Unter welcher Flagge dienst du?</p>
+          <fieldset className="mus-pick">
+            <legend className="sr-only">Fraktion wählen</legend>
+            {factions
+              .filter((f) => f.isSelectable)
+              .map((f) => {
+                const poster = factionPoster(f.key);
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={factionId === f.id}
+                    disabled={!f.hasFreePlayerSlots}
+                    title={
+                      f.hasFreePlayerSlots
+                        ? undefined
+                        : 'Alle vorgesehenen Spielerplätze dieser Fraktion sind belegt'
+                    }
+                    onClick={() => {
+                      setError('');
+                      setFactionId(f.id);
+                    }}
+                    style={factionColor(f.colorPrimary)}
+                  >
+                    {poster ? (
+                      <img src={poster.src} width={900} height={1350} alt="" />
+                    ) : (
+                      <span className="mus-pick__blank" aria-hidden="true" />
+                    )}
+                    <span className="mus-pick__label">
+                      <b>{f.name}</b>
+                      {f.playerLimit > 0 ? `${f.playerCount}/${f.playerLimit}` : f.playerCount}{' '}
+                      Siedler
+                      {!f.hasFreePlayerSlots && ', voll'}
+                    </span>
+                  </button>
+                );
+              })}
+          </fieldset>
+        </section>
 
-      <form className="swu-auth__form" onSubmit={handleSubmit}>
-        {error && (
-          <div className="auth-error" role="alert" tabIndex={-1}>
-            {error}
-          </div>
-        )}
-
-        {step === 1 && (
-          <>
-            <fieldset className="swu-factions">
-              <legend className="visually-hidden">Fraktion wählen</legend>
-              <div className="swu-factions__row">
-                {factions
-                  .filter((f) => f.isSelectable)
-                  .map((f) => (
-                    <button
-                      className={`swu-faction ${factionId === f.id ? 'swu-faction--selected' : ''}`}
-                      key={f.id}
-                      type="button"
-                      aria-pressed={factionId === f.id}
-                      disabled={!f.hasFreePlayerSlots}
-                      title={
-                        f.hasFreePlayerSlots
-                          ? undefined
-                          : 'Alle vorgesehenen Spielerplätze dieser Fraktion sind belegt'
-                      }
-                      onClick={() => setFactionId(f.id)}
-                      style={{ color: f.colorPrimary }}
-                    >
-                      <span
-                        className="swu-faction__mark"
-                        style={{ backgroundColor: f.colorPrimary }}
-                        aria-hidden="true"
-                      />
-                      <span>{f.name}</span>
-                      <span className="swu-faction__count">
-                        {f.playerLimit > 0
-                          ? `${f.playerCount}/${f.playerLimit}`
-                          : f.playerCount}{' '}
-                        Siedler
-                        {!f.hasFreePlayerSlots && ', voll'}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </fieldset>
-            <button
-              className="swu-btn swu-btn--primary swu-btn--wide"
-              type="button"
-              disabled={!factionId}
-              onClick={() => {
-                setError('');
-                setStep(2);
-              }}
-            >
-              Weiter
-            </button>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <div className="swu-register-card__fields">
-              <label className="swu-field">
-                <span>
-                  Commander Name{' '}
-                  <small className="swu-field__hint">3 bis 32 Zeichen</small>
-                </span>
-                <input
-                  name="commander"
-                  autoComplete="username"
-                  placeholder="z. B. TarkinShadow"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  minLength={3}
-                  maxLength={32}
-                />
-              </label>
-              <label className="swu-field">
-                <span>
-                  E-Mail{' '}
-                  <small className="swu-field__hint">zur Kontobestätigung</small>
-                </span>
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="commander@galaxy.net"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </label>
+        <section className="mus-sheet" aria-labelledby="sheet-title">
+          <h2 id="sheet-title">Personalien</h2>
+          <p className="mus-sheet__note">
+            {selected ? `Du trittst ${selected.name} bei.` : 'Wähle zuerst deine Fraktion.'}
+          </p>
+          {error && (
+            <div className="mus-error" role="alert" tabIndex={-1}>
+              {error}
             </div>
-            <label className="swu-field">
-              <span>Passwort</span>
-              <div className="swu-password-field">
-                <input
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="Mindestens 8 Zeichen"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={8}
-                />
-                <button
-                  className="swu-password-toggle"
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={
-                    showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'
-                  }
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? 'Verbergen' : 'Anzeigen'}
-                </button>
-              </div>
-            </label>
-            {password.length > 0 && (
-              <div
-                className="swu-password-strength"
-                data-level={passwordStrength(password)}
-                aria-hidden="true"
-              >
-                <span className="swu-password-strength__seg" />
-                <span className="swu-password-strength__seg" />
-                <span className="swu-password-strength__seg" />
-                <span className="swu-password-strength__seg" />
-              </div>
-            )}
-            <label className="swu-field">
+          )}
+          <label className="mus-field">
+            Commander-Name <small>3 bis 32 Zeichen</small>
+            <input
+              name="commander"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              minLength={3}
+              maxLength={32}
+            />
+          </label>
+          <label className="mus-field">
+            E-Mail <small>zur Kontobestätigung</small>
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="mus-field">
+            Passwort <small>mindestens 8 Zeichen</small>
+            <span className="mus-pw">
               <input
-                name="acceptedTerms"
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
               />
-              <span>
-                Ich habe die{' '}
-                <a href={WIKI_URL} target="_blank" rel="noopener noreferrer">
-                  Spielregeln
-                </a>{' '}
-                und den{' '}
-                <Link to="/datenschutz" target="_blank">
-                  Datenschutzhinweis
-                </Link>{' '}
-                gelesen und bin damit einverstanden.
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? 'Verbergen' : 'Anzeigen'}
+              </button>
+            </span>
+            {password.length > 0 && (
+              <span className="mus-meter" data-level={passwordStrength(password)} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
               </span>
-            </label>
+            )}
+          </label>
+          <label className="mus-terms">
+            <input
+              name="acceptedTerms"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+            />
+            <span>
+              Ich habe die{' '}
+              <a href={WIKI_URL} target="_blank" rel="noopener noreferrer">
+                Spielregeln
+              </a>{' '}
+              und den{' '}
+              <Link to="/datenschutz" target="_blank">
+                Datenschutzhinweis
+              </Link>{' '}
+              gelesen und bin damit einverstanden.
+            </span>
+          </label>
+          <div>
             <button
-              className="swu-btn swu-btn--primary swu-btn--wide"
+              className="mus-btn mus-btn--primary"
               type="submit"
               disabled={loading || !factionId || !acceptedTerms}
             >
               {loading ? 'Wird registriert...' : 'Commander registrieren'}
             </button>
-            <button
-              className="swu-btn swu-btn--ghost swu-btn--wide"
-              type="button"
-              onClick={() => setStep(1)}
-            >
-              Fraktion ändern
-            </button>
-          </>
-        )}
-
-        <div className="swu-auth__meta">
-          <Link to="/login">Zurück zum Login</Link>
-        </div>
+          </div>
+          <p className="mus-meta">
+            Schon registriert? <Link to="/login">Zum Login</Link>
+          </p>
+        </section>
       </form>
-    </AuthShell>
+    </MusterungShell>
   );
 }

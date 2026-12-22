@@ -108,7 +108,7 @@ describe('LandingPage', () => {
 
     await waitFor(() => expect(screen.getByText('Wartung läuft')).toBeTruthy());
     expect(screen.getByLabelText('Spielstatus').className).toContain(
-      'swu-game-status',
+      'mus-status',
     );
     expect(screen.getByText('Spielstatus')).toBeTruthy();
     expect(screen.getByText('Update läuft.')).toBeTruthy();
@@ -127,27 +127,29 @@ describe('LandingPage', () => {
     }
   });
 
-  it('lists the latest older news under Aktuelles without repeating the newest one', async () => {
+  it('shows the three newest news under Durchsagen', async () => {
     vi.mocked(api.get).mockImplementation((path: string) => {
       if (path === '/news') {
         return Promise.resolve([
           { id: 3, title: 'Neueste', renderedText: 'a', links: [], isChangelog: false, createdAt: '2026-11-03T12:00:00.000Z' },
           { id: 2, title: 'Mittlere', renderedText: 'b', links: [], isChangelog: true, createdAt: '2026-11-02T12:00:00.000Z' },
           { id: 1, title: 'Alte', renderedText: 'c', links: [], isChangelog: false, createdAt: '2026-11-01T12:00:00.000Z' },
+          { id: 0, title: 'Uralt', renderedText: 'd', links: [], isChangelog: false, createdAt: '2026-10-01T12:00:00.000Z' },
         ]);
       }
       if (path === '/game-status') return Promise.resolve({ status: 'ONLINE', message: '' });
       return Promise.resolve(null);
     });
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
-    const heading = await screen.findByRole('heading', { name: 'Aktuelles' });
-    const section = heading.closest('section')!;
-    expect(section.textContent).toContain('Changelog: Mittlere');
+    await screen.findByText('Neueste');
+    const section = screen.getByRole('heading', { name: 'Durchsagen' }).closest('section')!;
+    expect(section.textContent).toContain('Mittlere');
     expect(section.textContent).toContain('Alte');
-    expect(section.textContent).not.toContain('Neueste');
+    expect(section.textContent).not.toContain('Uralt');
+    expect(screen.getAllByRole('link', { name: 'Weiterlesen' })[0].getAttribute('href')).toBe('/news/3');
   });
 
-  it('shows settlers and the online count before the game contents', async () => {
+  it('shows commanders and the online count', async () => {
     vi.mocked(api.get).mockImplementation((path: string) => {
       if (path === '/database/overview') return Promise.resolve({ settlers: 7, colonies: 1, ships: 1, totalTechs: 2, shipClasses: 3, planetTypes: 1, buildingTypes: 4 });
       if (path === '/database/online') return Promise.resolve([{ id: 1 }, { id: 2 }]);
@@ -155,12 +157,39 @@ describe('LandingPage', () => {
       return Promise.resolve(null);
     });
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
-    expect(await screen.findByText('Siedler')).toBeTruthy();
-    expect(screen.getByText('davon online')).toBeTruthy();
+    expect(await screen.findByText('Commander')).toBeTruthy();
+    expect(screen.getByText('gerade online')).toBeTruthy();
   });
 
   it('states the free-to-play promise in the hero', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
-    expect(screen.getByText('Kostenlos, ohne Werbung, kein Pay-to-win.')).toBeTruthy();
+    expect(screen.getByText('Keine Werbung · Keine Premiumfeatures · Kein Pay-to-win')).toBeTruthy();
+  });
+
+  it('offers the login form directly on the landing page', () => {
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    expect(screen.getByLabelText('Login Formular')).toBeTruthy();
+    expect(screen.getByLabelText('Login-Name')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Passwort vergessen?' }).getAttribute('href')).toBe('/lost-password');
+  });
+
+  it('ranks the selectable factions in the galaxy overview from the API', async () => {
+    vi.mocked(api.get).mockImplementation((path: string) => {
+      if (path === '/factions') {
+        return Promise.resolve([
+          { id: 1, key: 'REBEL_ALLIANCE', name: 'Rebellenallianz', colorPrimary: '#2563eb', playerCount: 6, isSelectable: true },
+          { id: 2, key: 'GALACTIC_EMPIRE', name: 'Galaktisches Imperium', colorPrimary: '#dc2626', playerCount: 11, isSelectable: true },
+          { id: 3, key: 'DROIDS', name: 'Droiden', colorPrimary: '#a3a3a3', playerCount: 0, isSelectable: false },
+        ]);
+      }
+      if (path === '/game-status') return Promise.resolve({ status: 'ONLINE', message: '' });
+      return Promise.resolve(null);
+    });
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    expect(await screen.findByText('Galaktisches Imperium führt. Rebellenallianz zählt auf dich.')).toBeTruthy();
+    const list = screen.getByRole('heading', { name: 'Lage der Galaxis' }).closest('section')!;
+    expect(list.textContent!.indexOf('Galaktisches Imperium')).toBeLessThan(list.textContent!.indexOf('Rebellenallianz'));
+    expect(list.textContent).not.toContain('Droiden');
+    expect(screen.getByText('Ordnung braucht Commander.')).toBeTruthy();
   });
 });

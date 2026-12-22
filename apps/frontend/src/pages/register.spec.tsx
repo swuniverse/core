@@ -93,7 +93,6 @@ describe('RegisterPage', () => {
       });
 
     fireEvent.click(await screen.findByText('Galaktisches Imperium'));
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     type('commander', 'Tarkin');
     type('email', 'tarkin@galaxy.net');
     type('password', 'correct-horse');
@@ -110,7 +109,7 @@ describe('RegisterPage', () => {
     fireEvent.click(submit);
 
     await waitFor(() =>
-      expect(screen.getByText('Prüfe dein Postfach.')).toBeTruthy(),
+      expect(screen.getByText('Dein Bescheid ist unterwegs.')).toBeTruthy(),
     );
     expect(screen.getByText('tarkin@galaxy.net')).toBeTruthy();
     expect(api.post).toHaveBeenCalledWith('/auth/register', {
@@ -129,7 +128,7 @@ describe('RegisterPage', () => {
     );
   });
 
-  it('asks for the doctrine first and needs one before continuing', async () => {
+  it('keeps registration locked until a faction is chosen', async () => {
     const { container } = render(
       <MemoryRouter>
         <RegisterPage />
@@ -137,14 +136,13 @@ describe('RegisterPage', () => {
     );
 
     await screen.findByText('Galaktisches Imperium');
-    expect(container.querySelector('[name=password]')).toBeNull();
-    const next = screen.getByRole('button', { name: 'Weiter' }) as HTMLButtonElement;
-    expect(next.disabled).toBe(true);
+    fireEvent.click(container.querySelector('[name=acceptedTerms]')!);
+    const submit = screen.getByRole('button', { name: 'Commander registrieren' });
+    expect(submit).toHaveProperty('disabled', true);
+    expect(container.querySelector('[name=confirm-password]')).toBeNull();
 
     fireEvent.click(screen.getByText('Galaktisches Imperium'));
-    expect(next.disabled).toBe(false);
-    fireEvent.click(next);
-    expect(container.querySelector('[name=password]')).toBeTruthy();
-    expect(container.querySelector('[name=confirm-password]')).toBeNull();
+    expect(submit).toHaveProperty('disabled', false);
+    expect(screen.getByText('Du trittst Galaktisches Imperium bei.')).toBeTruthy();
   });
 });

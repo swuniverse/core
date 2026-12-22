@@ -100,10 +100,10 @@ describe('LoginPage', () => {
     expect(rememberMe.checked).toBe(false);
     fireEvent.click(rememberMe);
     expect(rememberMe.checked).toBe(true);
-    fireEvent.change(screen.getByLabelText('Username'), {
+    fireEvent.change(screen.getByLabelText('Login-Name'), {
       target: { value: 'lando' },
     });
-    fireEvent.change(screen.getByLabelText('Password'), {
+    fireEvent.change(screen.getByLabelText('Passwort'), {
       target: { value: 'secret' },
     });
     fireEvent.submit(screen.getByLabelText('Login Formular'));
@@ -138,10 +138,10 @@ describe('LoginPage', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText('Username'), {
+    fireEvent.change(screen.getByLabelText('Login-Name'), {
       target: { value: 'leia' },
     });
-    fireEvent.change(screen.getByLabelText('Password'), {
+    fireEvent.change(screen.getByLabelText('Passwort'), {
       target: { value: 'secret' },
     });
     fireEvent.submit(screen.getByLabelText('Login Formular'));
@@ -167,8 +167,8 @@ describe('LoginPage', () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'leia' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.change(screen.getByLabelText('Login-Name'), { target: { value: 'leia' } });
+    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'secret' } });
     fireEvent.submit(screen.getByLabelText('Login Formular'));
 
     expect(await screen.findByText('Own profile')).toBeTruthy();
@@ -191,10 +191,10 @@ describe('LoginPage', () => {
 
     render(<MemoryRouter><LoginPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Angemeldet bleiben' }));
-    fireEvent.change(screen.getByLabelText('Username'), {
+    fireEvent.change(screen.getByLabelText('Login-Name'), {
       target: { value: 'han' },
     });
-    fireEvent.change(screen.getByLabelText('Password'), {
+    fireEvent.change(screen.getByLabelText('Passwort'), {
       target: { value: 'secret' },
     });
     fireEvent.submit(screen.getByLabelText('Login Formular'));

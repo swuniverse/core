@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
-import { StarField } from '../components/auth/StarField';
 import { formatDate } from '../lib/format';
 import { LegalLinks } from '../components/legal/LegalLinks';
-import { DISCORD_URL } from '../lib/external-links';
+import { DISCORD_URL, WIKI_URL } from '../lib/external-links';
+import { factionColor, factionPoster } from '../components/auth/faction-posters';
+import { LoginForm } from '../components/auth/LoginForm';
 
 interface GameStatus {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -31,492 +32,337 @@ interface PublicNews {
   createdAt: string;
 }
 
-const features = [
-  {
-    title: 'Kolonien & Bauketten',
-    copy: 'Jeder Planet hat seine eigene Tageslänge und sein eigenes Gelände. Terraforme Felder, überkuppele Krater und setze Gebäude und Schiffe in die Warteschlange. Sie werden fertig, auch wenn du nicht online bist.',
-    images: [
-      {
-        src: '/landing/colony-grid.jpg',
-        width: 1404,
-        height: 900,
-        alt: 'Oberflächenraster einer Kolonie mit Solarfeldern, Wohnkomplexen, Gewächshäusern und Lagern',
-        note: 'Beispielansicht aus der Entwicklungsumgebung.',
-      },
-    ],
-  },
-  {
-    title: 'Fliegen & Raumkampf',
-    copy: 'Fliege Feld für Feld, scanne die Umgebung und schürfe Ressourcen aus Nebelfeldern. Jedes Schiff trägt Module für Waffen, Schilde und Antrieb. Stellt sich dir ein Gegner, kämpfst du selbst.',
-    images: [
-      {
-        src: '/landing/ships.jpg',
-        width: 2744,
-        height: 400,
-        alt: 'Flottenübersicht mit drei Schiffen, ihrer Hülle, ihren Schilden, ihrer Energie und Crew',
-        note: 'Beispielansicht aus der Entwicklungsumgebung.',
-      },
-    ],
-  },
-  {
-    title: 'Allianzen & Diplomatie',
-    copy: 'Handle mit anderen Spielern, schließe Bündnisse und koordiniere Flotten gemeinsam. Rebellenallianz oder Imperium: Deine Fraktion bestimmt, auf wessen Seite du stehst.',
-    images: [],
-  },
-] as const;
+interface PublicFaction {
+  id: number;
+  key: string;
+  name: string;
+  colorPrimary: string;
+  playerCount: number;
+  isSelectable: boolean;
+}
 
-const steps = [
+// Screenshots live under public/landing; a card without src shows a placeholder.
+const insights: { title: string; copy: string; src?: string; alt?: string }[] = [
   {
-    title: 'Commander anlegen',
-    copy: 'Registriere dich, wähle eine Fraktion und bestätige deine E-Mail-Adresse.',
+    title: 'Kolonie',
+    copy: 'Felder ausbauen, Rohstoffe lenken. Die Bauliste arbeitet im Tick weiter, während du schläfst.',
   },
   {
-    title: 'Kolonie gründen',
-    copy: 'Melde dich an und richte deine erste Kolonie ein.',
+    title: 'Sternenkarte',
+    copy: 'Systeme, Nebel und Hyperraumrouten. Erkunde Feld für Feld, wohin der Langstreckensensor zeigt.',
   },
   {
-    title: 'Losfliegen',
-    copy: 'Schicke ein Schiff los und erkunde die Galaxis.',
+    title: 'Brücke',
+    copy: 'Alarmstufe, Schilde, Waffen, Sensoren: Jedes Schiff rüstest und steuerst du selbst.',
+  },
+  {
+    title: 'Allianz & Handel',
+    copy: 'Allianzforum, Diplomatie und Handelsposten. Kämpfe nie allein.',
   },
 ];
 
-function AnimatedCounter({
-  target,
-  duration = 1800,
-}: {
-  target: number;
-  duration?: number;
-}) {
-  const [count, setCount] = useState(0);
-  const [started, setStarted] = useState(false);
+const STATUS_LABEL: Record<GameStatus['status'], string> = {
+  ONLINE: 'Online',
+  MAINTENANCE_ANNOUNCED: 'Wartung angekündigt',
+  MAINTENANCE: 'Wartung läuft',
+};
 
-  useEffect(() => {
-    const el = document.getElementById(`counter-${target}`);
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setStarted(true);
-      },
-      { threshold: 0.3 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [target]);
+const STATUS_TONE: Record<GameStatus['status'], string> = {
+  ONLINE: 'online',
+  MAINTENANCE_ANNOUNCED: 'announced',
+  MAINTENANCE: 'maintenance',
+};
 
-  useEffect(() => {
-    if (!started) return;
-    const step = Math.ceil(target / (duration / 16));
-    let current = 0;
-    const timer = setInterval(() => {
-      current = Math.min(current + step, target);
-      setCount(current);
-      if (current >= target) clearInterval(timer);
-    }, 16);
-    return () => clearInterval(timer);
-  }, [started, target, duration]);
-
-  return <span id={`counter-${target}`}>{count.toLocaleString('de-DE')}</span>;
+function NewsLinks({ links }: { links: string[] }) {
+  if (links.length === 0) return null;
+  return (
+    <ul className="mus-news__links">
+      {links.map((link) => (
+        <li key={link}>
+          <a href={link} target="_blank" rel="noopener noreferrer">
+            {link}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function LandingPage() {
   const [stats, setStats] = useState<GalaxyStats | null>(null);
   const [online, setOnline] = useState<number | null>(null);
   const [news, setNews] = useState<PublicNews[]>([]);
+  const [factions, setFactions] = useState<PublicFaction[]>([]);
   const [gameStatus, setGameStatus] = useState<GameStatus>({
     status: 'ONLINE',
     message: '',
   });
   const [searchParams] = useSearchParams();
-  const maintenanceMessage = searchParams.get('maintenance');
-
-  const scrollTo = (id: string) =>
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const statusMessage = searchParams.get('maintenance') || gameStatus.message;
+  const canRegister = gameStatus.status !== 'MAINTENANCE';
 
   useEffect(() => {
-    api
-      .get<GalaxyStats>('/database/overview')
-      .then(setStats)
-      .catch(() => undefined);
+    api.get<GalaxyStats>('/database/overview').then(setStats).catch(() => undefined);
     api
       .get<unknown[]>('/database/online')
       .then((list) => setOnline(Array.isArray(list) ? list.length : null))
       .catch(() => undefined);
     api.get<GameStatus>('/game-status').then(setGameStatus).catch(() => undefined);
-    api.get<PublicNews[]>('/news').then((items) => setNews(Array.isArray(items) ? items : [])).catch(() => undefined);
+    api
+      .get<PublicNews[]>('/news')
+      .then((items) => setNews(Array.isArray(items) ? items : []))
+      .catch(() => undefined);
+    api
+      .get<PublicFaction[]>('/factions')
+      .then((list) => setFactions(Array.isArray(list) ? list.filter((f) => f.isSelectable) : []))
+      .catch(() => undefined);
   }, []);
 
-  const statusTone =
-    gameStatus.status === 'ONLINE'
-      ? 'online'
-      : gameStatus.status === 'MAINTENANCE_ANNOUNCED'
-        ? 'announced'
-        : 'maintenance';
-  const statusMessage = maintenanceMessage || gameStatus.message;
+
+  const ranked = [...factions].sort((a, b) => b.playerCount - a.playerCount);
+  const total = ranked.reduce((sum, f) => sum + f.playerCount, 0);
+  const [leftFaction, ...rightFactions] = factions;
+
+  function poster(f: PublicFaction) {
+    const art = factionPoster(f.key);
+    return (
+      <figure className="mus-poster" key={f.id} style={factionColor(f.colorPrimary)}>
+        {art && <img src={art.src} width={900} height={1350} alt={art.alt} fetchPriority="high" />}
+        <figcaption>
+          <b>{art?.slogan ?? f.name}</b>
+          <span>
+            {f.name} · {f.playerCount.toLocaleString('de-DE')} Commander
+          </span>
+        </figcaption>
+      </figure>
+    );
+  }
 
   return (
-    <main className="swu-page swu-page--landing">
-      <StarField />
-
-      <span className="swu-bg" aria-hidden="true" />
-
-      <nav className="swu-nav" aria-label="Hauptnavigation">
-        <div className="swu-nav__links">
-          <button
-            className="swu-nav__scroll"
-            type="button"
-            onClick={() => scrollTo('features')}
-          >
-            Features
-          </button>
-          <button
-            className="swu-nav__scroll"
-            type="button"
-            onClick={() => scrollTo('stats')}
-          >
-            Galaxis
-          </button>
-          <button
-            className="swu-nav__scroll"
-            type="button"
-            onClick={() => scrollTo('join')}
-          >
-            Start
-          </button>
-          <Link className="swu-nav__login" to="/login">
-            Login
+    <main className="mus">
+      <header className="mus-band">
+        <div className="mus__wrap mus-band__in">
+          <Link className="mus-mark" to="/">
+            Star Wars Universe
           </Link>
-          <a
-            href="https://wiki.swuniverse.net"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Wiki
-          </a>
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Discord
-          </a>
-        </div>
-      </nav>
-
-      <aside className="swu-top" aria-label="Status und News">
-        <div className="swu-strip">
           <section
-            className={`swu-game-status swu-game-status--${statusTone}`}
+            className={`mus-status mus-status--${STATUS_TONE[gameStatus.status]}`}
             aria-label="Spielstatus"
           >
-            <span className="swu-game-status__label">Spielstatus</span>
-            <span className="swu-game-status__state">
-              {gameStatus.status === 'ONLINE'
-                ? 'Online'
-                : gameStatus.status === 'MAINTENANCE_ANNOUNCED'
-                  ? 'Wartung angekündigt'
-                  : 'Wartung läuft'}
-            </span>
-            {gameStatus.round != null && (
-              <span className="swu-game-status__message">
-                Runde {gameStatus.round}
-              </span>
-            )}
-            {statusMessage && (
-              <span className="swu-game-status__message">{statusMessage}</span>
-            )}
+            <span>Spielstatus</span>
+            <span className="mus-status__state">{STATUS_LABEL[gameStatus.status]}</span>
+            {gameStatus.round != null && <span>Runde {gameStatus.round}</span>}
+            {statusMessage && <span>{statusMessage}</span>}
           </section>
-
-          {news.length === 0 ? (
-            <p className="swu-news swu-news--empty">Keine System-News vorhanden.</p>
-          ) : (
-            <details className="swu-news">
-              <summary>
-                <span className="swu-news__label">System-News</span>
-                <b>{news[0].title}</b>
-                <time dateTime={news[0].createdAt}>
-                  {formatDate(news[0].createdAt)}
-                </time>
-              </summary>
-              <div className="swu-news__panel">
-                {news.map((item, index) => (
-                  <article key={item.id} className="swu-news__item">
-                    {/* the newest title already sits in the summary */}
-                    {index > 0 && (
-                      <p className="swu-news__head">
-                        <b>{item.title}</b>
-                        <time dateTime={item.createdAt}>
-                          {formatDate(item.createdAt)}
-                        </time>
-                      </p>
-                    )}
-                    {item.isChangelog && (
-                      <span className="swu-news__tag">Changelog</span>
-                    )}
-                    <div
-                      className="swu-news__text"
-                      dangerouslySetInnerHTML={{ __html: item.renderedText }}
-                    />
-                    {item.links.length > 0 && (
-                      <ul className="swu-news__links">
-                        {item.links.map((link) => (
-                          <li key={link}>
-                            <a
-                              href={link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {link}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      </aside>
-
-      <section className="swu-hero" id="top" aria-labelledby="hero-title">
-        <div className="swu-hero__content">
-          <h1 className="swu-hero__title" id="hero-title">
-            Die Galaxis wartet auf deinen Befehl.
-          </h1>
-          <p className="swu-hero__tagline">
-            Weltraumstrategie in Echtzeit: Kolonien bauen, Handel treiben,
-            Raumkämpfe schlagen.
-          </p>
-          <p className="swu-hero__promise">
-            Kostenlos, ohne Werbung, kein Pay-to-win.
-          </p>
-          <div className="swu-hero__actions">
-            {gameStatus.status !== 'MAINTENANCE' && (
-              <Link className="swu-btn swu-btn--primary" to="/register">
-                Registrieren
-              </Link>
-            )}
-            <Link className="swu-btn swu-btn--ghost" to="/login">
+          <nav aria-label="Hauptnavigation">
+            <a href="#einblicke">Einblicke</a>
+            <a href="#lage">Lage</a>
+            <a href="#durchsagen">Durchsagen</a>
+            <a href={WIKI_URL} target="_blank" rel="noopener noreferrer">
+              Wiki
+            </a>
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
+              Discord
+            </a>
+            <Link className="mus-keep" to="/login">
               Login
             </Link>
-          </div>
+          </nav>
         </div>
-        <img
-          className="swu-hero__logo"
-          src="/landing/logo.png"
-          width={1166}
-          height={909}
-          alt="Star Wars Universe: ein X-Wing wird von TIE-Jägern verfolgt"
-          fetchPriority="high"
-        />
+      </header>
+
+      <section className="mus__wrap mus-top" aria-labelledby="hero-title">
+        <div className="mus-hero">
+          {leftFaction && poster(leftFaction)}
+          <div className="mus-desk">
+            <h1 id="hero-title">Wer meldet sich zum Dienst?</h1>
+            <p>
+              Ein kostenloses, rundenbasiertes Strategiespiel im Browser. Wähle deine Seite,
+              baue Kolonien aus, rüste Flotten und schreibe deine eigene Geschichte.
+            </p>
+            <p className="mus-promise">Keine Werbung · Keine Premiumfeatures · Kein Pay-to-win</p>
+            <LoginForm
+              className="mus-sheet mus-sheet--desk"
+              heading={<h2>Zurück zum Dienst</h2>}
+              meta={
+                <div className="mus-meta mus-meta--row mus-meta--split">
+                  <Link to="/lost-password">Passwort vergessen?</Link>
+                  {canRegister && <Link to="/register">Neu hier? Registrieren</Link>}
+                </div>
+              }
+            />
+          </div>
+          {rightFactions.map(poster)}
+        </div>
+        {canRegister && (
+          <div className="mus-actions mus-signup">
+            <Link className="mus-btn mus-btn--primary" to="/register">
+              Registrieren
+            </Link>
+            <span>Deine Seite wählst du bei der Registrierung.</span>
+          </div>
+        )}
       </section>
 
-      <section
-        className="swu-section"
-        id="features"
-        aria-labelledby="features-title"
-      >
-        <h2 id="features-title">Aufbauen, fliegen, verbünden.</h2>
-        <ul className="swu-moments">
-          {features.map((f) => (
-            <li
-              className={`swu-moment${f.images.length === 0 ? ' swu-moment--text' : f.images[0].width / f.images[0].height > 3 ? ' swu-moment--wide' : ''}`}
-              key={f.title}
-            >
-              <div className="swu-moment__text">
-                <h3>{f.title}</h3>
-                <p>{f.copy}</p>
+      <section className="mus-sec mus-sec--tint" id="lage" aria-labelledby="list-title">
+        <div className="mus__wrap">
+          <h2 id="list-title">
+            Lage der Galaxis{gameStatus.round != null && `, Runde ${gameStatus.round}`}
+          </h2>
+          {ranked.length > 0 && (
+            <>
+              <div className="mus-split" aria-label="Commander je Fraktion">
+                {ranked.map((f) => (
+                  <div
+                    key={f.id}
+                    style={{ ...factionColor(f.colorPrimary), flexGrow: total > 0 ? f.playerCount : 1 }}
+                  >
+                    {f.name} {f.playerCount.toLocaleString('de-DE')}
+                  </div>
+                ))}
               </div>
-              {f.images.length > 0 && (
-                <div className="swu-moment__figures">
-                  {f.images.map((image) => (
-                    <figure
-                      className={`swu-moment__figure${image.width / image.height < 2 ? ' swu-moment__figure--square' : ''}`}
-                      key={image.src}
-                    >
-                      <img
-                        src={image.src}
-                        width={image.width}
-                        height={image.height}
-                        alt={image.alt}
-                        loading="lazy"
-                      />
-                      <figcaption>{image.note}</figcaption>
-                    </figure>
-                  ))}
+              {ranked.length > 1 && ranked[0].playerCount > ranked[1].playerCount && (
+                <p className="mus-lead">
+                  {ranked[0].name} führt. {ranked[ranked.length - 1].name} zählt auf dich.
+                </p>
+              )}
+            </>
+          )}
+          {stats && (
+            <dl className="mus-figures" aria-label="Zahlen aus dem laufenden Spiel">
+              <div>
+                <dd>{stats.settlers.toLocaleString('de-DE')}</dd>
+                <dt>Commander</dt>
+              </div>
+              {online !== null && (
+                <div>
+                  <dd>{online.toLocaleString('de-DE')}</dd>
+                  <dt>gerade online</dt>
                 </div>
               )}
-            </li>
-          ))}
-        </ul>
+              <div>
+                <dd>{stats.colonies.toLocaleString('de-DE')}</dd>
+                <dt>Kolonien</dt>
+              </div>
+              <div>
+                <dd>{stats.ships.toLocaleString('de-DE')}</dd>
+                <dt>Schiffe im Einsatz</dt>
+              </div>
+              <div>
+                <dd>{stats.totalTechs.toLocaleString('de-DE')}</dd>
+                <dt>Forschungen</dt>
+              </div>
+            </dl>
+          )}
+        </div>
       </section>
 
-      {stats && (
-        <div className="swu-stats" id="stats">
-          <div className="swu-stats__grid">
-            <div className="swu-stats__item">
-              <span className="swu-stats__value">
-                <AnimatedCounter target={stats.settlers} />
-              </span>
-              <span className="swu-stats__label">Siedler</span>
-            </div>
-            {online !== null && (
-              <div className="swu-stats__item">
-                <span className="swu-stats__value">
-                  <AnimatedCounter target={online} />
-                </span>
-                <span className="swu-stats__label">davon online</span>
-              </div>
-            )}
-            <div className="swu-stats__item">
-              <span className="swu-stats__value">
-                <AnimatedCounter target={stats.totalTechs} />
-              </span>
-              <span className="swu-stats__label">Forschungen</span>
-            </div>
-            <div className="swu-stats__item">
-              <span className="swu-stats__value">
-                <AnimatedCounter target={stats.buildingTypes} />
-              </span>
-              <span className="swu-stats__label">Gebäudetypen</span>
-            </div>
-            <div className="swu-stats__item">
-              <span className="swu-stats__value">
-                <AnimatedCounter target={stats.shipClasses} />
-              </span>
-              <span className="swu-stats__label">Schiffsklassen</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {news.length > 1 && (
-        <section
-          className="swu-section swu-section--news"
-          id="news"
-          aria-labelledby="news-title"
-        >
-          <h2 id="news-title">Aktuelles</h2>
-          <ul className="swu-feed">
-            {news.slice(1, 4).map((item) => (
-              <li className="swu-feed__item" key={item.id}>
-                <time dateTime={item.createdAt}>
-                  {formatDate(item.createdAt)}
-                </time>
-                <div>
-                  <h3>
-                    {item.isChangelog ? 'Changelog: ' : ''}
-                    {item.title}
-                  </h3>
-                  <div
-                    className="swu-feed__text"
-                    dangerouslySetInnerHTML={{ __html: item.renderedText }}
-                  />
-                </div>
+      <section className="mus-sec" id="einblicke" aria-labelledby="insights-title">
+        <div className="mus__wrap">
+          <h2 id="insights-title">Einblicke ins Spiel</h2>
+          <ul className="mus-insights">
+            {insights.map((item) => (
+              <li key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.copy}</p>
+                {item.src ? (
+                  <img src={item.src} alt={item.alt ?? ''} loading="lazy" />
+                ) : (
+                  // shortcut: placeholder until the real screenshots are delivered
+                  <div className="mus-insights__slot" aria-hidden="true">
+                    Screenshot folgt
+                  </div>
+                )}
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        </div>
+      </section>
 
-      <section
-        className="swu-section swu-section--start"
-        id="start"
-        aria-labelledby="briefing-title"
-      >
-        <div className="swu-briefing">
-          <div>
-            <h2 id="briefing-title">So startest du</h2>
-            <ol className="swu-steps">
-              {steps.map((step) => (
-                <li key={step.title}>
-                  <h3>{step.title}</h3>
-                  <p>{step.copy}</p>
+      <section className="mus-sec mus-sec--rule" id="durchsagen" aria-labelledby="news-title">
+        <div className="mus__wrap">
+          <h2 id="news-title">Durchsagen</h2>
+          {news.length > 0 ? (
+            <ul className="mus-news">
+              {news.slice(0, 3).map((item) => (
+                <li key={item.id}>
+                  <p className="mus-news__head">
+                    <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                    {item.isChangelog && <span className="mus-news__tag">Changelog</span>}
+                  </p>
+                  <h3>{item.title}</h3>
+                  <div
+                    className="mus-news__text"
+                    dangerouslySetInnerHTML={{ __html: item.renderedText }}
+                  />
+                  <NewsLinks links={item.links} />
+                  <Link to={`/news/${item.id}`}>Weiterlesen</Link>
                 </li>
               ))}
-            </ol>
-          </div>
-          <div className="swu-loop" aria-label="Spielrhythmus">
-            <h3>Nur die Wirtschaft tickt.</h3>
-            <p>
-              Im Tick entstehen Rohstoffe, und deine Schiffe laden Energie. Alles
-              andere läuft in Echtzeit: Du baust, fliegst und kämpfst, wann du
-              willst.
-            </p>
-          </div>
+            </ul>
+          ) : (
+            <p className="mus-lead">Keine System-News vorhanden.</p>
+          )}
         </div>
       </section>
 
       <section
-        className="swu-section swu-section--cta"
-        id="join"
-        aria-labelledby="cta-title"
+        className="mus-final"
+        aria-labelledby="final-title"
+        style={factionColor(ranked[ranked.length - 1]?.colorPrimary)}
       >
-        <div className="swu-cta">
-          <h2 id="cta-title">Die Alpha läuft.</h2>
-          <div>
-            <p>
-              Registriere dich, wähle deine Fraktion und fliege los.
-            </p>
-            <div className="swu-cta__actions">
-              {gameStatus.status !== 'MAINTENANCE' && (
-                <Link className="swu-btn swu-btn--primary" to="/register">
-                  Registrieren
-                </Link>
-              )}
-              <a
-                className="swu-btn swu-btn--ghost"
-                href={DISCORD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Discord beitreten
-              </a>
-              <a
-                className="swu-btn swu-btn--ghost"
-                href="https://wiki.swuniverse.net"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Wiki
-              </a>
-            </div>
+        <div className="mus__wrap">
+          <h2 id="final-title">Die Front wartet nicht.</h2>
+          <p>Fragen? Die Community hilft im Discord, die Regeln stehen im Wiki.</p>
+          <div className="mus-actions">
+            {canRegister && (
+              <Link className="mus-btn mus-btn--primary" to="/register">
+                Registrieren
+              </Link>
+            )}
+            <a
+              className="mus-btn mus-btn--line"
+              href={DISCORD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Discord beitreten
+            </a>
+            <a
+              className="mus-btn mus-btn--line"
+              href={WIKI_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Wiki lesen
+            </a>
           </div>
         </div>
       </section>
 
-      <footer className="swu-footer">
-        <span className="swu-footer__brand">Star Wars Universe</span>
-        <span>Open Source {new Date().getFullYear()}</span>
-        <div className="swu-footer__links">
-          <LegalLinks className="contents" />
-          <a
-            href="https://github.com/swuniverse"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+      <footer className="mus-foot">
+        <div className="mus__wrap mus-foot__in">
+          <span>Star Wars Universe, Open Source {new Date().getFullYear()}</span>
+          <LegalLinks />
+          <a href="https://github.com/swuniverse" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
             Discord
           </a>
+          <p className="mus-foot__legal">
+            Star Wars ist eine eingetragene Marke von Lucasfilm Ltd. Star Wars Universe ist ein
+            nicht-kommerzielles Fanprojekt ohne Verbindung zu Lucasfilm oder Disney.
+          </p>
         </div>
       </footer>
 
-      {/* Mobile Sticky CTA */}
-      <div className="swu-mobile-cta">
-        <Link className="swu-mobile-cta__login" to="/login">
+      <div className="mus-mobile">
+        <Link className="mus-btn mus-btn--line" to="/login">
           Login
         </Link>
-        {gameStatus.status !== 'MAINTENANCE' && (
-          <Link className="swu-mobile-cta__register" to="/register">
+        {canRegister && (
+          <Link className="mus-btn mus-btn--primary" to="/register">
             Registrieren
           </Link>
         )}
