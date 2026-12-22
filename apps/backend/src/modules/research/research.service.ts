@@ -35,6 +35,12 @@ export type ResearchShipRewardGranter = (
 >;
 
 const MAX_QUEUE_SIZE = 10;
+/** Research that blocks an exclusive alternative: finished, running or waiting in the queue. */
+const ACTIVE_OR_DONE: ResearchStatus[] = [
+  ResearchStatus.COMPLETED,
+  ResearchStatus.IN_PROGRESS,
+  ResearchStatus.QUEUED,
+];
 
 function isTechForFaction(tech: TechDef, faction: Faction | null): boolean {
   return !faction || tech.faction === 'SHARED' || tech.faction === faction;
@@ -75,6 +81,27 @@ export class ResearchService {
     return this.gameData
       .getTechTree()
       .find((tech) => tech.id === techId && isTechForFaction(tech, faction));
+  }
+
+  /**
+   * First technology in `taken` that excludes `tech` or that `tech` excludes. Both directions count,
+   * because the catalog does not always list an exclusion on both sides.
+   */
+  private findExclusionConflict(
+    tech: TechDef,
+    taken: Iterable<number>,
+    faction?: Faction | null,
+  ): number | null {
+    const excludes = (source: TechDef, targetId: number) =>
+      source.dependencies.some(
+        (dep) => dep.type === 'EXCLUDE' && dep.techIds.includes(targetId),
+      );
+    for (const id of taken) {
+      if (id === tech.id) continue;
+      const other = this.getTechForFaction(id, faction ?? null);
+      if (excludes(tech, id) || (other && excludes(other, tech.id))) return id;
+    }
+    return null;
   }
 
   async getUserResearch(userId: number): Promise<Research[]> {
@@ -138,6 +165,11 @@ export class ResearchService {
         for (const techId of dep.techIds) {
           excludedByStartedResearch.add(techId);
         }
+      }
+    }
+    for (const tech of techTree) {
+      if (this.findExclusionConflict(tech, exclusionSources, faction)) {
+        excludedByStartedResearch.add(tech.id);
       }
     }
     const visibleTechs = new Map<number, TechDef>();
@@ -346,6 +378,12 @@ export class ResearchService {
     if (!this.areDependenciesMet(tech, completed)) {
       throw new BadRequestException('Dependencies not met');
     }
+    const taken = userResearch
+      .filter((r) => ACTIVE_OR_DONE.includes(r.status))
+      .map((r) => r.techId);
+    if (this.findExclusionConflict(tech, taken, faction)) {
+      throw new BadRequestException('Excluded by started research');
+    }
 
     const alreadyQueued = userResearch.find(
       (r) =>
@@ -437,6 +475,21 @@ export class ResearchService {
     );
     if (path.length === 0) {
       throw new BadRequestException('No prerequisites needed');
+    }
+    // The queue is replaced, so only completed research and the running one stay taken.
+    const taken = userResearch
+      .filter(
+        (r) =>
+          r.status === ResearchStatus.COMPLETED ||
+          r.status === ResearchStatus.IN_PROGRESS,
+      )
+      .map((r) => r.techId);
+    for (const techId of path.slice(0, MAX_QUEUE_SIZE)) {
+      const step = this.getTechForFaction(techId, faction ?? null);
+      if (step && this.findExclusionConflict(step, taken, faction)) {
+        throw new BadRequestException('Excluded by started research');
+      }
+      taken.push(techId);
     }
 
     // Clear existing queue
@@ -820,14 +873,29 @@ export class ResearchService {
     const queued = await this.researchRepo.find({
       where: { userId, status: ResearchStatus.QUEUED },
       order: { queuePosition: 'ASC' },
-      take: 1,
     });
     if (queued.length === 0) return null;
-    const next = queued[0];
-    next.status = ResearchStatus.IN_PROGRESS;
-    next.queuePosition = null;
-    await this.researchRepo.save(next);
-    return next;
+    const completed = (
+      await this.researchRepo.find({
+        where: { userId, status: ResearchStatus.COMPLETED },
+      })
+    ).map((r) => r.techId);
+    for (const next of queued) {
+      const tech = this.gameData.getTech(next.techId);
+      // Queued before the exclusion check existed, or before the excluding research finished.
+      if (tech && this.findExclusionConflict(tech, completed)) {
+        next.status = ResearchStatus.AVAILABLE;
+        next.queuePosition = null;
+        next.targetTechId = null;
+        await this.researchRepo.save(next);
+        continue;
+      }
+      next.status = ResearchStatus.IN_PROGRESS;
+      next.queuePosition = null;
+      await this.researchRepo.save(next);
+      return next;
+    }
+    return null;
   }
 
   private async reorderQueue(userId: number): Promise<void> {

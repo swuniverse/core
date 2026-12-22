@@ -868,3 +868,71 @@ describe('ResearchService – faction tree for admins', () => {
     expect(tree[1]).toMatchObject({ status: 'LOCKED', progress: 0, pointsRequired: 7 });
   });
 });
+
+describe('ResearchService – exclusive alternatives', () => {
+  type Row = { userId: number; techId: number; status: string; queuePosition: number | null; targetTechId?: number | null; remainingPoints?: number | null };
+  let rows: Row[];
+  const matches = (row: Row, where: Partial<Row>) =>
+    Object.entries(where).every(([key, value]) => row[key as keyof Row] === value);
+  const repository = {
+    find: jest.fn(async ({ where }: { where: Partial<Row> }) =>
+      rows.filter((row) => matches(row, where)).sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0)),
+    ),
+    findOne: jest.fn(async ({ where }: { where: Partial<Row> | Partial<Row>[] }) =>
+      rows.find((row) => [where].flat().some((w) => matches(row, w))) ?? null,
+    ),
+    create: jest.fn((value: Row) => value),
+    save: jest.fn(async (value: Row | Row[]) => {
+      for (const row of [value].flat()) if (!rows.includes(row)) rows.push(row);
+      return value;
+    }),
+  };
+  // 10 and 20 exclude each other; 30 lists its exclusion of 40 on one side only, like the rebel Ilum data.
+  const techs = [
+    makeTech(10, 5, [{ type: 'EXCLUDE', techIds: [20] }]),
+    makeTech(20, 5, [{ type: 'EXCLUDE', techIds: [10] }]),
+    makeTech(30, 5, [{ type: 'EXCLUDE', techIds: [40] }]),
+    makeTech(40, 5),
+    makeTech(50, 5, [{ type: 'REQUIRE', techIds: [20] }]),
+    makeTech(60, 5),
+  ];
+  const service = new ResearchService(
+    repository as any,
+    {
+      getTechTree: () => techs,
+      getTech: (id: number) => techs.find((tech) => tech.id === id),
+      isResearchRoot: () => false,
+    } as any,
+    {} as any,
+    {} as any,
+  );
+  const row = (techId: number, status: string, queuePosition: number | null = null): Row => ({ userId: 42, techId, status, queuePosition });
+
+  it('refuses to start research whose alternative is already queued', async () => {
+    rows = [row(60, 'IN_PROGRESS'), row(10, 'QUEUED', 1)];
+    await expect(service.startResearch(42, 20)).rejects.toThrow('Excluded by started research');
+  });
+
+  it('refuses research that only the completed alternative lists as excluded', async () => {
+    rows = [row(30, 'COMPLETED')];
+    await expect(service.startResearch(42, 40)).rejects.toThrow('Excluded by started research');
+  });
+
+  it('refuses a target path that runs into the running alternative', async () => {
+    rows = [row(10, 'IN_PROGRESS')];
+    await expect(service.queueTarget(42, 50)).rejects.toThrow('Excluded by started research');
+  });
+
+  it('skips queued research once its alternative is completed', async () => {
+    rows = [row(10, 'COMPLETED'), row(60, 'IN_PROGRESS'), row(20, 'QUEUED', 1), row(40, 'QUEUED', 2)];
+    await service.cancelResearch(42, 60);
+    expect(rows.find((r) => r.techId === 20)).toMatchObject({ status: 'AVAILABLE', queuePosition: null });
+    expect(rows.find((r) => r.techId === 40)).toMatchObject({ status: 'IN_PROGRESS', queuePosition: null });
+  });
+
+  it('marks the one-sided counterpart as excluded in the tree', async () => {
+    rows = [row(40, 'COMPLETED')];
+    const state = await service.getResearchTreeState(42, null);
+    expect(state.find((tech) => tech.id === 30)?.status).toBe('EXCLUDED');
+  });
+});
