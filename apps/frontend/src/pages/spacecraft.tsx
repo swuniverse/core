@@ -50,6 +50,8 @@ const SHIP_COLUMNS: Array<[string, string?]> = [
 
 const cell = 'border border-swu-border px-1.5 py-1';
 const numberCell = `${cell} text-right font-mono whitespace-nowrap`;
+// Keeps the fleet button reachable when the wide ship table scrolls horizontally.
+const stickyFleetCell = 'sticky right-0 bg-swu-surface';
 const CARTOGRAPHY_FINALIZATION_WARNING =
   'Kartographie wird finalisiert. Bewegung kann die Finalisierung abbrechen.';
 const SHIELD_REGENERATION_DESCRIPTION =
@@ -352,7 +354,7 @@ function ShipTable({
           <thead>
             <tr className="bg-black/40 text-center font-bold text-swu-primary">
               {SHIP_COLUMNS.map(([heading, tooltip], index) => (
-                <th key={`${heading}-${index}`} className={cell} title={tooltip}>
+                <th key={`${heading}-${index}`} className={index === SHIP_COLUMNS.length - 1 ? `${cell} ${stickyFleetCell}` : cell} title={tooltip}>
                   <InfoHeading label={heading} tooltip={tooltip} />
                 </th>
               ))}
@@ -446,7 +448,7 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
       </td>
       <td className={`${cell} text-center font-mono ${crewOk ? 'text-green-500' : 'text-red-500'}`} aria-label={crewLabel} title={`${ship.crew}/${ship.crewRequired}/${ship.crewMax}`}>{ship.crew}</td>
       <td className={`${cell} whitespace-nowrap text-center`}>{SYSTEM_ICONS.map(([key, on, off, label, always]) => <SystemIcon key={key} system={ship.systems[key]} on={on} off={off} label={label} always={always} />)}</td>
-      <td className={`${cell} text-center`}><FleetButton ship={ship} onClick={onFleet} /></td>
+      <td className={`${cell} ${stickyFleetCell} text-center`}><FleetButton ship={ship} onClick={onFleet} /></td>
     </tr>
   );
 }

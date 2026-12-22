@@ -467,6 +467,8 @@ describe('SpacecraftPage', () => {
     expect(screen.getByText('(10/100 Crew)')).toBeTruthy();
 
     // STU shiplist: the last cell creates, leaves or dissolves a fleet.
+    // Pinned right so it stays visible when the wide table scrolls at 100 % zoom.
+    expect(screen.getByRole('button', { name: 'Flotte erstellen: Solo' }).closest('td')?.className).toContain('sticky right-0');
     fireEvent.click(screen.getByRole('button', { name: 'Flotte erstellen: Solo' }));
     await waitFor(() =>
       expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/fleets/create', {
