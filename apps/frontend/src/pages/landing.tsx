@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { StarField } from '../components/auth/StarField';
 import { formatDate } from '../lib/format';
 import { LegalLinks } from '../components/legal/LegalLinks';
+import { DISCORD_URL } from '../lib/external-links';
 
 interface GameStatus {
   status: 'ONLINE' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -194,7 +195,7 @@ export function LandingPage() {
             Wiki
           </a>
           <a
-            href="https://discord.com/invite/vvUwR6UZbB"
+            href={DISCORD_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -468,7 +469,7 @@ export function LandingPage() {
               )}
               <a
                 className="swu-btn swu-btn--ghost"
-                href="https://discord.com/invite/vvUwR6UZbB"
+                href={DISCORD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -500,7 +501,7 @@ export function LandingPage() {
             GitHub
           </a>
           <a
-            href="https://discord.com/invite/vvUwR6UZbB"
+            href={DISCORD_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
