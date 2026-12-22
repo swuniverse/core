@@ -107,6 +107,21 @@ describe('generic crew transfer (PostgreSQL, sc-WP-CREW-7, STU Transfer + TroopT
     expect((await dataSource.getRepository(ColonyChangeable).findOneByOrFail({ colonyId: colony.id })).trainedCrew).toBe(0);
   });
 
+  it('first crew beamed aboard a crewless new build switches the basic systems on', async () => {
+    const off = { active: false, cooldown: 0, integrity: 100 };
+    const falke = await ship({
+      crew: 0,
+      runtimeSystems: { LIFE_SUPPORT: off, COMPUTER: off, REACTOR: off, EPS: off, SHIELDS: off },
+    });
+    await crew({ colonyId: colony.id }, 3);
+
+    await service.transfer(me.id, fromColony(falke.id, true, 3));
+
+    expect((await reload(falke.id)).runtimeSystems).toMatchObject({
+      LIFE_SUPPORT: { active: true }, COMPUTER: { active: true }, REACTOR: { active: true }, EPS: { active: true }, SHIELDS: { active: false },
+    });
+  });
+
   it('crew coming aboard ends a takeover of the ship (STU TroopTransferUtility)', async () => {
     const falke = await ship({ crew: 0 });
     await crew({ colonyId: colony.id }, 2);

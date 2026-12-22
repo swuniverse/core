@@ -4134,10 +4134,8 @@ export class SpacecraftService {
 
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
     const lifeSupport = systems.LIFE_SUPPORT;
-    if (
-      ship.crew > 0 &&
-      (!lifeSupport || !lifeSupport.active || lifeSupport.integrity <= 0)
-    ) {
+    // STU LifeSupportCheckHandler: only a missing or destroyed life support drives the crew off.
+    if (ship.crew > 0 && (!lifeSupport || lifeSupport.integrity <= 0)) {
       const evacuated =
         await this.escapePodService.evacuateLifeSupportFailure(ship);
       if (evacuated > 0) {

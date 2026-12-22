@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException, Optional, forwardRef } from '@nestjs/common';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { SPACECRAFT_CREW_POSITION_LABELS } from '@swuniverse/shared';
 import type {
@@ -27,6 +28,7 @@ import { CrewSkill } from './entities/crew-skill.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { CelestialObject } from '../starmap/entities/celestial-object.entity';
 import { shutdownSystemsBelowMinimumCrew } from './spacecraft-crew-shutdown';
+import { basicSystemsOn } from './spacecraft-crew-systems';
 import { sendTractorReleaseNotices, type TractorReleaseNotice } from './tractor-beam-release';
 import { matchesColonyOrbit } from './spacecraft-field';
 import { StationUplinkService, hasStationUplink } from './station-uplink.service';
@@ -287,8 +289,12 @@ export class CrewTransferService {
   private async refreshCount(manager: EntityManager, entity: CrewTransferEntity): Promise<void> {
     if (entity.type === 'SHIP') {
       // Cached `crew` counts everyone aboard, guests included.
+      const before = entity.ship.crew;
       entity.ship.crew = await manager.count(CrewAssignment, { where: { spacecraftId: entity.ship.id } });
-      await manager.update(Spacecraft, entity.ship.id, { crew: entity.ship.crew });
+      // `update` bypasses SpacecraftCrewSystemsSubscriber, so the first crew aboard switches the basic systems on here.
+      const systems = before <= 0 && entity.ship.crew > 0 ? basicSystemsOn(entity.ship.runtimeSystems) : null;
+      if (systems) entity.ship.runtimeSystems = systems;
+      await manager.update(Spacecraft, entity.ship.id, { crew: entity.ship.crew, ...(systems && { runtimeSystems: systems }) } as QueryDeepPartialEntity<Spacecraft>);
       return;
     }
     const trainedCrew = await manager.count(CrewAssignment, { where: { colonyId: entity.colony.id } });

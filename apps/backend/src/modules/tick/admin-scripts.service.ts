@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { DataSource, EntityManager } from 'typeorm';
 import {
   parsePlayerName,
@@ -22,6 +23,7 @@ import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonyStorageService } from '../colony/colony-storage.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { createShipCrew } from '../spacecraft/ship-commissioning';
+import { basicSystemsOn } from '../spacecraft/spacecraft-crew-systems';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
@@ -202,7 +204,8 @@ export class AdminScriptsService {
       const created = Math.max(0, Math.min(amount, ship.crewMax - assigned));
       ship.crew = assigned;
       await createShipCrew(manager, this.gameData, ship, created);
-      await manager.update(Spacecraft, id, { crew: ship.crew });
+      const systems = assigned <= 0 && ship.crew > 0 ? basicSystemsOn(ship.runtimeSystems) : null;
+      await manager.update(Spacecraft, id, { crew: ship.crew, ...(systems && { runtimeSystems: systems }) } as QueryDeepPartialEntity<Spacecraft>);
       return { ship, created };
     });
     const capped = created < amount ? ` (von ${amount}, Quartiere voll)` : '';
