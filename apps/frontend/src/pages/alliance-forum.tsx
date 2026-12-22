@@ -152,6 +152,14 @@ function ActionButton({
 
 // --- Forum (board list) ---
 
+function ForumBbCodeHint({ id }: { id: string }) {
+  return (
+    <p id={id} className="text-xs text-swu-muted">
+      Tipp: <code className="font-mono">[code]…[/code]</code> zeigt BB-Code unformatiert an.
+    </p>
+  );
+}
+
 export function AllianceForumPage() {
   const { id } = useParams<{ id: string }>();
   const base = `/alliances/${id}`;
@@ -458,11 +466,13 @@ export function AllianceForumBoardPage() {
             </label>
             <textarea
               id="forum-topic-text"
+              aria-describedby="forum-topic-text-hint"
               rows={6}
               className={inputClass}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
+            <ForumBbCodeHint id="forum-topic-text-hint" />
             <ErrorMessage message={formError} />
             <button type="submit" className={primaryButtonClass} disabled={busy}>
               Thema anlegen
@@ -512,11 +522,13 @@ function PostEditor({
       </label>
       <textarea
         id={`forum-edit-${post.id}`}
+        aria-describedby={`forum-edit-${post.id}-hint`}
         rows={5}
         className={inputClass}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
+      <ForumBbCodeHint id={`forum-edit-${post.id}-hint`} />
       <ErrorMessage message={error} />
       <div className="flex gap-2">
         <button type="submit" className={primaryButtonClass} disabled={busy}>
@@ -746,11 +758,13 @@ export function AllianceForumTopicPage() {
             </label>
             <textarea
               id="forum-reply"
+              aria-describedby="forum-reply-hint"
               rows={5}
               className={inputClass}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
+            <ForumBbCodeHint id="forum-reply-hint" />
             <ErrorMessage message={formError} />
             <button type="submit" className={primaryButtonClass} disabled={busy}>
               Antwort senden

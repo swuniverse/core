@@ -420,7 +420,10 @@ describe('AllianceForumTopicPage', () => {
     apiMocks.post.mockResolvedValue({ postId: 5, page: 2 });
     renderAt('/alliances/1/forum/topics/9');
 
-    fireEvent.change(await screen.findByLabelText('Antworten'), {
+    const reply = await screen.findByLabelText('Antworten');
+    // Points players to [code] for showing BB-code unformatted.
+    expect(document.getElementById(reply.getAttribute('aria-describedby') ?? '')?.textContent).toContain('[code]…[/code]');
+    fireEvent.change(reply, {
       target: { value: 'Meine Antwort' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Antwort senden' }));
