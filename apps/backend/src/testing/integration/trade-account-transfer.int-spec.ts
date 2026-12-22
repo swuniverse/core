@@ -32,13 +32,14 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
   let dockStationId: number;
   let service: TradeAccountTransferService;
   let notify: jest.Mock;
+  let entries: TradePostDatabaseService;
 
   beforeEach(async () => {
     userId = (await createUser(source)).id;
     const owner = await createUser(source);
     const gameData = { getCommodity: (id: number) => COMMODITIES[id] };
     notify = jest.fn().mockResolvedValue(undefined);
-    const entries = new TradePostDatabaseService(source, new PrestigeService(source.getRepository(PrestigeHistoryEntry)), { notify });
+    entries = new TradePostDatabaseService(source, new PrestigeService(source.getRepository(PrestigeHistoryEntry)), { notify });
     service = new TradeAccountTransferService(source, new TradePostPresencePolicy(), new TradeStorageService(source), gameData as never, entries);
     const layer = await source.getRepository('Layer').save({ name: 'Handel', width: 2, height: 1 });
     const fieldType = await source.getRepository('GalaxyFieldType').findOneByOrFail({});
@@ -242,6 +243,44 @@ describe('trade account transfer at a post (PostgreSQL)', () => {
 
       expect(await entriesOf(userId)).toHaveLength(0);
       expect(notify).not.toHaveBeenCalled();
+    });
+
+    describe('by scanning the other faction\'s supply post', () => {
+      beforeEach(async () => {
+        const { ownerId } = await source.getRepository('TradePost').findOneByOrFail({ id: postId });
+        await source.getRepository('User').update(ownerId, { isNpc: true, npcKey: 'EMPIRE_SUPPLY' });
+      });
+
+      it('records the empire post once for a rebel, with 5 prestige and a notice', async () => {
+        await source.getRepository('User').update(userId, { faction: 'REBEL_ALLIANCE' });
+        const before = await prestigeOf(userId);
+
+        expect(await entries.discoverEnemySupplyPost(userId, dockStationId)).toBe(5);
+        expect(await entries.discoverEnemySupplyPost(userId, dockStationId)).toBe(0);
+
+        expect(await entriesOf(userId)).toHaveLength(1);
+        expect(await prestigeOf(userId)).toBe(before + 5);
+        expect(notify).toHaveBeenCalledWith({ userId, category: 'TRADE_POSTS', name: 'Mos Eisley', prestige: 5 });
+      });
+
+      it('leaves the own faction\'s post to the trade menu', async () => {
+        await source.getRepository('User').update(userId, { faction: 'GALACTIC_EMPIRE' });
+
+        expect(await entries.discoverEnemySupplyPost(userId, dockStationId)).toBe(0);
+
+        expect(await entriesOf(userId)).toHaveLength(0);
+      });
+
+      it('ignores posts without a supply faction and players without a faction', async () => {
+        expect(await entries.discoverEnemySupplyPost(userId, dockStationId)).toBe(0);
+        const { ownerId } = await source.getRepository('TradePost').findOneByOrFail({ id: postId });
+        await source.getRepository('User').update(ownerId, { npcKey: 'HUTT_CARTEL' });
+        await source.getRepository('User').update(userId, { faction: 'REBEL_ALLIANCE' });
+
+        expect(await entries.discoverEnemySupplyPost(userId, dockStationId)).toBe(0);
+
+        expect(await entriesOf(userId)).toHaveLength(0);
+      });
     });
 
     it('records an NPC discovery without prestige', async () => {

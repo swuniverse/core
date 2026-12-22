@@ -2,10 +2,13 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { isNpcUser } from '../auth/non-npc-users';
+import { User } from '../auth/user.entity';
 import { DATABASE_DISCOVERY, type DatabaseDiscoveryPort } from '../database/database-discovery.port';
 import { STU_PRESTIGE } from '../prestige/prestige.constants';
 import { PrestigeService } from '../prestige/prestige.service';
 import { TradePostDatabaseEntry } from './entities/trade-post-database-entry.entity';
+import { TradePost } from './entities/trade-post.entity';
+import { SUPPLY_FACTION } from './trade-faction-shop.service';
 
 /** STU `ShowTradeMenu` → `checkDatabaseItem`: the first trade menu at a post makes its database entry. */
 @Injectable()
@@ -41,5 +44,22 @@ export class TradePostDatabaseService {
       await this.databaseDiscovery?.notify?.({ userId, category: 'TRADE_POSTS', name: post.name, prestige });
     }
     return prestige;
+  }
+
+  /**
+   * SWU: the other faction cannot dock at a supply post, so scanning its station records the post instead.
+   * Own-faction, Hutt and player posts still need the trade menu.
+   */
+  async discoverEnemySupplyPost(userId: number, stationId: number): Promise<number> {
+    const manager = this.dataSource.manager;
+    const post = await manager.findOneBy(TradePost, { stationId, isActive: true });
+    if (!post?.ownerId) return 0;
+    const [scanner, owner] = await Promise.all([
+      manager.findOne(User, { where: { id: userId }, select: { id: true, faction: true } }),
+      manager.findOne(User, { where: { id: post.ownerId }, select: { id: true, npcKey: true } }),
+    ]);
+    const postFaction = owner?.npcKey ? SUPPLY_FACTION[owner.npcKey] : undefined;
+    if (!postFaction || !scanner?.faction || postFaction === scanner.faction) return 0;
+    return this.discover(userId, post);
   }
 }

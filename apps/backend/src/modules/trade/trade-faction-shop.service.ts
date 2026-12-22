@@ -22,7 +22,7 @@ import {
   type FactionShopFaction,
 } from './trade-faction-shop';
 
-const SUPPLY_FACTION: Record<string, FactionShopFaction> = {
+export const SUPPLY_FACTION: Record<string, FactionShopFaction> = {
   [NpcKey.REBEL_SUPPLY]: 'REBEL_ALLIANCE',
   [NpcKey.EMPIRE_SUPPLY]: 'GALACTIC_EMPIRE',
 };

@@ -142,6 +142,7 @@ import { TradeQueryService } from './trade-query.service';
     TradePostManagementService,
   ],
   exports: [
+    TradePostDatabaseService,
     DroidMarketService,
     PlayerTradePostService,
     TradeLotteryService,

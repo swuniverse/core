@@ -127,6 +127,7 @@ import { AdminShipBuildplan } from './entities/admin-ship-buildplan.entity';
 import { SpacecraftDestructionService } from './spacecraft-destruction.service';
 import { ShipClassDiscoveryService } from './ship-class-discovery.service';
 import { RpgShipDatabaseService } from './rpg-ship-database.service';
+import { TradePostDatabaseService } from '../trade/trade-post-database.service';
 import { RpgShipDatabaseEntry } from './entities/rpg-ship-database-entry.entity';
 import { StationClassDiscoveryService } from './station-class-discovery.service';
 import {
@@ -319,6 +320,7 @@ export class SpacecraftService {
     @Optional() private readonly fieldDetails?: GalaxyFieldDetailsQuery,
     @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
     @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
+    @Optional() private readonly tradePostDatabase?: TradePostDatabaseService,
   ) {}
 
   async getTorpedoStorage(shipId: number, userId: number) {
@@ -2671,8 +2673,9 @@ export class SpacecraftService {
     });
     const rpgEntry = await this.dataSource.manager.findOneBy(RpgShipDatabaseEntry, { spacecraftId: target.id });
     if (rpgEntry) await this.rpgShipDatabase?.discover(userId, rpgEntry);
-    const scanner = await this.userRepo.findOneBy({ id: userId });
     const isStation = target.kind === SpacecraftKind.STATION;
+    if (isStation) await this.tradePostDatabase?.discoverEnemySupplyPost(userId, target.id);
+    const scanner = await this.userRepo.findOneBy({ id: userId });
     await this.messagingService.sendFromPlayer(
       userId,
       target.userId,
