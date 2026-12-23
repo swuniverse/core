@@ -38,7 +38,9 @@ export function listener(token, database, host = 'mcp.swuniverse.net') {
       const server = createServer(database);
       res.once('close', () => {
         active--;
-        void server.close().catch(() => {});
+        void server.close().catch(() => {
+          console.error('MCP-Server konnte nicht geschlossen werden.');
+        });
       });
       try {
         const transport = new StreamableHTTPServerTransport({
