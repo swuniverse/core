@@ -1,0 +1,15 @@
+{
+  "name": "@org/admin-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}
