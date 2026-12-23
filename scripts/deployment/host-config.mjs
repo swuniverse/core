@@ -57,7 +57,18 @@ WantedBy=multi-user.target
 }
 
 // Nebendienste im Netz swuniverse_proxy bzw. mailcow; bleiben auch im Wartungsmodus erreichbar.
-const SIDE_HOSTS = `wiki.swuniverse.net {
+const SIDE_HOSTS = `mcp.swuniverse.net {
+ handle /mcp {
+  request_body {
+   max_size 64KB
+  }
+  reverse_proxy swu-analyst:8080
+ }
+ handle {
+  respond 404
+ }
+}
+wiki.swuniverse.net {
  reverse_proxy wiki:3000
 }
 matomo.swuniverse.net {

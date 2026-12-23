@@ -1,0 +1,25 @@
+name: swu-mcp
+services:
+  swu-analyst:
+    build:
+      context: .
+      dockerfile: apps/admin-mcp/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 64
+    secrets: [token, password]
+    networks: [game]
+secrets:
+  token:
+    file: /etc/swu-mcp/token
+  password:
+    file: /etc/swu-mcp/password
+networks:
+  game:
+    external: true
+    name: core_default

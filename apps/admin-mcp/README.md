@@ -14,3 +14,10 @@ Beide Startfelder müssen passierbar sein und in der passenden Fraktionszone lie
 ## Test
 
 Im App-Verzeichnis npm test ausführen. Für den Integrationstest fixture.sql ausschließlich in einem frischen, temporären PostgreSQL-Cluster als Administrator laden. Das Skript erzeugt Tabellen und die Rolle analyst. SWU_TEST_URL für diese Rolle setzen und npm test wiederholen. Anschließend den Testcluster verwerfen.
+
+## Remote auf dem Produktionshost
+
+1. DNS für mcp.swuniverse.net auf den Caddy-Host setzen. Den normalen Spielrelease mit dem geänderten Caddy-Generator ausrollen. Auch im Wartungsmodus bleibt die Route aktiv.
+2. Aus einem vollständigen Checkout auf dem Host mit laufender Produktionsdatenbank und Docker Compose v2 im Repository-Stamm `sudo bash apps/admin-mcp/install.sh` ausführen. Für spätere MCP-Updates denselben Befehl wiederholen. Der MCP wird separat vom Spielrelease gebaut. Bei bereits vorhandener gleichnamiger DB-Rolle bricht die Ersteinrichtung ab.
+3. Das Secret aus /etc/swu-mcp/token über einen sicheren Kanal im Client als Bearer-Token für https://mcp.swuniverse.net/mcp hinterlegen. Streamable HTTP mit statischem Authorization-Header ist erforderlich. Kein OAuth. Alle Tokeninhaber sehen interne Karteninformationen.
+4. Über den Client tools/list und get_map_summary mit gültiger layerId prüfen. Logs über `docker compose -f docker-compose.mcp.yml logs`. Abschalten mit `docker compose -f docker-compose.mcp.yml down`. Zum Tokenwechsel als root die Datei /etc/swu-mcp/token entfernen und das Installationsskript erneut ausführen, anschließend den Dienst mit `docker compose -f docker-compose.mcp.yml up -d --force-recreate` neu erstellen. Passwort und initialized erhalten.
