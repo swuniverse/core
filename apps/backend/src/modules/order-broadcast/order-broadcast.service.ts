@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { WsEventType, type Faction } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
 import { MessageFolder } from '../messaging/message-folder';
@@ -29,15 +29,20 @@ export class OrderBroadcastService {
     private readonly messaging: MessagingService,
   ) {}
 
-  /** Without `targetUserId` the order goes to every player, otherwise to that player only. */
+  /**
+   * Without `targetUserId` the order goes to every player, otherwise to that player only.
+   * Callers inside a transaction must pass its `manager`: the insert needs a key lock on the target user.
+   */
   async send(
     message: string,
     targetUserId: number | null = null,
     targetFaction: Faction | null = null,
     senderNpcKey: string | null = null,
+    manager?: EntityManager,
   ): Promise<OrderBroadcastDto> {
-    const saved = await this.broadcasts.save(
-      this.broadcasts.create({
+    const broadcasts = manager?.getRepository(OrderBroadcast) ?? this.broadcasts;
+    const saved = await broadcasts.save(
+      broadcasts.create({
         message: message.trim(),
         targetUserId,
         targetFaction,

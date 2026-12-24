@@ -94,6 +94,7 @@ import { CartographyPlan } from '../../modules/spacecraft/entities/cartography-p
 import { StatisticSnapshot } from '../../modules/statistics/entities/statistic-snapshot.entity';
 import { StatisticHourCounter } from '../../modules/statistics/entities/statistic-hour-counter.entity';
 import { News } from '../../modules/news/entities/news.entity';
+import { OrderBroadcast } from '../../modules/order-broadcast/entities/order-broadcast.entity';
 import { PrestigeHistoryEntry } from '../../modules/prestige/entities/prestige-history-entry.entity';
 import { Anomaly } from '../../modules/anomaly/entities/anomaly.entity';
 import { AnomalyType } from '../../modules/anomaly/entities/anomaly-type.entity';
@@ -220,6 +221,7 @@ export const INTEGRATION_ENTITIES = [
   StatisticSnapshot,
   StatisticHourCounter,
   News,
+  OrderBroadcast,
   PrestigeHistoryEntry,
   Anomaly,
   AnomalyType,

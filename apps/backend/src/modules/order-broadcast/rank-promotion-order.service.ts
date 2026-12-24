@@ -15,8 +15,8 @@ export class RankPromotionOrderService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.prestige.registerPromotionListener(async ({ userId, rank }) => {
-      await this.orders.send(rankPromotionMessage(rank.name), userId);
+    this.prestige.registerPromotionListener(async ({ userId, rank, manager }) => {
+      await this.orders.send(rankPromotionMessage(rank.name), userId, null, null, manager);
     });
   }
 }

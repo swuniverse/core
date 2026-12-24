@@ -8,6 +8,8 @@ import { PrestigeHistoryEntry } from './entities/prestige-history-entry.entity';
 export type RankPromotionListener = (info: {
   userId: number;
   rank: PrestigeRankDto;
+  /** Buchungstransaktion: DB-Zugriffe müssen darüber laufen, sonst warten sie ewig auf deren Sperre des Spielers. */
+  manager: EntityManager;
 }) => Promise<void> | void;
 
 @Injectable()
@@ -45,27 +47,31 @@ export class PrestigeService {
       amount,
     );
     if (amount > 0 && user.faction && this.promotionListeners.length > 0)
-      await this.notifyPromotion(repository, user.id, user.faction, amount);
+      await this.notifyPromotion(entityManager, user.id, user.faction, amount);
   }
 
   /** Meldet einen Rangaufstieg, wenn die Lifetime-Summe durch `amount` eine Schwelle überschritten hat. */
   private async notifyPromotion(
-    repository: Repository<PrestigeHistoryEntry>,
+    entityManager: EntityManager,
     userId: number,
     faction: Faction,
     amount: number,
   ): Promise<void> {
     try {
-      const row = await repository
-        .createQueryBuilder('entry')
-        .select('COALESCE(SUM(entry.amount), 0)', 'total')
-        .where('entry.userId = :userId AND entry.amount > 0', { userId })
-        .getRawOne<{ total: string }>();
-      const lifetime = Number(row?.total ?? 0);
-      const rank = prestigeRankFor(faction, lifetime);
-      if (rank.level <= prestigeRankFor(faction, lifetime - amount).level) return;
-      for (const listener of this.promotionListeners)
-        await listener({ userId, rank });
+      // Innerhalb der Buchungstransaktion ein Savepoint: ein SQL-Fehler hier bricht sie nicht ab.
+      await entityManager.transaction(async (manager) => {
+        const row = await manager
+          .getRepository(PrestigeHistoryEntry)
+          .createQueryBuilder('entry')
+          .select('COALESCE(SUM(entry.amount), 0)', 'total')
+          .where('entry.userId = :userId AND entry.amount > 0', { userId })
+          .getRawOne<{ total: string }>();
+        const lifetime = Number(row?.total ?? 0);
+        const rank = prestigeRankFor(faction, lifetime);
+        if (rank.level <= prestigeRankFor(faction, lifetime - amount).level) return;
+        for (const listener of this.promotionListeners)
+          await listener({ userId, rank, manager });
+      });
     } catch {
       // Eine fehlgeschlagene Beförderungsmeldung darf die Ansehen-Buchung nicht zurückrollen.
     }
