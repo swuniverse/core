@@ -6,7 +6,7 @@ PostgreSQL, Redis und Caddy bleiben in Docker. Genau ein Backend läuft als Benu
 
 ## Das spätere PROD-Update in drei Schritten
 
-1. Die freizugebenden Änderungen und den passenden Assets-Stand in Git versionieren. Ein Push auf `main` baut und prüft lediglich das Release. **Ein Push aktualisiert PROD nicht.**
+1. Die freizugebenden Änderungen und den passenden Assets-Stand in Git versionieren. Ein Push auf `main` baut und prüft das Release und aktualisiert die Testumgebung. **Ein Push aktualisiert PROD nicht.**
 2. In GitHub Actions **Build application package / manual PROD update → Run workflow → action: prepare** auswählen. Der optionale `commit` ist der vollständige SHA; ohne Eingabe wird der gewählte Workflow-Stand gebaut. `prepare` überträgt das Release, richtet eine zunächst deaktivierte systemd-Unit ein und führt den Preflight aus. Es stoppt keine laufenden Dienste und führt keine DB-Migration aus.
 3. Für den tatsächlichen Wartungstermin denselben Commit mit **action: deploy** starten. Dieser Lauf prüft und überträgt zuerst die fertigen Dateien. Erst danach setzt er Wartung, sichert die DB, probt die Umstellung auf einer wiederhergestellten Kopie, migriert die Originaldatenbank und startet/prüft die neue Version. Danach gibt er das Spiel frei.
 
@@ -87,6 +87,23 @@ bash ./deploy-remote.sh restore /opt/swuniverse/backups/<zeit>-<uuid>
 Der Runner prüft alle Archive und Manifeste. Er stellt den Dump zunächst auf einer Probe-DB wieder her und startet dort die vorherige Anwendung mit isoliertem Redis, deaktiviertem SMTP und ohne öffentliche Erreichbarkeit. Vor dem Ersetzen der Original-DB legt er zusätzlich `pre-restore-current.dump` und `pre-restore-uploads.tar.gz` an. Erst danach ersetzt er DB und Uploads und startet/prüft den passenden früheren Stand.
 
 Bei einem Fehler bleibt Wartung bestehen. Rettungsdump, Uploads und Journal aufbewahren und die Ursache prüfen. Es gibt keine automatische Wiederherstellung und keine automatische Löschung von Images, Assets oder Backups.
+
+## Testumgebung dev.swuniverse.net
+
+Dev läuft als eigenes Compose-Projekt `swu-dev` neben PROD, mit eigener Datenbank, eigenem Redis und eigenem Verzeichnis `/opt/swuniverse-dev`. Es startet dasselbe Release-Paket. Der PROD-Caddy leitet nur `dev.swuniverse.net` an den Container `swu-dev-web` weiter; diese Route wird mit einem PROD-Update aktiv.
+
+- **Aktualisieren:** Jeder Push auf `main` aktualisiert Dev. Für einen Feature-Branch den Workflow auf diesem Branch mit **action: deploy-dev** starten. Der nächste Push auf `main` ersetzt ihn wieder.
+- **Daten holen oder zurücksetzen** (als root; ersetzt die gesamte Dev-Datenbank):
+
+  ```sh
+  bash /opt/swuniverse-dev/current/scripts/deployment/dev-server.sh refresh-data
+  ```
+
+  PROD wird nur gelesen. Die Kopie wird in `swu_import` anonymisiert und erst danach zur Dev-Datenbank. Nötig auch, wenn ein Feature-Branch Migrationen hinterlassen hat, die `main` nicht kennt.
+- **Zugang:** `/opt/swuniverse-dev/config/secrets.env` enthält `WEB_PASSWORD` (Browser-Abfrage, Benutzer `dev`) und `LOGIN_PASSWORD` (alle Spielkonten, Name `spieler-<id>`). Die Datei entsteht beim ersten Deployment.
+- **Mails** verlassen Dev nie. Sie stehen im Log: `docker logs swu-dev-swu-dev-backend-1`.
+
+`dev-anonymize.sql` entfernt Zugangsdaten, Nachrichten, Forum, Holonetz, Chroniken und Multi-Account-Daten und ersetzt Spieler- und Charakternamen. Namen von Kolonien, Schiffen und Allianzen bleiben. Neue Tabellen mit personenbezogenen Daten dort ergänzen; auffällige Spaltennamen lassen das Skript abbrechen, Freitextspalten nicht.
 
 ## Lokale Prüfung ohne PROD
 

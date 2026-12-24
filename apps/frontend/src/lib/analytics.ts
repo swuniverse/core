@@ -14,10 +14,15 @@ export interface AnalyticsConfig {
   enabled: boolean;
 }
 
+export function isAnalyticsHost(hostname: string): boolean {
+  return hostname === 'swuniverse.net';
+}
+
 const defaultConfig: AnalyticsConfig = {
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
-  enabled: import.meta.env.PROD,
+  // dev.swuniverse.net liefert denselben Build aus und darf die Statistik nicht verfälschen.
+  enabled: import.meta.env.PROD && isAnalyticsHost(window.location.hostname),
 };
 
 let active = false;

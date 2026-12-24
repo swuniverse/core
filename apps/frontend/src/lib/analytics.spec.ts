@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   initAnalytics,
+  isAnalyticsHost,
   PAGE_VIEW_DELAY_MS,
   schedulePageView,
   resetAnalyticsForTests,
@@ -20,6 +21,11 @@ afterEach(() => {
 });
 
 describe('analytics', () => {
+  it('is limited to the production host', () => {
+    expect(isAnalyticsHost('swuniverse.net')).toBe(true);
+    expect(isAnalyticsHost('dev.swuniverse.net')).toBe(false);
+  });
+
   it('loads nothing without a site id', () => {
     initAnalytics({ ...config, siteId: null });
     trackPageView('/impressum');

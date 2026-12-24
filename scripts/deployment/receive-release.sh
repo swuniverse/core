@@ -7,9 +7,10 @@ archive_hash="${3:?Release-Prüfsumme erforderlich}"
 action="${4:-prepare}"
 [[ "$release" =~ ^[a-f0-9]{40}$ && "$archive_hash" =~ ^[a-f0-9]{64}$ ]] || exit 1
 [[ "$stage" =~ ^/tmp/swu-release-[a-f0-9]{40}-[0-9]+$ && ! -L "$stage" ]] || exit 1
-[[ "$action" == prepare || "$action" == deploy ]] || exit 1
+[[ "$action" == prepare || "$action" == deploy || "$action" == dev ]] || exit 1
 [[ "$(id -u)" == 0 ]] || { echo 'Auslieferung als root ausführen' >&2; exit 1; }
-export DEPLOYMENT_ROOT="${DEPLOYMENT_ROOT:-/opt/swuniverse}"
+if [[ "$action" == dev ]]; then default_root=/opt/swuniverse-dev; else default_root=/opt/swuniverse; fi
+export DEPLOYMENT_ROOT="${DEPLOYMENT_ROOT:-$default_root}"
 mkdir -p "$DEPLOYMENT_ROOT/state" "$DEPLOYMENT_ROOT/releases" "$DEPLOYMENT_ROOT/static-assets"
 exec 9>"$DEPLOYMENT_ROOT/state/deploy.lock"
 flock -n 9 || { echo 'Ein Deployment läuft bereits' >&2; exit 1; }
@@ -44,5 +45,10 @@ else
     chmod -R a+rX "$release_directory"
 fi
 cd "$release_directory"
+if [[ "$action" == dev ]]; then
+    # Jeder Push auf main landet hier; /tmp darf dabei nicht volllaufen.
+    rm -rf "$stage"
+    exec bash scripts/deployment/dev-server.sh deploy
+fi
 "$release_directory/node/bin/node" scripts/deployment/install-host.mjs
 exec bash ./deploy-remote.sh "$([[ "$action" == deploy ]] && echo deploy || echo preflight)"
