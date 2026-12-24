@@ -86,7 +86,11 @@ bash ./deploy-remote.sh restore /opt/swuniverse/backups/<zeit>-<uuid>
 
 Der Runner prüft alle Archive und Manifeste. Er stellt den Dump zunächst auf einer Probe-DB wieder her und startet dort die vorherige Anwendung mit isoliertem Redis, deaktiviertem SMTP und ohne öffentliche Erreichbarkeit. Vor dem Ersetzen der Original-DB legt er zusätzlich `pre-restore-current.dump` und `pre-restore-uploads.tar.gz` an. Erst danach ersetzt er DB und Uploads und startet/prüft den passenden früheren Stand.
 
-Bei einem Fehler bleibt Wartung bestehen. Rettungsdump, Uploads und Journal aufbewahren und die Ursache prüfen. Es gibt keine automatische Wiederherstellung und keine automatische Löschung von Images, Assets oder Backups.
+Bei einem Fehler bleibt Wartung bestehen. Rettungsdump, Uploads und Journal aufbewahren und die Ursache prüfen. Es gibt keine automatische Wiederherstellung und keine automatische Löschung von Images, Assets oder Releases.
+
+## Aufbewahrung der Sicherungen
+
+Nach einem erfolgreichen `deploy` bleiben die fünf neuesten wiederherstellbaren Sicherungen und alle jüngeren unvollständigen erhalten. Ältere werden gelöscht. Nach Fehlern, bei `prepare` und bei `restore` wird keine Sicherung gelöscht. Sicherungen, die länger bleiben sollen, außerhalb des Servers ablegen. Der Upload unter `/tmp/swu-release-*` wird gelöscht, sobald das Release installiert ist.
 
 ## Testumgebung dev.swuniverse.net
 

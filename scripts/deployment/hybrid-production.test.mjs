@@ -236,3 +236,33 @@ test('failed MCP build leaves the running game online', async t => {
   await assert.rejects(deployment.deploy(), /simulated failure/);
   assert(!adapter.calls.some(c => c.args.includes('stop') || c.args.includes('up')));
 });
+
+const oldBackup = (day, restorable = true) => ({ name: '2020-01-0' + day + 'T10-00-00.000Z-' + '0'.repeat(8) + '-0000-4000-8000-' + '0'.repeat(12), restorable });
+async function seedBackups(root, backups) {
+  for (const { name, restorable } of backups) {
+    await fs.mkdir(path.join(root, 'backups', name), { recursive: true });
+    if (restorable) await fs.writeFile(path.join(root, 'backups', name, 'restorable'), 'yes');
+  }
+}
+
+test('successful deployment keeps five restorable backups, newer incomplete ones and foreign directories', async t => {
+  const { root, deployment } = await fixture(t);
+  const backups = [oldBackup(1), oldBackup(2, false), oldBackup(3), oldBackup(4), oldBackup(5, false), oldBackup(6), oldBackup(7)];
+  await seedBackups(root, [...backups, { name: 'manuell', restorable: true }]);
+  const created = path.basename(await deployment.deploy());
+  // Neu + 7, 6, 4, 3 sind die fünf wiederherstellbaren; 5 ist unvollständig, aber jünger als 3.
+  assert.deepEqual((await fs.readdir(path.join(root, 'backups'))).sort(), [...[3, 4, 5, 6, 7].map(day => oldBackup(day).name), created, 'manuell'].sort());
+});
+
+test('failed deployment deletes no backup and a failed cleanup does not cause maintenance', async t => {
+  const failed = await fixture(t), backups = [1, 2, 3, 4, 5, 6, 7].map(day => oldBackup(day));
+  await seedBackups(failed.root, backups);
+  failed.adapter.failure = migration;
+  await assert.rejects(failed.deployment.deploy());
+  const left = await fs.readdir(path.join(failed.root, 'backups'));
+  for (const { name } of backups) assert(left.includes(name));
+  const cleanup = await fixture(t);
+  cleanup.deployment.pruneBackups = async () => { throw new Error('simulated'); };
+  await cleanup.deployment.deploy();
+  await assert.rejects(fs.access(path.join(cleanup.root, 'state/maintenance')));
+});
