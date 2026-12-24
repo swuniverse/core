@@ -8,7 +8,7 @@ import type { FrontMissionKind, FrontMissionTarget } from '@swuniverse/shared';
 import { DataSource, type EntityManager } from 'typeorm';
 import { CivilWarControlService } from './civil-war-control.service';
 
-const FOOD = 800000001;
+const DOONIUM = 800000276;
 const LOAD = 10;
 const TODAY =
   "((clock_timestamp() AT TIME ZONE 'Europe/Berlin')-interval '3 hours')::date";
@@ -18,11 +18,11 @@ const ships = `
  AND (s."runtimeSystems"#>>'{LONG_RANGE_SENSORS,integrity}')::numeric>0
  AND EXISTS (SELECT FROM spacecraft_modules sm WHERE sm."spacecraftId"=s.id
    AND upper(sm.category)='SENSORS' AND sm.integrity>0),false) sensors,
- COALESCE(c.amount,0) food
+ COALESCE(c.amount,0) "supplyStock"
  FROM spacecraft s JOIN space_locations l ON l.id=s."locationId"
  LEFT JOIN galaxy_fields g ON g.id=l."galaxyFieldId"
  LEFT JOIN system_fields sf ON sf.id=l."systemFieldId"
- LEFT JOIN cargo_items c ON c."spacecraftId"=s.id AND c."commodityId"=${FOOD}
+ LEFT JOIN cargo_items c ON c."spacecraftId"=s.id AND c."commodityId"=${DOONIUM}
  WHERE s."userId"=$1 AND s.kind='SHIP' AND s.status='IDLE'
  AND NOT s.disabled AND NOT s."rpgHidden" AND s."privateToUserId" IS NULL
  AND s."carriedById" IS NULL AND s."dockedAtId" IS NULL
@@ -45,6 +45,7 @@ export class FrontMissionsService {
       `WITH d AS MATERIALIZED (SELECT ${TODAY} AS day)
  SELECT s.id "systemId",s.name,s.cx,s.cy,s."layerId",f.score,u."factionId" faction,
  to_char(d.day,'YYYY-MM-DD') AS day,${LOAD} "supplyAmount",
+ (SELECT name FROM commodity_defs WHERE id=${DOONIUM}) "supplyName",
  (SELECT COALESCE(sum(abs(after_score-before_score)),0)::int FROM civil_war_contribution
  WHERE account_id=u.id AND game_day=d.day) used,
  (SELECT COALESCE(sum(abs(after_score-before_score)),0)::int FROM civil_war_contribution
@@ -79,6 +80,8 @@ export class FrontMissionsService {
       await m.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [user]);
       const [t] = await this.targets(m, user, system);
       if (!t) throw new NotFoundException('Ziel nicht verfügbar');
+      if (kind === 'SUPPLY' && !t.supplyName)
+        throw new ConflictException('Versorgung derzeit nicht verfügbar');
       const points = kind === 'SCAN' ? 2 : 3;
       if (
         t.used + points > 5 ||
@@ -135,17 +138,21 @@ export class FrontMissionsService {
           'Aktive, intakte Langstreckensensoren erforderlich',
         );
       if (o.kind === 'SUPPLY') {
+        if (!target.supplyName)
+          throw new ConflictException('Versorgung derzeit nicht verfügbar');
         const [stock] = await m.query(
           'SELECT amount FROM cargo_items WHERE "spacecraftId"=$1 AND "commodityId"=$2 FOR UPDATE',
-          [shipId, FOOD],
+          [shipId, DOONIUM],
         );
         if (!stock || stock.amount < LOAD)
-          throw new ConflictException('Nicht genügend Nahrung an Bord');
+          throw new ConflictException(
+            'Nicht genügend ' + target.supplyName + ' an Bord',
+          );
         await m.query(
           stock.amount === LOAD
             ? 'DELETE FROM cargo_items WHERE "spacecraftId"=$1 AND "commodityId"=$2'
             : 'UPDATE cargo_items SET amount=amount-$3 WHERE "spacecraftId"=$1 AND "commodityId"=$2',
-          stock.amount === LOAD ? [shipId, FOOD] : [shipId, FOOD, LOAD],
+          stock.amount === LOAD ? [shipId, DOONIUM] : [shipId, DOONIUM, LOAD],
         );
       }
       const receipt = await this.control.credit(m, {

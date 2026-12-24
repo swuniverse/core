@@ -208,8 +208,9 @@ async function checkMissions(db) {
  CREATE TABLE spacecraft AS SELECT id,id "userId",'Ship' AS name,CASE WHEN id=41 THEN 3 ELSE 1 END "locationId",'IDLE' status,'SHIP' kind,false disabled,false "rpgHidden",null::int "privateToUserId",null::int "carriedById",null::int "dockedAtId",1 "crewRequired",'{"LONG_RANGE_SENSORS":{"active":true,"integrity":100}}'::jsonb "runtimeSystems" FROM users;
  CREATE TABLE spacecraft_modules AS SELECT id "spacecraftId",'SENSORS' category,100 integrity FROM users;
  CREATE TABLE crew_assignments AS SELECT id "spacecraftId" FROM users;
+ CREATE TABLE commodity_defs AS SELECT 800000276 id,'Doonium' AS name;
  CREATE TABLE cargo_items ("spacecraftId" int,"commodityId" int,amount int);
- INSERT INTO cargo_items VALUES (1,123,100),(41,800000001,10);
+ INSERT INTO cargo_items VALUES (1,800000001,100),(41,800000276,10);
  `);
   await migration.up(db);
   const api = new FrontMissionsService(db, new CivilWarControlService());
@@ -222,16 +223,16 @@ async function checkMissions(db) {
   await assert.rejects(api.accept(1, 226, 'SUPPLY'), /bereits/);
   await assert.rejects(api.settle(41, id, 41), /offener/);
   await assert.rejects(api.settle(1, id, 41), /Schiff/);
-  await assert.rejects(api.settle(1, id, 1), /Nahrung/);
+  await assert.rejects(api.settle(1, id, 1), /Doonium/);
   await db.query(
-    'INSERT INTO cargo_items VALUES(1,800000001,23);UPDATE spacecraft SET "locationId"=2 WHERE id=1',
+    'INSERT INTO cargo_items VALUES(1,800000276,23);UPDATE spacecraft SET "locationId"=2 WHERE id=1',
   );
   await assert.rejects(api.settle(1, id, 1), /Schiff/);
   await db.query(
     'UPDATE spacecraft SET "locationId"=1 WHERE id=1; UPDATE civil_war_front SET score=99',
   );
   await assert.rejects(api.settle(1, id, 1), /Kontrollgrenze/);
-  assert.equal((await current()).ships[0].food, 23);
+  assert.equal((await current()).ships[0].supplyStock, 23);
   await db.query('UPDATE civil_war_front SET score=58');
   const results = await Promise.allSettled([
     api.settle(1, id, 1),
@@ -240,7 +241,16 @@ async function checkMissions(db) {
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   await db.destroy();
   await db.initialize();
-  assert.equal((await current()).ships[0].food, 13);
+  assert.equal((await current()).ships[0].supplyStock, 13);
+  assert.equal((await current()).supplyName, 'Doonium');
+  assert.equal(
+    (
+      await db.query(
+        'SELECT amount FROM cargo_items WHERE "commodityId"=800000001',
+      )
+    )[0].amount,
+    100,
+  );
   assert.equal((await current()).orders[0].after, 61);
   await assert.rejects(api.settle(1, id, 1), /offener/);
   const scan = await api.accept(1, 226, 'SCAN');
@@ -286,7 +296,7 @@ async function checkMissions(db) {
       DELETE FROM civil_war_contribution WHERE account_id=41;
       DELETE FROM civil_war_mission WHERE account_id=41;
       UPDATE civil_war_front SET score=0 WHERE system_id=226;
-      INSERT INTO cargo_items VALUES (41,800000001,10);
+      INSERT INTO cargo_items VALUES (41,800000276,10);
     `);
     const job = await api.accept(41, 226, 'SUPPLY');
     const start = performance.now();

@@ -713,11 +713,12 @@ export interface FrontMissionTarget {
   used: number;
   factionUsed: number;
   supplyAmount: number;
+  supplyName: string | null;
   orders: Array<{
     id: string;
     kind: FrontMissionKind;
     before: number | null;
     after: number | null;
   }>;
-  ships: Array<{ id: number; name: string; sensors: boolean; food: number }>;
+  ships: Array<{ id: number; name: string; sensors: boolean; supplyStock: number }>;
 }

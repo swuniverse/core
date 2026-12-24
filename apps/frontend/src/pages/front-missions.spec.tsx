@@ -14,8 +14,9 @@ const t = {
   faction: 2,
   score: -58,
   orders: [],
-  ships: [{ id: 7, name: 'Aurora', sensors: true, food: 10 }],
+  ships: [{ id: 7, name: 'Aurora', sensors: true, supplyStock: 10 }],
   supplyAmount: 10,
+  supplyName: 'Doonium',
 };
 function show(path = '/missions') {
   render(
@@ -40,7 +41,7 @@ it('delivers once and keeps the selected receipt after completion', async () => 
       },
     ]);
   show();
-  const button = await screen.findByText('10 Nahrung abgeben');
+  const button = await screen.findByText('10 Doonium abgeben');
   fireEvent.click(button);
   fireEvent.click(button);
   expect(await screen.findByText(/Kontrolle -58 → -61/)).toBeTruthy();

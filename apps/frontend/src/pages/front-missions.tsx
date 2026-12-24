@@ -30,8 +30,9 @@ function Mission({
   const delta = t.faction === 1 ? points : -points;
   const order = t.orders.find((o) => o.kind === kind);
   const [selected, setSelected] = useState<number>();
+  if (!scan && !t.supplyName) return <p>Versorgung derzeit nicht verfügbar.</p>;
   const ready = (s: FrontMissionTarget['ships'][number]) =>
-    scan ? s.sensors : s.food >= t.supplyAmount;
+    scan ? s.sensors : s.supplyStock >= t.supplyAmount;
   const ship =
     t.ships.find((s) => s.id === selected) ?? t.ships.find(ready) ?? t.ships[0];
   const reason =
@@ -54,7 +55,7 @@ function Mission({
       <p className="text-sm text-swu-muted">
         {scan
           ? 'Scanne das Ziel mit aktiven, intakten Langstreckensensoren.'
-          : `Liefere ${t.supplyAmount} Einheiten Nahrung aus dem Frachtraum deines Schiffs.`}
+          : `Liefere ${t.supplyAmount} Einheiten ${t.supplyName} aus dem Frachtraum deines Schiffs.`}
       </p>
       {order?.after != null && order.before != null ? (
         <div
@@ -67,7 +68,11 @@ function Mission({
           <p>
             Kontrolle {signed(order.before)} → {signed(order.after)}
           </p>
-          {!scan && <p>{t.supplyAmount} Nahrung geliefert</p>}
+          {!scan && (
+            <p>
+              {t.supplyAmount} {t.supplyName} geliefert
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -101,7 +106,7 @@ function Mission({
                             ? s.sensors
                               ? 'Sensoren bereit'
                               : 'Sensoren inaktiv'
-                            : s.food + ' Nahrung'}
+                            : s.supplyStock + ' ' + t.supplyName}
                         </option>
                       ))}
                     </select>
@@ -119,7 +124,7 @@ function Mission({
                   >
                     {scan
                       ? 'Jetzt scannen'
-                      : t.supplyAmount + ' Nahrung abgeben'}
+                      : t.supplyAmount + ' ' + t.supplyName + ' abgeben'}
                   </button>
                 </>
               ) : (
