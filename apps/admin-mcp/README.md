@@ -1,6 +1,6 @@
 # SWU Analyst für SWN-NA3S
 
-Nach npm ci im Repository den lokalen MCP-Client mit dem Programm node und dem absoluten Pfad zu apps/admin-mcp/server.mjs als Argument konfigurieren (stdio). SWU_MCP_READER_URL über die Prozessumgebung setzen. Nur für interne Kartenanalyse mit einem eigenen PostgreSQL-Lesekonto verwenden. Die benötigten Spalten stehen in map.sql. Die Ergebnisse enthalten interne Standorte unabhängig vom Kartenwissen der Spieler.
+Nach npm ci im Repository den lokalen MCP-Client mit dem Programm node und dem absoluten Pfad zu apps/admin-mcp/server.mjs als Argument konfigurieren (stdio). SWU_MCP_READER_URL über die Prozessumgebung setzen. Nur für interne Kartenanalyse mit einem eigenen PostgreSQL-Lesekonto verwenden. Die benötigten Spalten stehen in reader.sql. Die Ergebnisse enthalten interne Standorte unabhängig vom Kartenwissen der Spieler.
 
 - get_map_summary benötigt layerId.
 - find_strategic_systems erwartet beispielsweise folgende Testwerte
@@ -9,7 +9,17 @@ Nach npm ci im Repository den lokalen MCP-Client mit dem Programm node und dem a
 {"layerId":1,"rebel":{"x":1,"y":0},"empire":{"x":7,"y":0},"excludedSystemIds":[5]}
 ```
 
-Beide Startfelder müssen passierbar sein und in der passenden Fraktionszone liegen. Nur neutrale und umkämpfte Systeme ohne neutralen Hafen werden berücksichtigt. Start- und Schutzsysteme explizit ausschließen. Die kürzesten orthogonalen Wege innerhalb einer Ebene berücksichtigen die Passierbarkeit und deren Überschreibung. Schiffskosten, Sonderwege und weitere Flugbeschränkungen bleiben offen. Sortierung nach Distanzdifferenz, Summe und ID. Maximal 20 Ergebnisse, 100000 Felder und 5 Sekunden SQL-Laufzeit.
+## Kartenanalyse ab 0.2.0
+
+- `list_map_layers` liefert IDs, Abmessungen, Status und Belegung. `get_map_summary` zählt direkt in PostgreSQL. Unbekannte Ebenen ergeben einen Fehler, leere Ebenen liefern Nullwerte.
+- `get_star_system` benötigt systemId und liefert die Himmelskörper.
+- `get_faction_zones`, `get_protected_zones` und `get_neutral_ports` benötigen layerId. Sektoren zählen ab 0. Die Schutzliste beschreibt die Ausschlüsse für M1. Bei wholeLayer gilt der Schutz für die gesamte Ebene.
+- `calculate_route` erhält layerId, start und target mit x und y sowie optional towing. Die Wegpunkte markieren Richtungswechsel und das Ziel. Der Normalflug prüft isPassable wie FlightService und kostet je Schritt einen Hyperantriebspunkt, beim Schleppen zwei. Der Plan berücksichtigt weder Wurmlöcher noch Sensorgrenzen, Reaktionen oder den Zustand konkreter Schiffe.
+- `find_strategic_systems` erwartet zwei passierbare Referenzfelder in den jeweiligen Fraktionszonen. Es schließt Anfängerebenen, neutrale Häfen und alle Zonen außer NEUTRAL und CONTESTED aus. Weitere System-IDs können über excludedSystemIds ausgeschlossen werden. Die besten 20 Treffer sind nach Distanzdifferenz, Summe und ID sortiert. Für beide Weganalysen gilt ein Speicherlimit von vier Millionen Rasterplätzen inklusive Rand.
+- `get_game_data` liefert aktive Feldtypen, Waren und Schiffsklassen aus der Datenbank. Kataloge, Zonen und Häfen unterstützen offset und limit (Standard 100, maximal 500).
+- `get_server_version` liefert die vom Deployment gesetzte gemeinsame Release-ID und die MCP-Version. Ohne Release-ID wird null ausgegeben.
+
+Beim Update erweitert das Deployment über reader.sql die Spaltenrechte der vorhandenen Rolle. Es behält das Passwort bei. Für manuell verwaltete Installationen lässt sich die Aktualisierung mit `psql -X -v upgrade=1 -f reader.sql` gegen die Spieldatenbank ausführen.
 
 ## Test
 

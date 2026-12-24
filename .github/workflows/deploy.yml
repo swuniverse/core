@@ -103,6 +103,18 @@ jobs:
       - name: Verify compiled application package
         run: node scripts/deployment/release-smoke.mjs output/release
 
+      - name: Check MCP reader permissions against migrated schema
+        run: |
+          export SWU_READER_PASSWORD="$(openssl rand -hex 32)"
+          psql -X "$DATABASE_URL" -f output/release/mcp/apps/admin-mcp/reader.sql
+          psql -X "$DATABASE_URL" -v upgrade=1 -f output/release/mcp/apps/admin-mcp/reader.sql
+
+          psql -X "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE swu_mcp_test'
+          testdb="${DATABASE_URL%/*}/swu_mcp_test"
+          psql -X "$testdb" -v ON_ERROR_STOP=1 -f apps/admin-mcp/fixture.sql
+          psql -X "$testdb" -v upgrade=1 -f output/release/mcp/apps/admin-mcp/reader.sql
+          SWU_TEST_URL="postgresql://swu_mcp_reader:$SWU_READER_PASSWORD@127.0.0.1:5432/swu_mcp_test" npm test -w @org/admin-mcp
+
       - name: Archive verified application package
         run: tar -czf output/release.tar.gz -C output/release .
 

@@ -35,6 +35,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
     pids_limit: 64
+    environment:
+      SWU_RELEASE_ID: ${SWU_RELEASE_ID:-}
     secrets: [token, password]
     networks: [game]
 secrets:

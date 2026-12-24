@@ -111,7 +111,7 @@ export class ProductionDeployment {
   mcpCompose(image, args) {
     return this.command('docker', ['compose', '-p', 'swu-mcp', '-f',
       path.join(this.checkout, 'mcp/docker-compose.mcp.yml'), ...args], {
-      env: { SWU_MCP_IMAGE: image }, timeout: this.timeouts.database,
+      env: { SWU_MCP_IMAGE: image, SWU_RELEASE_ID: image.split(':')[1] }, timeout: this.timeouts.database,
     });
   }
   async prepareMcp(images, readOnly) {
@@ -136,6 +136,10 @@ export class ProductionDeployment {
   async activateMcp(manifest) {
     if (!manifest.mcpImage) return;
     if (!IMAGE.test(manifest.mcpImage)) throw new Error('Ungültige MCP-Image-ID');
+    if (manifest === this.manifest) {
+      await this.compose(['exec', '-T', 'db', 'psql', '-X', '-U', 'swuniverse', '-d', 'swuniverse',
+        '-v', 'upgrade=1'], { inputFile: path.join(this.checkout, 'mcp/apps/admin-mcp/reader.sql') });
+    }
     const tag = 'swu-analyst:' + manifest.releaseId;
     await this.command('docker', ['image', 'tag', manifest.mcpImage, tag]);
     await this.mcpCompose(tag, ['up', '-d', '--no-build', '--pull', 'never',

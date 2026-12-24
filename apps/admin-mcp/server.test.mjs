@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { analyze } from './analysis.mjs';
+import { gridFor } from './analysis.mjs';
 const args = {
   layerId: 1,
   rebel: { x: 1, y: 0 },
@@ -10,17 +10,18 @@ const args = {
   excludedSystemIds: [5],
 };
 test('Unpassierbare Felder trennen beide Seiten', () => {
-  const rows = [1, 2, 3, 4, 5, 6, 7].map((cx) => ({
-    cx,
-    cy: 0,
-    system_id: cx,
-    passable: cx !== 4,
-    factionZone: cx === 1 ? 'REBEL' : cx === 7 ? 'EMPIRE' : 'NEUTRAL',
-  }));
-  assert.equal(analyze(rows, args).rejected.unreachable, 4);
+  const grid = gridFor({ minx: 1, maxx: 3, miny: 1, maxy: 2 });
+  const start = { x: 1, y: 1 },
+    target = { x: 3, y: 1 };
+  for (const p of [start, target]) grid.open[grid.index(p)] = 1;
+  assert.equal(grid.route({ start, target }).reachable, false);
+  for (const x of [1, 2, 3]) grid.open[grid.index({ x, y: 2 })] = 1;
+  const path = grid.route({ start, target, towing: true });
+  assert.equal(path.warpdrive, 8);
+  assert.deepEqual(path.waypoints, [{ x: 1, y: 2 }, { x: 3, y: 2 }, target]);
   assert.throws(
-    () => analyze(rows, { ...args, rebel: args.empire }),
-    /Startfeld/,
+    () => grid.route({ start, target: { x: 4, y: 1 } }),
+    /Zielfeld/,
   );
 });
 async function connect(t, url) {
@@ -35,10 +36,10 @@ async function connect(t, url) {
   t.after(() => c.close());
   return c;
 }
-test('Nur zwei Lesetools, kein impliziter DB-Zugriff', async (t) => {
+test('Zehn Lesetools, kein impliziter DB-Zugriff', async (t) => {
   const c = await connect(t, '');
   const { tools } = await c.listTools();
-  assert.equal(tools.length, 2);
+  assert.equal(tools.length, 10);
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   assert.ok(
     (await c.callTool({ name: 'get_map_summary', arguments: { layerId: 1 } }))
@@ -58,6 +59,43 @@ test('Postgres über MCP mit Testkarte', { skip: !url }, async (t) => {
     systems: 7,
     portFields: 1,
   });
+  assert.equal((await call('list_map_layers', {})).length, 3);
+  assert.equal((await call('get_server_version', {})).mcpVersion, '0.2.0');
+  assert.equal((await call('get_game_data', {})).fieldTypes[0].key, 'TEST');
+  assert.equal(
+    (await call('get_star_system', { systemId: 4 })).objects[0].name,
+    'Testplanet',
+  );
+  assert.equal(
+    (await call('get_neutral_ports', { layerId: 1 }))[0].system_id,
+    3,
+  );
+  assert.equal(
+    (await call('get_protected_zones', { layerId: 1 })).systems.length,
+    3,
+  );
+  assert.equal((await call('get_faction_zones', { layerId: 1 })).length, 3);
+  assert.equal((await call('get_map_summary', { layerId: 2 })).fields, 105000);
+  assert.equal((await call('get_map_summary', { layerId: 3 })).fields, 0);
+  assert.equal(
+    (
+      await call('calculate_route', {
+        layerId: 2,
+        start: { x: 1, y: 1 },
+        target: { x: 350, y: 300 },
+      })
+    ).steps,
+    648,
+  );
+  assert.match(
+    (
+      await c.callTool({
+        name: 'find_strategic_systems',
+        arguments: { ...args, layerId: 2 },
+      })
+    ).content[0].text,
+    /geschützt/,
+  );
   const result = await call('find_strategic_systems', args);
   assert.deepEqual(
     result.candidates.map((r) => r.id),
