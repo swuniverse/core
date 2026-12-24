@@ -689,3 +689,13 @@ export interface AdminWeatherLayerDto {
   height: number;
   stormFields: Array<{ cx: number; cy: number }>;
 }
+
+export interface CivilWarFrontDto {
+  systemId: number;
+  name: string;
+  cx: number;
+  cy: number;
+  score: number;
+  status: 'EMPIRE' | 'EMPIRE_INFLUENCE' | 'CONTESTED' | 'REBEL_INFLUENCE' | 'REBEL';
+  lastChange: { at: string; delta: number } | null;
+}

@@ -11,6 +11,57 @@ const {
   CivilWarControl20270111090000,
 } = require('../apps/backend/src/database/migrations/20270111090000-civil-war-control.ts');
 
+const {
+  CivilWarQueryService,
+} = require('../apps/backend/src/modules/starmap/civil-war-query.service.ts');
+const {
+  FrontHistoryIndex20270112090000,
+} = require('../apps/backend/src/database/migrations/20270112090000-front-history-index.ts');
+
+async function checkVisibility(db) {
+  const front = new CivilWarQueryService(db);
+  await db.query(`
+ ALTER TABLE layers ADD COLUMN "isHidden" boolean DEFAULT false;
+ CREATE TABLE layer_knowledge ("userId" int,"layerId" int,status text);
+ INSERT INTO layer_knowledge VALUES(1,2,'KNOWN'),(2,2,'EXPLORED'),(41,2,'KNOWN');
+ CREATE TABLE exploration_states ("userId" int,"layerId" int,cx int,cy int,"explorationLevel" text);
+ INSERT INTO exploration_states VALUES(2,2,26,27,'FULL'),(41,2,26,27,'TERRAIN');
+ CREATE TABLE system_explorations ("userId" int,"starSystemId" int);
+ INSERT INTO system_explorations VALUES(1,226),(41,226),(3,226),(1,197);
+ `);
+  const known = await front.detail(1, 2, 226);
+  assert.deepEqual(known, {
+    systemId: 226,
+    name: 'Taris',
+    cx: 26,
+    cy: 27,
+    status: 'CONTESTED',
+    score: 7,
+    lastChange: { at: known.lastChange.at, delta: 3 },
+  });
+  assert.ok(Number.isFinite(Date.parse(known.lastChange.at)));
+  assert.deepEqual(await front.visible(41, 2), [known]);
+  assert.equal((await front.detail(1, 2, 197)).lastChange, null);
+  for (const user of [2, 3, 4]) {
+    assert.deepEqual(await front.visible(user, 2), []);
+    for (const id of [226, 99999])
+      await assert.rejects(
+        front.detail(user, 2, id),
+        (e) => e.getStatus() === 404 && e.message === 'System not found',
+      );
+  }
+  assert.deepEqual(await front.visible(1, 3), []);
+  await db.query('UPDATE layers SET "isHidden"=true');
+  assert.deepEqual(await front.visible(1, 2), []);
+  await db.query('UPDATE layers SET "isHidden"=false');
+  const times = [];
+  for (let i = 0; i < 110; i++) {
+    const start = performance.now();
+    await front.visible(1, 2);
+    if (i >= 10) times.push(performance.now() - start);
+  }
+  console.log('Front p95 ms', times.sort((a, b) => a - b)[94]);
+}
 test('M2 control boundaries', () => {
   for (const [score, status] of [
     [-100, 'EMPIRE'],
@@ -55,6 +106,8 @@ test(
  `);
     const migration = new CivilWarControl20270111090000();
     await migration.up(db);
+    const index = new FrontHistoryIndex20270112090000();
+    await index.up(db);
     const service = new CivilWarControlService();
     const credit = (
       accountId,
@@ -82,6 +135,7 @@ test(
     await db.initialize();
     await service.initialize(db.manager);
     assert.equal(await score(), 7);
+    await checkVisibility(db);
     assert.equal((await sql('SELECT * FROM civil_war_contribution')).length, 3);
     await assert.rejects(credit(3, 'SUPPLY', 197), /Tageslimit/);
     await credit(3, 'SCAN', 197);
@@ -130,6 +184,7 @@ test(
     await sql('DELETE FROM trade_posts');
     await sql('UPDATE layers SET "isNoobzone"=true');
     await assert.rejects(credit(60), /Frontziel/);
+    await index.down(db);
     await migration.down(db);
   },
 );
