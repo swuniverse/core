@@ -234,6 +234,13 @@ async function checkMissions(db) {
   await assert.rejects(api.settle(1, id, 1), /Kontrollgrenze/);
   assert.equal((await current()).ships[0].supplyStock, 23);
   await db.query('UPDATE civil_war_front SET score=58');
+  assert.deepEqual(await api.overview(2), []);
+  const overview = async (user) =>
+    (await api.overview(user)).find((t) => t.systemId === 226);
+  assert.deepEqual((await overview(41)).orders, []);
+  assert.deepEqual((await overview(1)).orders, [
+    { kind: 'SUPPLY', done: false },
+  ]);
   const results = await Promise.allSettled([
     api.settle(1, id, 1),
     api.settle(1, id, 1),
@@ -241,6 +248,18 @@ async function checkMissions(db) {
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   await db.destroy();
   await db.initialize();
+  assert.equal((await overview(1)).score, 61);
+  const map = new CivilWarQueryService(db);
+  for (const user of [1, 41]) {
+    const field = await map.detail(user, 2, 226);
+    const summary = await overview(user);
+    assert.equal(field.score, summary.score);
+    assert.equal(field.status, summary.status);
+  }
+  assert.equal((await overview(41)).status, 'REBEL');
+  assert.equal((await overview(1)).orders[0].done, true);
+  const reports = await api.reports();
+  assert.deepEqual(reports, [{ status: 'REBEL', at: reports[0].at }]);
   assert.equal((await current()).ships[0].supplyStock, 13);
   assert.equal((await current()).supplyName, 'Doonium');
   assert.equal(
@@ -281,6 +300,10 @@ async function checkMissions(db) {
   assert.equal((await api.settle(41, other.id, 41)).after, 59);
   const cargo = await api.accept(41, 226, 'SUPPLY');
   assert.equal((await api.settle(41, cargo.id, 41)).after, 56);
+  assert.deepEqual(
+    (await api.reports()).map((r) => r.status),
+    ['REBEL_INFLUENCE', 'REBEL'],
+  );
   assert.equal(
     (await db.query('SELECT * FROM cargo_items WHERE "spacecraftId"=41'))
       .length,

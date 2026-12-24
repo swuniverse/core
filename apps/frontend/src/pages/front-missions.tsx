@@ -261,7 +261,7 @@ export function FrontMissionsPage() {
                   </h2>
                   <Link
                     className="text-sm text-swu-primary underline"
-                    to={`/starmap?layer=${target.layerId}&x=${target.cx}&y=${target.cy}`}
+                    to={`/starmap?layer=${target.layerId}&x=${target.cx}&y=${target.cy}&front=1`}
                   >
                     Auf der Karte anzeigen
                   </Link>

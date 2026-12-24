@@ -1,3 +1,4 @@
+import { FrontOverview } from './front-overview';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
@@ -497,6 +498,7 @@ export function DashboardPage() {
             <DashboardColonies data={data} />
           </div>
           <DashboardAttention data={data} />
+          <FrontOverview />
           <DashboardFleet data={data} />
           <DashboardMessages data={data} />
           <DashboardForum data={data} />

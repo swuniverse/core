@@ -19,6 +19,18 @@ type Request = { user: { sub: number } };
 @UseGuards(AuthGuard('jwt'))
 export class FrontMissionsController {
   constructor(private readonly missions: FrontMissionsService) {}
+  @Get('overview')
+  @Header('Cache-Control', 'private, no-store')
+  overview(@Req() r: Request) {
+    return this.missions.overview(r.user.sub);
+  }
+
+  @Get('reports')
+  @Header('Cache-Control', 'private, no-store')
+  reports() {
+    return this.missions.reports();
+  }
+
   @Get()
   @Header('Cache-Control', 'private, no-store')
   board(@Req() r: Request) {

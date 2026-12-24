@@ -378,6 +378,7 @@ describe('StarmapPage ship layer', () => {
     await waitFor(()=>expect(marker()).toBeTruthy());
     expect(screen.queryByRole('img',{name:/Unbekannt/})).toBeNull();
     expect(screen.getByText('+61')).toBeTruthy();
+    expect(screen.getByText("Zum Einsatz").getAttribute("href")).toBe("/missions?system=7");
     expect(screen.getByText(/Letzte Änderung \+2/)).toBeTruthy();
     fireEvent.click(screen.getByText('Test: Systemraster zoomen'));
     expect(marker()).toBeNull();

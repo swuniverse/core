@@ -86,7 +86,10 @@ export function StarmapPage() {
   const [showShips, setShowShips] = useState(true);
   const [showAllianceShips, setShowAllianceShips] = useState(true);
   const [showPartnerShips, setShowPartnerShips] = useState(true);
-  const [overlays, setOverlays] = useState<StarmapOverlays>(loadOverlays);
+  const [overlays, setOverlays] = useState<StarmapOverlays>(() => {
+    const saved = loadOverlays();
+    return searchParams.get('front') === '1' ? { ...saved, front: true } : saved;
+  });
   const [influence, setInfluence] = useState<StarmapInfluenceAreaDto[]>([]);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(null);
   const [inlineSystemsVisible, setInlineSystemsVisible] = useState(false);

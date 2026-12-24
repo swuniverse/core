@@ -1,9 +1,10 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { STARMAP_CELL_SIZE } from '../../lib/starmap-render';
 
-const styles = {
+export const styles = {
   REBEL: ['▲', 'Rebellenallianz kontrolliert', 'text-red-400'],
   REBEL_INFLUENCE: ['△', 'Einfluss der Rebellenallianz', 'text-red-400'],
   CONTESTED: ['◆', 'Umkämpft', 'text-amber-400'],
@@ -120,6 +121,7 @@ export function FrontDetails({ target }: { target: CivilWarFrontDto }) {
       <p className="mt-1 text-swu-muted">
         Kontrolle ab −61 oder +61. Koloniebesitz bleibt unverändert.
       </p>
+      <Link className="text-swu-primary underline" to={'/missions?system=' + target.systemId}>Zum Einsatz</Link>
     </section>
   );
 }

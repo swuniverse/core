@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import type { FrontMissionKind, FrontMissionTarget } from '@swuniverse/shared';
 import { DataSource, type EntityManager } from 'typeorm';
-import { CivilWarControlService } from './civil-war-control.service';
+import {
+  CivilWarControlService,
+  controlStatus,
+} from './civil-war-control.service';
 
 const DOONIUM = 800000276;
 const LOAD = 10;
@@ -61,6 +64,32 @@ export class FrontMissionsService {
  WHERE u."factionId" IN (1,2) AND ($2::integer IS NULL OR s.id=$2) ORDER BY s.name`,
       [user, system],
     );
+  }
+
+  async overview(user: number) {
+    const targets = await this.targets(this.db.manager, user);
+    return targets.map(
+      ({ systemId, name, cx, cy, layerId, score, orders }) => ({
+        systemId,
+        name,
+        cx,
+        cy,
+        layerId,
+        score,
+        status: controlStatus(score),
+        orders: orders.map(({ kind, after }) => ({
+          kind,
+          done: after !== null,
+        })),
+      }),
+    );
+  }
+
+  reports() {
+    return this.db
+      .query(`SELECT after_status AS status, date_trunc('minute',completed_at) AS at
+      FROM civil_war_contribution WHERE before_status <> after_status
+      ORDER BY completed_at DESC,id DESC LIMIT 5`);
   }
 
   async board(user: number) {
