@@ -1,8 +1,10 @@
+import { FrontDetails } from './CivilWarOverlay';
+import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
 import type { StarmapGalaxyFieldDto, StarmapLayerDto, StarmapSystemListItemDto } from '@swuniverse/shared';
 import { territoryOwnerTitle, tradePostTitle } from '../../lib/starmap-field-info';
 
-export type StarmapOverlayKey = 'territory' | 'impassable' | 'fieldEffects' | 'sensorCoverage';
+export type StarmapOverlayKey = 'front' | 'territory' | 'impassable' | 'fieldEffects' | 'sensorCoverage';
 export type StarmapOverlays = Record<StarmapOverlayKey, boolean>;
 
 interface StarmapControlPanelProps {
@@ -11,6 +13,7 @@ interface StarmapControlPanelProps {
   onToggleGrid: (value: boolean) => void;
   showShips: boolean;
   onToggleShips: (value: boolean) => void;
+  frontTarget?: CivilWarFrontDto;
   overlays: StarmapOverlays;
   onToggleOverlay: (overlay: StarmapOverlayKey, value: boolean) => void;
   /** Switch for alliance ships; omitted when the viewer has no alliance. */
@@ -40,6 +43,7 @@ export function StarmapControlPanel({
   onToggleGrid,
   showShips,
   onToggleShips,
+  frontTarget,
   overlays,
   onToggleOverlay,
   allianceShips,
@@ -85,11 +89,12 @@ export function StarmapControlPanel({
       </label>
       {([
         ['territory', 'Territorium'],
+        ['front', 'Kriegsfront'],
         ['impassable', 'Unpassierbar'],
         ['fieldEffects', 'Feldeffekte'],
         ['sensorCoverage', 'Sensorabdeckung'],
       ] as const).map(([overlay, label]) => (
-        <label key={overlay} className="flex items-center gap-2 text-xs text-swu-muted">
+        <label data-tutorial={overlay === 'front' ? 'front-toggle' : undefined} key={overlay} className="flex items-center gap-2 text-xs text-swu-muted">
           <input
             type="checkbox"
             checked={overlays[overlay]}
@@ -169,6 +174,7 @@ export function StarmapControlPanel({
               </p>
             )}
             {selectedField.starSystem && <p className="text-xs text-swu-accent">{selectedField.starSystem.isMapOnly ? 'POI' : 'System'}: {selectedField.starSystem.name}</p>}
+            {frontTarget && <FrontDetails target={frontTarget} />}
             {selectedField.details?.region && (
               <>
                 <p className="text-xs text-swu-muted">Region: {selectedField.details.region.name}</p>

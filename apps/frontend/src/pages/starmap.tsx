@@ -1,3 +1,4 @@
+import { CivilWarOverlay, useCivilWarFront } from '../components/starmap/CivilWarOverlay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -39,6 +40,7 @@ const OVERLAY_STORAGE_KEY = 'swu-starmap-overlays';
 
 const DEFAULT_OVERLAYS: StarmapOverlays = {
   territory: false,
+  front: false,
   impassable: false,
   fieldEffects: false,
   sensorCoverage: false,
@@ -181,6 +183,10 @@ export function StarmapPage() {
 
   const selectedLayerId = selectedLayer?.id ?? null;
 
+  const front = useCivilWarFront(overlays.front ? selectedLayerId : null);
+  const frontTargets = front.targets.filter(target => fields.some(field =>
+    field.starSystemId === target.systemId && field.cx === target.cx && field.cy === target.cy));
+
   const loadContacts = useCallback(async () => {
     const layerId = contactLayerIdRef.current;
     if (layerId === null) return;
@@ -316,6 +322,7 @@ export function StarmapPage() {
   }, [markSystemOpened]);
 
   async function refreshData() {
+    if (overlays.front) front.refresh();
     if (!selectedLayer) return;
     await Promise.all([
       loadFields(selectedLayer, ++loadVersion.current),
@@ -403,13 +410,16 @@ export function StarmapPage() {
               showSensorCoverage={overlays.sensorCoverage}
               onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
-                showShips ? (
+                <>
+                {overlays.front && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} />}
+                {showShips ? (
                   <StarmapShipOverlay
                     bundles={contactBundles}
                     selectedKey={selectedContactKey}
                     onSelect={(bundle) => setSelectedContactKey(bundle.key)}
                   />
-                ) : null
+                ) : null}
+                </>
               }
             />
           )}
@@ -427,6 +437,7 @@ export function StarmapPage() {
                 setShowShips(value);
                 if (!value) setSelectedContactKey(null);
               }}
+              frontTarget={frontTargets.find(target => target.systemId === selectedField?.starSystemId)}
               overlays={overlays}
               onToggleOverlay={(overlay, value) => {
                 setOverlays((current) => {
@@ -450,6 +461,20 @@ export function StarmapPage() {
               selectedSystem={selectedSystem}
               onOpenSystem={() => selectedSystem && void openSystem(selectedSystem)}
             />
+          )}
+          {overlays.front && (
+            <section aria-label="Frontlegende" className="space-y-1 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
+              <h4 className="font-bold text-swu-primary">Militärische Kontrolle</h4>
+              {front.failed ? <button className="underline" onClick={front.refresh}>Front erneut laden</button>
+                : front.loading ? <p>Front wird geladen …</p>
+                : !frontTargets.length ? <p>Keine bekannten Frontsysteme auf dieser Ebene.</p>
+                : <>
+                  <p className="text-red-400">▲ Allianz · △ Einfluss</p>
+                  <p className="text-amber-400">◆ Umkämpft</p>
+                  <p className="text-blue-400">▼ Imperium · ▽ Einfluss</p>
+                  <p className="text-swu-muted">Wähle ein markiertes System für Details.</p>
+                </>}
+            </section>
           )}
           {showShips && selectedContactBundle && (
             <StarmapContactPanel
