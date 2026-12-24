@@ -36,10 +36,10 @@ async function connect(t, url) {
   t.after(() => c.close());
   return c;
 }
-test('Zehn Lesetools, kein impliziter DB-Zugriff', async (t) => {
+test('Elf Lesetools, kein impliziter DB-Zugriff', async (t) => {
   const c = await connect(t, '');
   const { tools } = await c.listTools();
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 11);
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   assert.ok(
     (await c.callTool({ name: 'get_map_summary', arguments: { layerId: 1 } }))
@@ -60,7 +60,7 @@ test('Postgres über MCP mit Testkarte', { skip: !url }, async (t) => {
     portFields: 1,
   });
   assert.equal((await call('list_map_layers', {})).length, 3);
-  assert.equal((await call('get_server_version', {})).mcpVersion, '0.2.0');
+  assert.equal((await call('get_server_version', {})).mcpVersion, '0.3.0');
   assert.equal((await call('get_game_data', {})).fieldTypes[0].key, 'TEST');
   assert.equal(
     (await call('get_star_system', { systemId: 4 })).objects[0].name,
@@ -96,6 +96,17 @@ test('Postgres über MCP mit Testkarte', { skip: !url }, async (t) => {
     ).content[0].text,
     /geschützt/,
   );
+  const activity = await call('get_front_activity', { systemIds: [1, 4] });
+  assert.equal(activity.factions.length, 1);
+  assert.equal(activity.factions[0].ready, 3);
+  assert.equal(activity.factions[0].charged_78, 0);
+  assert.equal(activity.systems.length, 3);
+  const route = await call('calculate_route', {
+    layerId: 1,
+    start: args.rebel,
+    target: args.empire,
+  });
+  assert.deepEqual(route.hazards[0].effects, ['WARPDRIVE_LEAK']);
   const result = await call('find_strategic_systems', args);
   assert.deepEqual(
     result.candidates.map((r) => r.id),

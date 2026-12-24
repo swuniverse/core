@@ -4,7 +4,7 @@ import pg from 'pg';
 import { readFileSync } from 'node:fs';
 import { analyze, gridFor, MapError } from './analysis.mjs';
 const fields = readFileSync(new URL('./map.sql', import.meta.url), 'utf8');
-const version = '0.2.0';
+const version = '0.3.0';
 const id = z.int().positive().max(2147483647);
 const point = z.object({ x: z.int32(), y: z.int32() });
 const page = {
@@ -194,7 +194,42 @@ export function createServer(database = process.env.SWU_MCP_READER_URL) {
       target: point,
       towing: z.boolean().default(false),
     },
-    async (q, args) => (await loadGrid(q, args.layerId)).route(args),
+    async (q, args) => {
+      const result = (await loadGrid(q, args.layerId)).route(args);
+      if (!result.reachable) return result;
+      let { x, y } = args.start;
+      const path = [];
+      for (const stop of result.waypoints) {
+        while (x !== stop.x || y !== stop.y) {
+          x += Math.sign(stop.x - x);
+          y += Math.sign(stop.y - y);
+          path.push({ x, y });
+        }
+      }
+      const fields = await q(
+        `SELECT p.x,p.y,t.name,t."specialDamage",
+        CASE WHEN t."energyCost"<>0 THEN t.damage ELSE 0 END AS "conditionalDamage",
+        g.effects::json AS effects,t.effects::json AS "typeEffects"
+        FROM jsonb_to_recordset($2::jsonb) p(x int,y int)
+        JOIN galaxy_fields g ON g."layerId"=$1 AND g.cx=p.x AND g.cy=p.y
+        JOIN galaxy_field_types t ON t.id=g."fieldTypeId"`,
+        [args.layerId, JSON.stringify(path)],
+      );
+      const hazards = fields.filter(
+        (r) =>
+          r.specialDamage > 0 || r.effects?.length || r.typeEffects?.length,
+      );
+      return {
+        ...result,
+        scope:
+          'Normalflug. Statische Warnungen ohne Kampfreaktionen oder Prüfung des konkreten Schiffs. Typ-Effekte sind Hinweise.',
+        unknownFields: path.length - fields.length,
+        conditionalDamageFields: fields.filter((r) => r.conditionalDamage > 0)
+          .length,
+        hazardCount: hazards.length,
+        hazards: hazards.slice(0, 100),
+      };
+    },
   );
   register(
     'find_strategic_systems',
@@ -228,6 +263,20 @@ export function createServer(database = process.env.SWU_MCP_READER_URL) {
         args,
       );
     },
+  );
+  register(
+    'get_front_activity',
+    'Fraktionen 1 Allianz, 2 Imperium. Aktiv seit 7 Tagen, ohne Admins, NPC und Urlaub. Gruppen unter drei Konten fehlen. Bereitschaft ist eine Schätzung.',
+    { systemIds: z.array(id).min(1).max(100) },
+    async (q, { systemIds }) => ({
+      factions: await q(
+        'SELECT * FROM swu_analytics.factions ORDER BY faction',
+      ),
+      systems: await q(
+        'SELECT * FROM swu_analytics.systems WHERE system_id=ANY($1::int[]) ORDER BY system_id,faction,metric',
+        [systemIds],
+      ),
+    }),
   );
   return server;
 }

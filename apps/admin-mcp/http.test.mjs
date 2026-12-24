@@ -28,7 +28,7 @@ test('HTTP-Zugriff und MCP-Handshake', async (t) => {
     requestInit: { headers },
   });
   await client.connect(transport);
-  assert.equal((await client.listTools()).tools.length, 10);
+  assert.equal((await client.listTools()).tools.length, 11);
   if (process.env.SWU_TEST_URL) {
     const summary = await client.callTool({
       name: 'get_map_summary',

@@ -15,3 +15,12 @@ CREATE TABLE galaxy_field_types AS SELECT 1 id,'TEST' AS key,'Raum' AS name,true
 INSERT INTO galaxy_fields SELECT 1000+x+350*y,2,x,y,'NEUTRAL',null,true,null FROM generate_series(1,350) x CROSS JOIN generate_series(1,300) y;
 CREATE TABLE commodity_defs AS SELECT 1 id,'Fracht' AS name;
 CREATE TABLE ship_class_defs AS SELECT 'TEST' AS key,'Frachter' AS name,'REBEL' AS "factionKey",200 "cargoCapacity",30 "warpdriveBase",2 "sensorRangeBase";
+ALTER TABLE galaxy_fields ADD COLUMN "fieldTypeId" int DEFAULT 1, ADD COLUMN effects text;
+ALTER TABLE galaxy_field_types ADD COLUMN effects text;
+UPDATE galaxy_fields SET effects='["WARPDRIVE_LEAK"]' WHERE id=2;
+CREATE TABLE users AS SELECT id,CASE WHEN id<=3 THEN 1 ELSE 2 END "factionId",true "onboardingCompleted",false "isNpc",false "isAdmin",false "vacationMode",localtimestamp "lastActiveAt" FROM generate_series(1,5) id;
+CREATE TABLE spacecraft AS SELECT id,id "userId",80 "warpdriveMax",70 warpdrive,'IDLE' status,null::int "carriedById",null::int "dockedAtId",'{"WARPDRIVE":{"active":true},"LONG_RANGE_SENSORS":{"active":true}}'::jsonb "runtimeSystems",0 "crewRequired",'SHIP' kind,false disabled,false "rpgHidden",null::int "privateToUserId" FROM users;
+CREATE TABLE crew_assignments ("spacecraftId" int);
+CREATE TABLE colonies AS SELECT id "userId",1 "starSystemId",false "isAbandoned" FROM users;
+CREATE TABLE system_explorations AS SELECT id "userId",4 "starSystemId" FROM users;
+CREATE TABLE exploration_states AS SELECT id "userId",1 "layerId",4 cx,0 cy,'FULL' "explorationLevel" FROM users;
