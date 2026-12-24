@@ -1,3 +1,4 @@
+import { CivilWarControlService } from './civil-war-control.service';
 import { Module } from '@nestjs/common';
 import { NebulaController } from './nebula.controller';
 import { NebulaService } from './nebula.service';
@@ -95,6 +96,7 @@ import { LayerAccessGuard } from './layer-access.guard';
   ],
   controllers: [StarmapController, PlanetSurfacesController, NebulaController],
   providers: [
+    CivilWarControlService,
     NebulaService,
     StarmapService,
     RegionDiscoveryService,
@@ -115,6 +117,7 @@ import { LayerAccessGuard } from './layer-access.guard';
     LayerMapCycleService,
   ],
   exports: [
+    CivilWarControlService,
     GalaxyFieldDetailsQuery,
     StarmapService,
     RegionDiscoveryService,
