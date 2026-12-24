@@ -13,6 +13,7 @@ const primaryTabs = [
 
 const moreItems = [
   { label: 'Karte', path: '/starmap', icon: 'map' },
+  { label: 'Einsätze', path: '/missions', icon: 'history' },
   { label: 'Forschung', path: '/research', icon: 'forsch' },
   { label: 'Nachrichten', path: '/messages', icon: 'msg' },
   { label: 'HoloNet', path: '/holonet', icon: 'comm' },

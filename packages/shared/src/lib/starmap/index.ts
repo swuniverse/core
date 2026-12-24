@@ -699,3 +699,25 @@ export interface CivilWarFrontDto {
   status: 'EMPIRE' | 'EMPIRE_INFLUENCE' | 'CONTESTED' | 'REBEL_INFLUENCE' | 'REBEL';
   lastChange: { at: string; delta: number } | null;
 }
+
+export type FrontMissionKind = 'SCAN' | 'SUPPLY';
+export interface FrontMissionTarget {
+  systemId: number;
+  name: string;
+  layerId: number;
+  cx: number;
+  cy: number;
+  score: number;
+  faction: 1 | 2;
+  day: string;
+  used: number;
+  factionUsed: number;
+  supplyAmount: number;
+  orders: Array<{
+    id: string;
+    kind: FrontMissionKind;
+    before: number | null;
+    after: number | null;
+  }>;
+  ships: Array<{ id: number; name: string; sensors: boolean; food: number }>;
+}

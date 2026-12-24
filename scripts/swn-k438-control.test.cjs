@@ -184,7 +184,116 @@ test(
     await sql('DELETE FROM trade_posts');
     await sql('UPDATE layers SET "isNoobzone"=true');
     await assert.rejects(credit(60), /Frontziel/);
+    await checkMissions(db);
     await index.down(db);
     await migration.down(db);
   },
 );
+
+async function checkMissions(db) {
+  const {
+    FrontMissions20270113090000,
+  } = require('../apps/backend/src/database/migrations/20270113090000-front-missions.ts');
+  const {
+    FrontMissionsService,
+  } = require('../apps/backend/src/modules/starmap/front-missions.service.ts');
+  const migration = new FrontMissions20270113090000();
+  await db.query(`
+ ALTER TABLE users ADD PRIMARY KEY(id);
+ UPDATE layers SET "isNoobzone"=false;
+ TRUNCATE civil_war_contribution;
+ UPDATE civil_war_front SET score=0;
+ INSERT INTO space_locations VALUES(2,197,null),(3,null,9);
+ INSERT INTO system_fields VALUES(9,226);
+ CREATE TABLE spacecraft AS SELECT id,id "userId",'Ship' AS name,CASE WHEN id=41 THEN 3 ELSE 1 END "locationId",'IDLE' status,'SHIP' kind,false disabled,false "rpgHidden",null::int "privateToUserId",null::int "carriedById",null::int "dockedAtId",1 "crewRequired",'{"LONG_RANGE_SENSORS":{"active":true,"integrity":100}}'::jsonb "runtimeSystems" FROM users;
+ CREATE TABLE spacecraft_modules AS SELECT id "spacecraftId",'SENSORS' category,100 integrity FROM users;
+ CREATE TABLE crew_assignments AS SELECT id "spacecraftId" FROM users;
+ CREATE TABLE cargo_items ("spacecraftId" int,"commodityId" int,amount int);
+ INSERT INTO cargo_items VALUES (1,123,100),(41,800000001,10);
+ `);
+  await migration.up(db);
+  const api = new FrontMissionsService(db, new CivilWarControlService());
+  const current = async () =>
+    (await api.board(1)).find((t) => t.systemId === 226);
+  assert.equal((await api.board(2)).length, 0);
+  await assert.rejects(api.accept(2, 226, 'SCAN'), /Ziel/);
+  await assert.rejects(api.accept(1, 242, 'SCAN'), /Ziel/);
+  const { id } = await api.accept(1, 226, 'SUPPLY');
+  await assert.rejects(api.accept(1, 226, 'SUPPLY'), /bereits/);
+  await assert.rejects(api.settle(41, id, 41), /offener/);
+  await assert.rejects(api.settle(1, id, 41), /Schiff/);
+  await assert.rejects(api.settle(1, id, 1), /Nahrung/);
+  await db.query(
+    'INSERT INTO cargo_items VALUES(1,800000001,23);UPDATE spacecraft SET "locationId"=2 WHERE id=1',
+  );
+  await assert.rejects(api.settle(1, id, 1), /Schiff/);
+  await db.query(
+    'UPDATE spacecraft SET "locationId"=1 WHERE id=1; UPDATE civil_war_front SET score=99',
+  );
+  await assert.rejects(api.settle(1, id, 1), /Kontrollgrenze/);
+  assert.equal((await current()).ships[0].food, 23);
+  await db.query('UPDATE civil_war_front SET score=58');
+  const results = await Promise.allSettled([
+    api.settle(1, id, 1),
+    api.settle(1, id, 1),
+  ]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  await db.destroy();
+  await db.initialize();
+  assert.equal((await current()).ships[0].food, 13);
+  assert.equal((await current()).orders[0].after, 61);
+  await assert.rejects(api.settle(1, id, 1), /offener/);
+  const scan = await api.accept(1, 226, 'SCAN');
+  await db.query(
+    'UPDATE spacecraft_modules SET integrity=0 WHERE "spacecraftId"=1',
+  );
+  await assert.rejects(api.settle(1, scan.id, 1), /sensoren/);
+  await db.query(
+    'UPDATE spacecraft_modules SET integrity=100 WHERE "spacecraftId"=1',
+  );
+  await db.query('UPDATE spacecraft SET "runtimeSystems"=\'{}\' WHERE id=1');
+  await assert.rejects(api.settle(1, scan.id, 1), /sensoren/);
+  await api.settle(1, scan.id, null);
+  await assert.rejects(api.settle(1, scan.id, 1), /offener/);
+  const expired = await api.accept(1, 226, 'SCAN');
+  await db.query(
+    'UPDATE civil_war_mission SET game_day=game_day-1 WHERE id=$1',
+    [expired.id],
+  );
+  await assert.rejects(api.settle(1, expired.id, 1), /offener/);
+  const other = await api.accept(41, 226, 'SCAN');
+  await db.query('DELETE FROM system_explorations WHERE "userId"=41');
+  await assert.rejects(api.settle(41, other.id, 41), /Ziel/);
+  await db.query('INSERT INTO system_explorations VALUES (41,226)');
+  await db.query('DELETE FROM crew_assignments WHERE "spacecraftId"=41');
+  await assert.rejects(api.settle(41, other.id, 41), /Schiff/);
+  await db.query('INSERT INTO crew_assignments VALUES (41)');
+  assert.equal((await api.settle(41, other.id, 41)).after, 59);
+  const cargo = await api.accept(41, 226, 'SUPPLY');
+  assert.equal((await api.settle(41, cargo.id, 41)).after, 56);
+  assert.equal(
+    (await db.query('SELECT * FROM cargo_items WHERE "spacecraftId"=41'))
+      .length,
+    0,
+  );
+  const pending = await api.accept(1, 226, 'SCAN');
+  await db.query('UPDATE users SET "factionId"=2 WHERE id=1');
+  await assert.rejects(api.settle(1, pending.id, 1), /Ziel/);
+  // Identical preconditions for each timed delivery in this isolated schema.
+  const timings = [];
+  for (let i = 0; i < 55; i++) {
+    await db.query(`
+      DELETE FROM civil_war_contribution WHERE account_id=41;
+      DELETE FROM civil_war_mission WHERE account_id=41;
+      UPDATE civil_war_front SET score=0 WHERE system_id=226;
+      INSERT INTO cargo_items VALUES (41,800000001,10);
+    `);
+    const job = await api.accept(41, 226, 'SUPPLY');
+    const start = performance.now();
+    const result = await api.settle(41, job.id, 41);
+    if (i >= 5) timings.push(performance.now() - start);
+    assert.equal(result.delta, -3);
+  }
+  console.log('M5 supply p95 ms', timings.sort((a, b) => a - b)[47]);
+  await migration.down(db);
+}

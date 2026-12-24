@@ -22,6 +22,7 @@ const NAV_ITEMS = [
   { label: 'Datenbank', path: '/database', icon: 'data' },
   { label: 'Ereignisse', path: '/events', icon: 'history' },
   { label: 'Karte', path: '/starmap', icon: 'map' },
+  { label: 'Einsätze', path: '/missions', icon: 'history' },
 ];
 
 const stationsNavItem = {
