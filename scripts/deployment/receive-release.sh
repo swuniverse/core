@@ -45,9 +45,9 @@ else
     chmod -R a+rX "$release_directory"
 fi
 cd "$release_directory"
+# Release und Grafiken sind installiert; der Upload würde sonst /tmp füllen.
+rm -rf "$stage"
 if [[ "$action" == dev ]]; then
-    # Jeder Push auf main landet hier; /tmp darf dabei nicht volllaufen.
-    rm -rf "$stage"
     exec bash scripts/deployment/dev-server.sh deploy
 fi
 "$release_directory/node/bin/node" scripts/deployment/install-host.mjs

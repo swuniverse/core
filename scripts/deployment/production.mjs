@@ -8,6 +8,7 @@ import { checksum, verifyRelease, verifyAssets } from './release-files.mjs';
 import { backendEnvironment, environmentFile, systemdUnit, onlineCaddy, maintenanceCaddy, serviceUser } from './host-config.mjs';
 
 const SHA = /^[a-f0-9]{40}$/;
+const BACKUP = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z-[a-f0-9-]{36}$/;
 const IMAGE = /^sha256:[a-f0-9]{64}$/;
 const service = 'swuniverse-backend.service';
 const runtimeCli = 'runtime/apps/backend/src/database/deployment-cli.js';
@@ -415,8 +416,24 @@ export class ProductionDeployment {
     try {
       await this.preflight(); await this.enterMaintenance(); await this.saveBackup(); await this.migrateOriginal();
       await this.startCandidate(); await this.cleanupProbe(); await this.releaseTraffic(this.manifest);
-      return this.backup;
     } catch (error) { if (!this.preserveOperation) await this.fail().catch(() => {}); throw error; }
+    // Das Spiel ist bereits freigegeben: Ein Fehler beim Aufräumen darf keine Wartung auslösen.
+    await this.pruneBackups().catch(error => console.warn('Alte Sicherungen nicht aufgeräumt: ' + error.message));
+    return this.backup;
+  }
+  /** Behält die neuesten wiederherstellbaren Sicherungen und alles, was jünger als die älteste davon ist. */
+  async pruneBackups(keep = 5) {
+    const directory = path.join(this.root, 'backups');
+    const names = (await fs.readdir(directory, { withFileTypes: true }))
+      .filter(entry => entry.isDirectory() && BACKUP.test(entry.name)).map(entry => entry.name).sort();
+    const restorable = [];
+    for (const name of names) if (await exists(path.join(directory, name, 'restorable'))) restorable.push(name);
+    if (restorable.length <= keep) return;
+    const oldest = restorable.at(-keep);
+    for (const name of names.filter(name => name < oldest)) {
+      await fs.rm(path.join(directory, name), { recursive: true });
+      console.log('Alte Sicherung gelöscht: ' + name);
+    }
   }
   async fail() {
     this.failedPhase = this.phase; this.cleaning = true;
