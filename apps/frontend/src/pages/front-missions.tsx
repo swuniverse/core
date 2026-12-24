@@ -1,3 +1,4 @@
+import { FrontTourButton, useFrontTour } from '../components/tutorial/FrontTour';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -151,6 +152,7 @@ function Mission({
 }
 
 export function FrontMissionsPage() {
+  const tour = useFrontTour();
   const [params, setParams] = useSearchParams();
   const [targets, setTargets] = useState<FrontMissionTarget[]>();
   const [busy, setBusy] = useState(false);
@@ -208,6 +210,7 @@ export function FrontMissionsPage() {
           Aktualisieren
         </button>
       </div>
+      {targets && <FrontTourButton target={target} />}
       <p className="text-sm text-swu-muted">
         Einsätze verfallen täglich um 03:00 Uhr (Berlin). Pro Ziel kannst du
         jede Art einmal abschließen. Erst der Abschluss zählt.
@@ -236,7 +239,7 @@ export function FrontMissionsPage() {
             {targets.map((t) => (
               <button
                 key={t.systemId}
-                disabled={busy}
+                disabled={busy || !!tour?.active}
                 aria-pressed={t === target}
                 className={
                   button +
@@ -288,7 +291,7 @@ export function FrontMissionsPage() {
                     key={target.systemId + kind}
                     target={target}
                     kind={kind}
-                    busy={busy}
+                    busy={busy || !!tour?.active}
                     submit={(path) => {
                       if (!selected)
                         setParams(

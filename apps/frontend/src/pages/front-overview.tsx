@@ -1,3 +1,4 @@
+import { FrontTourButton } from '../components/tutorial/FrontTour';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type {
@@ -16,7 +17,7 @@ type Target = Pick<
   orders: { kind: FrontMissionKind; done: boolean }[];
 };
 function useFeed<T>(path: string) {
-  const [rows, setRows] = useState<T[]>([]);
+  const [rows, setRows] = useState<T[]>();
   useEffect(() => {
     let active = true;
     async function load() {
@@ -36,10 +37,19 @@ function useFeed<T>(path: string) {
 }
 export function FrontOverview() {
   const targets = useFeed<Target>('overview');
-  if (!targets.length) return null;
+  if (!targets) return null;
+  if (!targets.length) return <FrontTourButton />;
   return (
-    <section className="rounded-lg border border-swu-border bg-swu-surface p-3 text-sm">
+    <section
+      data-tutorial="front-overview"
+      className="rounded-lg border border-swu-border bg-swu-surface p-3 text-sm"
+    >
       <h2 className="font-bold text-swu-primary">Lagezentrum · Kriegsfront</h2>
+      <FrontTourButton
+        target={
+          targets.find((t) => t.orders.some((o) => !o.done)) ?? targets[0]
+        }
+      />
       {targets.map((t) => (
         <div key={t.systemId} className="mt-2 border-t border-swu-border pt-2">
           <div className="flex flex-wrap gap-2">
@@ -83,7 +93,7 @@ export function FrontReports() {
   const reports = useFeed<{ at: string; status: CivilWarFrontDto['status'] }>(
     'reports',
   );
-  if (!reports.length) return null;
+  if (!reports?.length) return null;
   return (
     <details className="mb-3 rounded border border-swu-border p-3 text-sm" open>
       <summary className="cursor-pointer font-bold text-swu-primary">
