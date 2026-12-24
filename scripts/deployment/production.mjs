@@ -108,6 +108,39 @@ export class ProductionDeployment {
         DB_IMAGE: this.dbImage, REDIS_IMAGE: this.redisImage, BACKEND_BIND_HOST: this.bindHost, ...options.env },
     });
   }
+  mcpCompose(image, args) {
+    return this.command('docker', ['compose', '-p', 'swu-mcp', '-f',
+      path.join(this.checkout, 'mcp/docker-compose.mcp.yml'), ...args], {
+      env: { SWU_MCP_IMAGE: image }, timeout: this.timeouts.database,
+    });
+  }
+  async prepareMcp(images, readOnly) {
+    // Existing installations opt in through the marker created by install.sh.
+    const current = await this.command('docker', ['ps', '-aq',
+      '--filter', 'label=com.docker.compose.project=swu-mcp',
+      '--filter', 'label=com.docker.compose.service=swu-analyst']);
+    if (!current && !this.previous.mcpImage && !(await exists('/etc/swu-mcp/initialized'))) return;
+    if (!/^[a-f0-9]{12,64}$/.test(current)) throw new Error('Eindeutiger MCP-Container fehlt');
+    const old = await this.inspect(current);
+    if (!IMAGE.test(old.Image)) throw new Error('MCP-Image fehlt');
+    this.previous.mcpImage = old.Image;
+    images.push(old.Image);
+    const tag = 'swu-analyst:' + this.release;
+    await this.mcpCompose(tag, ['config', '--quiet']);
+    if (readOnly) return;
+    await this.mcpCompose(tag, ['build', 'swu-analyst']);
+    const id = await this.command('docker', ['image', 'inspect', '--format', '{{.Id}}', tag]);
+    if (!IMAGE.test(id)) throw new Error('MCP-Build ohne Image-ID');
+    this.manifest.mcpImage = id;
+  }
+  async activateMcp(manifest) {
+    if (!manifest.mcpImage) return;
+    if (!IMAGE.test(manifest.mcpImage)) throw new Error('Ungültige MCP-Image-ID');
+    const tag = 'swu-analyst:' + manifest.releaseId;
+    await this.command('docker', ['image', 'tag', manifest.mcpImage, tag]);
+    await this.mcpCompose(tag, ['up', '-d', '--no-build', '--pull', 'never',
+      '--wait', '--wait-timeout', '90', 'swu-analyst']);
+  }
   async inspect(name) {
     const rows = JSON.parse(await this.command('docker', ['inspect', name]));
     if (!rows[0]) throw new Error('Container fehlt: ' + name);
@@ -196,6 +229,7 @@ export class ProductionDeployment {
     }
     this.previous.onlineConfig = onlineCaddy(this.previous);
     const images = [this.caddyImage, this.dbImage, this.redisImage];
+    await this.prepareMcp(images, readOnly);
     let requiredSpace = 512 * 1024 * 1024;
     for (const image of new Set(images)) {
       const size = Number(await this.command('docker', ['image', 'inspect', '--format', '{{.Size}}', image]));
@@ -344,7 +378,7 @@ export class ProductionDeployment {
     await this.command('docker', ['exec', 'swuniverse-prod-caddy', 'wget', '-q', '-O', '-', 'http://swu-backend-host:3001/api/health/ready']);
   }
   async releaseTraffic(manifest) {
-    await this.phaseStart('release'); await this.reloadProxy(onlineCaddy(manifest));
+    await this.phaseStart('release'); await this.activateMcp(manifest); await this.reloadProxy(onlineCaddy(manifest));
     const activeFile = path.join(this.stateDir, 'active.json');
     const old = await exists(activeFile) ? await fs.readFile(activeFile) : null;
     try {

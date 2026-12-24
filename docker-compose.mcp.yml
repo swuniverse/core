@@ -1,9 +1,32 @@
 name: swu-mcp
 services:
   swu-analyst:
+    image: ${SWU_MCP_IMAGE:-swu-mcp-swu-analyst:latest}
     build:
       context: .
       dockerfile: apps/admin-mcp/Dockerfile
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const token = require('fs').readFileSync('/run/secrets/token','utf8').trim();
+          const req = require('http').request({
+            host:'127.0.0.1', port:8080, path:'/mcp', method:'POST',
+            headers:{Host:'mcp.swuniverse.net',Authorization:'Bearer '+token,
+              Accept:'application/json, text/event-stream','Content-Type':'application/json'}
+          }, res => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => process.exit(res.statusCode === 200 &&
+              JSON.parse(data).result.tools.some(t => t.name === 'get_map_summary') ? 0 : 1));
+          });
+          req.end(JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}));
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
     init: true
     read_only: true

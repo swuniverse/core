@@ -17,7 +17,15 @@ Im App-Verzeichnis npm test ausführen. Für den Integrationstest fixture.sql au
 
 ## Remote auf dem Produktionshost
 
-1. DNS für mcp.swuniverse.net auf den Caddy-Host setzen. Den normalen Spielrelease mit dem geänderten Caddy-Generator ausrollen. Auch im Wartungsmodus bleibt die Route aktiv.
-2. Aus einem vollständigen Checkout auf dem Host mit laufender Produktionsdatenbank und Docker Compose v2 im Repository-Stamm `sudo bash apps/admin-mcp/install.sh` ausführen. Für spätere MCP-Updates denselben Befehl wiederholen. Der MCP wird separat vom Spielrelease gebaut. Bei bereits vorhandener gleichnamiger DB-Rolle bricht die Ersteinrichtung ab.
-3. Das Secret aus /etc/swu-mcp/token über einen sicheren Kanal im Client als Bearer-Token für https://mcp.swuniverse.net/mcp hinterlegen. Streamable HTTP mit statischem Authorization-Header ist erforderlich. Kein OAuth. Alle Tokeninhaber sehen interne Karteninformationen.
-4. Über den Client tools/list und get_map_summary mit gültiger layerId prüfen. Logs über `docker compose -f docker-compose.mcp.yml logs`. Abschalten mit `docker compose -f docker-compose.mcp.yml down`. Zum Tokenwechsel als root die Datei /etc/swu-mcp/token entfernen und das Installationsskript erneut ausführen, anschließend den Dienst mit `docker compose -f docker-compose.mcp.yml up -d --force-recreate` neu erstellen. Passwort und initialized erhalten.
+Für den bereits eingerichteten Server genügt **Deploy PROD** im normalen Workflow. Der Build bei einem Push und **Prepare PROD** ersetzen keinen laufenden Container.
+
+- Das geprüfte Release enthält unter `mcp/` den Docker-Build-Kontext samt Lockfile. GitHub Actions startet den Container mit zufälligen Testdaten und prüft die authentifizierte Werkzeugliste. Der Test verwendet keine Produktionszugänge.
+- Der Host baut das Image vor der Wartung. Docker benötigt dabei Zugriff auf das Basisimage und npm oder einen passenden Cache. Das bestehende Compose-Projekt `swu-mcp` bleibt erhalten. Der Wechsel erfolgt nach dem Backend-Test vor der Freigabe. Compose wartet bis zu 90 Sekunden auf den Healthcheck.
+- Die Sicherung enthält das bisherige Image. Restore startet es ohne erneuten Build. Die Dateien in `/etc/swu-mcp/` separat geschützt sichern. Sie sind weder im Release noch im Image enthalten.
+- Die Route `https://mcp.swuniverse.net/mcp` bleibt auch während der Spielwartung aktiv. Der Healthcheck prüft den Token und die Werkzeugliste. Eine Kartenabfrage mit `get_map_summary` prüft zusätzlich Datenbank und Leserechte.
+
+### Neue Installation
+
+DNS auf den Caddy-Host setzen. Auf einem neuen Host bleibt der Dienst bis zur Ersteinrichtung deaktiviert. Aus dem Verzeichnis `current/mcp` des ersten installierten Releases einmalig `sudo bash apps/admin-mcp/install.sh` ausführen. Dafür müssen die Produktionsdatenbank und das Netzwerk core_default vorhanden sein. Das Skript legt die Rolle swu_mcp_reader an und bricht bei einer bereits vorhandenen gleichnamigen Rolle ab.
+
+Das Secret aus /etc/swu-mcp/token über einen sicheren Kanal im Client als Bearer-Token hinterlegen. Alle Tokeninhaber sehen interne Karteninformationen. Logs aus dem Verzeichnis current/mcp mit `docker compose -p swu-mcp -f docker-compose.mcp.yml logs` prüfen. Bei gelöschtem Container vor einem weiteren Deployment die bestehende Installation mit dem Installationsskript wiederherstellen und die Secrets beibehalten.

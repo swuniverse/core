@@ -87,6 +87,19 @@ jobs:
           node scripts/deployment/build-release.mjs --output output/release --node-bin "$(command -v node)"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
 
+      - name: Verify packaged MCP container
+        working-directory: output/release/mcp
+        run: |
+          tmp=$(mktemp -d)
+          openssl rand -hex 32 > "$tmp/token"
+          openssl rand -hex 32 > "$tmp/password"
+          chmod 644 "$tmp/token" "$tmp/password"
+          sed -e "s|/etc/swu-mcp/|$tmp/|g" -e 's/core_default/swu_ci_network/' docker-compose.mcp.yml > "$tmp/compose.yml"
+          compose=(docker compose --project-directory "$PWD" -f "$tmp/compose.yml")
+          docker network create swu_ci_network
+          trap '"${compose[@]}" down; docker network rm swu_ci_network; rm -rf "$tmp"' EXIT
+          "${compose[@]}" up -d --build --pull never --wait --wait-timeout 90
+
       - name: Verify compiled application package
         run: node scripts/deployment/release-smoke.mjs output/release
 

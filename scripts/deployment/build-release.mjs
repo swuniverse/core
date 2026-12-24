@@ -247,7 +247,16 @@ async function assetFilesManifest(assetsDirectory) {
   return result;
 }
 
+export const mcpFiles = [
+  'package.json', 'package-lock.json', 'docker-compose.mcp.yml',
+  ...['Dockerfile', 'package.json', 'analysis.mjs', 'tools.mjs', 'http.mjs', 'remote.mjs',
+    'map.sql', 'install.sh', 'reader.sql'].map(name => 'apps/admin-mcp/' + name),
+];
+
 async function copyDeploymentScripts(root, destination) {
+  for (const name of mcpFiles) {
+    await copyFile(path.join(root, name), path.join(destination, 'mcp', name));
+  }
   await copyFile(path.join(root, 'deploy-remote.sh'), path.join(destination, 'deploy-remote.sh'));
   await fs.mkdir(path.join(destination, 'scripts', 'deployment'), { recursive: true });
   const sourceDirectory = path.join(root, 'scripts', 'deployment');

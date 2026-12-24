@@ -20,6 +20,8 @@ class Adapter {
       await fs.writeFile(path.join(args.at(-1), 'banner.png'), 'banner');
     }
     if (options.output) await fs.writeFile(options.output, args.includes('capture') ? '{}' : 'archive evidence', { mode: 0o600 });
+    if (args.includes('label=com.docker.compose.project=swu-mcp')) return this.mcp ? '123456abcdef' : '';
+    if (args.includes('{{.Id}}')) return image('backend');
     if (args[0] === 'inspect') {
       const name = args[1];
       return JSON.stringify([{ Image: image(name), State: { Running: name.includes('caddy') },
@@ -203,4 +205,34 @@ test('maintenance proxy serves the release maintenance page as 503 and keeps wik
   assert(proxy.includes('error 503') && proxy.includes('Retry-After 60'));
   assert(proxy.includes('wiki:3000') && proxy.includes('matomo-app:80') && proxy.includes('nginx-mailcow:8080'));
   assert.throws(() => maintenanceCaddy('not-a-sha'), /Ungültiger Proxy-Release/);
+});
+
+test('installed MCP builds before maintenance, activates after migration and restores its saved image', async t => {
+  const { deployment, adapter } = await fixture(t);
+  adapter.mcp = true;
+  await deployment.preflight({ readOnly: true });
+  assert(!adapter.calls.some(c => c.args.includes('build') || c.args.includes('up')));
+  adapter.calls = [];
+  const backup = await deployment.deploy();
+  const build = adapter.calls.findIndex(c => c.args.includes('build'));
+  const stop = adapter.calls.findIndex(c => c.args.includes('stop'));
+  assert(build >= 0 && build < stop);
+  const started = adapter.calls.findIndex(c => c.args.includes('swu-analyst') && c.args.includes('up'));
+  assert(started > adapter.calls.findIndex(migration));
+  assert.equal(adapter.calls[started].options.env.SWU_MCP_IMAGE, 'swu-analyst:' + release);
+  assert(adapter.calls[started].args.includes('--wait'));
+  assert(adapter.calls.some(c => c.args.includes('save') && c.args.includes(image('123456abcdef'))));
+  adapter.calls = [];
+  await deployment.restore(backup);
+  assert(adapter.calls.some(c => c.args.includes('tag') && c.args.includes(image('123456abcdef')) &&
+    c.args.includes('swu-analyst:' + previousId)));
+  assert(!adapter.calls.some(c => c.args.includes('build')));
+});
+
+test('failed MCP build leaves the running game online', async t => {
+  const { deployment, adapter } = await fixture(t);
+  adapter.mcp = true;
+  adapter.failure = c => c.args.includes('build');
+  await assert.rejects(deployment.deploy(), /simulated failure/);
+  assert(!adapter.calls.some(c => c.args.includes('stop') || c.args.includes('up')));
 });

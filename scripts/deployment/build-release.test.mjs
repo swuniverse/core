@@ -5,7 +5,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildRelease, parseArguments, runtimeDependencyClosure } from './build-release.mjs';
+import { mcpFiles, buildRelease, parseArguments, runtimeDependencyClosure } from './build-release.mjs';
 import { verifyRelease } from './release-files.mjs';
 
 async function temporaryDirectory(t) {
@@ -49,6 +49,7 @@ async function fakeWorkspace(parent) {
   await writeFile(root, 'apps/frontend/dist/assets/index-built.js', '/* built JS */\n');
   await writeFile(root, 'apps/frontend/dist/assets/planets/one.png', 'large external planet asset');
   await writeFile(root, 'deploy-remote.sh', '#!/bin/sh\nexit 0\n', 0o755);
+  for (const name of mcpFiles) await writeFile(root, name, 'fixture');
   await writeFile(root, 'docker-compose.prod.yml', 'services: {}\n');
   await writeFile(root, 'docker-compose.migrate.prod.yml', 'services: {}\n');
   await writeFile(root, 'scripts/deployment/receive.mjs', 'export const receive = true;\n');
@@ -185,6 +186,7 @@ test('skip-build creates a complete payload, keeps assets external, and resolves
   await assert.rejects(fs.access(path.join(output, 'game-data')));
   assert((await fs.readFile(path.join(output, 'runtime', 'apps', 'backend', 'src', 'database', 'migration-manifest.js'), 'utf8'))
     .includes('MIGRATION_MANIFEST_OUTPUT'));
+  for (const name of mcpFiles) assert.ok(manifest.files['mcp/' + name]);
   assert.equal(JSON.parse(await fs.readFile(path.join(output, 'package.json'), 'utf8')).type, 'commonjs');
 
   const nodeMode = (await fs.stat(path.join(output, 'node', 'bin', 'node'))).mode;
