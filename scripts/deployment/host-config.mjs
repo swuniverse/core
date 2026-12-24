@@ -68,6 +68,9 @@ const SIDE_HOSTS = `mcp.swuniverse.net {
   respond 404
  }
 }
+dev.swuniverse.net {
+ reverse_proxy swu-dev-web:80
+}
 wiki.swuniverse.net {
  reverse_proxy wiki:3000
 }

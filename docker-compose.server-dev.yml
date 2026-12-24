@@ -1,0 +1,91 @@
+# Testumgebung dev.swuniverse.net auf dem Produktionsserver. Start nur über scripts/deployment/dev-server.sh.
+name: swu-dev
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 20m, max-file: '3' }
+services:
+  swu-dev-db:
+    image: postgres:16-alpine
+    command: ['postgres', '-c', 'timezone=Europe/Berlin', '-c', 'log_timezone=Europe/Berlin']
+    environment:
+      TZ: Europe/Berlin
+      POSTGRES_DB: swuniverse
+      POSTGRES_USER: swuniverse
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?DEV_DB_PASSWORD required}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [internal]
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      # -h: Der Hilfsserver der Ersteinrichtung lauscht nur auf dem Socket und gilt noch nicht als bereit.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U swuniverse -d swuniverse']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  swu-dev-redis:
+    image: redis:7
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    networks: [internal]
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  swu-dev-backend:
+    image: node:24-bookworm-slim
+    entrypoint: ['/app/node/bin/node']
+    command: ['dist/main.js']
+    working_dir: /app
+    user: '65532:65532'
+    env_file: ['${DEV_ROOT:?DEV_ROOT required}/config/backend.env']
+    environment:
+      RELEASE_ID: ${DEV_RELEASE_ID:?DEV_RELEASE_ID required}
+      APP_VERSION: dev-${DEV_RELEASE_ID}
+    volumes:
+      - ${DEV_ROOT}/releases/${DEV_RELEASE_ID}:/app:ro
+      - ${DEV_ROOT}/data:/data
+    # Nur das interne Netz: Das Backend kann weder Mails versenden noch Prod erreichen.
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    init: true
+    mem_limit: 1g
+    cpus: 1.5
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ['CMD', '/app/node/bin/node', '-e', "fetch('http://127.0.0.1:3001/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  swu-dev-web:
+    image: caddy:2-alpine
+    volumes:
+      - ${DEV_ROOT}/releases/${DEV_RELEASE_ID}/scripts/deployment/dev.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DEV_ROOT}/config/basic-auth.caddy:/etc/caddy/basic-auth.caddy:ro
+      - ${DEV_ROOT}/releases/${DEV_RELEASE_ID}/frontend:/srv/frontend:ro
+      - ${DEV_ROOT}/static-assets/${DEV_ASSETS_ID:?DEV_ASSETS_ID required}:/srv/assets:ro
+    networks: [internal, proxy]
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  postgres_data:
+
+networks:
+  internal:
+    internal: true
+  proxy:
+    external: true
+    name: swuniverse_proxy

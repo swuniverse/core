@@ -1,0 +1,39 @@
+{
+	admin off
+	auto_https off
+}
+:80 {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Ohne Basic Auth: Die Anwendung sendet hier ihr eigenes Token im Authorization-Header.
+	handle /api/* {
+		reverse_proxy swu-dev-backend:3001
+	}
+	handle /socket.io/* {
+		reverse_proxy swu-dev-backend:3001
+	}
+	handle {
+		import /etc/caddy/basic-auth.caddy
+		@bundle {
+			path /assets/*
+			file {
+				root /srv/frontend
+			}
+		}
+		handle @bundle {
+			root * /srv/frontend
+			file_server
+		}
+		handle_path /assets/* {
+			root * /srv/assets
+			file_server
+		}
+		handle {
+			root * /srv/frontend
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

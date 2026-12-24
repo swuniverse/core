@@ -1,5 +1,5 @@
-name: Build application package / manual PROD update
-run-name: ${{ inputs.action == 'deploy' && 'Deploy PROD' || inputs.action == 'prepare' && 'Prepare PROD (no update)' || 'Build & verify (no PROD update)' }}
+name: Build application package / DEV update / manual PROD update
+run-name: ${{ inputs.action == 'deploy' && 'Deploy PROD' || (github.event_name == 'push' || inputs.action == 'deploy-dev') && 'Deploy DEV' || inputs.action == 'prepare' && 'Prepare PROD (no update)' || 'Build & verify (no PROD update)' }}
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'build: nur Anwendungspaket; prepare: Host/Preflight; deploy: PROD aktualisieren'
+        description: 'build: nur Anwendungspaket; deploy-dev: Testumgebung aktualisieren; prepare: PROD-Host/Preflight; deploy: PROD aktualisieren'
         type: choice
-        options: [build, prepare, deploy]
+        options: [build, deploy-dev, prepare, deploy]
         default: build
       commit:
         description: 'Optional: vollständiger Commit-SHA; sonst ausgewählter Workflow-Stand'
@@ -17,7 +17,8 @@ on:
         required: false
 
 concurrency:
-  group: deploy-production
+  # Getrennte Sperren: Ein DEV-Lauf darf ein PROD-Update weder aufhalten noch verdrängen.
+  group: ${{ (inputs.action == 'prepare' || inputs.action == 'deploy') && 'deploy-production' || 'deploy-dev' }}
   cancel-in-progress: false
 
 permissions:
@@ -115,6 +116,9 @@ jobs:
           psql -X "$testdb" -v upgrade=1 -f output/release/mcp/apps/admin-mcp/reader.sql
           SWU_TEST_URL="postgresql://swu_mcp_reader:$SWU_READER_PASSWORD@127.0.0.1:5432/swu_mcp_test" npm test -w @org/admin-mcp
 
+      - name: Check DEV anonymization against migrated schema
+        run: psql -X "$DATABASE_URL" -v password_hash=ci -f output/release/scripts/deployment/dev-anonymize.sql
+
       - name: Archive verified application package
         run: tar -czf output/release.tar.gz -C output/release .
 
@@ -126,9 +130,20 @@ jobs:
           retention-days: 30
 
       - name: Prepare or deploy production manually
-        if: github.event_name == 'workflow_dispatch' && inputs.action != 'build'
+        if: inputs.action == 'prepare' || inputs.action == 'deploy'
         env:
           DEPLOYMENT_ACTION: ${{ inputs.action }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: bash scripts/deployment/upload-release.sh
+
+      - name: Update DEV (dev.swuniverse.net)
+        if: github.event_name == 'push' || inputs.action == 'deploy-dev'
+        env:
+          DEPLOYMENT_ACTION: dev
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_KEY: ${{ secrets.SSH_KEY }}

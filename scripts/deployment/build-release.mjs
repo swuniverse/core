@@ -253,6 +253,11 @@ export const mcpFiles = [
     'map.sql', 'install.sh', 'reader.sql'].map(name => 'apps/admin-mcp/' + name),
 ];
 
+// Testumgebung dev.swuniverse.net, siehe dev-server.sh.
+export const devServerFiles = [
+  'docker-compose.server-dev.yml', 'scripts/deployment/dev.Caddyfile', 'scripts/deployment/dev-anonymize.sql',
+];
+
 async function copyDeploymentScripts(root, destination) {
   for (const name of mcpFiles) {
     await copyFile(path.join(root, name), path.join(destination, 'mcp', name));
@@ -265,7 +270,7 @@ async function copyDeploymentScripts(root, destination) {
     if (!entry.isFile() || !/\.(?:mjs|cjs|sh)$/.test(entry.name)) continue;
     await copyFile(path.join(sourceDirectory, entry.name), path.join(destination, 'scripts', 'deployment', entry.name));
   }
-  for (const name of ['docker-compose.prod.yml', 'docker-compose.migrate.prod.yml']) {
+  for (const name of ['docker-compose.prod.yml', 'docker-compose.migrate.prod.yml', ...devServerFiles]) {
     await copyFile(path.join(root, name), path.join(destination, name));
   }
 }
