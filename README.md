@@ -122,7 +122,7 @@ scripts/         Entwicklungsstarter
 
 ## Deployment
 
-Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) baut geprüfte Linux-Releases. Das Backend läuft unter systemd, Caddy liefert das Frontend aus; DB, Redis und Caddy bleiben in Docker. Ein Push baut ausschließlich. Die manuellen Aktionen `prepare` und `deploy` bereiten den Host vor beziehungsweise führen das PROD-Update mit DB-Sicherung und Migrationsprobelauf aus. Einrichtung, Wartungsmodus und Wiederherstellung stehen in der [Deployment-Anleitung](scripts/deployment/README.md). `.env.production.example` ist die Vorlage für die geschützte Konfiguration auf dem Produktionshost.
+Der Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) baut geprüfte Linux-Releases. Das Backend läuft unter systemd, Caddy liefert das Frontend aus; DB, Redis und Caddy bleiben in Docker. Entwickelt wird auf `dev`: Jeder Push dorthin aktualisiert `dev.swuniverse.net`. Ein Pull Request von `dev` nach `main` bringt den Stand nach PROD; das Update mit DB-Sicherung und Migrationsprobelauf startet erst nach der Freigabe in GitHub Actions. Einrichtung, Wartungsmodus und Wiederherstellung stehen in der [Deployment-Anleitung](scripts/deployment/README.md). `.env.production.example` ist die Vorlage für die geschützte Konfiguration auf dem Produktionshost.
 
 ## Lokales Arbeitsmaterial
 
