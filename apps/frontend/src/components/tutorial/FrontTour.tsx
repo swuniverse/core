@@ -16,47 +16,62 @@ function stepsFor(known: boolean, imperial: boolean): TutorialStepDto[] {
   return [
     {
       id: 'overview',
-      title: 'Lagezentrum · Übung',
+      title: 'Wie finde ich die Kriegsfront?',
       targets: ['front-overview'],
       text: known
-        ? 'Im Lagezentrum siehst du bekannte Frontsysteme und deine heutigen Einsätze. Achte auf Ziele nahe der Kontrollgrenze deiner Seite. Ein gegnerischer Einsatz kann dort die Kontrolle kippen. Dieser Rundgang kostet keine Fracht.'
-        : 'Das Lagezentrum zeigt nur persönlich erkundete Frontsysteme. Erkunde zuerst ein System mit einem Schiff. Die Kartenebene allein reicht nicht. Du kannst diese Übung ohne Ziel abschließen und später wiederholen.',
+        ? 'Im Lagezentrum siehst du die Frontsysteme, die du schon kennst. Achte auf Systeme kurz vor einem Kontrollwechsel. Ein einziger Einsatz kann dort entscheiden, wer die Kontrolle behält.'
+        : 'Du kennst noch kein Frontsystem. Auf der Hauptkarte gibt es fünf davon. Du musst ein solches System selbst erkunden. Ein Langstreckenscan allein reicht nicht. Du kannst den Rundgang auch ohne Ziel abschließen.',
+    },
+    {
+      id: 'chart',
+      title: 'Ein System erkunden',
+      text: 'Fliege mit einem Schiff ins System. Nimm genug Crew mit. Schalte die Kurz- und Langstreckensensoren ein. Aktiviere dann das Astrometrie-Labor. Alle drei Systeme müssen intakt sein. Wähle in der Schiffsansicht „System kartographieren“.',
+    },
+    {
+      id: 'finish-chart',
+      title: 'Die Karte fertigstellen',
+      text: 'Fliege alle Messpunkte im System an. Wähle dann „Kartographierung finalisieren (System)“. Warte drei Ticks. Danach gilt das System als erkundet. Gehört es zur Kriegsfront, erscheint es im Lagezentrum und unter „Einsätze“.',
     },
     {
       id: 'map',
-      title: 'Holotisch · Kriegsfront',
+      title: 'Die Front auf dem Holotisch',
       targets: ['front-toggle'],
-      text: 'Auf der Sternenkarte blendest du mit „Kriegsfront“ die Markierungen ein. Beim Klick auf ein bekanntes System siehst du die Kontrolle. Kolonien behalten ihre Besitzer und das Territorium bleibt unverändert.',
+      text: 'Öffne die Sternenkarte. Schalte „Kriegsfront“ ein. Klicke auf ein markiertes System. Du siehst jetzt, wer es militärisch kontrolliert. Kolonien behalten ihre Besitzer. Auch das Territorium bleibt gleich.',
     },
     {
       id: 'control',
-      title: 'Wann wechselt die Kontrolle?',
+      title: 'Wer kontrolliert das System?',
       targets: ['front-control'],
       text:
-        'Von −20 bis +20 ist ein System umkämpft. Danach hat eine Seite Einfluss. Ab +61 kontrolliert die Rebellenallianz das System, bei −61 oder weniger das Imperium. Ein Scan verschiebt die Kontrolle im Übungsbeispiel von ' +
+        'Von −20 bis +20 ist das System umkämpft. Jenseits dieser Grenzen gewinnt eine Seite Einfluss. Bei +61 übernimmt die Rebellenallianz die Kontrolle, bei −61 das Imperium. Im Beispiel verschiebt dein Scan den Wert von ' +
         example +
-        '. Im HoloNet erscheinen Zustandswechsel ohne Ortsangabe.',
+        '. Das HoloNet meldet den Wechsel ohne Ortsangabe.',
     },
     {
       id: 'scan',
       title: imperial ? 'Aufklärung · −2 Punkte' : 'Aufklärung · +2 Punkte',
       targets: ['mission-scan'],
-      text: '„Zum Einsatz“ öffnet die Aufträge. Prüfe die Warpenergie für Hin- und Rückflug und fliege über die Schiffsansicht. Dein eigenes bemanntes Schiff muss frei und einsatzbereit auf dem Galaxiefeld oder im System stehen. Zum Scannen brauchst du aktive, intakte Langstreckensensoren.',
+      text: 'Wähle „Zum Einsatz“. Prüfe die Warpenergie für Hin- und Rückflug. Fliege über die Schiffsansicht zum Ziel. Dein Schiff muss auf dem Galaxiefeld oder im System sein. Es braucht genug Crew und muss abgedockt sein. Für den Scan brauchst du aktive, intakte Langstreckensensoren.',
     },
     {
       id: 'supply',
       title: imperial ? 'Versorgung · −3 Punkte' : 'Versorgung · +3 Punkte',
       targets: ['mission-supply'],
-      text: 'Für eine echte Lieferung brauchst du 10 Doonium im Frachtraum am Ziel. Erst „10 Doonium abgeben“ verbraucht die Fracht. Die Annahme reserviert keine Punkte. In dieser Übung bleiben die Auftragsaktionen gesperrt. Du brauchst weder PvP noch eine Spielerallianz.',
+      text: 'Lade 10 Doonium in den Frachtraum. Am Ziel wählst du „10 Doonium abgeben“. Erst dann verlässt die Fracht dein Schiff. Im Rundgang bleibt sie an Bord. Du kannst auch allein helfen, ganz ohne Kampf.',
     },
     {
       id: 'receipt',
-      title: 'Quittung und Tageslimits',
+      title: 'Was hat dein Einsatz bewirkt?',
       targets: ['mission-receipt'],
       text:
-        'Die Quittung zeigt den Stand vor und nach dem Einsatz. Beispiel für eine Lieferung: ' +
-        (imperial ? '−58 → −61.' : '+58 → +61.') +
-        ' Jede Einsatzart zählt pro Ziel einmal am Spieltag. Du hast insgesamt 5 Punkte, deine Fraktion pro Ziel 15. Ist das Zielbudget voll, prüfe ein anderes bekanntes Ziel. Ist dein Budget voll, warte bis 03:00 Uhr Berliner Zeit. Dann verfallen auch offene Aufträge.',
+        'Die Quittung zeigt den Stand vor und nach dem Einsatz. Im Beispiel verändert deine Lieferung den Wert von ' +
+        (imperial ? '−58 auf −61.' : '+58 auf +61.') +
+        ' Du kannst jede Einsatzart pro Ziel einmal am Spieltag abschließen. Erst der Abschluss zählt.',
+    },
+    {
+      id: 'limits',
+      title: 'Wie viele Punkte kannst du beitragen?',
+      text: 'Du kannst pro Spieltag insgesamt 5 Punkte beitragen. Deine Fraktion hat pro Ziel 15 Punkte. Die Annahme reserviert keine Punkte. Ist das Limit am Ziel erreicht, wähle ein anderes bekanntes System. Hast du deine 5 Punkte erreicht, warte bis 03:00 Uhr Berliner Zeit. Dann beginnt der nächste Spieltag. Offene Aufträge verfallen.',
     },
   ];
 }
@@ -97,11 +112,12 @@ export function FrontTourProvider({
       return;
     }
     const t = run.target;
+    const step = run.steps[index].id;
     const next = !t
       ? path
-      : index === 0
+      : ['overview', 'chart', 'finish-chart'].includes(step)
         ? '/'
-        : index < 3
+        : step === 'map' || step === 'control'
           ? `/starmap?layer=${t.layerId}&x=${t.cx}&y=${t.cy}&front=1`
           : `/missions?system=${t.systemId}`;
     setRun({ ...run, index, path: next });

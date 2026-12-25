@@ -1,4 +1,3 @@
-import { FrontTourButton } from '../components/tutorial/FrontTour';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type {
@@ -37,19 +36,13 @@ function useFeed<T>(path: string) {
 }
 export function FrontOverview() {
   const targets = useFeed<Target>('overview');
-  if (!targets) return null;
-  if (!targets.length) return <FrontTourButton />;
+  if (!targets?.length) return null;
   return (
     <section
       data-tutorial="front-overview"
       className="rounded-lg border border-swu-border bg-swu-surface p-3 text-sm"
     >
       <h2 className="font-bold text-swu-primary">Lagezentrum · Kriegsfront</h2>
-      <FrontTourButton
-        target={
-          targets.find((t) => t.orders.some((o) => !o.done)) ?? targets[0]
-        }
-      />
       {targets.map((t) => (
         <div key={t.systemId} className="mt-2 border-t border-swu-border pt-2">
           <div className="flex flex-wrap gap-2">

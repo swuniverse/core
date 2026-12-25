@@ -10,7 +10,7 @@ function Path() {
   const loc = useLocation();
   return <output>{loc.pathname + loc.search}</output>;
 }
-function show(known: boolean, imperial = false) {
+function show(known: boolean, imperial = false, path = '/missions') {
   api.post.mockClear();
   api.get.mockImplementation(async (path: string) =>
     path === '/tutorial/maindesk'
@@ -40,7 +40,7 @@ function show(known: boolean, imperial = false) {
         : [],
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <FrontTourProvider imperial={imperial}>
         <Path />
         <TutorialPadd view="maindesk" />
@@ -69,12 +69,22 @@ it.each([false, true])(
   async (imperial) => {
     show(true, imperial);
     await click('Front-Rundgang starten');
+    await screen.findByText('Lagezentrum · Kriegsfront');
+    expect(screen.queryByText('Front-Rundgang starten')).toBeNull();
     expect(
       screen
         .getByText('Lagezentrum · Kriegsfront')
         .closest('section')
         ?.classList.contains('tutorial-target'),
     ).toBe(true);
+    await next();
+    expect(
+      screen.getByText(/Astrometrie-Labor.*System kartographieren/),
+    ).toBeTruthy();
+    await next();
+    expect(
+      screen.getByText(/Messpunkte.*Kartographierung finalisieren.*drei Ticks/),
+    ).toBeTruthy();
     await next();
     expect(screen.getByText('/starmap?layer=2&x=26&y=27&front=1')).toBeTruthy();
     expect(
@@ -98,9 +108,9 @@ it.each([false, true])(
       (screen.getByText('Aufklärung annehmen') as HTMLButtonElement).disabled,
     ).toBe(true);
     await next();
-    expect(
-      screen.getByText(/echte Lieferung brauchst du 10 Doonium/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Lade 10 Doonium/)).toBeTruthy();
+    await next();
+    expect(screen.getByText(/Quittung/)).toBeTruthy();
     await next();
     expect(screen.getByText(/5 Punkte.*15.*03:00/)).toBeTruthy();
     await click('Fertig');
@@ -113,13 +123,26 @@ it('stays anonymous, skips and restarts without changing saved steps', async () 
   await click('Front-Rundgang starten');
   await click('Überspringen');
   await click('Front-Rundgang starten');
-  expect(screen.getByText(/Erkunde zuerst/)).toBeTruthy();
-  for (let i = 0; i < 5; i++) {
+  expect(screen.getByText(/Langstreckenscan allein reicht nicht/)).toBeTruthy();
+  for (let i = 0; i < 8; i++) {
     await next();
-    expect(screen.getByText('/')).toBeTruthy();
-    expect(document.querySelector('a')).toBeNull();
+    expect(screen.getByText('/missions')).toBeTruthy();
+    expect(
+      document.querySelector('a[href*="system="],a[href*="layer="]'),
+    ).toBeNull();
     expect(screen.queryByText(/Taris|226|26 \| 27/)).toBeNull();
   }
   await click('Fertig');
   expect(api.post).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  'has no tour launcher on the dashboard (known %s)',
+  async (known) => {
+    show(known, false, '/');
+    await screen.findByText('Bisheriger Schritt');
+    if (known) await screen.findByText('Lagezentrum · Kriegsfront');
+    expect(api.get).toHaveBeenCalledWith('/front-missions/overview');
+    expect(screen.queryByText('Front-Rundgang starten')).toBeNull();
+  },
+);
