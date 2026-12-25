@@ -41,23 +41,66 @@ interface PublicFaction {
   isSelectable: boolean;
 }
 
-// Screenshots live under public/landing; a card without src shows a placeholder.
-const insights: { title: string; copy: string; src?: string; alt?: string }[] = [
+interface InsightImage {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** Visible part of the cropped preview, defaults to the top left corner. */
+  position?: string;
+}
+
+// Screenshots live under public/landing; the preview is cropped and links to the full image.
+const insights: { caption: string; images: InsightImage[] }[] = [
   {
-    title: 'Kolonie',
-    copy: 'Felder ausbauen, Rohstoffe lenken. Die Bauliste arbeitet im Tick weiter, während du schläfst.',
+    caption: 'Erkunde deine Nachbarschaft',
+    images: [
+      { src: '/landing/galaxiekarte.webp', alt: 'Galaxiekarte mit Sternen und farbigen Nebeln', width: 990, height: 985 },
+    ],
   },
   {
-    title: 'Sternenkarte',
-    copy: 'Systeme, Nebel und Hyperraumrouten. Erkunde Feld für Feld, wohin der Langstreckensensor zeigt.',
+    caption: 'Kartiere Sternensysteme',
+    images: [
+      { src: '/landing/sternensystem.webp', alt: 'Systemkarte mit zwei Sonnen und mehreren Planeten', width: 1069, height: 1108, position: '0 45%' },
+    ],
   },
   {
-    title: 'Brücke',
-    copy: 'Alarmstufe, Schilde, Waffen, Sensoren: Jedes Schiff rüstest und steuerst du selbst.',
+    caption: 'Baue Schiffe nach deinem Bedarf',
+    images: [
+      { src: '/landing/modul-designer.webp', alt: 'Modul-Designer für einen Arquitens Leichten Kreuzer', width: 1558, height: 589 },
+    ],
   },
   {
-    title: 'Allianz & Handel',
-    copy: 'Allianzforum, Diplomatie und Handelsposten. Kämpfe nie allein.',
+    caption: 'Gründe neue Kolonien',
+    images: [
+      { src: '/landing/kolonieschiff.webp', alt: 'Kolonieschiff der Sentinel-Klasse im Orbit eines mondartigen Planeten', width: 2358, height: 839 },
+    ],
+  },
+  {
+    caption: 'Das imperiale Versorgungsamt unterstützt dich (die Rebellen sich aber leider auch)',
+    images: [
+      { src: '/landing/versorgungsstelle.webp', alt: 'Versorgungsstelle mit Rohstoffkursen und Fraktionsschiffen', width: 1175, height: 1130 },
+    ],
+  },
+  {
+    caption: 'Ersteigere erfahrene Droiden',
+    images: [
+      { src: '/landing/droiden-handel.webp', alt: 'Droiden-Handel mit laufenden Auktionen', width: 1166, height: 625 },
+    ],
+  },
+  {
+    caption: 'Oder hole dir bei den Hutten generalüberholte „Fundschiffe“',
+    images: [
+      { src: '/landing/hutten-deals.webp', alt: 'Hutten-Deals mit herrenlosen Schiffen zum Kauf', width: 1169, height: 979, position: '0 100%' },
+    ],
+  },
+  {
+    caption:
+      'Baue Agrarkolonien, um dein Imperium zu versorgen, und beute andere Kolonien aus, um deine Flotte zu verstärken',
+    images: [
+      { src: '/landing/agrarkolonie.webp', alt: 'Agrarkolonie mit Viehweiden auf einem roten Planeten', width: 816, height: 940, position: '0 70%' },
+      { src: '/landing/bergbaukolonie.webp', alt: 'Bergbaukolonie mit Minen und Schmelzen auf einem Mond', width: 829, height: 784, position: '0 100%' },
+    ],
   },
 ];
 
@@ -261,18 +304,18 @@ export function LandingPage() {
         <div className="mus__wrap">
           <h2 id="insights-title">Einblicke ins Spiel</h2>
           <ul className="mus-insights">
-            {insights.map((item) => (
-              <li key={item.title}>
-                <h3>{item.title}</h3>
-                <p>{item.copy}</p>
-                {item.src ? (
-                  <img src={item.src} alt={item.alt ?? ''} loading="lazy" />
-                ) : (
-                  // shortcut: placeholder until the real screenshots are delivered
-                  <div className="mus-insights__slot" aria-hidden="true">
-                    Screenshot folgt
+            {insights.map(({ caption, images }) => (
+              <li key={caption} className={images.length > 1 ? 'mus-insights__wide' : undefined}>
+                <figure>
+                  <div className="mus-insights__images">
+                    {images.map(({ position, alt, ...image }) => (
+                      <a key={image.src} href={image.src} target="_blank" rel="noopener noreferrer">
+                        <img {...image} alt={`${alt} (Bild vergrößern)`} loading="lazy" style={{ objectPosition: position }} />
+                      </a>
+                    ))}
                   </div>
-                )}
+                  <figcaption>{caption}</figcaption>
+                </figure>
               </li>
             ))}
           </ul>

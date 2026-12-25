@@ -166,6 +166,18 @@ describe('LandingPage', () => {
     expect(screen.getByText('Keine Werbung · Keine Premiumfeatures · Kein Pay-to-win')).toBeTruthy();
   });
 
+  it('shows every insight screenshot with a link to the full image', () => {
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    const section = screen.getByRole('heading', { name: 'Einblicke ins Spiel' }).closest('section')!;
+    const images = [...section.querySelectorAll('img')];
+    expect(section.querySelectorAll('figcaption')).toHaveLength(8);
+    expect(images).toHaveLength(9);
+    for (const img of images) {
+      expect(img.closest('a')!.getAttribute('href')).toBe(img.getAttribute('src'));
+    }
+    expect(section.textContent).not.toContain('Screenshot folgt');
+  });
+
   it('offers the login form directly on the landing page', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
     expect(screen.getByLabelText('Login Formular')).toBeTruthy();
