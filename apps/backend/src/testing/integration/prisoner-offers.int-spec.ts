@@ -2,6 +2,8 @@ import { DataSource } from 'typeorm';
 import { AURODIUM_COMMODITY_ID, Faction, PRISONER_COMMODITY_ID } from '@swuniverse/shared';
 import type { User } from '../../modules/auth/user.entity';
 import { NpcKey } from '../../modules/auth/npc-account.service';
+import { OrderBroadcastService } from '../../modules/order-broadcast/order-broadcast.service';
+import { RankPromotionOrderService, rankPromotionMessage } from '../../modules/order-broadcast/rank-promotion-order.service';
 import { PrestigeService } from '../../modules/prestige/prestige.service';
 import { registerHuttenPointsGranter } from '../../modules/trade/prisoner-offer.hook';
 import { PrisonerOfferService, PRISONER_HUTT_ORDER, prisonerFactionOrder } from '../../modules/trade/prisoner-offer.service';
@@ -112,6 +114,46 @@ describe('Prisoner offers (PostgreSQL)', () => {
     ]);
     expect(messages).toEqual([{ userId: player.id, body: 'Gefangener wurde an die Allianz übergeben.' }]);
     expect((await service.list(player.id, now)).offers).toEqual([]);
+  });
+
+  describe('rank promotion while the player row is locked', () => {
+    const emitted: number[] = [];
+    const redeemWithPromotion = async () => {
+      emitted.length = 0;
+      await account(supplyPostId, PRISONER, 1);
+      const prestige = new PrestigeService(source.getRepository('PrestigeHistoryEntry') as never);
+      const broadcasts = new OrderBroadcastService(
+        source.getRepository('OrderBroadcast') as never,
+        null as never,
+        source.getRepository('User') as never,
+        { emitToUser: (userId: number) => { emitted.push(userId); } } as never,
+        null as never,
+      );
+      new RankPromotionOrderService(prestige, broadcasts).onModuleInit();
+      await new PrisonerOfferService(source, prestige, { sendSystem: async () => undefined } as never).redeem(player.id, supplyPostId, now);
+    };
+
+    it('stores the order in the same transaction instead of deadlocking', async () => {
+      await redeemWithPromotion();
+
+      expect(await source.getRepository('OrderBroadcast').find()).toMatchObject([
+        { targetUserId: player.id, message: expect.stringContaining(rankPromotionMessage('').slice(0, 40)) },
+      ]);
+      expect(emitted).toEqual([player.id]);
+    });
+
+    it('keeps the booking when storing the order fails in SQL', async () => {
+      await source.query('ALTER TABLE order_broadcasts ADD CONSTRAINT test_reject CHECK (false) NOT VALID');
+      try {
+        await redeemWithPromotion();
+      } finally {
+        await source.query('ALTER TABLE order_broadcasts DROP CONSTRAINT test_reject');
+      }
+
+      expect((await source.getRepository('User').findOneByOrFail({ id: player.id })).prestige).toBe(player.prestige + 1000);
+      expect(await source.getRepository('OrderBroadcast').count()).toBe(0);
+      expect(emitted).toEqual([]);
+    });
   });
 
   it('pays 100 credits into the account at the Hutt post', async () => {

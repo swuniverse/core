@@ -359,6 +359,8 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           Contact,
           IgnoreList,
         ],
+        // Bei erschöpftem Pool mit Fehler abbrechen statt endlos auf eine Verbindung zu warten.
+        connectTimeoutMS: 30_000,
         synchronize: config.get('TYPEORM_SYNCHRONIZE') === 'true',
         logging: config.get('NODE_ENV') !== 'production',
       }),

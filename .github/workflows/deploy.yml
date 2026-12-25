@@ -1,9 +1,13 @@
-name: Build application package / DEV update / manual PROD update
-run-name: ${{ inputs.action == 'deploy' && 'Deploy PROD' || (github.event_name == 'push' || inputs.action == 'deploy-dev') && 'Deploy DEV' || inputs.action == 'prepare' && 'Prepare PROD (no update)' || 'Build & verify (no PROD update)' }}
+name: Build application package / DEV update / PROD update
+run-name: >-
+  ${{ (inputs.action == 'deploy' || github.event_name == 'push' && github.ref_name == 'main') && 'Deploy PROD'
+  || (inputs.action == 'deploy-dev' || github.event_name == 'push') && 'Deploy DEV'
+  || inputs.action == 'prepare' && 'Prepare PROD (no update)' || 'Build & verify (no update)' }}
 
 on:
   push:
-    branches: [main]
+    # dev aktualisiert die Testumgebung; main wartet vor PROD auf die Freigabe im Environment „production“.
+    branches: [dev, main]
   workflow_dispatch:
     inputs:
       action:
@@ -16,11 +20,6 @@ on:
         type: string
         required: false
 
-concurrency:
-  # Getrennte Sperren: Ein DEV-Lauf darf ein PROD-Update weder aufhalten noch verdrängen.
-  group: ${{ (inputs.action == 'prepare' || inputs.action == 'deploy') && 'deploy-production' || 'deploy-dev' }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -29,6 +28,12 @@ jobs:
     name: Build & verify application package
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    concurrency:
+      # Ein neuer Push ersetzt nur den noch laufenden Build desselben Branches, nie eine Auslieferung.
+      group: build-${{ github.event_name == 'push' && github.ref_name || github.run_id }}
+      cancel-in-progress: true
+    outputs:
+      release_id: ${{ steps.package.outputs.release_id }}
     services:
       postgres:
         image: postgres:16-alpine
@@ -81,12 +86,14 @@ jobs:
         run: npx nx run-many --target=typecheck,lint --all --parallel=1
 
       - name: Build complete Linux application package
+        id: package
         env:
           DEPLOYMENT_NODE_BIN: ${{ env.nodeLocation }}/bin/node
         run: |
           export RELEASE_ID="$(git rev-parse HEAD)"
           node scripts/deployment/build-release.mjs --output output/release --node-bin "$(command -v node)"
           echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
+          echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaged MCP container
         working-directory: output/release/mcp
@@ -129,24 +136,54 @@ jobs:
           compression-level: 0
           retention-days: 30
 
-      - name: Prepare or deploy production manually
-        if: inputs.action == 'prepare' || inputs.action == 'deploy'
-        env:
-          DEPLOYMENT_ACTION: ${{ inputs.action }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
-          SSH_KEY: ${{ secrets.SSH_KEY }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-        run: bash scripts/deployment/upload-release.sh
+  deploy:
+    name: Deliver to ${{ (github.ref_name == 'dev' && github.event_name == 'push' || inputs.action == 'deploy-dev') && 'DEV' || 'PROD' }}
+    needs: release
+    if: github.event_name == 'push' || inputs.action != 'build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # „production“ verlangt eine Freigabe und lässt nur main zu (Einstellungen → Environments).
+    environment: ${{ (github.ref_name == 'dev' && github.event_name == 'push' || inputs.action == 'deploy-dev') && 'dev' || 'production' }}
+    concurrency:
+      group: deploy-${{ (github.ref_name == 'dev' && github.event_name == 'push' || inputs.action == 'deploy-dev') && 'dev' || 'production' }}
+      cancel-in-progress: false
+    env:
+      RELEASE_ID: ${{ needs.release.outputs.release_id }}
+      DEPLOYMENT_ACTION: ${{ inputs.action == 'prepare' && 'prepare' || (github.ref_name == 'dev' && github.event_name == 'push' || inputs.action == 'deploy-dev') && 'dev' || 'deploy' }}
 
-      - name: Update DEV (dev.swuniverse.net)
-        if: github.event_name == 'push' || inputs.action == 'deploy-dev'
+    steps:
+      - name: Reject outdated PROD approval
+        if: github.event_name == 'push' && github.ref_name == 'main'
+        run: |
+          head="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f 1)"
+          [[ "$head" == "$RELEASE_ID" ]] || { echo "::error::main ist inzwischen neuer ($head). Den neuesten Lauf freigeben."; exit 1; }
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release.outputs.release_id }}
+          token: ${{ secrets.GHCR_TOKEN }}
+          persist-credentials: false
+
+      - name: Checkout pinned assets
         env:
-          DEPLOYMENT_ACTION: dev
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          git submodule sync assets
+          git -c "url.https://x-access-token:${GHCR_TOKEN}@github.com/.insteadOf=https://github.com/" submodule update --init assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.release.outputs.release_id }}-linux-x64
+          path: output
+
+      - name: Upload and activate verified release
+        env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-        run: bash scripts/deployment/upload-release.sh
+        run: |
+          mkdir -p output/release
+          tar -xzf output/release.tar.gz -C output/release ./release.json
+          bash scripts/deployment/upload-release.sh

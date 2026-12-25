@@ -87,7 +87,7 @@ deploy() {
     compose up -d --wait --wait-timeout 120 swu-dev-db swu-dev-redis
     compose rm --stop --force swu-dev-backend
     start
-    # Jeder Push auf main liefert ein Release: nur dieses und das vorherige behalten.
+    # Jeder Push auf dev liefert ein Release: nur dieses und das vorherige behalten.
     local directory
     for directory in "$root"/releases/*; do
         [[ "$(basename "$directory")" =~ ^[a-f0-9]{40}$ ]] || continue

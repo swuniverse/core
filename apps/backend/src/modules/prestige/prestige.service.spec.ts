@@ -59,22 +59,25 @@ describe('PrestigeService rank promotion', () => {
         getRawOne: jest.fn().mockResolvedValue({ total: String(lifetimeAfter) }),
       }),
     };
+    const savepoint = { getRepository: jest.fn().mockReturnValue(repository) };
     const manager = {
       getRepository: jest.fn().mockReturnValue(repository),
       increment: jest.fn().mockResolvedValue(undefined),
+      transaction: jest.fn((work: (nested: unknown) => Promise<void>) => work(savepoint)),
     };
     const service = new PrestigeService({ manager } as never);
     const listener = jest.fn().mockResolvedValue(undefined);
     service.registerPromotionListener(listener);
-    return { service, manager, listener };
+    return { service, manager, savepoint, listener };
   }
 
   it('notifies when the gain crosses a rank threshold', async () => {
-    const { service, manager, listener } = setup(910);
+    const { service, manager, savepoint, listener } = setup(910);
     await service.change(7, 20, 'Entdeckung', manager as never);
     expect(listener).toHaveBeenCalledWith({
       userId: 7,
       rank: expect.objectContaining({ level: 2, name: 'Jr. Lieutenant' }),
+      manager: savepoint,
     });
   });
 
