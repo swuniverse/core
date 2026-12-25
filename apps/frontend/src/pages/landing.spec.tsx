@@ -169,7 +169,7 @@ describe('LandingPage', () => {
   it('shows every insight screenshot with a link to the full image', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
     const section = screen.getByRole('heading', { name: 'Einblicke ins Spiel' }).closest('section')!;
-    const images = [...section.querySelectorAll('img')];
+    const images = Array.from(section.querySelectorAll('img'));
     expect(section.querySelectorAll('figcaption')).toHaveLength(8);
     expect(images).toHaveLength(9);
     for (const img of images) {
