@@ -6,9 +6,15 @@ PostgreSQL, Redis und Caddy bleiben in Docker. Genau ein Backend läuft als Benu
 
 ## Das spätere PROD-Update in drei Schritten
 
-1. Die freizugebenden Änderungen und den passenden Assets-Stand in Git versionieren. Ein Push auf `main` baut und prüft das Release und aktualisiert die Testumgebung. **Ein Push aktualisiert PROD nicht.**
-2. In GitHub Actions **Build application package / manual PROD update → Run workflow → action: prepare** auswählen. Der optionale `commit` ist der vollständige SHA; ohne Eingabe wird der gewählte Workflow-Stand gebaut. `prepare` überträgt das Release, richtet eine zunächst deaktivierte systemd-Unit ein und führt den Preflight aus. Es stoppt keine laufenden Dienste und führt keine DB-Migration aus.
-3. Für den tatsächlichen Wartungstermin denselben Commit mit **action: deploy** starten. Dieser Lauf prüft und überträgt zuerst die fertigen Dateien. Erst danach setzt er Wartung, sichert die DB, probt die Umstellung auf einer wiederhergestellten Kopie, migriert die Originaldatenbank und startet/prüft die neue Version. Danach gibt er das Spiel frei.
+1. Auf `dev` entwickeln, direkt oder über Pull Requests nach `dev`. Jeder Push baut und prüft das Release und aktualisiert `dev.swuniverse.net`.
+2. Pull Request von `dev` nach `main` öffnen und mit **Create a merge commit** mergen. Squash oder Rebase lassen `dev` und `main` auseinanderlaufen. Der Merge baut das Release, **aktualisiert PROD aber noch nicht**.
+3. Zum Wartungstermin den wartenden Lauf in GitHub Actions öffnen: **Review deployments → production → Approve and deploy**. Der Lauf überträgt und prüft zuerst die fertigen Dateien. Erst danach setzt er Wartung, sichert die DB, probt die Umstellung auf einer wiederhergestellten Kopie, migriert die Originaldatenbank und startet/prüft die neue Version. Danach gibt er das Spiel frei.
+
+Wartet noch ein älterer Lauf auf Freigabe, diesen ablehnen: Nur der neueste Stand von `main` wird ausgeliefert. Einen dringenden Fix direkt nach `main` anschließend nach `dev` mergen, sonst fehlt er dort.
+
+Von Hand geht es weiterhin über **Run workflow** auf `main`, ebenfalls mit Freigabe: `prepare` überträgt das Release, richtet die systemd-Unit ein und führt nur den Preflight aus; `deploy` aktualisiert PROD. Das optionale Feld `commit` ist ein vollständiger SHA.
+
+Das Environment `production` (Einstellungen → Environments) muss eine Freigabe verlangen und auf `main` beschränkt sein. Ohne diese Regel würde ein Merge PROD sofort aktualisieren.
 
 Ein erneuter Build desselben Commits muss denselben bereits installierten Dateiinhalt liefern. Ein abweichendes Release mit demselben SHA wird abgelehnt. Verwende keine wechselnden Tags oder manuell bearbeiteten Release-Dateien.
 
@@ -96,14 +102,14 @@ Nach einem erfolgreichen `deploy` bleiben die fünf neuesten wiederherstellbaren
 
 Dev läuft als eigenes Compose-Projekt `swu-dev` neben PROD, mit eigener Datenbank, eigenem Redis und eigenem Verzeichnis `/opt/swuniverse-dev`. Es startet dasselbe Release-Paket. Der PROD-Caddy leitet nur `dev.swuniverse.net` an den Container `swu-dev-web` weiter; diese Route wird mit einem PROD-Update aktiv.
 
-- **Aktualisieren:** Jeder Push auf `main` aktualisiert Dev. Für einen Feature-Branch den Workflow auf diesem Branch mit **action: deploy-dev** starten. Der nächste Push auf `main` ersetzt ihn wieder.
+- **Aktualisieren:** Jeder Push auf `dev` aktualisiert die Testumgebung. Für einen Feature-Branch den Workflow auf diesem Branch mit **action: deploy-dev** starten. Der nächste Push auf `dev` ersetzt ihn wieder.
 - **Daten holen oder zurücksetzen** (als root; ersetzt die gesamte Dev-Datenbank):
 
   ```sh
   bash /opt/swuniverse-dev/current/scripts/deployment/dev-server.sh refresh-data
   ```
 
-  PROD wird nur gelesen. Die Kopie wird in `swu_import` anonymisiert und erst danach zur Dev-Datenbank. Nötig auch, wenn ein Feature-Branch Migrationen hinterlassen hat, die `main` nicht kennt.
+  PROD wird nur gelesen. Die Kopie wird in `swu_import` anonymisiert und erst danach zur Dev-Datenbank. Nötig auch, wenn ein Feature-Branch Migrationen hinterlassen hat, die `dev` nicht kennt.
 - **Zugang:** `/opt/swuniverse-dev/config/secrets.env` enthält `WEB_PASSWORD` (Browser-Abfrage, Benutzer `dev`) und `LOGIN_PASSWORD` (alle Spielkonten, Name `spieler-<id>`). Die Datei entsteht beim ersten Deployment.
 - **Mails** verlassen Dev nie. Sie stehen im Log: `docker logs swu-dev-swu-dev-backend-1`.
 
