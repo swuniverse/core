@@ -259,7 +259,8 @@ describe('StarmapPage header', () => {
     mockApi();
     renderPage();
     expect(await screen.findByText('/ Karte')).toBeTruthy();
-    expect(document.title).toBe('Karte · Star Wars Universe');
+    // PageHeader sets the title in an effect, which can run after the breadcrumb appears.
+    await waitFor(() => expect(document.title).toBe('Karte · Star Wars Universe'));
   });
 });
 
