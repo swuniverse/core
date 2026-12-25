@@ -376,16 +376,20 @@ describe('StarmapPage ship layer', () => {
     fireEvent.click(screen.getByRole('checkbox',{name:'Schiffe'}));
     const marker=()=>screen.queryByRole('img',{name:/Kessel · Rebellenallianz/});
     await waitFor(()=>expect(marker()).toBeTruthy());
+    const borders=()=>screen.getByTestId("starmap-canvas").querySelector('svg[fill="none"] path[stroke="#ff4660"]');
+    expect(borders()).toBeTruthy();
     expect(screen.queryByRole('img',{name:/Unbekannt/})).toBeNull();
     expect(screen.getByText('+61')).toBeTruthy();
     expect(screen.getByText("Zum Einsatz").getAttribute("href")).toBe("/missions?system=7");
     expect(screen.getByText(/Letzte Änderung \+2/)).toBeTruthy();
     fireEvent.click(screen.getByText('Test: Systemraster zoomen'));
     expect(marker()).toBeNull();
+    expect(borders()).toBeNull();
     fireEvent.click(screen.getByText('Test: Galaxie zoomen'));
     expect(marker()).toBeTruthy();
     fireEvent.click(toggle);
     expect(marker()).toBeNull();
+    expect(borders()).toBeNull();
     expect(screen.queryByText('+61')).toBeNull();
   });
 

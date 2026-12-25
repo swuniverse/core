@@ -1,5 +1,6 @@
+import { borderPaths, type frontLayout } from './front-borders';
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { STARMAP_CELL_SIZE } from '../../lib/starmap-render';
@@ -46,9 +47,36 @@ export function useCivilWarFront(layerId: number | null) {
   };
 }
 
-export function CivilWarOverlay({ targets }: { targets: CivilWarFrontDto[] }) {
+export function CivilWarOverlay({
+  targets,
+  cells,
+}: ReturnType<typeof frontLayout>) {
+  const paths = useMemo(() => borderPaths(cells), [cells]);
   return (
     <>
+      {paths.length > 0 && (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          fill="none"
+        >
+          {paths.map(({ color, kind, d }) => (
+            <path
+              key={color + kind}
+              d={d}
+              stroke={color}
+              strokeOpacity={kind === 'inner' ? 0.8 : 1}
+              style={{
+                strokeWidth:
+                  kind === 'inner'
+                    ? 'clamp(0.6px, calc(1.25px * var(--starmap-inverse-scale, 1)), 2px)'
+                    : 'clamp(1.5px, calc(3px * var(--starmap-inverse-scale, 1)), 4px)',
+              }}
+              strokeDasharray={kind === 'dashed' ? '6 4' : undefined}
+            />
+          ))}
+        </svg>
+      )}
       {targets.map((t) => {
         const [symbol, label, color] = styles[t.status];
         return (
@@ -121,7 +149,12 @@ export function FrontDetails({ target }: { target: CivilWarFrontDto }) {
       <p className="mt-1 text-swu-muted">
         Kontrolle ab −61 oder +61. Koloniebesitz bleibt unverändert.
       </p>
-      <Link className="text-swu-primary underline" to={'/missions?system=' + target.systemId}>Zum Einsatz</Link>
+      <Link
+        className="text-swu-primary underline"
+        to={'/missions?system=' + target.systemId}
+      >
+        Zum Einsatz
+      </Link>
     </section>
   );
 }

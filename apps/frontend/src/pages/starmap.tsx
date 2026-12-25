@@ -1,3 +1,4 @@
+import { frontLayout } from '../components/starmap/front-borders';
 import { CivilWarOverlay, useCivilWarFront } from '../components/starmap/CivilWarOverlay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -187,8 +188,10 @@ export function StarmapPage() {
   const selectedLayerId = selectedLayer?.id ?? null;
 
   const front = useCivilWarFront(overlays.front ? selectedLayerId : null);
-  const frontTargets = front.targets.filter(target => fields.some(field =>
-    field.starSystemId === target.systemId && field.cx === target.cx && field.cy === target.cy));
+  const { targets: frontTargets, cells: frontCells } = useMemo(
+    () => frontLayout(fields, front.targets),
+    [fields, front.targets],
+  );
 
   const loadContacts = useCallback(async () => {
     const layerId = contactLayerIdRef.current;
@@ -414,7 +417,7 @@ export function StarmapPage() {
               onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
                 <>
-                {overlays.front && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} />}
+                {overlays.front && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
                 {showShips ? (
                   <StarmapShipOverlay
                     bundles={contactBundles}
@@ -475,6 +478,8 @@ export function StarmapPage() {
                   <p className="text-red-400">▲ Allianz · △ Einfluss</p>
                   <p className="text-amber-400">◆ Umkämpft</p>
                   <p className="text-blue-400">▼ Imperium · ▽ Einfluss</p>
+                  <p>Durchgezogener Rand: Kontrolle ab ±61.</p>
+                  <p>Gestrichelter Rand: Einfluss ab ±21.</p>
                   <p className="text-swu-muted">Wähle ein markiertes System für Details.</p>
                 </>}
             </section>

@@ -36,7 +36,7 @@ function stepsFor(known: boolean, imperial: boolean): TutorialStepDto[] {
       id: 'map',
       title: 'Die Front auf dem Holotisch',
       targets: ['front-toggle'],
-      text: 'Öffne die Sternenkarte. Schalte „Kriegsfront“ ein. Klicke auf ein markiertes System. Du siehst jetzt, wer es militärisch kontrolliert. Kolonien behalten ihre Besitzer. Auch das Territorium bleibt gleich.',
+      text: 'Öffne die Sternenkarte. Schalte „Kriegsfront“ ein. Rote Rahmen zeigen die Rebellenallianz, blaue das Imperium. Gelbe Rahmen zeigen umkämpfte Gebiete. Ein gestrichelter Rand zeigt Einfluss. Bei Kontrolle ist der Rand durchgezogen. Klicke für Details auf das System. Kolonien behalten ihre Besitzer. Auch das Territorium bleibt gleich.',
     },
     {
       id: 'control',
