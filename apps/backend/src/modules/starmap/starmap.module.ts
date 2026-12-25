@@ -1,3 +1,8 @@
+import { FrontMissionsController } from './front-missions.controller';
+import { FrontMissionsService } from './front-missions.service';
+import { CivilWarController } from './civil-war.controller';
+import { CivilWarQueryService } from './civil-war-query.service';
+import { CivilWarControlService } from './civil-war-control.service';
 import { Module } from '@nestjs/common';
 import { NebulaController } from './nebula.controller';
 import { NebulaService } from './nebula.service';
@@ -93,8 +98,11 @@ import { LayerAccessGuard } from './layer-access.guard';
     PrestigeModule,
     AwardsModule,
   ],
-  controllers: [StarmapController, PlanetSurfacesController, NebulaController],
+  controllers: [FrontMissionsController, CivilWarController, StarmapController, PlanetSurfacesController, NebulaController],
   providers: [
+    FrontMissionsService,
+    CivilWarControlService,
+    CivilWarQueryService,
     NebulaService,
     StarmapService,
     RegionDiscoveryService,
@@ -115,6 +123,8 @@ import { LayerAccessGuard } from './layer-access.guard';
     LayerMapCycleService,
   ],
   exports: [
+    CivilWarControlService,
+    CivilWarQueryService,
     GalaxyFieldDetailsQuery,
     StarmapService,
     RegionDiscoveryService,

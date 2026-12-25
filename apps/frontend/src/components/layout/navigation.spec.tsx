@@ -1,3 +1,4 @@
+import { FrontAccess } from '../starmap/FrontAccess';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -166,4 +167,10 @@ describe('navigation icons', () => {
     render(<MemoryRouter><Sidebar /></MemoryRouter>);
     expect(screen.getByRole('link', { name: 'Karteneditor' }).getAttribute('href')).toBe('/admin/starmap');
   });
+});
+
+it.each([false,true])('shows missions on both menus only after discovery (%s)', unlocked=>{
+ render(<MemoryRouter><FrontAccess.Provider value={unlocked}><Sidebar/><BottomNav/></FrontAccess.Provider></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:/Mehr/}));
+ expect(screen.queryAllByRole('link',{name:'Einsätze'})).toHaveLength(unlocked?2:0);
 });

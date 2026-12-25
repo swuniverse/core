@@ -104,7 +104,12 @@ body {
   animation: tutorial-padd-enter 180ms ease-out;
 }
 
+body:has([data-front-tour]) main {
+  padding-bottom: calc(50svh + 64px);
+}
+
 .tutorial-target {
+  scroll-margin-top: 100px;
   outline: 3px solid var(--color-swu-accent) !important;
   outline-offset: 3px;
   animation: tutorial-target-pulse 1.6s ease-in-out infinite;

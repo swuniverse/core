@@ -1,3 +1,4 @@
+import { FrontAccess } from '../components/starmap/FrontAccess';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -224,10 +225,10 @@ const mapOverlayRequests = () => apiMocks.get.mock.calls
   .map(([path]) => String(path))
   .filter((path) => path.includes('/hyperspace-routes') || path.endsWith('/wormholes'));
 
-function renderPage(initialEntry = '/starmap') {
+function renderPage(initialEntry = '/starmap', unlocked = true) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <StarmapPage />
+      <FrontAccess.Provider value={unlocked}><StarmapPage /></FrontAccess.Provider>
     </MemoryRouter>,
   );
 }
@@ -361,6 +362,60 @@ describe('StarmapPage ship layer', () => {
     mockApi();
   });
 
+  it('ignores a saved front preference and a direct URL while locked', async () => {
+    localStorage.setItem('swu-starmap-overlays', JSON.stringify({front:true}));
+    renderPage('/starmap?layer=3&x=40&y=41&front=1',false);
+    await screen.findByTestId('starmap-canvas');
+    expect(screen.queryByRole('checkbox',{name:'Kriegsfront'})).toBeNull();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/layers/3/front');
+  });
+
+  it('shows only known front targets and keeps them independent of territory and ship markers', async () => {
+    const base = apiMocks.get.getMockImplementation();
+    if (!base) throw new Error('API-Mock fehlt');
+    const target={systemId:7,cx:40,cy:41,name:'Kessel',status:'REBEL',score:61,lastChange:{delta:2,at:'2026-12-24T11:00:00Z'}};
+    apiMocks.get.mockImplementation((path:string)=>path.endsWith('/front')
+      ? Promise.resolve([target,{...target,systemId:9,name:'Unbekannt'}]) : base(path));
+    renderPage('/starmap?layer=3&x=40&y=41');
+    await screen.findByTestId('starmap-canvas');
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/layers/3/front');
+    const toggle=screen.getByRole('checkbox',{name:'Kriegsfront'});
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('checkbox',{name:'Territorium'}));
+    fireEvent.click(screen.getByRole('checkbox',{name:'Schiffe'}));
+    const marker=()=>screen.queryByRole('img',{name:/Kessel · Rebellenallianz/});
+    await waitFor(()=>expect(marker()).toBeTruthy());
+    const borders=()=>screen.getByTestId("starmap-canvas").querySelector('svg[fill="none"] path[stroke="#ff4660"]');
+    expect(borders()).toBeTruthy();
+    expect(screen.queryByRole('img',{name:/Unbekannt/})).toBeNull();
+    expect(screen.getByText('+61')).toBeTruthy();
+    expect(screen.getByText("Zum Einsatz").getAttribute("href")).toBe("/missions?system=7");
+    expect(screen.getByText(/Letzte Änderung \+2/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Test: Systemraster zoomen'));
+    expect(marker()).toBeNull();
+    expect(borders()).toBeNull();
+    fireEvent.click(screen.getByText('Test: Galaxie zoomen'));
+    expect(marker()).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(marker()).toBeNull();
+    expect(borders()).toBeNull();
+    expect(screen.queryByText('+61')).toBeNull();
+  });
+
+  it('discards late front responses after changing layers',async()=>{
+    const base = apiMocks.get.getMockImplementation();
+    if (!base) throw new Error('API-Mock fehlt');
+    let finish!:(value:unknown[])=>void;
+    apiMocks.get.mockImplementation((path:string)=>path==='/starmap/layers/3/front'
+      ? new Promise(resolve=>{finish=resolve}) : base(path));
+    renderPage();
+    fireEvent.click(await screen.findByRole('checkbox',{name:'Kriegsfront'}));
+    fireEvent.change(screen.getByLabelText('Kartenebene'),{target:{value:'4'}});
+    await screen.findByText(/Keine bekannten Frontsysteme/);
+    await act(async()=>finish([{systemId:7,name:'Kessel',cx:40,cy:41}]));
+    expect(screen.getByText(/Keine bekannten Frontsysteme/)).toBeTruthy();
+  });
+
   it('toggles map overlays, persists them and fits the explored extent', async () => {
     renderPage();
     const canvas = await screen.findByTestId('starmap-canvas');
@@ -382,6 +437,7 @@ describe('StarmapPage ship layer', () => {
 
     expect(JSON.parse(localStorage.getItem('swu-starmap-overlays') ?? '{}')).toEqual({
       territory: true,
+      front: false,
       impassable: true,
       fieldEffects: true,
       sensorCoverage: true,

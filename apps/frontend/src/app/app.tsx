@@ -1,3 +1,5 @@
+import { FrontGate } from '../components/starmap/FrontAccess';
+import { FrontMissionsPage } from '../pages/front-missions';
 import { MultiPage } from '../pages/multi';
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
@@ -172,6 +174,7 @@ export function App() {
             <Route path="/spacecraft/:id" element={<SpacecraftDetailPage />} />
             <Route path="/stations" element={<StationsPage />} />
             <Route path="/starmap" element={<StarmapPage />} />
+            <Route path="/missions" element={<FrontGate><FrontMissionsPage /></FrontGate>} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/trade" element={<TradePage />} />
             <Route

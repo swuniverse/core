@@ -1,3 +1,6 @@
+import { useFrontAccess } from '../components/starmap/FrontAccess';
+import { frontLayout } from '../components/starmap/front-borders';
+import { CivilWarOverlay, useCivilWarFront } from '../components/starmap/CivilWarOverlay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -39,6 +42,7 @@ const OVERLAY_STORAGE_KEY = 'swu-starmap-overlays';
 
 const DEFAULT_OVERLAYS: StarmapOverlays = {
   territory: false,
+  front: false,
   impassable: false,
   fieldEffects: false,
   sensorCoverage: false,
@@ -84,7 +88,10 @@ export function StarmapPage() {
   const [showShips, setShowShips] = useState(true);
   const [showAllianceShips, setShowAllianceShips] = useState(true);
   const [showPartnerShips, setShowPartnerShips] = useState(true);
-  const [overlays, setOverlays] = useState<StarmapOverlays>(loadOverlays);
+  const [overlays, setOverlays] = useState<StarmapOverlays>(() => {
+    const saved = loadOverlays();
+    return searchParams.get('front') === '1' ? { ...saved, front: true } : saved;
+  });
   const [influence, setInfluence] = useState<StarmapInfluenceAreaDto[]>([]);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(null);
   const [inlineSystemsVisible, setInlineSystemsVisible] = useState(false);
@@ -180,6 +187,14 @@ export function StarmapPage() {
   }
 
   const selectedLayerId = selectedLayer?.id ?? null;
+
+  const unlocked = useFrontAccess();
+  const showFront = unlocked && overlays.front;
+  const front = useCivilWarFront(showFront ? selectedLayerId : null);
+  const { targets: frontTargets, cells: frontCells } = useMemo(
+    () => frontLayout(fields, front.targets),
+    [fields, front.targets],
+  );
 
   const loadContacts = useCallback(async () => {
     const layerId = contactLayerIdRef.current;
@@ -316,6 +331,7 @@ export function StarmapPage() {
   }, [markSystemOpened]);
 
   async function refreshData() {
+    if (showFront) front.refresh();
     if (!selectedLayer) return;
     await Promise.all([
       loadFields(selectedLayer, ++loadVersion.current),
@@ -403,13 +419,16 @@ export function StarmapPage() {
               showSensorCoverage={overlays.sensorCoverage}
               onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
-                showShips ? (
+                <>
+                {showFront && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
+                {showShips ? (
                   <StarmapShipOverlay
                     bundles={contactBundles}
                     selectedKey={selectedContactKey}
                     onSelect={(bundle) => setSelectedContactKey(bundle.key)}
                   />
-                ) : null
+                ) : null}
+                </>
               }
             />
           )}
@@ -427,6 +446,7 @@ export function StarmapPage() {
                 setShowShips(value);
                 if (!value) setSelectedContactKey(null);
               }}
+              frontTarget={frontTargets.find(target => target.systemId === selectedField?.starSystemId)}
               overlays={overlays}
               onToggleOverlay={(overlay, value) => {
                 setOverlays((current) => {
@@ -450,6 +470,22 @@ export function StarmapPage() {
               selectedSystem={selectedSystem}
               onOpenSystem={() => selectedSystem && void openSystem(selectedSystem)}
             />
+          )}
+          {showFront && (
+            <section aria-label="Frontlegende" className="space-y-1 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
+              <h4 className="font-bold text-swu-primary">Militärische Kontrolle</h4>
+              {front.failed ? <button className="underline" onClick={front.refresh}>Front erneut laden</button>
+                : front.loading ? <p>Front wird geladen …</p>
+                : !frontTargets.length ? <p>Keine bekannten Frontsysteme auf dieser Ebene.</p>
+                : <>
+                  <p className="text-red-400">▲ Allianz · △ Einfluss</p>
+                  <p className="text-amber-400">◆ Umkämpft</p>
+                  <p className="text-blue-400">▼ Imperium · ▽ Einfluss</p>
+                  <p>Durchgezogener Rand: Kontrolle ab ±61.</p>
+                  <p>Gestrichelter Rand: Einfluss ab ±21.</p>
+                  <p className="text-swu-muted">Wähle ein markiertes System für Details.</p>
+                </>}
+            </section>
           )}
           {showShips && selectedContactBundle && (
             <StarmapContactPanel

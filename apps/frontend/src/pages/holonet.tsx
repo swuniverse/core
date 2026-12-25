@@ -1,3 +1,4 @@
+import { FrontReports } from './front-overview';
 import { PlayerName } from '../components/PlayerName';
 import { PageHeader } from '../components/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
@@ -472,6 +473,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
 
   return (
     <div className={plotId ? 'text-swu-muted' : 'p-2 text-swu-muted md:p-4'}>
+      {!plotId && <FrontReports />}
       {viewCharacter && (
         <div role="dialog" aria-modal="true" aria-label={viewCharacter.name} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(event) => { if (event.key === 'Escape') setViewCharacter(null); }}>
           <div className="w-full max-w-lg space-y-3 border border-swu-border bg-swu-bg p-4">
