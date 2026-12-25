@@ -9,7 +9,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import type { FrontMissionTarget, TutorialStepDto } from '@swuniverse/shared';
 
 type Target = Pick<FrontMissionTarget, 'systemId' | 'cx' | 'cy' | 'layerId'>;
-function stepsFor(known: boolean, imperial: boolean): TutorialStepDto[] {
+function stepsFor(imperial: boolean): TutorialStepDto[] {
   const example = imperial
     ? '−59 auf −61 für das Imperium'
     : '+59 auf +61 für die Rebellenallianz';
@@ -18,9 +18,7 @@ function stepsFor(known: boolean, imperial: boolean): TutorialStepDto[] {
       id: 'overview',
       title: 'Wie finde ich die Kriegsfront?',
       targets: ['front-overview'],
-      text: known
-        ? 'Im Lagezentrum siehst du die Frontsysteme, die du schon kennst. Achte auf Systeme kurz vor einem Kontrollwechsel. Ein einziger Einsatz kann dort entscheiden, wer die Kontrolle behält.'
-        : 'Du kennst noch kein Frontsystem. Auf der Hauptkarte gibt es fünf davon. Du musst ein solches System selbst erkunden. Ein Langstreckenscan allein reicht nicht. Du kannst den Rundgang auch ohne Ziel abschließen.',
+      text: 'Im Lagezentrum siehst du die Frontsysteme, die du schon kennst. Achte auf Systeme kurz vor einem Kontrollwechsel. Ein einziger Einsatz kann dort entscheiden, wer die Kontrolle behält.',
     },
     {
       id: 'chart',
@@ -76,7 +74,7 @@ function stepsFor(known: boolean, imperial: boolean): TutorialStepDto[] {
   ];
 }
 interface Tour {
-  start: (target?: Target) => void;
+  start: (target: Target) => void;
   active: null | {
     steps: TutorialStepDto[];
     index: number;
@@ -96,7 +94,7 @@ export function FrontTourProvider({
   const navigate = useNavigate();
   const location = useLocation();
   const [run, setRun] = useState<{
-    target?: Target;
+    target: Target;
     index: number;
     steps: TutorialStepDto[];
     path: string;
@@ -113,21 +111,19 @@ export function FrontTourProvider({
     }
     const t = run.target;
     const step = run.steps[index].id;
-    const next = !t
-      ? path
-      : ['overview', 'chart', 'finish-chart'].includes(step)
-        ? '/'
-        : step === 'map' || step === 'control'
-          ? `/starmap?layer=${t.layerId}&x=${t.cx}&y=${t.cy}&front=1`
-          : `/missions?system=${t.systemId}`;
+    const next = ['overview', 'chart', 'finish-chart'].includes(step)
+      ? '/'
+      : step === 'map' || step === 'control'
+        ? `/starmap?layer=${t.layerId}&x=${t.cx}&y=${t.cy}&front=1`
+        : `/missions?system=${t.systemId}`;
     setRun({ ...run, index, path: next });
     if (next !== path) navigate(next);
   }
-  function start(target?: Target) {
-    const next = target ? '/' : path;
+  function start(target: Target) {
+    const next = '/';
     setRun({
       index: 0,
-      steps: stepsFor(!!target, imperial),
+      steps: stepsFor(imperial),
       target,
       path: next,
     });
@@ -144,7 +140,7 @@ export function FrontTourProvider({
     </Context.Provider>
   );
 }
-export function FrontTourButton({ target }: { target?: Target }) {
+export function FrontTourButton({ target }: { target: Target }) {
   const tour = useFrontTour();
   if (!tour || tour.active) return null;
   return (

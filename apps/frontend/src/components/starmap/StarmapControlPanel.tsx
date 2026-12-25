@@ -1,3 +1,4 @@
+import { useFrontAccess } from './FrontAccess';
 import { FrontDetails } from './CivilWarOverlay';
 import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
@@ -72,6 +73,7 @@ export function StarmapControlPanel({
     };
   };
 
+  const unlocked = useFrontAccess();
   return (
     <div className="rounded-lg border border-swu-border bg-swu-surface p-3 space-y-3" data-tutorial="map-view-controls">
       <h4 className="text-xs font-bold text-swu-muted">Ansicht</h4>
@@ -93,7 +95,7 @@ export function StarmapControlPanel({
         ['impassable', 'Unpassierbar'],
         ['fieldEffects', 'Feldeffekte'],
         ['sensorCoverage', 'Sensorabdeckung'],
-      ] as const).map(([overlay, label]) => (
+      ] as const).filter(([overlay]) => overlay !== 'front' || unlocked).map(([overlay, label]) => (
         <label data-tutorial={overlay === 'front' ? 'front-toggle' : undefined} key={overlay} className="flex items-center gap-2 text-xs text-swu-muted">
           <input
             type="checkbox"

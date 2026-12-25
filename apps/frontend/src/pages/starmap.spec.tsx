@@ -1,3 +1,4 @@
+import { FrontAccess } from '../components/starmap/FrontAccess';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -224,10 +225,10 @@ const mapOverlayRequests = () => apiMocks.get.mock.calls
   .map(([path]) => String(path))
   .filter((path) => path.includes('/hyperspace-routes') || path.endsWith('/wormholes'));
 
-function renderPage(initialEntry = '/starmap') {
+function renderPage(initialEntry = '/starmap', unlocked = true) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <StarmapPage />
+      <FrontAccess.Provider value={unlocked}><StarmapPage /></FrontAccess.Provider>
     </MemoryRouter>,
   );
 }
@@ -359,6 +360,14 @@ describe('StarmapPage ship layer', () => {
       ],
     };
     mockApi();
+  });
+
+  it('ignores a saved front preference and a direct URL while locked', async () => {
+    localStorage.setItem('swu-starmap-overlays', JSON.stringify({front:true}));
+    renderPage('/starmap?layer=3&x=40&y=41&front=1',false);
+    await screen.findByTestId('starmap-canvas');
+    expect(screen.queryByRole('checkbox',{name:'Kriegsfront'})).toBeNull();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/layers/3/front');
   });
 
   it('shows only known front targets and keeps them independent of territory and ship markers', async () => {

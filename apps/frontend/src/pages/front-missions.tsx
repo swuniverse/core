@@ -210,7 +210,7 @@ export function FrontMissionsPage() {
           Aktualisieren
         </button>
       </div>
-      {targets && <FrontTourButton target={target} />}
+      {target && <FrontTourButton target={target} />}
       <p className="text-sm text-swu-muted">
         Einsätze verfallen täglich um 03:00 Uhr (Berlin). Pro Ziel kannst du
         jede Art einmal abschließen. Erst der Abschluss zählt.

@@ -118,24 +118,21 @@ it.each([false, true])(
     expect(api.post).not.toHaveBeenCalled();
   },
 );
-it('stays anonymous, skips and restarts without changing saved steps', async () => {
+it('does not offer the tour when no target remains', async () => {
   show(false);
-  await click('Front-Rundgang starten');
-  await click('Überspringen');
-  await click('Front-Rundgang starten');
-  expect(screen.getByText(/Langstreckenscan allein reicht nicht/)).toBeTruthy();
-  for (let i = 0; i < 8; i++) {
-    await next();
-    expect(screen.getByText('/missions')).toBeTruthy();
-    expect(
-      document.querySelector('a[href*="system="],a[href*="layer="]'),
-    ).toBeNull();
-    expect(screen.queryByText(/Taris|226|26 \| 27/)).toBeNull();
-  }
-  await click('Fertig');
+  await screen.findByText(/Keine bekannten Frontziele/);
+  expect(screen.queryByText('Front-Rundgang starten')).toBeNull();
   expect(api.post).not.toHaveBeenCalled();
 });
-
+it('allows skipping and repeating on a known target', async () => {
+  show(true);
+  await click('Front-Rundgang starten');
+  await click('Überspringen');
+  fireEvent.click(await screen.findByText('Taris · Einsätze'));
+  await click('Front-Rundgang starten');
+  expect(screen.getByText('Wie finde ich die Kriegsfront?')).toBeTruthy();
+  expect(api.post).not.toHaveBeenCalled();
+});
 it.each([true, false])(
   'has no tour launcher on the dashboard (known %s)',
   async (known) => {

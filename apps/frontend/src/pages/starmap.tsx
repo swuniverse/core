@@ -1,3 +1,4 @@
+import { useFrontAccess } from '../components/starmap/FrontAccess';
 import { frontLayout } from '../components/starmap/front-borders';
 import { CivilWarOverlay, useCivilWarFront } from '../components/starmap/CivilWarOverlay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -187,7 +188,9 @@ export function StarmapPage() {
 
   const selectedLayerId = selectedLayer?.id ?? null;
 
-  const front = useCivilWarFront(overlays.front ? selectedLayerId : null);
+  const unlocked = useFrontAccess();
+  const showFront = unlocked && overlays.front;
+  const front = useCivilWarFront(showFront ? selectedLayerId : null);
   const { targets: frontTargets, cells: frontCells } = useMemo(
     () => frontLayout(fields, front.targets),
     [fields, front.targets],
@@ -328,7 +331,7 @@ export function StarmapPage() {
   }, [markSystemOpened]);
 
   async function refreshData() {
-    if (overlays.front) front.refresh();
+    if (showFront) front.refresh();
     if (!selectedLayer) return;
     await Promise.all([
       loadFields(selectedLayer, ++loadVersion.current),
@@ -417,7 +420,7 @@ export function StarmapPage() {
               onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
                 <>
-                {overlays.front && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
+                {showFront && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
                 {showShips ? (
                   <StarmapShipOverlay
                     bundles={contactBundles}
@@ -468,7 +471,7 @@ export function StarmapPage() {
               onOpenSystem={() => selectedSystem && void openSystem(selectedSystem)}
             />
           )}
-          {overlays.front && (
+          {showFront && (
             <section aria-label="Frontlegende" className="space-y-1 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
               <h4 className="font-bold text-swu-primary">Militärische Kontrolle</h4>
               {front.failed ? <button className="underline" onClick={front.refresh}>Front erneut laden</button>

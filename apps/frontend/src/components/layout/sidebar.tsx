@@ -1,3 +1,4 @@
+import { useFrontAccess } from '../starmap/FrontAccess';
 import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
@@ -44,6 +45,7 @@ export interface SidebarGameStatus {
 export function Sidebar({
   gameStatus,
 }: { gameStatus?: SidebarGameStatus | null } = {}) {
+  const front = useFrontAccess();
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
   const setUser = useAuthStore((state) => state.setUser);
@@ -61,7 +63,7 @@ export function Sidebar({
         item.path === '/spacecraft' ? [item, stationsNavItem] : [item],
       )
     : NAV_ITEMS;
-  const items = [...navItems, ...extraItems];
+  const items = [...navItems, ...extraItems].filter(item => item.path !== '/missions' || front);
 
   useEffect(() => {
     if (accessToken) void refreshHolonetUnread();

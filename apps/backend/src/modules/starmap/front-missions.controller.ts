@@ -12,13 +12,32 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { FrontMissionKind } from '@swuniverse/shared';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
+import { MessagingService } from '../messaging/messaging.service';
 import { FrontMissionsService } from './front-missions.service';
 type Request = { user: { sub: number } };
 @Controller('front-missions')
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class FrontMissionsController {
-  constructor(private readonly missions: FrontMissionsService) {}
+  constructor(
+    private readonly missions: FrontMissionsService,
+    private readonly messages: MessagingService,
+  ) {}
+
+  @Post('access')
+  @Header('Cache-Control', 'private, no-store')
+  async access(@Req() r: Request) {
+    const user = r.user.sub;
+    const { unlocked, notify } = await this.missions.access(user);
+    if (notify)
+      await this.messages.sendSystem(
+        user,
+        'Du kennst jetzt ein System an der Kriegsfront. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und den Front-Rundgang.',
+        notify,
+      );
+    return { unlocked };
+  }
+
   @Get('overview')
   @Header('Cache-Control', 'private, no-store')
   overview(@Req() r: Request) {

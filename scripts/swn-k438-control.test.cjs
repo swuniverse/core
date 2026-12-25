@@ -223,12 +223,37 @@ async function checkMissions(db) {
  CREATE TABLE spacecraft AS SELECT id,id "userId",'Ship' AS name,CASE WHEN id=41 THEN 3 ELSE 1 END "locationId",'IDLE' status,'SHIP' kind,false disabled,false "rpgHidden",null::int "privateToUserId",null::int "carriedById",null::int "dockedAtId",1 "crewRequired",'{"LONG_RANGE_SENSORS":{"active":true,"integrity":100}}'::jsonb "runtimeSystems" FROM users;
  CREATE TABLE spacecraft_modules AS SELECT id "spacecraftId",'SENSORS' category,100 integrity FROM users;
  CREATE TABLE crew_assignments AS SELECT id "spacecraftId" FROM users;
+ CREATE TABLE messages ("deliveryKey" text UNIQUE);
  CREATE TABLE commodity_defs AS SELECT 800000276 id,'Doonium' AS name;
  CREATE TABLE cargo_items ("spacecraftId" int,"commodityId" int,amount int);
  INSERT INTO cargo_items VALUES (1,800000001,100),(41,800000276,10);
  `);
   await migration.up(db);
   const api = new FrontMissionsService(db, new CivilWarControlService());
+  assert.deepEqual(await api.access(2), { unlocked: false, notify: null });
+  assert.deepEqual(await api.access(41), {
+    unlocked: true,
+    notify: 'front-unlocked:41',
+  });
+  // The system inbox uses a unique delivery key and INSERT ... ON CONFLICT DO NOTHING.
+  const visits = await Promise.all([api.access(41), api.access(41)]);
+  await Promise.all(
+    visits.map(({ notify }) =>
+      db.query('INSERT INTO messages VALUES($1) ON CONFLICT DO NOTHING', [
+        notify,
+      ]),
+    ),
+  );
+  assert.deepEqual(await db.query('SELECT * FROM messages'), [
+    { deliveryKey: 'front-unlocked:41' },
+  ]);
+  await db.query('INSERT INTO system_explorations VALUES (2,226)');
+  assert.equal((await api.access(2)).unlocked, true);
+  await db.query('DELETE FROM system_explorations WHERE "userId"=2');
+  assert.deepEqual(await api.access(41), { unlocked: true, notify: null });
+  await db.query('UPDATE layers SET "isHidden"=true');
+  assert.equal((await api.access(41)).unlocked, false);
+  await db.query('UPDATE layers SET "isHidden"=false');
   const current = async () =>
     (await api.board(1)).find((t) => t.systemId === 226);
   assert.equal((await api.board(2)).length, 0);

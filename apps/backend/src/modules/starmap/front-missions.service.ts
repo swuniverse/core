@@ -15,6 +15,11 @@ const DOONIUM = 800000276;
 const LOAD = 10;
 const TODAY =
   "((clock_timestamp() AT TIME ZONE 'Europe/Berlin')-interval '3 hours')::date";
+const knownTargets = ` FROM civil_war_front f JOIN civil_war_eligible e USING(system_id)
+ JOIN star_systems s ON s.id=f.system_id JOIN layers l ON l.id=s."layerId" AND NOT l."isHidden"
+ JOIN layer_knowledge k ON k."layerId"=l.id AND k."userId"=$1
+ JOIN system_explorations x ON x."starSystemId"=s.id AND x."userId"=$1
+ JOIN users u ON u.id=$1 AND u."factionId" IN (1,2)`;
 const ships = `
  SELECT s.id,s.name,
  COALESCE(s."runtimeSystems"#>>'{LONG_RANGE_SENSORS,active}'='true'
@@ -39,6 +44,19 @@ export class FrontMissionsService {
     private readonly control: CivilWarControlService,
   ) {}
 
+  async access(user: number) {
+    const deliveryKey = 'front-unlocked:' + user;
+    const [result] = await this.db.query(
+      `SELECT EXISTS (SELECT 1 ${knownTargets}) AS unlocked,
+       EXISTS (SELECT 1 FROM messages WHERE "deliveryKey"=$2) AS notified`,
+      [user, deliveryKey],
+    );
+    return {
+      unlocked: result.unlocked,
+      notify: result.unlocked && !result.notified ? deliveryKey : null,
+    };
+  }
+
   private async targets(
     m: EntityManager,
     user: number,
@@ -56,12 +74,8 @@ export class FrontMissionsService {
  COALESCE((SELECT json_agg(json_build_object('id',o.id,'kind',o.kind,'before',c.before_score,'after',c.after_score) ORDER BY o.accepted_at)
  FROM civil_war_mission o LEFT JOIN civil_war_contribution c ON c.execution_id=o.id
  WHERE o.account_id=u.id AND o.system_id=s.id AND o.game_day=d.day AND o.cancelled_at IS NULL AND o.faction=u."factionId"),'[]') orders
- FROM civil_war_front f JOIN civil_war_eligible e USING(system_id)
- JOIN star_systems s ON s.id=f.system_id JOIN layers l ON l.id=s."layerId" AND NOT l."isHidden"
- JOIN layer_knowledge k ON k."layerId"=l.id AND k."userId"=$1
- JOIN system_explorations x ON x."starSystemId"=s.id AND x."userId"=$1
- JOIN users u ON u.id=$1 CROSS JOIN d
- WHERE u."factionId" IN (1,2) AND ($2::integer IS NULL OR s.id=$2) ORDER BY s.name`,
+ ${knownTargets} CROSS JOIN d
+ WHERE ($2::integer IS NULL OR s.id=$2) ORDER BY s.name`,
       [user, system],
     );
   }

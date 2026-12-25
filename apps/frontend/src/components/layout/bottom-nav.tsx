@@ -1,3 +1,4 @@
+import { useFrontAccess } from '../starmap/FrontAccess';
 import { PlayerName } from '../PlayerName';
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -27,6 +28,7 @@ const moreItems = [
 export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+  const front = useFrontAccess();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const holonetUnread = useHolonetUnreadStore((state) => state.count);
@@ -56,7 +58,7 @@ export function BottomNav() {
             onClick={() => setMoreOpen(false)}
           />
           <div className="absolute bottom-[calc(56px+env(safe-area-inset-bottom,0px))] left-0 right-0 bg-swu-surface border-t border-swu-border rounded-t-lg p-4 space-y-1 max-h-[70vh] overflow-y-auto">
-            {allMoreItems.map((item) => (
+            {allMoreItems.filter(item => item.path !== '/missions' || front).map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
