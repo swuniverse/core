@@ -6,6 +6,7 @@ vi.mock('../../lib/nebula-cloud', () => ({ getNebulaCloudDomStyle: cloud.getNebu
 
 vi.mock('../../lib/assets', () => ({
   anomalyImage: (type: string) => `/anomaly-${type.toLowerCase()}.png`,
+  shipCursorImage: (key?: string | null) => (key ? `/cursor-${key}.png` : null),
   planetThumbnail: (classId: number) => `/planet-${classId}.png`,
   spaceBackgroundTile: () => '/space.png',
   starTileImage: (tileId: number) => `/star-${tileId}.png`,
@@ -414,6 +415,33 @@ describe('LssMap', () => {
       name: /Feld 1,14.*verbleibender Messpunkt/,
     });
     expect(field.className).toContain('ring-amber-400');
+  });
+
+  it.each([
+    ['SCAN', null, 'gesuchtes Feld'],
+    ['IDENTIFY', null, 'unbekanntes Schiff'],
+    ['SUPPLY', 'TON_FALK', 'Kreuzer für die Lieferung'],
+  ] as const)('marks a sighted %s mission target', (kind, shipClassKey, label) => {
+    const target = { id: 'a', kind, x: 1, y: 14, shipClassKey };
+    const map = { ...systemMap(201), missionTargets: [target] };
+    const { rerender } = render(
+      <LssMap localMap={map} navTarget={null} onFieldClick={vi.fn()} />,
+    );
+    const field = screen.getByRole('button', {
+      name: new RegExp(`Feld 1,14.*Auftragsziel: ${label}`),
+    });
+    expect(field.className.includes('ring-amber-400')).toBe(kind === 'SCAN');
+    expect(screen.queryByTestId('mission-unknown')?.textContent).toBe(
+      kind === 'IDENTIFY' ? '?' : undefined,
+    );
+    expect(screen.queryByTestId('mission-ship')?.getAttribute('src')).toBe(
+      kind === 'SUPPLY' ? '/cursor-TON_FALK.png' : undefined,
+    );
+
+    rerender(
+      <LssMap localMap={{ ...map, missionTargets: [] }} navTarget={null} onFieldClick={vi.fn()} />,
+    );
+    expect(screen.queryByRole('button', { name: /Auftragsziel/ })).toBeNull();
   });
 
   it('does not mark unmatched system fields', () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   WsEventType,
   type FrontMissionOrder,
+  type FrontMissionSighting,
   type FrontMissionTarget,
   type FrontMissionUpdate,
   type SpacecraftDetailDto,
@@ -21,11 +22,18 @@ export function missionSteps(
   order: FrontMissionOrder,
   location: Location,
   cargo: Cargo,
+  sightings: FrontMissionSighting[],
 ): Step[] {
   const inSystem =
     location.scope === 'SYSTEM' && location.systemId === target.systemId;
-  const there = inSystem && location.x === order.x && location.y === order.y;
-  const field = `${order.x} | ${order.y}`;
+  // The position is only known while the LSS see the target.
+  const seen = inSystem ? sightings.find((s) => s.id === order.id) : undefined;
+  const there = seen?.x === location.x && seen?.y === location.y;
+  const search: Step = ['Ziel mit den LSS suchen', !!seen];
+  const approach = (name: string): Step => [
+    `${name}${seen ? ` bei ${seen.x} | ${seen.y}` : ''} anfliegen`,
+    there,
+  ];
   const travel: Step = [
     `Nach ${target.name} fliegen (${target.cx} | ${target.cy})`,
     inSystem,
@@ -33,13 +41,15 @@ export function missionSteps(
   if (order.kind === 'SCAN')
     return [
       travel,
-      [`Feld ${field} anfliegen`, there],
+      search,
+      approach('Feld'),
       ['Sektor scannen', false],
     ];
   if (order.kind === 'IDENTIFY')
     return [
       travel,
-      [`Kontakt bei ${field} anfliegen`, there],
+      search,
+      approach('Kontakt'),
       ['Schiff über die NBS scannen', false],
     ];
   const { supply } = order;
@@ -49,7 +59,8 @@ export function missionSteps(
   return [
     [`${missing} ${supply?.name} laden`, stock >= missing],
     travel,
-    [`Kreuzer ${order.targetName} bei ${field} anfliegen`, there],
+    search,
+    approach(`Kreuzer ${order.targetName}`),
     [
       `${supply?.name} übergeben · ${order.progress} / ${supply?.amount}`,
       false,
@@ -61,10 +72,13 @@ export function missionSteps(
 export function FrontMissionPanel({
   shipId,
   location,
+  sightings,
   refreshKey,
 }: {
   shipId: number;
   location: Location;
+  /** Mission targets the LSS show right now. */
+  sightings: FrontMissionSighting[];
   refreshKey: number;
 }) {
   const [targets, setTargets] = useState<FrontMissionTarget[]>([]);
@@ -123,7 +137,13 @@ export function FrontMissionPanel({
           </header>
           <div className="divide-y divide-swu-border/60">
             {open.map(({ target, order }) => {
-              const steps = missionSteps(target, order, location, cargo);
+              const steps = missionSteps(
+                target,
+                order,
+                location,
+                cargo,
+                sightings,
+              );
               const next = steps.findIndex(([, done]) => !done);
               return (
                 <article key={order.id} className="px-3 py-2">

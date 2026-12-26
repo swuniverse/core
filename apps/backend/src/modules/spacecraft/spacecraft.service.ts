@@ -109,6 +109,7 @@ import {
   Faction,
   MessageTargetKind,
   type CombatReportDto,
+  type FrontMissionSighting,
 } from '@swuniverse/shared';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyStorage } from '../colony/entities/colony-storage.entity';
@@ -2631,6 +2632,13 @@ export class SpacecraftService {
     this.targetScanListeners.push(listener);
   }
 
+  private missionTargetSource?: (userId: number, systemId: number) => Promise<FrontMissionSighting[]>;
+
+  /** Auftragsziele des Spielers in einem System; die LSS zeigen davon nur, was gerade sichtbar ist. */
+  registerMissionTargetSource(source: (userId: number, systemId: number) => Promise<FrontMissionSighting[]>): void {
+    this.missionTargetSource = source;
+  }
+
   async scanNearbyTarget(shipId: number, userId: number, targetShipId: number) {
     // STU ShowScan: position, an uncloaked target and 1 EPS; no short-range sensor check.
     const ship = await this.findOne(shipId, userId);
@@ -3491,6 +3499,9 @@ export class SpacecraftService {
       const starLayers = starSystem
         ? buildStarTileLayers({ system: starSystem, celestialObjects: starObjects })
         : [];
+      const missionTargets = ((await this.missionTargetSource?.(userId, location.systemId)) ?? []).filter(
+        (target) => visiblePositions.has(`${target.x},${target.y}`),
+      );
       const visibleSystemFields = sensorView.fields.flatMap((field) => ('redacted' in field ? [] : [field]));
       const anomaliesByField =
         (await this.anomalyQuery?.findAtSystemFields(
@@ -3506,6 +3517,7 @@ export class SpacecraftService {
         bounds,
         warning: sensorView.warning,
         systemId: location.systemId,
+        missionTargets,
         systemName: starSystem?.name ?? null,
         systemTypeId: starSystem?.systemTypeId ?? null,
         stars: layersInView(starLayers, visibleSystemFields).map((layer) => ({

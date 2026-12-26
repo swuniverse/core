@@ -26,6 +26,15 @@ export class FrontMissionActionsService implements OnModuleInit, MaintenanceHand
     this.spacecraft.registerTargetScanListener(({ userId, targetShipId }) =>
       this.scanned(userId, { shipId: targetShipId }),
     );
+    this.spacecraft.registerMissionTargetSource(async (userId, systemId) => {
+      try {
+        return await this.missions.sightings(userId, systemId);
+      } catch (error) {
+        // The sensors work without the marks.
+        this.logger.error('Front mission targets failed', error instanceof Error ? error.stack : error);
+        return [];
+      }
+    });
     this.transfers.registerPrivateDeliveryListener(async (manager, d) => {
       const delivery = await this.missions.deliver(manager, d.userId, d.targetShipId, d.commodityId, d.amount);
       if (!delivery) return null;

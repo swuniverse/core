@@ -20,12 +20,12 @@ const STEPS: TutorialStepDto[] = [
     id: 'accept',
     title: 'Auftrag annehmen',
     targets: ['mission-list'],
-    text: 'Wähle ein System und nimm einen Auftrag an. Du bekommst ein festes Ziel.',
+    text: 'Wähle ein System und nimm einen Auftrag an. Wo das Ziel liegt, musst du selbst herausfinden.',
   },
   {
     id: 'ship',
     title: 'Im Schiff erfüllen',
-    text: 'Öffne eines deiner Schiffe. Unter „Aufträge · Kriegsfront“ steht der nächste Schritt. Flieg hin und scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.',
+    text: 'Öffne eines deiner Schiffe. Unter „Aufträge · Kriegsfront“ steht der nächste Schritt. Flieg ins System und such das Ziel mit den LSS: Es erscheint, sobald es in Reichweite ist. Dann scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.',
   },
   {
     id: 'limits',

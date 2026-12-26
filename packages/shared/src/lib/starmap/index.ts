@@ -717,9 +717,6 @@ export interface FrontMissionOrder {
   progress: number;
   /** The good and amount this mission was accepted with (SUPPLY only). */
   supply: FrontSupply | null;
-  /** System field of the target; `null` when it no longer exists. */
-  x: number | null;
-  y: number | null;
   targetName: string | null;
   /** The target ship was destroyed: the mission can no longer be fulfilled today. */
   lost: boolean;
@@ -739,6 +736,16 @@ export interface FrontMissionTarget {
   supply: FrontSupply | null;
   missions: Array<{ kind: FrontMissionKind; points: number; prestige: number }>;
   orders: FrontMissionOrder[];
+}
+/** Target of an open mission on a field the ship's long range sensors see right now; the only way to learn its position. */
+export interface FrontMissionSighting {
+  /** Id of the mission. */
+  id: string;
+  kind: FrontMissionKind;
+  x: number;
+  y: number;
+  /** SUPPLY only: the class of an unknown ship stays hidden. */
+  shipClassKey: string | null;
 }
 /** One completed mission of the player, for the popup and the log under "Einsätze". */
 export interface FrontMissionResult {

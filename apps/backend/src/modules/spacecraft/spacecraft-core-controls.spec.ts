@@ -878,6 +878,38 @@ describe('spacecraft core detail controls', () => {
     });
   });
 
+  it('shows mission targets only on fields the LSS see right now', async () => {
+    const { service, ship } = createService();
+    const fields = [1, 2, 3].map((x) => ({
+      id: x, sx: x, sy: 1, effects: x === 2 ? ['LSS_BLOCKADE'] : null, fieldType: { id: 1, key: 'EMPTY_SPACE', name: 'Raum' },
+    }));
+    const query = (rows: unknown[]) => {
+      const builder: any = { getMany: jest.fn(async () => rows), getRawMany: jest.fn(async () => []) };
+      for (const method of ['leftJoinAndSelect', 'leftJoin', 'innerJoin', 'select', 'addSelect', 'where', 'andWhere', 'orderBy', 'addOrderBy']) builder[method] = jest.fn(() => builder);
+      return builder;
+    };
+    Object.assign(ship, { status: 'IDLE', runtimeSystems: { LONG_RANGE_SENSORS: { active: true, cooldown: 0, integrity: 100 } },
+      location: { kind: 'SYSTEM_FIELD', systemField: { starSystemId: 226, sx: 1, sy: 1, starSystem: { maxX: 9, maxY: 9 } } } });
+    Object.assign(service as any, {
+      userRepo: { findOne: jest.fn(async () => ({ id: 1, faction: 'REBEL_ALLIANCE' })) },
+      shipRepo: { findOne: jest.fn(async () => ship), createQueryBuilder: () => query([]) },
+      systemFieldRepo: { createQueryBuilder: () => query(fields) },
+      objectRepo: { createQueryBuilder: () => query([]) },
+      dataSource: { getRepository: () => ({ createQueryBuilder: () => query([]) }) },
+      getSensorRange: jest.fn(async () => 2),
+      buildLocalMapContext: jest.fn(async () => ({})),
+    });
+    const target = (x: number) => ({ id: `t${x}`, kind: 'SCAN' as const, x, y: 1, shipClassKey: null });
+    const source = jest.fn(async () => [1, 2, 3, 7].map(target));
+    service.registerMissionTargetSource(source);
+
+    // 2 is a sensor blockade, 3 lies behind it, 7 is out of range.
+    const map = await service.getLocalMap(2, 1);
+    expect(source).toHaveBeenCalledWith(1, 226);
+    expect('missionTargets' in map && map.missionTargets).toEqual([target(1)]);
+    expect(JSON.stringify(map)).not.toMatch(/t2|t3|t7/);
+  });
+
   it('shows detected NBS contacts only until expiry and offers only the attack action', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-11-16T12:00:00Z'));
     try {

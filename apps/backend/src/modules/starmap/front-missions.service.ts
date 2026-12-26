@@ -7,6 +7,7 @@ import {
 import type {
   FrontMissionKind,
   FrontMissionResult,
+  FrontMissionSighting,
   FrontMissionTarget,
 } from '@swuniverse/shared';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -33,10 +34,12 @@ const knownTargets = ` FROM civil_war_front f JOIN civil_war_eligible e USING(sy
  JOIN layer_knowledge k ON k."layerId"=l.id AND k."userId"=$1
  JOIN system_explorations x ON x."starSystemId"=s.id AND x."userId"=$1
  JOIN users u ON u.id=$1 AND u."factionId" IN (1,2)`;
-/** Fields of the system a mission may point to; none is used by another open mission of the player. */
+/** Fields of the system a mission may point to: the long range sensors can see them, and none is used by another open mission of the player. */
 const FREE_FIELD = `
- SELECT l.id,f.sx x,f.sy y FROM system_fields f JOIN space_locations l ON l."systemFieldId"=f.id
+ SELECT l.id FROM system_fields f JOIN space_locations l ON l."systemFieldId"=f.id
+ JOIN galaxy_field_types ft ON ft.id=f."fieldTypeId"
  WHERE f."starSystemId"=$1 AND f."isPassable"
+ AND concat(f.effects,ft.effects) !~ 'LSS_BLOCKADE|LSS_MALFUNCTION'
  AND NOT EXISTS (SELECT FROM colonies c WHERE f."celestialObjectId" IS NOT NULL AND c."celestialObjectId"=f."celestialObjectId")
  AND NOT EXISTS (SELECT FROM celestial_objects o WHERE o."systemId"=f."starSystemId" AND o."posX"=f.sx AND o."posY"=f.sy AND o."classId" IN (9001,9002))
  AND NOT EXISTS (SELECT FROM trade_posts p WHERE p."locationId"=l.id)
@@ -108,13 +111,12 @@ export class FrontMissionsService {
  (SELECT COALESCE(sum(abs(after_score-before_score)),0)::int FROM civil_war_contribution
  WHERE faction=u."factionId" AND system_id=s.id AND game_day=d.day) "factionUsed",
  COALESCE((SELECT json_agg(json_build_object('id',o.id,'kind',o.kind,'before',c.before_score,'after',c.after_score,
-  'prestige',c.prestige,'progress',o.progress,'x',f.sx,'y',f.sy,
+  'prestige',c.prestige,'progress',o.progress,
   'supply',CASE WHEN o.kind='SUPPLY' THEN json_build_object('commodityId',o.supply_commodity_id,
    'name',(SELECT name FROM commodity_defs WHERE id=o.supply_commodity_id),'amount',o.supply_amount) END,
   'targetName',CASE WHEN o.kind<>'IDENTIFY' OR c.id IS NOT NULL THEN o.target_name END,
   'lost',c.id IS NULL AND ${isLost}) ORDER BY o.accepted_at)
  FROM civil_war_mission o LEFT JOIN civil_war_contribution c ON c.execution_id=o.id
- LEFT JOIN space_locations l ON l.id=o.target_location_id LEFT JOIN system_fields f ON f.id=l."systemFieldId"
  WHERE o.account_id=u.id AND o.system_id=s.id AND o.game_day=d.day AND o.cancelled_at IS NULL AND o.faction=u."factionId"),'[]') orders
  ${knownTargets} CROSS JOIN d
  WHERE ($2::integer IS NULL OR s.id=$2) ORDER BY s.name`,
@@ -218,8 +220,21 @@ export class FrontMissionsService {
           kind === 'SUPPLY' ? t.supply?.amount : null,
         ],
       );
-      return { id: order.id as string, x: field.x as number, y: field.y as number };
+      // No position: the player has to search for the target.
+      return { id: order.id as string };
     });
+  }
+
+  /** Positions of the player's open targets in a system. Only for the sensors, which pass on what is in sight. */
+  sightings(user: number, system: number): Promise<FrontMissionSighting[]> {
+    return this.db.query(
+      `SELECT o.id,o.kind,f.sx x,f.sy y,CASE WHEN o.kind='SUPPLY' THEN d.key END "shipClassKey"
+ FROM civil_war_mission o JOIN users u ON u.id=o.account_id AND u."factionId"=o.faction
+ JOIN space_locations l ON l.id=o.target_location_id JOIN system_fields f ON f.id=l."systemFieldId"
+ LEFT JOIN spacecraft s ON s.id=o.target_ship_id LEFT JOIN ship_class_defs d ON d.id=s."shipClassId"
+ WHERE o.account_id=$1 AND o.system_id=$2 AND ${isOpen} AND NOT ${isLost}`,
+      [user, system],
+    );
   }
 
   async cancel(user: number, id: string) {
