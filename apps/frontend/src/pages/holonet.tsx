@@ -13,6 +13,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { buttonImage, factionAvatarImage } from '../lib/assets';
 import { Faction, type RpgPlotDto, type RpgPlotListDto, type UserCharacterDto } from '@swuniverse/shared';
 import { tutorialEvent } from '../components/tutorial/useTutorial';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type Character = Pick<UserCharacterDto, 'id' | 'userId' | 'name' | 'avatar' | 'description'>;
 type TaggedCharacter = Character & { user: { id: number; username: string } };
@@ -217,8 +218,8 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
   );
 
   const load = useCallback(
-    async (p = page, postId = selectedPostId) => {
-      setLoading(true);
+    async (p = page, postId = selectedPostId, background = false) => {
+      if (!background) setLoading(true);
       const params = new URLSearchParams();
       if (plotId) params.set('plotId', String(plotId));
       if (filter) params.set('category', filter);
@@ -234,8 +235,18 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
       const filteredPosts = filter
         ? res.data.filter((post) => post.category === filter)
         : res.data;
-      setPosts(filteredPosts);
-      for (const post of filteredPosts) {
+      // A linked post from another page stays on top while the list reloads.
+      setPosts((prev) => [
+        ...(background
+          ? prev.filter(
+              (post) =>
+                post.id === selectedPostId &&
+                !filteredPosts.some((entry) => entry.id === post.id),
+            )
+          : []),
+        ...filteredPosts,
+      ]);
+      for (const post of background ? [] : filteredPosts) {
         if (post.authorId !== user?.id) void loadMyRating(post.id).catch(() => undefined);
       }
       setTotal(res.total);
@@ -244,6 +255,8 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
       );
       setLastReadPostId(res.lastReadPostId ?? 0);
       setLoading(false);
+      // The player decides which posts are open.
+      if (background) return;
 
       if (postId === null || !Number.isFinite(postId)) return;
 
@@ -283,10 +296,16 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
+  useLiveEffect((background) => {
+    void load(page, selectedPostId, background);
     void refreshHolonetUnread();
     if (user?.id) void loadPlotWorkflow();
+    if (!background) return;
+    for (const postId of openPostIds)
+      void api
+        .get<CommentsResponse>(`/holonet/${postId}/comments`)
+        .then((res) => setCommentsByPost((prev) => ({ ...prev, [postId]: res.data })))
+        .catch(() => undefined);
   }, [load, loadPlotWorkflow, refreshHolonetUnread, user?.id]);
 
   useEffect(() => {

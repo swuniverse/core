@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type {
   DockingPrivilegeMode,
   DockingPrivilegesDto,
@@ -7,6 +7,7 @@ import type {
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const TYPE_LABELS: Record<DockingPrivilegeTargetType, string> = {
   USER: 'Spieler-ID',
@@ -33,7 +34,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
     }
   }, [base, setError]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

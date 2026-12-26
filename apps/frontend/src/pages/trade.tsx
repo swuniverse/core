@@ -1,7 +1,7 @@
 import { PmLink } from '../components/PmLink';
 import { ShipName } from '../components/ShipName';
 import { PlayerName } from '../components/PlayerName';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type {
   SpaceLocationDto,
@@ -19,6 +19,7 @@ import { TradeLotteryTab } from '../components/trade/TradeLotteryTab';
 import { TradeAccountBox } from '../components/trade/TradeAccountBox';
 import { formatNumber } from '../lib/format';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type TradeTab = 'accounts' | 'offers' | 'basic' | 'deals' | 'sabacc' | 'droids';
 
@@ -70,7 +71,7 @@ export function TradePage() {
   const selectedPostId = Number(searchParams.get('post')) || null;
   const shipId = Number(searchParams.get('ship')) || null;
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     Promise.all([
       api.get<TradePostListItemDto[]>('/trade/posts'),

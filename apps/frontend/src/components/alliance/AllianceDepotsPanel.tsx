@@ -1,11 +1,12 @@
 import { PlayerName } from '../PlayerName';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   AlliancePermission,
   grantsAlliancePermission,
   type AllianceDepotDto,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function AllianceDepotsPanel({
   allianceId,
@@ -22,9 +23,9 @@ export function AllianceDepotsPanel({
     permissions ?? [],
     AlliancePermission.VIEW_ALLIANCE_STORAGE,
   );
-  useEffect(() => {
+  useLiveEffect((background) => {
     let current = true;
-    setDepots(null);
+    if (!background) setDepots(null);
     setError(null);
     if (allowed)
       void api

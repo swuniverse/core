@@ -9,6 +9,7 @@ import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type PaymentChoice = `ship:${number}` | `account:${number}`;
 
@@ -58,7 +59,7 @@ export function TradeLicensePanel({
     }
   }, [tradePostId, shipId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BbCodeText } from '../BbCodeText';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Torpedo = {
   torpedoTypeId: number;
@@ -52,7 +53,7 @@ export function TorpedoPanel({
       );
     }
   }, [shipId]);
-  useEffect(() => {
+  useLiveEffect(() => {
     void refresh();
   }, [refresh]);
   async function transfer(action: 'load' | 'unload') {

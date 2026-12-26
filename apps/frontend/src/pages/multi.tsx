@@ -1,5 +1,5 @@
 import { NumberInput } from '../components/NumberInput';
-import { useContext, useState, useEffect } from 'react';
+import { useContext, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   MultiContext,
@@ -10,6 +10,7 @@ import {
 import { PmLink } from '../components/PmLink';
 import { api } from '../services/api';
 import { formatDateTime } from '../lib/format';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type Entry = {
   id: string;
@@ -62,10 +63,12 @@ const button = field + ' text-swu-accent hover:border-swu-accent';
 function useData<T>(url: string) {
   const [data, set] = useState<T>();
   const [error, fail] = useState(false);
-  useEffect(() => {
+  useLiveEffect((background) => {
     let alive = true;
-    set(undefined);
-    fail(false);
+    if (!background) {
+      set(undefined);
+      fail(false);
+    }
     api
       .get<T>(url)
       .then((r) => {

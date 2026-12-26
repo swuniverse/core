@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   SPACECRAFT_CREW_POSITION_LABELS,
   stripShipNameBbCode,
@@ -14,6 +14,7 @@ import { shipImage } from '../../lib/assets';
 import { PlanetImg } from '../PlanetImg';
 import { useToastSetter } from '../Toast';
 import { CrewRankPips } from '../crew/CrewRankPips';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type SideKey = 'source' | 'target';
 type Placement = { side: SideKey; slot: SpacecraftCrewPosition | null };
@@ -44,17 +45,18 @@ export function CrewSelectionTransfer({
   const setError = useToastSetter('error');
   const setNotice = useToastSetter('info');
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (background = false) => {
     const next = await api.get<CrewTransferQuoteDto>(
       `/transfer/quote?transferType=CREW&sourceType=${source.type}&sourceId=${source.id}&targetType=${target.type}&targetId=${target.id}&isUnload=true`,
     );
     setQuote(next);
+    if (background) return;
     setStaged(new Map());
     setSelectedId(null);
   }, [source, target]);
 
-  useEffect(() => {
-    void refresh().catch((err: unknown) => setError(err instanceof Error ? err.message : 'Transferdaten fehlen'));
+  useLiveEffect((background) => {
+    void refresh(background).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Transferdaten fehlen'));
   }, [refresh, setError]);
 
   if (!quote) return <p className="p-3 text-xs text-swu-muted">Lade Crewdaten…</p>;

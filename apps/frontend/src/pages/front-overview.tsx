@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type {
   CivilWarFrontDto,
@@ -12,6 +12,7 @@ import {
 } from '../components/starmap/CivilWarOverlay';
 import { MISSION_TEXT } from '../lib/front-missions';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type Target = Pick<
   FrontMissionTarget,
@@ -22,7 +23,7 @@ type Target = Pick<
 };
 function useFeed<T>(path: string) {
   const [rows, setRows] = useState<T[]>();
-  useEffect(() => {
+  useLiveEffect(() => {
     let active = true;
     async function load() {
       try {

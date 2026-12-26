@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { stripShipNameBbCode, type ShipHangarDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 /** Ship hangar: capacity, the ships inside and a launch button for each. Taking ships in happens in the NBS list. */
 export function ShipHangarRow({
@@ -25,7 +26,7 @@ export function ShipHangarRow({
     }
   }, [shipId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load, refreshKey]);
 

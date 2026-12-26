@@ -593,6 +593,32 @@ describe('ColoniesPage socket refresh', () => {
     });
   });
 
+  it('keeps the pending environment scan when a background reload arrives first', async () => {
+    let failScan: (reason: Error) => void = () => undefined;
+    colonyApiMocks.fetchColonies.mockResolvedValue([createColony(1, 'Alpha', 5, 10)]);
+    colonyApiMocks.fetchColonyDetail.mockResolvedValue(createColony(1, 'Alpha', 5, 10));
+    colonyApiMocks.fetchEnvironmentScan.mockReturnValueOnce(
+      new Promise((_resolve, reject) => (failScan = reject)),
+    );
+    render(
+      <MemoryRouter initialEntries={['/colonies?selected=1']}>
+        <Routes>
+          <Route path="/colonies" element={<ColoniesPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Energie')).toBeTruthy();
+
+    emitSocket('COLONY_UPDATED', { colonyId: 1 });
+    await waitFor(() =>
+      expect(colonyApiMocks.fetchColonyDetail).toHaveBeenCalledTimes(2),
+    );
+    failScan(new Error('Scan gestört'));
+
+    expect(await screen.findByText(/Scan gestört/)).toBeTruthy();
+    expect(colonyApiMocks.fetchEnvironmentScan).toHaveBeenCalledTimes(1);
+  });
+
   it('repairs a selected field and refreshes the list and dialog details in place', async () => {
     const before = createDamagedAirfieldColony(70, 5, 5);
     const after = createDamagedAirfieldColony(100, 3, 3);

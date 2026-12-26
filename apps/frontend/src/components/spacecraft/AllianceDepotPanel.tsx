@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { StationAllianceDepotDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function AllianceDepotPanel({
   stationId,
@@ -15,9 +16,9 @@ export function AllianceDepotPanel({
   const [data, setData] = useState<StationAllianceDepotDto | null>(null);
   const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
-  useEffect(() => {
+  useLiveEffect((background) => {
     let current = true;
-    setData(null);
+    if (!background) setData(null);
     setError(null);
     void api
       .get<StationAllianceDepotDto>(`/spacecraft/${stationId}/alliance-depot`)

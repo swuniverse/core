@@ -1,6 +1,6 @@
 import { useFrontAccess } from '../components/starmap/FrontAccess';
 import { FrontOverview } from './front-overview';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
@@ -22,13 +22,14 @@ import {
   DashboardMessages,
   DashboardLimits,
 } from './dashboard/DashboardLowerSections';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 export function DashboardPage() {
   const frontUnlocked = useFrontAccess();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (background = false) => {
     const [
       colonies,
       researchData,
@@ -461,7 +462,7 @@ export function DashboardPage() {
       };
     };
     // Paint as soon as the first wave is in; colony details (build jobs, crew, energy) arrive afterwards.
-    setData(assemble([], { data: [], total: 0 }, null));
+    if (!background) setData(assemble([], { data: [], total: 0 }, null));
     setLoading(false);
     const [details, inboxRes, currentObjective] = await Promise.all([
       fetchDetails(),
@@ -471,18 +472,18 @@ export function DashboardPage() {
     setData(assemble(details, inboxRes, currentObjective));
   }, []);
 
-  useEffect(() => {
-    void loadDashboard();
+  useLiveEffect((background) => {
+    void loadDashboard(background);
   }, [loadDashboard]);
 
   useSocket('TICK', () => {
-    void loadDashboard();
+    void loadDashboard(true);
   });
   useSocket('DISTRESS_CHANGED', () => {
-    void loadDashboard();
+    void loadDashboard(true);
   });
   useSocket('SPACECRAFT_VISIBILITY_CHANGED', () => {
-    void loadDashboard();
+    void loadDashboard(true);
   });
 
   if (loading)

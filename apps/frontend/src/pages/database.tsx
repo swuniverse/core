@@ -1,7 +1,7 @@
 import { PlayerName } from '../components/PlayerName';
 import { BbCodeText } from '../components/BbCodeText';
 import { ShipName } from '../components/ShipName';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PlanetImg } from '../components/PlanetImg';
 import {
@@ -43,6 +43,7 @@ import type {
   DatabaseRpgShipsDto,
   Faction,
 } from '@swuniverse/shared';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type RankingKey =
   | 'discoveries'
@@ -296,13 +297,13 @@ export function DatabasePage() {
   const [layerChoices, setLayerChoices] = useState<DatabaseLayerChoiceDto[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!view || view === 'statistics') return void setData(null);
     // Paging, sorting or searching the settler list, or reloading the crew list, keeps the table (and its state) mounted.
-    if (!((view === 'settlers' || view === 'crew') && loadedViewRef.current === view)) setData(null);
+    if (!background && !((view === 'settlers' || view === 'crew') && loadedViewRef.current === view)) setData(null);
     loadedViewRef.current = view;
     let current = true;
-    setLayerChoices([]);
+    if (!background) setLayerChoices([]);
     setError(null);
     const path = view === 'commodity-overview'
       ? '/database/commodities/overview'
@@ -390,11 +391,13 @@ export function DatabaseSystemDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const actionResult = useActionResult();
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!id) return;
-    setDetail(null);
-    setSelectedFieldId(null);
-    setOpenScan(null);
+    if (!background) {
+      setDetail(null);
+      setSelectedFieldId(null);
+      setOpenScan(null);
+    }
     setError(null);
     api
       .get<SystemDetail>(`/database/systems/${id}`)

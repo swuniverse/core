@@ -1,9 +1,10 @@
 import { PlayerName } from '../PlayerName';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import type { TradeLotteryDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -28,7 +29,7 @@ export function TradeLotteryTab() {
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

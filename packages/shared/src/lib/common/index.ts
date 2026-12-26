@@ -72,6 +72,8 @@ export enum WsEventType {
   HUTTEN_DAILY_UPDATED = 'HUTTEN_DAILY_UPDATED',
   /** Fortschritt eines Bürgerkriegs-Einsatzes (`FrontMissionUpdate`): Popup im Schiff, Stand in Einsätze. */
   FRONT_MISSION_UPDATED = 'FRONT_MISSION_UPDATED',
+  /** Eine eigene Aktion wurde gespeichert: alle offenen Tabs des Spielers laden ihre Daten still nach. */
+  DATA_CHANGED = 'DATA_CHANGED',
 }
 
 export interface ShipMovedPayload {

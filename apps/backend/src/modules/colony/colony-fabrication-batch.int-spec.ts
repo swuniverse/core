@@ -75,7 +75,6 @@ describe('Colony fabrication batch (PostgreSQL)', () => {
         userId: ownerId,
         name: 'Naboo',
         colonyClassId: 800800001,
-        storageUsed: 25,
         surfaceWidth: 6,
       })
     ).id;

@@ -1,10 +1,11 @@
 import { ShipFacts } from './ShipFacts';
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import type { TradeFactionShopDto } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { TradePrisonerOffers } from './TradePrisonerOffers';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -52,7 +53,7 @@ export function TradeFactionShop({
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

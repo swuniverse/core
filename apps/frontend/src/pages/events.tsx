@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BbCodeText } from '../components/BbCodeText';
 import { formatGameDateTime } from '../lib/format';
 import {
@@ -8,6 +8,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const EVENT_TYPES = GAME_EVENT_TYPES;
 
@@ -106,7 +107,7 @@ export function EventsPage() {
     return serialized ? `/events/recent?${serialized}` : '/events/recent';
   }, [limit, query, type]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let active = true;
     setError(null);
     void api

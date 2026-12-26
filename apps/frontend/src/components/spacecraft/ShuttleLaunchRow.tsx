@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ShuttleManagementDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 /** STU control_mid.twig shuttle row: only with stored shuttles on a shuttle ramp. */
 export function ShuttleLaunchRow({
@@ -19,7 +20,7 @@ export function ShuttleLaunchRow({
   const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     setError(null);
     void api

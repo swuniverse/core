@@ -14,6 +14,7 @@ import { DirectionalControls, HUNTER_SIGNAL_STYLE } from './DirectionalControls'
 import { LssMap } from './LssMap';
 import type { LocalMapResponse } from './LssMap';
 import { useToast } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 interface Ship {
   id: number;
@@ -130,17 +131,19 @@ export function NavigationPanel({
     setLoading(false);
   }, [onLocalMapChange, ship.id]);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!ship.runtimeSystems?.LONG_RANGE_SENSORS?.active) {
       setLocalMap(null);
       onLocalMapChange?.(null);
       setLoading(false);
       return;
     }
-    setLoading(true);
-    setLocalMap(null);
-    onLocalMapChange?.(null);
-    setNavMessage(null);
+    if (!background) {
+      setLoading(true);
+      setLocalMap(null);
+      onLocalMapChange?.(null);
+      setNavMessage(null);
+    }
     void fetchLocalMap();
   }, [
     fetchLocalMap,

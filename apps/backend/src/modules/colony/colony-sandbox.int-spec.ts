@@ -50,7 +50,6 @@ describe('Colony sandboxes (PostgreSQL)', () => {
         name: 'Naboo',
         colonyClassId: 800800001,
         energy: 75,
-        storageUsed: 10,
         surfaceWidth: 6,
       })
     ).id;

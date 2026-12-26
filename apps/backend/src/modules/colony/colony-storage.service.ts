@@ -67,7 +67,7 @@ export class ColonyStorageService {
       });
     }
     await repository.save(storage);
-    await this.syncColonyStorageState(colony, storage, storedAmount, manager);
+    await this.syncColonyStorageState(colony, storage, manager);
     return storedAmount;
   }
 
@@ -88,14 +88,13 @@ export class ColonyStorageService {
     }
     storage.amount -= amount;
     await repository.save(storage);
-    await this.syncColonyStorageState(colony, storage, -amount, manager);
+    await this.syncColonyStorageState(colony, storage, manager);
     return amount;
   }
 
   private async syncColonyStorageState(
     colony: Colony,
     storage: ColonyStorage,
-    _delta: number,
     manager?: EntityManager,
   ): Promise<void> {
     const loadedStorage = colony.storage?.find(
@@ -108,9 +107,5 @@ export class ColonyStorageService {
     }
 
     colony.storageUsed = await this.getStorageUsed(colony.id, manager);
-    const entityManager = manager ?? this.storageRepo.manager;
-    await entityManager
-      ?.getRepository(Colony)
-      .update({ id: colony.id }, { storageUsed: colony.storageUsed });
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   WsEventType,
   type DatabaseAwardCategory,
@@ -6,6 +6,7 @@ import {
 } from '@swuniverse/shared';
 import { useSocket } from '../../hooks/use-socket';
 import { api } from '../../services/api';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const LABELS: Record<DatabaseAwardCategory, string> = {
   SHIP_HULLS: 'Schiffsrümpfe',
@@ -28,7 +29,7 @@ export function DatabaseProgress() {
       .then(setRows)
       .catch(() => setRows([]));
   }, []);
-  useEffect(load, [load]);
+  useLiveEffect(load, [load]);
   useSocket(WsEventType.DATABASE_ENTRY_DISCOVERED, load);
   useSocket(WsEventType.AWARD_GRANTED, load);
 

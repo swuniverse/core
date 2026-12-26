@@ -22,6 +22,7 @@ import { api } from '../services/api';
 import { TechDetailModal, type TechState } from './research';
 import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type ResearchTreeNodeData = {
   tech: TechState;
@@ -594,7 +595,7 @@ export function ResearchTreePage() {
     setTechs(data);
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void loadTechs();
   }, [loadTechs]);
 

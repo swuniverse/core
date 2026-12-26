@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BbCodeText } from '../BbCodeText';
 import { formatGameDateTime } from '../../lib/format';
 import type {
@@ -8,6 +8,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Tab = 'broadcast' | 'log' | 'distress';
 
@@ -51,7 +52,7 @@ export function CommunicationDrawer({
     setDistress(distressData);
   }, [shipId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void refresh().catch(() =>
       setFeedback('Kommunikation konnte nicht geladen werden'),
     );

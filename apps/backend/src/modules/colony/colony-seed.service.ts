@@ -202,7 +202,6 @@ export class ColonySeedService {
       energyMax: 150,
       population: 20,
       populationMax: 100,
-      storageUsed: 0,
       storageMax: 3000,
     });
     await this.colonyRepo.save(colony);
@@ -269,7 +268,6 @@ export class ColonySeedService {
       rotationFactor: surface.rotationFactor,
       ...this.followUpStartValues(options.buildingId),
       populationMax: 100,
-      storageUsed: 0,
       storageMax: 1500,
     });
     await this.colonyRepo.save(colony);
@@ -357,7 +355,6 @@ export class ColonySeedService {
       rotationFactor: 1,
       ...this.followUpStartValues(options.buildingId),
       populationMax: 100,
-      storageUsed: 0,
       storageMax: 1500,
     });
     await this.colonyRepo.save(colony);
@@ -462,7 +459,6 @@ export class ColonySeedService {
       rotationFactor: 1,
       ...this.followUpStartValues(options.buildingId),
       populationMax: 100,
-      storageUsed: 0,
       storageMax: 1500,
     });
     await this.colonyRepo.save(colony);

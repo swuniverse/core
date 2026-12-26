@@ -63,6 +63,7 @@ import {
 import { useSocket } from '../../hooks/use-socket';
 import { useAuthStore } from '../../stores/auth.store';
 import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from './constants';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'Aktion fehlgeschlagen';
@@ -207,6 +208,7 @@ export function ColoniesPage() {
   >(null);
 
   const detailRequestSequenceRef = useRef(0);
+  const backgroundRequestRef = useRef(0);
   // Zuletzt angeforderte Ziel-Kolonie: Hintergrund-Refreshs (Socket/Tick) fuer
   // eine andere Kolonie duerfen eine laufende Navigation nicht ueberschreiben.
   const targetColonyIdRef = useRef<number | null>(null);
@@ -224,8 +226,12 @@ export function ColoniesPage() {
     setColonies(data);
   }, []);
 
-  const loadColonyDetail = useCallback(async (id: number) => {
-    const requestSequence = ++detailRequestSequenceRef.current;
+  const loadColonyDetail = useCallback(async (id: number, background = false) => {
+    // A background reload never replaces a running foreground request, which also loads the scan.
+    const requestSequence = background
+      ? detailRequestSequenceRef.current
+      : ++detailRequestSequenceRef.current;
+    const backgroundRequest = background ? ++backgroundRequestRef.current : 0;
     targetColonyIdRef.current = id;
     const [detail, buildings] = await Promise.all([
       colonyApi.fetchColonyDetail(id),
@@ -233,8 +239,15 @@ export function ColoniesPage() {
       colonyApi.fetchAvailableBuildings(id),
     ]);
     if (requestSequence !== detailRequestSequenceRef.current) return;
+    if (background && backgroundRequest !== backgroundRequestRef.current) return;
     setBuildingDefs(buildings);
-    setSelected(detail);
+    // Unchanged data keeps its identity, so open panels keep the player's input.
+    setSelected((current) =>
+      background && JSON.stringify(current) === JSON.stringify(detail)
+        ? current
+        : detail,
+    );
+    if (background) return;
     setSearchParamsRef.current({ selected: String(id) }, { replace: true });
     setEnvironmentScan(null);
     setEnvironmentScanError(null);
@@ -314,6 +327,13 @@ export function ColoniesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlSelectedId, loading]);
 
+  useLiveEffect((background) => {
+    if (!background || loading) return;
+    void loadColonyOverview().catch(() => undefined);
+    const currentId = targetColonyIdRef.current ?? selected?.id;
+    if (currentId) void loadColonyDetail(currentId, true).catch(() => undefined);
+  }, []);
+
   useSocket('COLONY_UPDATED', (payload) => {
     void loadColonyOverview();
 
@@ -324,17 +344,17 @@ export function ColoniesPage() {
 
     const currentId = targetColonyIdRef.current ?? selected?.id;
     if (typeof colonyId !== 'number' || colonyId !== currentId) return;
-    void loadColonyDetail(colonyId);
+    void loadColonyDetail(colonyId, true);
   });
 
   useSocket('SPACECRAFT_VISIBILITY_CHANGED', () => {
     const currentId = targetColonyIdRef.current ?? selected?.id;
-    if (currentId) void loadColonyDetail(currentId);
+    if (currentId) void loadColonyDetail(currentId, true);
   });
 
   useSocket('SPACECRAFT_EVENT', () => {
     const currentId = targetColonyIdRef.current ?? selected?.id;
-    if (currentId) void loadColonyDetail(currentId);
+    if (currentId) void loadColonyDetail(currentId, true);
   });
 
   useSocket('TICK', () => {

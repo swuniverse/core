@@ -180,9 +180,6 @@ export class ShuttleService {
         create: (commodityId) =>
           manager.create(ColonyStorage, { colonyId, commodityId, amount: 0 }),
       });
-      await manager.update(Colony, colonyId, {
-        storageUsed: this.cargoUsed(storage),
-      });
       return { message: lines.join('\n') || 'Keine Änderung' };
     });
   }
@@ -479,13 +476,6 @@ export class ShuttleService {
         assignment.slot = null;
       }
       if (roster.length) await manager.save(roster);
-      colony.storageUsed = storage.reduce(
-        (sum, row) => sum + Math.max(0, row.amount),
-        0,
-      );
-      await manager.update(Colony, colonyId, {
-        storageUsed: colony.storageUsed,
-      });
       if (colony.changeable) {
         colony.changeable.trainedCrew = await manager.countBy(CrewAssignment, {
           colonyId,

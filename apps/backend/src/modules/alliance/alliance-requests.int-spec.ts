@@ -284,7 +284,6 @@ describe('alliance internal cooperation requests (Postgres, HTTP)', () => {
         energyMax: 10,
         population: 1,
         populationMax: 10,
-        storageUsed: 1,
         storageMax: 10,
       });
     const colonies = {

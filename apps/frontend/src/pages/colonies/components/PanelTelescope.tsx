@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type {
   ColonyTelescopeDto,
   ColonyTelescopeScanDto,
@@ -6,6 +6,7 @@ import type {
 } from '@swuniverse/shared';
 import { starTileImage, systemTypeImage } from '../../../lib/assets';
 import { colonyApi } from '../api';
+import { useLiveEffect } from '../../../hooks/use-live-effect';
 
 type Center = { x: number; y: number };
 
@@ -35,9 +36,9 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     let current = true;
-    setLoading(true);
+    if (!background) setLoading(true);
     setError(null);
     void colonyApi
       .fetchTelescope(colonyId, center?.x, center?.y, selected?.x, selected?.y)

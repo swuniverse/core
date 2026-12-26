@@ -29,6 +29,7 @@ import { ColonyScanDialog, type ColonyScan } from './ColonyScanDialog';
 import { combatReportLines, combatReportsLines, type CombatReport } from './CombatReportDialog';
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type SectorScanResult = {
   field: {
@@ -1176,7 +1177,7 @@ function TachyonScanLine({
         .catch(() => setExpiresAt(null)),
     [shipId],
   );
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
   async function scan() {

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ShipName } from '../components/ShipName';
 import type { SpacecraftListDto } from '@swuniverse/shared';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const STATION_ROLES: Record<string, string> = {
   CONSTRUCTION: 'Konstrukt',
@@ -22,11 +23,13 @@ export function StationsPage() {
   const navigate = useNavigate();
   const [stations, setStations] = useState<SpacecraftListDto[] | null>(null);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     void api
       .get<SpacecraftListDto[]>('/spacecraft')
       .then((ships) => setStations(ships.filter((ship) => ship.kind === 'STATION')))
-      .catch(() => setStations([]));
+      .catch(() => {
+        if (!background) setStations([]);
+      });
   }, []);
 
   if (!stations) return <div className="p-3 text-swu-muted md:p-6">Stationen werden geladen...</div>;

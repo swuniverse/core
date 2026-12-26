@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationTradePostDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { useToast } from '../Toast';
 import { NumberInput } from '../NumberInput';
 import { Dialog } from './FieldContextPanel';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const inputClass = 'border border-swu-border bg-swu-bg px-1 py-0.5';
 const buttonClass = 'border border-swu-border px-2 py-0.5 disabled:opacity-40';
@@ -27,7 +28,7 @@ export function StationTradePostPanel({ ship }: { ship: SpacecraftDetailDto }) {
     setPost(await api.get<StationTradePostDto | null>(`/trade/stations/${ship.id}/post`));
   }, [ship.id]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!relevant) return;
     load().catch((reason: unknown) => setLoadError(errorText(reason, 'Handelsposten nicht ladbar')));
   }, [relevant, load]);

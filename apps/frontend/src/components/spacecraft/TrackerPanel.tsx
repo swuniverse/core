@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import type { SpacecraftTrackerDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
@@ -9,6 +9,7 @@ import { useToastSetter } from '../Toast';
 import { combatActionResult, type CombatReport } from './CombatReportDialog';
 import { Bar } from './FleetStatusPanel';
 import type { RuntimeSystemState } from './ship-system-presentation';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 /** Backend cooldowns are remaining ticks or, like STU, an epoch-ms deadline. */
 const EPOCH_MS_COOLDOWN = 1_000_000_000_000;
@@ -30,7 +31,7 @@ export function TrackerPanel({
   const setError = useToastSetter('error');
   const hasSystem = system != null;
 
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!hasSystem) {
       setTracker(null);
       return;

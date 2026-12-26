@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   ShipBuildplanDto,
   ShipModuleSelection,
@@ -10,6 +10,7 @@ import {
   ShipHullDesigner,
   type ShipModuleOption,
 } from '../../pages/colonies/components/PanelShipyard';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Overview = StationShipyardOverviewDto;
 type Option = Overview['options'][number];
@@ -50,8 +51,8 @@ export function StationShipyardPanel({
     selectedOption?.buildCosts.some((cost) => cost.stored < cost.amount) ??
     false;
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
     setError(null);
     try {
       const data = await api.get<Overview>(
@@ -77,8 +78,8 @@ export function StationShipyardPanel({
     }
   }, [stationId]);
 
-  useEffect(() => {
-    void load();
+  useLiveEffect((background) => {
+    void load(background);
   }, [load]);
 
   const selectHull = (option: Option) => {

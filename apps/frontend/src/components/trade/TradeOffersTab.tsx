@@ -9,6 +9,7 @@ import {
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const MAX_OFFER_COUNT = 99;
 const ratioFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
@@ -35,7 +36,7 @@ export function TradeOffersTab() {
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   stripShipNameBbCode,
   type CrewTransferQuoteDto,
@@ -9,6 +9,7 @@ import {
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NO_CREW_TRANSFERRED } from './CrewSelectionTransfer';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Props = {
   source: TransferEntityRefDto;
@@ -38,7 +39,7 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
     setAmount((current) => Math.min(current, next.maximum));
   }, [isUnload, source, target]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void refresh().catch((err: unknown) => setError(err instanceof Error ? err.message : 'Transferdaten fehlen'));
   }, [refresh, setError]);
 

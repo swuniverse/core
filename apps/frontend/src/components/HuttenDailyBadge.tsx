@@ -5,6 +5,7 @@ import { useSocket } from '../hooks/use-socket';
 import { useAuthStore } from '../stores/auth.store';
 import { npcTradeNetworkImage } from '../lib/assets';
 import { PlayerAvatar } from './PlayerAvatar';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 export type HuttenDailyState =
   | 'NONE'
@@ -70,7 +71,7 @@ export function HuttenDailyBadge() {
     }
   }, [accept]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

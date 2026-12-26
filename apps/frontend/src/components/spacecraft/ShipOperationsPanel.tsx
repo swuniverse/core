@@ -11,6 +11,7 @@ import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
 import { CrewAssignmentManagement } from './CrewAssignmentManagement';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 interface Props {
   shipId: number;
@@ -44,8 +45,8 @@ export function ShipOperationsPanel({
     if (!showDetails) setDetails(null);
   }, [showDetails]);
 
-  useEffect(() => {
-    if (!showDetails || details) return;
+  useLiveEffect((background) => {
+    if (!showDetails || (details && !background)) return;
     api
       .get<SpacecraftDetailDto>(`/spacecraft/${shipId}/details`)
       .then(setDetails)
@@ -58,8 +59,8 @@ export function ShipOperationsPanel({
       );
   }, [details, shipId, showDetails, setError]);
 
-  useEffect(() => {
-    if (!showEnergy || flow) return;
+  useLiveEffect((background) => {
+    if (!showEnergy || (flow && !background)) return;
     api
       .get<SpacecraftEnergyFlowDto>(`/spacecraft/${shipId}/energy-flow`)
       .then(setFlow)

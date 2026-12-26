@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { NoteDto, SaveNoteRequest } from '@swuniverse/shared';
 import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const SAVE_DELAY_MS = 600;
 const validTitle = (title: string) =>
@@ -190,7 +191,7 @@ export function NotesPage() {
     }
   }
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     void api
       .get<NoteDto[]>('/user/notes')

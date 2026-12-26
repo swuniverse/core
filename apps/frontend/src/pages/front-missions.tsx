@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   WsEventType,
@@ -16,6 +16,7 @@ import { FrontTourButton, useFrontTour } from '../components/tutorial/FrontTour'
 import { useSocket } from '../hooks/use-socket';
 import { MISSION_TEXT, missionGoal, missionTask } from '../lib/front-missions';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const PERSONAL_LIMIT = 5;
 const FACTION_LIMIT = 15;
@@ -240,7 +241,7 @@ export function FrontMissionsPage() {
     pending.current = false;
     setBusy(false);
   };
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
   // A mission completed in another tab shows up here by itself.

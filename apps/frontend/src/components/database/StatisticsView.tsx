@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type {
   StatisticDto,
   StatisticUnit,
@@ -6,6 +6,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { StackedAreaChart } from './StackedAreaChart';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const UNITS: Array<{ unit: StatisticUnit; label: string }> = [
   { unit: 'tick', label: 'Tick' },
@@ -54,8 +55,8 @@ export function StatisticsView() {
   const [metrics, setMetrics] = useState<StatisticDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setMetrics(null);
+  useLiveEffect((background) => {
+    if (!background) setMetrics(null);
     setError(null);
     api
       .get<StatisticsResponseDto>(`/database/statistics?unit=${unit}`)

@@ -1,6 +1,6 @@
 import { PlayerName } from '../components/PlayerName';
 import { BbCodeText } from '../components/BbCodeText';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PmLink } from '../components/PmLink';
 import {
@@ -13,6 +13,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ApiError, api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { ShipName } from '../components/ShipName';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -38,7 +39,7 @@ function ColonyStock({
   const [stock, setStock] = useState<AllianceColonyStockDto | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     api
       .get<AllianceColonyStockDto>(
@@ -230,7 +231,7 @@ export function AllianceMemberOverviewPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!id) return;
     let cancelled = false;
     api

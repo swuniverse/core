@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BbCodeText } from '../../../components/BbCodeText';
 import { commodityImage } from '../../../lib/assets';
 import { getFabricationMenuKind } from '../colony-navigation';
 import type { ColonyDetailV2, CommodityDef } from '../types';
 import { NumberInput } from '../../../components/NumberInput';
+import { useLiveEffect } from '../../../hooks/use-live-effect';
 
 // ─── Panel: Fabrikation ──────────────────────────────────────
 
@@ -186,7 +187,7 @@ export function PanelFabrication({
         .join(','),
     [scopedCatalog],
   );
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!loadTotals || !outputIdsKey) return;
     let cancelled = false;
     loadTotals(outputIdsKey.split(',').map(Number))

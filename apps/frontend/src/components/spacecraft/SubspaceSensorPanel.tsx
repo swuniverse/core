@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { shipImage } from '../../lib/assets';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -32,7 +33,7 @@ export function SubspaceSensorPanel({
     api
       .get<SubspaceSensorDto>(`/spacecraft/${shipId}/subspace-signatures`, { cache: 'no-store' })
       .then(receive);
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     void api
       .get<SubspaceSensorDto>(`/spacecraft/${shipId}/subspace-signatures`, { cache: 'no-store' })

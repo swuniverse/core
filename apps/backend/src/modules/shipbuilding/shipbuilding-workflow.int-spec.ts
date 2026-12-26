@@ -1463,7 +1463,6 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       posX: field.sx,
       posY: field.sy,
       colonyClassId: 800800001,
-      storageUsed: 38,
     });
     await database.getRepository(ColonyChangeable).save({
       colonyId: colony.id,

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { StationUplinkDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function StationUplinkPanel({
   shipId,
@@ -19,7 +20,7 @@ export function StationUplinkPanel({
   const [loadError, setLoadError] = useState<string | null>(null);
   const refresh = () =>
     api.get<StationUplinkDto>(`/spacecraft/${shipId}/uplink`).then(setUplink);
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     void api
       .get<StationUplinkDto>(`/spacecraft/${shipId}/uplink`)

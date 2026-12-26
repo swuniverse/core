@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { SpacecraftLssMode } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useFrontAccess } from '../starmap/FrontAccess';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 interface Props {
   shipId: number;
@@ -31,7 +32,7 @@ export function SensorOperationsPanel({
   const [pending, setPending] = useState(false);
   const setError = useToastSetter('error');
 
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!open) return;
     setError(null);
     api

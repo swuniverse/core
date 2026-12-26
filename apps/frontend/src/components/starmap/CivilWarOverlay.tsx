@@ -1,9 +1,10 @@
 import { borderPaths, type frontLayout } from './front-borders';
 import { Link } from 'react-router-dom';
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { STARMAP_CELL_SIZE } from '../../lib/starmap-render';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export const styles = {
   REBEL: ['▲', 'Rebellenallianz kontrolliert', 'text-red-400'],
@@ -20,7 +21,7 @@ export function useCivilWarFront(layerId: number | null) {
     failed: boolean;
   } | null>(null);
   const [revision, setRevision] = useState(0);
-  useEffect(() => {
+  useLiveEffect(() => {
     let active = true;
     if (layerId === null) {
       setData(null);

@@ -27,6 +27,7 @@ import { ShipName } from '../ShipName';
 import { HoverIcon } from '../HoverIcon';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function NearbySensorPanel({
   shipId,
@@ -113,9 +114,11 @@ export function NearbySensorPanel({
     }
   };
 
-  useEffect(() => {
-    setNearby(null);
-    setError(null);
+  useLiveEffect((background) => {
+    if (!background) {
+      setNearby(null);
+      setError(null);
+    }
     void refreshNearby();
   }, [locationKey, refreshKey, refreshNearby, setError]);
 
