@@ -700,7 +700,23 @@ export interface CivilWarFrontDto {
   lastChange: { at: string; delta: number } | null;
 }
 
-export type FrontMissionKind = 'SCAN' | 'SUPPLY';
+export type FrontMissionKind = 'SCAN' | 'IDENTIFY' | 'SUPPLY';
+export interface FrontMissionOrder {
+  id: string;
+  kind: FrontMissionKind;
+  /** Control score around the completed mission; `null` while it is open. */
+  before: number | null;
+  after: number | null;
+  prestige: number | null;
+  /** Units delivered so far (SUPPLY only). */
+  progress: number;
+  /** System field of the target; `null` when it no longer exists. */
+  x: number | null;
+  y: number | null;
+  targetName: string | null;
+  /** The target ship was destroyed: the mission can no longer be fulfilled today. */
+  lost: boolean;
+}
 export interface FrontMissionTarget {
   systemId: number;
   name: string;
@@ -712,13 +728,29 @@ export interface FrontMissionTarget {
   day: string;
   used: number;
   factionUsed: number;
+  supplyCommodityId: number;
   supplyAmount: number;
   supplyName: string | null;
-  orders: Array<{
-    id: string;
-    kind: FrontMissionKind;
-    before: number | null;
-    after: number | null;
-  }>;
-  ships: Array<{ id: number; name: string; sensors: boolean; supplyStock: number }>;
+  missions: Array<{ kind: FrontMissionKind; points: number; prestige: number }>;
+  orders: FrontMissionOrder[];
+}
+/** One completed mission of the player, for the popup and the log under "Einsätze". */
+export interface FrontMissionResult {
+  id: string;
+  at: string;
+  systemId: number;
+  systemName: string;
+  kind: FrontMissionKind;
+  targetName: string | null;
+  faction: 1 | 2;
+  before: number;
+  after: number;
+  /** Ansehen including `takeoverBonus`. */
+  prestige: number;
+  takeoverBonus: number;
+}
+/** Payload of FRONT_MISSION_UPDATED: a completed mission, or why an attempt did not count. */
+export interface FrontMissionUpdate {
+  result: FrontMissionResult | null;
+  error: string | null;
 }

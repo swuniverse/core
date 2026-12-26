@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { FrontOverview, FrontReports } from './front-overview';
 const get = vi.hoisted(() => vi.fn());
 vi.mock('../services/api', () => ({ api: { get } }));
-it('opens the matching mission and focuses the front on the map', async () => {
+it('opens the matching mission and counts the day at a glance', async () => {
   get.mockResolvedValueOnce([
     {
       systemId: 226,
@@ -11,9 +11,12 @@ it('opens the matching mission and focuses the front on the map', async () => {
       cx: 26,
       cy: 27,
       layerId: 2,
-      score: 61,
-      status: 'REBEL',
-      orders: [{ kind: 'SUPPLY', done: true }],
+      score: 59,
+      status: 'REBEL_INFLUENCE',
+      orders: [
+        { kind: 'SUPPLY', done: true },
+        { kind: 'SCAN', done: false },
+      ],
     },
   ]);
   render(
@@ -21,13 +24,19 @@ it('opens the matching mission and focuses the front on the map', async () => {
       <FrontOverview />
     </MemoryRouter>,
   );
-  expect((await screen.findByText(/Taris/)).getAttribute('href')).toBe(
-    '/missions?system=226',
+  expect(
+    (await screen.findByText('Taris')).closest('a')?.getAttribute('href'),
+  ).toBe('/missions?system=226');
+  expect(screen.getByText('Alle Einsätze →').getAttribute('href')).toBe(
+    '/missions',
   );
-  expect(screen.getByText(/Karte/).getAttribute('href')).toBe(
-    '/starmap?layer=2&x=26&y=27&front=1',
-  );
-  expect(screen.getByText(/Versorgung · abgeschlossen/)).toBeTruthy();
+  for (const text of [
+    'Kurz vor der Übernahme',
+    '◐ 1 angenommen',
+    '○ 1 offen',
+    '✓ 1 erledigt',
+  ])
+    expect(screen.getByText(text)).toBeTruthy();
 });
 it('renders a public bulletin without place or player names', async () => {
   get.mockResolvedValueOnce([

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { FrontMissionsPage } from './front-missions';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../services/api', () => ({ api }));
+vi.mock('../hooks/use-socket', () => ({ useSocket: () => undefined }));
 const t = {
   name: 'Taris',
   systemId: 226,
@@ -13,11 +14,30 @@ const t = {
   factionUsed: 0,
   faction: 2,
   score: -58,
-  orders: [],
-  ships: [{ id: 7, name: 'Aurora', sensors: true, supplyStock: 10 }],
+  orders: [] as object[],
+  missions: [
+    { kind: 'SCAN', points: 2, prestige: 4 },
+    { kind: 'IDENTIFY', points: 2, prestige: 4 },
+    { kind: 'SUPPLY', points: 3, prestige: 6 },
+  ],
+  supplyCommodityId: 800000276,
   supplyAmount: 10,
   supplyName: 'Doonium',
 };
+const order = {
+  id: 'a',
+  kind: 'SUPPLY',
+  before: null,
+  after: null,
+  prestige: null,
+  progress: 4,
+  x: 6,
+  y: 7,
+  targetName: 'Vigilance',
+  lost: false,
+};
+let board: object[] = [];
+let log: object[] = [];
 function show(path = '/missions') {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -25,62 +45,88 @@ function show(path = '/missions') {
     </MemoryRouter>,
   );
 }
-beforeEach(() => vi.resetAllMocks());
-it('delivers once and keeps the selected receipt after completion', async () => {
-  const order = { id: 'a', kind: 'SUPPLY', before: null, after: null };
-  const other = { ...t, name: 'Corellia', systemId: 197 };
-  api.get
-    .mockResolvedValueOnce([other, { ...t, orders: [order] }])
-    .mockResolvedValue([
-      other,
-      {
-        ...t,
-        score: -61,
-        used: 3,
-        orders: [{ ...order, before: -58, after: -61 }],
-      },
-    ]);
-  show();
-  const button = await screen.findByText('10 Doonium abgeben');
-  fireEvent.click(button);
-  fireEvent.click(button);
-  expect(await screen.findByText(/Kontrolle -58 → -61/)).toBeTruthy();
-  expect(api.post).toHaveBeenCalledTimes(1);
-  expect(api.post).toHaveBeenCalledWith('/front-missions/a/complete/7', {});
+beforeEach(() => {
+  vi.resetAllMocks();
+  board = [t];
+  log = [];
+  api.get.mockImplementation(async (path: string) =>
+    path.endsWith('/history') ? log : board,
+  );
 });
-it('prevents a scan without sensors and allows cancellation', async () => {
-  api.get
-    .mockResolvedValueOnce([
-      {
-        ...t,
-        orders: [{ id: 'a', kind: 'SCAN', after: null }],
-        ships: [{ ...t.ships[0], sensors: false }],
-      },
-    ])
-    .mockResolvedValue([t]);
+it('accepts once, then names the target and leads to the ship list only', async () => {
   show();
+  const button = await screen.findByRole('button', {
+    name: 'Versorgung Schiff annehmen',
+  });
+  board = [{ ...t, orders: [order] }];
+  fireEvent.click(button);
+  fireEvent.click(button);
   expect(
-    ((await screen.findByText('Jetzt scannen')) as HTMLButtonElement).disabled,
-  ).toBe(true);
-  fireEvent.click(screen.getByText('Einsatz abbrechen'));
+    await screen.findByText(/Kreuzer Vigilance bei 6 \| 7 · 4 \/ 10 geliefert/),
+  ).toBeTruthy();
+  expect(api.post).toHaveBeenCalledTimes(1);
+  expect(api.post).toHaveBeenCalledWith('/front-missions/accept/226/SUPPLY', {});
+  expect(
+    screen.getByText('Zur Schiffsübersicht →').getAttribute('href'),
+  ).toBe('/spacecraft');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Versorgung Schiff abbrechen' }),
+  );
   await waitFor(() =>
     expect(api.post).toHaveBeenCalledWith('/front-missions/a/cancel', {}),
   );
-  expect(await screen.findByText('Aufklärung annehmen')).toBeTruthy();
+});
+it('documents completed missions with score and Ansehen', async () => {
+  board = [{ ...t, orders: [{ ...order, before: -58, after: -61 }] }];
+  log = [
+    {
+      id: 'a',
+      at: '2026-12-26T10:00:00Z',
+      systemName: 'Taris',
+      kind: 'SUPPLY',
+      targetName: 'Vigilance',
+      before: -58,
+      after: -61,
+      prestige: 16,
+    },
+  ];
+  show();
+  expect(await screen.findByText('✓ Erledigt')).toBeTruthy();
+  expect(screen.getByText(/-58 → -61 · \+16 Ansehen/)).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: /Versorgung Schiff/ }),
+  ).toBeNull();
+});
+it('counts accepted missions of all systems towards the daily limit', async () => {
+  board = [t, { ...t, name: 'Corellia', systemId: 197, orders: [order] }];
+  show('/missions?system=226');
+  expect(await screen.findByText('Tageslimit reicht nicht')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Aufklärung annehmen' }),
+  ).toBeTruthy();
+});
+it('shows a lost target without any action', async () => {
+  board = [{ ...t, orders: [{ ...order, lost: true }] }];
+  show();
+  expect(await screen.findByText(/Das Ziel ist verloren/)).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: /Versorgung Schiff/ }),
+  ).toBeNull();
+});
+it('keeps the refusal of the server visible', async () => {
+  api.post.mockRejectedValue(new Error('Im System ist kein Platz'));
+  show();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Aufklärung annehmen' }),
+  );
+  expect((await screen.findByRole('status')).textContent).toContain(
+    'kein Platz',
+  );
 });
 it('shows no unknown target and no actions for an inaccessible link', async () => {
-  api.get.mockResolvedValue([t]);
   show('/missions?system=999');
   expect(
     await screen.findByText('Dieses Ziel ist nicht verfügbar.'),
   ).toBeTruthy();
-  expect(screen.queryByText('Versorgung annehmen')).toBeNull();
-});
-it('honours the personal daily budget for both actions', async () => {
-  api.get.mockResolvedValue([{ ...t, used: 5 }]);
-  show();
-  for (const name of ['Versorgung annehmen', 'Aufklärung annehmen'])
-    expect(
-      ((await screen.findByText(name)) as HTMLButtonElement).disabled,
-    ).toBe(true);
+  expect(screen.queryByRole('button', { name: /annehmen/ })).toBeNull();
 });

@@ -36,6 +36,7 @@ import { SelfDestructPanel } from '../components/spacecraft/SelfDestructPanel';
 import { StationScrappingPanel } from '../components/spacecraft/StationScrappingPanel';
 import { AllianceDepotPanel } from '../components/spacecraft/AllianceDepotPanel';
 import { SensorOperationsPanel } from '../components/spacecraft/SensorOperationsPanel';
+import { FrontMissionPanel } from '../components/spacecraft/FrontMissionPanel';
 import { DockingPanel } from '../components/spacecraft/DockingPanel';
 import { StationRepairPanel } from '../components/spacecraft/StationRepairPanel';
 import { StationTradePostPanel } from '../components/spacecraft/StationTradePostPanel';
@@ -47,6 +48,7 @@ import {
   starTileImage,
   systemTypeImage,
 } from '../lib/assets';
+import { useFrontAccess } from '../components/starmap/FrontAccess';
 import { useToastSetter } from '../components/Toast';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
@@ -110,6 +112,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
   const [shipRefreshVersion, setShipRefreshVersion] = useState(0);
   const setActionError = useToastSetter('error');
   const actionResult = useActionResult();
+  const frontUnlocked = useFrontAccess();
 
   const fetchShip = useCallback(async () => {
     const data = await api.get<Spacecraft>(`/spacecraft/${id}`);
@@ -473,6 +476,13 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
             />
           </div>
           <div className="space-y-2">
+            {frontUnlocked && (
+              <FrontMissionPanel
+                shipId={ship.id}
+                location={ship.location}
+                refreshKey={shipRefreshVersion}
+              />
+            )}
             {controlCenter}
             <FleetControlPanel
               shipId={ship.id}

@@ -67,6 +67,8 @@ import { NoobzoneInformationMaintenanceService } from './noobzone-information-ma
 import { NpcFleetModule } from '../npc-fleet/npc-fleet.module';
 import { NpcFleetService } from '../npc-fleet/npc-fleet.service';
 import { DroidMarketService } from '../trade/droid-market.service';
+import { FrontMissionsModule } from '../starmap/front-missions.module';
+import { FrontMissionActionsService } from '../starmap/front-mission-actions.service';
 import { HuttenDailyModule } from '../hutten-daily/hutten-daily.module';
 import { HuttenDailyMaintenanceService } from '../hutten-daily/hutten-daily-maintenance.service';
 import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue.entity';
@@ -107,6 +109,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
     MailModule,
     RpgModule,
     HuttenDailyModule,
+    FrontMissionsModule,
   ],
   controllers: [TickController, TickStatusController, AdminScriptsController],
   providers: [
@@ -155,7 +158,8 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         userInformation: NoobzoneInformationMaintenanceService,
         huttenDaily: HuttenDailyMaintenanceService,
         droidMarket: DroidMarketService,
-      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, prisonerOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation, huttenDaily, droidMarket],
+        frontMissions: FrontMissionActionsService,
+      ) => [topFlightsReward, profileVisitors, layerMapCycle, tradeLicenses, tradeOffers, prisonerOffers, tradeLottery, idleUsers, locationMining, crewExperience, emptyPlots, missingAwards, npcFleet, colonyCorrector, spacecraftCorrector, corruptFleets, userInformation, huttenDaily, droidMarket, frontMissions],
       inject: [
         TopFlightsRewardService,
         ProfileVisitorService,
@@ -176,6 +180,7 @@ import { ColonyShipBuildQueue } from '../colony/entities/colony-ship-build-queue
         NoobzoneInformationMaintenanceService,
         HuttenDailyMaintenanceService,
         DroidMarketService,
+        FrontMissionActionsService,
       ],
     },
   ],

@@ -375,6 +375,13 @@ export class SpacecraftScanService {
     return own;
   }
 
+  private readonly sectorScanListeners: Array<(info: { userId: number; locationId: number }) => Promise<void>> = [];
+
+  /** Wird nach einem gelungenen Sektor-Scan aufgerufen, z. B. vom Kriegsfront-Einsatz. */
+  registerSectorScanListener(listener: (info: { userId: number; locationId: number }) => Promise<void>): void {
+    this.sectorScanListeners.push(listener);
+  }
+
   async sectorScan(
     shipId: number,
     userId: number,
@@ -441,7 +448,7 @@ export class SpacecraftScanService {
             y,
           })
         : null;
-    return this.persistScan(ship, SpacecraftScanType.SECTOR, x, y, 1, {
+    const saved = await this.persistScan(ship, SpacecraftScanType.SECTOR, x, y, 1, {
       field: {
         scope: location.scope,
         x,
@@ -483,6 +490,9 @@ export class SpacecraftScanService {
       fadedSignatures: signatureResult.fadedSignatures,
       buoys: buoys.map(toBuoyDto),
     });
+    if (ship.locationId != null)
+      for (const listener of this.sectorScanListeners) await listener({ userId, locationId: ship.locationId });
+    return saved;
   }
 
   /** STU DoSubspaceAnalysis: judged against the owner of the analysed signature. */

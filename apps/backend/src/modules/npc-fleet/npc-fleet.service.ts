@@ -127,7 +127,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
 
   /**
    * NPC ships stay on yellow alert: the alert reaction fires on every enemy
-   * (other faction) that arrives, never on friends or neutrals.
+   * (other faction) that arrives, never on friends or neutrals. Ships only one player sees stay calm.
    */
   async raiseAlert(): Promise<number> {
     const owners = await Promise.all(
@@ -135,7 +135,7 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     );
     const [, count] = (await this.dataSource.query(
       `UPDATE "spacecraft" SET "alertState" = $2
-        WHERE "userId" = ANY($1) AND "alertState" = $3`,
+        WHERE "userId" = ANY($1) AND "alertState" = $3 AND "privateToUserId" IS NULL`,
       [owners.map((owner) => owner.id), AlertState.YELLOW, AlertState.GREEN],
     )) as [unknown, number];
     return count ?? 0;
@@ -543,9 +543,11 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
     planHullKey?: string;
     /** Alarmstufe; Standard Grün. */
     alert?: AlertState;
+    /** Laufende Transaktion, in der das Schiff entstehen soll. */
+    manager?: EntityManager;
   }): Promise<Spacecraft> {
     const owner = await this.npcAccounts.get(input.owner);
-    return this.dataSource.transaction(async (manager) => {
+    const spawn = async (manager: EntityManager) => {
       const hull = await manager.getRepository(ShipClassDef).findOneByOrFail({ key: input.hullKey });
       const location = await manager.getRepository(SpaceLocation).findOneByOrFail({ id: input.locationId });
       const planRepo = manager.getRepository(AdminShipBuildplan);
@@ -568,7 +570,8 @@ export class NpcFleetService implements OnApplicationBootstrap, MaintenanceHandl
       ship.privateToUserId = input.visibleTo;
       for (const item of input.cargo ?? []) await putInHold(manager, ship.id, item.commodityId, item.amount);
       return manager.getRepository(Spacecraft).save(ship);
-    });
+    };
+    return input.manager ? spawn(input.manager) : this.dataSource.transaction(spawn);
   }
 
   /** Entfernt ein mit `spawnPrivateShip` angelegtes Schiff samt Besatzung (Fracht und Module fallen per Cascade). */

@@ -1,5 +1,3 @@
-import { FrontMissionsController } from './front-missions.controller';
-import { FrontMissionsService } from './front-missions.service';
 import { CivilWarController } from './civil-war.controller';
 import { CivilWarQueryService } from './civil-war-query.service';
 import { CivilWarControlService } from './civil-war-control.service';
@@ -98,9 +96,8 @@ import { LayerAccessGuard } from './layer-access.guard';
     PrestigeModule,
     AwardsModule,
   ],
-  controllers: [FrontMissionsController, CivilWarController, StarmapController, PlanetSurfacesController, NebulaController],
+  controllers: [CivilWarController, StarmapController, PlanetSurfacesController, NebulaController],
   providers: [
-    FrontMissionsService,
     CivilWarControlService,
     CivilWarQueryService,
     NebulaService,

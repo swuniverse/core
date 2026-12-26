@@ -5,7 +5,12 @@ import type {
   FrontMissionTarget,
   FrontMissionKind,
 } from '@swuniverse/shared';
-import { styles } from '../components/starmap/CivilWarOverlay';
+import {
+  ControlBar,
+  signed,
+  styles,
+} from '../components/starmap/CivilWarOverlay';
+import { MISSION_TEXT } from '../lib/front-missions';
 import { api } from '../services/api';
 
 type Target = Pick<
@@ -34,43 +39,77 @@ function useFeed<T>(path: string) {
   }, [path]);
   return rows;
 }
+const KINDS = Object.keys(MISSION_TEXT).length;
+// One mission moves the score by at most three points.
+const nearTakeover = (score: number) =>
+  Math.abs(score) >= 58 && Math.abs(score) <= 60;
+
 export function FrontOverview() {
   const targets = useFeed<Target>('overview');
   if (!targets?.length) return null;
   return (
     <section
       data-tutorial="front-overview"
-      className="rounded-lg border border-swu-border bg-swu-surface p-3 text-sm"
+      className="border border-swu-border bg-swu-surface/70"
     >
-      <h2 className="font-bold text-swu-primary">Lagezentrum · Kriegsfront</h2>
-      {targets.map((t) => (
-        <div key={t.systemId} className="mt-2 border-t border-swu-border pt-2">
-          <div className="flex flex-wrap gap-2">
+      <header className="flex justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
+        <h2>Lagezentrum · Kriegsfront</h2>
+        <Link
+          to="/missions"
+          className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
+        >
+          Alle Einsätze →
+        </Link>
+      </header>
+      <div className="divide-y divide-swu-border/60">
+        {targets.map((t) => {
+          const [symbol, label, color] = styles[t.status];
+          const done = t.orders.filter((o) => o.done).length;
+          const accepted = t.orders.length - done;
+          const open = KINDS - t.orders.length;
+          return (
             <Link
-              className="font-bold underline"
+              key={t.systemId}
               to={'/missions?system=' + t.systemId}
+              className="group grid gap-x-5 gap-y-1 px-3 py-2 text-xs hover:bg-white/5 md:grid-cols-[minmax(7rem,1fr)_minmax(10rem,1.3fr)_minmax(0,19rem)] md:items-center"
             >
-              {t.name} · Einsätze
+              <span>
+                <strong className="block text-swu-text group-hover:text-swu-accent">
+                  {t.name}
+                </strong>
+                <span className="text-swu-muted">
+                  {t.cx} | {t.cy}
+                </span>
+              </span>
+              <span>
+                <span className="flex justify-between gap-2">
+                  <span className={color}>
+                    {symbol} {label}
+                  </span>
+                  <span className="tabular-nums">{signed(t.score)}</span>
+                </span>
+                <ControlBar score={t.score} />
+                {nearTakeover(t.score) && (
+                  <span className="text-swu-warning">
+                    Kurz vor der Übernahme
+                  </span>
+                )}
+              </span>
+              <span className="flex flex-wrap gap-x-3 text-swu-muted md:justify-end">
+                {accepted > 0 && (
+                  <span className="text-swu-warning">
+                    ◐ {accepted} angenommen
+                  </span>
+                )}
+                {open > 0 && <span>○ {open} offen</span>}
+                {done > 0 && (
+                  <span className="text-swu-positive">✓ {done} erledigt</span>
+                )}
+              </span>
             </Link>
-            <Link
-              className="underline"
-              to={`/starmap?layer=${t.layerId}&x=${t.cx}&y=${t.cy}&front=1`}
-            >
-              Karte {t.cx} | {t.cy}
-            </Link>
-          </div>
-          <span className={styles[t.status][2]}>
-            {styles[t.status][1]} · {t.score > 0 ? '+' : ''}
-            {t.score}
-          </span>
-          {t.orders.map((o) => (
-            <div key={o.kind}>
-              {o.kind === 'SCAN' ? 'Aufklärung' : 'Versorgung'} ·{' '}
-              {o.done ? 'abgeschlossen' : 'offen'}
-            </div>
-          ))}
-        </div>
-      ))}
+          );
+        })}
+      </div>
     </section>
   );
 }

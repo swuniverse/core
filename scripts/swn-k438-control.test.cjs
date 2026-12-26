@@ -17,6 +17,15 @@ const {
 const {
   FrontHistoryIndex20270112090000,
 } = require('../apps/backend/src/database/migrations/20270112090000-front-history-index.ts');
+const {
+  FrontMissions20270113090000,
+} = require('../apps/backend/src/database/migrations/20270113090000-front-missions.ts');
+const {
+  FrontMissionTargets20270114090000,
+} = require('../apps/backend/src/database/migrations/20270114090000-front-mission-targets.ts');
+const {
+  FrontMissionsService,
+} = require('../apps/backend/src/modules/starmap/front-missions.service.ts');
 
 async function checkVisibility(db) {
   const front = new CivilWarQueryService(db);
@@ -101,12 +110,17 @@ test(
  INSERT INTO star_systems VALUES(197,'Corellia',32,16,2),(242,'Mygeeto',29,21,2),(226,'Taris',26,27,2),(198,'Alderaan',20,29,2),(224,'Malastare',18,36,2);
  CREATE TABLE galaxy_fields AS SELECT id,id "starSystemId",2 "layerId",true "isPassable",'NEUTRAL' "factionZone" FROM star_systems;
  CREATE TABLE trade_posts ("locationId" int,"isNeutralPort" boolean);
- CREATE TABLE space_locations (id int,"galaxyFieldId" int,"systemFieldId" int);
- CREATE TABLE system_fields (id int,"starSystemId" int);
+ CREATE TABLE space_locations (id int PRIMARY KEY,"galaxyFieldId" int,"systemFieldId" int);
+ CREATE TABLE system_fields (id int,"starSystemId" int,sx int,sy int,"isPassable" boolean,"celestialObjectId" int);
+ CREATE TABLE celestial_objects ("systemId" int,"posX" int,"posY" int,"classId" int);
+ CREATE TABLE spacecraft (id serial PRIMARY KEY,"userId" int,"locationId" int,kind text DEFAULT 'SHIP',"privateToUserId" int);
+ CREATE TABLE commodity_defs AS SELECT 800000276 id,'Doonium' AS name;
+ CREATE TABLE messages ("deliveryKey" text UNIQUE);
+ ALTER TABLE users ADD PRIMARY KEY(id);
  `);
     // Existing colony and territory predate all front migrations.
     await sql(
-      'CREATE TABLE colonies AS SELECT 7 id, 41 "userId", 226 "starSystemId"',
+      'CREATE TABLE colonies AS SELECT 7 id, 41 "userId", 226 "starSystemId", 5 "celestialObjectId"',
     );
     const legacy = () =>
       sql(
@@ -117,6 +131,10 @@ test(
     await migration.up(db);
     const index = new FrontHistoryIndex20270112090000();
     await index.up(db);
+    const missions = new FrontMissions20270113090000();
+    await missions.up(db);
+    const missionTargets = new FrontMissionTargets20270114090000();
+    await missionTargets.up(db);
     const service = new CivilWarControlService();
     const credit = (
       accountId,
@@ -158,9 +176,18 @@ test(
       const up = await credit(10 + idx);
       const down = await credit(50 + idx);
       assert.notEqual(up.beforeStatus, up.afterStatus);
+      // Only full control by the own side earns the bonus, and a system pays it once a week.
+      assert.deepEqual(
+        [up.prestige, up.takeoverBonus, down.prestige, down.takeoverBonus],
+        [bound === 60 ? 14 : 4, bound === 60 ? 10 : 0, bound === -61 ? 14 : 4, bound === -61 ? 10 : 0],
+      );
       assert.equal(up.beforeStatus, down.afterStatus);
       assert.equal(await score(), bound);
     }
+    assert.equal((await credit(14)).takeoverBonus, 0);
+    await sql("UPDATE civil_war_contribution SET game_day=game_day-7 WHERE takeover_bonus>0");
+    await credit(54);
+    assert.equal((await credit(15)).takeoverBonus, 10);
     await sql('UPDATE civil_war_front SET score=99');
     await assert.rejects(credit(18), /Kontrollgrenze/);
     const parallel = await Promise.allSettled([
@@ -199,6 +226,8 @@ test(
     await sql(`UPDATE galaxy_fields SET "factionZone"='NEUTRAL' WHERE id=226`);
     await checkMissions(db);
     assert.deepEqual(await legacy(), original);
+    await missionTargets.down(db);
+    await missions.down(db);
     await index.down(db);
     await migration.down(db);
     assert.deepEqual(await legacy(), original);
@@ -206,232 +235,214 @@ test(
 );
 
 async function checkMissions(db) {
-  const {
-    FrontMissions20270113090000,
-  } = require('../apps/backend/src/database/migrations/20270113090000-front-missions.ts');
-  const {
-    FrontMissionsService,
-  } = require('../apps/backend/src/modules/starmap/front-missions.service.ts');
-  const migration = new FrontMissions20270113090000();
-  await db.query(`
- ALTER TABLE users ADD PRIMARY KEY(id);
+  const sql = (q, args) => db.query(q, args);
+  await sql(`
  UPDATE layers SET "isNoobzone"=false;
  TRUNCATE civil_war_contribution;
  UPDATE civil_war_front SET score=0;
- INSERT INTO space_locations VALUES(2,197,null),(3,null,9);
- INSERT INTO system_fields VALUES(9,226);
- CREATE TABLE spacecraft AS SELECT id,id "userId",'Ship' AS name,CASE WHEN id=41 THEN 3 ELSE 1 END "locationId",'IDLE' status,'SHIP' kind,false disabled,false "rpgHidden",null::int "privateToUserId",null::int "carriedById",null::int "dockedAtId",1 "crewRequired",'{"LONG_RANGE_SENSORS":{"active":true,"integrity":100}}'::jsonb "runtimeSystems" FROM users;
- CREATE TABLE spacecraft_modules AS SELECT id "spacecraftId",'SENSORS' category,100 integrity FROM users;
- CREATE TABLE crew_assignments AS SELECT id "spacecraftId" FROM users;
- CREATE TABLE messages ("deliveryKey" text UNIQUE);
- CREATE TABLE commodity_defs AS SELECT 800000276 id,'Doonium' AS name;
- CREATE TABLE cargo_items ("spacecraftId" int,"commodityId" int,amount int);
- INSERT INTO cargo_items VALUES (1,800000001,100),(41,800000276,10);
+ INSERT INTO system_fields VALUES (1,226,1,1,true,null),(2,226,2,1,true,null),(3,226,3,1,true,null),
+  (4,226,4,1,false,null),(5,226,5,1,true,5),(6,226,6,1,true,null),(7,226,7,1,true,null),(8,226,8,1,true,null),
+  (21,197,1,1,true,null),(22,197,2,1,true,null),(23,197,3,1,true,null);
+ INSERT INTO space_locations SELECT id+100,null,id FROM system_fields;
+ INSERT INTO celestial_objects VALUES (226,6,1,9001);
+ INSERT INTO trade_posts VALUES (107,false);
+ INSERT INTO spacecraft("userId","locationId",kind) VALUES (1,108,'STATION');
  `);
-  await migration.up(db);
-  const api = new FrontMissionsService(db, new CivilWarControlService());
+  const removed = [];
+  const booked = [];
+  const ships = {
+    async spawn(m, { user, kind, locationId }) {
+      const [ship] = await m.query(
+        'INSERT INTO spacecraft("userId","locationId","privateToUserId") VALUES(0,$1,$2) RETURNING id',
+        [locationId, user],
+      );
+      return { id: ship.id, targetName: kind === 'SUPPLY' ? 'Vigilance' : 'Dawn Runner' };
+    },
+    async remove(id, user) {
+      removed.push(id);
+      await sql('DELETE FROM spacecraft WHERE id=$1 AND "privateToUserId"=$2', [id, user]);
+    },
+  };
+  const prestige = {
+    async change(user, amount, text, m) {
+      assert.ok(m.queryRunner.isTransactionActive);
+      booked.push([user, amount]);
+    },
+  };
+  const api = new FrontMissionsService(db, new CivilWarControlService(), ships, prestige);
   assert.deepEqual(await api.access(2), { unlocked: false, notify: null });
-  assert.deepEqual(await api.access(41), {
-    unlocked: true,
-    notify: 'front-unlocked:41',
-  });
+  assert.deepEqual(await api.access(41), { unlocked: true, notify: 'front-unlocked:41' });
   // The system inbox uses a unique delivery key and INSERT ... ON CONFLICT DO NOTHING.
   const visits = await Promise.all([api.access(41), api.access(41)]);
   await Promise.all(
     visits.map(({ notify }) =>
-      db.query('INSERT INTO messages VALUES($1) ON CONFLICT DO NOTHING', [
-        notify,
-      ]),
+      sql('INSERT INTO messages VALUES($1) ON CONFLICT DO NOTHING', [notify]),
     ),
   );
-  assert.deepEqual(await db.query('SELECT * FROM messages'), [
-    { deliveryKey: 'front-unlocked:41' },
-  ]);
-  await db.query('INSERT INTO system_explorations VALUES (2,226)');
+  assert.deepEqual(await sql('SELECT * FROM messages'), [{ deliveryKey: 'front-unlocked:41' }]);
+  await sql('INSERT INTO system_explorations VALUES (2,226)');
   assert.equal((await api.access(2)).unlocked, true);
-  await db.query('DELETE FROM system_explorations WHERE "userId"=2');
+  await sql('DELETE FROM system_explorations WHERE "userId"=2');
   assert.deepEqual(await api.access(41), { unlocked: true, notify: null });
-  await db.query('UPDATE layers SET "isHidden"=true');
+  await sql('UPDATE layers SET "isHidden"=true');
   assert.equal((await api.access(41)).unlocked, false);
-  await db.query('UPDATE layers SET "isHidden"=false');
-  const current = async () =>
-    (await api.board(1)).find((t) => t.systemId === 226);
+  await sql('UPDATE layers SET "isHidden"=false');
+
+  const board = async (user, system = 226) =>
+    (await api.board(user)).find((t) => t.systemId === system);
+  const orderOf = async (user, kind) => (await board(user)).orders.find((o) => o.kind === kind);
+  const row = async (id) =>
+    (await sql('SELECT target_ship_id ship,target_location_id loc FROM civil_war_mission WHERE id=$1', [id]))[0];
+  const deliver = (user, ship, amount, commodity = 800000276) =>
+    db.transaction((m) => api.deliver(m, user, ship, commodity, amount));
+
   assert.equal((await api.board(2)).length, 0);
   await assert.rejects(api.accept(2, 226, 'SCAN'), /Ziel/);
   await assert.rejects(api.accept(1, 242, 'SCAN'), /Ziel/);
-  const { id } = await api.accept(1, 226, 'SUPPLY');
+  for (const kind of ['toString', 'OTHER'])
+    await assert.rejects(api.accept(1, 226, kind), /Unbekannter/);
+  assert.deepEqual((await board(1)).missions, [
+    { kind: 'SCAN', points: 2, prestige: 4 },
+    { kind: 'IDENTIFY', points: 2, prestige: 4 },
+    { kind: 'SUPPLY', points: 3, prestige: 6 },
+  ]);
+
+  // Supply: real goods on one certain ship, also in parts.
+  await sql('UPDATE civil_war_front SET score=58 WHERE system_id=226');
+  const supply = await api.accept(1, 226, 'SUPPLY');
+  assert.ok([1, 2, 3].includes(supply.x) && supply.y === 1);
   await assert.rejects(api.accept(1, 226, 'SUPPLY'), /bereits/);
-  await assert.rejects(api.settle(41, id, 41), /offener/);
-  await assert.rejects(api.settle(1, id, 41), /Schiff/);
-  await assert.rejects(api.settle(1, id, 1), /Doonium/);
-  await db.query(
-    'INSERT INTO cargo_items VALUES(1,800000276,23);UPDATE spacecraft SET "locationId"=2 WHERE id=1',
+  const { ship } = await row(supply.id);
+  assert.equal(await deliver(1, 999, 10), null);
+  assert.equal(await deliver(41, ship, 10), null);
+  await assert.rejects(deliver(1, ship, 1, 800000001), /nur Doonium/);
+  await assert.rejects(deliver(1, ship, 11), /nur noch 10/);
+  assert.deepEqual(await deliver(1, ship, 4), { result: null });
+  await assert.rejects(deliver(1, ship, 7), /nur noch 6/);
+  const open = await orderOf(1, 'SUPPLY');
+  assert.deepEqual(
+    [open.progress, open.after, open.targetName, open.lost, open.x],
+    [4, null, 'Vigilance', false, supply.x],
   );
-  await assert.rejects(api.settle(1, id, 1), /Schiff/);
-  await db.query(
-    'UPDATE spacecraft SET "locationId"=1 WHERE id=1; UPDATE civil_war_front SET score=99',
+  await sql('UPDATE civil_war_front SET score=99 WHERE system_id=226');
+  await assert.rejects(deliver(1, ship, 1), /Kontrollgrenze/);
+  await sql('UPDATE civil_war_front SET score=58 WHERE system_id=226');
+  const twice = await Promise.allSettled([deliver(1, ship, 6), deliver(1, ship, 6)]);
+  assert.equal(twice.filter((r) => r.status === 'fulfilled').length, 1);
+  const { result } = twice.find((r) => r.status === 'fulfilled').value;
+  assert.deepEqual(
+    { ...result, at: 0 },
+    { id: supply.id, at: 0, systemId: 226, systemName: 'Taris', kind: 'SUPPLY', targetName: 'Vigilance',
+      faction: 1, before: 58, after: 61, prestige: 16, takeoverBonus: 10 },
   );
-  await assert.rejects(api.settle(1, id, 1), /Kontrollgrenze/);
-  assert.equal((await current()).ships[0].supplyStock, 23);
-  await db.query('UPDATE civil_war_front SET score=58');
-  assert.deepEqual(await api.overview(2), []);
-  const overview = async (user) =>
-    (await api.overview(user)).find((t) => t.systemId === 226);
-  assert.deepEqual((await overview(41)).orders, []);
-  assert.deepEqual((await overview(1)).orders, [
-    { kind: 'SUPPLY', done: false },
-  ]);
-  const results = await Promise.allSettled([
-    api.settle(1, id, 1),
-    api.settle(1, id, 1),
-  ]);
-  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
-  await db.destroy();
-  await db.initialize();
-  assert.equal((await overview(1)).score, 61);
+  assert.deepEqual(booked, [[1, 16]]);
+  await assert.rejects(deliver(1, ship, 1), /keine Lieferung/);
+  await api.removeShip(ship, 1);
+  const finished = await orderOf(1, 'SUPPLY');
+  assert.deepEqual([finished.after, finished.prestige, finished.lost], [61, 16, false]);
+  const [log] = await api.history(1);
+  assert.deepEqual({ ...log, at: 0 }, { ...result, at: 0 });
+  assert.deepEqual(await api.history(41), []);
+
+  // Every view of the front agrees.
   const map = new CivilWarQueryService(db);
+  const overview = async (user) => (await api.overview(user)).find((t) => t.systemId === 226);
   async function checkPilot(score, expectedReports) {
     for (const user of [1, 41]) {
       const field = await map.detail(user, 2, 226);
       const summary = await overview(user);
-      const target = (await api.board(user)).find((t) => t.systemId === 226);
-      assert.equal(field.score, score);
-      assert.equal(summary.score, score);
-      assert.equal(target.score, score);
+      assert.deepEqual([field.score, summary.score, (await board(user)).score], [score, score, score]);
       assert.equal(field.status, controlStatus(score));
       assert.equal(summary.status, field.status);
-      assert.ok(target.ships.every((ship) => ship.id === user));
-      assert.ok(
-        target.orders.every(
-          (o) =>
-            o.after === null ||
-            (user === 1 ? o.after > o.before : o.after < o.before),
-        ),
-      );
     }
     assert.deepEqual(await api.overview(2), []);
-    assert.deepEqual(await api.board(2), []);
     assert.deepEqual(await map.visible(2, 2), []);
-    await assert.rejects(map.detail(2, 2, 226), (e) => e.getStatus() === 404);
     const feed = await api.reports();
-    assert.deepEqual(
-      feed.map((r) => r.status),
-      expectedReports,
-    );
-    for (const r of feed)
-      assert.deepEqual(Object.keys(r).sort(), ['at', 'status']);
-    assert.deepEqual(
-      await db.query(
-        'SELECT "userId","factionZone" FROM colonies JOIN galaxy_fields USING ("starSystemId")',
-      ),
-      [{ userId: 41, factionZone: 'NEUTRAL' }],
-    );
+    assert.deepEqual(feed.map((r) => r.status), expectedReports);
+    for (const r of feed) assert.deepEqual(Object.keys(r).sort(), ['at', 'status']);
   }
   await checkPilot(61, ['REBEL']);
-  assert.equal((await overview(41)).status, 'REBEL');
-  assert.equal((await overview(1)).orders[0].done, true);
-  const reports = await api.reports();
-  assert.deepEqual(reports, [{ status: 'REBEL', at: reports[0].at }]);
-  assert.equal((await current()).ships[0].supplyStock, 13);
-  assert.equal((await current()).supplyName, 'Doonium');
-  assert.equal(
-    (
-      await db.query(
-        'SELECT amount FROM cargo_items WHERE "commodityId"=800000001',
-      )
-    )[0].amount,
-    100,
-  );
-  assert.equal((await current()).orders[0].after, 61);
-  await assert.rejects(api.settle(1, id, 1), /offener/);
+  assert.deepEqual((await overview(1)).orders, [{ kind: 'SUPPLY', done: true }]);
+
+  // Scan: only the target field counts. The day's points are reserved on acceptance.
   const scan = await api.accept(1, 226, 'SCAN');
-  await db.query(
-    'UPDATE spacecraft_modules SET integrity=0 WHERE "spacecraftId"=1',
+  await assert.rejects(api.accept(1, 226, 'IDENTIFY'), /über 5 Punkten/);
+  const { loc } = await row(scan.id);
+  assert.equal(await api.scanned(1, { locationId: loc + 50 }), null);
+  assert.equal(await api.scanned(41, { locationId: loc }), null);
+  assert.equal(await api.scanned(1, { shipId: loc }), null);
+  await assert.rejects(api.cancel(41, scan.id), /offener/);
+  await api.cancel(1, scan.id);
+  assert.equal(await api.scanned(1, { locationId: loc }), null);
+  const again = await api.accept(1, 226, 'SCAN');
+  const scans = await Promise.all(
+    [0, 1].map(async () => api.scanned(1, { locationId: (await row(again.id)).loc })),
   );
-  await assert.rejects(api.settle(1, scan.id, 1), /sensoren/);
-  await db.query(
-    'UPDATE spacecraft_modules SET integrity=100 WHERE "spacecraftId"=1',
-  );
-  await db.query('UPDATE spacecraft SET "runtimeSystems"=\'{}\' WHERE id=1');
-  await assert.rejects(api.settle(1, scan.id, 1), /sensoren/);
-  await api.settle(1, scan.id, null);
-  await assert.rejects(api.settle(1, scan.id, 1), /offener/);
-  const expired = await api.accept(1, 226, 'SCAN');
-  await db.query(
-    'UPDATE civil_war_mission SET game_day=game_day-1 WHERE id=$1',
-    [expired.id],
-  );
-  await assert.rejects(api.settle(1, expired.id, 1), /offener/);
-  const other = await api.accept(41, 226, 'SCAN');
-  await db.query('DELETE FROM system_explorations WHERE "userId"=41');
-  await assert.rejects(api.settle(41, other.id, 41), /Ziel/);
-  await db.query('INSERT INTO system_explorations VALUES (41,226)');
-  await db.query('DELETE FROM crew_assignments WHERE "spacecraftId"=41');
-  await assert.rejects(api.settle(41, other.id, 41), /Schiff/);
-  await db.query('INSERT INTO crew_assignments VALUES (41)');
-  assert.equal((await api.settle(41, other.id, 41)).after, 59);
-  await checkPilot(59, ['REBEL_INFLUENCE', 'REBEL']);
-  const cargo = await api.accept(41, 226, 'SUPPLY');
-  assert.equal((await api.settle(41, cargo.id, 41)).after, 56);
-  await checkPilot(56, ['REBEL_INFLUENCE', 'REBEL']);
-  assert.equal((await current()).ships[0].supplyStock, 13);
-  assert.equal((await current()).used, 3);
-  assert.equal((await overview(41)).orders.length, 2);
-  assert.equal((await api.board(41))[0].used, 5);
-  assert.equal(
-    (await db.query('SELECT * FROM cargo_items WHERE "spacecraftId"=41'))
-      .length,
-    0,
-  );
-  const pending = await api.accept(1, 226, 'SCAN');
-  await db.query('UPDATE users SET "factionId"=2 WHERE id=1');
-  await assert.rejects(api.settle(1, pending.id, 1), /Ziel/);
-  await checkUnevenTeams(db, api);
-  // Identical preconditions for each timed delivery in this isolated schema.
-  const timings = [];
-  for (let i = 0; i < 55; i++) {
-    await db.query(`
-      DELETE FROM civil_war_contribution WHERE account_id=41;
-      DELETE FROM civil_war_mission WHERE account_id=41;
-      UPDATE civil_war_front SET score=0 WHERE system_id=226;
-      INSERT INTO cargo_items VALUES (41,800000276,10);
-    `);
-    const job = await api.accept(41, 226, 'SUPPLY');
-    const start = performance.now();
-    const result = await api.settle(41, job.id, 41);
-    if (i >= 5) timings.push(performance.now() - start);
-    assert.equal(result.delta, -3);
-  }
-  console.log('M5 supply p95 ms', timings.sort((a, b) => a - b)[47]);
-  await migration.down(db);
+  assert.equal(scans.filter(Boolean).length, 1);
+  assert.equal((await board(1)).used, 5);
+  await checkPilot(63, ['REBEL']);
+
+  // Identification: the name stays hidden until the scan, the ship leaves afterwards.
+  const find = await api.accept(41, 226, 'IDENTIFY');
+  const contact = (await row(find.id)).ship;
+  assert.equal((await orderOf(41, 'IDENTIFY')).targetName, null);
+  await assert.rejects(deliver(41, contact, 1), /keine Lieferung/);
+  await sql('DELETE FROM system_explorations WHERE "userId"=41');
+  await assert.rejects(api.scanned(41, { shipId: contact }), /Ziel/);
+  await sql('INSERT INTO system_explorations VALUES (41,226)');
+  const found = await api.scanned(41, { shipId: contact });
+  assert.deepEqual([found.after, found.targetName, found.prestige], [61, 'Dawn Runner', 4]);
+  assert.equal(removed.at(-1), contact);
+  assert.equal((await orderOf(41, 'IDENTIFY')).targetName, 'Dawn Runner');
+
+  // A destroyed target cannot be swapped for a new one on the same day.
+  const doomed = await api.accept(41, 226, 'SUPPLY');
+  await sql('DELETE FROM spacecraft WHERE id=$1', [(await row(doomed.id)).ship]);
+  assert.equal((await orderOf(41, 'SUPPLY')).lost, true);
+  await assert.rejects(api.cancel(41, doomed.id), /verloren/);
+  await assert.rejects(api.accept(41, 226, 'SUPPLY'), /verloren/);
+  await api.accept(41, 226, 'SCAN');
+
+  // Expired missions no longer count, and maintenance removes their ships only.
+  await sql('INSERT INTO system_explorations VALUES (2,197),(2,226)');
+  const old = await api.accept(2, 226, 'IDENTIFY');
+  const kept = await api.accept(2, 197, 'SUPPLY');
+  const stale = (await row(old.id)).ship;
+  await sql('UPDATE civil_war_mission SET game_day=game_day-1 WHERE id=$1', [old.id]);
+  assert.equal(await api.scanned(2, { shipId: stale }), null);
+  assert.equal(await api.removeLeftovers(), 1);
+  assert.equal(removed.at(-1), stale);
+  const keptShip = (await row(kept.id)).ship;
+  assert.ok(keptShip);
+  await sql('UPDATE users SET "factionId"=2 WHERE id=2');
+  await assert.rejects(deliver(2, keptShip, 10), /Ziel/);
+  await api.cancel(2, kept.id);
+  assert.equal(removed.at(-1), keptShip);
+
+  await checkUnevenTeams(db, api, deliver, row);
 }
 
-// Six deliveries race for five slots. Only successful transactions may spend cargo.
-async function checkUnevenTeams(db, api) {
+// Six deliveries race for five slots of the faction. The sixth is refused as a whole.
+async function checkUnevenTeams(db, api, deliver, row) {
   await db.query(`TRUNCATE civil_war_mission,civil_war_contribution;
  UPDATE civil_war_front SET score=0;
+ INSERT INTO system_fields SELECT id,226,id,2,true,null FROM generate_series(31,40) id;
+ INSERT INTO space_locations SELECT id+100,null,id FROM generate_series(31,40) id;
  INSERT INTO system_explorations SELECT id,226 FROM generate_series(5,10) id;
- INSERT INTO layer_knowledge SELECT id,2,'KNOWN' FROM generate_series(5,10) id;
- INSERT INTO cargo_items SELECT id,800000276,10 FROM generate_series(5,10) id;`);
+ INSERT INTO layer_knowledge SELECT id,2,'KNOWN' FROM generate_series(5,10) id;`);
   const team = [5, 6, 7, 8, 9, 10];
-  const jobs = await Promise.all(
-    team.map((user) => api.accept(user, 226, 'SUPPLY')),
-  );
+  const jobs = await Promise.all(team.map((user) => api.accept(user, 226, 'SUPPLY')));
+  const start = performance.now();
   const results = await Promise.allSettled(
-    jobs.map((job, i) => api.settle(team[i], job.id, team[i])),
+    jobs.map(async (job, i) => deliver(team[i], (await row(job.id)).ship, 10)),
   );
+  console.log('Six deliveries ms', performance.now() - start);
   const failed = results.filter((r) => r.status === 'rejected');
   assert.equal(failed.length, 1);
   assert.match(failed[0].reason.message, /Tageslimit/);
-  assert.deepEqual(
-    await db.query(
-      'SELECT "spacecraftId",amount FROM cargo_items WHERE "spacecraftId" BETWEEN 5 AND 10',
-    ),
-    [{ spacecraftId: team[results.indexOf(failed[0])], amount: 10 }],
-  );
+  const late = jobs[results.indexOf(failed[0])];
+  const [{ progress }] = await db.query('SELECT progress FROM civil_war_mission WHERE id=$1', [late.id]);
+  assert.equal(progress, 0);
   assert.equal((await api.board(5))[0].score, 15);
-  const solo = await api.accept(41, 226, 'SCAN');
-  assert.equal((await api.settle(41, solo.id, 41)).after, 13);
-  assert.deepEqual(await api.reports(), []);
   await db.query('TRUNCATE civil_war_mission,civil_war_contribution');
 }

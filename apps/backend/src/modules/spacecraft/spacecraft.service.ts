@@ -2624,6 +2624,13 @@ export class SpacecraftService {
     return isMatrixScannerHealthy(this.spacecraftRuntimeStateService.initialize(ship));
   }
 
+  private readonly targetScanListeners: Array<(info: { userId: number; targetShipId: number }) => Promise<void>> = [];
+
+  /** Wird nach einem gelungenen Schiffs-Scan über die NBS aufgerufen, z. B. vom Kriegsfront-Einsatz. */
+  registerTargetScanListener(listener: (info: { userId: number; targetShipId: number }) => Promise<void>): void {
+    this.targetScanListeners.push(listener);
+  }
+
   async scanNearbyTarget(shipId: number, userId: number, targetShipId: number) {
     // STU ShowScan: position, an uncloaked target and 1 EPS; no short-range sensor check.
     const ship = await this.findOne(shipId, userId);
@@ -2692,7 +2699,7 @@ export class SpacecraftService {
       scanLogbook(this.dataSource.manager, userId, target.id, new Date()),
       this.spacecraftCrewService.getScanCrew(target),
     ]);
-    return {
+    const result = {
       id: target.id,
       name: target.name,
       shipClassId: target.shipClassId,
@@ -2724,6 +2731,8 @@ export class SpacecraftService {
       logbook,
       crewPositions,
     };
+    for (const listener of this.targetScanListeners) await listener({ userId, targetShipId: target.id });
+    return result;
   }
 
   async listBuoys(userId: number): Promise<SpacecraftOwnBuoyDto[]> {

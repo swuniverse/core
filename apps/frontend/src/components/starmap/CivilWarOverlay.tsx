@@ -103,7 +103,27 @@ export function CivilWarOverlay({
   );
 }
 
-const signed = (n: number) => (n > 0 ? '+' + n : String(n));
+export const signed = (n: number) => (n > 0 ? '+' + n : String(n));
+
+/** Control of a front system: Empire on the left, Rebel Alliance on the right. */
+export function ControlBar({ score }: { score: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative my-2 flex h-1.5 rounded-full bg-amber-500/60"
+    >
+      <span className="w-1/5 rounded-l-full bg-blue-500" />
+      <span className="w-1/5 bg-blue-400/50" />
+      <span className="ml-auto w-1/5 bg-red-400/50" />
+      <span className="w-1/5 rounded-r-full bg-red-500" />
+      <span
+        className="absolute -top-0.5 h-2.5 w-0.5 bg-white"
+        style={{ left: (100 + score) / 2 + '%' }}
+      />
+    </div>
+  );
+}
+
 export function FrontDetails({ target }: { target: CivilWarFrontDto }) {
   const [symbol, label, color] = styles[target.status];
   const change = target.lastChange;
@@ -118,19 +138,7 @@ export function FrontDetails({ target }: { target: CivilWarFrontDto }) {
         </span>
         <span className="tabular-nums">{signed(target.score)}</span>
       </div>
-      <div
-        aria-hidden="true"
-        className="relative my-2 flex h-1.5 rounded-full bg-amber-500/60"
-      >
-        <span className="w-1/5 rounded-l-full bg-blue-500" />
-        <span className="w-1/5 bg-blue-400/50" />
-        <span className="ml-auto w-1/5 bg-red-400/50" />
-        <span className="w-1/5 rounded-r-full bg-red-500" />
-        <span
-          className="absolute -top-0.5 h-2.5 w-0.5 bg-white"
-          style={{ left: (100 + target.score) / 2 + '%' }}
-        />
-      </div>
+      <ControlBar score={target.score} />
       <div className="flex justify-between text-[10px]">
         <span className="text-blue-300">−100 Imperium</span>
         <span className="text-red-300">Allianz +100</span>

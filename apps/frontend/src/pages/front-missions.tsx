@@ -1,153 +1,198 @@
-import { FrontTourButton, useFrontTour } from '../components/tutorial/FrontTour';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  stripShipNameBbCode,
-  type FrontMissionTarget,
+  WsEventType,
   type FrontMissionKind,
+  type FrontMissionResult,
+  type FrontMissionTarget,
 } from '@swuniverse/shared';
 import { PageHeader } from '../components/PageHeader';
+import {
+  ControlBar,
+  signed,
+  styles,
+} from '../components/starmap/CivilWarOverlay';
+import { FrontTourButton, useFrontTour } from '../components/tutorial/FrontTour';
+import { useSocket } from '../hooks/use-socket';
+import { MISSION_TEXT } from '../lib/front-missions';
 import { api } from '../services/api';
 
-const button =
-  'rounded border border-swu-border px-3 py-2 text-sm text-swu-primary hover:bg-swu-primary/10 disabled:opacity-50';
-const action =
-  'rounded bg-swu-primary px-3 py-2 text-sm font-bold text-swu-bg disabled:opacity-40';
-const signed = (n: number) => (n > 0 ? '+' + n : String(n));
+const PERSONAL_LIMIT = 5;
+const FACTION_LIMIT = 15;
+const panel = 'border border-swu-border bg-swu-surface/70';
+const panelHeader =
+  'flex justify-between gap-3 border-b border-swu-border px-3 py-2 font-bold text-swu-primary';
+
+function styleOf(score: number) {
+  if (score <= -61) return styles.EMPIRE;
+  if (score <= -21) return styles.EMPIRE_INFLUENCE;
+  if (score <= 20) return styles.CONTESTED;
+  return score <= 60 ? styles.REBEL_INFLUENCE : styles.REBEL;
+}
+const openOrders = (t: FrontMissionTarget) =>
+  t.orders.filter((o) => o.after === null);
+const pointsOf = (t: FrontMissionTarget, kind: FrontMissionKind) =>
+  t.missions.find((m) => m.kind === kind)?.points ?? 0;
+
+function Limit({
+  label,
+  used,
+  max,
+}: {
+  label: string;
+  used: number;
+  max: number;
+}) {
+  return (
+    <div className="px-3 py-2">
+      {label}{' '}
+      <strong className="whitespace-nowrap">
+        {used} / {max}
+      </strong>
+      <div aria-hidden="true" className="mt-1 flex gap-0.5">
+        {Array.from({ length: max }, (_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 flex-1 ${i < used ? 'bg-swu-accent' : 'bg-swu-border/40'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Mission({
   target: t,
   kind,
+  planned,
   busy,
   submit,
 }: {
   target: FrontMissionTarget;
   kind: FrontMissionKind;
+  /** Points of today including all accepted missions. */
+  planned: number;
   busy: boolean;
   submit: (path: string) => void;
 }) {
-  const scan = kind === 'SCAN';
-  const points = scan ? 2 : 3;
-  const delta = t.faction === 1 ? points : -points;
+  const mission = t.missions.find((m) => m.kind === kind);
+  if (!mission) return null;
+  const { points, prestige } = mission;
   const order = t.orders.find((o) => o.kind === kind);
-  const [selected, setSelected] = useState<number>();
-  if (!scan && !t.supplyName) return <p>Versorgung derzeit nicht verfügbar.</p>;
-  const ready = (s: FrontMissionTarget['ships'][number]) =>
-    scan ? s.sensors : s.supplyStock >= t.supplyAmount;
-  const ship =
-    t.ships.find((s) => s.id === selected) ?? t.ships.find(ready) ?? t.ships[0];
   const reason =
-    t.used + points > 5
-      ? 'Dein Tagesbudget reicht nicht aus.'
-      : t.factionUsed + points > 15
-        ? 'Tageslimit der Fraktion am Ziel erreicht.'
-        : Math.abs(t.score + delta) > 100
-          ? 'Kontrollgrenze erreicht.'
-          : null;
+    kind === 'SUPPLY' && !t.supplyName
+      ? 'Derzeit nicht verfügbar'
+      : planned + points > PERSONAL_LIMIT
+        ? 'Tageslimit reicht nicht'
+        : t.factionUsed + points > FACTION_LIMIT
+          ? 'Tageslimit der Fraktion erreicht'
+          : Math.abs(t.score + (t.faction === 1 ? points : -points)) > 100
+            ? 'Kontrollgrenze erreicht'
+            : null;
+  const goal =
+    order &&
+    (kind === 'SUPPLY'
+      ? `Kreuzer ${order.targetName} bei ${order.x} | ${order.y} · ${order.progress} / ${t.supplyAmount} geliefert`
+      : `${kind === 'SCAN' ? 'Feld' : 'Kontakt bei'} ${order.x} | ${order.y}`);
   return (
-    <article
-      className="flex flex-col gap-3 rounded-lg border border-swu-border bg-swu-surface p-4"
-      data-tutorial={scan ? 'mission-scan' : 'mission-supply'}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-bold">{scan ? 'Aufklärung' : 'Versorgung'}</h3>
-        <span className="text-sm text-swu-primary">{signed(delta)} Punkte</span>
-      </div>
-      <p className="text-sm text-swu-muted">
-        {scan
-          ? 'Scanne das Ziel mit aktiven, intakten Langstreckensensoren.'
-          : `Liefere ${t.supplyAmount} Einheiten ${t.supplyName} aus dem Frachtraum deines Schiffs.`}
-      </p>
-      {order?.after != null && order.before != null ? (
-        <div
-          className="mt-auto rounded border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-swu-positive"
-          data-tutorial="mission-receipt"
-        >
-          <strong>
-            Abgeschlossen · {signed(order.after - order.before)} Punkte
-          </strong>
-          <p>
-            Kontrolle {signed(order.before)} → {signed(order.after)}
+    <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-3 py-2 md:grid-cols-[minmax(0,1fr)_7rem_16rem]">
+      <div>
+        <h3 className="font-bold">{MISSION_TEXT[kind].name}</h3>
+        <p className="text-swu-muted">{MISSION_TEXT[kind].task}</p>
+        {order?.after === null && !order.lost && (
+          <p className="text-swu-warning">Angenommen · Ziel: {goal}</p>
+        )}
+        {order?.lost && (
+          <p className="text-swu-warning">
+            Das Ziel ist verloren. Morgen gibt es einen neuen Auftrag.
           </p>
-          {!scan && (
-            <p>
-              {t.supplyAmount} {t.supplyName} geliefert
-            </p>
-          )}
-        </div>
-      ) : (
-        <>
-          {reason && <p className="text-sm text-swu-warning">{reason}</p>}
-          {!order ? (
-            <button
-              className={action + ' mt-auto'}
-              disabled={busy || !!reason}
-              onClick={() => submit('accept/' + t.systemId + '/' + kind)}
-            >
-              {scan ? 'Aufklärung' : 'Versorgung'} annehmen
-            </button>
+        )}
+      </div>
+      <div>
+        <strong className="block text-swu-accent">{points} Punkte</strong>
+        <span className="text-swu-muted">+{prestige} Ansehen</span>
+      </div>
+      <div className="col-span-full flex items-center gap-4 md:col-span-1 md:justify-end">
+        {!order ? (
+          reason ? (
+            <span className="text-swu-warning">{reason}</span>
           ) : (
+            <button
+              type="button"
+              className="bg-swu-accent px-4 py-2 font-bold text-swu-bg hover:brightness-110 disabled:opacity-40"
+              aria-label={`${MISSION_TEXT[kind].name} annehmen`}
+              disabled={busy}
+              onClick={() => submit(`accept/${t.systemId}/${kind}`)}
+            >
+              Annehmen
+            </button>
+          )
+        ) : order.after !== null ? (
+          <strong className="text-swu-positive">✓ Erledigt</strong>
+        ) : (
+          !order.lost && (
             <>
-              <p className="text-xs font-bold uppercase tracking-wider text-swu-warning">
-                Angenommen
-              </p>
-              {ship ? (
-                <>
-                  <label className="text-sm">
-                    Schiff vor Ort
-                    <select
-                      className="mt-1 block w-full min-w-0 rounded border border-swu-border bg-swu-bg p-2"
-                      value={ship.id}
-                      onChange={(e) => setSelected(Number(e.target.value))}
-                    >
-                      {t.ships.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {stripShipNameBbCode(s.name)} ·{' '}
-                          {scan
-                            ? s.sensors
-                              ? 'Sensoren bereit'
-                              : 'Sensoren inaktiv'
-                            : s.supplyStock + ' ' + t.supplyName}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Link
-                    className="text-sm text-swu-primary underline"
-                    to={'/spacecraft/' + ship.id}
-                  >
-                    Schiff öffnen
-                  </Link>
-                  <button
-                    className={action}
-                    disabled={busy || !!reason || !ready(ship)}
-                    onClick={() => submit(order.id + '/complete/' + ship.id)}
-                  >
-                    {scan
-                      ? 'Jetzt scannen'
-                      : t.supplyAmount + ' ' + t.supplyName + ' abgeben'}
-                  </button>
-                </>
-              ) : (
-                <p className="text-sm">
-                  Kein einsatzbereites Schiff am Ziel.{' '}
-                  <Link className="text-swu-primary underline" to="/spacecraft">
-                    Zur Schiffsansicht
-                  </Link>
-                </p>
-              )}
               <button
+                type="button"
+                className="py-2 text-swu-muted hover:text-swu-accent disabled:opacity-40"
+                aria-label={`${MISSION_TEXT[kind].name} abbrechen`}
                 disabled={busy}
-                className={button + ' mt-auto'}
-                onClick={() => submit(order.id + '/cancel')}
+                onClick={() => submit(`${order.id}/cancel`)}
               >
-                Einsatz abbrechen
+                Abbrechen
               </button>
+              <Link
+                className="whitespace-nowrap py-2 font-bold text-swu-primary hover:text-swu-accent"
+                to="/spacecraft"
+              >
+                Zur Schiffsübersicht →
+              </Link>
             </>
-          )}
-        </>
-      )}
+          )
+        )}
+      </div>
     </article>
+  );
+}
+
+function History({ entries }: { entries: FrontMissionResult[] }) {
+  return (
+    <section className={panel}>
+      <header className={panelHeader}>
+        <h2>Abgeschlossene Einsätze</h2>
+      </header>
+      {entries.length === 0 ? (
+        <p className="px-3 py-2 text-swu-muted">
+          Noch kein Einsatz abgeschlossen.
+        </p>
+      ) : (
+        <ul className="max-h-80 divide-y divide-swu-border/60 overflow-y-auto">
+          {entries.map((e) => (
+            <li
+              key={e.id}
+              className="flex flex-wrap justify-between gap-x-4 px-3 py-2"
+            >
+              <span>
+                <span className="text-swu-positive">✓</span>{' '}
+                <strong>{MISSION_TEXT[e.kind].name}</strong> · {e.systemName}
+                {e.targetName && ` · ${e.targetName}`}
+              </span>
+              <span className="text-swu-muted">
+                {signed(e.before)} → {signed(e.after)}
+                {e.prestige > 0 && ` · +${e.prestige} Ansehen`}
+                {' · '}
+                <time dateTime={e.at}>
+                  {new Date(e.at).toLocaleString('de-DE', {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  })}
+                </time>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -155,159 +200,206 @@ export function FrontMissionsPage() {
   const tour = useFrontTour();
   const [params, setParams] = useSearchParams();
   const [targets, setTargets] = useState<FrontMissionTarget[]>();
+  const [history, setHistory] = useState<FrontMissionResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const pending = useRef(false);
-  const load = useCallback(async (path?: string) => {
+
+  const load = useCallback(async () => {
+    try {
+      const [board, log] = await Promise.all([
+        api.get<FrontMissionTarget[]>('/front-missions'),
+        api.get<FrontMissionResult[]>('/front-missions/history'),
+      ]);
+      setTargets(board);
+      setHistory(log);
+    } catch {
+      setTargets(undefined);
+      setMessage('Einsätze konnten nicht geladen werden. Bitte lade die Seite neu.');
+    }
+  }, []);
+  const submit = async (path: string) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setMessage('');
     try {
-      if (path) {
-        try {
-          await api.post('/front-missions/' + path, {});
-          setMessage(
-            path.startsWith('accept/')
-              ? 'Einsatz angenommen.'
-              : path.endsWith('/cancel')
-                ? 'Einsatz abgebrochen.'
-                : 'Einsatz abgeschlossen. Dein Beitrag wurde gewertet.',
-          );
-        } catch (e) {
-          setMessage(
-            e instanceof Error
-              ? e.message
-              : 'Einsatz konnte nicht verarbeitet werden.',
-          );
-        }
-      }
-      setTargets(await api.get<FrontMissionTarget[]>('/front-missions'));
-    } catch {
-      setTargets(undefined);
-      setMessage('Einsätze konnten nicht geladen werden. Bitte aktualisieren.');
-    } finally {
-      pending.current = false;
-      setBusy(false);
+      await api.post('/front-missions/' + path, {});
+    } catch (e) {
+      setMessage(
+        e instanceof Error
+          ? e.message
+          : 'Einsatz konnte nicht verarbeitet werden.',
+      );
     }
-  }, []);
+    await load();
+    pending.current = false;
+    setBusy(false);
+  };
   useEffect(() => {
     void load();
   }, [load]);
+  // A mission completed in another tab shows up here by itself.
+  useSocket(WsEventType.FRONT_MISSION_UPDATED, () => void load());
+
   const selected = params.get('system');
   const target = selected
     ? targets?.find((t) => String(t.systemId) === selected)
-    : (targets?.find((t) => t.orders.some((o) => o.after === null)) ??
-      targets?.[0]);
+    : (targets?.find((t) => openOrders(t).length > 0) ?? targets?.[0]);
+  const planned = (targets ?? []).reduce(
+    (sum, t) =>
+      openOrders(t)
+        .filter((o) => !o.lost)
+        .reduce((n, o) => n + pointsOf(t, o.kind), sum),
+    targets?.[0]?.used ?? 0,
+  );
+  const locked = busy || !!tour?.active;
+
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-3 text-swu-text">
+    <div className="mx-auto max-w-5xl space-y-3 p-3 text-xs text-swu-text">
       <PageHeader segments={[{ label: 'Einsätze' }]} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-swu-primary">
-          Galaktischer Bürgerkrieg
-        </h1>
-        <button className={button} disabled={busy} onClick={() => void load()}>
-          Aktualisieren
-        </button>
-      </div>
-      {target && <FrontTourButton target={target} />}
-      <p className="text-sm text-swu-muted">
-        Einsätze verfallen täglich um 03:00 Uhr (Berlin). Pro Ziel kannst du
-        jede Art einmal abschließen. Erst der Abschluss zählt.
-      </p>
       {message && (
-        <p
-          role="status"
-          className="rounded border border-swu-border p-3 text-sm"
-        >
+        <p role="status" className={panel + ' px-3 py-2 text-swu-warning'}>
           {message}
         </p>
       )}
-      {!targets && busy && <p>Lade Einsätze …</p>}
+      {!targets && !message && <p>Lade Einsätze …</p>}
       {targets?.length === 0 && (
         <p>
           Keine bekannten Frontziele. Erkunde Systeme auf der{' '}
-          <Link className="underline" to="/starmap">
+          <Link
+            className="text-swu-primary hover:text-swu-accent"
+            to="/starmap"
+          >
             Sternenkarte
           </Link>
           .
         </p>
       )}
       {!!targets?.length && (
-        <>
-          <div className="flex flex-wrap gap-2" data-tutorial="mission-targets">
-            {targets.map((t) => (
-              <button
-                key={t.systemId}
-                disabled={busy || !!tour?.active}
-                aria-pressed={t === target}
-                className={
-                  button +
-                  ' aria-pressed:border-swu-primary aria-pressed:bg-swu-primary/10'
-                }
-                onClick={() => {
-                  setParams({ system: String(t.systemId) });
-                  setMessage('');
-                }}
-              >
-                {t.name}
-                {t.orders.some((o) => o.after === null) ? ' · aktiv' : ''}
-              </button>
-            ))}
-          </div>
-          {target ? (
-            <>
-              <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <h2 className="font-bold">
-                    {target.name} · {target.cx} | {target.cy}
-                  </h2>
-                  <Link
-                    className="text-sm text-swu-primary underline"
-                    to={`/starmap?layer=${target.layerId}&x=${target.cx}&y=${target.cy}&front=1`}
-                  >
-                    Auf der Karte anzeigen
-                  </Link>
-                </div>
-                <p className="my-2 text-sm">
-                  Kontrolle {signed(target.score)} · Deine Seite:{' '}
-                  {target.faction === 1 ? 'Rebellenallianz' : 'Imperium'}
-                </p>
-                <div className="flex flex-wrap gap-x-6 text-sm text-swu-muted">
-                  <span>Dein Tagesbudget: {target.used} / 5 verbraucht</span>
-                  <span>
-                    Fraktion am Ziel: {target.factionUsed} / 15 verbraucht
-                  </span>
-                </div>
-              </section>
-              <p className="text-sm">
-                Fliege zum Galaxiefeld oder ins System. Das Schiff muss frei,
-                abgedockt und ausreichend bemannt sein. Prüfe vor dem Start auch
-                die Rückflugreserve.
-              </p>
-              <div className="grid gap-3 md:grid-cols-2">
-                {(['SCAN', 'SUPPLY'] as const).map((kind) => (
-                  <Mission
-                    key={target.systemId + kind}
-                    target={target}
-                    kind={kind}
-                    busy={busy || !!tour?.active}
-                    submit={(path) => {
-                      if (!selected)
-                        setParams(
-                          { system: String(target.systemId) },
-                          { replace: true },
-                        );
-                      void load(path);
+        <div className="grid items-start gap-3 md:grid-cols-[16rem_minmax(0,1fr)]">
+          <section className={panel}>
+            <header className={panelHeader}>
+              <h2>Frontsysteme</h2>
+            </header>
+            <div className="divide-y divide-swu-border/60">
+              {targets.map((t) => {
+                const [symbol, label, color] = styleOf(t.score);
+                const accepted = openOrders(t).length;
+                return (
+                  <button
+                    key={t.systemId}
+                    type="button"
+                    disabled={locked}
+                    aria-pressed={t === target}
+                    className="block w-full px-3 py-2 text-left hover:bg-white/5 aria-pressed:bg-swu-accent/10 aria-pressed:shadow-[inset_3px_0_0_var(--color-swu-accent)]"
+                    onClick={() => {
+                      setParams({ system: String(t.systemId) });
+                      setMessage('');
                     }}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <p>Dieses Ziel ist nicht verfügbar.</p>
-          )}
-        </>
+                  >
+                    <span className="flex justify-between gap-2">
+                      <strong>{t.name}</strong>
+                      <span className={color} title={label}>
+                        {symbol} {signed(t.score)}
+                      </span>
+                    </span>
+                    <span className="flex justify-between gap-2 text-swu-muted">
+                      {t.cx} | {t.cy}
+                      {accepted > 0 && (
+                        <span className="text-swu-warning">
+                          {accepted} angenommen
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+          <div className="space-y-3">
+            {target ? (
+              <>
+                <section className={panel}>
+                  <header className={panelHeader}>
+                    <h2>
+                      {target.name} · {target.cx} | {target.cy}
+                    </h2>
+                    <Link
+                      className="font-normal text-swu-muted hover:text-swu-accent"
+                      to={`/starmap?layer=${target.layerId}&x=${target.cx}&y=${target.cy}&front=1`}
+                    >
+                      Karte →
+                    </Link>
+                  </header>
+                  <div className="px-3 py-3">
+                    <div className="flex items-baseline justify-between">
+                      <span className={styleOf(target.score)[2]}>
+                        {styleOf(target.score)[0]} {styleOf(target.score)[1]}
+                      </span>
+                      <strong className="text-lg tabular-nums">
+                        {signed(target.score)}
+                      </strong>
+                    </div>
+                    <ControlBar score={target.score} />
+                    <div className="flex justify-between text-swu-muted">
+                      <span>Imperium</span>
+                      <span>Rebellenallianz</span>
+                    </div>
+                  </div>
+                  <div
+                    data-tutorial="mission-limit"
+                    className="grid grid-cols-2 divide-x divide-swu-border/60 border-t border-swu-border/60"
+                  >
+                    <Limit
+                      label="Deine Punkte heute"
+                      used={target.used}
+                      max={PERSONAL_LIMIT}
+                    />
+                    <Limit
+                      label={`${target.faction === 1 ? 'Rebellenallianz' : 'Imperium'} in ${target.name}`}
+                      used={target.factionUsed}
+                      max={FACTION_LIMIT}
+                    />
+                  </div>
+                </section>
+                <section className={panel} data-tutorial="mission-list">
+                  <header className={panelHeader}>
+                    <h2>Aufträge</h2>
+                    <span className="font-normal text-swu-muted">
+                      Verfallen um 03:00 Uhr
+                    </span>
+                  </header>
+                  <div className="divide-y divide-swu-border/60">
+                    {(Object.keys(MISSION_TEXT) as FrontMissionKind[]).map(
+                      (kind) => (
+                        <Mission
+                          key={kind}
+                          target={target}
+                          kind={kind}
+                          planned={planned}
+                          busy={locked}
+                          submit={(path) => {
+                            if (!selected)
+                              setParams(
+                                { system: String(target.systemId) },
+                                { replace: true },
+                              );
+                            void submit(path);
+                          }}
+                        />
+                      ),
+                    )}
+                  </div>
+                </section>
+                <FrontTourButton target={target} />
+              </>
+            ) : (
+              <p>Dieses Ziel ist nicht verfügbar.</p>
+            )}
+            <History entries={history} />
+          </div>
+        </div>
       )}
     </div>
   );

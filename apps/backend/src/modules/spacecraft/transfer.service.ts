@@ -45,6 +45,21 @@ import { holdUsed, putInHold, stockInHold, takeFromHold } from './ship-hold';
 
 type ShipTransferDirection = 'TO_TARGET' | 'FROM_TARGET';
 
+export interface PrivateDelivery {
+  userId: number;
+  targetShipId: number;
+  commodityId: number;
+  amount: number;
+}
+/**
+ * Runs inside the transfer transaction; throwing refuses the transfer. `null` means "not mine", otherwise the goods
+ * are consumed instead of stored and the returned function runs after the commit.
+ */
+export type PrivateDeliveryListener = (
+  manager: EntityManager,
+  delivery: PrivateDelivery,
+) => Promise<(() => Promise<void>) | null>;
+
 /** STU `isDockTransfer`: one ship is docked at the other (a station). */
 function isDockTransfer(a: Spacecraft, b: Spacecraft): boolean {
   return a.dockedAtId === b.id || b.dockedAtId === a.id;
@@ -521,19 +536,41 @@ export class TransferService {
           ? this.contextService.chargeEnergy(sourceShip, amount)
           : 0;
       await takeFromHold(manager, from.id, commodityId, amount);
-      if ((await holdUsed(manager, to.id)) + amount > to.cargoMax)
-        throw new BadRequestException('Nicht genug Lagerraum');
-      await putInHold(manager, to.id, commodityId, amount);
+      const delivered =
+        to === targetShip && targetShip.privateToUserId === userId
+          ? await this.deliverPrivately(manager, { userId, targetShipId, commodityId, amount })
+          : null;
+      if (!delivered) {
+        if ((await holdUsed(manager, to.id)) + amount > to.cargoMax)
+          throw new BadRequestException('Nicht genug Lagerraum');
+        await putInHold(manager, to.id, commodityId, amount);
+      }
       await manager.save([sourceShip, targetShip]);
       if (!isDockTransfer(sourceShip, targetShip)) {
         await this.crewEnhancement?.enhanceSpacecraft(sourceShip.id, CrewEnhancementEvent.BEAM_COMMODITIES, manager);
       }
       const name =
         this.gameData.getCommodity(commodityId)?.name ?? `Ware #${commodityId}`;
-      return { from: from.userId, to: to.userId,  message: `${amount} ${name} (Energieverbrauch: ${energy})` };
+      return { from: from.userId, to: to.userId, delivered, message: `${amount} ${name} (Energieverbrauch: ${energy})` };
     });
     recordFlow(this.dataSource, movement.from, movement.to, commodityId, amount);
+    await movement.delivered?.();
     return { message: movement.message };
+  }
+
+  private readonly privateDeliveryListeners: PrivateDeliveryListener[] = [];
+
+  /** Lieferung an ein nur für diesen Spieler sichtbares Schiff, z. B. beim Kriegsfront-Einsatz. */
+  registerPrivateDeliveryListener(listener: PrivateDeliveryListener): void {
+    this.privateDeliveryListeners.push(listener);
+  }
+
+  private async deliverPrivately(manager: EntityManager, delivery: PrivateDelivery) {
+    for (const listener of this.privateDeliveryListeners) {
+      const afterCommit = await listener(manager, delivery);
+      if (afterCommit) return afterCommit;
+    }
+    return null;
   }
 
   private wreckRecoveryListeners: Array<
@@ -806,6 +843,9 @@ export class TransferService {
       );
       if (!decision.allowed) return decision.reason;
     }
+    // Mission ships belong to an NPC of the own faction: goods and torpedoes only go in, never out.
+    if (!crewTransfer && direction === 'FROM_TARGET' && targetShip.privateToUserId != null)
+      return 'Von diesem Schiff kannst du nichts holen';
     const provisionsProtectedTarget = isProtectedProvisioning(
       sourceShip,
       targetShip,

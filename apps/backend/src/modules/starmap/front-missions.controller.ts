@@ -32,7 +32,7 @@ export class FrontMissionsController {
     if (notify)
       await this.messages.sendSystem(
         user,
-        'Du kennst jetzt ein System an der Kriegsfront. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und den Front-Rundgang.',
+        'Du kennst jetzt ein System an der Kriegsfront. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und einen kurzen Rundgang.',
         notify,
       );
     return { unlocked };
@@ -63,16 +63,13 @@ export class FrontMissionsController {
   ) {
     return this.missions.accept(r.user.sub, system, kind);
   }
+  @Get('history')
+  @Header('Cache-Control', 'private, no-store')
+  history(@Req() r: Request) {
+    return this.missions.history(r.user.sub);
+  }
   @Post(':id/cancel')
   cancel(@Req() r: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.missions.settle(r.user.sub, id, null);
-  }
-  @Post(':id/complete/:ship')
-  complete(
-    @Req() r: Request,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('ship', ParseIntPipe) ship: number,
-  ) {
-    return this.missions.settle(r.user.sub, id, ship);
+    return this.missions.cancel(r.user.sub, id);
   }
 }

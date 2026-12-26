@@ -125,7 +125,7 @@ export function AppShell() {
       <FrontAccessProvider key={user?.id} ready={!!user?.onboardingCompleted}>
         <Sidebar gameStatus={gameStatus} />
         <BottomNav />
-        <FrontTourProvider imperial={user?.faction === 'GALACTIC_EMPIRE'}>
+        <FrontTourProvider>
           <TutorialPadd view={tutorialViewForPath(location.pathname)} />
           <OrderBroadcastOverlay />
           {gameStatus?.status !== 'ONLINE' && (
