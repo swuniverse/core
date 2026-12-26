@@ -899,7 +899,7 @@ describe('spacecraft core detail controls', () => {
       getSensorRange: jest.fn(async () => 2),
       buildLocalMapContext: jest.fn(async () => ({})),
     });
-    const target = (x: number) => ({ id: `t${x}`, kind: 'SCAN' as const, x, y: 1, shipClassKey: null });
+    const target = (x: number) => ({ x, y: 1 });
     const source = jest.fn(async () => [1, 2, 3, 7].map(target));
     service.registerMissionTargetSource(source);
 
@@ -907,7 +907,6 @@ describe('spacecraft core detail controls', () => {
     const map = await service.getLocalMap(2, 1);
     expect(source).toHaveBeenCalledWith(1, 226);
     expect('missionTargets' in map && map.missionTargets).toEqual([target(1)]);
-    expect(JSON.stringify(map)).not.toMatch(/t2|t3|t7/);
   });
 
   it('shows detected NBS contacts only until expiry and offers only the attack action', async () => {

@@ -34,12 +34,12 @@ const knownTargets = ` FROM civil_war_front f JOIN civil_war_eligible e USING(sy
  JOIN layer_knowledge k ON k."layerId"=l.id AND k."userId"=$1
  JOIN system_explorations x ON x."starSystemId"=s.id AND x."userId"=$1
  JOIN users u ON u.id=$1 AND u."factionId" IN (1,2)`;
-/** Fields of the system a mission may point to: the long range sensors can see them, and the player had no mission there today. Fields that are new to the player come first. */
+/** Fields of the system a mission may point to: the long range sensors see them and count ships there, and the player had no mission there today. Fields that are new to the player come first. */
 const FREE_FIELD = `
  SELECT l.id FROM system_fields f JOIN space_locations l ON l."systemFieldId"=f.id
  JOIN galaxy_field_types ft ON ft.id=f."fieldTypeId"
  WHERE f."starSystemId"=$1 AND f."isPassable"
- AND concat(f.effects,ft.effects) !~ 'LSS_BLOCKADE|LSS_MALFUNCTION'
+ AND concat(f.effects,ft.effects) !~ 'LSS_BLOCKADE|LSS_MALFUNCTION|SPACECRAFT_COUNT'
  AND NOT EXISTS (SELECT FROM colonies c WHERE f."celestialObjectId" IS NOT NULL AND c."celestialObjectId"=f."celestialObjectId")
  AND NOT EXISTS (SELECT FROM celestial_objects o WHERE o."systemId"=f."starSystemId" AND o."posX"=f.sx AND o."posY"=f.sy AND o."classId" IN (9001,9002))
  AND NOT EXISTS (SELECT FROM trade_posts p WHERE p."locationId"=l.id)
@@ -225,14 +225,12 @@ export class FrontMissionsService {
     });
   }
 
-  /** Positions of the player's open targets in a system. Only for the sensors, which pass on what is in sight. */
+  /** Fields the player has to find in a system. Only for the sensors, which pass on what is in sight. */
   sightings(user: number, system: number): Promise<FrontMissionSighting[]> {
     return this.db.query(
-      `SELECT o.id,o.kind,f.sx x,f.sy y,d.key "shipClassKey"
- FROM civil_war_mission o JOIN users u ON u.id=o.account_id AND u."factionId"=o.faction
+      `SELECT f.sx x,f.sy y FROM civil_war_mission o JOIN users u ON u.id=o.account_id AND u."factionId"=o.faction
  JOIN space_locations l ON l.id=o.target_location_id JOIN system_fields f ON f.id=l."systemFieldId"
- LEFT JOIN spacecraft s ON s.id=o.target_ship_id LEFT JOIN ship_class_defs d ON d.id=s."shipClassId"
- WHERE o.account_id=$1 AND o.system_id=$2 AND ${isOpen} AND NOT ${isLost}`,
+ WHERE o.account_id=$1 AND o.system_id=$2 AND o.kind='SCAN' AND ${isOpen}`,
       [user, system],
     );
   }

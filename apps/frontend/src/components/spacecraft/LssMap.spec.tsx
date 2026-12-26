@@ -6,7 +6,6 @@ vi.mock('../../lib/nebula-cloud', () => ({ getNebulaCloudDomStyle: cloud.getNebu
 
 vi.mock('../../lib/assets', () => ({
   anomalyImage: (type: string) => `/anomaly-${type.toLowerCase()}.png`,
-  shipCursorImage: (key?: string | null) => (key ? `/cursor-${key}.png` : null),
   planetThumbnail: (classId: number) => `/planet-${classId}.png`,
   spaceBackgroundTile: () => '/space.png',
   starTileImage: (tileId: number) => `/star-${tileId}.png`,
@@ -417,23 +416,13 @@ describe('LssMap', () => {
     expect(field.className).toContain('ring-amber-400');
   });
 
-  it.each([
-    ['SCAN', null, 'gesuchtes Feld'],
-    ['IDENTIFY', 'GR75', 'unbekanntes Schiff'],
-    ['SUPPLY', 'TON_FALK', 'Schiff für die Lieferung'],
-  ] as const)('marks a sighted %s mission target', (kind, shipClassKey, label) => {
-    const target = { id: 'a', kind, x: 1, y: 14, shipClassKey };
-    const map = { ...systemMap(201), missionTargets: [target] };
+  it('marks a sighted mission field until it is out of sight', () => {
+    const map = { ...systemMap(201), missionTargets: [{ x: 1, y: 14 }] };
     const { rerender } = render(
       <LssMap localMap={map} navTarget={null} onFieldClick={vi.fn()} />,
     );
-    const field = screen.getByRole('button', {
-      name: new RegExp(`Feld 1,14.*Auftragsziel: ${label}`),
-    });
-    expect(field.className.includes('ring-amber-400')).toBe(kind === 'SCAN');
-    expect(screen.queryByTestId('mission-ship')?.getAttribute('src')).toBe(
-      shipClassKey ? `/cursor-${shipClassKey}.png` : undefined,
-    );
+    const field = screen.getByRole('button', { name: /Feld 1,14.*Auftragsziel/ });
+    expect(field.className).toContain('ring-amber-400');
 
     rerender(
       <LssMap localMap={{ ...map, missionTargets: [] }} navTarget={null} onFieldClick={vi.fn()} />,

@@ -6,7 +6,6 @@ import {
   knownFieldEffects,
   type AnomalyViewDto,
   type FieldEffect,
-  type FrontMissionKind,
   type FrontMissionSighting,
 } from '@swuniverse/shared';
 import {
@@ -18,7 +17,6 @@ import { PlanetImg } from '../PlanetImg';
 import { AnomalyMarkers, formatAnomaly } from '../starmap/AnomalyMarker';
 import {
   planetThumbnail,
-  shipCursorImage,
   starTileImage,
   systemTypeImage,
 } from '../../lib/assets';
@@ -170,7 +168,7 @@ export interface LocalMapSystem {
   systemId: number;
   systemName: string | null;
   systemTypeId?: number;
-  /** Targets of accepted front missions the sensors see right now. */
+  /** Fields of accepted front missions the sensors see right now. */
   missionTargets?: FrontMissionSighting[];
   fields: SystemLocalField[];
   stars?: Array<{
@@ -206,12 +204,6 @@ interface LssMapProps {
   onFieldClick: (x: number, y: number) => void;
   onScanExpired?: () => void;
 }
-
-const MISSION_TARGET_LABEL: Record<FrontMissionKind, string> = {
-  SCAN: 'gesuchtes Feld',
-  IDENTIFY: 'unbekanntes Schiff',
-  SUPPLY: 'Schiff für die Lieferung',
-};
 
 function fieldEffects(field: {
   effects?: string[] | null;
@@ -304,9 +296,9 @@ export function LssMap({
   const cartographyPointKeys = new Set(
     cartographyPoints.map(({ x, y }) => `${x}:${y}`),
   );
-  const missionTargets = new Map(
+  const missionFields = new Set(
     (localMap.mode === 'system' ? (localMap.missionTargets ?? []) : []).map(
-      (target) => [`${target.x}:${target.y}`, target],
+      ({ x, y }) => `${x}:${y}`,
     ),
   );
   const bounds = localMap.bounds ?? {
@@ -587,10 +579,7 @@ export function LssMap({
                   obj?.classId != null ? planetThumbnail(obj.classId) : null;
                 const terrain = systemFieldBackground(field.fieldType, x, y);
                 const fieldTileImage = terrain.image;
-                const mission = missionTargets.get(`${x}:${y}`);
-                const missionCursor = isShip
-                  ? null
-                  : shipCursorImage(mission?.shipClassKey);
+                const isMissionField = missionFields.has(`${x}:${y}`);
                 const isCorona = field.sunZone === 'corona';
                 const isSunCore = field.sunZone === 'core';
                 const fallbackLabel = obj
@@ -607,8 +596,8 @@ export function LssMap({
                     type="button"
                     onClick={() => onFieldClick(x, y)}
                     style={{ width: cellSize, height: cellSize }}
-                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${mission ? `, Auftragsziel: ${MISSION_TARGET_LABEL[mission.kind]}` : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
-                    title={[mission && `Auftragsziel: ${MISSION_TARGET_LABEL[mission.kind]}`, isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : null].filter(Boolean).join(' · ') || undefined}
+                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isMissionField ? ', Auftragsziel' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                    title={[isMissionField && 'Auftragsziel', isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : null].filter(Boolean).join(' · ') || undefined}
                     className={[
                       showStarTile
                         ? 'relative flex items-center justify-center overflow-hidden border-0 rounded-none'
@@ -621,7 +610,7 @@ export function LssMap({
                         : '',
                       isShip ? 'ring-2 ring-emerald-400 z-10' : '',
                       isTarget ? 'ring-2 ring-swu-accent z-10' : '',
-                      isCartographyPoint || mission?.kind === 'SCAN'
+                      isCartographyPoint || isMissionField
                         ? 'ring-[3px] ring-amber-400 ring-inset z-10 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
                         : '',
                     ].join(' ')}
@@ -650,14 +639,6 @@ export function LssMap({
                     {fieldTileImage && <img src={fieldTileImage} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: terrain.alpha, filter: terrain.filter, ...terrainMask(x, y, field.fieldType) }} />}
                     <AnomalyMarkers anomalies={field.anomalies} />
                     <SubspaceTraces traces={subspaceTraces} />
-                    {missionCursor && (
-                      <img
-                        src={missionCursor}
-                        alt=""
-                        data-testid="mission-ship"
-                        className="pointer-events-none absolute inset-0 z-30 h-full w-full object-contain drop-shadow-[0_0_3px_black]"
-                      />
-                    )}
                     {isShip && shipCursorUrl && (
                       <img
                         src={shipCursorUrl}
@@ -671,7 +652,7 @@ export function LssMap({
                     <SignatureBadge
                       groups={signatureGroupsByPosition.get(`${x},${y}`) ?? []}
                       fallback={signatureCount}
-                      compact={Boolean(missionCursor) || (isShip && Boolean(shipCursorUrl))}
+                      compact={isShip && Boolean(shipCursorUrl)}
                     />
                     )}
                   </button>

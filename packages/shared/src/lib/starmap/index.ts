@@ -737,15 +737,10 @@ export interface FrontMissionTarget {
   missions: Array<{ kind: FrontMissionKind; points: number; prestige: number }>;
   orders: FrontMissionOrder[];
 }
-/** Target of an open mission on a field the ship's long range sensors see right now; the only way to learn its position. */
+/** Field an open reconnaissance mission asks for, while the ship's long range sensors see it. Ships are only counted, like all contacts. */
 export interface FrontMissionSighting {
-  /** Id of the mission. */
-  id: string;
-  kind: FrontMissionKind;
   x: number;
   y: number;
-  /** Class of the target ship; `null` for a field. */
-  shipClassKey: string | null;
 }
 /** One completed mission of the player, for the popup and the log under "Einsätze". */
 export interface FrontMissionResult {

@@ -116,9 +116,8 @@ test(
  CREATE TABLE space_locations (id int PRIMARY KEY,"galaxyFieldId" int,"systemFieldId" int);
  CREATE TABLE system_fields (id int,"starSystemId" int,sx int,sy int,"isPassable" boolean,"celestialObjectId" int,effects text,"fieldTypeId" int DEFAULT 1);
  CREATE TABLE galaxy_field_types AS SELECT * FROM (VALUES (1,NULL),(2,'["LSS_BLOCKADE"]')) t(id,effects);
- CREATE TABLE ship_class_defs AS SELECT 3 id,'TON_FALK' "key";
  CREATE TABLE celestial_objects ("systemId" int,"posX" int,"posY" int,"classId" int);
- CREATE TABLE spacecraft (id serial PRIMARY KEY,"userId" int,"locationId" int,kind text DEFAULT 'SHIP',"privateToUserId" int,"shipClassId" int DEFAULT 3);
+ CREATE TABLE spacecraft (id serial PRIMARY KEY,"userId" int,"locationId" int,kind text DEFAULT 'SHIP',"privateToUserId" int);
  CREATE TABLE commodity_defs AS SELECT id,'Ware '||id AS name FROM generate_series(800000270,800000380) id;
  CREATE TABLE messages ("deliveryKey" text UNIQUE);
  ALTER TABLE users ADD PRIMARY KEY(id);
@@ -258,8 +257,9 @@ async function checkMissions(db) {
  INSERT INTO system_fields VALUES (1,226,1,1,true,null),(2,226,2,1,true,null),(3,226,3,1,true,null),
   (4,226,4,1,false,null),(5,226,5,1,true,5),(6,226,6,1,true,null),(7,226,7,1,true,null),(8,226,8,1,true,null),
   (21,197,1,1,true,null),(22,197,2,1,true,null),(23,197,3,1,true,null);
-  -- The long range sensors cannot see these two, so nothing is ever hidden there.
- INSERT INTO system_fields VALUES (9,226,9,1,true,null,'["LSS_MALFUNCTION"]',1),(10,226,10,1,true,null,null,2);
+  -- The long range sensors cannot see these or count ships there, so nothing is ever hidden there.
+ INSERT INTO system_fields VALUES (9,226,9,1,true,null,'["LSS_MALFUNCTION"]',1),(10,226,10,1,true,null,null,2),
+  (11,226,11,1,true,null,'["NO_SPACECRAFT_COUNT"]',1);
  INSERT INTO space_locations SELECT id+100,null,id FROM system_fields;
  INSERT INTO celestial_objects VALUES (226,6,1,9001);
  INSERT INTO trade_posts VALUES (107,false);
@@ -333,13 +333,11 @@ async function checkMissions(db) {
   assert.ok(need.amount >= 20 && need.name === 'Ware ' + need.commodityId);
   const supply = await api.accept(1, 226, 'SUPPLY');
   assert.deepEqual(Object.keys(supply), ['id']);
-  // Only the sensors learn the position, and only of the player's own open missions in that system.
-  const [seen] = await api.sightings(1, 226);
-  assert.deepEqual({ ...seen, x: 0 }, { id: supply.id, kind: 'SUPPLY', x: 0, y: 1, shipClassKey: 'TON_FALK' });
-  assert.ok([1, 2, 3].includes(seen.x));
-  assert.deepEqual([await api.sightings(41, 226), await api.sightings(1, 197)], [[], []]);
+  // Ships are not pointed out: the sensors count them like any other contact.
+  assert.deepEqual(await api.sightings(1, 226), []);
   await assert.rejects(api.accept(1, 226, 'SUPPLY'), /bereits/);
-  const { ship } = await row(supply.id);
+  const { ship, loc: used } = await row(supply.id);
+  assert.ok([101, 102, 103].includes(used));
   assert.equal(await deliver(1, 999, 10), null);
   assert.equal(await deliver(41, ship, 10), null);
   await assert.rejects(deliver(1, ship, 1, 800000001), new RegExp('nur ' + need.name));
@@ -365,7 +363,6 @@ async function checkMissions(db) {
   );
   assert.deepEqual(booked, [[1, 16]]);
   await assert.rejects(deliver(1, ship, 1), /keine Lieferung/);
-  assert.deepEqual(await api.sightings(1, 226), []);
   await api.removeShip(ship, 1);
   const finished = await orderOf(1, 'SUPPLY');
   assert.deepEqual([finished.after, finished.prestige, finished.lost], [61, 16, false]);
@@ -396,19 +393,23 @@ async function checkMissions(db) {
   // Fields of earlier days come last: 1 to 3 are free, two of them known.
   const known = await sql(`INSERT INTO civil_war_mission(account_id,system_id,faction,game_day,kind,target_location_id)
  SELECT 1,226,1,'2026-01-01',kind,loc FROM (VALUES ('SCAN',101),('IDENTIFY',103)) t(kind,loc)
- WHERE loc<>$1 RETURNING target_location_id loc`, [seen.x + 100]);
-  const fresh = [101, 102, 103].filter((l) => l !== seen.x + 100 && !known.some((k) => k.loc === l));
+ WHERE loc<>$1 RETURNING target_location_id loc`, [used]);
+  const fresh = [101, 102, 103].filter((l) => l !== used && !known.some((k) => k.loc === l));
 
   // Scan: only the target field counts. The day's points are reserved on acceptance.
   const scan = await api.accept(1, 226, 'SCAN');
   await assert.rejects(api.accept(1, 226, 'IDENTIFY'), /über 5 Punkten/);
   const { loc } = await row(scan.id);
   if (fresh.length) assert.ok(fresh.includes(loc));
+  // Only the sensors learn the position, and only of the player's own open mission in that system.
+  assert.deepEqual(await api.sightings(1, 226), [{ x: loc - 100, y: 1 }]);
+  assert.deepEqual([await api.sightings(41, 226), await api.sightings(1, 197)], [[], []]);
   assert.equal(await api.scanned(1, { locationId: loc + 50 }), null);
   assert.equal(await api.scanned(41, { locationId: loc }), null);
   assert.equal(await api.scanned(1, { shipId: loc }), null);
   await assert.rejects(api.cancel(41, scan.id), /offener/);
   await api.cancel(1, scan.id);
+  assert.deepEqual(await api.sightings(1, 226), []);
   assert.equal(await api.scanned(1, { locationId: loc }), null);
   const again = await api.accept(1, 226, 'SCAN');
   const scans = await Promise.all(
@@ -422,8 +423,7 @@ async function checkMissions(db) {
   const find = await api.accept(41, 226, 'IDENTIFY');
   const contact = (await row(find.id)).ship;
   assert.equal((await orderOf(41, 'IDENTIFY')).targetName, null);
-  const [unknown] = await api.sightings(41, 226);
-  assert.deepEqual([unknown.kind, unknown.shipClassKey], ['IDENTIFY', 'TON_FALK']);
+  assert.deepEqual(await api.sightings(41, 226), []);
   await assert.rejects(deliver(41, contact, 1), /keine Lieferung/);
   await sql('DELETE FROM system_explorations WHERE "userId"=41');
   await assert.rejects(api.scanned(41, { shipId: contact }), /Ziel/);
@@ -437,7 +437,6 @@ async function checkMissions(db) {
   const doomed = await api.accept(41, 226, 'SUPPLY');
   await sql('DELETE FROM spacecraft WHERE id=$1', [(await row(doomed.id)).ship]);
   assert.equal((await orderOf(41, 'SUPPLY')).lost, true);
-  assert.deepEqual(await api.sightings(41, 226), []);
   await assert.rejects(api.cancel(41, doomed.id), /verloren/);
   await assert.rejects(api.accept(41, 226, 'SUPPLY'), /verloren/);
   await api.accept(41, 226, 'SCAN');
