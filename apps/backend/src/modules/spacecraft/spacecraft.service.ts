@@ -2627,7 +2627,7 @@ export class SpacecraftService {
 
   private readonly targetScanListeners: Array<(info: { userId: number; targetShipId: number }) => Promise<void>> = [];
 
-  /** Wird nach einem gelungenen Schiffs-Scan über die NBS aufgerufen, z. B. vom Kriegsfront-Einsatz. */
+  /** Wird nach einem gelungenen Schiffs-Scan über die NBS aufgerufen, z. B. vom Bürgerkriegs-Einsatz. */
   registerTargetScanListener(listener: (info: { userId: number; targetShipId: number }) => Promise<void>): void {
     this.targetScanListeners.push(listener);
   }

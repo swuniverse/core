@@ -560,7 +560,7 @@ export class TransferService {
 
   private readonly privateDeliveryListeners: PrivateDeliveryListener[] = [];
 
-  /** Lieferung an ein nur für diesen Spieler sichtbares Schiff, z. B. beim Kriegsfront-Einsatz. */
+  /** Lieferung an ein nur für diesen Spieler sichtbares Schiff, z. B. beim Bürgerkriegs-Einsatz. */
   registerPrivateDeliveryListener(listener: PrivateDeliveryListener): void {
     this.privateDeliveryListeners.push(listener);
   }

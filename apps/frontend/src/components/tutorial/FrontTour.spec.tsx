@@ -107,7 +107,7 @@ it.each([true, false])(
   async (known) => {
     show(known, '/');
     await screen.findByText('Bisheriger Schritt');
-    if (known) await screen.findByText('Lagezentrum · Kriegsfront');
+    if (known) await screen.findByText('Lagezentrum · Galaktischer Bürgerkrieg');
     expect(api.get).toHaveBeenCalledWith('/front-missions/overview');
     expect(screen.queryByText('Rundgang starten')).toBeNull();
   },

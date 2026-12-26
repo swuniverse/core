@@ -130,7 +130,7 @@ export function FrontMissionPanel({
       {open.length > 0 && (
         <section className="border border-swu-accent bg-swu-surface/70 text-xs">
           <header className="flex justify-between gap-2 border-b border-swu-border px-3 py-2 font-bold text-swu-primary">
-            <h2>Aufträge · Kriegsfront</h2>
+            <h2>Aufträge · Bürgerkrieg</h2>
             <span className="font-normal text-swu-muted">
               Heute {targets[0].used} / 5 Punkte
             </span>
@@ -189,7 +189,7 @@ export function FrontMissionPanel({
         // Above the scan and transfer windows, which open at the same moment.
         <div className="relative z-[60]">
           <Dialog
-            label="Kriegsfront"
+            label="Galaktischer Bürgerkrieg"
             title={update.result ? '✓ Auftrag erfüllt' : 'Auftrag nicht gewertet'}
             onClose={() => setUpdate(null)}
           >

@@ -351,7 +351,7 @@ export class FrontMissionsService {
     await this.prestige.change(
       user,
       receipt.prestige,
-      `${receipt.prestige} Ansehen erhalten für einen Einsatz an der Kriegsfront (${t.name})`,
+      `${receipt.prestige} Ansehen erhalten für einen Einsatz im Galaktischen Bürgerkrieg (${t.name})`,
       m,
     );
     return {

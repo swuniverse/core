@@ -52,11 +52,11 @@ export function FrontOverview() {
       data-tutorial="front-overview"
       className="border border-swu-border bg-swu-surface/70"
     >
-      <header className="flex justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
-        <h2>Lagezentrum · Kriegsfront</h2>
+      <header className="flex justify-between gap-3 border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
+        <h2>Lagezentrum · Galaktischer Bürgerkrieg</h2>
         <Link
           to="/missions"
-          className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
+          className="whitespace-nowrap text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
         >
           Alle Einsätze →
         </Link>

@@ -25,7 +25,7 @@ const STEPS: TutorialStepDto[] = [
   {
     id: 'ship',
     title: 'Im Schiff erfüllen',
-    text: 'Öffne eines deiner Schiffe. Unter „Aufträge · Kriegsfront“ steht der nächste Schritt. Flieg ins System und such das Ziel mit den LSS: Es erscheint, sobald es in Reichweite ist. Dann scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.',
+    text: 'Öffne eines deiner Schiffe. Unter „Aufträge · Bürgerkrieg“ steht der nächste Schritt. Flieg ins System und such das Ziel mit den LSS: Es erscheint, sobald es in Reichweite ist. Dann scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.',
   },
   {
     id: 'limits',

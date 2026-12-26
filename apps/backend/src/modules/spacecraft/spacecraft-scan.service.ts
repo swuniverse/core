@@ -377,7 +377,7 @@ export class SpacecraftScanService {
 
   private readonly sectorScanListeners: Array<(info: { userId: number; locationId: number }) => Promise<void>> = [];
 
-  /** Wird nach einem gelungenen Sektor-Scan aufgerufen, z. B. vom Kriegsfront-Einsatz. */
+  /** Wird nach einem gelungenen Sektor-Scan aufgerufen, z. B. vom Bürgerkriegs-Einsatz. */
   registerSectorScanListener(listener: (info: { userId: number; locationId: number }) => Promise<void>): void {
     this.sectorScanListeners.push(listener);
   }

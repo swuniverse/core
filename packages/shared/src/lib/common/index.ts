@@ -70,7 +70,7 @@ export enum WsEventType {
   ORDER_BROADCAST = 'ORDER_BROADCAST',
   /** Neue Tagesziehung oder beendeter Auftrag des Hutten: Header und Popup neu laden. */
   HUTTEN_DAILY_UPDATED = 'HUTTEN_DAILY_UPDATED',
-  /** Fortschritt eines Kriegsfront-Einsatzes (`FrontMissionUpdate`): Popup und Auftragsliste im Schiff. */
+  /** Fortschritt eines Bürgerkriegs-Einsatzes (`FrontMissionUpdate`): Popup und Auftragsliste im Schiff. */
   FRONT_MISSION_UPDATED = 'FRONT_MISSION_UPDATED',
 }
 

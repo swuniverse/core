@@ -367,7 +367,7 @@ describe('StarmapPage ship layer', () => {
     localStorage.setItem('swu-starmap-overlays', JSON.stringify({front:true}));
     renderPage('/starmap?layer=3&x=40&y=41&front=1',false);
     await screen.findByTestId('starmap-canvas');
-    expect(screen.queryByRole('checkbox',{name:'Kriegsfront'})).toBeNull();
+    expect(screen.queryByRole('checkbox',{name:'Bürgerkrieg'})).toBeNull();
     expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/layers/3/front');
   });
 
@@ -380,7 +380,7 @@ describe('StarmapPage ship layer', () => {
     renderPage('/starmap?layer=3&x=40&y=41');
     await screen.findByTestId('starmap-canvas');
     expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/layers/3/front');
-    const toggle=screen.getByRole('checkbox',{name:'Kriegsfront'});
+    const toggle=screen.getByRole('checkbox',{name:'Bürgerkrieg'});
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole('checkbox',{name:'Territorium'}));
     fireEvent.click(screen.getByRole('checkbox',{name:'Schiffe'}));
@@ -410,7 +410,7 @@ describe('StarmapPage ship layer', () => {
     apiMocks.get.mockImplementation((path:string)=>path==='/starmap/layers/3/front'
       ? new Promise(resolve=>{finish=resolve}) : base(path));
     renderPage();
-    fireEvent.click(await screen.findByRole('checkbox',{name:'Kriegsfront'}));
+    fireEvent.click(await screen.findByRole('checkbox',{name:'Bürgerkrieg'}));
     fireEvent.change(screen.getByLabelText('Kartenebene'),{target:{value:'4'}});
     await screen.findByText(/Keine bekannten Frontsysteme/);
     await act(async()=>finish([{systemId:7,name:'Kessel',cx:40,cy:41}]));

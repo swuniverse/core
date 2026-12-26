@@ -67,7 +67,7 @@ it('points to the next step of a real delivery', async () => {
 });
 it('reports success in a popup and drops the finished mission', async () => {
   show();
-  await screen.findByText('Aufträge · Kriegsfront');
+  await screen.findByText('Aufträge · Bürgerkrieg');
   board = [{ ...target, orders: [{ ...order, after: -61 }] }];
   await act(async () =>
     socket.emit({
@@ -87,13 +87,13 @@ it('reports success in a popup and drops the finished mission', async () => {
   expect(screen.getByRole('dialog').textContent).toMatch(
     /3 Punkte für das Imperium · \+16 Ansehen.*10 Ansehen als Bonus/,
   );
-  expect(screen.queryByText('Aufträge · Kriegsfront')).toBeNull();
+  expect(screen.queryByText('Aufträge · Bürgerkrieg')).toBeNull();
   fireEvent.click(screen.getByText('Schließen'));
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('says why a scan did not count and stays quiet about part deliveries', async () => {
   show();
-  await screen.findByText('Aufträge · Kriegsfront');
+  await screen.findByText('Aufträge · Bürgerkrieg');
   await act(async () => socket.emit({ result: null, error: null }));
   expect(screen.queryByRole('dialog')).toBeNull();
   await act(async () =>

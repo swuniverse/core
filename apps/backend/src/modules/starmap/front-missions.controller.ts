@@ -32,7 +32,7 @@ export class FrontMissionsController {
     if (notify)
       await this.messages.sendSystem(
         user,
-        'Du kennst jetzt ein System an der Kriegsfront. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und einen kurzen Rundgang.',
+        'Du kennst jetzt ein Frontsystem im Galaktischen Bürgerkrieg. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und einen kurzen Rundgang.',
         notify,
       );
     return { unlocked };

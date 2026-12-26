@@ -91,7 +91,7 @@ export function StarmapControlPanel({
       </label>
       {([
         ['territory', 'Territorium'],
-        ['front', 'Kriegsfront'],
+        ['front', 'Bürgerkrieg'],
         ['impassable', 'Unpassierbar'],
         ['fieldEffects', 'Feldeffekte'],
         ['sensorCoverage', 'Sensorabdeckung'],
