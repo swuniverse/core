@@ -48,3 +48,40 @@ it('ignores a late response from the previous account', async () => {
   await act(async () => finish({ unlocked: true }));
   expect(screen.getByText('locked')).toBeTruthy();
 });
+
+describe('when the check fails', () => {
+  beforeEach(() => {
+    post.mockReset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+  const Status = () => <span>{useFrontAccess() ? 'open' : 'locked'}</span>;
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it('retries, tells the player from the second failure on and then unlocks', async () => {
+    post
+      .mockRejectedValueOnce(new Error('tick'))
+      .mockRejectedValueOnce(new Error('tick'))
+      .mockResolvedValue({ unlocked: true });
+    render(<FrontAccessProvider ready><Status /></FrontAccessProvider>);
+    await wait(0);
+    expect(screen.queryByRole('status')).toBeNull();
+    await wait(10_000);
+    expect(screen.getByRole('status').textContent).toContain('Neuer Versuch');
+    await wait(10_000);
+    expect(screen.getByText('open')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    await wait(60_000);
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the unlocked state through a later failure', async () => {
+    post.mockResolvedValueOnce({ unlocked: true }).mockRejectedValue(new Error('tick'));
+    render(<FrontAccessProvider ready><Status /></FrontAccessProvider>);
+    await wait(0);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await wait(0);
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('open')).toBeTruthy();
+  });
+});

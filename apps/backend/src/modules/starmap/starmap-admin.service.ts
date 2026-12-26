@@ -1,4 +1,5 @@
 import { GameDataService } from '../game-data/game-data.service';
+import { CivilWarControlService } from './civil-war-control.service';
 import { nebulaVisualForField } from './nebula-generation';
 import { isStuClassColonizable } from './generator/stu-class-colonizable';
 import { asteroidClassIdForFieldTypeKey } from './asteroid-field-type';
@@ -207,6 +208,7 @@ export class StarmapAdminService {
     private readonly hyperspaceRouteSegmentRepo: Repository<HyperspaceRouteSegment>,
     private readonly systemGenerator: StarmapSystemGeneratorService,
     private readonly entityManager: EntityManager,
+    private readonly civilWar: CivilWarControlService,
   ) {}
 
   async ensureDefaultFieldTypes(): Promise<StarmapFieldTypeDto[]> {
@@ -1220,6 +1222,8 @@ export class StarmapAdminService {
       systems,
       roles,
     );
+    // The old fronts went with the old systems.
+    await this.civilWar.initialize(manager);
     return {
       generated: systems.length,
       seed,

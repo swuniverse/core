@@ -10,7 +10,15 @@ describe('Front access', () => {
     { access } as unknown as FrontMissionsService,
     { sendSystem } as unknown as MessagingService,
   );
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    sendSystem.mockResolvedValue({});
+  });
+  it('unlocks even when the message fails', async () => {
+    access.mockResolvedValue({ unlocked: true, notify: 'front-unlocked:41' });
+    sendSystem.mockRejectedValue(new Error('down'));
+    expect(await controller.access(request)).toEqual({ unlocked: true });
+  });
   it.each([true, false])(
     'keeps existing access %s without another notification',
     async (unlocked) => {
