@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ShipName } from '../ShipName';
-import type { StationSensorScanDto, StationSystemSensorScanDto } from '@swuniverse/shared';
+import type { SpacecraftLssMode, StationSensorScanDto, StationSystemSensorScanDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { LssMap, type LocalMapResponse, type LocalMapSystem } from './LssMap';
 import { useToastSetter } from '../Toast';
@@ -10,12 +10,15 @@ export function StationLssPanel({
   stationId,
   isSensorArray,
   lssActive,
+  lssMode,
   onUpdate,
 }: {
   stationId: number;
   isSensorArray: boolean;
   /** Undefined when the station has no long-range sensors. */
   lssActive?: boolean;
+  /** Chosen filter; a change reloads the map. */
+  lssMode?: SpacecraftLssMode;
   onUpdate: () => Promise<void> | void;
 }) {
   const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
@@ -38,7 +41,7 @@ export function StationLssPanel({
 
   useEffect(() => {
     void fetchLocalMap();
-  }, [fetchLocalMap, lssActive]);
+  }, [fetchLocalMap, lssActive, lssMode]);
 
   // STU control_nav: the LSS on/off button sits in the corner of the sensor box.
   async function toggleLss() {

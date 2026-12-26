@@ -265,7 +265,7 @@ export interface SpacecraftSelfRepairDto {
   instant: boolean;
 }
 export type SpacecraftLssMode =
-  'DISABLED' | 'TERRITORY' | 'IMPASSABLE' | 'CARTOGRAPHY';
+  'DISABLED' | 'TERRITORY' | 'IMPASSABLE' | 'CARTOGRAPHY' | 'FRONT';
 
 export interface SpacecraftActionAvailabilityDto {
   available: boolean;
@@ -942,37 +942,6 @@ export interface SpacecraftScanPageDto {
   total: number;
   page: number;
   limit: number;
-}
-
-export interface ShipCentredMapFieldDto {
-  id: number;
-  x: number;
-  y: number;
-  name: string;
-  fieldTypeKey: string;
-  fieldTypeId: number;
-  systemTypeId?: number | null;
-  factionZone: string | null;
-  passable: boolean;
-  effects: string[];
-  systemName: string | null;
-  tooltip: string;
-}
-
-export interface ShipCentredMapDto {
-  layerId: number;
-  origin: { x: number; y: number };
-  center: { x: number; y: number };
-  section: { x: number; y: number; size: number };
-  navigation: {
-    north: boolean;
-    east: boolean;
-    south: boolean;
-    west: boolean;
-    returnToShip: { x: number; y: number };
-  };
-  overlays: { territory: boolean; impassability: boolean; effects: boolean };
-  fields: ShipCentredMapFieldDto[];
 }
 
 export interface SpacecraftTargetScanDto {

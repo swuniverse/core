@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   ParseUUIDPipe,
   Header,
+  Logger,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import type { FrontMissionKind } from '@swuniverse/shared';
@@ -19,6 +20,8 @@ type Request = { user: { sub: number } };
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class FrontMissionsController {
+  private readonly logger = new Logger(FrontMissionsController.name);
+
   constructor(
     private readonly missions: FrontMissionsService,
     private readonly messages: MessagingService,
@@ -29,12 +32,13 @@ export class FrontMissionsController {
   async access(@Req() r: Request) {
     const user = r.user.sub;
     const { unlocked, notify } = await this.missions.access(user);
+    // The message is a courtesy: without it the player still gets in, and the next visit sends it.
     if (notify)
       await this.messages.sendSystem(
         user,
         'Du kennst jetzt ein Frontsystem im Galaktischen Bürgerkrieg. Im Lagezentrum siehst du die militärische Lage. Unter „Einsätze“ findest du deine Aufträge und einen kurzen Rundgang.',
         notify,
-      );
+      ).catch((error) => this.logger.error('Front unlock message failed', error));
     return { unlocked };
   }
 

@@ -1,7 +1,7 @@
 jest.mock('./entities/layer.entity', () => ({ Layer: class Layer {} }));
 jest.mock('./entities/galaxy-field.entity', () => ({
   GalaxyField: class GalaxyField {},
-  FactionZone: { FEDERATION: 'FEDERATION', NEUTRAL: 'NEUTRAL' },
+  FactionZone: { FEDERATION: 'FEDERATION', NEUTRAL: 'NEUTRAL', REBEL: 'REBEL', EMPIRE: 'EMPIRE', CONTESTED: 'CONTESTED' },
 }));
 jest.mock('./entities/galaxy-field-type.entity', () => ({
   GalaxyFieldType: class GalaxyFieldType {},
@@ -96,9 +96,26 @@ function createService(
       hyperspaceRouteSegmentRepo as never,
       {} as never,
       { query: jest.fn().mockResolvedValue([]) } as never,
+      {} as never,
     ),
   };
 }
+
+describe('StarmapAdminService season reset', () => {
+  it('keeps every front position on a system outside the home zones', () => {
+    const { service } = createService();
+    const generator = service as unknown as {
+      createTacticalSystemPositions(w: number, h: number, n: number, seed: string): Array<{ x: number; y: number }>;
+      tacticalFactionZoneFor(x: number, y: number, w: number, h: number): string;
+    };
+    // The seed the map editor sends for the reset.
+    const positions = generator.createTacticalSystemPositions(48, 48, 56, 'season-1-tactical');
+    for (const [x, y] of [[32, 16], [29, 21], [26, 27], [20, 29], [18, 36]]) {
+      expect(positions).toContainEqual({ x, y });
+      expect(['CONTESTED', 'NEUTRAL']).toContain(generator.tacticalFactionZoneFor(x, y, 48, 48));
+    }
+  });
+});
 
 describe('StarmapAdminService createLayer', () => {
   it('persists and returns an optional layer award key', async () => {
@@ -217,6 +234,7 @@ describe('StarmapAdminService importLayer colony bindings', () => {
       hyperspaceRouteSegmentRepo as never,
       {} as never,
       entityManager,
+      {} as never,
     );
 
     const result = await service.importLayer({

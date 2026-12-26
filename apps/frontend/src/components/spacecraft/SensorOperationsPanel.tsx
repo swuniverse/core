@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SpacecraftLssMode } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useFrontAccess } from '../starmap/FrontAccess';
 
 interface Props {
   shipId: number;
@@ -15,6 +16,7 @@ const LSS_MODES: Array<{ value: SpacecraftLssMode; label: string }> = [
   { value: 'TERRITORY', label: 'Territorialansicht' },
   { value: 'IMPASSABLE', label: 'Unpassierbarkeitsansicht' },
   { value: 'CARTOGRAPHY', label: 'Kartographieansicht' },
+  { value: 'FRONT', label: 'Bürgerkriegsansicht' },
 ];
 
 export function SensorOperationsPanel({
@@ -23,6 +25,7 @@ export function SensorOperationsPanel({
   onClose,
   onUpdate,
 }: Props) {
+  const frontUnlocked = useFrontAccess();
   const [mode, setMode] = useState<SpacecraftLssMode>('DISABLED');
   const [available, setAvailable] = useState(false);
   const [pending, setPending] = useState(false);
@@ -94,7 +97,7 @@ export function SensorOperationsPanel({
           </button>
         </header>
         <div className="p-2">
-          {LSS_MODES.map((entry) => (
+          {LSS_MODES.filter(({ value }) => value !== 'FRONT' || frontUnlocked).map((entry) => (
             <button
               key={entry.value}
               type="button"

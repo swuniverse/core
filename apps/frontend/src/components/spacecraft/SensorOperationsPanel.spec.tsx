@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { FrontAccess } from '../starmap/FrontAccess';
 import { SensorOperationsPanel } from './SensorOperationsPanel';
 
 const apiMocks = vi.hoisted(() => ({
@@ -29,6 +30,23 @@ describe('SensorOperationsPanel', () => {
     );
     expect(await screen.findByText('Territorialansicht')).toBeTruthy();
     expect(screen.queryByText(/Gravitationswellen-Scan|Tachyon-Scan/)).toBeNull();
+  });
+
+  it.each([true, false])('offers the civil war view only once unlocked (%s)', async (unlocked) => {
+    render(
+      <FrontAccess.Provider value={unlocked}>
+        <SensorOperationsPanel shipId={2} open onClose={vi.fn()} onUpdate={vi.fn()} />
+      </FrontAccess.Provider>,
+    );
+    await screen.findByText('Territorialansicht');
+    const choice = screen.queryByText('Bürgerkriegsansicht');
+    expect(Boolean(choice)).toBe(unlocked);
+    if (!choice) return;
+    await waitFor(() => expect(choice.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(choice);
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/2/lss-mode', { mode: 'FRONT' }),
+    );
   });
 
   it('renders only the STU-style filter choices in its modal', async () => {

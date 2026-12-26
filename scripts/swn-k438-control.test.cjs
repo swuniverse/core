@@ -27,6 +27,9 @@ const {
   FrontSupplyGoods20270115090000,
 } = require('../apps/backend/src/database/migrations/20270115090000-front-supply-goods.ts');
 const {
+  FrontPositions20270116090000,
+} = require('../apps/backend/src/database/migrations/20270116090000-front-positions.ts');
+const {
   FrontMissionsService,
 } = require('../apps/backend/src/modules/starmap/front-missions.service.ts');
 
@@ -162,6 +165,23 @@ test(
       (await sql('SELECT score FROM civil_war_front WHERE system_id=226'))[0]
         .score;
     assert.equal((await sql('SELECT * FROM civil_war_front')).length, 5);
+    // A season reset removes the systems and deals their names anew at the same positions.
+    const positions = new FrontPositions20270116090000();
+    const systems = await sql('SELECT * FROM star_systems');
+    await positions.up(db);
+    await sql("UPDATE civil_war_front SET score=9 WHERE system_id=226");
+    await service.initialize(db.manager);
+    assert.equal(await score(), 9);
+    await sql('DELETE FROM star_systems');
+    assert.equal((await sql('SELECT * FROM civil_war_front')).length, 0);
+    for (const s of systems)
+      await sql('INSERT INTO star_systems VALUES($1,$2,$3,$4,$5)', [s.id, 'Neu ' + s.id, s.cx, s.cy, s.layerId]);
+    await service.initialize(db.manager);
+    assert.equal((await sql('SELECT * FROM civil_war_front WHERE score=0')).length, 5);
+    await positions.down(db);
+    assert.equal((await sql('SELECT * FROM civil_war_eligible')).length, 0);
+    await positions.up(db);
+    for (const s of systems) await sql('UPDATE star_systems SET name=$2 WHERE id=$1', [s.id, s.name]);
     await Promise.all([credit(1), credit(2)]);
     assert.equal(await score(), 4);
     const key = randomUUID();

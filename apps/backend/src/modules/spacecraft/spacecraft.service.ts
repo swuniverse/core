@@ -91,7 +91,6 @@ import {
   type SpacecraftDetailDto,
   type SpacecraftEnergyFlowDto,
   type SpacecraftOperatingModeResultDto,
-  type ShipCentredMapDto,
   type CartographyPlanDto,
   type SpacecraftOwnBuoyDto,
   type SpacecraftColonyHangarDto,
@@ -148,7 +147,6 @@ import {
 import { RegionDiscovery } from '../starmap/entities/region-discovery.entity';
 import { MapRegion } from '../starmap/entities/map-region.entity';
 import {
-  projectSpacecraftLocationToGalaxy,
   resolveContextualCelestialObject,
   resolveContextualCelestialObjectId,
   resolveSpacecraftLocation,
@@ -564,8 +562,8 @@ export class SpacecraftService {
     const dockedAt = ship.dockedAtId
       ? await this.shipRepo.findOneBy({ id: ship.dockedAtId })
       : null;
-    const mapLayerId =
-      ship.location?.galaxyField?.layerId ?? ship.location?.systemField?.starSystem?.layerId;
+    const starSystem = ship.location?.systemField?.starSystem;
+    const mapLayerId = ship.location?.galaxyField?.layerId ?? starSystem?.layerId;
     const [tractoringShip, holdingShip, storedBuoy, knownLayer] = await Promise.all([
       this.shipRepo.findOne({ where: { tractoredShipId: ship.id }, relations: ['shipClass'] }),
       ship.tractoredShipId
@@ -593,7 +591,13 @@ export class SpacecraftService {
       crewMax,
       operatingMode: ship.operatingMode ?? SpacecraftOperatingMode.NORMAL,
       alertState: ship.alertState,
-      location: location!,
+      // The star map aboard opens on the system's galaxy field.
+      location: {
+        ...location!,
+        ...(location?.scope === 'SYSTEM' && starSystem
+          ? { layerId: starSystem.layerId, galaxyX: starSystem.cx, galaxyY: starSystem.cy }
+          : {}),
+      },
       region:
         fieldExplored && galaxyField?.region
           ? {
@@ -713,69 +717,6 @@ export class SpacecraftService {
     ship.lssMode = mode as SpacecraftLssMode;
     await this.shipRepo.save(ship);
     return { mode: ship.lssMode, available: true, reason: null };
-  }
-
-  async getShipCentredMap(
-    shipId: number,
-    userId: number,
-    sectionX = 0,
-    sectionY = 0,
-  ): Promise<ShipCentredMapDto> {
-    const ship = await this.findOne(shipId, userId);
-    const location = projectSpacecraftLocationToGalaxy(ship);
-    if (!location)
-      throw new BadRequestException('Schiff ist keiner Karte zugeordnet');
-    const layer = await this.layerRepo.findOneBy({ id: location.layerId });
-    if (!layer) throw new NotFoundException('Kartenebene nicht gefunden');
-    const origin = { x: location.x, y: location.y };
-    const size = 20;
-    const center = {
-      x: Math.max(1, Math.min(layer.width, origin.x + sectionX * size)),
-      y: Math.max(1, Math.min(layer.height, origin.y + sectionY * size)),
-    };
-    const half = size / 2;
-    const fields = await this.galaxyFieldRepo
-      .createQueryBuilder('field')
-      .leftJoinAndSelect('field.fieldType', 'fieldType')
-      .leftJoinAndSelect('field.starSystem', 'starSystem')
-      .where('field.layerId = :layerId', { layerId: location.layerId })
-      .andWhere('field.cx BETWEEN :minX AND :maxX', {
-        minX: Math.max(1, center.x - half),
-        maxX: Math.min(layer.width, center.x + half - 1),
-      })
-      .andWhere('field.cy BETWEEN :minY AND :maxY', {
-        minY: Math.max(1, center.y - half),
-        maxY: Math.min(layer.height, center.y + half - 1),
-      })
-      .getMany();
-    return {
-      layerId: location.layerId,
-      origin,
-      center,
-      section: { x: sectionX, y: sectionY, size },
-      navigation: {
-        north: center.y - half > 1,
-        east: center.x + half - 1 < layer.width,
-        south: center.y + half - 1 < layer.height,
-        west: center.x - half > 1,
-        returnToShip: origin,
-      },
-      overlays: { territory: true, impassability: true, effects: true },
-      fields: fields.map((field) => ({
-        id: field.id,
-        x: field.cx,
-        y: field.cy,
-        name: field.starSystem?.name ?? field.fieldType.name,
-        fieldTypeKey: field.fieldType.key,
-        fieldTypeId: field.fieldType.id,
-        systemTypeId: field.systemTypeId,
-        factionZone: field.factionZone,
-        passable: field.passableOverride ?? field.isPassable,
-        effects: [...(field.effectFlags ?? []), ...(field.effects ?? [])],
-        systemName: field.starSystem?.name ?? null,
-        tooltip: `[${field.cx},${field.cy}] ${field.starSystem?.name ?? field.fieldType.name}`,
-      })),
-    };
   }
 
   async getCartography(
@@ -1447,6 +1388,16 @@ export class SpacecraftService {
     const exposed = !active && system.active && (systemKey === 'WARPDRIVE' || systemKey === 'CLOAK');
     systems[systemKey] = { ...system, active };
     ship.runtimeSystems = systems;
+    // The laboratory brings its own LSS view, which marks the fields still to be surveyed.
+    if (active && systemKey === 'ASTROMETRY_LAB') {
+      ship.lssMode = SpacecraftLssMode.CARTOGRAPHY;
+    } else if (
+      labWasActive &&
+      !systems.ASTROMETRY_LAB?.active &&
+      ship.lssMode === SpacecraftLssMode.CARTOGRAPHY
+    ) {
+      ship.lssMode = SpacecraftLssMode.DISABLED;
+    }
     if (
       (active && systemKey === 'CLOAK' && labWasActive) ||
       (!active &&
@@ -3531,6 +3482,7 @@ export class SpacecraftService {
             id: f.id,
             sx: f.sx,
             sy: f.sy,
+            isPassable: f.isPassable,
             sunZone: f.fieldType.key === STAR_CORE_KEY ? 'core' as const : sunZoneAt(starLayers, f.sx, f.sy),
             effects: f.effects,
             anomalies: anomaliesByField.get(f.id) ?? [],
@@ -3760,7 +3712,7 @@ export class SpacecraftService {
             ? { id: f.starSystem.id, name: f.starSystem.name }
             : null,
           regionName: f.region?.name ?? null,
-          isPassable: f.isPassable,
+          isPassable: f.passableOverride ?? f.isPassable,
         };
       }),
       wrecks: wrecks
