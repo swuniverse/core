@@ -37,6 +37,7 @@ import {
   getStarTileIdAt,
   STARMAP_CELL_SIZE,
 } from '../../lib/starmap-render';
+import { territoryCells } from './territory';
 import { terrainAppearance } from '../../lib/map-terrain';
 import { featherNebulaSprite, loadTerrainTexture } from '../../lib/map-terrain-pixi';
 import { getNebulaCloudPixiTexture } from '../../lib/nebula-cloud-pixi';
@@ -344,26 +345,11 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       graphics.clear();
       const explored = new Set(fields.map((field) => `${field.cx}:${field.cy}`));
       if (showTerritory) {
-        const strongest = new Map<string, StarmapInfluenceAreaDto>();
-        for (const area of influence) {
-          const key = `${area.cx}:${area.cy}`;
-          if (!explored.has(key) || (strongest.get(key)?.strength ?? -Infinity) >= area.strength) continue;
-          strongest.set(key, area);
-        }
-        for (const area of strongest.values()) {
-          const color = Number.parseInt(area.color.slice(1), 16) || 0x64748b;
-          const x = (area.cx - 1) * CELL_SIZE;
-          const y = (area.cy - 1) * CELL_SIZE;
-          graphics.rect(x, y, CELL_SIZE, CELL_SIZE).fill({ color, alpha: 0.22 });
-          for (const [dx, dy, edge] of [
-            [-1, 0, [x, y, x, y + CELL_SIZE]],
-            [1, 0, [x + CELL_SIZE, y, x + CELL_SIZE, y + CELL_SIZE]],
-            [0, -1, [x, y, x + CELL_SIZE, y]],
-            [0, 1, [x, y + CELL_SIZE, x + CELL_SIZE, y + CELL_SIZE]],
-          ] as const) {
-            const neighbor = strongest.get(`${area.cx + dx}:${area.cy + dy}`);
-            if (neighbor?.sourceType === area.sourceType && neighbor.sourceId === area.sourceId) continue;
-            graphics.moveTo(edge[0], edge[1]).lineTo(edge[2], edge[3]).stroke({ color, width: 1.2, alpha: 0.9 });
+        for (const cell of territoryCells(influence, (cx, cy) => explored.has(`${cx}:${cy}`))) {
+          const color = Number.parseInt(cell.color.slice(1), 16) || 0x64748b;
+          graphics.rect(cell.x, cell.y, CELL_SIZE, CELL_SIZE).fill({ color, alpha: 0.22 });
+          for (const [x1, y1, x2, y2] of cell.edges) {
+            graphics.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, width: 1.2, alpha: 0.9 });
           }
         }
       }

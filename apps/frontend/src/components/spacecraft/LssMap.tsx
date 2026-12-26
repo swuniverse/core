@@ -7,12 +7,14 @@ import {
   type AnomalyViewDto,
   type FieldEffect,
   type FrontMissionSighting,
+  type SpacecraftLssMode,
 } from '@swuniverse/shared';
 import {
   getGalaxyFieldMarker,
   getGalaxyFieldStyle,
   getSystemFieldStyle,
 } from './field-styles';
+import { LssFilterOverlay, LssFilterStatus } from './LssFilterOverlay';
 import { PlanetImg } from '../PlanetImg';
 import { AnomalyMarkers, formatAnomaly } from '../starmap/AnomalyMarker';
 import {
@@ -61,6 +63,7 @@ interface SystemLocalField {
   id?: number;
   sx: number;
   sy: number;
+  isPassable?: boolean;
   redacted?: boolean;
   /** Backend SunCoronaConsequence: outer ring of a sun is corona, the inside is core. */
   sunZone?: 'core' | 'corona' | null;
@@ -122,7 +125,7 @@ export interface LocalMapContext {
   systemName: string | null;
   nearestSystem: { id: number; name: string; cx: number; cy: number } | null;
   nearbyRouteNames: string[];
-  lssMode?: 'DISABLED' | 'TERRITORY' | 'IMPASSABLE' | 'CARTOGRAPHY';
+  lssMode?: SpacecraftLssMode;
   cartography?: {
     systemId: number | null;
     explored: boolean;
@@ -372,8 +375,9 @@ export function LssMap({
           {localMap.warning}
         </div>
       )}
+      <LssFilterStatus localMap={localMap} />
       <div
-        className="grid min-w-max"
+        className="relative grid w-max min-w-max"
         style={{
           gridTemplateColumns: `40px repeat(${xValues.length}, ${cellSize}px)`,
         }}
@@ -661,6 +665,7 @@ export function LssMap({
             </Fragment>
           );
         })}
+        <LssFilterOverlay localMap={localMap} bounds={bounds} cellSize={cellSize} />
       </div>
     </div>
   );

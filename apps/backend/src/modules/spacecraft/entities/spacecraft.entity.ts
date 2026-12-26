@@ -53,6 +53,7 @@ export enum SpacecraftLssMode {
   TERRITORY = 'TERRITORY',
   IMPASSABLE = 'IMPASSABLE',
   CARTOGRAPHY = 'CARTOGRAPHY',
+  FRONT = 'FRONT',
 }
 
 @Entity('spacecraft')

@@ -987,21 +987,6 @@ export class SpacecraftController {
     return this.spacecraftService.setLssMode(id, req.user.sub, dto.mode);
   }
 
-  @Get(':id/centred-map')
-  getCentredMap(
-    @Param('id', ParseIntPipe) id: number,
-    @Request() req: { user: { sub: number } },
-    @Query('sectionX') sectionX?: string,
-    @Query('sectionY') sectionY?: string,
-  ) {
-    return this.spacecraftService.getShipCentredMap(
-      id,
-      req.user.sub,
-      Number(sectionX) || 0,
-      Number(sectionY) || 0,
-    );
-  }
-
   @Get(':id/cartography')
   async getCartography(
     @Param('id', ParseIntPipe) id: number,

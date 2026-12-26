@@ -4,6 +4,7 @@ import {
   type MovementResultDto,
   type MovementStopReason,
   type SpaceLocationDto,
+  type SpacecraftLssMode,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { shipCursorImage } from '../../lib/assets';
@@ -33,7 +34,7 @@ interface Ship {
     }
   >;
   dockedAtId?: number | null;
-  lssMode?: 'DISABLED' | 'TERRITORY' | 'IMPASSABLE' | 'CARTOGRAPHY';
+  lssMode?: SpacecraftLssMode;
   navigationBounds?: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
@@ -230,9 +231,10 @@ export function NavigationPanel({
   const canMove =
     ship.runtimeSystems?.WARPDRIVE != null ||
     ship.runtimeSystems?.SUBLIGHT_DRIVE != null;
-  // Open measure points are always framed on the map while a plan is active;
-  // the Kartographieansicht is no longer needed to see them.
+  // Open measure points are framed only in the Kartographieansicht, which the
+  // Astrometrie-Labor switches on.
   const cartographyPoints =
+    ship.lssMode === 'CARTOGRAPHY' &&
     cartography?.status === 'PLANNED' &&
     (cartography.targetType === 'REGION'
       ? localMap?.mode !== 'system'

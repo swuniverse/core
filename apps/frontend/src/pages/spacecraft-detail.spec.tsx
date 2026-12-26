@@ -31,6 +31,10 @@ vi.mock('../lib/assets', () => ({
   systemTypeImage: () => '/system.png',
 }));
 
+vi.mock('../components/starmap/StarmapView', () => ({
+  StarmapView: ({ target }: { target: unknown }) => <output data-testid="starmap-view">{JSON.stringify(target)}</output>,
+}));
+
 const ship = {
   id: 2,
   name: 'Falke',
@@ -103,6 +107,27 @@ function CurrentLocation() {
 }
 
 describe('SpacecraftDetailPage', () => {
+  it.each([
+    [{ scope: 'GALAXY', layerId: 3, x: 5, y: 6 }, { layerId: 3, x: 5, y: 6 }],
+    [{ scope: 'SYSTEM', systemId: 9, x: 2, y: 4, layerId: 3, galaxyX: 26, galaxyY: 27 }, { layerId: 3, x: 26, y: 27 }],
+  ])('opens the shared star map on the ship position', async (location, target) => {
+    apiMocks.get.mockImplementation(async (path: string) => {
+      if (path === '/spacecraft/2') return { ...ship, location };
+      if (path.endsWith('/local-map')) return map;
+      if (path.endsWith('/field-context') || path.endsWith('/torpedoes') || path.endsWith('/cartography')) return null;
+      return [];
+    });
+    render(
+      <MemoryRouter initialEntries={['/spacecraft/2']}>
+        <Routes><Route path="/spacecraft/:id" element={<SpacecraftDetailPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Karte anzeigen' }))[0]);
+    expect(screen.getByRole('dialog', { name: 'Sternkarte' })).toBeTruthy();
+    expect(JSON.parse(screen.getByTestId('starmap-view').textContent ?? '')).toEqual(target);
+    expect(apiMocks.get.mock.calls.some(([path]) => String(path).includes('centred-map'))).toBe(false);
+  });
+
   it('refreshes shield regeneration only for the selected ship', async () => {
     socketHandlers.delete(WsEventType.SPACECRAFT_EVENT);
     apiMocks.get.mockImplementation((path: string) => {

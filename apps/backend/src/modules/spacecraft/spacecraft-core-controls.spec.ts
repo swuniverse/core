@@ -65,6 +65,7 @@ import { SpacecraftService } from './spacecraft.service';
 function createService() {
   const ship = {
     id: 2,
+    lssMode: 'DISABLED',
     userId: 1,
     name: 'Falke',
     shipClassId: 3,
@@ -567,6 +568,16 @@ describe('spacecraft core detail controls', () => {
 
     expect(ship.energy).toBe(19);
     expect((ship.runtimeSystems as any).ASTROMETRY_LAB.active).toBe(true);
+    expect(ship.lssMode).toBe('CARTOGRAPHY');
+
+    await service.toggleSystem(2, 1, 'ASTROMETRY_LAB', false);
+    expect(ship.lssMode).toBe('DISABLED');
+
+    // Another view the player picked meanwhile stays.
+    await service.toggleSystem(2, 1, 'ASTROMETRY_LAB', true);
+    ship.lssMode = 'FRONT';
+    await service.toggleSystem(2, 1, 'ASTROMETRY_LAB', false);
+    expect(ship.lssMode).toBe('FRONT');
   });
 
   describe('weapons while unalerted (STU isUnalerted)', () => {

@@ -43,12 +43,8 @@ import { StationTradePostPanel } from '../components/spacecraft/StationTradePost
 import { StationShipyardPanel } from '../components/spacecraft/StationShipyardPanel';
 import { StationExpansionPanel } from '../components/spacecraft/StationExpansionPanel';
 import { StationConstructionProgressPanel } from '../components/spacecraft/StationConstructionProgressPanel';
-import {
-  spaceBackgroundTile,
-  starTileImage,
-  systemTypeImage,
-} from '../lib/assets';
 import { useFrontAccess } from '../components/starmap/FrontAccess';
+import { StarmapView, type StarmapTarget } from '../components/starmap/StarmapView';
 import { useToastSetter } from '../components/Toast';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
@@ -456,6 +452,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
               stationId={ship.id}
               isSensorArray={ship.stationRole === 'SENSOR'}
               lssActive={ship.runtimeSystems?.LONG_RANGE_SENSORS?.active}
+              lssMode={ship.lssMode}
               onUpdate={refreshShipAndStorage}
             />
             <StationRepairPanel ship={ship} onChanged={refreshShipAndStorage} />
@@ -511,7 +508,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
 
       {navigationOpen && (
         <StarMapDialog
-          shipId={ship.id}
+          target={galaxyPosition(ship.location)}
           onClose={() => setNavigationOpen(false)}
         />
       )}
@@ -580,60 +577,26 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
   );
 }
 
-interface StarMapField {
-  id: number;
-  x: number;
-  y: number;
-  name: string;
-  passable: boolean;
-  fieldTypeKey: string;
-  fieldTypeId: number;
-  systemTypeId?: number | null;
-  tooltip: string;
-}
-
-interface StarMapData {
-  center: { x: number; y: number };
-  fields: StarMapField[];
-}
-
+/** The same star map as on the map page, opened on the ship's position. */
 function StarMapDialog({
-  shipId,
+  target,
   onClose,
 }: {
-  shipId: number;
+  target: StarmapTarget | null;
   onClose: () => void;
 }) {
-  const [map, setMap] = useState<StarMapData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .get<StarMapData>(
-        `/spacecraft/${shipId}/centred-map?sectionX=0&sectionY=0`,
-      )
-      .then(setMap)
-      .catch((err: unknown) =>
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Sternkarte konnte nicht geladen werden',
-        ),
-      );
-  }, [shipId]);
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Sternkarte"
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-2"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className="max-h-[90vh] w-full max-w-4xl overflow-auto border border-swu-border bg-swu-bg p-3 shadow-xl">
-        <header className="mb-3 flex items-center justify-between border-b border-swu-border pb-2">
+      <section className="flex h-[96svh] w-full max-w-[1600px] flex-col overflow-auto border border-swu-border bg-swu-bg p-3 shadow-xl">
+        <header className="mb-3 flex shrink-0 items-center justify-between border-b border-swu-border pb-2">
           <h2 className="text-sm font-bold text-swu-primary">Sternkarte</h2>
           <button
             type="button"
@@ -643,52 +606,16 @@ function StarMapDialog({
             Schließen
           </button>
         </header>
-        {error ? (
-          <p role="alert" className="text-xs text-red-300">
-            {error}
-          </p>
-        ) : !map ? (
-          <p className="text-xs text-swu-muted">Sternkarte wird geladen…</p>
-        ) : (
-          <div
-            className="grid gap-px bg-swu-border"
-            style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}
-          >
-            {Array.from({ length: 400 }, (_, index) => {
-              const x = map.center.x - 10 + (index % 20);
-              const y = map.center.y - 10 + Math.floor(index / 20);
-              const field = map.fields.find(
-                (entry) => entry.x === x && entry.y === y,
-              );
-              const isShip = x === map.center.x && y === map.center.y;
-              return (
-                <div
-                  key={`${x}-${y}`}
-                  title={field?.tooltip ?? `[${x},${y}] unbekannt`}
-                  className={`relative aspect-square min-w-0 overflow-hidden border border-black/20 ${isShip ? 'z-10 ring-2 ring-emerald-400' : field?.passable ? '' : 'opacity-60'}`}
-                  style={{
-                    backgroundImage: `url(${field?.fieldTypeKey === 'EMPTY_SPACE' ? spaceBackgroundTile(x, y) : field ? starTileImage(field.fieldTypeId) : spaceBackgroundTile(x, y)})`,
-                    backgroundSize: 'cover',
-                  }}
-                >
-                  {field?.systemTypeId && (
-                    <img
-                      src={systemTypeImage(field.systemTypeId)}
-                      alt=""
-                      className="absolute inset-0 size-full object-contain"
-                    />
-                  )}
-                  {isShip && (
-                    <span className="absolute inset-0 grid place-items-center text-sm text-emerald-300">
-                      ◆
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <StarmapView target={target} />
       </section>
     </div>
   );
+}
+
+function galaxyPosition(location: Spacecraft['location']): StarmapTarget | null {
+  if (location.scope === 'GALAXY') return { layerId: location.layerId, x: location.x, y: location.y };
+  const { layerId, galaxyX, galaxyY } = location;
+  return layerId != null && galaxyX != null && galaxyY != null
+    ? { layerId, x: galaxyX, y: galaxyY }
+    : null;
 }
