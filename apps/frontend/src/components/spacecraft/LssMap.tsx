@@ -6,6 +6,7 @@ import {
   knownFieldEffects,
   type AnomalyViewDto,
   type FieldEffect,
+  type FrontMissionSighting,
 } from '@swuniverse/shared';
 import {
   getGalaxyFieldMarker,
@@ -167,6 +168,8 @@ export interface LocalMapSystem {
   systemId: number;
   systemName: string | null;
   systemTypeId?: number;
+  /** Fields of accepted front missions the sensors see right now. */
+  missionTargets?: FrontMissionSighting[];
   fields: SystemLocalField[];
   stars?: Array<{
     centerX: number;
@@ -292,6 +295,11 @@ export function LssMap({
   const { shipX, shipY, sensorRange } = localMap;
   const cartographyPointKeys = new Set(
     cartographyPoints.map(({ x, y }) => `${x}:${y}`),
+  );
+  const missionFields = new Set(
+    (localMap.mode === 'system' ? (localMap.missionTargets ?? []) : []).map(
+      ({ x, y }) => `${x}:${y}`,
+    ),
   );
   const bounds = localMap.bounds ?? {
     minX: Math.max(1, shipX - sensorRange),
@@ -571,6 +579,7 @@ export function LssMap({
                   obj?.classId != null ? planetThumbnail(obj.classId) : null;
                 const terrain = systemFieldBackground(field.fieldType, x, y);
                 const fieldTileImage = terrain.image;
+                const isMissionField = missionFields.has(`${x}:${y}`);
                 const isCorona = field.sunZone === 'corona';
                 const isSunCore = field.sunZone === 'core';
                 const fallbackLabel = obj
@@ -587,8 +596,8 @@ export function LssMap({
                     type="button"
                     onClick={() => onFieldClick(x, y)}
                     style={{ width: cellSize, height: cellSize }}
-                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
-                    title={isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : undefined}
+                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isMissionField ? ', Auftragsziel' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                    title={[isMissionField && 'Auftragsziel', isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : null].filter(Boolean).join(' · ') || undefined}
                     className={[
                       showStarTile
                         ? 'relative flex items-center justify-center overflow-hidden border-0 rounded-none'
@@ -601,7 +610,7 @@ export function LssMap({
                         : '',
                       isShip ? 'ring-2 ring-emerald-400 z-10' : '',
                       isTarget ? 'ring-2 ring-swu-accent z-10' : '',
-                      isCartographyPoint
+                      isCartographyPoint || isMissionField
                         ? 'ring-[3px] ring-amber-400 ring-inset z-10 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
                         : '',
                     ].join(' ')}

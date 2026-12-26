@@ -65,7 +65,7 @@ function cargoTransfer(
   status: 'FRIEND' | 'ENEMY' | 'NEUTRAL',
   resolver?: RelationshipResolverService,
   targetShieldsActive = false,
-  { docked = false, ionStorm = false } = {},
+  { docked = false, ionStorm = false, privateTo = null as number | null } = {},
 ) {
   const sourceShip = {
     id: 1,
@@ -81,6 +81,7 @@ function cargoTransfer(
   const targetShip = {
     id: 2,
     userId: 11,
+    privateToUserId: privateTo,
     status: 'IDLE',
     runtimeSystems: targetShieldsActive ? { SHIELDS: { active: true } } : {},
     cargoMax: 10,
@@ -127,7 +128,7 @@ function cargoTransfer(
     crewEnhancement as never,
   );
 
-  return { service, targetCargo, chargeEnergy, crewEnhancement, manager };
+  return { service, sourceCargo, targetCargo, chargeEnergy, crewEnhancement, manager };
 }
 
 describe('TransferService ship transfers', () => {
@@ -356,6 +357,31 @@ describe('TransferService ship transfers', () => {
     });
     await docked.service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
     expect(docked.targetCargo.amount).toBe(1);
+  });
+
+  it('hands goods for a mission ship to its mission instead of the hold', async () => {
+    const { service, sourceCargo, targetCargo, manager } = cargoTransfer('FRIEND', undefined, true, { privateTo: 10 });
+    const afterCommit = jest.fn(async () => undefined);
+    const listener = jest.fn(async () => afterCommit);
+    service.registerPrivateDeliveryListener(async () => null);
+    service.registerPrivateDeliveryListener(listener);
+
+    await service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'TO_TARGET');
+
+    expect(listener).toHaveBeenCalledWith(manager, {
+      userId: 10, targetShipId: 2, commodityId: cargoCommodityId, amount: 1,
+    });
+    expect([sourceCargo.amount, targetCargo.amount]).toEqual([1, 0]);
+    expect(afterCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets nobody take goods out of a mission ship', async () => {
+    const { service, targetCargo } = cargoTransfer('FRIEND', undefined, false, { privateTo: 10 });
+    targetCargo.amount = 1;
+    await expect(
+      service.transferShipCargo(1, 10, 2, cargoCommodityId, 1, 'FROM_TARGET'),
+    ).rejects.toThrow('Von diesem Schiff kannst du nichts holen');
+    expect(targetCargo.amount).toBe(1);
   });
 
   it('rejects non-beamable cargo', async () => {

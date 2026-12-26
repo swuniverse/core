@@ -51,6 +51,14 @@ jobs:
       - name: Deployment failure and concurrency tests
         run: node --test scripts/deployment/*.test.mjs
 
+      - name: Civil war pilot and transaction tests
+        env:
+          SWU_M2_TEST_URL: postgresql://swuniverse:test@localhost:5432/swuniverse_test
+          TS_NODE_COMPILER_OPTIONS: '{"module":"CommonJS","moduleResolution":"node","experimentalDecorators":true}'
+        run: |
+          node --test scripts/swn-k438-pilot.test.mjs
+          node -r ts-node/register/transpile-only --test scripts/swn-k438-control.test.cjs
+
       # Runs before build on purpose: typecheck must work from a clean checkout.
       - run: npx nx run-many --target=typecheck --all
 

@@ -416,6 +416,20 @@ describe('LssMap', () => {
     expect(field.className).toContain('ring-amber-400');
   });
 
+  it('marks a sighted mission field until it is out of sight', () => {
+    const map = { ...systemMap(201), missionTargets: [{ x: 1, y: 14 }] };
+    const { rerender } = render(
+      <LssMap localMap={map} navTarget={null} onFieldClick={vi.fn()} />,
+    );
+    const field = screen.getByRole('button', { name: /Feld 1,14.*Auftragsziel/ });
+    expect(field.className).toContain('ring-amber-400');
+
+    rerender(
+      <LssMap localMap={{ ...map, missionTargets: [] }} navTarget={null} onFieldClick={vi.fn()} />,
+    );
+    expect(screen.queryByRole('button', { name: /Auftragsziel/ })).toBeNull();
+  });
+
   it('does not mark unmatched system fields', () => {
     render(
       <LssMap

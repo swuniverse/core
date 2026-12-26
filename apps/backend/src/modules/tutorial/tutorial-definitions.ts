@@ -191,7 +191,7 @@ export const TUTORIAL_DEFINITIONS: TutorialDefinitions = {
       {
         id: 'starmap-layers',
         title: 'Kartenebenen',
-        text: 'Mit der Ebenenauswahl wechselst du zwischen den kartierten Regionen der Galaxis.',
+        text: 'Mit der Ebenenauswahl wechselst du die Region. In der Galaxis kämpfen das Imperium und die Rebellenallianz um strategisch wichtige Systeme. Kartographiere ein Frontsystem, um „Einsätze“ freizuschalten. Ein Langstreckenscan allein reicht nicht.',
         targets: ['map-layer'],
       },
       {
@@ -204,7 +204,7 @@ export const TUTORIAL_DEFINITIONS: TutorialDefinitions = {
       {
         id: 'starmap-systems',
         title: 'Sternensysteme',
-        text: 'Wähle ein bekanntes Sternensystem, um seine Felder auf der Karte einzublenden. Systemdaten bleiben durch deine persönliche Systementdeckung geschützt.',
+        text: 'Wähle ein bekanntes System, um seine Felder zu sehen. Für die Kartographie brauchst du ein aktives Astrometrie-Labor. Fliege alle Messpunkte an. Wähle „Kartographierung finalisieren (System)“. Nach drei Ticks kennst du das System.',
         targets: ['map-system-details'],
         fallbackIndex: 0,
       },

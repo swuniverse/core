@@ -689,3 +689,76 @@ export interface AdminWeatherLayerDto {
   height: number;
   stormFields: Array<{ cx: number; cy: number }>;
 }
+
+export interface CivilWarFrontDto {
+  systemId: number;
+  name: string;
+  cx: number;
+  cy: number;
+  score: number;
+  status: 'EMPIRE' | 'EMPIRE_INFLUENCE' | 'CONTESTED' | 'REBEL_INFLUENCE' | 'REBEL';
+  lastChange: { at: string; delta: number } | null;
+}
+
+export type FrontMissionKind = 'SCAN' | 'IDENTIFY' | 'SUPPLY';
+export interface FrontSupply {
+  commodityId: number;
+  name: string;
+  amount: number;
+}
+export interface FrontMissionOrder {
+  id: string;
+  kind: FrontMissionKind;
+  /** Control score around the completed mission; `null` while it is open. */
+  before: number | null;
+  after: number | null;
+  prestige: number | null;
+  /** Units delivered so far (SUPPLY only). */
+  progress: number;
+  /** The good and amount this mission was accepted with (SUPPLY only). */
+  supply: FrontSupply | null;
+  targetName: string | null;
+  /** The target ship was destroyed: the mission can no longer be fulfilled today. */
+  lost: boolean;
+}
+export interface FrontMissionTarget {
+  systemId: number;
+  name: string;
+  layerId: number;
+  cx: number;
+  cy: number;
+  score: number;
+  faction: 1 | 2;
+  day: string;
+  used: number;
+  factionUsed: number;
+  /** What the system needs today; `null` when supply is unavailable. */
+  supply: FrontSupply | null;
+  missions: Array<{ kind: FrontMissionKind; points: number; prestige: number }>;
+  orders: FrontMissionOrder[];
+}
+/** Field an open reconnaissance mission asks for, while the ship's long range sensors see it. Ships are only counted, like all contacts. */
+export interface FrontMissionSighting {
+  x: number;
+  y: number;
+}
+/** One completed mission of the player, for the popup and the log under "Einsätze". */
+export interface FrontMissionResult {
+  id: string;
+  at: string;
+  systemId: number;
+  systemName: string;
+  kind: FrontMissionKind;
+  targetName: string | null;
+  faction: 1 | 2;
+  before: number;
+  after: number;
+  /** Ansehen including `takeoverBonus`. */
+  prestige: number;
+  takeoverBonus: number;
+}
+/** Payload of FRONT_MISSION_UPDATED: a completed mission, or why an attempt did not count. */
+export interface FrontMissionUpdate {
+  result: FrontMissionResult | null;
+  error: string | null;
+}

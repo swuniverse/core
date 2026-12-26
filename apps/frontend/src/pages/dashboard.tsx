@@ -1,3 +1,5 @@
+import { useFrontAccess } from '../components/starmap/FrontAccess';
+import { FrontOverview } from './front-overview';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
@@ -22,6 +24,7 @@ import {
 } from './dashboard/DashboardLowerSections';
 
 export function DashboardPage() {
+  const frontUnlocked = useFrontAccess();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -497,6 +500,7 @@ export function DashboardPage() {
             <DashboardColonies data={data} />
           </div>
           <DashboardAttention data={data} />
+          {frontUnlocked && <FrontOverview />}
           <DashboardFleet data={data} />
           <DashboardMessages data={data} />
           <DashboardForum data={data} />
