@@ -55,7 +55,7 @@ it('accepts once, then names the task and leads to the ship list only', async ()
   const button = await screen.findByRole('button', {
     name: 'Versorgung Schiff annehmen',
   });
-  expect(screen.getByText(/^40 Plasma an einen Kreuzer/)).toBeTruthy();
+  expect(screen.getByText(/^40 Plasma an ein Schiff/)).toBeTruthy();
   board = [{ ...t, orders: [order] }];
   fireEvent.click(button);
   fireEvent.click(button);
@@ -63,7 +63,7 @@ it('accepts once, then names the task and leads to the ship list only', async ()
     await screen.findByText('Angenommen · 4 / 25 geliefert'),
   ).toBeTruthy();
   // An accepted mission keeps its own good.
-  expect(screen.getByText('25 Phrik an Kreuzer Vigilance in Taris liefern')).toBeTruthy();
+  expect(screen.getByText('25 Phrik an die Vigilance in Taris liefern')).toBeTruthy();
   expect(api.post).toHaveBeenCalledTimes(1);
   expect(api.post).toHaveBeenCalledWith('/front-missions/accept/226/SUPPLY', {});
   expect(

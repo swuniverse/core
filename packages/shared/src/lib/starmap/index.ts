@@ -744,7 +744,7 @@ export interface FrontMissionSighting {
   kind: FrontMissionKind;
   x: number;
   y: number;
-  /** SUPPLY only: the class of an unknown ship stays hidden. */
+  /** Class of the target ship; `null` for a field. */
   shipClassKey: string | null;
 }
 /** One completed mission of the player, for the popup and the log under "Einsätze". */

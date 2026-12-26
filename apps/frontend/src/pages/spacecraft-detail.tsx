@@ -12,7 +12,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { useSocket } from '../hooks/use-socket';
 import { WsEventType, stripShipNameBbCode } from '@swuniverse/shared';
-import type { LocalMapResponse } from '../components/spacecraft/LssMap';
 import { NavigationPanel } from '../components/spacecraft/NavigationPanel';
 import { StationLssPanel } from '../components/spacecraft/StationLssPanel';
 import { ShipHeaderTable } from '../components/spacecraft/ShipHeaderTable';
@@ -37,7 +36,7 @@ import { SelfDestructPanel } from '../components/spacecraft/SelfDestructPanel';
 import { StationScrappingPanel } from '../components/spacecraft/StationScrappingPanel';
 import { AllianceDepotPanel } from '../components/spacecraft/AllianceDepotPanel';
 import { SensorOperationsPanel } from '../components/spacecraft/SensorOperationsPanel';
-import { FrontMissionPanel } from '../components/spacecraft/FrontMissionPanel';
+import { FrontMissionPopup } from '../components/spacecraft/FrontMissionPopup';
 import { DockingPanel } from '../components/spacecraft/DockingPanel';
 import { StationRepairPanel } from '../components/spacecraft/StationRepairPanel';
 import { StationTradePostPanel } from '../components/spacecraft/StationTradePostPanel';
@@ -114,7 +113,6 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
   const setActionError = useToastSetter('error');
   const actionResult = useActionResult();
   const frontUnlocked = useFrontAccess();
-  const [localMap, setLocalMap] = useState<LocalMapResponse | null>(null);
 
   const fetchShip = useCallback(async () => {
     const data = await api.get<Spacecraft>(`/spacecraft/${id}`);
@@ -473,22 +471,12 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
               ship={ship}
               onShipUpdate={refreshShipAndStorage}
               refreshVersion={shipRefreshVersion}
-              onLocalMapChange={setLocalMap}
               cartography={cartography}
               onActionResult={actionResult.show}
             />
           </div>
           <div className="space-y-2">
-            {frontUnlocked && (
-              <FrontMissionPanel
-                shipId={ship.id}
-                location={ship.location}
-                sightings={
-                  (localMap?.mode === 'system' && localMap.missionTargets) || []
-                }
-                refreshKey={shipRefreshVersion}
-              />
-            )}
+            {frontUnlocked && <FrontMissionPopup />}
             {controlCenter}
             <FleetControlPanel
               shipId={ship.id}

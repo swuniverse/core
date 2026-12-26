@@ -4,7 +4,7 @@ import type {
   FrontSupply,
 } from '@swuniverse/shared';
 
-/** All mission kinds in display order. A new kind only needs an entry here and its steps in the ship panel. */
+/** All mission kinds in display order. A new kind only needs an entry here and in `missionGoal`. */
 export const MISSION_TEXT: Record<
   FrontMissionKind,
   { name: string; task: string }
@@ -19,7 +19,7 @@ export const MISSION_TEXT: Record<
   },
   SUPPLY: {
     name: 'Versorgung Schiff',
-    task: 'Fracht an einen Kreuzer deiner Fraktion übergeben',
+    task: 'Fracht an ein Schiff deiner Fraktion übergeben',
   },
 };
 
@@ -29,7 +29,7 @@ export const missionTask = (
   supply: FrontSupply | null | undefined,
 ) =>
   kind === 'SUPPLY' && supply
-    ? `${supply.amount} ${supply.name} an einen Kreuzer deiner Fraktion übergeben`
+    ? `${supply.amount} ${supply.name} an ein Schiff deiner Fraktion übergeben`
     : MISSION_TEXT[kind].task;
 
 /** The task of an accepted mission. It never names a position: the player searches with the LSS. */
@@ -41,4 +41,4 @@ export const missionGoal = (
     ? `Gesuchtes Feld in ${system} finden und scannen`
     : kind === 'IDENTIFY'
       ? `Unbekanntes Schiff in ${system} finden und scannen`
-      : `${supply?.amount} ${supply?.name} an Kreuzer ${targetName} in ${system} liefern`;
+      : `${supply?.amount} ${supply?.name} an die ${targetName} in ${system} liefern`;

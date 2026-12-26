@@ -34,7 +34,7 @@ const knownTargets = ` FROM civil_war_front f JOIN civil_war_eligible e USING(sy
  JOIN layer_knowledge k ON k."layerId"=l.id AND k."userId"=$1
  JOIN system_explorations x ON x."starSystemId"=s.id AND x."userId"=$1
  JOIN users u ON u.id=$1 AND u."factionId" IN (1,2)`;
-/** Fields of the system a mission may point to: the long range sensors can see them, and none is used by another open mission of the player. */
+/** Fields of the system a mission may point to: the long range sensors can see them, and the player had no mission there today. Fields that are new to the player come first. */
 const FREE_FIELD = `
  SELECT l.id FROM system_fields f JOIN space_locations l ON l."systemFieldId"=f.id
  JOIN galaxy_field_types ft ON ft.id=f."fieldTypeId"
@@ -45,7 +45,7 @@ const FREE_FIELD = `
  AND NOT EXISTS (SELECT FROM trade_posts p WHERE p."locationId"=l.id)
  AND NOT EXISTS (SELECT FROM spacecraft s WHERE s."locationId"=l.id AND s.kind='STATION')
  AND NOT EXISTS (SELECT FROM civil_war_mission m WHERE m.target_location_id=l.id AND m.account_id=$2 AND m.game_day=${TODAY})
- ORDER BY random() LIMIT 1`;
+ ORDER BY EXISTS (SELECT FROM civil_war_mission m WHERE m.target_location_id=l.id AND m.account_id=$2),random() LIMIT 1`;
 const isDone = 'EXISTS (SELECT FROM civil_war_contribution WHERE execution_id=o.id)';
 const isLost = `(o.target_location_id IS NULL OR (o.kind<>'SCAN' AND o.target_ship_id IS NULL))`;
 const isOpen = `o.cancelled_at IS NULL AND o.game_day=${TODAY} AND NOT ${isDone}`;
@@ -228,7 +228,7 @@ export class FrontMissionsService {
   /** Positions of the player's open targets in a system. Only for the sensors, which pass on what is in sight. */
   sightings(user: number, system: number): Promise<FrontMissionSighting[]> {
     return this.db.query(
-      `SELECT o.id,o.kind,f.sx x,f.sy y,CASE WHEN o.kind='SUPPLY' THEN d.key END "shipClassKey"
+      `SELECT o.id,o.kind,f.sx x,f.sy y,d.key "shipClassKey"
  FROM civil_war_mission o JOIN users u ON u.id=o.account_id AND u."factionId"=o.faction
  JOIN space_locations l ON l.id=o.target_location_id JOIN system_fields f ON f.id=l."systemFieldId"
  LEFT JOIN spacecraft s ON s.id=o.target_ship_id LEFT JOIN ship_class_defs d ON d.id=s."shipClassId"

@@ -210,7 +210,7 @@ interface LssMapProps {
 const MISSION_TARGET_LABEL: Record<FrontMissionKind, string> = {
   SCAN: 'gesuchtes Feld',
   IDENTIFY: 'unbekanntes Schiff',
-  SUPPLY: 'Kreuzer für die Lieferung',
+  SUPPLY: 'Schiff für die Lieferung',
 };
 
 function fieldEffects(field: {
@@ -588,11 +588,9 @@ export function LssMap({
                 const terrain = systemFieldBackground(field.fieldType, x, y);
                 const fieldTileImage = terrain.image;
                 const mission = missionTargets.get(`${x}:${y}`);
-                const missionShip =
-                  mission && mission.kind !== 'SCAN' && !isShip
-                    ? mission
-                    : undefined;
-                const missionCursor = shipCursorImage(missionShip?.shipClassKey);
+                const missionCursor = isShip
+                  ? null
+                  : shipCursorImage(mission?.shipClassKey);
                 const isCorona = field.sunZone === 'corona';
                 const isSunCore = field.sunZone === 'core';
                 const fallbackLabel = obj
@@ -652,21 +650,14 @@ export function LssMap({
                     {fieldTileImage && <img src={fieldTileImage} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: terrain.alpha, filter: terrain.filter, ...terrainMask(x, y, field.fieldType) }} />}
                     <AnomalyMarkers anomalies={field.anomalies} />
                     <SubspaceTraces traces={subspaceTraces} />
-                    {missionShip && (missionCursor ? (
+                    {missionCursor && (
                       <img
                         src={missionCursor}
                         alt=""
                         data-testid="mission-ship"
                         className="pointer-events-none absolute inset-0 z-30 h-full w-full object-contain drop-shadow-[0_0_3px_black]"
                       />
-                    ) : (
-                      <span
-                        data-testid="mission-unknown"
-                        className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center text-2xl font-bold leading-none text-amber-300 drop-shadow-[0_0_3px_black]"
-                      >
-                        ?
-                      </span>
-                    ))}
+                    )}
                     {isShip && shipCursorUrl && (
                       <img
                         src={shipCursorUrl}
@@ -680,7 +671,7 @@ export function LssMap({
                     <SignatureBadge
                       groups={signatureGroupsByPosition.get(`${x},${y}`) ?? []}
                       fallback={signatureCount}
-                      compact={Boolean(missionShip) || (isShip && Boolean(shipCursorUrl))}
+                      compact={Boolean(missionCursor) || (isShip && Boolean(shipCursorUrl))}
                     />
                     )}
                   </button>

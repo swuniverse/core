@@ -393,10 +393,17 @@ async function checkMissions(db) {
   await checkPilot(61, ['REBEL']);
   assert.deepEqual((await overview(1)).orders, [{ kind: 'SUPPLY', done: true }]);
 
+  // Fields of earlier days come last: 1 to 3 are free, two of them known.
+  const known = await sql(`INSERT INTO civil_war_mission(account_id,system_id,faction,game_day,kind,target_location_id)
+ SELECT 1,226,1,'2026-01-01',kind,loc FROM (VALUES ('SCAN',101),('IDENTIFY',103)) t(kind,loc)
+ WHERE loc<>$1 RETURNING target_location_id loc`, [seen.x + 100]);
+  const fresh = [101, 102, 103].filter((l) => l !== seen.x + 100 && !known.some((k) => k.loc === l));
+
   // Scan: only the target field counts. The day's points are reserved on acceptance.
   const scan = await api.accept(1, 226, 'SCAN');
   await assert.rejects(api.accept(1, 226, 'IDENTIFY'), /über 5 Punkten/);
   const { loc } = await row(scan.id);
+  if (fresh.length) assert.ok(fresh.includes(loc));
   assert.equal(await api.scanned(1, { locationId: loc + 50 }), null);
   assert.equal(await api.scanned(41, { locationId: loc }), null);
   assert.equal(await api.scanned(1, { shipId: loc }), null);
@@ -416,7 +423,7 @@ async function checkMissions(db) {
   const contact = (await row(find.id)).ship;
   assert.equal((await orderOf(41, 'IDENTIFY')).targetName, null);
   const [unknown] = await api.sightings(41, 226);
-  assert.deepEqual([unknown.kind, unknown.shipClassKey], ['IDENTIFY', null]);
+  assert.deepEqual([unknown.kind, unknown.shipClassKey], ['IDENTIFY', 'TON_FALK']);
   await assert.rejects(deliver(41, contact, 1), /keine Lieferung/);
   await sql('DELETE FROM system_explorations WHERE "userId"=41');
   await assert.rejects(api.scanned(41, { shipId: contact }), /Ziel/);

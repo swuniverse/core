@@ -79,7 +79,7 @@ it('guides through four steps without taking actions', async () => {
   ).toBe(true);
   await next();
   expect(screen.getByText('Schiffsliste')).toBeTruthy();
-  expect(screen.getByText(/der nächste Schritt/)).toBeTruthy();
+  expect(screen.getByText(/such das Ziel mit den LSS/)).toBeTruthy();
   await next();
   await highlighted('mission-limit');
   expect(screen.getByText(/5 Punkte.*15.*03:00/)).toBeTruthy();

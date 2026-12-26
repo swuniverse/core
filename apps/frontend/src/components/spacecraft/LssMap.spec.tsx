@@ -419,8 +419,8 @@ describe('LssMap', () => {
 
   it.each([
     ['SCAN', null, 'gesuchtes Feld'],
-    ['IDENTIFY', null, 'unbekanntes Schiff'],
-    ['SUPPLY', 'TON_FALK', 'Kreuzer für die Lieferung'],
+    ['IDENTIFY', 'GR75', 'unbekanntes Schiff'],
+    ['SUPPLY', 'TON_FALK', 'Schiff für die Lieferung'],
   ] as const)('marks a sighted %s mission target', (kind, shipClassKey, label) => {
     const target = { id: 'a', kind, x: 1, y: 14, shipClassKey };
     const map = { ...systemMap(201), missionTargets: [target] };
@@ -431,11 +431,8 @@ describe('LssMap', () => {
       name: new RegExp(`Feld 1,14.*Auftragsziel: ${label}`),
     });
     expect(field.className.includes('ring-amber-400')).toBe(kind === 'SCAN');
-    expect(screen.queryByTestId('mission-unknown')?.textContent).toBe(
-      kind === 'IDENTIFY' ? '?' : undefined,
-    );
     expect(screen.queryByTestId('mission-ship')?.getAttribute('src')).toBe(
-      kind === 'SUPPLY' ? '/cursor-TON_FALK.png' : undefined,
+      shipClassKey ? `/cursor-${shipClassKey}.png` : undefined,
     );
 
     rerender(
