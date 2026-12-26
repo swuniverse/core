@@ -20,9 +20,7 @@ const t = {
     { kind: 'IDENTIFY', points: 2, prestige: 4 },
     { kind: 'SUPPLY', points: 3, prestige: 6 },
   ],
-  supplyCommodityId: 800000276,
-  supplyAmount: 10,
-  supplyName: 'Doonium',
+  supply: { commodityId: 5, name: 'Plasma', amount: 40 },
 };
 const order = {
   id: 'a',
@@ -31,6 +29,7 @@ const order = {
   after: null,
   prestige: null,
   progress: 4,
+  supply: { commodityId: 6, name: 'Phrik', amount: 25 },
   x: 6,
   y: 7,
   targetName: 'Vigilance',
@@ -58,12 +57,15 @@ it('accepts once, then names the target and leads to the ship list only', async 
   const button = await screen.findByRole('button', {
     name: 'Versorgung Schiff annehmen',
   });
+  expect(screen.getByText(/^40 Plasma an einen Kreuzer/)).toBeTruthy();
   board = [{ ...t, orders: [order] }];
   fireEvent.click(button);
   fireEvent.click(button);
   expect(
-    await screen.findByText(/Kreuzer Vigilance bei 6 \| 7 · 4 \/ 10 geliefert/),
+    await screen.findByText(/Kreuzer Vigilance bei 6 \| 7 · 4 \/ 25 geliefert/),
   ).toBeTruthy();
+  // An accepted mission keeps its own good.
+  expect(screen.getByText(/^25 Phrik an einen Kreuzer/)).toBeTruthy();
   expect(api.post).toHaveBeenCalledTimes(1);
   expect(api.post).toHaveBeenCalledWith('/front-missions/accept/226/SUPPLY', {});
   expect(

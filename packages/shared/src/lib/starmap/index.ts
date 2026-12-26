@@ -701,6 +701,11 @@ export interface CivilWarFrontDto {
 }
 
 export type FrontMissionKind = 'SCAN' | 'IDENTIFY' | 'SUPPLY';
+export interface FrontSupply {
+  commodityId: number;
+  name: string;
+  amount: number;
+}
 export interface FrontMissionOrder {
   id: string;
   kind: FrontMissionKind;
@@ -710,6 +715,8 @@ export interface FrontMissionOrder {
   prestige: number | null;
   /** Units delivered so far (SUPPLY only). */
   progress: number;
+  /** The good and amount this mission was accepted with (SUPPLY only). */
+  supply: FrontSupply | null;
   /** System field of the target; `null` when it no longer exists. */
   x: number | null;
   y: number | null;
@@ -728,9 +735,8 @@ export interface FrontMissionTarget {
   day: string;
   used: number;
   factionUsed: number;
-  supplyCommodityId: number;
-  supplyAmount: number;
-  supplyName: string | null;
+  /** What the system needs today; `null` when supply is unavailable. */
+  supply: FrontSupply | null;
   missions: Array<{ kind: FrontMissionKind; points: number; prestige: number }>;
   orders: FrontMissionOrder[];
 }

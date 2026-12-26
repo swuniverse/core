@@ -24,6 +24,9 @@ const {
   FrontMissionTargets20270114090000,
 } = require('../apps/backend/src/database/migrations/20270114090000-front-mission-targets.ts');
 const {
+  FrontSupplyGoods20270115090000,
+} = require('../apps/backend/src/database/migrations/20270115090000-front-supply-goods.ts');
+const {
   FrontMissionsService,
 } = require('../apps/backend/src/modules/starmap/front-missions.service.ts');
 
@@ -114,7 +117,7 @@ test(
  CREATE TABLE system_fields (id int,"starSystemId" int,sx int,sy int,"isPassable" boolean,"celestialObjectId" int);
  CREATE TABLE celestial_objects ("systemId" int,"posX" int,"posY" int,"classId" int);
  CREATE TABLE spacecraft (id serial PRIMARY KEY,"userId" int,"locationId" int,kind text DEFAULT 'SHIP',"privateToUserId" int);
- CREATE TABLE commodity_defs AS SELECT 800000276 id,'Doonium' AS name;
+ CREATE TABLE commodity_defs AS SELECT id,'Ware '||id AS name FROM generate_series(800000270,800000380) id;
  CREATE TABLE messages ("deliveryKey" text UNIQUE);
  ALTER TABLE users ADD PRIMARY KEY(id);
  `);
@@ -135,6 +138,15 @@ test(
     await missions.up(db);
     const missionTargets = new FrontMissionTargets20270114090000();
     await missionTargets.up(db);
+    // A supply mission from before keeps asking for 10 Doonium.
+    await sql("INSERT INTO civil_war_mission(account_id,system_id,faction,game_day,kind) VALUES(80,226,2,'2026-12-26','SUPPLY'),(80,226,2,'2026-12-26','SCAN')");
+    const supplyGoods = new FrontSupplyGoods20270115090000();
+    await supplyGoods.up(db);
+    assert.deepEqual(
+      await sql('SELECT supply_commodity_id id,supply_amount amount FROM civil_war_mission ORDER BY kind'),
+      [{ id: null, amount: null }, { id: 800000276, amount: 10 }],
+    );
+    await sql('TRUNCATE civil_war_mission');
     const service = new CivilWarControlService();
     const credit = (
       accountId,
@@ -226,6 +238,7 @@ test(
     await sql(`UPDATE galaxy_fields SET "factionZone"='NEUTRAL' WHERE id=226`);
     await checkMissions(db);
     assert.deepEqual(await legacy(), original);
+    await supplyGoods.down(db);
     await missionTargets.down(db);
     await missions.down(db);
     await index.down(db);
@@ -293,8 +306,11 @@ async function checkMissions(db) {
   const orderOf = async (user, kind) => (await board(user)).orders.find((o) => o.kind === kind);
   const row = async (id) =>
     (await sql('SELECT target_ship_id ship,target_location_id loc FROM civil_war_mission WHERE id=$1', [id]))[0];
-  const deliver = (user, ship, amount, commodity = 800000276) =>
-    db.transaction((m) => api.deliver(m, user, ship, commodity, amount));
+  // Goods and amounts change daily, so the test asks the board.
+  const deliver = async (user, ship, amount, commodity) => {
+    const [o] = await sql('SELECT supply_commodity_id id FROM civil_war_mission WHERE target_ship_id=$1', [ship]);
+    return db.transaction((m) => api.deliver(m, user, ship, commodity ?? o?.id ?? 1, amount));
+  };
 
   assert.equal((await api.board(2)).length, 0);
   await assert.rejects(api.accept(2, 226, 'SCAN'), /Ziel/);
@@ -309,17 +325,20 @@ async function checkMissions(db) {
 
   // Supply: real goods on one certain ship, also in parts.
   await sql('UPDATE civil_war_front SET score=58 WHERE system_id=226');
+  const { supply: need } = await board(1);
+  assert.ok(need.amount >= 20 && need.name === 'Ware ' + need.commodityId);
   const supply = await api.accept(1, 226, 'SUPPLY');
   assert.ok([1, 2, 3].includes(supply.x) && supply.y === 1);
   await assert.rejects(api.accept(1, 226, 'SUPPLY'), /bereits/);
   const { ship } = await row(supply.id);
   assert.equal(await deliver(1, 999, 10), null);
   assert.equal(await deliver(41, ship, 10), null);
-  await assert.rejects(deliver(1, ship, 1, 800000001), /nur Doonium/);
-  await assert.rejects(deliver(1, ship, 11), /nur noch 10/);
+  await assert.rejects(deliver(1, ship, 1, 800000001), new RegExp('nur ' + need.name));
+  await assert.rejects(deliver(1, ship, need.amount + 1), new RegExp('nur noch ' + need.amount));
   assert.deepEqual(await deliver(1, ship, 4), { result: null });
-  await assert.rejects(deliver(1, ship, 7), /nur noch 6/);
+  await assert.rejects(deliver(1, ship, need.amount - 3), new RegExp('nur noch ' + (need.amount - 4)));
   const open = await orderOf(1, 'SUPPLY');
+  assert.deepEqual(open.supply, need);
   assert.deepEqual(
     [open.progress, open.after, open.targetName, open.lost, open.x],
     [4, null, 'Vigilance', false, supply.x],
@@ -327,7 +346,7 @@ async function checkMissions(db) {
   await sql('UPDATE civil_war_front SET score=99 WHERE system_id=226');
   await assert.rejects(deliver(1, ship, 1), /Kontrollgrenze/);
   await sql('UPDATE civil_war_front SET score=58 WHERE system_id=226');
-  const twice = await Promise.allSettled([deliver(1, ship, 6), deliver(1, ship, 6)]);
+  const twice = await Promise.allSettled([1, 2].map(() => deliver(1, ship, need.amount - 4)));
   assert.equal(twice.filter((r) => r.status === 'fulfilled').length, 1);
   const { result } = twice.find((r) => r.status === 'fulfilled').value;
   assert.deepEqual(
@@ -432,9 +451,10 @@ async function checkUnevenTeams(db, api, deliver, row) {
  INSERT INTO layer_knowledge SELECT id,2,'KNOWN' FROM generate_series(5,10) id;`);
   const team = [5, 6, 7, 8, 9, 10];
   const jobs = await Promise.all(team.map((user) => api.accept(user, 226, 'SUPPLY')));
+  const { supply: need } = (await api.board(5))[0];
   const start = performance.now();
   const results = await Promise.allSettled(
-    jobs.map(async (job, i) => deliver(team[i], (await row(job.id)).ship, 10)),
+    jobs.map(async (job, i) => deliver(team[i], (await row(job.id)).ship, need.amount)),
   );
   console.log('Six deliveries ms', performance.now() - start);
   const failed = results.filter((r) => r.status === 'rejected');

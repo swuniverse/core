@@ -14,7 +14,7 @@ import {
 } from '../components/starmap/CivilWarOverlay';
 import { FrontTourButton, useFrontTour } from '../components/tutorial/FrontTour';
 import { useSocket } from '../hooks/use-socket';
-import { MISSION_TEXT } from '../lib/front-missions';
+import { MISSION_TEXT, missionTask } from '../lib/front-missions';
 import { api } from '../services/api';
 
 const PERSONAL_LIMIT = 5;
@@ -80,7 +80,7 @@ function Mission({
   const { points, prestige } = mission;
   const order = t.orders.find((o) => o.kind === kind);
   const reason =
-    kind === 'SUPPLY' && !t.supplyName
+    kind === 'SUPPLY' && !t.supply
       ? 'Derzeit nicht verfügbar'
       : planned + points > PERSONAL_LIMIT
         ? 'Tageslimit reicht nicht'
@@ -92,13 +92,13 @@ function Mission({
   const goal =
     order &&
     (kind === 'SUPPLY'
-      ? `Kreuzer ${order.targetName} bei ${order.x} | ${order.y} · ${order.progress} / ${t.supplyAmount} geliefert`
+      ? `Kreuzer ${order.targetName} bei ${order.x} | ${order.y} · ${order.progress} / ${order.supply?.amount} geliefert`
       : `${kind === 'SCAN' ? 'Feld' : 'Kontakt bei'} ${order.x} | ${order.y}`);
   return (
     <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-3 py-2 md:grid-cols-[minmax(0,1fr)_7rem_16rem]">
       <div>
         <h3 className="font-bold">{MISSION_TEXT[kind].name}</h3>
-        <p className="text-swu-muted">{MISSION_TEXT[kind].task}</p>
+        <p className="text-swu-muted">{missionTask(kind, order?.supply ?? t.supply)}</p>
         {order?.after === null && !order.lost && (
           <p className="text-swu-warning">Angenommen · Ziel: {goal}</p>
         )}

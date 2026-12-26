@@ -19,9 +19,8 @@ import {
   PRESTIGE_PER_POINT,
   controlStatus,
 } from './civil-war-control.service';
+import { SUPPLY_GOODS, supplyOf } from './front-supply';
 
-const DOONIUM = 800000276;
-const LOAD = 10;
 const MISSIONS = (Object.keys(FRONT_MISSION_POINTS) as FrontMissionKind[]).map((kind) => ({
   kind,
   points: FRONT_MISSION_POINTS[kind],
@@ -99,17 +98,19 @@ export class FrontMissionsService {
     user: number,
     system: number | null = null,
   ): Promise<FrontMissionTarget[]> {
-    return m.query(
+    const rows: Array<Omit<FrontMissionTarget, 'supply'> & { goods: Record<string, string> | null }> = await m.query(
       `WITH d AS MATERIALIZED (SELECT ${TODAY} AS day)
  SELECT s.id "systemId",s.name,s.cx,s.cy,s."layerId",f.score,u."factionId" faction,
- to_char(d.day,'YYYY-MM-DD') AS day,${LOAD} "supplyAmount",${DOONIUM} "supplyCommodityId",
- (SELECT name FROM commodity_defs WHERE id=${DOONIUM}) "supplyName",
+ to_char(d.day,'YYYY-MM-DD') AS day,
+ (SELECT json_object_agg(id,name) FROM commodity_defs WHERE id=ANY($3)) goods,
  (SELECT COALESCE(sum(abs(after_score-before_score)),0)::int FROM civil_war_contribution
  WHERE account_id=u.id AND game_day=d.day) used,
  (SELECT COALESCE(sum(abs(after_score-before_score)),0)::int FROM civil_war_contribution
  WHERE faction=u."factionId" AND system_id=s.id AND game_day=d.day) "factionUsed",
  COALESCE((SELECT json_agg(json_build_object('id',o.id,'kind',o.kind,'before',c.before_score,'after',c.after_score,
   'prestige',c.prestige,'progress',o.progress,'x',f.sx,'y',f.sy,
+  'supply',CASE WHEN o.kind='SUPPLY' THEN json_build_object('commodityId',o.supply_commodity_id,
+   'name',(SELECT name FROM commodity_defs WHERE id=o.supply_commodity_id),'amount',o.supply_amount) END,
   'targetName',CASE WHEN o.kind<>'IDENTIFY' OR c.id IS NOT NULL THEN o.target_name END,
   'lost',c.id IS NULL AND ${isLost}) ORDER BY o.accepted_at)
  FROM civil_war_mission o LEFT JOIN civil_war_contribution c ON c.execution_id=o.id
@@ -117,8 +118,13 @@ export class FrontMissionsService {
  WHERE o.account_id=u.id AND o.system_id=s.id AND o.game_day=d.day AND o.cancelled_at IS NULL AND o.faction=u."factionId"),'[]') orders
  ${knownTargets} CROSS JOIN d
  WHERE ($2::integer IS NULL OR s.id=$2) ORDER BY s.name`,
-      [user, system],
+      [user, system, SUPPLY_GOODS.map((good) => good.commodityId)],
     );
+    return rows.map(({ goods, ...t }) => {
+      const need = supplyOf(t.day, t.systemId);
+      const name = goods?.[need.commodityId];
+      return { ...t, supply: name ? { ...need, name } : null };
+    });
   }
 
   async overview(user: number) {
@@ -175,7 +181,7 @@ export class FrontMissionsService {
             ? 'Das Ziel ist verloren. Morgen gibt es einen neuen Auftrag.'
             : 'Einsatz bereits angenommen',
         );
-      if (kind === 'SUPPLY' && !t.supplyName)
+      if (kind === 'SUPPLY' && !t.supply)
         throw new ConflictException('Versorgung derzeit nicht verfügbar');
       const reserved = await m.query(
         `SELECT o.kind FROM civil_war_mission o WHERE o.account_id=$1 AND ${isOpen} AND NOT ${isLost}`,
@@ -197,9 +203,20 @@ export class FrontMissionsService {
           ? null
           : await this.ships.spawn(m, { user, faction: t.faction, kind, locationId: field.id });
       const [order] = await m.query(
-        `INSERT INTO civil_war_mission(account_id,system_id,faction,game_day,kind,target_location_id,target_ship_id,target_name)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [user, system, t.faction, t.day, kind, field.id, ship?.id ?? null, ship?.targetName ?? null],
+        `INSERT INTO civil_war_mission(account_id,system_id,faction,game_day,kind,target_location_id,target_ship_id,target_name,supply_commodity_id,supply_amount)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+        [
+          user,
+          system,
+          t.faction,
+          t.day,
+          kind,
+          field.id,
+          ship?.id ?? null,
+          ship?.targetName ?? null,
+          kind === 'SUPPLY' ? t.supply?.commodityId : null,
+          kind === 'SUPPLY' ? t.supply?.amount : null,
+        ],
       );
       return { id: order.id as string, x: field.x as number, y: field.y as number };
     });
@@ -251,14 +268,16 @@ export class FrontMissionsService {
     const o = await this.lockOpen(m, user, `o.kind='SUPPLY' AND o.target_ship_id=$2`, shipId);
     if (!o) throw new ConflictException('Dieses Schiff nimmt keine Lieferung an');
     const t = await this.targetOf(m, user, o);
-    if (commodityId !== DOONIUM)
-      throw new BadRequestException(`Dieses Schiff nimmt nur ${t.supplyName} an`);
-    if (o.progress + amount > LOAD)
-      throw new BadRequestException(`Es fehlen nur noch ${LOAD - o.progress} ${t.supplyName}`);
+    const supply = t.orders.find((order) => order.id === o.id)?.supply;
+    if (!supply) throw new ConflictException('Versorgung derzeit nicht verfügbar');
+    if (commodityId !== supply.commodityId)
+      throw new BadRequestException(`Dieses Schiff nimmt nur ${supply.name} an`);
+    if (o.progress + amount > supply.amount)
+      throw new BadRequestException(`Es fehlen nur noch ${supply.amount - o.progress} ${supply.name}`);
     // Checked for part loads as well, so that no goods go into a mission that cannot count.
     this.assertRoom(t, FRONT_MISSION_POINTS.SUPPLY);
     await m.query('UPDATE civil_war_mission SET progress=progress+$2 WHERE id=$1', [o.id, amount]);
-    return { result: o.progress + amount === LOAD ? await this.complete(m, user, o) : null };
+    return { result: o.progress + amount === supply.amount ? await this.complete(m, user, o) : null };
   }
 
   removeShip(shipId: number, user: number) {

@@ -14,6 +14,7 @@ const order = {
   kind: 'SUPPLY',
   after: null,
   progress: 4,
+  supply: { commodityId: 5, name: 'Plasma', amount: 40 },
   x: 6,
   y: 7,
   targetName: 'Vigilance',
@@ -26,16 +27,13 @@ const target = {
   cy: 27,
   used: 2,
   missions: [{ kind: 'SUPPLY', points: 3, prestige: 6 }],
-  supplyCommodityId: 5,
-  supplyAmount: 10,
-  supplyName: 'Doonium',
   orders: [order] as object[],
 };
 let board: object[];
 beforeEach(() => {
   board = [target];
   api.get.mockImplementation(async (path: string) =>
-    path === '/front-missions' ? board : [{ commodityId: 5, amount: 6 }],
+    path === '/front-missions' ? board : [{ commodityId: 9, amount: 99 }, { commodityId: 5, amount: 36 }],
   );
 });
 const location = { scope: 'SYSTEM', systemId: 226, x: 1, y: 1 } as never;
@@ -45,7 +43,7 @@ const current = () => document.querySelector('[aria-current=step]')?.textContent
 
 it('points to the next step of a real delivery', async () => {
   const { rerender } = show();
-  await screen.findByText('✓ 6 Doonium laden');
+  await screen.findByText('✓ 36 Plasma laden');
   expect(current()).toBe('→ Kreuzer Vigilance bei 6 | 7 anfliegen');
   rerender(
     <FrontMissionPanel
@@ -54,7 +52,7 @@ it('points to the next step of a real delivery', async () => {
       refreshKey={1}
     />,
   );
-  expect(current()).toBe('→ Doonium übergeben · 4 / 10');
+  expect(current()).toBe('→ Plasma übergeben · 4 / 40');
   await act(async () => undefined);
 });
 it('reports success in a popup and drops the finished mission', async () => {

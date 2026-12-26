@@ -13,13 +13,14 @@ import { ControlBar, signed } from '../starmap/CivilWarOverlay';
 import { Dialog } from './FieldContextPanel';
 
 type Location = SpacecraftDetailDto['location'];
+type Cargo = Array<{ commodityId: number; amount: number }>;
 type Step = [text: string, done: boolean];
 
 export function missionSteps(
   target: FrontMissionTarget,
   order: FrontMissionOrder,
   location: Location,
-  stock: number,
+  cargo: Cargo,
 ): Step[] {
   const inSystem =
     location.scope === 'SYSTEM' && location.systemId === target.systemId;
@@ -41,13 +42,16 @@ export function missionSteps(
       [`Kontakt bei ${field} anfliegen`, there],
       ['Schiff über die NBS scannen', false],
     ];
-  const missing = target.supplyAmount - order.progress;
+  const { supply } = order;
+  const missing = (supply?.amount ?? 0) - order.progress;
+  const stock =
+    cargo.find((c) => c.commodityId === supply?.commodityId)?.amount ?? 0;
   return [
-    [`${missing} ${target.supplyName} laden`, stock >= missing],
+    [`${missing} ${supply?.name} laden`, stock >= missing],
     travel,
     [`Kreuzer ${order.targetName} bei ${field} anfliegen`, there],
     [
-      `${target.supplyName} übergeben · ${order.progress} / ${target.supplyAmount}`,
+      `${supply?.name} übergeben · ${order.progress} / ${supply?.amount}`,
       false,
     ],
   ];
@@ -64,7 +68,7 @@ export function FrontMissionPanel({
   refreshKey: number;
 }) {
   const [targets, setTargets] = useState<FrontMissionTarget[]>([]);
-  const [stock, setStock] = useState(0);
+  const [cargo, setCargo] = useState<Cargo>([]);
   const [update, setUpdate] = useState<FrontMissionUpdate | null>(null);
   const revision = useRef(0);
 
@@ -72,20 +76,15 @@ export function FrontMissionPanel({
     const current = ++revision.current;
     try {
       const board = await api.get<FrontMissionTarget[]>('/front-missions');
-      const supply = board.find((t) =>
+      const supplies = board.some((t) =>
         t.orders.some((o) => o.kind === 'SUPPLY' && o.after === null),
       );
-      const cargo = supply
-        ? await api.get<Array<{ commodityId: number; amount: number }>>(
-            `/spacecraft/${shipId}/cargo`,
-          )
+      const hold = supplies
+        ? await api.get<Cargo>(`/spacecraft/${shipId}/cargo`)
         : [];
       if (current !== revision.current) return;
       setTargets(board);
-      setStock(
-        cargo.find((c) => c.commodityId === supply?.supplyCommodityId)
-          ?.amount ?? 0,
-      );
+      setCargo(hold);
     } catch {
       // The last known steps stay; the next ship action loads them again.
     }
@@ -124,7 +123,7 @@ export function FrontMissionPanel({
           </header>
           <div className="divide-y divide-swu-border/60">
             {open.map(({ target, order }) => {
-              const steps = missionSteps(target, order, location, stock);
+              const steps = missionSteps(target, order, location, cargo);
               const next = steps.findIndex(([, done]) => !done);
               return (
                 <article key={order.id} className="px-3 py-2">

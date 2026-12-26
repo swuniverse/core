@@ -34,8 +34,7 @@ function show(known: boolean, path = '/missions') {
               used: 0,
               factionUsed: 0,
               faction: 1,
-              supplyName: 'Doonium',
-              supplyAmount: 10,
+              supply: { commodityId: 5, name: 'Plasma', amount: 40 },
             },
           ]
         : [],
