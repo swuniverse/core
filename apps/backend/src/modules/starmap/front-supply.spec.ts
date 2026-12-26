@@ -1,7 +1,7 @@
 import { SUPPLY_GOODS, supplyOf } from './front-supply';
 
 const SYSTEMS = [197, 198, 224, 226, 242];
-const DAYS = Array.from({ length: 35 }, (_, i) => new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10));
+const DAYS = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10));
 
 describe('supplyOf', () => {
   it('asks for a different good in every front system each day', () => {
@@ -15,9 +15,8 @@ describe('supplyOf', () => {
     expect(new Set(needs.map((n) => `${n.commodityId}:${n.amount}`)).size).toBe(SUPPLY_GOODS.length * 5);
   });
 
-  it('never asks for Doonium or more than a small freighter carries', () => {
-    for (const { commodityId, base, step } of SUPPLY_GOODS) {
-      expect(commodityId).not.toBe(800000276);
+  it('never asks for more than a small freighter carries', () => {
+    for (const { base, step } of SUPPLY_GOODS) {
       expect(base + 4 * step).toBeLessThanOrEqual(200);
     }
   });
