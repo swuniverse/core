@@ -3,13 +3,6 @@ import { BadRequestException } from '@nestjs/common';
 
 // Only profiles backed by currently buildable SWU modules belong here.
 export const REACTOR_FUEL_PROFILES = {
-  LIGHT_HYPERMATTER: {
-    key: 'LIGHT_HYPERMATTER',
-    label: 'Leichter Hypermaterie-Reaktor',
-    loadUnits: 2,
-    capacityMultiplier: 10,
-    costs: [{ commodityId: 800000353, amount: 1 }],
-  },
   HYPERMATTER: {
     key: 'HYPERMATTER',
     label: 'Hypermaterie-Reaktor',
@@ -28,7 +21,6 @@ export type ReactorFuelProfile =
   (typeof REACTOR_FUEL_PROFILES)[keyof typeof REACTOR_FUEL_PROFILES];
 
 const MODULE_PROFILES: Record<string, keyof typeof REACTOR_FUEL_PROFILES> = {
-  'Leichter Hypermaterie-Reaktor': 'LIGHT_HYPERMATTER',
   'Hypermaterie-Reaktor': 'HYPERMATTER',
   'Allianz-Hypermaterie-Reaktor': 'HYPERMATTER',
 };

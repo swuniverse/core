@@ -247,12 +247,6 @@ describe('Colony surface snapshots', () => {
           secret: { baseDamage: 15 },
         },
         {
-          name: 'Ionenkanone',
-          category: 'WEAPONS',
-          public: { baseCrewCapacity: 1 },
-          secret: { baseDamage: 10 },
-        },
-        {
           name: 'Schwerer Turbolaser',
           category: 'WEAPONS',
           public: { baseCrewCapacity: 2 },
@@ -277,24 +271,6 @@ describe('Colony surface snapshots', () => {
       'Waffenschaden: 35 (+67% ggü. Leicht)',
       'Crew: +3',
       'Energiekosten: 70',
-    ]);
-    expect(
-      projection.describeShipyardModuleEffects({
-        moduleType: 'Ionenkanone',
-        moduleLevel: 3,
-        shipyardType: 'ENERGY_WEAPON',
-        shipyardModuleStats: {
-          level: 3,
-          crew: 1,
-          defaultFactor: 0,
-          energyCost: 60,
-        },
-      }),
-    ).toEqual([
-      'Waffenschaden: 14 (-33% ggü. Leicht)',
-      'Ioneneffekt',
-      'Crew: +1',
-      'Energiekosten: 60',
     ]);
   });
 

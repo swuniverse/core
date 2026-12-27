@@ -1959,7 +1959,6 @@ export class ColonyProjectionService {
         level,
       );
       if (runtimeEffect) effects.push(runtimeEffect);
-      if (definition.name === 'Ionenkanone') effects.push('Ioneneffekt');
     }
 
     if (effects.length === 0) {
@@ -2035,7 +2034,7 @@ export class ColonyProjectionService {
           'public',
           'baseSensorRange',
           level,
-          'Standard-Scanner',
+          'Sensorphalanx',
           'Standard',
         );
       case 'SUBLIGHT_DRIVE':

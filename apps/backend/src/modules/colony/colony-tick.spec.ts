@@ -6466,7 +6466,7 @@ describe('orbit ship operations', () => {
       ]);
     });
 
-    it('returns only whole light reactor loads and allows every module roll to fail', async () => {
+    it('returns only whole reactor loads and allows every module roll to fail', async () => {
       const { service, shipRepo, spacecraftModuleRepo, stored } = setup();
       shipRepo.findOne.mockResolvedValue({
         id: 8,
@@ -6474,18 +6474,18 @@ describe('orbit ship operations', () => {
         shipClassId: 1,
         ...orbitShipLocation,
         crew: 0,
-        reactorFuel: 5,
+        reactorFuel: 65,
       });
       spacecraftModuleRepo.find.mockResolvedValue([
         {
-          moduleType: 'Leichter Hypermaterie-Reaktor',
+          moduleType: 'Hypermaterie-Reaktor',
           isActive: true,
           integrity: 100,
         },
       ]);
       jest.spyOn(Math, 'random').mockReturnValue(0.99);
       await service.disassembleShip(1, 1, 8);
-      expect(stored.get(catalogCommodity(5))).toBe(2);
+      expect(stored.get(catalogCommodity(5))).toBe(4);
       expect(stored.has(100)).toBe(false);
     });
 

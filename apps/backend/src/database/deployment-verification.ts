@@ -8,6 +8,7 @@ import identities from './migrations/support/swu-catalog-ids.json';
 import { verifyRegisteredMigrations } from './production-startup';
 import { REMOVED_RESEARCH_TECH_IDS } from './migrations/support/retired-research-v1';
 import { DOME_TERRAIN_TILES } from './migrations/20270105090000-clear-domes-off-dome-terrain';
+import { REMOVED_MODULES } from './migrations/20270118090000-remove-unbuildable-modules';
 
 // Only reference fields and explicitly removed diagnostic columns may change.
 const references = new Set([
@@ -94,8 +95,12 @@ export function deploymentStateHash(state: DeploymentState): string {
 }
 
 export function compareDeploymentState(before: DeploymentState, after: DeploymentState): void {
-  for (const [table, expected] of Object.entries(before)) {
-    const actual = after[table];
+  for (const [table, rows] of Object.entries(before)) {
+    // Only modules nobody could build may be replaced or removed (RemoveUnbuildableModules); all others stay checked.
+    const approved = new Set(table === 'spacecraft_modules'
+      ? rows.filter(row => REMOVED_MODULES.includes(row.moduleType as string)).map(row => row.id) : []);
+    const expected = rows.filter(row => !approved.has(row.id));
+    const actual = after[table]?.filter(row => !approved.has(row.id));
     if (!actual || expected.length !== actual.length)
       throw new Error('Spielstandsanzahl verändert: ' + table);
     // Added schema columns are permitted; values of every pre-existing projected column are retained.

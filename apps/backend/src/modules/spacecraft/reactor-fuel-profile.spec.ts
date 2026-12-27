@@ -4,7 +4,7 @@ describe('reactorFuelProfile', () => {
   it('rejects simultaneous alternative cores rather than summing their performance', () => {
     expect(() =>
       reactorFuelProfile([
-        { moduleType: 'Leichter Hypermaterie-Reaktor' },
+        { moduleType: 'Allianz-Hypermaterie-Reaktor' },
         { moduleType: 'Hypermaterie-Reaktor' },
       ] as never),
     ).toThrow('Nur ein alternatives Reaktormodul');
@@ -16,22 +16,6 @@ describe('reactorFuelProfile', () => {
       ] as never),
     ).toThrow('Reaktor-Ladeprofil fehlt');
   });
-  it('uses the light profile for the starter reactor', () => {
-    expect(
-      reactorFuelProfile([
-        {
-          moduleType: 'Leichter Hypermaterie-Reaktor',
-          isActive: true,
-          integrity: 100,
-        } as never,
-      ]),
-    ).toMatchObject({
-      key: 'LIGHT_HYPERMATTER',
-      loadUnits: 2,
-      capacityMultiplier: 10,
-    });
-  });
-
   it('uses the buildable Hypermaterie reactor profile by default', () => {
     expect(reactorFuelProfile()).toMatchObject({
       key: 'HYPERMATTER',

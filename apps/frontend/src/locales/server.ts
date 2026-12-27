@@ -545,7 +545,6 @@ export const serverEn: Record<string, string> = {
   'Bevoelkerung': 'Population',
   'Basis-Forschung': 'Basic Research',
   'Ionenkanone': 'Ion Cannon',
-  'Ioneneffekt': 'Ion Effect',
   'Ausweichchance: {{0}}%': 'Evade chance: {{0}}%',
   'Hüllenstärke: {{0}}': 'Hull strength: {{0}}',
   'Schildkapazität: {{0}}': 'Shield capacity: {{0}}',
@@ -558,7 +557,6 @@ export const serverEn: Record<string, string> = {
   'Crew: +{{0}}': 'Crew: +{{0}}',
   'Energiekosten: {{0}}': 'Energy costs: {{0}}',
   'Standard-Deflektorschild': 'Standard Deflector Shield',
-  'Standard-Scanner': 'Standard Scanner',
   'Sublicht-Ionenantrieb': 'Sublight Ion Drive',
   'Basis': 'Base',
   'Warpdrive': 'Hyperdrive',
@@ -1428,7 +1426,6 @@ export const serverEn: Record<string, string> = {
   'Schiff ist bereits am Ziel': 'Ship is already at the destination',
   'Navicomputer-Sprung nach {{0}} {{1}}|{{2}}': 'Navicomputer jump to {{0:t}} {{1}}|{{2}}',
   'Sprungzustand ist gesperrt; bitte erneut versuchen': 'Jump state is locked; please try again',
-  'Leichter Hypermaterie-Reaktor': 'Light Hypermatter Reactor',
   'Nur ein alternatives Reaktormodul darf eingebaut sein':
     'Only one alternative reactor module may be installed',
   'Kein intakter Ressourcen-Kollektor': 'No intact resource collector',
