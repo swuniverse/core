@@ -50,7 +50,7 @@ describe('Catalog translations (PostgreSQL and JWT)', () => {
 
   async function token(isAdmin: boolean) {
     const user = await createUser(db, { isAdmin });
-    return jwt.sign({ sub: user.id, username: user.username, isAdmin, tokenVersion: user.tokenVersion });
+    return jwt.sign({ sub: user.id, username: user.username, isAdmin });
   }
 
   const call = (path: string, bearer?: string, body?: unknown) =>
@@ -60,7 +60,7 @@ describe('Catalog translations (PostgreSQL and JWT)', () => {
       body: body ? JSON.stringify(body) : undefined,
     });
   const list = async (): Promise<CatalogTranslationDto[]> =>
-    (await call('/admin/game-data/translations/en', admin)).json();
+    (await (await call('/admin/game-data/translations/en', admin)).json()) as CatalogTranslationDto[];
 
   it('serves the dictionary without a login and rejects other languages', async () => {
     const dictionary = await (await call('/catalog-translations/en')).json();
@@ -92,7 +92,7 @@ describe('Catalog translations (PostgreSQL and JWT)', () => {
 
   it('changes, removes and restores a translation and records each change', async () => {
     const save = (text: string) => call('/admin/game-data/translations/en', admin, { source: 'Nahrung', text });
-    const current = async () => (await (await call('/catalog-translations/en')).json()).Nahrung;
+    const current = async () => ((await (await call('/catalog-translations/en')).json()) as Record<string, string>).Nahrung;
     try {
       expect(await (await save('  Rations ')).json()).toEqual({ source: 'Nahrung', area: 'Waren', text: 'Rations' });
       expect(await current()).toBe('Rations');
