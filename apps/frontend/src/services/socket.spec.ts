@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { connectSocket, disconnectSocket } from './socket';
 
 const mocks = vi.hoisted(() => ({
   io: vi.fn(),
@@ -12,8 +13,6 @@ vi.mock('./live', () => ({
   notifyLive: mocks.notifyLive,
   setLiveOffline: mocks.setLiveOffline,
 }));
-
-import { connectSocket, disconnectSocket } from './socket';
 
 describe('socket', () => {
   let handlers: Record<string, (value?: unknown) => void>;
