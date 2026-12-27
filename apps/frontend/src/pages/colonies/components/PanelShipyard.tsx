@@ -12,6 +12,7 @@ import type {
   ShipyardQueueMode,
 } from '../types';
 import { ShipName } from '../../../components/ShipName';
+import { localeTag, t } from '../../../lib/i18n';
 
 export type HangarLink = {
   active: boolean;
@@ -32,14 +33,14 @@ type ShipyardView =
   | 'moduleDesign';
 
 const HULL_CATEGORY_LABELS: Record<string, string> = {
-  FIGHTER: 'Jäger',
-  ESCORT: 'Eskortschiff',
-  CORVETTE: 'Korvette',
-  FRIGATE: 'Fregatte',
-  CRUISER: 'Kreuzer',
-  DESTROYER: 'Zerstörer',
-  FREIGHTER: 'Frachter',
-  STATION: 'Station',
+  get FIGHTER() { return t('Jäger'); },
+  get ESCORT() { return t('Eskortschiff'); },
+  get CORVETTE() { return t('Korvette'); },
+  get FRIGATE() { return t('Fregatte'); },
+  get CRUISER() { return t('Kreuzer'); },
+  get DESTROYER() { return t('Zerstörer'); },
+  get FREIGHTER() { return t('Frachter'); },
+  get STATION() { return t('Station'); },
 };
 
 function hullCategoryLabel(category: string): string {
@@ -76,25 +77,25 @@ const shipyardTypeOrder: ShipyardTypeKey[] = [
 ];
 
 const shipyardTypeLabels: Record<ShipyardTypeKey, string> = {
-  HULL: 'Hülle',
-  SHIELDS: 'Schilde',
-  COMPUTER: 'Computer',
-  SUBLIGHT_DRIVE: 'Antrieb',
-  SENSORS: 'Sensoren',
-  HYPERDRIVE: 'Hyperdrive',
-  REACTOR: 'Reaktor',
-  EPS: 'EPS-Leistung',
-  ENERGY_WEAPON: 'Energiewaffe',
-  TORPEDO_BANK: 'Torpedobank',
-  SPECIAL: 'Spezial',
+  get HULL() { return t('Hülle'); },
+  get SHIELDS() { return t('Schilde'); },
+  get COMPUTER() { return t('Computer'); },
+  get SUBLIGHT_DRIVE() { return t('Antrieb'); },
+  get SENSORS() { return t('Sensoren'); },
+  get HYPERDRIVE() { return t('Hyperdrive'); },
+  get REACTOR() { return t('Reaktor'); },
+  get EPS() { return t('Energieleistung'); },
+  get ENERGY_WEAPON() { return t('Energiewaffe'); },
+  get TORPEDO_BANK() { return t('Torpedobank'); },
+  get SPECIAL() { return t('Spezial'); },
 };
 
 const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
-  800400026: 'Jäger-Hangar',
-  800400027: 'Korvetten-Werft',
-  800400028: 'Fregattenwerft',
-  800400029: 'Kreuzer-Werft',
-  800400013: 'MC-Kreuzer-Werft',
+  get 800400026() { return t('Jäger-Hangar'); },
+  get 800400027() { return t('Korvetten-Werft'); },
+  get 800400028() { return t('Fregattenwerft'); },
+  get 800400029() { return t('Kreuzer-Werft'); },
+  get 800400013() { return t('MC-Kreuzer-Werft'); },
 };
 
 const SHIPYARD_FUNCTION_ORDER = [800400026, 800400027, 800400028, 800400029, 800400013];
@@ -156,12 +157,12 @@ function ShipyardSelectView({
 
   return (
     <div className="space-y-3">
-      <div className="text-sm font-semibold text-swu-primary">Werften</div>
+      <div className="text-sm font-semibold text-swu-primary">{t('Werften')}</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {sortedIds.map((functionId) => {
           const isActive = activeFunctionIds.includes(functionId);
           const label =
-            SHIPYARD_FUNCTION_LABELS[functionId] ?? `Werft #${functionId}`;
+            SHIPYARD_FUNCTION_LABELS[functionId] ?? t('Werft #{{functionId}}', { functionId });
           const queueCount = getQueueCount(functionId);
           const planCount = getPlanCount(functionId);
           return (
@@ -184,19 +185,19 @@ function ShipyardSelectView({
                       : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/30'
                   }`}
                 >
-                  {isActive ? 'aktiv' : 'inaktiv'}
+                  {isActive ? t('aktiv') : t('inaktiv')}
                 </span>
               </div>
               {(queueCount > 0 || planCount > 0) && (
                 <div className="text-[10px] text-swu-muted">
                   {queueCount > 0 && (
                     <span>
-                      {queueCount} Job{queueCount > 1 ? 's' : ''} ·{' '}
+                      {queueCount === 1 ? t('1 Job ·') : t('{{queueCount}} Jobs ·', { queueCount })}{' '}
                     </span>
                   )}
                   {planCount > 0 && (
                     <span>
-                      {planCount} Plan{planCount > 1 ? 'e' : ''}
+                      {planCount === 1 ? t('1 Plan') : t('{{planCount}} Pläne', { planCount })}
                     </span>
                   )}
                 </div>
@@ -206,7 +207,7 @@ function ShipyardSelectView({
                 onClick={() => onSelectYard(functionId)}
                 className="rounded border border-swu-accent/50 bg-swu-accent/10 px-2.5 py-1 text-[10px] font-semibold text-swu-accent hover:bg-swu-accent/20"
               >
-                Werft öffnen
+                {t('Werft öffnen')}
               </button>
             </div>
           );
@@ -221,7 +222,7 @@ function ShipyardSelectView({
           >
             <div className="flex items-center justify-between">
               <div className="text-xs font-bold text-swu-primary">
-                Jäger-Hangar
+                {t('Jäger-Hangar')}
               </div>
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded ${
@@ -230,7 +231,7 @@ function ShipyardSelectView({
                     : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/30'
                 }`}
               >
-                {hangar.active ? 'aktiv' : 'inaktiv'}
+                {hangar.active ? t('aktiv') : t('inaktiv')}
               </span>
             </div>
             <button
@@ -239,7 +240,7 @@ function ShipyardSelectView({
               disabled={!hangar.active}
               className="rounded border border-swu-accent/50 bg-swu-accent/10 px-2.5 py-1 text-[10px] font-semibold text-swu-accent hover:bg-swu-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Hangar öffnen
+              {t('Hangar öffnen')}
             </button>
           </div>
         )}
@@ -247,8 +248,6 @@ function ShipyardSelectView({
     </div>
   );
 }
-
-const YARD_INACTIVE = 'Werft ist deaktiviert – nur Demontage möglich';
 
 type PanelShipyardProps = {
   /** Open straight into this yard's actions (skips the yard overview). */
@@ -299,16 +298,16 @@ type PanelShipyardProps = {
 };
 
 const queueModeLabel: Record<ShipyardQueueMode, string> = {
-  BUILD: 'Bau',
-  REPAIR: 'Reparatur',
-  RETROFIT: 'Umrüstung',
+  get BUILD() { return t('Bau'); },
+  get REPAIR() { return t('Reparatur'); },
+  get RETROFIT() { return t('Umrüstung'); },
 };
 
 const queueStatusLabel: Record<string, string> = {
-  QUEUED: 'läuft',
-  PAUSED: 'pausiert',
-  COMPLETED: 'fertig',
-  CANCELLED: 'abgebrochen',
+  get QUEUED() { return t('läuft'); },
+  get PAUSED() { return t('pausiert'); },
+  get COMPLETED() { return t('fertig'); },
+  get CANCELLED() { return t('abgebrochen'); },
 };
 
 function ShipyardSubHeader({
@@ -330,14 +329,14 @@ function ShipyardSubHeader({
           </span>
         </div>
         <div className="text-[10px] text-swu-muted">
-          Aktion der ausgewählten Werft. Nur passende Schiffe werden angezeigt.
+          {t('Aktion der ausgewählten Werft. Nur passende Schiffe werden angezeigt.')}
         </div>
       </div>
       <button
         onClick={onBack}
         className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
       >
-        Zurück
+        {t('Zurück')}
       </button>
     </div>
   );
@@ -379,7 +378,7 @@ function summarizeSelections(
 }
 
 function typeEmptyLabel(_type: ShipyardTypeKey) {
-  return 'Keine Module verfügbar';
+  return t('Keine Module verfügbar');
 }
 
 function getSpecialTypeLabel(
@@ -395,7 +394,7 @@ function getSpecialTypeLabel(
   const selected = specialSlots.filter((slot) =>
     selectedBySlot.has(slot.slotId),
   ).length;
-  return `Spezial ${selected} / ${specialSlots.length}`;
+  return t('Spezial {{selected}} / {{total}}', { selected, total: specialSlots.length });
 }
 
 function moduleNameByCommodity(
@@ -404,7 +403,7 @@ function moduleNameByCommodity(
 ) {
   return (
     availableModules.find((module) => module.commodityId === commodityId)
-      ?.displayName ?? `Modul #${commodityId}`
+      ?.displayName ?? t('Modul #{{commodityId}}', { commodityId })
   );
 }
 
@@ -413,15 +412,15 @@ function retrofitChangeLabel(
   nextCommodityId: number | undefined,
 ) {
   if (previousCommodityId != null && nextCommodityId != null) {
-    return previousCommodityId === nextCommodityId ? 'bleibt' : 'neu';
+    return previousCommodityId === nextCommodityId ? t('bleibt') : t('neu');
   }
-  if (previousCommodityId != null) return 'wird entfernt';
-  if (nextCommodityId != null) return 'neu';
-  return 'leer';
+  if (previousCommodityId != null) return t('wird entfernt');
+  if (nextCommodityId != null) return t('neu');
+  return t('leer');
 }
 
 function groupQueueModules(moduleNames: string[] = []) {
-  if (moduleNames.length === 0) return 'Keine Module';
+  if (moduleNames.length === 0) return t('Keine Module');
   return moduleNames.join(', ');
 }
 
@@ -491,10 +490,10 @@ export function computerAutomation(moduleLevel: number, standardLevel?: number) 
 
 /** What the module shows as its crew: the automation for a computer (its own crew does not change with the level). */
 export function moduleCrewLabel(module: Pick<ShipModuleOption, 'shipyardType' | 'moduleLevel' | 'crewRequired'>, standardLevel?: number) {
-  if (module.shipyardType !== 'COMPUTER') return `Crew ${module.crewRequired ?? 0}`;
+  if (module.shipyardType !== 'COMPUTER') return t('Crew {{crewRequired}}', { crewRequired: module.crewRequired ?? 0 });
   const change = computerAutomation(module.moduleLevel, standardLevel);
-  if (change === 0) return 'Automatisierung: regulär';
-  return `Automatisierung: ${change > 0 ? '+' : '−'}${Math.abs(change)} Crew`;
+  if (change === 0) return t('Automatisierung: regulär');
+  return t('Automatisierung: {{value}}{{change}} Crew', { value: change > 0 ? '+' : '−', change: Math.abs(change) });
 }
 
 function getSelectedModuleBaseCrew(
@@ -728,7 +727,7 @@ export function ShipHullDesigner({
           <div className="relative overflow-hidden rounded border border-swu-border">
             <img
               src={drydockImage}
-              alt="Trockendock"
+              alt={t('Trockendock')}
               className="w-full max-h-[10rem] lg:max-h-[16rem] object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#06111b] via-[#06111b]/20 to-transparent" />
@@ -738,7 +737,7 @@ export function ShipHullDesigner({
         {/* Crew / status summary */}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-swu-muted px-1">
           <span>
-            Crew:{' '}
+            {t('Crew:')}{' '}
             <span
               className={
                 requiredCrew > maxCrew ? 'text-red-400' : 'text-swu-primary'
@@ -749,7 +748,7 @@ export function ShipHullDesigner({
             /{maxCrew}
           </span>
           <span>
-            Module: <span className="text-swu-primary">{filledCount}</span>/
+            {t('Module:')}{' '}<span className="text-swu-primary">{filledCount}</span>/
             {layout.slots.length}
           </span>
         </div>
@@ -791,7 +790,7 @@ export function ShipHullDesigner({
                     <div
                       className={`text-xs font-semibold truncate ${selectedModule ? 'text-swu-primary' : 'text-swu-muted/50'}`}
                     >
-                      {selectedModule ? selectedModule.displayName : '— leer —'}
+                      {selectedModule ? selectedModule.displayName : t('— leer —')}
                     </div>
                   </div>
                 </button>,
@@ -812,9 +811,9 @@ export function ShipHullDesigner({
                             : 'text-swu-primary hover:bg-swu-bg/40'
                         }`}
                       >
-                        <span className="font-semibold">Leer lassen</span>
+                        <span className="font-semibold">{t('Leer lassen')}</span>
                         <span className="text-[10px] text-swu-muted">
-                          Kein Modul
+                          {t('Kein Modul')}
                         </span>
                       </button>
                       {activeModules.map((module) => {
@@ -849,7 +848,7 @@ export function ShipHullDesigner({
                               {module.displayName}
                             </div>
                             <div className="text-[10px] text-swu-muted mt-0.5">
-                              {moduleCrewLabel(module, layout.baseStats?.standardLevel)} · Lager{' '}
+                              {t('{{module}} · Lager', { module: moduleCrewLabel(module, layout.baseStats?.standardLevel) })}{' '}
                               {remaining <= 0 ? (
                                 <span className="text-amber-400">0</span>
                               ) : (
@@ -863,7 +862,7 @@ export function ShipHullDesigner({
                       })}
                       {activeModules.length === 0 && (
                         <div className="px-3 py-2 text-[10px] text-swu-muted">
-                          Keine Module verfügbar
+                          {t('Keine Module verfügbar')}
                         </div>
                       )}
                     </div>
@@ -879,32 +878,31 @@ export function ShipHullDesigner({
       <div className="space-y-3 rounded border border-swu-border bg-swu-surface px-3 py-3 text-xs xl:self-start xl:sticky xl:top-4">
         <div>
           <div className="text-[10px] font-bold uppercase text-swu-muted">
-            Crew
+            {t('Crew')}
           </div>
           <div className="mt-1 text-swu-primary">
-            benötigt {requiredCrew} / maximal {maxCrew}
+            {t('benötigt {{requiredCrew}} / maximal {{maxCrew}}', { requiredCrew, maxCrew })}
           </div>
           <div className="text-[10px] text-swu-muted">
-            Basis {baseCrew} · Modulbasis {selectedModuleBaseCrew} ·
-            {' '}Automatisierung {selectedComputerAutomation > 0 ? '+' : ''}{selectedComputerAutomation}
+            {t('Basis {{baseCrew}} · Modulbasis {{selectedModuleBaseCrew}} · Automatisierung {{value}}{{selectedComputerAutomation}}', { baseCrew, selectedModuleBaseCrew, value: selectedComputerAutomation > 0 ? '+' : '', selectedComputerAutomation })}
           </div>
         </div>
 
         {baseStats && (
           <div>
             <div className="text-[10px] font-bold uppercase text-swu-muted mb-1">
-              Basiswerte
+              {t('Basiswerte')}
             </div>
             <div className="space-y-0.5 text-[10px]">
               {baseStats.baseHull > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Hüllenstärke</span>
+                  <span className="text-swu-muted">{t('Hüllenstärke')}</span>
                   <span className="text-swu-primary">{baseStats.baseHull}<StatDelta value={deltas.hull} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseShield > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Schildkapazität</span>
+                  <span className="text-swu-muted">{t('Schildkapazität')}</span>
                   <span className="text-swu-primary">
                     {baseStats.baseShield}
                   <StatDelta value={deltas.shield} suffix="" /></span>
@@ -912,19 +910,19 @@ export function ShipHullDesigner({
               )}
               {(deltas.weaponDamage ?? 0) > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Energiewaffenschaden</span>
+                  <span className="text-swu-muted">{t('Energiewaffenschaden')}</span>
                   <span className="text-swu-primary">0<StatDelta value={deltas.weaponDamage} /></span>
                 </div>
               )}
               {hasMultiLauncher && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Torpedoleistung</span>
-                  <span className="text-green-400" title="Mehrfachwerfer: es gibt einen Effekt, er wird nicht verraten">M</span>
+                  <span className="text-swu-muted">{t('Torpedoleistung')}</span>
+                  <span className="text-green-400" title={t('Mehrfachwerfer: es gibt einen Effekt, er wird nicht verraten')}>M</span>
                 </div>
               )}
               {baseStats.baseSensorRange > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Sensorreichweite</span>
+                  <span className="text-swu-muted">{t('Sensorreichweite')}</span>
                   <span className="text-swu-primary">
                     {baseStats.baseSensorRange}
                   <StatDelta value={deltas.sensorRange} suffix="" /></span>
@@ -932,7 +930,7 @@ export function ShipHullDesigner({
               )}
               {baseStats.baseWarpdrive > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Hyperantrieb</span>
+                  <span className="text-swu-muted">{t('Hyperantrieb')}</span>
                   <span className="text-swu-primary">
                     {baseStats.baseWarpdrive}
                   <StatDelta value={deltas.warpdrive} suffix="" /></span>
@@ -940,7 +938,7 @@ export function ShipHullDesigner({
               )}
               {baseStats.baseReactor > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Reaktor</span>
+                  <span className="text-swu-muted">{t('Reaktor')}</span>
                   <span className="text-swu-primary">
                     {baseStats.baseReactor}
                   <StatDelta value={deltas.reactor} suffix="" /></span>
@@ -948,13 +946,13 @@ export function ShipHullDesigner({
               )}
               {baseStats.baseEps > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">EPS-Leistung</span>
+                  <span className="text-swu-muted">{t('Energieleistung')}</span>
                   <span className="text-swu-primary">{baseStats.baseEps}<StatDelta value={deltas.eps} suffix="" /></span>
                 </div>
               )}
               {baseStats.baseEvadeChance > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-swu-muted">Ausweichchance</span>
+                  <span className="text-swu-muted">{t('Ausweichchance')}</span>
                   <span className="text-swu-primary">
                     {baseStats.baseEvadeChance}%
                   <StatDelta value={deltas.evadeChance} suffix="%" /></span>
@@ -966,7 +964,7 @@ export function ShipHullDesigner({
 
         <div>
           <div className="text-[10px] font-bold uppercase text-swu-muted mb-1">
-            Modulauswirkungen
+            {t('Modulauswirkungen')}
           </div>
           {selectedEffects.length > 0 ? (
             <ul className="space-y-0.5 text-[10px] text-swu-primary">
@@ -979,7 +977,7 @@ export function ShipHullDesigner({
             </ul>
           ) : (
             <div className="text-[10px] text-swu-muted">
-              Keine Module gewählt
+              {t('Keine Module gewählt')}
             </div>
           )}
         </div>
@@ -1097,7 +1095,7 @@ export function PanelShipyard({
     try {
       await action();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Werftaktion fehlgeschlagen');
+      setError(e instanceof Error ? e.message : t('Werftaktion fehlgeschlagen'));
     } finally {
       setBusyShipyardAction(null);
     }
@@ -1156,7 +1154,7 @@ export function PanelShipyard({
       }));
     setDesignerMode('retrofit');
     setSelectedClass(shipClass);
-    setBuildPlanName(`${stripShipNameBbCode(ship.name)} Umrüstung`);
+    setBuildPlanName(t('{{name}} Umrüstung', { name: stripShipNameBbCode(ship.name) }));
     setShipName(ship.name);
     setModuleSelections(selections);
     setRetrofitShipId(ship.id);
@@ -1178,7 +1176,7 @@ export function PanelShipyard({
       );
       resetDesigner();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Fehler');
+      setError(e instanceof Error ? e.message : t('Fehler'));
     } finally {
       setBuilding(false);
     }
@@ -1228,7 +1226,7 @@ export function PanelShipyard({
         type="text"
         value={renameBuildplanName}
         onChange={(event) => setRenameBuildplanName(event.target.value)}
-        aria-label="Neuer Bauplanname"
+        aria-label={t('Neuer Bauplanname')}
         className="min-w-[8rem] flex-1 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
       />
       <button
@@ -1237,7 +1235,7 @@ export function PanelShipyard({
         disabled={busyShipyardAction === `rename-plan-${planId}`}
         className="px-2 py-1 rounded bg-swu-primary/10 border border-swu-border text-[10px] text-swu-primary disabled:opacity-40"
       >
-        Speichern
+        {t('Speichern')}
       </button>
       <button
         type="button"
@@ -1247,7 +1245,7 @@ export function PanelShipyard({
         }}
         className="px-2 py-1 rounded border border-swu-border text-[10px] text-swu-muted"
       >
-        Abbrechen
+        {t('Abbrechen')}
       </button>
     </div>
   );
@@ -1268,8 +1266,8 @@ export function PanelShipyard({
   const isFighterYard = selectedShipyardFunctionId === FIGHTER_YARD_FUNCTION_ID;
   const selectedShipyardLabel = selectedShipyardFunctionId
     ? (SHIPYARD_FUNCTION_LABELS[selectedShipyardFunctionId] ??
-      `Werft #${selectedShipyardFunctionId}`)
-    : 'Werft';
+      t('Werft #{{selectedShipyardFunctionId}}', { selectedShipyardFunctionId }))
+    : t('Werft');
   const isShipCompatibleWithSelectedShipyard = (
     ship: (typeof orbitShips)[number],
   ) =>
@@ -1313,8 +1311,7 @@ export function PanelShipyard({
     <div className="space-y-3">
       {!shipyardActive && presentShipyardIds.length > 0 && (
         <div className="bg-yellow-500/10 border border-yellow-500/40 rounded px-3 py-2 text-[10px] text-yellow-400">
-          Werftgebäude ist vorhanden, aber nicht aktiv. Nur die Demontage ist
-          möglich.
+          {t('Werftgebäude ist vorhanden, aber nicht aktiv. Nur die Demontage ist möglich.')}
         </div>
       )}
 
@@ -1343,17 +1340,15 @@ export function PanelShipyard({
                   {selectedShipyardLabel}
                 </div>
                 <div className="text-xs text-swu-muted">
-                  Wähle eine Werftaktion. Reparaturstationen sind keine eigenen
-                  Werften, sondern verbessern nur Schiffsreparaturen.
+                  {t('Wähle eine Werftaktion. Reparaturstationen sind keine eigenen Werften, sondern verbessern nur Schiffsreparaturen.')}
                 </div>
                 {repairStationActive ? (
                   <div className="text-[10px] text-cyan-300">
-                    Reparaturstation aktiv: halbe Reparaturkosten/-dauer und
-                    zusätzliche Reparaturkapazität.
+                    {t('Reparaturstation aktiv: halbe Reparaturkosten/-dauer und zusätzliche Reparaturkapazität.')}
                   </div>
                 ) : repairStationPresent ? (
                   <div className="text-[10px] text-yellow-300">
-                    Reparaturstation vorhanden, aber nicht aktiv.
+                    {t('Reparaturstation vorhanden, aber nicht aktiv.')}
                   </div>
                 ) : null}
                 <div
@@ -1361,16 +1356,17 @@ export function PanelShipyard({
                 >
                   {occupyingJob ? (
                     <>
-                      Belegt: {queueModeLabel[occupyingJob.mode ?? 'BUILD']} „<ShipName name={occupyingJob.name} />“ – Bau und Umrüstung nur nacheinander.
+                      {t('Belegt: {{value}} „', { value: queueModeLabel[occupyingJob.mode ?? 'BUILD'] })}<ShipName name={occupyingJob.name} />{t('“ – Bau und Umrüstung nur nacheinander.')}
                     </>
                   ) : (
-                    'Frei: ein Bau- oder Umrüstauftrag möglich.'
+                    t('Frei: ein Bau- oder Umrüstauftrag möglich.')
                   )}
                 </div>
                 {queueForSelectedShipyard.length > 0 && (
                   <div className="text-[10px] text-swu-muted">
-                    Warteschlange: {queueForSelectedShipyard.length} Job
-                    {queueForSelectedShipyard.length > 1 ? 's' : ''}
+                    {queueForSelectedShipyard.length === 1
+                      ? t('Warteschlange: 1 Job')
+                      : t('Warteschlange: {{total}} Jobs', { total: queueForSelectedShipyard.length })}
                   </div>
                 )}
               </div>
@@ -1381,7 +1377,7 @@ export function PanelShipyard({
                 }}
                 className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
               >
-                ← Werften
+                {t('← Werften')}
               </button>
             </div>
           </div>
@@ -1394,9 +1390,9 @@ export function PanelShipyard({
                 disabled={!hangar?.active}
                 className="disabled:opacity-40 rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
               >
-                Rumpfbau
+                {t('Rumpfbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  Jäger-Rümpfe aus Rohstoffen bauen.
+                  {t('Jäger-Rümpfe aus Rohstoffen bauen.')}
                 </div>
               </button>
             ) : (
@@ -1407,12 +1403,12 @@ export function PanelShipyard({
                   startBuildFlow();
                 }}
                 disabled={!selectedYardActive}
-                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                title={selectedYardActive ? undefined : t('Werft ist deaktiviert – nur Demontage möglich')}
                 className="disabled:opacity-40 rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
               >
-                Schiffbau
+                {t('Schiffbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  Rümpfe und Baupläne dieser Werftklasse bauen.
+                  {t('Rümpfe und Baupläne dieser Werftklasse bauen.')}
                 </div>
               </button>
             )}
@@ -1421,13 +1417,11 @@ export function PanelShipyard({
               onClick={() => setView('demolitionSelection')}
               className="rounded border border-red-400/40 bg-red-900/10 px-4 py-3 text-left text-sm font-semibold text-red-300 hover:border-red-400/70"
             >
-              Schiffdemontage
+              {t('Schiffdemontage')}
               <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                {disassemblableShipsForSelectedShipyard.length} passende Schiff
                 {disassemblableShipsForSelectedShipyard.length === 1
-                  ? ''
-                  : 'e'}{' '}
-                verfügbar.
+                  ? t('1 passendes Schiff verfügbar.')
+                  : t('{{total}} passende Schiffe verfügbar.', { total: disassemblableShipsForSelectedShipyard.length })}
               </div>
             </button>
             {isFighterYard ? (
@@ -1437,10 +1431,9 @@ export function PanelShipyard({
                 disabled={!hangar?.active}
                 className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
               >
-                Starten
+                {t('Starten')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {hangar?.startableCount ?? 0} startbare Rümpfe im Hangar.
-                  Reparatur erfolgt automatisch bei der Landung.
+                  {t('{{startableCount}} startbare Rümpfe im Hangar. Reparatur erfolgt automatisch bei der Landung.', { startableCount: hangar?.startableCount ?? 0 })}
                 </div>
               </button>
             ) : (
@@ -1448,14 +1441,14 @@ export function PanelShipyard({
                 type="button"
                 onClick={() => setView('repairSelection')}
                 disabled={!selectedYardActive}
-                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                title={selectedYardActive ? undefined : t('Werft ist deaktiviert – nur Demontage möglich')}
                 className="disabled:opacity-40 rounded border border-cyan-400/40 bg-cyan-900/10 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:border-cyan-400/70"
               >
-                Schiffsreparatur
+                {t('Schiffsreparatur')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {repairableShipsForSelectedShipyard.length} beschädigte
-                  passende Schiff
-                  {repairableShipsForSelectedShipyard.length === 1 ? '' : 'e'}.
+                  {repairableShipsForSelectedShipyard.length === 1
+                    ? t('1 beschädigtes passendes Schiff.')
+                    : t('{{total}} beschädigte passende Schiffe.', { total: repairableShipsForSelectedShipyard.length })}
                 </div>
               </button>
             )}
@@ -1464,16 +1457,14 @@ export function PanelShipyard({
                 type="button"
                 onClick={() => setView('retrofitSelection')}
                 disabled={!selectedYardActive}
-                title={selectedYardActive ? undefined : YARD_INACTIVE}
+                title={selectedYardActive ? undefined : t('Werft ist deaktiviert – nur Demontage möglich')}
                 className="disabled:opacity-40 rounded border border-swu-border bg-swu-surface px-4 py-3 text-left text-sm font-semibold text-swu-primary hover:border-swu-accent/40"
               >
-                Schiffsumrüstung
+                {t('Schiffsumrüstung')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {retrofitShipsForSelectedShipyard.length} passende Schiff
                   {retrofitShipsForSelectedShipyard.length === 1
-                    ? ''
-                    : 'e'}{' '}
-                  umrüstbar.
+                  ? t('1 passendes Schiff umrüstbar.')
+                  : t('{{total}} passende Schiffe umrüstbar.', { total: retrofitShipsForSelectedShipyard.length })}
                 </div>
               </button>
             )}
@@ -1482,7 +1473,7 @@ export function PanelShipyard({
           {queueForSelectedShipyard.length > 0 && (
             <div className="bg-swu-surface border border-swu-border rounded px-3 py-2">
               <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-                Werftwarteschlange
+                {t('Werftwarteschlange')}
               </div>
               <div className="space-y-1 text-xs">
                 {queueForSelectedShipyard.map((job) => {
@@ -1501,7 +1492,7 @@ export function PanelShipyard({
                           {job.name}
                         </span>
                         <span className="text-swu-muted">
-                          {new Date(job.finishesAt).toLocaleString()}
+                          {new Date(job.finishesAt).toLocaleString(localeTag())}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2 pt-1">
@@ -1518,7 +1509,7 @@ export function PanelShipyard({
                             }
                             className="px-2 py-0.5 rounded border border-swu-accent/60 bg-swu-accent/15 text-[10px] text-swu-accent disabled:opacity-40"
                           >
-                            Reaktivieren
+                            {t('Reaktivieren')}
                           </button>
                         )}
                         <button
@@ -1530,7 +1521,7 @@ export function PanelShipyard({
                           disabled={busyShipyardAction === `cancel-${job.id}`}
                           className="px-2 py-0.5 rounded border border-red-500/50 bg-red-900/20 text-[10px] text-red-300 disabled:opacity-40"
                         >
-                          Abbrechen
+                          {t('Abbrechen')}
                         </button>
                       </div>
                     </div>
@@ -1545,14 +1536,14 @@ export function PanelShipyard({
       {view === 'demolitionSelection' && selectedShipyardFunctionId && (
         <div className="space-y-3">
           <ShipyardSubHeader
-            title="Schiffdemontage"
+            title={t('Schiffdemontage')}
             subtitle={selectedShipyardLabel}
             onBack={() => setView('yardActions')}
           />
           <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
             {disassemblableShipsForSelectedShipyard.length === 0 && (
               <div className="text-swu-muted">
-                Keine passenden demontierbaren Schiffe im Orbit.
+                {t('Keine passenden demontierbaren Schiffe im Orbit.')}
               </div>
             )}
             {disassemblableShipsForSelectedShipyard.map((ship) => {
@@ -1563,18 +1554,18 @@ export function PanelShipyard({
                   ? items
                       .map(
                         (item) =>
-                          `${item.amount} ${commodityMap[item.commodityId]?.name ?? `Ware #${item.commodityId}`}`,
+                          `${item.amount} ${commodityMap[item.commodityId]?.name ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId })}`,
                       )
                       .join(', ')
-                  : 'keine';
-              const reactorReturn = `Reaktorladung: ${formatReturns(ship.disassemblyReturns?.reactorFuel)}`;
-              const torpedoReturn = `Torpedos: ${formatReturns(ship.disassemblyReturns?.torpedoes)}`;
+                  : t('keine');
+              const reactorReturn = t('Reaktorladung: {{reactorFuel}}', { reactorFuel: formatReturns(ship.disassemblyReturns?.reactorFuel) });
+              const torpedoReturn = t('Torpedos: {{torpedoes}}', { torpedoes: formatReturns(ship.disassemblyReturns?.torpedoes) });
               const lostCargo = ship.disassemblyReturns?.lostCargo ?? [];
               const lostCargoUnits = lostCargo.reduce(
                 (sum, item) => sum + item.amount,
                 0,
               );
-              const lostCargoWarning = `Die Fracht des Schiffs (${lostCargoUnits} Einheiten) geht bei der Demontage verloren`;
+              const lostCargoWarning = t('Die Fracht des Schiffs ({{lostCargoUnits}} Einheiten) geht bei der Demontage verloren', { lostCargoUnits });
               return (
                 <div
                   key={ship.id}
@@ -1585,9 +1576,7 @@ export function PanelShipyard({
                       <ShipName name={ship.name} />
                     </div>
                     <div className="text-[10px] text-swu-muted">
-                      {ship.shipClassName ?? `Klasse #${ship.shipClassId}`} ·
-                      Crew {ship.crew}/{ship.crewMax} · Einige eingebaute Module
-                      werden zurückgeführt.
+                      {t('{{shipClassName}} · Crew {{crew}}/{{crewMax}} · Einige eingebaute Module werden zurückgeführt.', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), crew: ship.crew, crewMax: ship.crewMax })}
                     </div>
                     {lostCargoUnits > 0 && (
                       <div
@@ -1604,16 +1593,14 @@ export function PanelShipyard({
                       {torpedoReturn}
                     </div>
                     <div className="text-[10px] text-swu-muted">
-                      Rückgaben sind auf den freien Lagerplatz begrenzt. Keine
-                      Rumpfkostenerstattung. Demontage ist endgültig (20
-                      Energie).
+                      {t('Rückgaben sind auf den freien Lagerplatz begrenzt. Keine Rumpfkostenerstattung. Demontage ist endgültig (20 Energie).')}
                     </div>
                   </div>
                   <button
                     onClick={() => {
                       if (
                         !window.confirm(
-                          `${stripShipNameBbCode(ship.name)} wirklich demontieren?${lostCargoUnits > 0 ? `\n${lostCargoWarning}: ${formatReturns(lostCargo)}.` : ''}\nEinige eingebaute Module.\n${reactorReturn}\n${torpedoReturn}\nBegrenzt auf freien Lagerplatz; keine Rumpfkostenerstattung. Kosten: 20 Energie.`,
+                          t('{{name}} wirklich demontieren?{{value}}\nEinige eingebaute Module.\n{{reactorReturn}}\n{{torpedoReturn}}\nBegrenzt auf freien Lagerplatz; keine Rumpfkostenerstattung. Kosten: 20 Energie.', { name: stripShipNameBbCode(ship.name), value: lostCargoUnits > 0 ? `\n${lostCargoWarning}: ${formatReturns(lostCargo)}.` : '', reactorReturn, torpedoReturn }),
                         )
                       )
                         return;
@@ -1624,7 +1611,7 @@ export function PanelShipyard({
                     disabled={busyShipyardAction === `disassemble-${ship.id}`}
                     className="rounded border border-red-500/50 bg-red-900/20 px-3 py-1 text-[10px] font-semibold text-red-300 disabled:opacity-40"
                   >
-                    Demontieren
+                    {t('Demontieren')}
                   </button>
                 </div>
               );
@@ -1636,28 +1623,26 @@ export function PanelShipyard({
       {view === 'repairSelection' && selectedShipyardFunctionId && (
         <div className="space-y-3">
           <ShipyardSubHeader
-            title="Schiffsreparatur"
+            title={t('Schiffsreparatur')}
             subtitle={selectedShipyardLabel}
             onBack={() => setView('yardActions')}
           />
           <div className="rounded border border-swu-border/50 bg-swu-bg/30 px-3 py-2 text-[10px] text-swu-muted">
-            Material wird je Reparaturschritt verbraucht; fehlende Ersatzteile
-            pausieren den Auftrag. Abgebrochene Aufträge verursachen keine
-            Vorabkosten.
+            {t('Material wird je Reparaturschritt verbraucht; fehlende Ersatzteile pausieren den Auftrag. Abgebrochene Aufträge verursachen keine Vorabkosten.')}
           </div>
           {(repairStationActive || repairStationPresent) && (
             <div
               className={`rounded border px-3 py-2 text-[10px] ${repairStationActive ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300' : 'border-yellow-500/40 bg-yellow-500/10 text-yellow-300'}`}
             >
               {repairStationActive
-                ? 'Reparaturstation aktiv: Reparaturen laufen schneller, günstiger und mit zusätzlicher Kapazität.'
-                : 'Reparaturstation vorhanden, aber inaktiv: Reparaturen laufen ohne Stationsbonus.'}
+                ? t('Reparaturstation aktiv: Reparaturen laufen schneller, günstiger und mit zusätzlicher Kapazität.')
+                : t('Reparaturstation vorhanden, aber inaktiv: Reparaturen laufen ohne Stationsbonus.')}
             </div>
           )}
           <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
             {repairableShipsForSelectedShipyard.length === 0 && (
               <div className="text-swu-muted">
-                Keine beschädigten passenden Schiffe im Orbit.
+                {t('Keine beschädigten passenden Schiffe im Orbit.')}
               </div>
             )}
             {repairableShipsForSelectedShipyard.map((ship) => (
@@ -1670,9 +1655,7 @@ export function PanelShipyard({
                     <ShipName name={ship.name} />
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    Hülle {ship.hull}/{ship.hullMax} · Schaden{' '}
-                    {ship.damageSummary?.hullDamage ?? 0} · Module beschädigt{' '}
-                    {ship.damageSummary?.damagedModules ?? 0}
+                    {t('Hülle {{hull}}/{{hullMax}} · Schaden {{hullDamage}} · Module beschädigt {{damagedModules}}', { hull: ship.hull, hullMax: ship.hullMax, hullDamage: ship.damageSummary?.hullDamage ?? 0, damagedModules: ship.damageSummary?.damagedModules ?? 0 })}
                   </div>
                 </div>
                 <button
@@ -1684,7 +1667,7 @@ export function PanelShipyard({
                   disabled={busyShipyardAction === `repair-${ship.id}`}
                   className="rounded border border-cyan-400/50 bg-cyan-900/20 px-3 py-1 text-[10px] font-semibold text-cyan-300 disabled:opacity-40"
                 >
-                  Reparieren
+                  {t('Reparieren')}
                 </button>
               </div>
             ))}
@@ -1695,14 +1678,14 @@ export function PanelShipyard({
       {view === 'retrofitSelection' && selectedShipyardFunctionId && (
         <div className="space-y-3">
           <ShipyardSubHeader
-            title="Schiffsumrüstung"
+            title={t('Schiffsumrüstung')}
             subtitle={selectedShipyardLabel}
             onBack={() => setView('yardActions')}
           />
           <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
             {retrofitShipsForSelectedShipyard.length === 0 && (
               <div className="text-swu-muted">
-                Keine passenden umrüstbaren Schiffe im Orbit.
+                {t('Keine passenden umrüstbaren Schiffe im Orbit.')}
               </div>
             )}
             {retrofitShipsForSelectedShipyard.map((ship) => (
@@ -1715,8 +1698,7 @@ export function PanelShipyard({
                     <ShipName name={ship.name} />
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    {ship.shipClassName ?? `Klasse #${ship.shipClassId}`} ·
-                    Hülle {ship.hull}/{ship.hullMax}
+                    {t('{{shipClassName}} · Hülle {{hull}}/{{hullMax}}', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), hull: ship.hull, hullMax: ship.hullMax })}
                   </div>
                 </div>
                 <button
@@ -1724,7 +1706,7 @@ export function PanelShipyard({
                   disabled={busyShipyardAction === `retrofit-${ship.id}`}
                   className="rounded border border-swu-primary/50 bg-swu-primary/10 px-3 py-1 text-[10px] font-semibold text-swu-primary disabled:opacity-40"
                 >
-                  Umrüsten
+                  {t('Umrüsten')}
                 </button>
               </div>
             ))}
@@ -1737,7 +1719,7 @@ export function PanelShipyard({
           <div className="flex items-center justify-between rounded border border-swu-border bg-swu-surface px-3 py-2">
             <div>
               <div className="text-sm font-semibold text-swu-primary">
-                Rumpf auswählen
+                {t('Rumpf auswählen')}
                 {selectedShipyardFunctionId && (
                   <span className="ml-2 text-xs font-normal text-swu-muted">
                     {SHIPYARD_FUNCTION_LABELS[selectedShipyardFunctionId] ?? ''}
@@ -1745,8 +1727,7 @@ export function PanelShipyard({
                 )}
               </div>
               <div className="text-[10px] text-swu-muted">
-                Wähle einen erforschten Rumpf. Reine Ressourcenrümpfe werden
-                direkt ohne Moduldesigner gebaut.
+                {t('Wähle einen erforschten Rumpf. Reine Ressourcenrümpfe werden direkt ohne Moduldesigner gebaut.')}
               </div>
             </div>
             <button
@@ -1756,13 +1737,13 @@ export function PanelShipyard({
               }}
               className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
             >
-              Zurück
+              {t('Zurück')}
             </button>
           </div>
           {buildplansForSelectedShipyard.length > 0 && (
             <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
               <div className="text-[10px] font-bold text-swu-muted uppercase">
-                Baupläne dieser Werft
+                {t('Baupläne dieser Werft')}
               </div>
               {error && <p className="text-[10px] text-red-400">{error}</p>}
               {buildplansForSelectedShipyard.map((plan) => {
@@ -1770,7 +1751,7 @@ export function PanelShipyard({
                   (sc) => sc.id === plan.shipClassId,
                 );
                 const defaultShipName =
-                  shipClass?.name ?? `Schiff #${plan.shipClassId}`;
+                  shipClass?.name ?? t('Schiff #{{shipClassId}}', { shipClassId: plan.shipClassId });
                 const stock = checkBuildplanStock(
                   plan,
                   shipLayouts.find((layout) => layout.shipClassId === plan.shipClassId),
@@ -1780,9 +1761,9 @@ export function PanelShipyard({
                 );
                 const stockClass = (ok: boolean) => (ok ? 'text-green-400' : 'text-red-400');
                 const missingReasons = [
-                  !stock.modulesOk && 'Module fehlen',
-                  !stock.rawOk && 'Rohstoffe fehlen',
-                  !stock.energyOk && 'Energie fehlt',
+                  !stock.modulesOk && t('Module fehlen'),
+                  !stock.rawOk && t('Rohstoffe fehlen'),
+                  !stock.energyOk && t('Energie fehlt'),
                 ].filter(Boolean);
                 return (
                   <div
@@ -1802,35 +1783,33 @@ export function PanelShipyard({
                             onClick={() =>
                               startRenameBuildplan(plan.id, plan.name)
                             }
-                            aria-label={`Bauplan ${plan.name} umbenennen`}
+                            aria-label={t('Bauplan {{name}} umbenennen', { name: plan.name })}
                             className="px-1.5 py-0.5 rounded border border-swu-border text-[10px] text-swu-muted"
                           >
-                            Name ändern
+                            {t('Name ändern')}
                           </button>
                         </div>
                       )}
                       <div className="text-[10px] text-swu-muted">
-                        {shipClass?.name ?? `Klasse #${plan.shipClassId}`}
-                        {' · '}
-                        {plan.shipCount ?? 0} Schiffe
+                        {t('{{name}} · {{shipCount}} Schiffe', { name: shipClass?.name ?? t('Klasse #{{shipClassId}}', { shipClassId: plan.shipClassId }), shipCount: plan.shipCount ?? 0 })}
                         {plan.buildSeconds != null &&
-                          ` · Bauzeit ${formatBuildTime(plan.buildSeconds)}`}
+                          ` ${t('· Bauzeit {{buildSeconds}}', { buildSeconds: formatBuildTime(plan.buildSeconds) })}`}
                         {plan.crewRequired != null &&
-                          ` · Crew ${plan.crewRequired}`}
+                          ` ${t('· Crew {{crewRequired}}', { crewRequired: plan.crewRequired })}`}
                       </div>
                       {(stock.rawCosts.length > 0 || stock.epsCost > 0) && (
                         <div className="text-[10px] text-swu-muted">
-                          Basiskosten:{' '}
+                          {t('Basiskosten:')}{' '}
                           {stock.rawCosts.map((cost, costIndex) => (
                             <span key={cost.commodityId} className={stockClass(cost.have >= cost.amount)}>
                               {costIndex > 0 && ' · '}
-                              {`${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `Ware #${cost.commodityId}`}`}
+                              {`${cost.amount} ${commodityMap[cost.commodityId]?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })}`}
                             </span>
                           ))}
                           {stock.epsCost > 0 && (
                             <span className={stockClass(stock.energyOk)}>
                               {stock.rawCosts.length > 0 && ' · '}
-                              {`${stock.epsCost} Energie`}
+                              {t('{{epsCost}} Energie', { epsCost: stock.epsCost })}
                             </span>
                           )}
                         </div>
@@ -1841,14 +1820,14 @@ export function PanelShipyard({
                             (selection, index) => (
                               <li
                                 key={selection.slotId}
-                                title={`${selection.slotId} · Lager ${buildModuleInventoryMap(availableModules)[selection.commodityId] ?? 0}`}
+                                title={t('{{slotId}} · Lager {{value}}', { slotId: selection.slotId, value: buildModuleInventoryMap(availableModules)[selection.commodityId] ?? 0 })}
                                 className={`truncate ${stockClass(
                                   (buildModuleInventoryMap(availableModules)[selection.commodityId] ?? 0) >=
                                     (stock.need[selection.commodityId] ?? 1),
                                 )}`}
                               >
                                 {plan.moduleNames?.[index] ??
-                                  `Modul #${selection.commodityId}`}
+                                  t('Modul #{{commodityId}}', { commodityId: selection.commodityId })}
                               </li>
                             ),
                           )}
@@ -1865,20 +1844,20 @@ export function PanelShipyard({
                           [plan.id]: event.target.value,
                         }))
                       }
-                      placeholder="Schiffsname"
+                      placeholder={t('Schiffsname')}
                       className="w-40 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                     />
                     <button
                       onClick={() => startBuildFromPlan(plan.id)}
                       className="px-2 py-1 rounded bg-swu-primary/10 border border-swu-border text-[10px] text-swu-primary"
                     >
-                      Bearbeiten & Bauen
+                      {t('Bearbeiten & Bauen')}
                     </button>
                     <Tooltip
                       content={
                         plan.canDelete
-                          ? 'Bauplan löschen'
-                          : 'Der Bauplan wird von einem Auftrag oder Schiff verwendet.'
+                          ? t('Bauplan löschen')
+                          : t('Der Bauplan wird von einem Auftrag oder Schiff verwendet.')
                       }
                     >
                       <span tabIndex={plan.canDelete ? -1 : 0}>
@@ -1893,10 +1872,10 @@ export function PanelShipyard({
                             !plan.canDelete ||
                             busyShipyardAction === `delete-plan-${plan.id}`
                           }
-                          aria-label={`Bauplan ${plan.name} löschen`}
+                          aria-label={t('Bauplan {{name}} löschen', { name: plan.name })}
                           className="px-2 py-1 rounded border border-swu-danger/50 text-[10px] text-swu-danger disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Löschen
+                          {t('Löschen')}
                         </button>
                       </span>
                     </Tooltip>
@@ -1914,7 +1893,7 @@ export function PanelShipyard({
                       title={stock.canBuild ? undefined : missingReasons.join(', ')}
                       className="px-2 py-1 rounded bg-swu-accent/20 border border-swu-accent text-[10px] text-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      Sofort bauen
+                      {t('Sofort bauen')}
                     </button>
                     </div>
                   </div>
@@ -1939,7 +1918,7 @@ export function PanelShipyard({
                   onClick={() => {
                     setSelectedClass(shipClass);
                     setShipName(shipClass.name);
-                    setBuildPlanName(`${shipClass.name} Bauplan`);
+                    setBuildPlanName(t('{{name}} Bauplan', { name: shipClass.name }));
                     setEditingPlanId(null);
                     setModuleSelections([]);
                     setView('moduleDesign');
@@ -1955,26 +1934,21 @@ export function PanelShipyard({
                     {shipClass.name}
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    Typ: {hullCategoryLabel(shipClass.category)} · Hülle{' '}
-                    {shipClass.hullBase} · Schilde {shipClass.shieldBase}
+                    {t('Typ: {{category}} · Hülle {{hullBase}} · Schilde {{shieldBase}}', { category: hullCategoryLabel(shipClass.category), hullBase: shipClass.hullBase, shieldBase: shipClass.shieldBase })}
                   </div>
                   <div className="mt-2 text-[10px] text-swu-muted">
-                    Crew {shipClass.crewMin}/{availableCrew} · Laderaum{' '}
-                    {shipClass.cargoCapacity}
+                    {t('Crew {{crewMin}}/{{availableCrew}} · Laderaum {{cargoCapacity}}', { crewMin: shipClass.crewMin, availableCrew, cargoCapacity: shipClass.cargoCapacity })}
                   </div>
                   <div className="mt-1 text-[10px] text-swu-muted">
-                    Im Einsatz:{' '}
-                    {shipLayouts.find(
+                    {t('Im Einsatz: {{inUseCount}} · Baupläne: {{buildplanCount}}', { inUseCount: shipLayouts.find(
                       (layout) => layout.shipClassId === shipClass.id,
-                    )?.inUseCount ?? 0}{' '}
-                    · Baupläne:{' '}
-                    {shipLayouts.find(
+                    )?.inUseCount ?? 0, buildplanCount: shipLayouts.find(
                       (layout) => layout.shipClassId === shipClass.id,
-                    )?.buildplanCount ?? 0}
+                    )?.buildplanCount ?? 0 })}
                   </div>
                   {isResourceOnlyFixedRump && (
                     <div className="mt-1 text-[10px] text-swu-accent">
-                      Nur Ressourcen: keine Module auswählbar.
+                      {t('Nur Ressourcen: keine Module auswählbar.')}
                     </div>
                   )}
                 </button>
@@ -1989,10 +1963,10 @@ export function PanelShipyard({
             <div>
               <div className="text-sm font-semibold text-swu-primary">
                 {designerMode === 'retrofit'
-                  ? 'Umrüstungs-Designer'
+                  ? t('Umrüstungs-Designer')
                   : isResourceOnlyFixedRump
-                    ? 'Rumpf-Bau'
-                    : 'Modul-Designer'}{' '}
+                    ? t('Rumpf-Bau')
+                    : t('Modul-Designer')}{' '}
                 · {selectedClass.name}
               </div>
               <div className="text-[10px] text-swu-muted">
@@ -2001,7 +1975,7 @@ export function PanelShipyard({
                       selectedLayout.slots,
                       designerModuleSelections,
                     )
-                  : 'Keine Slotdaten verfügbar'}
+                  : t('Keine Slotdaten verfügbar')}
               </div>
             </div>
             <div className="flex gap-2">
@@ -2015,13 +1989,13 @@ export function PanelShipyard({
                 }
                 className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
               >
-                Zurück
+                {t('Zurück')}
               </button>
               <button
                 onClick={resetDesigner}
                 className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
               >
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </div>
           </div>
@@ -2031,7 +2005,7 @@ export function PanelShipyard({
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[8rem]">
                 <div className="text-[10px] font-bold uppercase text-swu-muted">
-                  Schiffsname
+                  {t('Schiffsname')}
                 </div>
                 <input
                   type="text"
@@ -2042,7 +2016,7 @@ export function PanelShipyard({
               </div>
               <div className="flex-1 min-w-[8rem]">
                 <div className="text-[10px] font-bold uppercase text-swu-muted">
-                  Bauplanname
+                  {t('Bauplanname')}
                 </div>
                 {editingPlanId != null &&
                 renamingBuildplanId === editingPlanId ? (
@@ -2069,14 +2043,14 @@ export function PanelShipyard({
                         }
                         className="whitespace-nowrap rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
                       >
-                        Name ändern
+                        {t('Name ändern')}
                       </button>
                     )}
                   </div>
                 )}
               </div>
               <div className="text-[10px] text-swu-muted whitespace-nowrap">
-                Crew {availableCrew}/{selectedClass.crewMin ?? 0}
+                {t('Crew {{availableCrew}}/{{crewMin}}', { availableCrew, crewMin: selectedClass.crewMin ?? 0 })}
               </div>
               <div
                 className={`text-[10px] whitespace-nowrap ${
@@ -2085,19 +2059,18 @@ export function PanelShipyard({
                     : 'text-swu-muted'
                 }`}
               >
-                EPS-Kosten {designerEpsCost}
-                {availableEnergy != null
-                  ? ` (vorhanden ${availableEnergy})`
-                  : ''}
+                {t('Energiekosten {{designerEpsCost}}{{value}}', { designerEpsCost, value: availableEnergy != null
+                  ? ` ${t('(vorhanden {{availableEnergy}})', { availableEnergy })}`
+                  : '' })}
               </div>
               {(selectedLayout?.baseModuleCount ?? 1) > 1 && (
                 <div className="text-[10px] text-swu-muted">
-                  Basismodule werden {selectedLayout?.baseModuleCount}× benötigt (jeweils dasselbe Modul), Spezialmodule 1×
+                  {t('Basismodule werden')}{' '}{selectedLayout?.baseModuleCount}{t('× benötigt (jeweils dasselbe Modul), Spezialmodule 1×')}
                 </div>
               )}
               {occupyingJob && (
                 <div className="text-[10px] text-yellow-300 whitespace-nowrap">
-                  Werft belegt
+                  {t('Werft belegt')}
                 </div>
               )}
               {!isResourceOnlyFixedRump && (
@@ -2109,7 +2082,7 @@ export function PanelShipyard({
                   }
                   className="rounded border border-swu-primary/40 bg-swu-primary/10 px-3 py-1.5 text-xs font-semibold text-swu-primary disabled:opacity-40"
                 >
-                  Plan speichern
+                  {t('Plan speichern')}
                 </button>
               )}
               {designerMode === 'build' ? (
@@ -2118,7 +2091,7 @@ export function PanelShipyard({
                   disabled={!shipName.trim() || building}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
-                  {building ? 'Baut…' : 'Schiff bauen'}
+                  {building ? t('Baut…') : t('Schiff bauen')}
                 </button>
               ) : (
                 <button
@@ -2126,13 +2099,13 @@ export function PanelShipyard({
                   disabled={busyShipyardAction === `retrofit-${retrofitShipId}`}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
-                  Umrüstung starten
+                  {t('Umrüstung starten')}
                 </button>
               )}
             </div>
             {designerMode === 'retrofit' && selectedShip && (
               <div className="mt-2 text-[10px] text-swu-muted">
-                Retrofit für{' '}
+                {t('Retrofit für')}{' '}
                 <span className="text-swu-primary">
                   <ShipName name={selectedShip.name} />
                 </span>
@@ -2140,21 +2113,18 @@ export function PanelShipyard({
             )}
             {isFixedLayout && !isResourceOnlyFixedRump && (
               <div className="mt-2 rounded border border-swu-accent/40 bg-swu-accent/10 px-2 py-2 text-[10px] text-swu-accent">
-                Fester Rumpf: Kosten und Module sind durch die
-                Hangar/Jägerwerft-Definition vorgegeben.
+                {t('Fester Rumpf: Kosten und Module sind durch die Hangar/Jägerwerft-Definition vorgegeben.')}
               </div>
             )}
             {isResourceOnlyFixedRump && (
               <div className="mt-2 rounded border border-swu-accent/40 bg-swu-accent/10 px-2 py-2 text-[10px] text-swu-accent">
-                Reiner Ressourcenrumpf: gemäß STU benötigen erste Frachtschiffe,
-                Arbeitsdroiden und erste unbemannte Kolonieschiffe nur Ressourcen und
-                keine Module.
+                {t('Reiner Ressourcenrumpf: gemäß STU benötigen erste Frachtschiffe, Arbeitsdroiden und erste unbemannte Kolonieschiffe nur Ressourcen und keine Module.')}
               </div>
             )}
             {designerMode === 'retrofit' && selectedShip && selectedLayout && (
               <div className="mt-2 rounded border border-swu-border/40 bg-swu-bg/40 px-2 py-2 text-[10px] text-swu-muted space-y-1">
                 <div className="font-semibold text-swu-primary">
-                  Umrüstungs-Delta
+                  {t('Umrüstungs-Delta')}
                 </div>
                 {selectedLayout.slots.map((slot) => {
                   const previousCommodityId = (selectedShip.modules ?? []).find(
@@ -2185,7 +2155,7 @@ export function PanelShipyard({
                                 availableModules,
                                 previousCommodityId,
                               )
-                            : 'Leer'}
+                            : t('Leer')}
                       </span>
                     </div>
                   );
@@ -2198,21 +2168,18 @@ export function PanelShipyard({
           {isResourceOnlyFixedRump ? (
             <div className="rounded border border-swu-border bg-swu-surface px-3 py-3 text-xs space-y-2">
               <div className="text-sm font-semibold text-swu-primary">
-                Reiner Ressourcenrumpf
+                {t('Reiner Ressourcenrumpf')}
               </div>
               <div className="text-[10px] text-swu-muted">
-                Dieser Rumpf entspricht der STU-Regel für erste Frachtschiffe,
-                Arbeitsdroiden oder erste unbemannte Kolonieschiffe: Bau nur über
-                Ressourcen, ohne frei wählbare Module.
+                {t('Dieser Rumpf entspricht der STU-Regel für erste Frachtschiffe, Arbeitsdroiden oder erste unbemannte Kolonieschiffe: Bau nur über Ressourcen, ohne frei wählbare Module.')}
               </div>
               <div className="text-[10px] text-swu-muted">
-                Benötigte Ressourcen:{' '}
-                {(selectedLayout.fixedBuildCosts ?? [])
+                {t('Benötigte Ressourcen: {{value}}', { value: (selectedLayout.fixedBuildCosts ?? [])
                   .map(
                     (cost) =>
                       `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
                   )
-                  .join(', ') || 'keine'}
+                  .join(', ') || t('keine') })}
               </div>
             </div>
           ) : (
@@ -2227,13 +2194,12 @@ export function PanelShipyard({
                 if (rawCosts.length === 0) return null;
                 return (
                   <div className="rounded border border-swu-border bg-swu-surface px-3 py-2 text-[10px] text-swu-muted">
-                    Basisrohstoffe zusätzlich zu den Modulen:{' '}
-                    {rawCosts
+                    {t('Basisrohstoffe zusätzlich zu den Modulen: {{value}}', { value: rawCosts
                       .map(
                         (cost) =>
-                          `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `Ware #${cost.commodityId}`}`,
+                          `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })}`,
                       )
-                      .join(', ')}
+                      .join(', ') })}
                   </div>
                 );
               })()}

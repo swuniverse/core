@@ -39,7 +39,7 @@ describe('SpacecraftResourceFlowService', () => {
     const station = makeShip({ kind: 'STATION', runtimeSystems: { ...ship.runtimeSystems, BEAM_BLOCKER: { active: true, cooldown: 0, integrity: 100 } } });
     expect(service.getSystemCost('BEAM_BLOCKER')).toBe(0);
     expect(service.calculate(station as never).totalSystemConsumption).toBe(service.calculate(ship as never).totalSystemConsumption);
-    expect(service.calculate(station as never).systems).toContainEqual({ systemKey: 'BEAM_BLOCKER', label: 'Beamblocker', active: true, epsPerTick: 0 });
+    expect(service.calculate(station as never).systems).toContainEqual({ systemKey: 'BEAM_BLOCKER', label: 'Transferblocker', active: true, epsPerTick: 0 });
   });
   function createService() {
     return new SpacecraftResourceFlowService(

@@ -8,11 +8,12 @@ import {
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { CrewmanDetails } from '../crew/CrewmanDetails';
+import { localeTag, t } from '../../lib/i18n';
 
 type Member = SpacecraftCrewManagementMemberDto;
 type Position = SpacecraftCrewManagementDto['positions'][number];
 
-const label = (position: SpacecraftCrewPosition) => SPACECRAFT_CREW_POSITION_LABELS[position] ?? position;
+const label = (position: SpacecraftCrewPosition) => t(SPACECRAFT_CREW_POSITION_LABELS[position] ?? position);
 const hasSeat = (position: Position) => position.target == null || position.crew.length < position.target;
 
 /**
@@ -57,7 +58,7 @@ export function CrewAssignmentManagement({
     setSelectedId(null);
     void run(
       api.patch(`/spacecraft/${shipId}/crew/${crewId}/slot`, swapCrewId == null ? { slot } : { slot, swapCrewId }),
-      'Position konnte nicht geändert werden',
+      t('Position konnte nicht geändert werden'),
     );
   };
   const moveTo = (crewId: number, position: Position) => {
@@ -74,7 +75,7 @@ export function CrewAssignmentManagement({
       await api.post(`/spacecraft/${shipId}/crew/${crewId}/release`, {});
       onChange(await api.get<SpacecraftCrewManagementDto>(`/spacecraft/${shipId}/crew`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Crew konnte nicht abgelegt werden');
+      setError(err instanceof Error ? err.message : t('Crew konnte nicht abgelegt werden'));
     }
   };
 
@@ -89,11 +90,11 @@ export function CrewAssignmentManagement({
       onRename={() =>
         void run(
           api.patch(`/database/crew/${member.id}/name`, { name: names[member.id] }).then(reload),
-          'Crewmitglied konnte nicht umbenannt werden',
+          t('Crewmitglied konnte nicht umbenannt werden'),
         )
       }
       onPromote={() =>
-        void run(api.post(`/database/crew/${member.id}/promote`, {}).then(reload), 'Crewmitglied konnte nicht befördert werden')
+        void run(api.post(`/database/crew/${member.id}/promote`, {}).then(reload), t('Crewmitglied konnte nicht befördert werden'))
       }
       onSelect={() => setSelectedId((current) => (current === member.id ? null : member.id))}
       onSwap={(crewId) => swapWith(crewId, member)}
@@ -101,26 +102,26 @@ export function CrewAssignmentManagement({
   );
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Crewposten verwalten" className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4">
+    <div role="dialog" aria-modal="true" aria-label={t('Crewposten verwalten')} className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4">
       <section className="max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-swu-border bg-swu-bg p-4 text-xs shadow-xl">
         <header className="mb-3 flex items-center justify-between">
-          <h3 className="font-bold text-swu-primary">Crewposten verwalten</h3>
-          <button type="button" onClick={onClose}>Zur Schiffsinformation</button>
+          <h3 className="font-bold text-swu-primary">{t('Crewposten verwalten')}</h3>
+          <button type="button" onClick={onClose}>{t('Zur Schiffsinformation')}</button>
         </header>
         <p className="mb-3 text-swu-muted">
-          Crew auf einen Posten ziehen oder auf ein anderes Crewmitglied zum Tauschen. Alternativ auswählen und dann das Ziel wählen.
+          {t('Crew auf einen Posten ziehen oder auf ein anderes Crewmitglied zum Tauschen. Alternativ auswählen und dann das Ziel wählen.')}
         </p>
         <div className="mb-3 flex gap-2">
           <label>
-            Crewname
+            {t('Crewname')}
             <input value={crewName} onChange={(event) => setCrewName(event.target.value)} className="ml-2 border border-swu-border bg-swu-surface px-2 py-1" />
           </label>
           <button
             type="button"
-            onClick={() => void run(api.patch(`/spacecraft/${shipId}/crew/name`, { name: crewName }), 'Crew konnte nicht umbenannt werden')}
+            onClick={() => void run(api.patch(`/spacecraft/${shipId}/crew/name`, { name: crewName }), t('Crew konnte nicht umbenannt werden'))}
             className="border border-swu-border px-2"
           >
-            Gesamte Crew umbenennen
+            {t('Gesamte Crew umbenennen')}
           </button>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
@@ -142,20 +143,20 @@ export function CrewAssignmentManagement({
               >
                 <h4 className="font-bold text-swu-primary">
                   {label(position.slot)} ·{' '}
-                  {position.target == null ? `${position.crew.length} zugewiesen` : `${position.crew.length} / ${position.target}`}
+                  {position.target == null ? t('{{total}} zugewiesen', { total: position.crew.length }) : `${position.crew.length} / ${position.target}`}
                 </h4>
                 {position.crew.map(card)}
                 {Array.from({ length: free }, (_, index) => (
-                  <div key={index} className="mt-2 border border-dashed border-swu-border p-2 text-swu-muted">Freier Posten</div>
+                  <div key={index} className="mt-2 border border-dashed border-swu-border p-2 text-swu-muted">{t('Freier Posten')}</div>
                 ))}
                 {selected && selected.position !== position.slot && open && (
                   <button
                     type="button"
                     onClick={() => moveTo(selected.id, position)}
-                    aria-label={`${selected.name} als ${label(position.slot)} einsetzen`}
+                    aria-label={t('{{name}} als {{slot}} einsetzen', { name: selected.name, slot: label(position.slot) })}
                     className="mt-2 w-full border border-swu-primary px-2 py-1 text-swu-primary"
                   >
-                    Crew hier zuweisen
+                    {t('Crew hier zuweisen')}
                   </button>
                 )}
               </section>
@@ -163,24 +164,24 @@ export function CrewAssignmentManagement({
           })}
         </div>
         {crew.unassignedCrew.length > 0 && (
-          <section aria-label="Ohne Posten" className="mt-3 border border-swu-border p-2">
-            <h4 className="font-bold">Ohne Posten</h4>
+          <section aria-label={t('Ohne Posten')} className="mt-3 border border-swu-border p-2">
+            <h4 className="font-bold">{t('Ohne Posten')}</h4>
             {crew.unassignedCrew.map(card)}
           </section>
         )}
         {!!crew.foreignCrew?.length && (
-          <section aria-label="Fremde Crew" className="mt-3 border border-swu-border p-2">
-            <h4 className="font-bold">Gast-Crew</h4>
+          <section aria-label={t('Fremde Crew')} className="mt-3 border border-swu-border p-2">
+            <h4 className="font-bold">{t('Gast-Crew')}</h4>
             {crew.foreignCrew.map((member) => (
               <div key={member.id}>
                 {member.name}{' '}
                 <button
                   type="button"
                   onClick={() => void releaseForeign(member.id)}
-                  aria-label={`${member.name} in Rettungskapsel ablegen`}
+                  aria-label={t('{{name}} in Rettungskapsel ablegen', { name: member.name })}
                   className="ml-2 text-swu-accent"
                 >
-                  Ablegen
+                  {t('Ablegen')}
                 </button>
               </div>
             ))}
@@ -239,38 +240,38 @@ function CrewCard({
           </span>
           <span>
             {member.rankLabel} ·{' '}
-            {member.expertise.map((skill) => `${label(skill.position)}: ${skill.amount.toLocaleString('de-DE')} Expertise`).join(', ') ||
-              'Noch keine Erfahrung'}
+            {member.expertise.map((skill) => `${label(skill.position)}: ${t('{{amount}} Expertise', { amount: skill.amount.toLocaleString(localeTag()) })}`).join(', ') ||
+              t('Noch keine Erfahrung')}
           </span>
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
-        <button type="button" aria-pressed={selected} aria-label={`${member.name} auswählen`} onClick={onSelect} className="border border-swu-border px-2">
-          {selected ? 'Ausgewählt' : 'Auswählen'}
+        <button type="button" aria-pressed={selected} aria-label={t('{{name}} auswählen', { name: member.name })} onClick={onSelect} className="border border-swu-border px-2">
+          {selected ? t('Ausgewählt') : t('Auswählen')}
         </button>
         {swapCandidate && (
           <button
             type="button"
-            aria-label={`${swapCandidate.name} mit ${member.name} tauschen`}
+            aria-label={t('{{name}} mit {{name2}} tauschen', { name: swapCandidate.name, name2: member.name })}
             onClick={() => onSwap(swapCandidate.id)}
             className="border border-swu-primary px-2 text-swu-primary"
           >
-            Tauschen
+            {t('Tauschen')}
           </button>
         )}
         {member.promotion && (
-          <button type="button" aria-label={`${member.name} zum ${member.promotion.label} befördern`} onClick={onPromote} className="border border-swu-border px-2">
-            Zum {member.promotion.label} befördern
+          <button type="button" aria-label={t('{{name}} zum {{label}} befördern', { name: member.name, label: member.promotion.label })} onClick={onPromote} className="border border-swu-border px-2">
+            {t('Zum {{label}} befördern', { label: member.promotion.label })}
           </button>
         )}
         <button
           type="button"
           aria-expanded={showDetails}
-          aria-label={`Details zu ${member.name}`}
+          aria-label={t('Details zu {{name}}', { name: member.name })}
           onClick={() => setShowDetails((open) => !open)}
           className="border border-swu-border px-2"
         >
-          Details
+          {t('Details')}
         </button>
       </div>
       {showDetails && (
@@ -278,13 +279,13 @@ function CrewCard({
       )}
       <div className="flex gap-1">
         <input
-          aria-label={`Name von ${member.name}`}
+          aria-label={t('Name von {{name}}', { name: member.name })}
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
           className="min-w-0 flex-1 border border-swu-border bg-swu-surface px-1"
         />
-        <button type="button" aria-label={`${member.name} umbenennen`} onClick={onRename} className="border border-swu-border px-2">
-          Umbenennen
+        <button type="button" aria-label={t('{{name}} umbenennen', { name: member.name })} onClick={onRename} className="border border-swu-border px-2">
+          {t('Umbenennen')}
         </button>
       </div>
     </div>

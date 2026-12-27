@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { StarField } from '../auth/StarField';
+import { t } from '../../lib/i18n';
 
 export function PublicInfoLayout({
   title,
@@ -27,16 +28,16 @@ export function PublicInfoLayout({
           <div className="space-y-6 text-sm leading-7 text-swu-text">{children}</div>
           <footer className="flex flex-wrap gap-4 border-t border-swu-border pt-4 text-sm">
             <Link className="text-swu-primary hover:text-swu-accent" to="/login">
-              Zur Landing Page
+              {t('Zur Landing Page')}
             </Link>
             <Link className="text-swu-primary hover:text-swu-accent" to="/impressum">
-              Impressum
+              {t('Impressum')}
             </Link>
             <Link className="text-swu-primary hover:text-swu-accent" to="/datenschutz">
-              Datenschutz
+              {t('Datenschutz')}
             </Link>
             <Link className="text-swu-primary hover:text-swu-accent" to="/hilfe">
-              Hilfe
+              {t('Hilfe')}
             </Link>
           </footer>
         </div>

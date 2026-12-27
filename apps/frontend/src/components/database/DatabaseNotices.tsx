@@ -5,6 +5,7 @@ import {
 } from '@swuniverse/shared';
 import { useSocket } from '../../hooks/use-socket';
 import { useToast } from '../Toast';
+import { t } from '../../lib/i18n';
 
 /** New database entries and awards as separate notices (STU achievements, tmw-D5d). */
 export function DatabaseNotices() {
@@ -13,7 +14,7 @@ export function DatabaseNotices() {
     toast.info((payload as DatabaseEntryDiscoveredEventDto).text);
   });
   useSocket(WsEventType.AWARD_GRANTED, (payload) => {
-    toast.info(`Award erhalten: ${(payload as AwardGrantedEventDto).description}`);
+    toast.info(t('Award erhalten: {{description}}', { description: (payload as AwardGrantedEventDto).description }));
   });
   return null;
 }

@@ -23,6 +23,7 @@ import { TechDetailModal, type TechState } from './research';
 import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 type ResearchTreeNodeData = {
   tech: TechState;
@@ -115,8 +116,8 @@ async function getLayoutedElements(
   edges: Edge<ResearchTreeEdgeData>[];
 }> {
   const techMap = new Map<number, TechState>();
-  for (const t of techs) {
-    if (!techMap.has(t.id)) techMap.set(t.id, t);
+  for (const tech of techs) {
+    if (!techMap.has(tech.id)) techMap.set(tech.id, tech);
   }
 
   const dedupedTechs = [...techMap.values()];
@@ -178,8 +179,8 @@ async function getLayoutedElements(
         if (sortDelta !== 0) return sortDelta;
         return a.id - b.id;
       })
-      .map((t) => ({
-        id: String(t.id),
+      .map((tech) => ({
+        id: String(tech.id),
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
       })),
@@ -219,7 +220,7 @@ async function getLayoutedElements(
     (elkNode: ElkNode) => {
       const tech = techMap.get(Number(elkNode.id));
       if (!tech) {
-        throw new Error(`Missing tech for node ${elkNode.id}`);
+        throw new Error(t('Missing tech for node {{id}}', { id: elkNode.id }));
       }
       return {
         id: elkNode.id,
@@ -327,8 +328,8 @@ function TechNodeComponent({ data }: { data: ResearchTreeNodeData }) {
         <button
           type="button"
           data-no-tree-focus="true"
-          title={`${tech.name} Details anzeigen`}
-          aria-label={`${tech.name} Details anzeigen`}
+          title={t('{{name}} Details anzeigen', { name: tech.name })}
+          aria-label={t('{{name}} Details anzeigen', { name: tech.name })}
           style={{
             width: 18,
             height: 18,
@@ -356,7 +357,7 @@ function TechNodeComponent({ data }: { data: ResearchTreeNodeData }) {
       </div>
       <div style={{ fontSize: 10, color: '#aaaaaa', marginTop: 2 }}>
         {tech.status === 'EXCLUDED'
-          ? 'AUSGESCHLOSSEN'
+          ? t('AUSGESCHLOSSEN')
           : tech.status === 'COMPLETED'
             ? '✓'
             : `${tech.pointsRequired} FP`}
@@ -480,7 +481,7 @@ export function ResearchTreeView({
   if (loading) {
     return (
       <div className="p-4 text-swu-muted text-xs">
-        Tech-Tree wird geladen...
+        {t('Tech-Tree wird geladen...')}
       </div>
     );
   }
@@ -501,7 +502,7 @@ export function ResearchTreeView({
         proOptions={{ hideAttribution: true }}
       >
         <div
-          aria-label="Forschungsbaum-Legende"
+          aria-label={t('Forschungsbaum-Legende')}
           style={{
             position: 'absolute',
             zIndex: 5,
@@ -530,8 +531,8 @@ export function ResearchTreeView({
                 }}
               />
               <span>{type}</span>
-              {type === 'REQUIRE_SOME' && <span>(one of)</span>}
-              {type === 'EXCLUDE' && <span>(excluded)</span>}
+              {type === 'REQUIRE_SOME' && <span>{t('(one of)')}</span>}
+              {type === 'EXCLUDE' && <span>{t('(excluded)')}</span>}
             </div>
           ))}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -539,7 +540,7 @@ export function ResearchTreeView({
               aria-hidden="true"
               style={{ width: 24, height: 2, background: '#ef4444' }}
             />
-            <span>AUSGESCHLOSSEN</span>
+            <span>{t('AUSGESCHLOSSEN')}</span>
           </div>
         </div>
         <Background color="#0f3460" gap={20} size={1} />
@@ -624,18 +625,18 @@ export function ResearchTreePage() {
         header={
           <div className="flex items-center justify-between gap-2 max-md:flex-wrap px-4 py-2 border-b border-swu-border">
             <div className="flex items-center gap-2">
-              <PageHeader segments={[{ label: 'Forschung', to: '/research' }, { label: 'Forschungsbaum' }]} />
+              <PageHeader segments={[{ label: t('Forschung'), to: '/research' }, { label: t('Forschungsbaum') }]} />
               <span className="text-[10px] text-swu-muted font-mono">
-                {techs.length} Technologien
+                {t('{{total}} Technologien', { total: techs.length })}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="whitespace-nowrap text-[10px] text-swu-muted md:hidden">Am Handy besser:</span>
+              <span className="whitespace-nowrap text-[10px] text-swu-muted md:hidden">{t('Am Handy besser:')}</span>
               <button
                 onClick={() => navigate('/research')}
                 className="px-2 py-1 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors"
               >
-                Listenansicht
+                {t('Listenansicht')}
               </button>
             </div>
           </div>

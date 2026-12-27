@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ResourceConversionDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 export function ResourceConversionPanel({
   shipId,
@@ -39,7 +40,7 @@ export function ResourceConversionPanel({
           setError(
             failure instanceof Error
               ? failure.message
-              : 'Umwandlungsdaten konnten nicht geladen werden',
+              : t('Umwandlungsdaten konnten nicht geladen werden'),
           );
       });
     return () => {
@@ -62,7 +63,7 @@ export function ResourceConversionPanel({
       setError(
         failure instanceof Error
           ? failure.message
-          : 'Umwandlung fehlgeschlagen',
+          : t('Umwandlung fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -71,18 +72,18 @@ export function ResourceConversionPanel({
   return (
     <details className="border-b border-swu-border p-2 text-xs" open>
       <summary className="font-bold text-swu-primary">
-        Molekular-Raffinerie
+        {t('Molekular-Raffinerie')}
       </summary>
-      <p className="my-1">15 EPS zum Einschalten · 10 EPS je aktivem Tick</p>
+      <p className="my-1">{t('15 Energie zum Einschalten · 10 Energie je aktivem Tick')}</p>
       {data && (
         <>
           <p role="status">
             {data.active
-              ? `Umwandlung aktiv: ${data.options.find((option) => option.sourceCommodityId === data.selectedCommodityId)?.targetName ?? 'Zielware'}`
-              : 'Umwandlung inaktiv'}
+              ? t('Umwandlung aktiv: {{targetName}}', { targetName: data.options.find((option) => option.sourceCommodityId === data.selectedCommodityId)?.targetName ?? t('Zielware') })
+              : t('Umwandlung inaktiv')}
           </p>
           <label>
-            Umwandlung{' '}
+            {t('Umwandlung')}{' '}
             <select
               className="my-1 rounded bg-swu-bg p-1"
               value={choice}
@@ -93,7 +94,7 @@ export function ResourceConversionPanel({
                 <optgroup
                   key={mode}
                   label={
-                    mode === 'COMPRESSOR' ? 'Partikelkompressor' : 'Sublimator'
+                    mode === 'COMPRESSOR' ? t('Partikelkompressor') : t('Sublimator')
                   }
                 >
                   {data.options
@@ -106,7 +107,7 @@ export function ResourceConversionPanel({
                       >
                         {option.inputAmount} {option.sourceName} →{' '}
                         {option.outputAmount} {option.targetName}
-                        {!option.producible ? ' (Forschung fehlt)' : ''}
+                        {!option.producible ? ` ${t('(Forschung fehlt)')}` : ''}
                       </option>
                     ))}
                 </optgroup>
@@ -128,7 +129,7 @@ export function ResourceConversionPanel({
               }
               onClick={() => void save()}
             >
-              Umwandeln
+              {t('Umwandeln')}
             </button>
             {data.selectedCommodityId != null && (
               <button
@@ -137,7 +138,7 @@ export function ResourceConversionPanel({
                 disabled={pending}
                 onClick={() => void save(true)}
               >
-                Umwandlung beenden
+                {t('Umwandlung beenden')}
               </button>
             )}
           </div>
@@ -145,8 +146,7 @@ export function ResourceConversionPanel({
             <p className="mt-1 text-swu-muted">{data.blockReason}</p>
           )}
           <p className="mt-1 text-swu-muted">
-            Eine vollständige Charge je Tick. Die Zielware muss durch die
-            Forschung eines Produktionsgebäudes freigeschaltet sein.
+            {t('Eine vollständige Charge je Tick. Die Zielware muss durch die Forschung eines Produktionsgebäudes freigeschaltet sein.')}
           </p>
         </>
       )}

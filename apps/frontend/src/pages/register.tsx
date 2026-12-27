@@ -6,6 +6,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { factionColor, factionPoster } from '../components/auth/faction-posters';
 import { MusterungShell } from '../components/auth/MusterungShell';
 import type { AuthResponse, RegisterResponse } from '@swuniverse/shared';
+import { currentLocale, t } from '../lib/i18n';
 
 interface FactionOption {
   id: number;
@@ -52,7 +53,7 @@ export function RegisterPage() {
   async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!factionId) {
-      setError('Wähle eine Fraktion');
+      setError(t('Wähle eine Fraktion'));
       return;
     }
     setError('');
@@ -64,6 +65,7 @@ export function RegisterPage() {
         password,
         factionId,
         acceptedTerms,
+        language: currentLocale(),
       });
       if ('accessToken' in res) {
         // Without mandatory email verification the account is active at once.
@@ -73,7 +75,7 @@ export function RegisterPage() {
         setRegisteredEmail(res.email);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Registrierung fehlgeschlagen');
+      setError(err instanceof ApiError ? err.message : t('Registrierung fehlgeschlagen'));
     } finally {
       setLoading(false);
     }
@@ -93,9 +95,9 @@ export function RegisterPage() {
     return (
       <MusterungShell>
         <section className="mus-mail" aria-labelledby="mail-title">
-          <h1 id="mail-title">Dein Bescheid ist unterwegs.</h1>
+          <h1 id="mail-title">{t('Dein Bescheid ist unterwegs.')}</h1>
           <p>
-            Der Bestätigungslink ging an <strong>{registeredEmail}</strong> und gilt 24 Stunden.
+            {t('Der Bestätigungslink ging an')}{' '}<strong>{registeredEmail}</strong>{' '}{t('und gilt 24 Stunden.')}
           </p>
           <div className="mus-actions">
             <button
@@ -105,13 +107,13 @@ export function RegisterPage() {
               disabled={resendState !== 'idle'}
             >
               {resendState === 'sending'
-                ? 'Wird gesendet...'
+                ? t('Wird gesendet...')
                 : resendState === 'sent'
-                  ? 'Mail wurde erneut gesendet'
-                  : 'Mail erneut senden'}
+                  ? t('Mail wurde erneut gesendet')
+                  : t('Mail erneut senden')}
             </button>
             <Link className="mus-btn mus-btn--line" to="/login">
-              Zum Login
+              {t('Zum Login')}
             </Link>
           </div>
         </section>
@@ -123,10 +125,10 @@ export function RegisterPage() {
     <MusterungShell>
       <form className="mus-draft" onSubmit={handleSubmit}>
         <section aria-labelledby="draft-title">
-          <h1 id="draft-title">Musterungsbogen</h1>
-          <p className="mus-draft__lead">Unter welcher Flagge dienst du?</p>
+          <h1 id="draft-title">{t('Musterungsbogen')}</h1>
+          <p className="mus-draft__lead">{t('Unter welcher Flagge dienst du?')}</p>
           <fieldset className="mus-pick">
-            <legend className="sr-only">Fraktion wählen</legend>
+            <legend className="sr-only">{t('Fraktion wählen')}</legend>
             {factions
               .filter((f) => f.isSelectable)
               .map((f) => {
@@ -140,7 +142,7 @@ export function RegisterPage() {
                     title={
                       f.hasFreePlayerSlots
                         ? undefined
-                        : 'Alle vorgesehenen Spielerplätze dieser Fraktion sind belegt'
+                        : t('Alle vorgesehenen Spielerplätze dieser Fraktion sind belegt')
                     }
                     onClick={() => {
                       setError('');
@@ -155,9 +157,8 @@ export function RegisterPage() {
                     )}
                     <span className="mus-pick__label">
                       <b>{f.name}</b>
-                      {f.playerLimit > 0 ? `${f.playerCount}/${f.playerLimit}` : f.playerCount}{' '}
-                      Siedler
-                      {!f.hasFreePlayerSlots && ', voll'}
+                      {t('{{value}} Siedler', { value: f.playerLimit > 0 ? `${f.playerCount}/${f.playerLimit}` : f.playerCount })}
+                      {!f.hasFreePlayerSlots && t(', voll')}
                     </span>
                   </button>
                 );
@@ -166,9 +167,9 @@ export function RegisterPage() {
         </section>
 
         <section className="mus-sheet" aria-labelledby="sheet-title">
-          <h2 id="sheet-title">Personalien</h2>
+          <h2 id="sheet-title">{t('Personalien')}</h2>
           <p className="mus-sheet__note">
-            {selected ? `Du trittst ${selected.name} bei.` : 'Wähle zuerst deine Fraktion.'}
+            {selected ? t('Du trittst {{name}} bei.', { name: selected.name }) : t('Wähle zuerst deine Fraktion.')}
           </p>
           {error && (
             <div className="mus-error" role="alert" tabIndex={-1}>
@@ -176,7 +177,7 @@ export function RegisterPage() {
             </div>
           )}
           <label className="mus-field">
-            Commander-Name <small>3 bis 32 Zeichen</small>
+            {t('Commander-Name')}{' '}<small>{t('3 bis 32 Zeichen')}</small>
             <input
               name="commander"
               autoComplete="username"
@@ -188,7 +189,7 @@ export function RegisterPage() {
             />
           </label>
           <label className="mus-field">
-            E-Mail <small>zur Kontobestätigung</small>
+            {t('E-Mail')}{' '}<small>{t('zur Kontobestätigung')}</small>
             <input
               name="email"
               type="email"
@@ -199,7 +200,7 @@ export function RegisterPage() {
             />
           </label>
           <label className="mus-field">
-            Passwort <small>mindestens 8 Zeichen</small>
+            {t('Passwort')}{' '}<small>{t('mindestens 8 Zeichen')}</small>
             <span className="mus-pw">
               <input
                 name="password"
@@ -213,10 +214,10 @@ export function RegisterPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
-                aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                aria-label={showPassword ? t('Passwort verbergen') : t('Passwort anzeigen')}
                 aria-pressed={showPassword}
               >
-                {showPassword ? 'Verbergen' : 'Anzeigen'}
+                {showPassword ? t('Verbergen') : t('Anzeigen')}
               </button>
             </span>
             {password.length > 0 && (
@@ -236,15 +237,15 @@ export function RegisterPage() {
               onChange={(e) => setAcceptedTerms(e.target.checked)}
             />
             <span>
-              Ich habe die{' '}
+              {t('Ich habe die')}{' '}
               <a href={WIKI_URL} target="_blank" rel="noopener noreferrer">
-                Spielregeln
+                {t('Spielregeln')}
               </a>{' '}
-              und den{' '}
+              {t('und den')}{' '}
               <Link to="/datenschutz" target="_blank">
-                Datenschutzhinweis
+                {t('Datenschutzhinweis')}
               </Link>{' '}
-              gelesen und bin damit einverstanden.
+              {t('gelesen und bin damit einverstanden.')}
             </span>
           </label>
           <div>
@@ -253,11 +254,11 @@ export function RegisterPage() {
               type="submit"
               disabled={loading || !factionId || !acceptedTerms}
             >
-              {loading ? 'Wird registriert...' : 'Commander registrieren'}
+              {loading ? t('Wird registriert...') : t('Commander registrieren')}
             </button>
           </div>
           <p className="mus-meta">
-            Schon registriert? <Link to="/login">Zum Login</Link>
+            {t('Schon registriert?')}{' '}<Link to="/login">{t('Zum Login')}</Link>
           </p>
         </section>
       </form>

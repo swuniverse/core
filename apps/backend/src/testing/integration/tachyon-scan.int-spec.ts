@@ -33,7 +33,7 @@ describe('Gravitationswellenscanner (PostgreSQL)', () => {
     ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const failed = results.find((result) => result.status === 'rejected');
-    expect(failed?.status === 'rejected' && failed.reason.message).toBe('Nicht genug EPS');
+    expect(failed?.status === 'rejected' && failed.reason.message).toBe('Nicht genug Energie');
     const persisted = await source.getRepository('Spacecraft').findOneByOrFail({ id: ship.id });
     expect(persisted.energy).toBe(0);
     expect(persisted.runtimeSystems.TACHYON_SCANNER.lastScanLocationId).toBe(location.id);

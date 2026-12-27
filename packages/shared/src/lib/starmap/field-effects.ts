@@ -38,7 +38,7 @@ const definition = (
 export const FIELD_EFFECT_CATALOG: Record<FieldEffect, FieldEffectDefinition> = {
   [FieldEffect.WARPDRIVE_LEAK]: definition(FieldEffect.WARPDRIVE_LEAK, 'Leck am Hyperantrieb', 'Fluktuationen können den Hyperantrieb entladen.', true),
   [FieldEffect.REACTOR_LEAK]: definition(FieldEffect.REACTOR_LEAK, 'Leck am Reaktor', 'Partikelanomalien können Reaktorladung abziehen.', true),
-  [FieldEffect.EPS_LEAK]: definition(FieldEffect.EPS_LEAK, 'Leck am EPS', 'Energetische Disruption kann EPS-Energie ableiten.', true),
+  [FieldEffect.EPS_LEAK]: definition(FieldEffect.EPS_LEAK, 'Leck im Energiesystem', 'Energetische Disruption kann Energie ableiten.', true),
   [FieldEffect.CLOAK_UNUSEABLE]: definition(FieldEffect.CLOAK_UNUSEABLE, 'Ausfall der Tarnung', 'Ionische Dispersion verhindert den Einsatz der Tarnvorrichtung.', true),
   [FieldEffect.NFS_MALFUNCTION_COOLDOWN]: definition(FieldEffect.NFS_MALFUNCTION_COOLDOWN, 'Kurzzeitiger Ausfall der Nahbereichssensoren', 'Subraumverzerrungen können die Nahbereichssensoren ausfallen lassen.', true),
   [FieldEffect.LSS_MALFUNCTION]: definition(FieldEffect.LSS_MALFUNCTION, 'Störung der Langstreckensensoren', 'Langstreckensensoren liefern keine verwertbaren Daten.', false),

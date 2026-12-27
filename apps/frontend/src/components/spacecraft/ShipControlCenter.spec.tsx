@@ -130,11 +130,11 @@ describe('ShipControlCenter', () => {
   });
   it('shows the built-in beamblocker without an activation or deactivation button', async () => {
     render(<ShipControlCenter shipId={2} onUpdate={onUpdate} systems={{ BEAM_BLOCKER: { active: true, cooldown: 0, integrity: 72 } }} />);
-    expect(screen.getByText(/Beamblocker · aktiv · 72% · 0 EPS/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Beamblocker/ })).toBeNull();
+    expect(screen.getByText(/Transferblocker · aktiv · 72% · 0 Energie/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Transferblocker/ })).toBeNull();
   });
   it('opens the STU subspace sensor popup, toggles the scanner without EPS hints and reports backend errors', async () => {
-    apiMocks.patch.mockRejectedValueOnce(new Error('Nicht genug EPS'));
+    apiMocks.patch.mockRejectedValueOnce(new Error('Nicht genug Energie'));
     render(
       <ShipControlCenter
         shipId={2}
@@ -146,13 +146,13 @@ describe('ShipControlCenter', () => {
       />,
     );
 
-    expect(screen.queryByText(/EPS/)).toBeNull();
+    expect(screen.queryByText(/Energie/)).toBeNull();
     expect(screen.getByRole('button', { name: /Gravitationswellenscanner deaktivieren/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Subraumfeldsensoren Einstellungen' }));
     const popup = screen.getByRole('dialog');
     // Inactive scanner: STU shows only the toggle, not the capture box.
     expect(screen.queryByRole('region', { name: 'Subraum-Sensor Erfassung' })).toBeNull();
-    expect(popup.textContent).not.toMatch(/EPS/);
+    expect(popup.textContent).not.toMatch(/Energie/);
     fireEvent.click(screen.getByRole('button', { name: /Subraumfeldsensoren aktivieren/ }));
 
     await waitFor(() =>
@@ -161,7 +161,7 @@ describe('ShipControlCenter', () => {
         { active: true },
       ),
     );
-    expect((await screen.findByRole('alert')).textContent).toContain('Nicht genug EPS');
+    expect((await screen.findByRole('alert')).textContent).toContain('Nicht genug Energie');
   });
   it('ignores a pending scanner response after selecting another ship', async () => {
     let resolveToggle: (value: unknown) => void = () => undefined;

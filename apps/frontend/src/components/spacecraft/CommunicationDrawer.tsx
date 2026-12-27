@@ -9,6 +9,7 @@ import type {
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type Tab = 'broadcast' | 'log' | 'distress';
 
@@ -54,7 +55,7 @@ export function CommunicationDrawer({
 
   useLiveEffect(() => {
     void refresh().catch(() =>
-      setFeedback('Kommunikation konnte nicht geladen werden'),
+      setFeedback(t('Kommunikation konnte nicht geladen werden')),
     );
   }, [refresh, setFeedback]);
 
@@ -67,7 +68,7 @@ export function CommunicationDrawer({
         await api.post(`/spacecraft/${shipId}/communications/broadcast`, {
           body: text,
         });
-        setFeedback('Broadcast gesendet');
+        setFeedback(t('Broadcast gesendet'));
       } else if (tab === 'log') {
         if (editingLogId) {
           await api.patch(
@@ -82,7 +83,7 @@ export function CommunicationDrawer({
         }
         setEditingLogId(null);
         setIsPrivate(false);
-        setFeedback('Logbucheintrag gespeichert');
+        setFeedback(t('Logbucheintrag gespeichert'));
       } else {
         await api.post(`/spacecraft/${shipId}/communications/distress`, {
           message: text,
@@ -94,7 +95,7 @@ export function CommunicationDrawer({
       await refresh();
     } catch (error) {
       setFeedback(
-        error instanceof Error ? error.message : 'Aktion fehlgeschlagen',
+        error instanceof Error ? error.message : t('Aktion fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -121,12 +122,12 @@ export function CommunicationDrawer({
         setIsPrivate(false);
       }
       await refresh();
-      setFeedback('Logbucheintrag gelöscht');
+      setFeedback(t('Logbucheintrag gelöscht'));
     } catch (error) {
       setFeedback(
         error instanceof Error
           ? error.message
-          : 'Logbucheintrag konnte nicht gelöscht werden',
+          : t('Logbucheintrag konnte nicht gelöscht werden'),
       );
     } finally {
       setPending(false);
@@ -138,12 +139,12 @@ export function CommunicationDrawer({
     try {
       await api.delete(`/spacecraft/${shipId}/communications/distress`);
       setDistress(null);
-      setFeedback('Notruf beendet');
+      setFeedback(t('Notruf beendet'));
     } catch (error) {
       setFeedback(
         error instanceof Error
           ? error.message
-          : 'Notruf konnte nicht beendet werden',
+          : t('Notruf konnte nicht beendet werden'),
       );
     } finally {
       setPending(false);
@@ -153,11 +154,11 @@ export function CommunicationDrawer({
   return (
     <section
       className="rounded-lg border border-swu-border bg-swu-surface p-3"
-      aria-label="Kommunikation"
+      aria-label={t('Kommunikation')}
     >
       <div
         role="tablist"
-        aria-label="Kommunikationsbereiche"
+        aria-label={t('Kommunikationsbereiche')}
         className="mb-3 flex gap-1"
       >
         {(['broadcast', 'log', 'distress'] as const).map((value) => (
@@ -170,16 +171,16 @@ export function CommunicationDrawer({
             className="rounded border border-swu-border px-2 py-1 text-xs text-swu-primary"
           >
             {value === 'broadcast'
-              ? 'Broadcast'
+              ? t('Broadcast')
               : value === 'log'
-                ? 'Logbuch'
-                : 'Notruf'}
+                ? t('Logbuch')
+                : t('Notruf')}
           </button>
         ))}
       </div>
       {tab === 'broadcast' && (
         <p className="mb-2 text-[11px] text-swu-muted">
-          Empfänger im Radius: {recipients.length || 'keine'}
+          {t('Empfänger im Radius: {{total}}', { total: recipients.length || t('keine') })}
         </p>
       )}
       {tab === 'log' && logs.length > 0 && (
@@ -191,7 +192,7 @@ export function CommunicationDrawer({
                   {formatGameDateTime(entry.createdAt)}
                   {entry.isPrivate && (
                     <span className="ml-1 font-normal text-swu-muted">
-                      (privat)
+                      {t('(privat)')}
                     </span>
                   )}
                 </time>
@@ -200,8 +201,8 @@ export function CommunicationDrawer({
                   onClick={() => editLog(entry)}
                   disabled={pending}
                   className="border-l border-swu-border p-1"
-                  aria-label="Logbucheintrag bearbeiten"
-                  title="Logbucheintrag bearbeiten"
+                  aria-label={t('Logbucheintrag bearbeiten')}
+                  title={t('Logbucheintrag bearbeiten')}
                 >
                   <img
                     src="/assets/buttons/info1.png"
@@ -214,8 +215,8 @@ export function CommunicationDrawer({
                   onClick={() => void deleteLog(entry.id)}
                   disabled={pending}
                   className="border-l border-swu-border p-1"
-                  aria-label="Logbucheintrag löschen"
-                  title="Logbucheintrag löschen"
+                  aria-label={t('Logbucheintrag löschen')}
+                  title={t('Logbucheintrag löschen')}
                 >
                   <span
                     aria-hidden="true"
@@ -233,7 +234,7 @@ export function CommunicationDrawer({
       {tab === 'distress' && distress ? (
         <div className="border border-swu-border bg-black/20">
           <h3 className="border-b border-swu-border px-2 py-1 text-center text-xs font-bold text-swu-primary">
-            Aktuelles Notrufsignal
+            {t('Aktuelles Notrufsignal')}
           </h3>
           <p role="status" className="px-2 py-2 text-sm text-red-300">
             <BbCodeText text={distress.message} as="span" inlineOnly />
@@ -245,7 +246,7 @@ export function CommunicationDrawer({
               onClick={() => void stopDistress()}
               className="border border-swu-accent px-2 py-1 text-xs text-swu-primary"
             >
-              Notruf beenden
+              {t('Notruf beenden')}
             </button>
           </div>
         </div>
@@ -253,10 +254,10 @@ export function CommunicationDrawer({
         <div className="space-y-2">
           <label className="block text-xs text-swu-muted">
             {tab === 'broadcast'
-              ? 'Broadcast-Text'
+              ? t('Broadcast-Text')
               : tab === 'log'
-                ? 'Logbucheintrag'
-                : 'Notruftext'}
+                ? t('Logbucheintrag')
+                : t('Notruftext')}
             <textarea
               aria-describedby={
                 tab === 'distress' ? 'distress-length' : undefined
@@ -274,12 +275,12 @@ export function CommunicationDrawer({
                 checked={isPrivate}
                 onChange={(event) => setIsPrivate(event.target.checked)}
               />
-              Privat (nicht in Scans und fremden Profilen sichtbar)
+              {t('Privat (nicht in Scans und fremden Profilen sichtbar)')}
             </label>
           )}
           {tab === 'distress' && (
             <p id="distress-length" className="text-[11px] text-swu-muted">
-              {text.length}/250 Zeichen
+              {t('{{total}}/250 Zeichen', { total: text.length })}
             </p>
           )}
           <button
@@ -289,14 +290,14 @@ export function CommunicationDrawer({
             className="rounded border border-swu-accent px-3 py-1 text-xs text-swu-primary disabled:opacity-40"
           >
             {pending
-              ? 'Bitte warten…'
+              ? t('Bitte warten…')
               : tab === 'broadcast'
-                ? 'Senden'
+                ? t('Senden')
                 : tab === 'log'
                   ? editingLogId
-                    ? 'Änderung speichern'
-                    : 'Logeintrag schreiben'
-                  : 'Notruf senden'}
+                    ? t('Änderung speichern')
+                    : t('Logeintrag schreiben')
+                  : t('Notruf senden')}
           </button>
         </div>
       )}

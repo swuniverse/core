@@ -43,7 +43,7 @@ describe('StationShipManagementPanel', () => {
     apiMocks.post.mockResolvedValue({ results: [{ shipId: 5, applied: ['Batterie um 10 Einheiten aufgeladen'], rejected: [] }] });
     render(<StationShipManagementPanel ship={station} />);
     expect(await screen.findByText('Adler')).toBeTruthy();
-    expect(screen.getByText(/Stations-EPS 40\/100/)).toBeTruthy();
+    expect(screen.getByText(/Stationsenergie 40\/100/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Adler Batterie'), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ausführen' }));
     await waitFor(() =>

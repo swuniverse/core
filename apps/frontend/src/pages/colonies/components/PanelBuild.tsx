@@ -11,6 +11,7 @@ import type {
 import { BMCOL_LABELS } from '../constants';
 import { buildingAllowedOnField, canAfford } from '../utils';
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
+import { t } from '../../../lib/i18n';
 
 // STU build menu column order: Soziales, Industrie, Infrastruktur, Energie.
 const BUILDING_COLUMNS = [1, 2, 3, 4] as const;
@@ -55,17 +56,17 @@ function getMissingCostLabel(
     .filter((entry) => entry.amount > 0);
 
   if (missing.length === 0 && energy < (building.epsCost || 0)) {
-    return `Fehlt ${(building.epsCost || 0) - energy} Energie`;
+    return t('Fehlt {{value}} Energie', { value: (building.epsCost || 0) - energy });
   }
   if (missing.length === 0) return null;
   const first = missing[0];
   const name =
     commodityMap[first.commodityId]?.nameShort ||
     commodityMap[first.commodityId]?.name ||
-    `Ware #${first.commodityId}`;
+    t('Ware #{{commodityId}}', { commodityId: first.commodityId });
   return missing.length > 1
-    ? `Fehlt ${first.amount} ${name} +${missing.length - 1}`
-    : `Fehlt ${first.amount} ${name}`;
+    ? t('Fehlt {{amount}} {{name}} +{{total}}', { amount: first.amount, name, total: missing.length - 1 })
+    : t('Fehlt {{amount}} {{name}}', { amount: first.amount, name });
 }
 
 export function PanelBuild({
@@ -116,16 +117,16 @@ export function PanelBuild({
 
   return (
     <section
-      aria-label="Gebäudekatalog"
+      aria-label={t('Gebäudekatalog')}
       className="w-full max-w-[1100px] rounded border border-swu-border bg-swu-surface p-2"
     >
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wide text-swu-muted">
-            Baumenü
+            {t('Baumenü')}
           </div>
           <div className="text-sm text-swu-primary">
-            Gebäude auswählen und auf der Karte platzieren
+            {t('Gebäude auswählen und auf der Karte platzieren')}
           </div>
         </div>
         {selectedBuilding && (
@@ -136,15 +137,15 @@ export function PanelBuild({
       </div>
 
       {(fieldFilter || commodityFilterId != null) && (
-        <div className="mb-2 flex flex-wrap gap-1" aria-label="Baumenü-Filter">
+        <div className="mb-2 flex flex-wrap gap-1" aria-label={t('Baumenü-Filter')}>
           {fieldFilter && (
             <button
               type="button"
               onClick={onClearFieldFilter}
               className="rounded border border-swu-accent/50 bg-swu-accent/10 px-2 py-1 text-[10px] text-swu-accent"
-              aria-label={`Feldfilter ${fieldFilter.field.fieldIndex} entfernen`}
+              aria-label={t('Feldfilter {{fieldIndex}} entfernen', { fieldIndex: fieldFilter.field.fieldIndex })}
             >
-              Feld {fieldFilter.field.fieldIndex}: {fieldFilter.label} ×
+              {t('Feld {{fieldIndex}}: {{label}} ×', { fieldIndex: fieldFilter.field.fieldIndex, label: fieldFilter.label })}
             </button>
           )}
           {commodityFilterId != null && (
@@ -152,13 +153,11 @@ export function PanelBuild({
               type="button"
               onClick={onClearCommodityFilter}
               className="rounded border border-swu-accent/50 bg-swu-accent/10 px-2 py-1 text-[10px] text-swu-accent"
-              aria-label="Warenfilter entfernen"
+              aria-label={t('Warenfilter entfernen')}
             >
-              Ware:{' '}
-              {commodityMap[commodityFilterId]?.nameShort ||
+              {t('Ware: {{value}} ×', { value: commodityMap[commodityFilterId]?.nameShort ||
                 commodityMap[commodityFilterId]?.name ||
-                `#${commodityFilterId}`}{' '}
-              ×
+                `#${commodityFilterId}` })}
             </button>
           )}
         </div>
@@ -170,11 +169,11 @@ export function PanelBuild({
           return (
             <section
               key={column}
-              aria-label={BMCOL_LABELS[column]}
+              aria-label={t(BMCOL_LABELS[column])}
               className="min-w-0"
             >
               <h3 className="mb-1 text-center text-sm text-swu-primary">
-                {BMCOL_LABELS[column]}{' '}
+                {t(BMCOL_LABELS[column])}{' '}
                 <span className="text-[10px] text-swu-muted">
                   {buildings.length}
                 </span>
@@ -185,7 +184,7 @@ export function PanelBuild({
               >
                 {buildings.length === 0 ? (
                   <p className="p-2 text-center text-xs text-swu-muted">
-                    Keine Gebäude verfügbar.
+                    {t('Keine Gebäude verfügbar.')}
                   </p>
                 ) : (
                   buildings.map((building) => {
@@ -199,7 +198,7 @@ export function PanelBuild({
                           field.buildingId === building.id && !field.isBuilding,
                       );
                     const hint = alreadyBuilt
-                      ? 'Einzigartig gebaut'
+                      ? t('Einzigartig gebaut')
                       : affordable
                         ? null
                         : (getMissingCostLabel(
@@ -207,7 +206,7 @@ export function PanelBuild({
                             storage,
                             commodityMap,
                             energy,
-                          ) ?? 'Nicht baubar');
+                          ) ?? t('Nicht baubar'));
 
                     return (
                       <button

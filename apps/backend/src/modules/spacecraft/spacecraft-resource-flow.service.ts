@@ -56,7 +56,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   MATRIX_SCANNER: 'Matrixsensoren',
   LIFE_SUPPORT: 'Lebenserhaltung',
   DEFLECTOR: 'Deflektor',
-  BEAM_BLOCKER: 'Beamblocker',
+  BEAM_BLOCKER: 'Transferblocker',
   UPLINK: 'Kooperationsuplink',
   SHUTTLE_RAMP: 'Schiffshangar',
   COLONY_SPHERE: 'Kolonisierungssphäre',

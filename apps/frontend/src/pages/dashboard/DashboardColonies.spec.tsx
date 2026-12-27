@@ -31,7 +31,7 @@ describe('DashboardColonies', () => {
 
     expect(screen.getByText('Alpha')).toBeTruthy();
     expect(screen.getByText('Tactical-46')).toBeTruthy();
-    expect(screen.getByText('EPS 20/100')).toBeTruthy();
+    expect(screen.getByText('Energie 20/100')).toBeTruthy();
     expect(screen.getByText('Lager 40/100')).toBeTruthy();
   });
 });

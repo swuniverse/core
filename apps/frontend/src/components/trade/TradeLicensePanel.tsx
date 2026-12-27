@@ -10,6 +10,7 @@ import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type PaymentChoice = `ship:${number}` | `account:${number}`;
 
@@ -55,7 +56,7 @@ export function TradeLicensePanel({
       );
       setError(null);
     } catch (err) {
-      setError(errorText(err, 'Lizenzdaten konnten nicht geladen werden'));
+      setError(errorText(err, t('Lizenzdaten konnten nicht geladen werden')));
     }
   }, [tradePostId, shipId]);
 
@@ -72,7 +73,7 @@ export function TradeLicensePanel({
   if (error && !menu) {
     return (
       <section className={sectionClass}>
-        <h3 className={headingClass}>Handelslizenz</h3>
+        <h3 className={headingClass}>{t('Handelslizenz')}</h3>
         <p role="alert" className="text-red-300">
           {error}
         </p>
@@ -82,27 +83,27 @@ export function TradeLicensePanel({
   if (!menu) {
     return (
       <section className={sectionClass}>
-        <p className="text-swu-muted">Lizenzdaten werden geladen...</p>
+        <p className="text-swu-muted">{t('Lizenzdaten werden geladen...')}</p>
       </section>
     );
   }
 
   return (
     <>
-      <section className={sectionClass} aria-label="Handelslizenz">
-        <h3 className={headingClass}>Handelslizenz</h3>
+      <section className={sectionClass} aria-label={t('Handelslizenz')}>
+        <h3 className={headingClass}>{t('Handelslizenz')}</h3>
         <p>
           {menu.condition
-            ? `${formatNumber(menu.condition.amount)} ${menu.condition.commodityName} für ${menu.condition.durationDays} Tage`
-            : 'Dieser Handelsposten vergibt keine Lizenzen.'}
+            ? t('{{amount}} {{commodityName}} für {{durationDays}} Tage', { amount: formatNumber(menu.condition.amount), commodityName: menu.condition.commodityName, durationDays: menu.condition.durationDays })
+            : t('Dieser Handelsposten vergibt keine Lizenzen.')}
         </p>
         {menu.license && (
           <p>
-            Deine Lizenz ist gültig bis {formatDateTime(menu.license.expiresAt)} ({menu.license.remainingFullDays} übrig).
+            {t('Deine Lizenz ist gültig bis {{expiresAt}} ({{remainingFullDays}} übrig).', { expiresAt: formatDateTime(menu.license.expiresAt), remainingFullDays: menu.license.remainingFullDays })}
           </p>
         )}
         {menu.condition && (
-          <p className="text-swu-muted">Lizenzgebühr zuletzt geändert: {formatDateTime(menu.condition.changedAt)}</p>
+          <p className="text-swu-muted">{t('Lizenzgebühr zuletzt geändert: {{changedAt}}', { changedAt: formatDateTime(menu.condition.changedAt) })}</p>
         )}
         {notice && (
           <p role="status" className="text-emerald-300">
@@ -143,8 +144,7 @@ function RenewalForm({
   if (!menu.accounts.length) {
     return (
       <p className="text-swu-muted">
-        Verlängerung: Kein eigenes Warenkonto in Netz {menu.networkId} deckt den
-        Preis.
+        {t('Verlängerung: Kein eigenes Warenkonto in Netz {{networkId}} deckt den Preis.', { networkId: menu.networkId })}
       </p>
     );
   }
@@ -156,9 +156,9 @@ function RenewalForm({
       await api.post(`/trade/posts/${menu.tradePostId}/licenses/renewal`, {
         accountPostId,
       });
-      await onDone('Handelslizenz wurde verlängert');
+      await onDone(t('Handelslizenz wurde verlängert'));
     } catch (err) {
-      onError(errorText(err, 'Verlängerung fehlgeschlagen'));
+      onError(errorText(err, t('Verlängerung fehlgeschlagen')));
     } finally {
       setBusy(false);
     }
@@ -166,7 +166,7 @@ function RenewalForm({
   return (
     <div className="space-y-1">
       <label className="flex flex-wrap items-center gap-2">
-        <span>Verlängern aus</span>
+        <span>{t('Verlängern aus')}</span>
         <select
           value={accountPostId ?? ''}
           onChange={(event) => setAccountPostId(Number(event.target.value))}
@@ -174,20 +174,19 @@ function RenewalForm({
         >
           {menu.accounts.map((account) => (
             <option key={account.tradePostId} value={account.tradePostId}>
-              Warenkonto {account.tradePostName} ({formatNumber(account.amount)}
-              )
+              {t('Warenkonto {{tradePostName}} ({{amount}})', { tradePostName: account.tradePostName, amount: formatNumber(account.amount) })}
             </option>
           ))}
         </select>
       </label>
-      <p>Neuer Ablauf: {formatDateTime(menu.renewalExpiresAt as string)}</p>
+      <p>{t('Neuer Ablauf: {{value}}', { value: formatDateTime(menu.renewalExpiresAt as string) })}</p>
       <button
         type="button"
         disabled={busy}
         onClick={() => void renew()}
         className={buttonClass}
       >
-        Lizenz verlängern
+        {t('Lizenz verlängern')}
       </button>
     </div>
   );
@@ -205,11 +204,11 @@ function PurchaseForm({
   const choices: Array<{ value: PaymentChoice; label: string }> = [
     ...menu.purchase.payShips.map((ship) => ({
       value: `ship:${ship.id}` as const,
-      label: `Frachtraum ${stripShipNameBbCode(ship.name)} (${formatNumber(ship.amount)})`,
+      label: t('Frachtraum {{name}} ({{amount}})', { name: stripShipNameBbCode(ship.name), amount: formatNumber(ship.amount) }),
     })),
     ...menu.accounts.map((account) => ({
       value: `account:${account.tradePostId}` as const,
-      label: `Warenkonto ${account.tradePostName} (${formatNumber(account.amount)})`,
+      label: t('Warenkonto {{tradePostName}} ({{amount}})', { tradePostName: account.tradePostName, amount: formatNumber(account.amount) }),
     })),
   ];
   const [choice, setChoice] = useState<PaymentChoice | null>(
@@ -220,7 +219,7 @@ function PurchaseForm({
   if (menu.purchase.rejection || shipId == null) {
     return (
       <p className="text-amber-200">
-        {menu.purchase.rejection ?? 'Kein Kauf möglich'}
+        {menu.purchase.rejection ?? t('Kein Kauf möglich')}
       </p>
     );
   }
@@ -236,16 +235,16 @@ function PurchaseForm({
           ? { method: 'ship', shipId, payShipId: Number(id) }
           : { method: 'account', shipId, accountPostId: Number(id) },
       );
-      await onDone('Handelslizenz wurde erteilt');
+      await onDone(t('Handelslizenz wurde erteilt'));
     } catch (err) {
-      onError(errorText(err, 'Kauf fehlgeschlagen'));
+      onError(errorText(err, t('Kauf fehlgeschlagen')));
     } finally {
       setBusy(false);
     }
   };
   return (
     <fieldset className="space-y-1">
-      <legend>Bezahlen aus</legend>
+      <legend>{t('Bezahlen aus')}</legend>
       {choices.map((entry) => (
         <label key={entry.value} className="flex items-center gap-2">
           <input
@@ -264,7 +263,7 @@ function PurchaseForm({
         onClick={() => void buy()}
         className={buttonClass}
       >
-        Lizenz kaufen
+        {t('Lizenz kaufen')}
       </button>
     </fieldset>
   );
@@ -284,11 +283,11 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
   const save = async () => {
     try {
       await api.put(`/trade/posts/${menu.tradePostId}/license-info`, condition);
-      setMessage({ ok: true, text: 'Lizenzbedingung gespeichert' });
+      setMessage({ ok: true, text: t('Lizenzbedingung gespeichert') });
     } catch (err) {
       setMessage({
         ok: false,
-        text: errorText(err, 'Speichern fehlgeschlagen'),
+        text: errorText(err, t('Speichern fehlgeschlagen')),
       });
     }
   };
@@ -296,11 +295,11 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
     setCondition((current) => ({ ...current, [key]: Number(value) }));
 
   return (
-    <section className={sectionClass} aria-label="Lizenzverwaltung">
-      <h3 className={headingClass}>Lizenzverwaltung</h3>
+    <section className={sectionClass} aria-label={t('Lizenzverwaltung')}>
+      <h3 className={headingClass}>{t('Lizenzverwaltung')}</h3>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col">
-          <span className="text-swu-muted">Ware</span>
+          <span className="text-swu-muted">{t('Ware')}</span>
           <select
             value={condition.commodityId}
             onChange={(event) =>
@@ -319,7 +318,7 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
           </select>
         </label>
         <label className="flex flex-col">
-          <span className="text-swu-muted">Menge</span>
+          <span className="text-swu-muted">{t('Menge')}</span>
           <NumberInput
             min={1}
             value={condition.amount}
@@ -328,7 +327,7 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
           />
         </label>
         <label className="flex flex-col">
-          <span className="text-swu-muted">Tage</span>
+          <span className="text-swu-muted">{t('Tage')}</span>
           <NumberInput
             min={1}
             max={365}
@@ -342,7 +341,7 @@ function OwnerLicenseAdmin({ menu }: { menu: TradeLicenseMenuDto }) {
           onClick={() => void save()}
           className={buttonClass}
         >
-          Bedingung speichern
+          {t('Bedingung speichern')}
         </button>
       </div>
       {message && (
@@ -366,26 +365,26 @@ function IssuedLicenses({ tradePostId }: { tradePostId: number }) {
     api
       .get<IssuedTradeLicenseDto[]>(`/trade/posts/${tradePostId}/licenses`)
       .then(setIssued)
-      .catch((err: unknown) => setError(errorText(err, 'Lizenzen konnten nicht geladen werden')));
+      .catch((err: unknown) => setError(errorText(err, t('Lizenzen konnten nicht geladen werden'))));
   }, [tradePostId]);
 
   return (
-    <section className={sectionClass} aria-label="Ausgestellte Lizenzen">
-      <h3 className={headingClass}>Ausgestellte Lizenzen</h3>
+    <section className={sectionClass} aria-label={t('Ausgestellte Lizenzen')}>
+      <h3 className={headingClass}>{t('Ausgestellte Lizenzen')}</h3>
       {error && (
         <p role="alert" className="text-red-300">
           {error}
         </p>
       )}
       {!issued ? null : issued.length === 0 ? (
-        <p className="text-swu-muted">Keine gültigen Lizenzen ausgestellt.</p>
+        <p className="text-swu-muted">{t('Keine gültigen Lizenzen ausgestellt.')}</p>
       ) : (
         <table className="w-full">
           <thead>
             <tr className="text-left text-swu-muted">
-              <th className="px-2 py-1 font-normal">Siedler</th>
-              <th className="px-2 py-1 text-right font-normal">Kaufdatum</th>
-              <th className="px-2 py-1 text-right font-normal">Ablaufdatum</th>
+              <th className="px-2 py-1 font-normal">{t('Siedler')}</th>
+              <th className="px-2 py-1 text-right font-normal">{t('Kaufdatum')}</th>
+              <th className="px-2 py-1 text-right font-normal">{t('Ablaufdatum')}</th>
             </tr>
           </thead>
           <tbody>
@@ -397,7 +396,7 @@ function IssuedLicenses({ tradePostId }: { tradePostId: number }) {
                 </td>
                 <td className="px-2 py-1 text-right font-mono">{formatDateTime(license.startsAt)}</td>
                 <td className="px-2 py-1 text-right font-mono">
-                  {new Date(license.expiresAt).getUTCFullYear() >= 9999 ? 'unbefristet' : formatDateTime(license.expiresAt)}
+                  {new Date(license.expiresAt).getUTCFullYear() >= 9999 ? t('unbefristet') : formatDateTime(license.expiresAt)}
                 </td>
               </tr>
             ))}

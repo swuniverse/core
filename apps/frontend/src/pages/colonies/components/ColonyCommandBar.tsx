@@ -1,6 +1,7 @@
 import { PlanetImg } from '../../../components/PlanetImg';
 import { BbCodeText } from '../../../components/BbCodeText';
 import { isColonyShielded, type Colony } from '../types';
+import { t } from '../../../lib/i18n';
 
 export function ColonyCommandBar({
   colony,
@@ -16,7 +17,7 @@ export function ColonyCommandBar({
           onClick={onBack}
           className="rounded border border-swu-border/60 px-2 py-1 text-[11px] text-swu-muted transition-colors hover:border-swu-accent/60 hover:text-swu-accent"
         >
-          ← Kolonien
+          {t('← Kolonien')}
         </button>
         {colony.celestialObject?.classId && (
           <PlanetImg
@@ -43,7 +44,7 @@ export function ColonyCommandBar({
               </span>
             )}
             {colony.stats?.isBlockaded && (
-              <span className="font-bold text-red-400">Blockade</span>
+              <span className="font-bold text-red-400">{t('Blockade')}</span>
             )}
           </div>
         </div>

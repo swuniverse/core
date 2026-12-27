@@ -8,12 +8,13 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const TYPE_LABELS: Record<DockingPrivilegeTargetType, string> = {
-  USER: 'Spieler-ID',
-  ALLIANCE: 'Allianz-ID',
-  FACTION: 'Fraktions-ID',
-  SHIP: 'Schiffs-ID',
+  get USER() { return t('Spieler-ID'); },
+  get ALLIANCE() { return t('Allianz-ID'); },
+  get FACTION() { return t('Fraktions-ID'); },
+  get SHIP() { return t('Schiffs-ID'); },
 };
 
 /** Station owner's access rules for docking (deny beats allow) and the auto-read switch. */
@@ -30,7 +31,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
     try {
       setData(await api.get<DockingPrivilegesDto>(base));
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Dockingrechte konnten nicht geladen werden');
+      setError(reason instanceof Error ? reason.message : t('Dockingrechte konnten nicht geladen werden'));
     }
   }, [base, setError]);
 
@@ -44,7 +45,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
     try {
       setData(await work());
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Aktion fehlgeschlagen');
+      setError(reason instanceof Error ? reason.message : t('Aktion fehlgeschlagen'));
     } finally {
       setBusy(false);
     }
@@ -56,7 +57,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
   return (
     <section className="mt-2 border border-swu-border bg-swu-surface text-xs">
       <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
-        <h2 className="font-bold text-swu-primary">Dockingrechte</h2>
+        <h2 className="font-bold text-swu-primary">{t('Dockingrechte')}</h2>
         <label className="flex items-center gap-2 font-normal">
           <input
             type="checkbox"
@@ -70,20 +71,20 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
               )
             }
           />
-          Dock-Nachrichten automatisch gelesen
+          {t('Dock-Nachrichten automatisch gelesen')}
         </label>
       </header>
       {data && data.privileges.length === 0 && (
         <p className="px-3 py-2 text-swu-muted">
-          Keine Regeln: Nur du darfst andocken.
+          {t('Keine Regeln: Nur du darfst andocken.')}
         </p>
       )}
       {data && data.privileges.length > 0 && (
         <table className="w-full">
           <thead>
             <tr className="text-left text-swu-muted">
-              <th className="px-3 py-1">Ziel</th>
-              <th className="px-3 py-1">Modus</th>
+              <th className="px-3 py-1">{t('Ziel')}</th>
+              <th className="px-3 py-1">{t('Modus')}</th>
               <th />
             </tr>
           </thead>
@@ -97,19 +98,19 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
                 <td
                   className={`px-3 py-1 ${rule.mode === 'ALLOW' ? 'text-green-400' : 'text-red-300'}`}
                 >
-                  {rule.mode === 'ALLOW' ? 'Erlaubt' : 'Verboten'}
+                  {rule.mode === 'ALLOW' ? t('Erlaubt') : t('Verboten')}
                 </td>
                 <td className="px-3 py-1 text-right">
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`Regel für ${rule.targetName} löschen`}
+                    aria-label={t('Regel für {{targetName}} löschen', { targetName: rule.targetName })}
                     onClick={() =>
                       void run(() => api.delete<DockingPrivilegesDto>(`${base}/${rule.id}`))
                     }
                     className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
                   >
-                    Löschen
+                    {t('Löschen')}
                   </button>
                 </td>
               </tr>
@@ -128,7 +129,7 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
         }}
       >
         <select
-          aria-label="Zieltyp"
+          aria-label={t('Zieltyp')}
           value={targetType}
           onChange={(event) => setTargetType(event.target.value as DockingPrivilegeTargetType)}
           className="border border-swu-border bg-black/40 px-1 py-0.5"
@@ -140,27 +141,27 @@ export function DockingPrivilegesPanel({ stationId }: { stationId: number }) {
           ))}
         </select>
         <input
-          aria-label="Ziel-ID"
+          aria-label={t('Ziel-ID')}
           inputMode="numeric"
           value={targetId}
           onChange={(event) => setTargetId(event.target.value)}
           className="w-24 border border-swu-border bg-black/40 px-1 py-0.5"
         />
         <select
-          aria-label="Modus"
+          aria-label={t('Modus')}
           value={mode}
           onChange={(event) => setMode(event.target.value as DockingPrivilegeMode)}
           className="border border-swu-border bg-black/40 px-1 py-0.5"
         >
-          <option value="ALLOW">Erlauben</option>
-          <option value="DENY">Verbieten</option>
+          <option value="ALLOW">{t('Erlauben')}</option>
+          <option value="DENY">{t('Verbieten')}</option>
         </select>
         <button
           type="submit"
           disabled={busy || !validId}
           className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
         >
-          Regel hinzufügen
+          {t('Regel hinzufügen')}
         </button>
       </form>
     </section>

@@ -1,3 +1,4 @@
+import { localeTag, t } from './i18n';
 export type SwuSettlementAssessment = {
   rating: 'PERFECT' | 'GOOD' | 'DIFFICULT' | 'CHALLENGING';
   label: string;
@@ -29,10 +30,10 @@ const RATING_CLASS: Record<SwuSettlementAssessment['rating'], string> = {
 export function settlementTooltip(s: SwuSettlementAssessment): string {
   const { resources, atmosphere, solar, deuterium } = s.factors;
   return [
-    `Ressourcen-Zugang ${resources.points}/2: Bergbaufelder ${resources.mining.x}/${resources.mining.y}/${resources.mining.z} (Oberfläche/geoengineerbar/Wasser+Untergrund) für ${resources.oreSources} Erzquellen`,
-    `Atmosphäre ${atmosphere.points}/2: ${atmosphere.present ? 'vorhanden' : 'keine nutzbare'}`,
-    `Solareintrag ${solar.points}/2: ${(solar.outputTJ ?? 0).toLocaleString('de-DE')} TJ`,
-    `Hypermaterie ${deuterium.points}/2: ${deuterium.sources} ${deuterium.sources === 1 ? 'Quelle' : 'Quellen'}`,
+    t('Ressourcen-Zugang {{points}}/2: Bergbaufelder {{x}}/{{y}}/{{z}} (Oberfläche/geoengineerbar/Wasser+Untergrund) für {{oreSources}} Erzquellen', { points: resources.points, x: resources.mining.x, y: resources.mining.y, z: resources.mining.z, oreSources: resources.oreSources }),
+    t('Atmosphäre {{points}}/2: {{value}}', { points: atmosphere.points, value: atmosphere.present ? t('vorhanden') : t('keine nutzbare') }),
+    t('Solareintrag {{points}}/2: {{value}} TJ', { points: solar.points, value: (solar.outputTJ ?? 0).toLocaleString(localeTag()) }),
+    t('Hypermaterie {{points}}/2: {{sources}} {{value}}', { points: deuterium.points, sources: deuterium.sources, value: deuterium.sources === 1 ? t('Quelle') : t('Quellen') }),
   ].join('\n');
 }
 

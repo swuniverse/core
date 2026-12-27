@@ -17,6 +17,7 @@ import { useSocket } from '../hooks/use-socket';
 import { MISSION_TEXT, missionGoal, missionTask } from '../lib/front-missions';
 import { api } from '../services/api';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
 const PERSONAL_LIMIT = 5;
 const FACTION_LIMIT = 15;
@@ -30,10 +31,10 @@ function styleOf(score: number) {
   if (score <= 20) return styles.CONTESTED;
   return score <= 60 ? styles.REBEL_INFLUENCE : styles.REBEL;
 }
-const openOrders = (t: FrontMissionTarget) =>
-  t.orders.filter((o) => o.after === null);
-const pointsOf = (t: FrontMissionTarget, kind: FrontMissionKind) =>
-  t.missions.find((m) => m.kind === kind)?.points ?? 0;
+const openOrders = (system: FrontMissionTarget) =>
+  system.orders.filter((o) => o.after === null);
+const pointsOf = (system: FrontMissionTarget, kind: FrontMissionKind) =>
+  system.missions.find((m) => m.kind === kind)?.points ?? 0;
 
 function Limit({
   label,
@@ -63,7 +64,7 @@ function Limit({
 }
 
 function Mission({
-  target: t,
+  target: system,
   kind,
   planned,
   busy,
@@ -76,19 +77,19 @@ function Mission({
   busy: boolean;
   submit: (path: string) => void;
 }) {
-  const mission = t.missions.find((m) => m.kind === kind);
+  const mission = system.missions.find((m) => m.kind === kind);
   if (!mission) return null;
   const { points, prestige } = mission;
-  const order = t.orders.find((o) => o.kind === kind);
+  const order = system.orders.find((o) => o.kind === kind);
   const reason =
-    kind === 'SUPPLY' && !t.supply
-      ? 'Derzeit nicht verfügbar'
+    kind === 'SUPPLY' && !system.supply
+      ? t('Derzeit nicht verfügbar')
       : planned + points > PERSONAL_LIMIT
-        ? 'Tageslimit reicht nicht'
-        : t.factionUsed + points > FACTION_LIMIT
-          ? 'Tageslimit der Fraktion erreicht'
-          : Math.abs(t.score + (t.faction === 1 ? points : -points)) > 100
-            ? 'Kontrollgrenze erreicht'
+        ? t('Tageslimit reicht nicht')
+        : system.factionUsed + points > FACTION_LIMIT
+          ? t('Tageslimit der Fraktion erreicht')
+          : Math.abs(system.score + (system.faction === 1 ? points : -points)) > 100
+            ? t('Kontrollgrenze erreicht')
             : null;
   const running = order?.after === null && !order.lost;
   return (
@@ -97,25 +98,25 @@ function Mission({
         <h3 className="font-bold">{MISSION_TEXT[kind].name}</h3>
         <p className="text-swu-muted">
           {running
-            ? missionGoal(order, t.name)
-            : missionTask(kind, order?.supply ?? t.supply)}
+            ? missionGoal(order, system.name)
+            : missionTask(kind, order?.supply ?? system.supply)}
         </p>
         {running && (
           <p className="text-swu-warning">
-            Angenommen
+            {t('Angenommen')}
             {kind === 'SUPPLY' &&
-              ` · ${order.progress} / ${order.supply?.amount} geliefert`}
+              ` ${t('· {{progress}} / {{amount}} geliefert', { progress: order.progress, amount: String(order.supply?.amount) })}`}
           </p>
         )}
         {order?.lost && (
           <p className="text-swu-warning">
-            Das Ziel ist verloren. Morgen gibt es einen neuen Auftrag.
+            {t('Das Ziel ist verloren. Morgen gibt es einen neuen Auftrag.')}
           </p>
         )}
       </div>
       <div>
-        <strong className="block text-swu-accent">{points} Punkte</strong>
-        <span className="text-swu-muted">+{prestige} Ansehen</span>
+        <strong className="block text-swu-accent">{t('{{points}} Punkte', { points })}</strong>
+        <span className="text-swu-muted">{t('+{{prestige}} Ansehen', { prestige })}</span>
       </div>
       <div className="col-span-full flex items-center gap-4 md:col-span-1 md:justify-end">
         {!order ? (
@@ -125,32 +126,32 @@ function Mission({
             <button
               type="button"
               className="bg-swu-accent px-4 py-2 font-bold text-swu-bg hover:brightness-110 disabled:opacity-40"
-              aria-label={`${MISSION_TEXT[kind].name} annehmen`}
+              aria-label={t('{{name}} annehmen', { name: MISSION_TEXT[kind].name })}
               disabled={busy}
-              onClick={() => submit(`accept/${t.systemId}/${kind}`)}
+              onClick={() => submit(`accept/${system.systemId}/${kind}`)}
             >
-              Annehmen
+              {t('Annehmen')}
             </button>
           )
         ) : order.after !== null ? (
-          <strong className="text-swu-positive">✓ Erledigt</strong>
+          <strong className="text-swu-positive">{t('✓ Erledigt')}</strong>
         ) : (
           !order.lost && (
             <>
               <button
                 type="button"
                 className="py-2 text-swu-muted hover:text-swu-accent disabled:opacity-40"
-                aria-label={`${MISSION_TEXT[kind].name} abbrechen`}
+                aria-label={t('{{name}} abbrechen', { name: MISSION_TEXT[kind].name })}
                 disabled={busy}
                 onClick={() => submit(`${order.id}/cancel`)}
               >
-                Abbrechen
+                {t('Abbrechen')}
               </button>
               <Link
                 className="whitespace-nowrap py-2 font-bold text-swu-primary hover:text-swu-accent"
                 to="/spacecraft"
               >
-                Zur Schiffsübersicht →
+                {t('Zur Schiffsübersicht →')}
               </Link>
             </>
           )
@@ -164,11 +165,11 @@ function History({ entries }: { entries: FrontMissionResult[] }) {
   return (
     <section className={panel}>
       <header className={panelHeader}>
-        <h2>Abgeschlossene Einsätze</h2>
+        <h2>{t('Abgeschlossene Einsätze')}</h2>
       </header>
       {entries.length === 0 ? (
         <p className="px-3 py-2 text-swu-muted">
-          Noch kein Einsatz abgeschlossen.
+          {t('Noch kein Einsatz abgeschlossen.')}
         </p>
       ) : (
         <ul className="max-h-80 divide-y divide-swu-border/60 overflow-y-auto">
@@ -184,10 +185,10 @@ function History({ entries }: { entries: FrontMissionResult[] }) {
               </span>
               <span className="text-swu-muted">
                 {signed(e.before)} → {signed(e.after)}
-                {e.prestige > 0 && ` · +${e.prestige} Ansehen`}
+                {e.prestige > 0 && ` ${t('· +{{prestige}} Ansehen', { prestige: e.prestige })}`}
                 {' · '}
                 <time dateTime={e.at}>
-                  {new Date(e.at).toLocaleString('de-DE', {
+                  {new Date(e.at).toLocaleString(localeTag(), {
                     dateStyle: 'short',
                     timeStyle: 'short',
                   })}
@@ -220,7 +221,7 @@ export function FrontMissionsPage() {
       setHistory(log);
     } catch {
       setTargets(undefined);
-      setMessage('Einsätze konnten nicht geladen werden. Bitte lade die Seite neu.');
+      setMessage(t('Einsätze konnten nicht geladen werden. Bitte lade die Seite neu.'));
     }
   }, []);
   const submit = async (path: string) => {
@@ -234,7 +235,7 @@ export function FrontMissionsPage() {
       setMessage(
         e instanceof Error
           ? e.message
-          : 'Einsatz konnte nicht verarbeitet werden.',
+          : t('Einsatz konnte nicht verarbeitet werden.'),
       );
     }
     await load();
@@ -249,34 +250,34 @@ export function FrontMissionsPage() {
 
   const selected = params.get('system');
   const target = selected
-    ? targets?.find((t) => String(t.systemId) === selected)
-    : (targets?.find((t) => openOrders(t).length > 0) ?? targets?.[0]);
+    ? targets?.find((system) => String(system.systemId) === selected)
+    : (targets?.find((system) => openOrders(system).length > 0) ?? targets?.[0]);
   const planned = (targets ?? []).reduce(
-    (sum, t) =>
-      openOrders(t)
+    (sum, system) =>
+      openOrders(system)
         .filter((o) => !o.lost)
-        .reduce((n, o) => n + pointsOf(t, o.kind), sum),
+        .reduce((n, o) => n + pointsOf(system, o.kind), sum),
     targets?.[0]?.used ?? 0,
   );
   const locked = busy || !!tour?.active;
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 p-3 text-xs text-swu-text">
-      <PageHeader segments={[{ label: 'Einsätze' }]} />
+      <PageHeader segments={[{ label: t('Einsätze') }]} />
       {message && (
         <p role="status" className={panel + ' px-3 py-2 text-swu-warning'}>
           {message}
         </p>
       )}
-      {!targets && !message && <p>Lade Einsätze …</p>}
+      {!targets && !message && <p>{t('Lade Einsätze …')}</p>}
       {targets?.length === 0 && (
         <p>
-          Keine bekannten Frontziele. Erkunde Systeme auf der{' '}
+          {t('Keine bekannten Frontziele. Erkunde Systeme auf der')}{' '}
           <Link
             className="text-swu-primary hover:text-swu-accent"
             to="/starmap"
           >
-            Sternenkarte
+            {t('Sternenkarte')}
           </Link>
           .
         </p>
@@ -285,35 +286,35 @@ export function FrontMissionsPage() {
         <div className="grid items-start gap-3 md:grid-cols-[16rem_minmax(0,1fr)]">
           <section className={panel}>
             <header className={panelHeader}>
-              <h2>Frontsysteme</h2>
+              <h2>{t('Frontsysteme')}</h2>
             </header>
             <div className="divide-y divide-swu-border/60">
-              {targets.map((t) => {
-                const [symbol, label, color] = styleOf(t.score);
-                const accepted = openOrders(t).length;
+              {targets.map((system) => {
+                const [symbol, label, color] = styleOf(system.score);
+                const accepted = openOrders(system).length;
                 return (
                   <button
-                    key={t.systemId}
+                    key={system.systemId}
                     type="button"
                     disabled={locked}
-                    aria-pressed={t === target}
+                    aria-pressed={system === target}
                     className="block w-full px-3 py-2 text-left hover:bg-white/5 aria-pressed:bg-swu-accent/10 aria-pressed:shadow-[inset_3px_0_0_var(--color-swu-accent)]"
                     onClick={() => {
-                      setParams({ system: String(t.systemId) });
+                      setParams({ system: String(system.systemId) });
                       setMessage('');
                     }}
                   >
                     <span className="flex justify-between gap-2">
-                      <strong>{t.name}</strong>
+                      <strong>{system.name}</strong>
                       <span className={color} title={label}>
-                        {symbol} {signed(t.score)}
+                        {symbol} {signed(system.score)}
                       </span>
                     </span>
                     <span className="flex justify-between gap-2 text-swu-muted">
-                      {t.cx} | {t.cy}
+                      {system.cx} | {system.cy}
                       {accepted > 0 && (
                         <span className="text-swu-warning">
-                          {accepted} angenommen
+                          {t('{{accepted}} angenommen', { accepted })}
                         </span>
                       )}
                     </span>
@@ -334,7 +335,7 @@ export function FrontMissionsPage() {
                       className="font-normal text-swu-muted hover:text-swu-accent"
                       to={`/starmap?layer=${target.layerId}&x=${target.cx}&y=${target.cy}&front=1`}
                     >
-                      Karte →
+                      {t('Karte →')}
                     </Link>
                   </header>
                   <div className="px-3 py-3">
@@ -348,8 +349,8 @@ export function FrontMissionsPage() {
                     </div>
                     <ControlBar score={target.score} />
                     <div className="flex justify-between text-swu-muted">
-                      <span>Imperium</span>
-                      <span>Rebellenallianz</span>
+                      <span>{t('Imperium')}</span>
+                      <span>{t('Rebellenallianz')}</span>
                     </div>
                   </div>
                   <div
@@ -357,12 +358,12 @@ export function FrontMissionsPage() {
                     className="grid grid-cols-2 divide-x divide-swu-border/60 border-t border-swu-border/60"
                   >
                     <Limit
-                      label="Deine Punkte heute"
+                      label={t('Deine Punkte heute')}
                       used={target.used}
                       max={PERSONAL_LIMIT}
                     />
                     <Limit
-                      label={`${target.faction === 1 ? 'Rebellenallianz' : 'Imperium'} in ${target.name}`}
+                      label={t('{{value}} in {{name}}', { value: target.faction === 1 ? t('Rebellenallianz') : t('Imperium'), name: target.name })}
                       used={target.factionUsed}
                       max={FACTION_LIMIT}
                     />
@@ -370,9 +371,9 @@ export function FrontMissionsPage() {
                 </section>
                 <section className={panel} data-tutorial="mission-list">
                   <header className={panelHeader}>
-                    <h2>Aufträge</h2>
+                    <h2>{t('Aufträge')}</h2>
                     <span className="font-normal text-swu-muted">
-                      Verfallen um 03:00 Uhr
+                      {t('Verfallen um 03:00 Uhr')}
                     </span>
                   </header>
                   <div className="divide-y divide-swu-border/60">
@@ -400,7 +401,7 @@ export function FrontMissionsPage() {
                 <FrontTourButton target={target} />
               </>
             ) : (
-              <p>Dieses Ziel ist nicht verfügbar.</p>
+              <p>{t('Dieses Ziel ist nicht verfügbar.')}</p>
             )}
             <History entries={history} />
           </div>

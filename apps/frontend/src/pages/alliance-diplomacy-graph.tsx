@@ -10,6 +10,7 @@ import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { ErrorMessage, relationshipTypeLabel } from './alliances';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 /** STU `AllianceRelationTypeEnum::getColor`. */
 const RELATIONSHIP_COLORS: Record<AllianceRelationshipType, string> = {
@@ -115,7 +116,7 @@ export function AllianceDiplomacyGraphPage() {
           setError(
             getErrorMessage(
               err,
-              'Diplomatische Beziehungen konnten nicht geladen werden.',
+              t('Diplomatische Beziehungen konnten nicht geladen werden.'),
             ),
           );
       });
@@ -127,21 +128,21 @@ export function AllianceDiplomacyGraphPage() {
   return (
     <div className="space-y-4 p-3 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Diplomatische Beziehungen' }]} />
+        <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Diplomatische Beziehungen') }]} />
         <Link
           to="/alliances/list"
           className="border border-swu-border px-3 py-1 text-xs text-swu-muted hover:text-swu-primary"
         >
-          Allianzliste
+          {t('Allianzliste')}
         </Link>
       </div>
       <ErrorMessage message={error} />
       {!layout && !error && (
-        <p className="text-swu-muted">Beziehungen werden geladen...</p>
+        <p className="text-swu-muted">{t('Beziehungen werden geladen...')}</p>
       )}
       {layout && layout.edges.length === 0 && (
         <p className="text-sm italic text-swu-muted">
-          Es bestehen keine diplomatischen Beziehungen.
+          {t('Es bestehen keine diplomatischen Beziehungen.')}
         </p>
       )}
       {layout && layout.edges.length > 0 && (
@@ -150,7 +151,7 @@ export function AllianceDiplomacyGraphPage() {
             width={layout.width}
             height={layout.height}
             role="img"
-            aria-label="Diplomatische Beziehungen"
+            aria-label={t('Diplomatische Beziehungen')}
           >
             {layout.edges.map(({ relationship, points }) => {
               const d = points
@@ -197,7 +198,7 @@ export function AllianceDiplomacyGraphPage() {
                   x={x + width / 2}
                   y={y + NODE_HEIGHT / 2}
                   fill="#9d9d9d"
-                  fontFamily="Arial, sans-serif"
+                  fontFamily={'Arial, sans-serif'}
                   fontSize={13}
                   textAnchor="middle"
                   dominantBaseline="central"
@@ -210,7 +211,7 @@ export function AllianceDiplomacyGraphPage() {
         </div>
       )}
       <ul
-        aria-label="Legende"
+        aria-label={t('Legende')}
         className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-swu-muted"
       >
         {Object.values(AllianceRelationshipType).map((type) => (

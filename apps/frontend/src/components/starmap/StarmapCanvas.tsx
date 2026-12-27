@@ -42,6 +42,7 @@ import { terrainAppearance } from '../../lib/map-terrain';
 import { featherNebulaSprite, loadTerrainTexture } from '../../lib/map-terrain-pixi';
 import { getNebulaCloudPixiTexture } from '../../lib/nebula-cloud-pixi';
 import { fieldTooltipLines, TRADE_POST_COLOR } from '../../lib/starmap-field-info';
+import { t } from '../../lib/i18n';
 
 const CELL_SIZE = STARMAP_CELL_SIZE;
 const MIN_SCALE = 0.08;
@@ -837,7 +838,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
 
     return (
       <div ref={containerRef} className="relative w-full h-[calc(100vh-160px)] min-h-[400px] max-lg:h-full rounded-lg border border-swu-border overflow-hidden bg-black">
-        {loadingTerrain && <div role="status" className="pointer-events-none absolute bottom-2 right-2 z-20 rounded bg-black/80 px-2 py-1 text-sm text-swu-muted">Sternenkarte wird geladen …</div>}
+        {loadingTerrain && <div role="status" className="pointer-events-none absolute bottom-2 right-2 z-20 rounded bg-black/80 px-2 py-1 text-sm text-swu-muted">{t('Sternenkarte wird geladen …')}</div>}
         <div
           ref={worldOverlayRef}
           className="absolute left-0 top-0 z-10 pointer-events-none origin-top-left"

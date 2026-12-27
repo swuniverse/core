@@ -1,3 +1,5 @@
+import { t } from '../../lib/i18n';
+
 export type ColonyMainView =
   'information' | 'build' | 'social' | 'building-control' | 'settings';
 
@@ -12,11 +14,11 @@ export type ColonyContextView =
   | null;
 
 export const COLONY_MAIN_VIEWS = [
-  { key: 'information', label: 'Informationen' },
-  { key: 'build', label: 'Baumenü' },
-  { key: 'social', label: 'Soziales' },
-  { key: 'building-control', label: 'Gebäudeschaltung' },
-  { key: 'settings', label: 'Einstellungen' },
+  { key: 'information', get label() { return t('Informationen'); } },
+  { key: 'build', get label() { return t('Baumenü'); } },
+  { key: 'social', get label() { return t('Soziales'); } },
+  { key: 'building-control', get label() { return t('Gebäudeschaltung'); } },
+  { key: 'settings', get label() { return t('Einstellungen'); } },
 ] as const;
 
 export type BuildingContextAction = {
@@ -48,43 +50,43 @@ const BUILDING_CONTEXT_DEFINITIONS: Array<{
   functionIds: readonly number[];
   requiresActiveField?: boolean;
 }> = [
-  { view: 'hangar', label: 'Hangar öffnen', functionIds: [800400025] },
+  { view: 'hangar', get label() { return t('Hangar öffnen'); }, functionIds: [800400025] },
   {
     view: 'shipyard',
-    label: 'Werft öffnen',
+    get label() { return t('Werft öffnen'); },
     functionIds: [800400026, 800400027, 800400028, 800400029, 800400013],
     // STU opens shipyard menus for deactivated buildings too (disassembly needs no active yard).
     requiresActiveField: false,
   },
   {
     view: 'waste',
-    label: 'Müllverbrennung',
+    get label() { return t('Müllverbrennung'); },
     functionIds: [800400015],
     requiresActiveField: false,
   },
   {
     view: 'fabrication',
-    label: 'Modulherstellung',
+    get label() { return t('Modulherstellung'); },
     functionIds: MODULE_FAB_FUNCTION_IDS,
   },
   {
     view: 'fabrication',
-    label: 'Komponentenherstellung',
+    get label() { return t('Komponentenherstellung'); },
     functionIds: COMPONENT_FAB_FUNCTION_IDS,
   },
   {
     view: 'fabrication',
-    label: 'Torpedoherstellung',
+    get label() { return t('Torpedoherstellung'); },
     functionIds: [TORPEDO_FAB_FUNCTION_ID],
   },
   {
     view: 'defense',
-    label: 'Verteidigung öffnen',
+    get label() { return t('Verteidigung öffnen'); },
     functionIds: [800400016, 800400017, 800400018, 800400019, 800400020],
   },
   {
     view: 'telescope',
-    label: 'Hyperraum-Teleskop',
+    get label() { return t('Hyperraum-Teleskop'); },
     functionIds: [800400023],
     requiresActiveField: false,
   },
@@ -122,7 +124,7 @@ export function getBuildingContextActions(
         (contextAvailability?.enabled ?? true);
       const reason = !enabled
         ? requiresActiveField && !isFieldActive
-          ? 'Gebäude ist deaktiviert'
+          ? t('Gebäude ist deaktiviert')
           : contextAvailability?.reason
         : undefined;
       const functionId = functionIds.find((id) => viewFunctionIds.includes(id));

@@ -57,7 +57,7 @@ export class SignatureMaskService {
         );
       if (ship.energy < choice.epsCost)
         throw new BadRequestException(
-          `Es werden ${choice.epsCost} EPS benötigt`,
+          `Es werden ${choice.epsCost} Energie benötigt`,
         );
       const activatedAt = new Date(this.now());
       await manager.update(Spacecraft, ship.id, {

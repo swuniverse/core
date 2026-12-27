@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StationConstructionProgressDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { t } from '../../lib/i18n';
 
 /** STU `control_right.twig` "Baufortschritt" for a station under construction. */
 export function StationConstructionProgressPanel({
@@ -37,17 +38,17 @@ export function StationConstructionProgressPanel({
         <tr>
           <th colSpan={2} className="px-2 py-1 text-left font-bold text-swu-primary">
             <img src="/assets/buttons/rep2.png" alt="" className="mr-1 inline h-5" />
-            Baufortschritt
+            {t('Baufortschritt')}
           </th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td className="w-[70%] px-2">Verbleibende Ticks:</td>
+          <td className="w-[70%] px-2">{t('Verbleibende Ticks:')}</td>
           <td className="text-center">{progress.remainingTicks}</td>
         </tr>
         <tr>
-          <td className="px-2">Benötigte angedockte Arbeitsdroiden:</td>
+          <td className="px-2">{t('Benötigte angedockte Arbeitsdroiden:')}</td>
           <td
             className={`text-center ${progress.workbees.sufficient ? 'text-emerald-300' : 'text-red-300'}`}
           >

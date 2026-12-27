@@ -22,11 +22,12 @@ import {
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
 import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
 import { FloatingPanel, type FloatingPanelPosition } from './FloatingPanel';
+import { t } from '../../../lib/i18n';
 
 const getCommodityLabel = (
   commodityMap: Record<number, CommodityDef>,
   id: number,
-) => commodityMap[id]?.name || commodityMap[id]?.nameShort || `Ware #${id}`;
+) => commodityMap[id]?.name || commodityMap[id]?.nameShort || t('Ware #{{id}}', { id });
 
 export function BuildInspector({
   selectedBuilding,
@@ -96,7 +97,7 @@ export function BuildInspector({
   return (
     <FloatingPanel
       title={detail.name}
-      summary={`Bauzeit ${formatBuildTime(detail.costs.buildTime || 0)}`}
+      summary={t('Bauzeit {{value}}', { value: formatBuildTime(detail.costs.buildTime || 0) })}
       initialPosition={initialPosition}
       onClose={onClearSelection}
     >
@@ -115,39 +116,39 @@ export function BuildInspector({
           />
           <div className="min-w-0 space-y-1">
             <div className="text-swu-primary">
-              Baubar{' '}
+              {t('Baubar')}{' '}
               <span className="font-mono font-bold text-swu-accent">
                 {affordable === Infinity ? '∞' : affordable}×
               </span>
             </div>
             <p className="text-swu-muted">
               {hoveredBuildField
-                ? `Vorschau für Feld ${hoveredBuildField.fieldIndex}`
-                : 'Markiertes Feld zum Bauen anklicken.'}
+                ? t('Vorschau für Feld {{fieldIndex}}', { fieldIndex: hoveredBuildField.fieldIndex })
+                : t('Markiertes Feld zum Bauen anklicken.')}
             </p>
             {detail.id !== selectedBuilding.id && (
               <p className="text-yellow-400">
-                Bonusfeld-Version von {selectedBuilding.name}
+                {t('Bonusfeld-Version von {{name}}', { name: selectedBuilding.name })}
               </p>
             )}
             {replaced && (
-              <p className="text-orange-400">Ersetzt: {replaced.name}</p>
+              <p className="text-orange-400">{t('Ersetzt: {{name}}', { name: replaced.name })}</p>
             )}
           </div>
         </div>
 
         <section
-          aria-label="Geeignete Bauflächen"
+          aria-label={t('Geeignete Bauflächen')}
           className="border-t border-swu-border/40 pt-2"
         >
           <h3 className="mb-1.5 font-bold text-swu-muted">
-            Bauflächen dieser Kolonie
+            {t('Bauflächen dieser Kolonie')}
           </h3>
           {terrains.size ? (
             <div className="flex flex-wrap gap-2">
               {[...terrains].map(([name, field]) => {
                 const tile = field.terrainTileId ?? field.fieldType;
-                const label = `${name}${field.hasDome ? ' mit Kuppel' : ''}`;
+                const label = `${name}${field.hasDome ? ` ${t('mit Kuppel')}` : ''}`;
                 return (
                   <span
                     key={name}
@@ -165,17 +166,17 @@ export function BuildInspector({
               })}
             </div>
           ) : (
-            <p className="text-swu-muted">Keine geeigneten Felder vorhanden.</p>
+            <p className="text-swu-muted">{t('Keine geeigneten Felder vorhanden.')}</p>
           )}
         </section>
 
         <div className="grid grid-cols-2 gap-3 border-t border-swu-border/40 pt-2">
-          <section aria-label="Baukosten" className="min-w-0 space-y-1">
-            <h3 className="mb-1.5 font-bold text-swu-muted">Baukosten</h3>
-            <p className="text-[10px] text-swu-muted">Vorhanden / benötigt</p>
+          <section aria-label={t('Baukosten')} className="min-w-0 space-y-1">
+            <h3 className="mb-1.5 font-bold text-swu-muted">{t('Baukosten')}</h3>
+            <p className="text-[10px] text-swu-muted">{t('Vorhanden / benötigt')}</p>
             {(detail.epsCost ?? 0) > 0 && (
               <CostRow
-                label="Energie"
+                label={t('Energie')}
                 icon={commodityImage(0)}
                 amount={detail.epsCost ?? 0}
                 available={energy}
@@ -194,15 +195,15 @@ export function BuildInspector({
               />
             ))}
             {!costs.length && !detail.epsCost && (
-              <p className="text-swu-muted">Keine Baukosten</p>
+              <p className="text-swu-muted">{t('Keine Baukosten')}</p>
             )}
           </section>
           <div className="min-w-0 space-y-3">
-            <section aria-label="Produktion" className="space-y-1">
-              <h3 className="mb-1.5 font-bold text-swu-muted">Produktion</h3>
+            <section aria-label={t('Produktion')} className="space-y-1">
+              <h3 className="mb-1.5 font-bold text-swu-muted">{t('Produktion')}</h3>
               {!!detail.epsProc && (
                 <MetricRow
-                  label="Energie"
+                  label={t('Energie')}
                   icon={commodityImage(0)}
                   value={<SignedValue amount={detail.epsProc} />}
                 />
@@ -216,38 +217,38 @@ export function BuildInspector({
                 />
               ))}
               {!production.length && !detail.epsProc && (
-                <p className="text-swu-muted">Keine Produktion</p>
+                <p className="text-swu-muted">{t('Keine Produktion')}</p>
               )}
             </section>
             {hasEffects && (
-              <section aria-label="Auswirkungen" className="space-y-1">
+              <section aria-label={t('Auswirkungen')} className="space-y-1">
                 <h3 className="mb-1.5 font-bold text-swu-muted">
-                  Auswirkungen
+                  {t('Auswirkungen')}
                 </h3>
                 {!!detail.bevUse && (
                   <MetricRow
-                    label="Arbeiter"
+                    label={t('Arbeiter')}
                     icon={COLONY_WORKERS_ICON}
                     value={<SignedValue amount={-detail.bevUse} />}
                   />
                 )}
                 {!!detail.bevPro && (
                   <MetricRow
-                    label="Wohnraum"
+                    label={t('Wohnraum')}
                     icon={commodityImage(1101)}
                     value={<SignedValue amount={detail.bevPro} />}
                   />
                 )}
                 {!!detail.bonuses.energy && (
                   <MetricRow
-                    label="Energiespeicher"
+                    label={t('Energiespeicher')}
                     icon={buttonImage('eps')}
                     value={<SignedValue amount={detail.bonuses.energy} />}
                   />
                 )}
                 {!!storageBonus && (
                   <MetricRow
-                    label="Lagerraum"
+                    label={t('Lagerraum')}
                     icon={buttonImage('lager')}
                     value={<SignedValue amount={storageBonus} />}
                   />
@@ -258,11 +259,11 @@ export function BuildInspector({
         </div>
 
         <section
-          aria-label="Vorschau Koloniebilanz"
+          aria-label={t('Vorschau Koloniebilanz')}
           className="space-y-1 border-t border-swu-border/40 pt-2"
         >
           <h3 className="mb-1.5 font-bold text-swu-muted">
-            Vorschau Koloniebilanz
+            {t('Vorschau Koloniebilanz')}
           </h3>
           {preview &&
             ![
@@ -273,30 +274,30 @@ export function BuildInspector({
               ...preview.commodities,
             ].some((change) => change && change.current !== change.preview) && (
               <p className="text-swu-muted">
-                Keine Änderung der Koloniebilanz.
+                {t('Keine Änderung der Koloniebilanz.')}
               </p>
             )}
           {preview ? (
             <>
               <BalanceRow
-                label="Energie"
+                label={t('Energie')}
                 icon={commodityImage(0)}
                 change={preview.energy}
                 signed
               />
               <BalanceRow
-                label="Wohnraum"
+                label={t('Wohnraum')}
                 icon={commodityImage(1101)}
                 change={preview.housing}
               />
               <BalanceRow
-                label="Arbeiter"
+                label={t('Arbeiter')}
                 icon={COLONY_WORKERS_ICON}
                 change={preview.workers}
               />
               {preview.storage && (
                 <BalanceRow
-                  label="Lagerraum"
+                  label={t('Lagerraum')}
                   icon={buttonImage('lager')}
                   change={preview.storage}
                 />
@@ -319,37 +320,37 @@ export function BuildInspector({
               }
             >
               {previewStatus === 'error'
-                ? 'Vorschau konnte nicht geladen werden.'
-                : 'Vorschau wird geladen…'}
+                ? t('Vorschau konnte nicht geladen werden.')
+                : t('Vorschau wird geladen…')}
             </p>
           )}
         </section>
 
         {preview && (preview.limits.colony || preview.limits.account) && (
           <section
-            aria-label="Limits"
+            aria-label={t('Limits')}
             className="space-y-1 border-t border-swu-border/40 pt-2"
           >
-            <h3 className="mb-1.5 font-bold text-swu-muted">Limits</h3>
+            <h3 className="mb-1.5 font-bold text-swu-muted">{t('Limits')}</h3>
             {preview.limits.colony && (
-              <LimitRow label="Kolonie" limit={preview.limits.colony} />
+              <LimitRow label={t('Kolonie')} limit={preview.limits.colony} />
             )}
             {preview.limits.account && (
-              <LimitRow label="Account" limit={preview.limits.account} />
+              <LimitRow label={t('Account')} limit={preview.limits.account} />
             )}
           </section>
         )}
         <label className="flex cursor-pointer items-center gap-2 border-t border-swu-border/40 pt-2 text-swu-primary">
           <input
             type="checkbox"
-            aria-label="Nach Fertigstellung deaktivieren"
+            aria-label={t('Nach Fertigstellung deaktivieren')}
             checked={deactivateAfterBuild}
             onChange={(event) =>
               onDeactivateAfterBuildChange(event.target.checked)
             }
             className="h-4 w-4 accent-swu-accent"
           />
-          Nach Fertigstellung deaktivieren
+          {t('Nach Fertigstellung deaktivieren')}
         </label>
       </div>
     </FloatingPanel>
@@ -411,7 +412,7 @@ function CostRow({
         <span
           className={available < amount ? 'text-red-400' : undefined}
           title={
-            available < amount ? `Es fehlen ${amount - available}` : undefined
+            available < amount ? t('Es fehlen {{amount}}', { amount: amount - available }) : undefined
           }
         >
           {available} / {amount}
@@ -461,7 +462,7 @@ function BalanceRow({
       icon={icon}
       value={
         <span
-          title={`Bisher ${signed ? formatSignedAmount(change.current) : change.current}`}
+          title={t('Bisher {{value}}', { value: signed ? formatSignedAmount(change.current) : change.current })}
         >
           {signed ? <SignedValue amount={change.preview} /> : change.preview}
           {' ('}

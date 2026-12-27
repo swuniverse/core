@@ -183,7 +183,7 @@ export class StationUplinkService {
         );
         if (!systems.EPS)
           throw new BadRequestException(
-            'Kooperationsuplink benötigt ein EPS-System',
+            'Kooperationsuplink benötigt ein Energiesystem',
           );
         await this.assertActivation(station, manager);
       }

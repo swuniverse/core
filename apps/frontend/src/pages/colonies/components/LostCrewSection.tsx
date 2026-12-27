@@ -6,6 +6,7 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../../services/api';
 import { ShipName } from '../../../components/ShipName';
+import { t } from '../../../lib/i18n';
 
 /** "Verschollene Crew": escape pods that hold crew of the player. */
 export function LostCrewSection() {
@@ -33,7 +34,7 @@ export function LostCrewSection() {
       setShips(ships);
     } catch (e: unknown) {
       setError(
-        e instanceof Error ? e.message : 'Verschollene Crew nicht verfügbar',
+        e instanceof Error ? e.message : t('Verschollene Crew nicht verfügbar'),
       );
     } finally {
       setLoading(false);
@@ -52,7 +53,7 @@ export function LostCrewSection() {
       setPods(await api.get<LostCrewPodDto[]>('/spacecraft/lost-crew'));
     } catch (e: unknown) {
       setError(
-        e instanceof Error ? e.message : 'Crew konnte nicht abgezogen werden',
+        e instanceof Error ? e.message : t('Crew konnte nicht abgezogen werden'),
       );
     } finally {
       setLoading(false);
@@ -67,7 +68,7 @@ export function LostCrewSection() {
         disabled={loading}
         className="text-[10px] font-bold text-swu-accent uppercase hover:underline"
       >
-        Verschollene Crew
+        {t('Verschollene Crew')}
       </button>
       {error && <p className="text-[10px] text-red-400">{error}</p>}
       {pods &&
@@ -75,17 +76,17 @@ export function LostCrewSection() {
         posts.length === 0 &&
         ships.length === 0 && (
           <p className="text-[10px] text-swu-muted">
-            Keine deiner Crewmitglieder ist verschollen.
+            {t('Keine deiner Crewmitglieder ist verschollen.')}
           </p>
         )}
       {pods && pods.length > 0 && (
         <table className="w-full text-[10px]">
           <thead>
             <tr className="text-left text-swu-muted">
-              <th>Kapsel</th>
-              <th>Name</th>
-              <th>Crew</th>
-              <th>Position</th>
+              <th>{t('Kapsel')}</th>
+              <th>{t('Name')}</th>
+              <th>{t('Crew')}</th>
+              <th>{t('Position')}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +98,7 @@ export function LostCrewSection() {
                 <td className="font-mono">
                   {pod.location
                     ? pod.location.scope === 'SYSTEM'
-                      ? `System ${pod.location.systemId} (${pod.location.x}|${pod.location.y})`
+                      ? t('System {{systemId}} ({{x}}|{{y}})', { systemId: String(pod.location.systemId), x: pod.location.x, y: pod.location.y })
                       : `${pod.location.x}|${pod.location.y}`
                     : '?'}
                 </td>
@@ -107,14 +108,14 @@ export function LostCrewSection() {
         </table>
       )}
       {pods && posts.length > 0 && (
-        <section aria-label="Crew an Handelsposten">
-          <h3 className="font-bold">Handelsposten</h3>
+        <section aria-label={t('Crew an Handelsposten')}>
+          <h3 className="font-bold">{t('Handelsposten')}</h3>
           <table className="w-full text-[10px]">
             <thead>
               <tr>
-                <th>Posten</th>
-                <th>Crew</th>
-                <th>Sektor</th>
+                <th>{t('Posten')}</th>
+                <th>{t('Crew')}</th>
+                <th>{t('Sektor')}</th>
               </tr>
             </thead>
             <tbody>
@@ -134,18 +135,18 @@ export function LostCrewSection() {
         </section>
       )}
       {pods && ships.length > 0 && (
-        <section aria-label="Crew auf fremden Schiffen">
-          <h3 className="font-bold">Crew auf fremden Schiffen</h3>
+        <section aria-label={t('Crew auf fremden Schiffen')}>
+          <h3 className="font-bold">{t('Crew auf fremden Schiffen')}</h3>
           {ships.map((member) => (
             <div key={member.crewId}>
               {member.name} · <ShipName name={member.shipName} />{' '}
               <button
                 disabled={loading}
                 onClick={() => void withdraw(member)}
-                aria-label={`${member.name} abziehen`}
+                aria-label={t('{{name}} abziehen', { name: member.name })}
                 className="text-swu-accent"
               >
-                Abziehen
+                {t('Abziehen')}
               </button>
             </div>
           ))}

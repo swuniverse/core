@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { AuthShell } from '../components/auth/AuthShell';
+import { t } from '../lib/i18n';
 
 type Status = 'pending' | 'success' | 'error';
 
@@ -10,7 +11,7 @@ export function VerifyEmailPage() {
   const token = searchParams.get('token');
   const [status, setStatus] = useState<Status>(token ? 'pending' : 'error');
   const [message, setMessage] = useState(
-    token ? '' : 'Der Bestätigungslink ist unvollständig.',
+    token ? '' : t('Der Bestätigungslink ist unvollständig.'),
   );
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function VerifyEmailPage() {
         setMessage(
           err instanceof ApiError
             ? err.message
-            : 'Die Bestätigung ist fehlgeschlagen.',
+            : t('Die Bestätigung ist fehlgeschlagen.'),
         );
       });
     return () => {
@@ -37,26 +38,26 @@ export function VerifyEmailPage() {
 
   const title =
     status === 'pending'
-      ? 'Bestätigung läuft...'
+      ? t('Bestätigung läuft...')
       : status === 'success'
-        ? 'Konto aktiviert.'
-        : 'Bestätigung fehlgeschlagen.';
+        ? t('Konto aktiviert.')
+        : t('Bestätigung fehlgeschlagen.');
 
   return (
     <AuthShell title={title}>
       <div className="swu-auth__form">
-        {status === 'pending' && <p>Dein Link wird geprüft.</p>}
+        {status === 'pending' && <p>{t('Dein Link wird geprüft.')}</p>}
         {status === 'success' && (
-          <p>Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.</p>
+          <p>{t('Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.')}</p>
         )}
         {status === 'error' && (
           <>
             <p role="alert">{message}</p>
-            <p>Melde dich an und fordere dort eine neue Bestätigungsmail an.</p>
+            <p>{t('Melde dich an und fordere dort eine neue Bestätigungsmail an.')}</p>
           </>
         )}
         <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/login">
-          Zum Login
+          {t('Zum Login')}
         </Link>
       </div>
     </AuthShell>

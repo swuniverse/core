@@ -6,6 +6,7 @@ import { CrewSocialSection } from './CrewSocialSection';
 import { LostCrewSection } from './LostCrewSection';
 import { NumberInput } from '../../../components/NumberInput';
 import { CrewTransferDialog } from '../../../components/spacecraft/CrewTransferDialog';
+import { t } from '../../../lib/i18n';
 
 // ─── Panel: Crew ─────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export function PanelCrew({
       setAmount(1);
     } catch (e: unknown) {
       setError(
-        e instanceof Error ? e.message : 'Crew-Ausbildung fehlgeschlagen',
+        e instanceof Error ? e.message : t('Crew-Ausbildung fehlgeschlagen'),
       );
     } finally {
       setBusy(false);
@@ -50,35 +51,35 @@ export function PanelCrew({
     <section className="space-y-2">
       <div className="border border-swu-border bg-swu-surface px-2 py-1.5 text-xs space-y-1">
         <div className="text-[10px] font-bold text-swu-muted uppercase">
-          Crew-Übersicht
+          {t('Crew-Übersicht')}
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-[10px]">
           <div>
-            Kolonie:{' '}
+            {t('Kolonie:')}{' '}
             <span className="text-swu-primary font-mono">
               {crew.assignedToColony}/{crew.localLimit}
             </span>
           </div>
           <div>
-            In Ausbildung:{' '}
+            {t('In Ausbildung:')}{' '}
             <span className="text-swu-primary font-mono">
               {crew.inTraining}
             </span>
           </div>
           <div>
-            Global:{' '}
+            {t('Global:')}{' '}
             <span className="text-swu-primary font-mono">
               {crew.globalLimit}
             </span>
           </div>
           <div>
-            Verbleibend:{' '}
+            {t('Verbleibend:')}{' '}
             <span className="text-swu-primary font-mono">
               {crew.remainingGlobal}
             </span>
           </div>
           <div>
-            Jetzt trainierbar:{' '}
+            {t('Jetzt trainierbar:')}{' '}
             <span className="text-swu-primary font-mono">
               {crew.trainableNow}
             </span>
@@ -89,18 +90,17 @@ export function PanelCrew({
       <div className="border border-swu-border bg-swu-surface px-2 py-1.5 text-xs space-y-2">
         <div className="text-[10px] font-bold text-swu-muted uppercase">
           {crew.trainingFacility?.mode === 'ACADEMY'
-            ? 'Akademie'
-            : 'Kommandozentrale'}
+            ? t('Akademie')
+            : t('Kommandozentrale')}
         </div>
         {crew.trainingFacility?.mode === 'CENTRAL' && (
           <div className="text-[10px] text-swu-muted">
-            Begrenzte Grundausbildung über die Kommandozentrale: maximal 2 Crew
-            gleichzeitig.
+            {t('Begrenzte Grundausbildung über die Kommandozentrale: maximal 2 Crew gleichzeitig.')}
           </div>
         )}
         {crew.trainingFacility && !crew.trainingFacility.active && (
           <div className="text-[10px] text-yellow-400">
-            Ausbildungsgebäude vorhanden, aber nicht aktiv.
+            {t('Ausbildungsgebäude vorhanden, aber nicht aktiv.')}
           </div>
         )}
         <div className="flex gap-2">
@@ -122,7 +122,7 @@ export function PanelCrew({
             }
             className="px-3 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-xs font-bold rounded hover:bg-swu-accent/30 disabled:opacity-40"
           >
-            {busy ? '...' : 'Ausbilden'}
+            {busy ? '...' : t('Ausbilden')}
           </button>
         </div>
         {error && <p className="text-[10px] text-red-400">{error}</p>}
@@ -132,7 +132,7 @@ export function PanelCrew({
         <CrewSocialSection social={social} />
       ) : (
         <div className="border border-swu-border bg-swu-surface px-2 py-1.5 text-xs text-swu-muted">
-          Keine Sozialdaten verfügbar. Bitte Backend/Seite neu laden.
+          {t('Keine Sozialdaten verfügbar. Bitte Backend/Seite neu laden.')}
         </div>
       )}
 
@@ -140,11 +140,11 @@ export function PanelCrew({
 
       <div className="border border-swu-border bg-swu-surface px-2 py-1.5 text-xs">
         <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-          Orbit-Crew
+          {t('Orbit-Crew')}
         </div>
         <div className="space-y-1 mb-2">
           {orbitShips.length === 0 ? (
-            <div className="text-swu-muted">Keine Schiffe im Orbit.</div>
+            <div className="text-swu-muted">{t('Keine Schiffe im Orbit.')}</div>
           ) : (
             orbitShips.map((ship) => (
               <div
@@ -154,8 +154,7 @@ export function PanelCrew({
                 <div>
                   <div className="text-swu-primary"><ShipName name={ship.name} /></div>
                   <div className="text-[10px] text-swu-muted">
-                    Crew {ship.crew} ({ship.crewRequired},{ship.crewMax || 'kA'}
-                    )
+                    {t('Crew {{crew}} ({{crewRequired}},{{crewMax}})', { crew: ship.crew, crewRequired: ship.crewRequired, crewMax: ship.crewMax || t('kA') })}
                   </div>
                 </div>
                 <div className="flex gap-1">
@@ -163,18 +162,18 @@ export function PanelCrew({
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: true })}
-                    aria-label={`Crew zur ${stripShipNameBbCode(ship.name)} transferieren`}
+                    aria-label={t('Crew zur {{name}} transferieren', { name: stripShipNameBbCode(ship.name) })}
                     className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent"
                   >
-                    Zu Schiff transferieren
+                    {t('Zu Schiff transferieren')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setBeaming({ shipId: ship.id, isUnload: false })}
-                    aria-label={`Crew von der ${stripShipNameBbCode(ship.name)} transferieren`}
+                    aria-label={t('Crew von der {{name}} transferieren', { name: stripShipNameBbCode(ship.name) })}
                     className="px-2 py-1 rounded bg-red-500/10 text-red-300"
                   >
-                    Von Schiff transferieren
+                    {t('Von Schiff transferieren')}
                   </button>
                 </div>
               </div>
@@ -182,10 +181,10 @@ export function PanelCrew({
           )}
         </div>
         <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-          Warteschlange
+          {t('Warteschlange')}
         </div>
         {crew.trainingQueue.length === 0 ? (
-          <div className="text-swu-muted">Keine aktive Ausbildung.</div>
+          <div className="text-swu-muted">{t('Keine aktive Ausbildung.')}</div>
         ) : (
           <div className="space-y-1">
             {crew.trainingQueue.map((job) => (
@@ -193,8 +192,8 @@ export function PanelCrew({
                 key={job.id}
                 className="flex justify-between border-b border-swu-border/20 pb-1 last:border-0 last:pb-0"
               >
-                <span className="text-swu-primary">{job.amount} Crew</span>
-                <span className="text-swu-muted">nächster Tick</span>
+                <span className="text-swu-primary">{t('{{amount}} Crew', { amount: job.amount })}</span>
+                <span className="text-swu-muted">{t('nächster Tick')}</span>
               </div>
             ))}
           </div>

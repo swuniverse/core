@@ -9,6 +9,7 @@ import { ShipStorageTooltip } from './ShipStoragePanel';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { systemIntegrityBorder } from './ShipHeaderTable';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
+import { t } from '../../lib/i18n';
 
 /** STU `control_right.twig` macro `fleetInfo`. */
 export function FleetStatusPanel({
@@ -56,7 +57,7 @@ export function FleetStatusPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen',
+        err instanceof Error ? err.message : t('Flottenaktion fehlgeschlagen'),
       );
     }
   }
@@ -73,7 +74,7 @@ export function FleetStatusPanel({
             className={`${heading} border-b-0 pb-0 hover:text-swu-accent`}
           >
             <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
-            zum Führungsschiff wechseln
+            {t('zum Führungsschiff wechseln')}
           </Link>
         )}
       </section>
@@ -88,10 +89,10 @@ export function FleetStatusPanel({
     >
       <h3 id="fleet-status-heading" className={heading}>
         <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
-        <span className="flex-1">Flottenstatus</span>
+        <span className="flex-1">{t('Flottenstatus')}</span>
         <label
           className="flex items-center gap-1 font-normal"
-          title="Schiffe gehen nicht verloren"
+          title={t('Schiffe gehen nicht verloren')}
         >
           <input
             type="checkbox"
@@ -102,7 +103,7 @@ export function FleetStatusPanel({
               )
             }
           />
-          fixiert
+          {t('fixiert')}
           <img
             src="/assets/buttons/info2.png"
             alt=""
@@ -127,28 +128,28 @@ export function FleetStatusPanel({
             <div className="grid flex-1 grid-cols-4 gap-1">
               <Bar
                 icon="modul_1.png"
-                label="Hülle"
+                label={t('Hülle')}
                 color="bg-green-500"
                 current={member.hull}
                 max={member.hullMax}
               />
               <Bar
                 icon="modul_2.png"
-                label="Schilde"
+                label={t('Schilde')}
                 color="bg-blue-600"
                 current={member.shields}
                 max={member.shieldsMax}
               />
               <Bar
                 icon="modul_8.png"
-                label="Energie"
+                label={t('Energie')}
                 color="bg-yellow-400"
                 current={member.energy}
                 max={member.energyMax}
               />
               <Bar
                 icon="modul_11.png"
-                label="Hyperantrieb"
+                label={t('Hyperantrieb')}
                 color="bg-sky-400"
                 current={member.warpdrive}
                 max={member.warpdriveMax}
@@ -156,7 +157,7 @@ export function FleetStatusPanel({
             </div>
             {/* STU fleetInfo: icons of damaged systems with their integrity. */}
             {(member.damagedSystems ?? []).length > 0 && (
-              <span className="flex flex-wrap gap-0.5" role="group" aria-label="Beschädigte Systeme">
+              <span className="flex flex-wrap gap-0.5" role="group" aria-label={t('Beschädigte Systeme')}>
                 {member.damagedSystems!.map(({ key, integrity }) => {
                   const label = SHIP_SYSTEM_PRESENTATION.get(key)?.label ?? key;
                   return (
@@ -173,8 +174,8 @@ export function FleetStatusPanel({
             )}
             <button
               type="button"
-              aria-label={`Flottenführung an ${stripShipNameBbCode(member.name)} übergeben`}
-              title="Flottenführung wechseln"
+              aria-label={t('Flottenführung an {{name}} übergeben', { name: stripShipNameBbCode(member.name) })}
+              title={t('Flottenführung wechseln')}
               onClick={() =>
                 void run(() =>
                   api.patch(`/spacecraft/fleets/${fleetId}/leader`, {

@@ -43,7 +43,7 @@ const CHARGE_COLUMNS: Record<AdminChargeTarget, [current: string, max: string]> 
   BATTERY: ['battery', 'batteryMax'],
 };
 const CHARGE_LABELS: Record<AdminChargeTarget, string> = {
-  EPS: 'EPS',
+  EPS: 'Energie',
   WARPDRIVE: 'Hyperantrieb',
   SHIELDS: 'Schilde',
   REACTOR: 'Reaktor',

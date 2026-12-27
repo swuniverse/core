@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -25,7 +26,7 @@ export function TradeLotteryTab() {
     try {
       setLottery(await api.get<TradeLotteryDto>('/trade/lottery'));
     } catch (err) {
-      setError(errorText(err, 'Sabacc konnte nicht geladen werden'));
+      setError(errorText(err, t('Sabacc konnte nicht geladen werden')));
     }
   }, []);
 
@@ -42,14 +43,14 @@ export function TradeLotteryTab() {
       setNotice((await api.post<{ message: string }>('/trade/lottery/tickets', { amount })).message);
       await load();
     } catch (err) {
-      setError(errorText(err, 'Karten konnten nicht gekauft werden'));
+      setError(errorText(err, t('Karten konnten nicht gekauft werden')));
     } finally {
       setPending(false);
     }
   };
 
   if (!lottery) {
-    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Sabacc wird geladen...</p>;
+    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">{t('Sabacc wird geladen...')}</p>;
   }
   if (!lottery.hasLicense) {
     return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{lottery.notice}</p>;
@@ -59,28 +60,26 @@ export function TradeLotteryTab() {
     <div className="max-w-3xl space-y-2">
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
-      <section aria-label={`Sabacc ${lottery.period}`} className="border border-swu-border bg-black/30">
+      <section aria-label={t('Sabacc {{period}}', { period: lottery.period })} className="border border-swu-border bg-black/30">
         <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-          Sabacc beim Hutten-Kartell · Zeitraum {lottery.period}
+          {t('Sabacc beim Hutten-Kartell · Zeitraum {{period}}', { period: lottery.period })}
         </h2>
         <div className="space-y-0.5 p-2">
-          <p>Gezogene Karten: <span className="font-mono">{formatNumber(lottery.tickets)}</span></p>
-          <p>Karten auf deiner Hand: <span className="font-mono">{formatNumber(lottery.ownTickets)}</span></p>
-          <p>Aktuelle Gewinnchance: <span className="font-mono">{lottery.winChancePercent === null ? '-' : `${lottery.winChancePercent} %`}</span></p>
-          <p>Möglicher Jackpot: <span className="font-mono">{formatNumber(lottery.jackpot)}</span> Credits</p>
+          <p>{t('Gezogene Karten:')}{' '}<span className="font-mono">{formatNumber(lottery.tickets)}</span></p>
+          <p>{t('Karten auf deiner Hand:')}{' '}<span className="font-mono">{formatNumber(lottery.ownTickets)}</span></p>
+          <p>{t('Aktuelle Gewinnchance:')}{' '}<span className="font-mono">{lottery.winChancePercent === null ? '-' : `${lottery.winChancePercent} %`}</span></p>
+          <p>{t('Möglicher Jackpot:')}{' '}<span className="font-mono">{formatNumber(lottery.jackpot)}</span>{' '}{t('Credits')}</p>
         </div>
         <p className="whitespace-pre-line px-2 text-swu-muted">
-          {lottery.tickets === 0 && 'Wir warten noch auf Spieler. '}
-          Am Monatsersten erfolgt das Turnier im Hinterzimmer und eine Karte gewinnt.
-          {'\n'}Möchtest du mit einsteigen? Eine Karte kostet 1 Credit.
-          {'\n\n'}Sei kein Ewok - spiel mit. Vielleicht gewinnst du sogar ein Schiff.
+          {lottery.tickets === 0 && `${t('Wir warten noch auf Spieler.')} `}
+          {t('Am Monatsersten erfolgt das Turnier im Hinterzimmer und eine Karte gewinnt.\nMöchtest du mit einsteigen? Eine Karte kostet 1 Credit.\n\nSei kein Ewok - spiel mit. Vielleicht gewinnst du sogar ein Schiff.')}
         </p>
           <form onSubmit={(event) => void buy(event)} className="flex flex-wrap items-center gap-2 p-2">
             <span className="text-swu-muted">
-              Credits am {lottery.tradePostName}: <span className="font-mono">{formatNumber(lottery.aurodium)}</span>
+              {t('Credits am')}{' '}{lottery.tradePostName}: <span className="font-mono">{formatNumber(lottery.aurodium)}</span>
             </span>
             <label className="flex items-center gap-1">
-              <span>Anzahl Karten</span>
+              <span>{t('Anzahl Karten')}</span>
               <NumberInput
                 min={1}
                 max={lottery.aurodium || undefined}
@@ -89,28 +88,28 @@ export function TradeLotteryTab() {
                 className="w-20 border border-swu-border bg-swu-bg px-1 py-0.5 text-center"
               />
             </label>
-            <button type="submit" disabled={pending || !valid} className={buttonClass}>Karten kaufen</button>
+            <button type="submit" disabled={pending || !valid} className={buttonClass}>{t('Karten kaufen')}</button>
           </form>
       </section>
       {lottery.lastDraw && (
-        <section aria-label={`Letzte Ziehung ${lottery.lastDraw.period}`} className="border border-swu-border bg-black/30 p-2">
-          <h2 className="font-bold text-swu-primary">Letzte Ziehung · Zeitraum {lottery.lastDraw.period}</h2>
+        <section aria-label={t('Letzte Ziehung {{period}}', { period: lottery.lastDraw.period })} className="border border-swu-border bg-black/30 p-2">
+          <h2 className="font-bold text-swu-primary">{t('Letzte Ziehung · Zeitraum {{period}}', { period: lottery.lastDraw.period })}</h2>
           <p>
             {lottery.lastDraw.winner
-              ? <>Gewinner: <PlayerName name={lottery.lastDraw.winner.username} /> – {formatNumber(lottery.lastDraw.jackpot)} Credits aus {formatNumber(lottery.lastDraw.tickets)} Karten</>
-              : `Noch nicht gezogen – ${formatNumber(lottery.lastDraw.tickets)} Karten im Spiel`}
+              ? <>{t('Gewinner:')}{' '}<PlayerName name={lottery.lastDraw.winner.username} />{' '}{t('– {{jackpot}} Credits aus {{tickets}} Karten', { jackpot: formatNumber(lottery.lastDraw.jackpot), tickets: formatNumber(lottery.lastDraw.tickets) })}</>
+              : t('Noch nicht gezogen – {{tickets}} Karten im Spiel', { tickets: formatNumber(lottery.lastDraw.tickets) })}
           </p>
-          <p className="text-swu-muted">Deine Karten: {formatNumber(lottery.lastDraw.ownTickets)}</p>
+          <p className="text-swu-muted">{t('Deine Karten: {{ownTickets}}', { ownTickets: formatNumber(lottery.lastDraw.ownTickets) })}</p>
         </section>
       )}
       {lottery.history.length > 0 && (
-        <section aria-label="Vergangene Ziehungen" className="max-w-xs border border-swu-border bg-black/30">
-          <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Vergangene Ziehungen</h2>
+        <section aria-label={t('Vergangene Ziehungen')} className="max-w-xs border border-swu-border bg-black/30">
+          <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">{t('Vergangene Ziehungen')}</h2>
           <table className="w-full">
             <thead>
               <tr className="text-left text-swu-muted">
-                <th className="px-2 py-0.5 font-normal">Zeitraum</th>
-                <th className="px-2 py-0.5 text-right font-normal">Karten im Spiel</th>
+                <th className="px-2 py-0.5 font-normal">{t('Zeitraum')}</th>
+                <th className="px-2 py-0.5 text-right font-normal">{t('Karten im Spiel')}</th>
               </tr>
             </thead>
             <tbody>

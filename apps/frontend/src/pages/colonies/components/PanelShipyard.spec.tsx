@@ -252,7 +252,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
 
     openDesigner();
 
-    expect(screen.getByText(/EPS-Kosten 50 \(vorhanden 20\)/)).toBeTruthy();
+    expect(screen.getByText(/Energiekosten 50 \(vorhanden 20\)/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Schiff bauen' }));
     expect(onBuildShip).toHaveBeenCalledWith(
       1,

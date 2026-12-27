@@ -92,7 +92,7 @@ it('chooses a conversion with batch sizes through shared ship/station control an
 it('explains blocked conversion and rejects submission', async () => {
   mocks.get.mockResolvedValue({
     ...data,
-    blockReason: 'Mindestens 15 EPS erforderlich',
+    blockReason: 'Mindestens 15 Energie erforderlich',
   });
   render(
     <ShipControlCenter
@@ -103,7 +103,7 @@ it('explains blocked conversion and rejects submission', async () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'Aggregationssystem Einstellungen' }));
   expect(
-    await screen.findByText('Mindestens 15 EPS erforderlich'),
+    await screen.findByText('Mindestens 15 Energie erforderlich'),
   ).toBeTruthy();
   expect(
     (

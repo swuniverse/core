@@ -16,3 +16,4 @@ export * from './lib/messaging/index.js';
 export * from './lib/notes/index.js';
 export * from './lib/game-data/admin.js';
 export * from './lib/game-data/catalog-editor.js';
+export * from './lib/i18n/index.js';

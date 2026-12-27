@@ -11,6 +11,7 @@ import {
   type ShipModuleOption,
 } from '../../pages/colonies/components/PanelShipyard';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
 
 type Overview = StationShipyardOverviewDto;
 type Option = Overview['options'][number];
@@ -71,7 +72,7 @@ export function StationShipyardPanel({
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Raumwerft konnte nicht geladen werden.',
+          : t('Raumwerft konnte nicht geladen werden.'),
       );
     } finally {
       setLoading(false);
@@ -121,7 +122,7 @@ export function StationShipyardPanel({
         `/spacecraft/${stationId}/station-shipyard/build`,
         request,
       );
-      setMessage('Schiffbau gestartet.');
+      setMessage(t('Schiffbau gestartet.'));
       setModuleSelections([]);
       setSelectedBuildPlanId(null);
       setBuildPlanName('');
@@ -131,7 +132,7 @@ export function StationShipyardPanel({
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Schiffbau konnte nicht gestartet werden.',
+          : t('Schiffbau konnte nicht gestartet werden.'),
       );
     } finally {
       setSubmitting(false);
@@ -140,21 +141,21 @@ export function StationShipyardPanel({
 
   return (
     <section className="border border-swu-border bg-swu-panel p-3 text-xs">
-      <h3 className="mb-2 text-sm font-semibold text-swu-accent">Raumwerft</h3>
-      {loading && <p className="text-swu-muted">Raumwerft wird geladen …</p>}
+      <h3 className="mb-2 text-sm font-semibold text-swu-accent">{t('Raumwerft')}</h3>
+      {loading && <p className="text-swu-muted">{t('Raumwerft wird geladen …')}</p>}
       {error && <p className="mb-2 text-red-400">{error}</p>}
       {message && <p className="mb-2 text-swu-primary">{message}</p>}
       {queues.map((queue) => (
         <p key={queue.id} className="mb-2 text-swu-muted">
-          Im Bau: {queue.name}
-          {queue.buildPlanName && ` · Bauplan: ${queue.buildPlanName}`} ·{' '}
-          {new Date(queue.finishesAt).toLocaleString('de-DE')}
+          {t('Im Bau: {{name}}', { name: queue.name })}
+          {queue.buildPlanName && ` ${t('· Bauplan: {{buildPlanName}}', { buildPlanName: queue.buildPlanName })}`} ·{' '}
+          {new Date(queue.finishesAt).toLocaleString(localeTag())}
         </p>
       ))}
       <label className="mb-3 block">
-        Bauplan
+        {t('Bauplan')}
         <select
-          aria-label="Bauplan"
+          aria-label={t('Bauplan')}
           className="ml-2 border border-swu-border bg-swu-bg px-2 py-1"
           value={selectedBuildPlanId ?? ''}
           onChange={(event) =>
@@ -163,7 +164,7 @@ export function StationShipyardPanel({
             )
           }
         >
-          <option value="">Eigener Entwurf</option>
+          <option value="">{t('Eigener Entwurf')}</option>
           {buildplans.map((plan) => (
             <option key={plan.id} value={plan.id}>
               {plan.name}
@@ -181,14 +182,14 @@ export function StationShipyardPanel({
           >
             <strong>{option.name}</strong>
             <span className="block text-swu-muted">
-              Bauzeit {option.buildTimeTicks} Ticks
+              {t('Bauzeit {{buildTimeTicks}} Ticks', { buildTimeTicks: option.buildTimeTicks })}
             </span>
             {option.buildCosts.map((cost) => (
               <span
                 key={cost.commodityId}
                 className={`mr-2 block ${cost.stored < cost.amount ? 'text-red-400' : ''}`}
               >
-                Ware #{cost.commodityId}: {cost.stored}/{cost.amount}
+                {t('Ware #{{commodityId}}: {{stored}}/{{amount}}', { commodityId: cost.commodityId, stored: cost.stored, amount: cost.amount })}
               </span>
             ))}
           </button>
@@ -211,9 +212,9 @@ export function StationShipyardPanel({
         </div>
       )}
       <label className="mt-3 block">
-        Schiffsname
+        {t('Schiffsname')}
         <input
-          aria-label="Schiffsname"
+          aria-label={t('Schiffsname')}
           className="ml-2 border border-swu-border bg-swu-bg px-2 py-1"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -221,15 +222,15 @@ export function StationShipyardPanel({
       </label>
       {selectedBuildPlanId === null && (
         <label className="mt-2 block">
-          Bauplanname (optional)
+          {t('Bauplanname (optional)')}
           <input
-            aria-label="Bauplanname"
+            aria-label={t('Bauplanname')}
             className="ml-2 border border-swu-border bg-swu-bg px-2 py-1"
             value={buildPlanName}
             onChange={(event) => setBuildPlanName(event.target.value)}
           />
           <span className="mt-1 block text-swu-muted">
-            Wird beim Schiffbau als Bauplan gespeichert.
+            {t('Wird beim Schiffbau als Bauplan gespeichert.')}
           </span>
         </label>
       )}
@@ -245,7 +246,7 @@ export function StationShipyardPanel({
         onClick={() => void build()}
         className="mt-2 border border-swu-accent px-3 py-1 disabled:opacity-50"
       >
-        {submitting ? 'Schiffbau wird gestartet …' : 'Schiff bauen'}
+        {submitting ? t('Schiffbau wird gestartet …') : t('Schiff bauen')}
       </button>
     </section>
   );

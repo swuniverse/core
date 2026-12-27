@@ -2,6 +2,7 @@ import { FrontAccessProvider } from '../starmap/FrontAccess';
 import { FrontTourProvider } from '../tutorial/FrontTour';
 import { refreshPlayerNames, resetPlayerNames } from '../../stores/player-names.store';
 import { useInterfaceTheme } from '../../hooks/use-interface-theme';
+import { useAccountLocale } from '../../hooks/use-account-locale';
 import { useDefaultViewRedirect } from '../../hooks/use-default-view-redirect';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -15,6 +16,7 @@ import type { UserProfile } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { TutorialPadd } from '../tutorial/TutorialPadd';
+import { t } from '../../lib/i18n';
 
 type GameStatus = {
   status: 'ONLINE' | 'TICK' | 'MAINTENANCE_ANNOUNCED' | 'MAINTENANCE';
@@ -47,28 +49,28 @@ function formatColonyTickReport(payload: ColonyTickReportPayload): string {
   const suffix =
     (payload.events.length > 1 ? ` (+${payload.events.length - 1})` : '') +
     (reactivatedCount > 0
-      ? ` – Es wurden ${reactivatedCount} Orbitalgebäude reaktiviert`
+      ? ` ${t('– Es wurden {{reactivatedCount}} Orbitalgebäude reaktiviert', { reactivatedCount })}`
       : '');
-  if (!first) return `Kolonie ${payload.colonyId}: Tickreport`;
+  if (!first) return t('Kolonie {{colonyId}}: Tickreport', { colonyId: payload.colonyId });
   if (first.type === 'BUILDING_DEACTIVATED') {
-    return `Kolonie ${payload.colonyId}: Gebäude auf Feld ${first.fieldIndex ?? '?'} deaktiviert (${first.reason ?? 'Mangel'})${suffix}`;
+    return t('Kolonie {{colonyId}}: Gebäude auf Feld {{fieldIndex}} deaktiviert ({{reason}}){{suffix}}', { colonyId: payload.colonyId, fieldIndex: first.fieldIndex ?? '?', reason: first.reason ?? t('Mangel'), suffix });
   }
   if (first.type === 'STORAGE_FULL') {
-    return `Kolonie ${payload.colonyId}: Lager voll${suffix}`;
+    return t('Kolonie {{colonyId}}: Lager voll{{suffix}}', { colonyId: payload.colonyId, suffix });
   }
   if (first.type === 'BUILDING_FINISHED') {
-    return `Kolonie ${payload.colonyId}: Gebäude fertiggestellt${suffix}`;
+    return t('Kolonie {{colonyId}}: Gebäude fertiggestellt{{suffix}}', { colonyId: payload.colonyId, suffix });
   }
   if (first.type === 'TERRAFORMING_FINISHED') {
-    return `Kolonie ${payload.colonyId}: Geoengineering abgeschlossen${suffix}`;
+    return t('Kolonie {{colonyId}}: Geoengineering abgeschlossen{{suffix}}', { colonyId: payload.colonyId, suffix });
   }
   if (first.type === 'WRECK_REPAIRED') {
-    return `Kolonie ${payload.colonyId}: Wrack repariert${suffix}`;
+    return t('Kolonie {{colonyId}}: Wrack repariert{{suffix}}', { colonyId: payload.colonyId, suffix });
   }
   if (first.type === 'DOME_FINISHED') {
-    return `Kolonie ${payload.colonyId}: Kuppel fertiggestellt${suffix}`;
+    return t('Kolonie {{colonyId}}: Kuppel fertiggestellt{{suffix}}', { colonyId: payload.colonyId, suffix });
   }
-  return `Kolonie ${payload.colonyId}: ${payload.events.length} Tick-Ereignis(se)`;
+  return t('Kolonie {{colonyId}}: {{total}} Tick-Ereignis(se)', { colonyId: payload.colonyId, total: payload.events.length });
 }
 
 export function AppShell() {
@@ -76,6 +78,7 @@ export function AppShell() {
   const [gameStatus, setGameStatus] = useState<GameStatus | null>(null);
   const user = useAuthStore((state) => state.user);
   useInterfaceTheme(user?.id, user?.faction);
+  useAccountLocale(user?.id);
   useDefaultViewRedirect(user);
   const setUser = useAuthStore((state) => state.setUser);
   const location = useLocation();
@@ -138,10 +141,10 @@ export function AppShell() {
             >
               <strong>
                 {gameStatus?.status === 'MAINTENANCE'
-                  ? 'Wartung läuft'
+                  ? t('Wartung läuft')
                   : gameStatus?.status === 'TICK'
-                    ? 'Tick läuft'
-                    : 'Wartung angekündigt'}
+                    ? t('Tick läuft')
+                    : t('Wartung angekündigt')}
               </strong>
               {gameStatus?.message && ` — ${gameStatus.message}`}
             </div>

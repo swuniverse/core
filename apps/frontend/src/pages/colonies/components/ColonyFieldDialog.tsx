@@ -27,8 +27,8 @@ import type {
   TerrainBaseTypes,
 } from '../types';
 import { getTerraformingOptionsForField, isBonusTerrainTile } from '../utils';
-import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from '../constants';
-import { formatBoostFactor, formatSignedAmount } from '../utils';
+import { FIELD_TYPE_NAMES } from '../constants';
+import { formatBoostFactor, formatSignedAmount, terrainName } from '../utils';
 import type { ProductionBoostState } from '@swuniverse/shared';
 import {
   BONUS_MARKER_META,
@@ -44,6 +44,7 @@ import {
   RepairCostList,
 } from './RepairCostList';
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
+import { localeTag, t } from '../../../lib/i18n';
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -211,10 +212,7 @@ export function ColonyFieldDialog({
     };
   }, []);
 
-  const terrainName =
-    TILE_TYPE_NAMES[field.terrainTileId ?? field.fieldType] ||
-    FIELD_TYPE_NAMES[field.fieldType] ||
-    '?';
+  const terrain = terrainName(field);
   const isBonus = isBonusTerrainTile(field, terrainBaseTypes);
   const bonusMarker = field.bonusMarker
     ? BONUS_MARKER_META[field.bonusMarker]
@@ -260,7 +258,7 @@ export function ColonyFieldDialog({
       setRepairPreview({
         key: repairPreviewKey,
         status: 'failed',
-        message: 'Reparaturvorschau nicht verfügbar',
+        message: t('Reparaturvorschau nicht verfügbar'),
       });
       return;
     }
@@ -305,7 +303,7 @@ export function ColonyFieldDialog({
     setRepairError(null);
     try {
       if (!onRepairBuilding) {
-        throw new Error('Reparatur nicht verfügbar');
+        throw new Error(t('Reparatur nicht verfügbar'));
       }
       await onRepairBuilding(field.fieldIndex);
     } catch (error: unknown) {
@@ -336,7 +334,7 @@ export function ColonyFieldDialog({
       ? getBuildingContextActions(building.functions ?? [], field.isActive, {
           waste: wasteAvailability ?? {
             enabled: false,
-            reason: 'Lagerfunktion nicht verfügbar',
+            reason: t('Lagerfunktion nicht verfügbar'),
           },
         }).filter((action) => action.view !== 'waste' || !field.isBuilding)
       : [];
@@ -344,7 +342,7 @@ export function ColonyFieldDialog({
     !sandboxMode && building?.functions?.includes(800400001) && !field.isBuilding;
 
   const renderUpgradeCosts = (upgrade: ColonyFieldUpgrade) => {
-    if (sandboxMode) return <span>Sofort und kostenlos</span>;
+    if (sandboxMode) return <span>{t('Sofort und kostenlos')}</span>;
     const rows: ReactNode[] = [];
     if (upgrade.energyCost > 0) {
       rows.push(
@@ -352,7 +350,7 @@ export function ColonyFieldDialog({
           key={`energy-${upgrade.id}`}
           className="flex items-center justify-between gap-2 text-xs"
         >
-          <span className="text-swu-muted">⚡ Energie</span>
+          <span className="text-swu-muted">{t('⚡ Energie')}</span>
           <span className="text-swu-primary">{upgrade.energyCost}</span>
         </div>,
       );
@@ -376,7 +374,7 @@ export function ColonyFieldDialog({
               <span className="truncate">
                 {commodity?.name ||
                   commodity?.nameShort ||
-                  `Ware #${cost.commodityId}`}
+                  t('Ware #{{commodityId}}', { commodityId: cost.commodityId })}
               </span>
             </span>
             <span className="text-swu-primary">{cost.amount}</span>
@@ -389,10 +387,10 @@ export function ColonyFieldDialog({
   // STU fieldAction.twig UPGRADE_OPTIONS: consequences, production and duration of the target.
   const renderUpgradeTarget = (target: BuildingDef, targetYield: ColonyFieldYieldDto) => {
     const rows: Array<{ key: string; label: ReactNode; value: number }> = [
-      { key: 'workers', label: '👤 Arbeiter', value: -(target.bevUse || 0) },
-      { key: 'housing', label: '🏠 Wohnraum', value: partTotal(targetYield.housing) },
-      { key: 'storage', label: '📦 Lager', value: target.bonuses.storage },
-      { key: 'energy', label: '⚡ Energie', value: partTotal(targetYield.energy) },
+      { key: 'workers', label: t('👤 Arbeiter'), value: -(target.bevUse || 0) },
+      { key: 'housing', label: t('🏠 Wohnraum'), value: partTotal(targetYield.housing) },
+      { key: 'storage', label: t('📦 Lager'), value: target.bonuses.storage },
+      { key: 'energy', label: t('⚡ Energie'), value: partTotal(targetYield.energy) },
       ...targetYield.production.map((output) => ({
         key: `commodity-${output.commodityId}`,
         label: (
@@ -405,7 +403,7 @@ export function ColonyFieldDialog({
             />
             <span className="truncate">
               {commodityMap[output.commodityId]?.name ||
-                `Ware #${output.commodityId}`}
+                t('Ware #{{commodityId}}', { commodityId: output.commodityId })}
             </span>
           </span>
         ),
@@ -415,7 +413,7 @@ export function ColonyFieldDialog({
     return (
       <div className="space-y-1 border-t border-swu-border/30 pt-1 text-xs">
         <div className="text-[10px] font-bold uppercase tracking-wide text-swu-muted">
-          Zielgebäude
+          {t('Zielgebäude')}
         </div>
         {rows.map((row) => (
           <div
@@ -429,7 +427,7 @@ export function ColonyFieldDialog({
           </div>
         ))}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-swu-muted">Dauer</span>
+          <span className="text-swu-muted">{t('Dauer')}</span>
           <span className="text-swu-primary">
             {formatDuration(target.costs.buildTime || 0)}
           </span>
@@ -496,17 +494,17 @@ export function ColonyFieldDialog({
               id="colony-field-dialog-title"
               className="text-base font-bold text-swu-primary"
             >
-              Feld {field.fieldIndex} - Informationen
+              {t('Feld {{fieldIndex}} - Informationen', { fieldIndex: field.fieldIndex })}
             </h2>
             <div className="text-xs text-swu-muted">
               {field.layer === 'ORBIT'
-                ? 'Orbit'
+                ? t('Orbit')
                 : field.layer === 'UNDERGROUND'
-                  ? 'Untergrund'
-                  : 'Oberfläche'}{' '}
-              · {terrainName}
+                  ? t('Untergrund')
+                  : t('Oberfläche')}{' '}
+              · {terrain}
               {isBonus && (
-                <span className="ml-1 text-yellow-400">★ Bonusfeld</span>
+                <span className="ml-1 text-yellow-400">{t('★ Bonusfeld')}</span>
               )}
             </div>
             {bonusMarker && (
@@ -526,7 +524,7 @@ export function ColonyFieldDialog({
             type="button"
             onClick={onClose}
             className="text-sm text-swu-muted hover:text-swu-primary"
-            aria-label="Dialog schließen"
+            aria-label={t('Dialog schließen')}
           >
             ✕
           </button>
@@ -554,10 +552,10 @@ export function ColonyFieldDialog({
                     className={`text-[10px] font-bold ${field.isActive ? 'text-green-400' : 'text-red-400'}`}
                   >
                     {field.isBuilding
-                      ? 'IM BAU'
+                      ? t('IM BAU')
                       : field.isActive
-                        ? 'AKTIV'
-                        : 'DEAKTIVIERT'}
+                        ? t('AKTIV')
+                        : t('DEAKTIVIERT')}
                   </div>
                   {integrityMax > 0 && (
                     <div
@@ -568,7 +566,7 @@ export function ColonyFieldDialog({
                       }
                     >
                       <span>
-                        Integrität: {integrityCurrent}/{integrityMax}
+                        {t('Integrität: {{integrityCurrent}}/{{integrityMax}}', { integrityCurrent, integrityMax })}
                       </span>{' '}
                       ({integrityPercent}%)
                     </div>
@@ -579,17 +577,17 @@ export function ColonyFieldDialog({
               {fieldYield && ((building.bevUse || 0) > 0 ||
                 partTotal(fieldYield.housing) > 0 ||
                 building.bonuses.storage !== 0) && (
-                <Section title="Auswirkungen">
+                <Section title={t('Auswirkungen')}>
                   <div className="space-y-1 text-sm">
                     {(building.bevUse || 0) > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-swu-muted">👤 Arbeiter</span>
+                        <span className="text-swu-muted">{t('👤 Arbeiter')}</span>
                         <span className="text-red-400">-{building.bevUse}</span>
                       </div>
                     )}
                     {partTotal(fieldYield.housing) > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-swu-muted">🏠 Wohnraum</span>
+                        <span className="text-swu-muted">{t('🏠 Wohnraum')}</span>
                         <span className="text-green-400">
                           +{partTotal(fieldYield.housing)}
                         </span>
@@ -597,7 +595,7 @@ export function ColonyFieldDialog({
                     )}
                     {building.bonuses.storage !== 0 && (
                       <div className="flex justify-between">
-                        <span className="text-swu-muted">📦 Lager</span>
+                        <span className="text-swu-muted">{t('📦 Lager')}</span>
                         <span
                           className={
                             building.bonuses.storage > 0
@@ -615,11 +613,11 @@ export function ColonyFieldDialog({
 
               {fieldYield && (partTotal(fieldYield.energy) !== 0 ||
                 fieldYield.production.length > 0) && (
-                <Section title="Produktion">
+                <Section title={t('Produktion')}>
                   <div className="space-y-1 text-sm">
                     {partTotal(fieldYield.energy) !== 0 && (
                       <div className="flex justify-between">
-                        <span className="text-swu-muted">⚡ Energie</span>
+                        <span className="text-swu-muted">{t('⚡ Energie')}</span>
                         <span
                           className={
                             partTotal(fieldYield.energy) < 0
@@ -642,7 +640,7 @@ export function ColonyFieldDialog({
                             onFilterBuildMenuByCommodity(p.commodityId)
                           }
                           className="flex min-w-0 items-center gap-1.5 text-left text-swu-muted hover:text-swu-accent"
-                          title={`Baumenü nach '${commodityMap[p.commodityId]?.name || `Ware #${p.commodityId}`}' filtern`}
+                          title={t('Baumenü nach \'{{name}}\' filtern', { name: commodityMap[p.commodityId]?.name || t('Ware #{{commodityId}}', { commodityId: p.commodityId }) })}
                         >
                           <img
                             src={commodityImage(p.commodityId)}
@@ -665,9 +663,9 @@ export function ColonyFieldDialog({
                               className="ml-1 text-swu-warning"
                               title={[
                                 p.boost !== 0 && productionBoost
-                                  ? `Startboost ${formatBoostFactor(productionBoost.factor)}`
+                                  ? t('Startboost {{factor}}', { factor: formatBoostFactor(productionBoost.factor) })
                                   : null,
-                                p.bugHunter !== 0 ? 'Kammerjäger' : null,
+                                p.bugHunter !== 0 ? t('Kammerjäger') : null,
                               ]
                                 .filter(Boolean)
                                 .join(', ')}
@@ -682,13 +680,14 @@ export function ColonyFieldDialog({
                 </Section>
               )}
 
-              {(['Upgrade', 'Downgrade'] as const).map((label) => {
+              {([false, true] as const).map((downgrade) => {
+                const label = downgrade ? t('Downgrade') : t('Upgrade');
                 const options = availableUpgrades.filter(
-                  (upgrade) => !!upgrade.downgrade === (label === 'Downgrade'),
+                  (upgrade) => !!upgrade.downgrade === downgrade,
                 );
                 if (options.length === 0) return null;
                 return (
-                  <Section key={label} title={`${label}s`}>
+                  <Section key={label} title={downgrade ? t('Downgrades') : t('Upgrades')}>
                     <div className="space-y-2">
                       {options.map((upgrade) => {
                         const targetBuilding =
@@ -713,7 +712,7 @@ export function ColonyFieldDialog({
                                     onUpgrade(field.fieldIndex, upgrade.id),
                                   )
                                 }
-                                aria-label={`${label} auf ${targetBuilding.name}`}
+                                aria-label={t('{{label}} auf {{name}}', { label, name: targetBuilding.name })}
                                 className="rounded border border-swu-accent/40 bg-swu-accent/15 px-2.5 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
                               >
                                 {label}
@@ -740,7 +739,7 @@ export function ColonyFieldDialog({
               })}
 
               {contextActions.length > 0 && (
-                <Section title="Gebäudefunktionen">
+                <Section title={t('Gebäudefunktionen')}>
                   <div className="space-y-2">
                     {contextActions.map((action) => (
                       <div key={action.label}>
@@ -766,53 +765,52 @@ export function ColonyFieldDialog({
               )}
 
               {!sandboxMode && building.functions?.includes(800400015) && (
-                <Section title="Lager">
+                <Section title={t('Lager')}>
                   <a
                     href="/database?view=commodity-overview"
                     className="inline-block rounded border border-swu-accent/40 bg-swu-accent/15 px-3 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
                   >
-                    Warenübersicht
+                    {t('Warenübersicht')}
                   </a>
                 </Section>
               )}
 
               {canOpenAcademy && (
-                <Section title="Gebäudefunktionen">
+                <Section title={t('Gebäudefunktionen')}>
                   <button
                     type="button"
                     onClick={onOpenAcademy}
                     className="w-full rounded border border-swu-accent/40 bg-swu-accent/15 px-3 py-1.5 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
                   >
-                    Akademie
+                    {t('Akademie')}
                   </button>
                 </Section>
               )}
 
               {isRepairCandidate && !sandboxMode && (
-                <Section title="Reparatur">
+                <Section title={t('Reparatur')}>
                   <div className="space-y-2">
                     {!currentRepairPreview ||
                     currentRepairPreview.status === 'loading' ? (
                       <div role="status" className="text-xs text-swu-muted">
-                        Reparaturvorschau wird geladen …
+                        {t('Reparaturvorschau wird geladen …')}
                       </div>
                     ) : currentRepairPreview.status === 'failed' ? (
                       <div className="space-y-2">
                         <p role="alert" className="text-xs text-red-400">
-                          Reparaturvorschau fehlgeschlagen:{' '}
-                          {currentRepairPreview.message}
+                          {t('Reparaturvorschau fehlgeschlagen: {{message}}', { message: currentRepairPreview.message })}
                         </p>
                         <button
                           type="button"
                           onClick={runRepairPreview}
                           className="rounded border border-swu-border px-2 py-1 text-xs text-swu-primary"
                         >
-                          Erneut versuchen
+                          {t('Erneut versuchen')}
                         </button>
                       </div>
                     ) : !repairPlan ? (
                       <p role="alert" className="text-xs text-red-400">
-                        Für dieses Feld liegt keine Reparaturvorschau vor.
+                        {t('Für dieses Feld liegt keine Reparaturvorschau vor.')}
                       </p>
                     ) : (
                       <>
@@ -830,8 +828,7 @@ export function ColonyFieldDialog({
                         )}
                         {hasLocalRepairShortage && repairPlan.repairable && (
                           <p className="text-xs text-red-400">
-                            Waren- oder Energievorrat reicht für diese Reparatur
-                            nicht aus.
+                            {t('Waren- oder Energievorrat reicht für diese Reparatur nicht aus.')}
                           </p>
                         )}
                         {repairError && (
@@ -849,7 +846,7 @@ export function ColonyFieldDialog({
                           onClick={() => void submitRepair()}
                           className="rounded border border-green-500/50 bg-green-900/20 px-3 py-1.5 text-xs font-bold text-green-300 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {repairPending ? 'Wird repariert …' : 'Reparieren'}
+                          {repairPending ? t('Wird repariert …') : t('Reparieren')}
                         </button>
                       </>
                     )}
@@ -858,14 +855,14 @@ export function ColonyFieldDialog({
               )}
 
               {field.isBuilding && (
-                <Section title="Baustelle">
+                <Section title={t('Baustelle')}>
                   <div className="space-y-2 text-sm">
                     <div className="text-swu-primary">{building.name}</div>
                     {field.buildProgressPercent != null && (
                       <div>
                         <div
                           role="progressbar"
-                          aria-label="Baufortschritt"
+                          aria-label={t('Baufortschritt')}
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={field.buildProgressPercent}
@@ -882,10 +879,9 @@ export function ColonyFieldDialog({
                       </div>
                     )}
                     <div className="text-xs text-swu-muted">
-                      Fertigstellung:{' '}
-                      {field.buildFinishesAt
+                      {t('Fertigstellung: {{value}}', { value: field.buildFinishesAt
                         ? new Date(field.buildFinishesAt).toLocaleString(
-                            'de-DE',
+                            localeTag(),
                             {
                               day: '2-digit',
                               month: '2-digit',
@@ -894,12 +890,12 @@ export function ColonyFieldDialog({
                               minute: '2-digit',
                             },
                           )
-                        : '?'}
+                        : '?' })}
                     </div>
                     <div className="text-xs text-swu-muted">
                       {activateAfterBuild
-                        ? 'wird nach dem Bau aktiviert'
-                        : 'wird nach dem Bau deaktiviert'}
+                        ? t('wird nach dem Bau aktiviert')
+                        : t('wird nach dem Bau deaktiviert')}
                     </div>
                     {onSetActivateAfterBuild && !sandboxMode && (
                       <button
@@ -911,8 +907,8 @@ export function ColonyFieldDialog({
                         className="rounded border border-swu-border px-3 py-1.5 text-xs font-bold text-swu-primary"
                       >
                         {activateAfterBuild
-                          ? 'Nach Bau deaktivieren'
-                          : 'Nach Bau aktivieren'}
+                          ? t('Nach Bau deaktivieren')
+                          : t('Nach Bau aktivieren')}
                       </button>
                     )}
                     {siteError && (
@@ -925,7 +921,7 @@ export function ColonyFieldDialog({
               )}
 
               {!isHQ && !field.isBuilding && (
-                <Section title="Aktionen">
+                <Section title={t('Aktionen')}>
                   <div className="flex flex-wrap gap-2">
                     {(!isHighDamage || field.isActive) && (
                       <button
@@ -936,7 +932,7 @@ export function ColonyFieldDialog({
                         }
                         className={`rounded border px-3 py-1.5 text-xs font-bold ${field.isActive ? 'border-yellow-500/50 bg-yellow-900/20 text-yellow-400' : 'border-green-500/50 bg-green-900/20 text-green-400'}`}
                       >
-                        {field.isActive ? 'Deaktivieren' : 'Aktivieren'}
+                        {field.isActive ? t('Deaktivieren') : t('Aktivieren')}
                       </button>
                     )}
                     {isHighDamage && !field.isActive && (
@@ -944,7 +940,7 @@ export function ColonyFieldDialog({
                         role="status"
                         className="self-center text-xs text-amber-300"
                       >
-                        Stark beschädigt – kann nicht aktiviert werden
+                        {t('Stark beschädigt – kann nicht aktiviert werden')}
                       </span>
                     )}
                     <button
@@ -952,7 +948,7 @@ export function ColonyFieldDialog({
                       onClick={() => {
                         if (
                           !pendingActionsRef.current.has('demolish') &&
-                          window.confirm('Gebäude wirklich demontieren?')
+                          window.confirm(t('Gebäude wirklich demontieren?'))
                         ) {
                           runAction('demolish', () =>
                             onDemolish(field.fieldIndex),
@@ -962,30 +958,30 @@ export function ColonyFieldDialog({
                       disabled={pendingActions.has('demolish')}
                       className="rounded border border-red-500/50 bg-red-900/20 px-3 py-1.5 text-xs font-bold text-red-400"
                     >
-                      Demontieren
+                      {t('Demontieren')}
                     </button>
                   </div>
                 </Section>
               )}
             </>
           ) : (
-            <Section title="Freies Feld">
+            <Section title={t('Freies Feld')}>
               <div className="flex items-center gap-3">
                 <img
                   src={colonyFieldTileImage(
                     field.terrainTileId ?? field.fieldType,
                     timeState,
                   )}
-                  alt={terrainName}
+                  alt={terrain}
                   className="h-14 w-14 border border-swu-border/60 object-cover"
                   loading="lazy"
                 />
                 <div>
                   <div className="font-bold text-swu-primary">
-                    {terrainName}
+                    {terrain}
                   </div>
                   <div className="text-xs text-swu-muted">
-                    Dieses Feld ist aktuell unbebaut.
+                    {t('Dieses Feld ist aktuell unbebaut.')}
                   </div>
                 </div>
               </div>
@@ -993,11 +989,11 @@ export function ColonyFieldDialog({
           )}
 
           {!field.buildingId && (
-            <Section title="Terraforming">
+            <Section title={t('Terraforming')}>
               {field.terraformingId ? (
                 <div className="rounded border border-cyan-400/40 bg-cyan-950/20 p-3">
                   <div className="mb-2 text-center text-xs font-bold text-cyan-300">
-                    {activeTerraforming?.description ?? 'Terraforming'} läuft
+                    {t('{{description}} läuft', { description: activeTerraforming?.description ?? t('Terraforming') })}
                   </div>
                   {activeTerraforming && (
                     <div className="flex items-center justify-center gap-3">
@@ -1005,10 +1001,7 @@ export function ColonyFieldDialog({
                         src={colonyFieldTileImage(
                           activeTerraforming.fromFieldType,
                         )}
-                        alt={
-                          FIELD_TYPE_NAMES[activeTerraforming.fromFieldType] ??
-                          String(activeTerraforming.fromFieldType)
-                        }
+                        alt={t(FIELD_TYPE_NAMES[activeTerraforming.fromFieldType] ?? String(activeTerraforming.fromFieldType))}
                         className="h-12 w-12 border border-swu-border/60 object-cover"
                       />
                       <span
@@ -1021,17 +1014,14 @@ export function ColonyFieldDialog({
                         src={colonyFieldTileImage(
                           activeTerraforming.toFieldType,
                         )}
-                        alt={
-                          FIELD_TYPE_NAMES[activeTerraforming.toFieldType] ??
-                          String(activeTerraforming.toFieldType)
-                        }
+                        alt={t(FIELD_TYPE_NAMES[activeTerraforming.toFieldType] ?? String(activeTerraforming.toFieldType))}
                         className="h-12 w-12 border border-swu-border/60 object-cover"
                       />
                     </div>
                   )}
                   <div
                     role="progressbar"
-                    aria-label="Terraforming-Fortschritt"
+                    aria-label={t('Terraforming-Fortschritt')}
                     aria-valuemin={0}
                     aria-valuenow={Math.round(activeTerraformingProgress)}
                     aria-valuemax={100}
@@ -1043,10 +1033,9 @@ export function ColonyFieldDialog({
                     />
                   </div>
                   <div className="mt-2 text-center text-xs text-swu-muted">
-                    Fertigstellung:{' '}
-                    {field.terraformingFinishesAt
+                    {t('Fertigstellung: {{value}}', { value: field.terraformingFinishesAt
                       ? new Date(field.terraformingFinishesAt).toLocaleString(
-                          'de-DE',
+                          localeTag(),
                           {
                             day: '2-digit',
                             month: '2-digit',
@@ -1054,7 +1043,7 @@ export function ColonyFieldDialog({
                             minute: '2-digit',
                           },
                         )
-                      : '?'}
+                      : '?' })}
                   </div>
                 </div>
               ) : terraformOptions.length > 0 ? (
@@ -1072,10 +1061,7 @@ export function ColonyFieldDialog({
                           <div className="flex items-center justify-center gap-3">
                             <img
                               src={colonyFieldTileImage(option.fromFieldType)}
-                              alt={
-                                FIELD_TYPE_NAMES[option.fromFieldType] ??
-                                String(option.fromFieldType)
-                              }
+                              alt={t(FIELD_TYPE_NAMES[option.fromFieldType] ?? String(option.fromFieldType))}
                               className="h-12 w-12 border border-swu-border/60 object-cover"
                               loading="lazy"
                             />
@@ -1087,10 +1073,7 @@ export function ColonyFieldDialog({
                             </span>
                             <img
                               src={colonyFieldTileImage(option.toFieldType)}
-                              alt={
-                                FIELD_TYPE_NAMES[option.toFieldType] ??
-                                String(option.toFieldType)
-                              }
+                              alt={t(FIELD_TYPE_NAMES[option.toFieldType] ?? String(option.toFieldType))}
                               className="h-12 w-12 border border-swu-border/60 object-cover"
                               loading="lazy"
                             />
@@ -1108,13 +1091,13 @@ export function ColonyFieldDialog({
                             aria-label={option.description}
                             className="mt-3 border border-swu-accent/60 bg-swu-accent/15 px-3 py-1 text-xs font-bold text-swu-accent hover:bg-swu-accent/25 disabled:opacity-50"
                           >
-                            Durchführen
+                            {t('Durchführen')}
                           </button>
                           <div className="mt-1 text-center text-xs text-swu-muted">
-                            Dauer{' '}
+                            {t('Dauer')}{' '}
                             <span className="font-bold text-swu-primary">
                               {sandboxMode
-                                ? 'Sofort'
+                                ? t('Sofort')
                                 : formatDuration(option.duration)}
                             </span>
                           </div>
@@ -1124,19 +1107,19 @@ export function ColonyFieldDialog({
                                 role="note"
                                 className="mt-1 text-center text-xs text-orange-400"
                               >
-                                Die Kuppel geht dabei verloren.
+                                {t('Die Kuppel geht dabei verloren.')}
                               </p>
                             )}
                         </div>
                         {!sandboxMode && (
                           <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">
                             <div className="mb-1 font-bold text-swu-primary">
-                              Kosten
+                              {t('Kosten')}
                             </div>
                             <div className="flex items-center gap-1 text-swu-primary">
                               <img
                                 src="/assets/buttons/e_trans2.png"
-                                alt="Energie"
+                                alt={t('Energie')}
                                 className="h-5 w-5 object-contain"
                                 loading="lazy"
                               />
@@ -1157,12 +1140,12 @@ export function ColonyFieldDialog({
                                       alt={
                                         commodity?.name ||
                                         commodity?.nameShort ||
-                                        `Ware #${cost.commodityId}`
+                                        t('Ware #{{commodityId}}', { commodityId: cost.commodityId })
                                       }
                                       title={
                                         commodity?.name ||
                                         commodity?.nameShort ||
-                                        `Ware #${cost.commodityId}`
+                                        t('Ware #{{commodityId}}', { commodityId: cost.commodityId })
                                       }
                                       className="h-5 w-5 object-contain"
                                       loading="lazy"
@@ -1179,35 +1162,33 @@ export function ColonyFieldDialog({
                 </div>
               ) : (
                 <div className="text-xs text-swu-muted">
-                  Keine Optionen verfügbar.
+                  {t('Keine Optionen verfügbar.')}
                 </div>
               )}
             </Section>
           )}
 
           {!sandboxMode && (field.wreckRepair || field.wreckRepaired) && (
-            <Section title="Wrack">
+            <Section title={t('Wrack')}>
               {field.wreckRepaired ? (
                 <div className="text-xs text-swu-muted">
-                  Das Wrack wurde repariert. Der Jäger liegt im Inventar des
-                  Planeten und ist startbar.
+                  {t('Das Wrack wurde repariert. Der Jäger liegt im Inventar des Planeten und ist startbar.')}
                 </div>
               ) : field.wreckRepairFinishesAt ? (
                 <div className="rounded border border-sky-400/40 bg-sky-950/20 p-3 text-center text-xs">
                   <div className="font-bold text-sky-300">
-                    Wrack wird repariert
+                    {t('Wrack wird repariert')}
                   </div>
                   <div className="mt-1 text-swu-muted">
-                    Fertigstellung:{' '}
-                    {new Date(field.wreckRepairFinishesAt).toLocaleString(
-                      'de-DE',
+                    {t('Fertigstellung: {{value}}', { value: new Date(field.wreckRepairFinishesAt).toLocaleString(
+                      localeTag(),
                       {
                         day: '2-digit',
                         month: '2-digit',
                         hour: '2-digit',
                         minute: '2-digit',
                       },
-                    )}
+                    ) })}
                   </div>
                 </div>
               ) : (
@@ -1215,7 +1196,7 @@ export function ColonyFieldDialog({
                   <div className="grid grid-cols-[1fr_auto] gap-3 rounded border border-swu-border/70 bg-swu-bg/50 p-3">
                     <div className="flex min-w-0 flex-col items-center justify-center text-xs">
                       <div className="text-swu-muted">
-                        Schaden{' '}
+                        {t('Schaden')}{' '}
                         <span className="font-bold text-swu-primary">
                           {field.wreckRepair.damage}
                         </span>
@@ -1230,10 +1211,10 @@ export function ColonyFieldDialog({
                         }
                         className="mt-3 border border-swu-accent/60 bg-swu-accent/15 px-3 py-1 text-xs font-bold text-swu-accent hover:bg-swu-accent/25 disabled:opacity-50"
                       >
-                        Wrack reparieren
+                        {t('Wrack reparieren')}
                       </button>
                       <div className="mt-1 text-center text-swu-muted">
-                        Dauer{' '}
+                        {t('Dauer')}{' '}
                         <span className="font-bold text-swu-primary">
                           {formatDuration(
                             field.wreckRepair.durationMinutes * 60,
@@ -1241,12 +1222,12 @@ export function ColonyFieldDialog({
                         </span>
                       </div>
                       <div className="mt-2 text-center text-swu-muted">
-                        Danach liegt ein zufälliger Jäger im Inventar.
+                        {t('Danach liegt ein zufälliger Jäger im Inventar.')}
                       </div>
                     </div>
                     <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">
                       <div className="mb-1 font-bold text-swu-primary">
-                        Kosten
+                        {t('Kosten')}
                       </div>
                       {field.wreckRepair.costs.map((cost) => {
                         const commodity = commodityMap[cost.commodityId];
@@ -1258,10 +1239,10 @@ export function ColonyFieldDialog({
                             <img
                               src={commodityImage(cost.commodityId)}
                               alt={
-                                commodity?.name ?? `Ware #${cost.commodityId}`
+                                commodity?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })
                               }
                               title={
-                                commodity?.name ?? `Ware #${cost.commodityId}`
+                                commodity?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })
                               }
                               className="h-5 w-5 object-contain"
                               loading="lazy"
@@ -1278,7 +1259,7 @@ export function ColonyFieldDialog({
           )}
 
           {!sandboxMode && isDomeTerrainTile(field.terrainTileId) && (
-            <Section title="Kuppel">
+            <Section title={t('Kuppel')}>
               {field.hasDome ? (
                 <div className="flex items-center gap-3 text-xs">
                   <img
@@ -1287,21 +1268,19 @@ export function ColonyFieldDialog({
                     className="h-12 w-12 border border-swu-border/60 bg-swu-bg object-cover"
                   />
                   <span className="text-swu-muted">
-                    Das Feld ist überkuppelt und hat Atmosphäre. Alle
-                    Standard-Gebäude sind hier baubar.
+                    {t('Das Feld ist überkuppelt und hat Atmosphäre. Alle Standard-Gebäude sind hier baubar.')}
                   </span>
                 </div>
               ) : field.domeFinishesAt ? (
                 <div className="rounded border border-sky-400/40 bg-sky-950/20 p-3 text-center text-xs">
-                  <div className="font-bold text-sky-300">Kuppel im Bau</div>
+                  <div className="font-bold text-sky-300">{t('Kuppel im Bau')}</div>
                   <div className="mt-1 text-swu-muted">
-                    Fertigstellung:{' '}
-                    {new Date(field.domeFinishesAt).toLocaleString('de-DE', {
+                    {t('Fertigstellung: {{value}}', { value: new Date(field.domeFinishesAt).toLocaleString(localeTag(), {
                       day: '2-digit',
                       month: '2-digit',
                       hour: '2-digit',
                       minute: '2-digit',
-                    })}
+                    }) })}
                   </div>
                 </div>
               ) : (
@@ -1321,10 +1300,10 @@ export function ColonyFieldDialog({
                       }
                       className="mt-3 border border-swu-accent/60 bg-swu-accent/15 px-3 py-1 text-xs font-bold text-swu-accent hover:bg-swu-accent/25 disabled:opacity-50"
                     >
-                      Kuppel bauen
+                      {t('Kuppel bauen')}
                     </button>
                     <div className="mt-1 text-center text-xs text-swu-muted">
-                      Dauer{' '}
+                      {t('Dauer')}{' '}
                       <span className="font-bold text-swu-primary">
                         {formatDuration(DOME_BUILD_SECONDS)}
                       </span>
@@ -1332,7 +1311,7 @@ export function ColonyFieldDialog({
                   </div>
                   <div className="min-w-20 border-l border-swu-border/40 pl-3 text-xs">
                     <div className="mb-1 font-bold text-swu-primary">
-                      Kosten
+                      {t('Kosten')}
                     </div>
                     {DOME_COSTS.map((cost) => {
                       const commodity = commodityMap[cost.commodityId];
@@ -1343,9 +1322,9 @@ export function ColonyFieldDialog({
                         >
                           <img
                             src={commodityImage(cost.commodityId)}
-                            alt={commodity?.name ?? `Ware #${cost.commodityId}`}
+                            alt={commodity?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })}
                             title={
-                              commodity?.name ?? `Ware #${cost.commodityId}`
+                              commodity?.name ?? t('Ware #{{commodityId}}', { commodityId: cost.commodityId })
                             }
                             className="h-5 w-5 object-contain"
                             loading="lazy"
@@ -1366,7 +1345,7 @@ export function ColonyFieldDialog({
               onClick={onOpenBuildMenu}
               className="w-full rounded border border-swu-accent/50 bg-swu-accent/15 px-3 py-2 text-xs font-bold text-swu-accent hover:bg-swu-accent/25"
             >
-              Baumenü öffnen
+              {t('Baumenü öffnen')}
             </button>
           )}
           {children}

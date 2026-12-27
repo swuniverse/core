@@ -7,12 +7,13 @@ import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
 import { PlayerName } from '../PlayerName';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const POSITION_LABELS: Record<string, string> = {
-  CAPTAIN: 'Captain', COMMAND: 'Kommando', SECURITY: 'Sicherheit', SCIENCE: 'Wissenschaft', TECHNICAL: 'Technik', NAVIGATION: 'Navigation',
+  get CAPTAIN() { return t('Captain'); }, get COMMAND() { return t('Kommando'); }, get SECURITY() { return t('Sicherheit'); }, get SCIENCE() { return t('Wissenschaft'); }, get TECHNICAL() { return t('Technik'); }, get NAVIGATION() { return t('Navigation'); },
 };
 
-const currencyName = (droid: TradeMarketDroidDto) => droid.currency?.commodityName ?? 'Ansehen';
+const currencyName = (droid: TradeMarketDroidDto) => droid.currency?.commodityName ?? t('Ansehen');
 
 function Skills({ droid }: { droid: TradeMarketDroidDto }) {
   return <>{droid.skills.map((skill) => `${POSITION_LABELS[skill.position] ?? skill.position} ${formatNumber(skill.expertise)}`).join(', ')}</>;
@@ -22,7 +23,7 @@ function Price({ droid }: { droid: TradeMarketDroidDto }) {
   return (
     <span className="flex items-center gap-1.5">
       {droid.currency && <img src={commodityImage(droid.currency.commodityId)} alt="" className="size-5 object-contain" />}
-      {droid.amount > 0 ? `${formatNumber(droid.amount)} ${currencyName(droid)}` : <>Kein Gebot <span className="text-swu-muted">({currencyName(droid)})</span></>}
+      {droid.amount > 0 ? `${formatNumber(droid.amount)} ${currencyName(droid)}` : <>{t('Kein Gebot')}{' '}<span className="text-swu-muted">({currencyName(droid)})</span></>}
     </span>
   );
 }
@@ -48,7 +49,7 @@ export function TradeDroidMarket() {
     try {
       setData(await api.get<TradeDroidMarketDto>('/trade/droid-market'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Der Droiden-Handel konnte nicht geladen werden');
+      setError(err instanceof Error ? err.message : t('Der Droiden-Handel konnte nicht geladen werden'));
     }
   }, []);
 
@@ -63,7 +64,7 @@ export function TradeDroidMarket() {
     try {
       setNotice((await api.post<{ message: string }>(`/trade/droid-market/${id}/bid`, { amount })).message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gebot fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Gebot fehlgeschlagen'));
     } finally {
       setBusy(false);
       await load();
@@ -71,32 +72,32 @@ export function TradeDroidMarket() {
   };
 
   if (!data) {
-    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Droiden-Handel wird geladen...</p>;
+    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">{t('Droiden-Handel wird geladen...')}</p>;
   }
   if (!data.hasLicense) {
-    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">Handelslizenz beim Hutten-Kartell erforderlich</p>;
+    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{t('Handelslizenz beim Hutten-Kartell erforderlich')}</p>;
   }
   return (
-    <section aria-label="Droiden-Handel" className="max-w-5xl border border-swu-border bg-black/30">
-      <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Droiden-Handel · {data.tradePostName}</h2>
+    <section aria-label={t('Droiden-Handel')} className="max-w-5xl border border-swu-border bg-black/30">
+      <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">{t('Droiden-Handel ·')}{' '}{data.tradePostName}</h2>
       <p className="px-2 py-1 text-swu-muted">
-        Dein Gebot wird sofort abgebucht. Wirst du überboten, bekommst du es zurück. Ersteigerte Droiden holt ein Schiff am Handelsposten über das Handelsmenü ab.
+        {t('Dein Gebot wird sofort abgebucht. Wirst du überboten, bekommst du es zurück. Ersteigerte Droiden holt ein Schiff am Handelsposten über das Handelsmenü ab.')}
       </p>
       {notice && <p role="status" className="px-2 py-1 text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="px-2 py-1 text-red-300">{error}</p>}
       {data.auctions.length === 0 ? (
-        <p className="p-2 text-swu-muted">Derzeit stehen keine Droiden zum Verkauf.</p>
+        <p className="p-2 text-swu-muted">{t('Derzeit stehen keine Droiden zum Verkauf.')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="text-left text-swu-muted">
               <tr>
-                <th className={headCell}>Droide</th>
-                <th className={headCell}>Erfahrung</th>
-                <th className={headCell}>Höchstgebot</th>
-                <th className={headCell}>Höchstbietender</th>
-                <th className={headCell}>Endet</th>
-                <th className={headCell}>Dein Gebot</th>
+                <th className={headCell}>{t('Droide')}</th>
+                <th className={headCell}>{t('Erfahrung')}</th>
+                <th className={headCell}>{t('Höchstgebot')}</th>
+                <th className={headCell}>{t('Höchstbietender')}</th>
+                <th className={headCell}>{t('Endet')}</th>
+                <th className={headCell}>{t('Dein Gebot')}</th>
               </tr>
             </thead>
             <tbody>
@@ -116,12 +117,12 @@ export function TradeDroidMarket() {
       )}
       {data.sold.length > 0 && (
         <details className="border-t border-swu-border">
-          <summary className="cursor-pointer px-2 py-1 font-bold text-swu-primary">Ersteigerte Droiden (letzte 14 Tage)</summary>
+          <summary className="cursor-pointer px-2 py-1 font-bold text-swu-primary">{t('Ersteigerte Droiden (letzte 14 Tage)')}</summary>
           <ul>
             {data.sold.map((sale) => (
               <li key={sale.id} className="flex flex-wrap gap-x-2 border-t border-swu-border/60 px-2 py-1">
                 <span className="flex items-center gap-1.5"><img src={sale.portraitUrl} width={20} height={20} alt="" />{sale.name} ({sale.rankLabel})</span>
-                <span>an <Bidder bidder={sale.bidder} /> für {formatNumber(sale.amount)} {currencyName(sale)}</span>
+                <span>{t('an')}{' '}<Bidder bidder={sale.bidder} />{' '}{t('für {{amount}} {{sale}}', { amount: formatNumber(sale.amount), sale: currencyName(sale) })}</span>
                 <span className="text-swu-muted">{formatDateTime(sale.soldAt)}</span>
               </li>
             ))}
@@ -154,7 +155,7 @@ function AuctionRow({
       </td>
       <td className="px-2 py-1"><Skills droid={auction} /></td>
       <td className="px-2 py-1"><Price droid={auction} /></td>
-      <td className="px-2 py-1">{auction.isOwnBid ? <span className="text-emerald-300">Du</span> : <Bidder bidder={auction.bidder} />}</td>
+      <td className="px-2 py-1">{auction.isOwnBid ? <span className="text-emerald-300">{t('Du')}</span> : <Bidder bidder={auction.bidder} />}</td>
       <td className="px-2 py-1">{formatDateTime(auction.endsAt)}</td>
       <td className="px-2 py-1">
         <form
@@ -165,7 +166,7 @@ function AuctionRow({
           }}
         >
           <NumberInput
-            aria-label={`Gebot für ${auction.name}`}
+            aria-label={t('Gebot für {{name}}', { name: auction.name })}
             min={auction.amount + 1}
             value={amount || ''}
             onChange={(event) => setAmount(Number(event.target.value))}
@@ -173,14 +174,14 @@ function AuctionRow({
           />
           <button
             type="submit"
-            aria-label={`Auf ${auction.name} bieten`}
+            aria-label={t('Auf {{name}} bieten', { name: auction.name })}
             disabled={busy || !Number.isInteger(amount) || amount <= auction.amount}
             className="border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Bieten
+            {t('Bieten')}
           </button>
         </form>
-        <span className="text-swu-muted">Verfügbar: {formatNumber(available)} {currencyName(auction)}</span>
+        <span className="text-swu-muted">{t('Verfügbar: {{available}} {{auction}}', { available: formatNumber(available), auction: currencyName(auction) })}</span>
       </td>
     </tr>
   );

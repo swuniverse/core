@@ -5,6 +5,7 @@ import { LoginForm } from '../components/auth/LoginForm';
 import { MusterungShell } from '../components/auth/MusterungShell';
 import { factionColor, factionPoster } from '../components/auth/faction-posters';
 import { LegalLinks } from '../components/legal/LegalLinks';
+import { t } from '../lib/i18n';
 
 interface PosterFaction {
   id: number;
@@ -42,8 +43,8 @@ export function LoginPage() {
         <LoginForm
           heading={
             <div>
-              <h1>Zurück zum Dienst.</h1>
-              <p className="mus-sheet__note">Die Front hat auf dich gewartet.</p>
+              <h1>{t('Zurück zum Dienst.')}</h1>
+              <p className="mus-sheet__note">{t('Die Front hat auf dich gewartet.')}</p>
             </div>
           }
           notices={
@@ -55,7 +56,7 @@ export function LoginPage() {
               )}
               {vacationActivated && (
                 <div className="mus-notice-line" role="status">
-                  Urlaubsmodus aktiviert. Er wird in 48 Stunden wirksam.
+                  {t('Urlaubsmodus aktiviert. Er wird in 48 Stunden wirksam.')}
                 </div>
               )}
             </>
@@ -63,9 +64,9 @@ export function LoginPage() {
           meta={
             <>
               <div className="mus-meta mus-meta--row">
-                {!maintenance && <Link to="/register">Registrieren</Link>}
-                <Link to="/lost-password">Passwort vergessen?</Link>
-                {round !== null && <span>Runde {round}</span>}
+                {!maintenance && <Link to="/register">{t('Registrieren')}</Link>}
+                <Link to="/lost-password">{t('Passwort vergessen?')}</Link>
+                {round !== null && <span>{t('Runde {{round}}', { round })}</span>}
               </div>
               <LegalLinks className="mus-meta mus-meta--row" />
             </>

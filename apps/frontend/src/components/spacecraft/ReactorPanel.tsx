@@ -8,6 +8,7 @@ import { NumberInput } from '../NumberInput';
 import { formatDateTime } from '../../lib/format';
 import { NavicomputerJumpPanel } from './NavicomputerJumpPanel';
 import type { ReactorDistributionControls } from './useReactorDistribution';
+import { t } from '../../lib/i18n';
 
 interface ReactorPanelProps {
   shipId: number;
@@ -39,9 +40,9 @@ interface ReactorPanelProps {
 
 type FleetCommand = 'reactor' | 'split' | 'battery';
 const FLEET_COMMAND_LABELS: Record<FleetCommand, string> = {
-  reactor: 'Reaktor aufladen',
-  split: 'Reaktorverteilung',
-  battery: 'Ersatzbatterie entladen',
+  get reactor() { return t('Reaktor aufladen'); },
+  get split() { return t('Reaktorverteilung'); },
+  get battery() { return t('Ersatzbatterie entladen'); },
 };
 
 export function ReactorPanel({
@@ -85,11 +86,11 @@ export function ReactorPanel({
         await request(member.id);
       } catch (err: unknown) {
         failures.push(
-          `${stripShipNameBbCode(member.name)}: ${err instanceof Error ? err.message : 'fehlgeschlagen'}`,
+          `${stripShipNameBbCode(member.name)}: ${err instanceof Error ? err.message : t('fehlgeschlagen')}`,
         );
       }
     }
-    showFleetResult([`Flottenbefehl ausgeführt: ${title}`, ...failures].join('\n'));
+    showFleetResult([t('Flottenbefehl ausgeführt: {{title}}', { title }), ...failures].join('\n'));
   }
 
   const fleetBox = (command: FleetCommand) =>
@@ -97,7 +98,7 @@ export function ReactorPanel({
       <label className="ml-auto inline-flex items-center gap-1 text-[10px] text-swu-muted">
         <input
           type="checkbox"
-          aria-label={`Flottenbefehl ${FLEET_COMMAND_LABELS[command]}`}
+          aria-label={t('Flottenbefehl {{value}}', { value: FLEET_COMMAND_LABELS[command] })}
           checked={fleetFlags[command]}
           onChange={(event) =>
             setFleetFlags((current) => ({
@@ -106,7 +107,7 @@ export function ReactorPanel({
             }))
           }
         />
-        Flotte
+        {t('Flotte')}
       </label>
     );
   const [engineering, setEngineering] = useState<'reactor' | 'battery' | null>(
@@ -193,8 +194,8 @@ export function ReactorPanel({
         await runForFleet(
           members,
           command === 'reactor'
-            ? 'Aufladung des Reaktors'
-            : 'Ersatzbatterie entladen',
+            ? t('Aufladung des Reaktors')
+            : t('Ersatzbatterie entladen'),
           (id) =>
             api.post(`/spacecraft/${id}/${action}`, { amount: requested }),
         );
@@ -205,7 +206,7 @@ export function ReactorPanel({
       }
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Transfer fehlgeschlagen'));
     } finally {
       setEngineering(null);
     }
@@ -221,7 +222,7 @@ export function ReactorPanel({
       setReload(result.reloadBattery);
       showFleetResult(result.message);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Umschalten fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Umschalten fehlgeschlagen'));
     }
   }
 
@@ -233,7 +234,7 @@ export function ReactorPanel({
       await api.post(`/spacecraft/${shipId}/hyperdrive-boost`, {});
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Notladung fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Notladung fehlgeschlagen'));
     } finally {
       setBoosting(false);
     }
@@ -256,7 +257,7 @@ export function ReactorPanel({
       setError(
         err instanceof Error
           ? err.message
-          : 'Hyperantrieb konnte nicht umgeschaltet werden',
+          : t('Hyperantrieb konnte nicht umgeschaltet werden'),
       );
     }
   }
@@ -292,7 +293,7 @@ export function ReactorPanel({
               aria-hidden="true"
               className="mr-1 inline size-5 align-middle"
             />
-            Reaktor + Antrieb
+            {t('Reaktor + Antrieb')}
           </h3>
 
           {hasReactor && (
@@ -300,15 +301,15 @@ export function ReactorPanel({
               <img
                 src={`/assets/buttons/${reactorIcon}`}
                 alt=""
-                title={hasWarpdrive ? 'Hyperkern' : 'Fusionsreaktor'}
+                title={hasWarpdrive ? t('Hyperkern') : t('Fusionsreaktor')}
                 className="size-5"
               />
               <span className={`font-mono ${reactorLoadClass}`}>
                 {reactorFuel}/{reactorFuelMax}
               </span>
               <EngineeringControls
-                label="aufladen"
-                amountLabel="Reaktor laden Menge"
+                label={t('aufladen')}
+                amountLabel={t('Reaktor laden Menge')}
                 pending={engineering === 'reactor'}
                 amount={amount}
                 onAmount={setAmount}
@@ -323,14 +324,14 @@ export function ReactorPanel({
               <img
                 src="/assets/buttons/wkp2.png"
                 alt=""
-                title="Zuwachs zum Hyperantrieb"
+                title={t('Zuwachs zum Hyperantrieb')}
                 className="size-5"
               />
               <span className="font-mono text-swu-primary">
                 {productionLabel(flow?.warpProduction)}
               </span>
               <input
-                aria-label="Reaktorverteilung EPS-Anteil"
+                aria-label={t('Reaktorverteilung Energie-Anteil')}
                 type="range"
                 min={0}
                 max={100}
@@ -351,14 +352,14 @@ export function ReactorPanel({
               <img
                 src="/assets/buttons/battp2.png"
                 alt=""
-                title="Zuwachs zum EPS"
+                title={t('Zuwachs zur Energie')}
                 className="size-5"
               />
               <span className="font-mono text-swu-primary">
                 {productionLabel(flow?.epsProduction)}
               </span>
               <label
-                title="Überschüssige Energie wird in andere Speicher übertragen"
+                title={t('Überschüssige Energie wird in andere Speicher übertragen')}
                 className="ml-4 inline-flex items-center gap-1"
               >
                 <img
@@ -381,7 +382,7 @@ export function ReactorPanel({
                       splitFleet,
                     );
                   }}
-                  aria-label="Überschüssige Energie übertragen"
+                  aria-label={t('Überschüssige Energie übertragen')}
                   className="accent-swu-accent"
                 />
               </label>
@@ -405,7 +406,7 @@ export function ReactorPanel({
                   aria-hidden="true"
                   className="size-5"
                 />
-                Hyperantrieb {hyperdriveActive ? 'deaktivieren' : 'aktivieren'}
+                {t('Hyperantrieb {{value}}', { value: hyperdriveActive ? t('deaktivieren') : t('aktivieren') })}
               </button>
             </div>
           )}
@@ -419,7 +420,7 @@ export function ReactorPanel({
               {boosterCooldown ? (
                 <>
                   <img src="/assets/buttons/gebact1.png" alt="" aria-hidden="true" className="size-5" />
-                  Notladung hat Cooldown bis {formatDateTime(new Date(boosterCooldown).toISOString())}
+                  {t('Notladung hat Cooldown bis {{value}}', { value: formatDateTime(new Date(boosterCooldown).toISOString()) })}
                 </>
               ) : (
                 <button
@@ -429,7 +430,7 @@ export function ReactorPanel({
                   className="inline-flex items-center gap-1 text-swu-primary hover:text-swu-accent disabled:opacity-40"
                 >
                   <img src="/assets/buttons/gebact2.png" alt="" aria-hidden="true" className="size-5" />
-                  Hyperantriebs-Notladung auslösen
+                  {t('Hyperantriebs-Notladung auslösen')}
                 </button>
               )}
             </div>
@@ -449,16 +450,16 @@ export function ReactorPanel({
             <img
               src="/assets/buttons/batt.png"
               alt=""
-              title="Ersatzbatterie"
+              title={t('Ersatzbatterie')}
               className="mr-1 inline size-5 align-middle"
             />
-            Ersatzbatterie {battery} / {batteryMax}
+            {t('Ersatzbatterie {{battery}} / {{batteryMax}}', { battery, batteryMax })}
           </h3>
           <div className={row}>
-            <span className="text-swu-muted">Einheiten</span>
+            <span className="text-swu-muted">{t('Einheiten')}</span>
             <EngineeringControls
-              label="entladen"
-              amountLabel="Batterie entladen Menge"
+              label={t('entladen')}
+              amountLabel={t('Batterie entladen Menge')}
               pending={engineering === 'battery'}
               amount={batteryAmount}
               onAmount={setBatteryAmount}
@@ -473,11 +474,11 @@ export function ReactorPanel({
                   checked={reload}
                   onChange={(event) => void toggleReload(event.target.checked)}
                 />
-                reload
+                {t('reload')}
                 <img
                   src="/assets/buttons/info2.png"
                   alt=""
-                  title="Ersatzbatterie wird vom Reaktor geladen"
+                  title={t('Ersatzbatterie wird vom Reaktor geladen')}
                   className="size-4"
                 />
               </label>
@@ -508,7 +509,7 @@ function EngineeringControls({
   return (
     <div className="flex flex-wrap gap-1">
       <label className="sr-only" htmlFor={`${amountLabel}-amount`}>
-        Menge
+        {t('Menge')}
       </label>
       <NumberInput
         id={`${amountLabel}-amount`}
@@ -526,7 +527,7 @@ function EngineeringControls({
         onClick={() => void onSubmit(amount)}
         className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
       >
-        {pending ? 'läuft…' : label}
+        {pending ? t('läuft…') : label}
       </button>
       <button
         type="button"
@@ -534,7 +535,7 @@ function EngineeringControls({
         onClick={() => void onSubmit('MAX')}
         className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
       >
-        max
+        {t('max')}
       </button>
     </div>
   );

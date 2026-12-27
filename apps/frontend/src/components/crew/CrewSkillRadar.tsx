@@ -1,4 +1,5 @@
 import type { DatabaseCrewmanDetailsDto } from '@swuniverse/shared';
+import { localeTag, t } from '../../lib/i18n';
 
 type Profile = DatabaseCrewmanDetailsDto['profile'];
 type Point = { x: number; y: number };
@@ -57,10 +58,10 @@ export function CrewSkillRadar({ profile }: { profile: Profile }) {
     area.push(point(base, (active[0].index + active[1].index) / 2));
   }
 
-  const summary = axes.map((axis) => `${axis.label} ${axis.expertise.toLocaleString('de-DE')} XP`).join(', ');
+  const summary = axes.map((axis) => `${axis.label} ${axis.expertise.toLocaleString(localeTag())} XP`).join(', ');
 
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Fähigkeitsprofil: ${summary}`} className="block h-auto w-full max-w-[360px]">
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t('Fähigkeitsprofil: {{summary}}', { summary })} className="block h-auto w-full max-w-[360px]">
       <title>{axes.map((axis) => `${axis.label}: ${axis.expertise} XP (${rankName(axis.expertise)})`).join(', ')}</title>
       {ranks.slice(1).map((rank, i) => (
         <polygon

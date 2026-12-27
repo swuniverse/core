@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { PlayerName } from '../PlayerName';
+import { t } from '../../lib/i18n';
 
 /**
  * STU quick PM: fixed recipient, text only, sent without leaving the page.
@@ -60,7 +61,7 @@ export function QuickPmDialog({
       setError(
         err instanceof Error
           ? err.message
-          : 'Nachricht konnte nicht gesendet werden',
+          : t('Nachricht konnte nicht gesendet werden'),
       );
     } finally {
       setSending(false);
@@ -70,7 +71,7 @@ export function QuickPmDialog({
   return (
     <dialog
       ref={ref}
-      aria-label="Neue private Nachricht"
+      aria-label={t('Neue private Nachricht')}
       onCancel={(event) => {
         event.preventDefault();
         requestClose();
@@ -78,23 +79,23 @@ export function QuickPmDialog({
       className="w-full max-w-lg border border-swu-border bg-swu-bg p-3 text-sm text-swu-text backdrop:bg-black/70"
     >
       <header className="mb-3 flex items-center justify-between border-b border-swu-border pb-2">
-        <h3 className="font-bold text-swu-primary">Neue private Nachricht</h3>
+        <h3 className="font-bold text-swu-primary">{t('Neue private Nachricht')}</h3>
         <button type="button" onClick={requestClose}>
-          Schließen
+          {t('Schließen')}
         </button>
       </header>
       <p className="mb-2 text-swu-muted">
-        Empfänger: <PlayerName name={recipient.name} />
+        {t('Empfänger:')}{' '}<PlayerName name={recipient.name} />
         {recipient.id != null && ` (${recipient.id})`}
       </p>
       {sent ? (
         <p role="status" className="text-green-300">
-          Die Nachricht wurde verschickt
+          {t('Die Nachricht wurde verschickt')}
         </p>
       ) : (
         <>
           <label className="block text-xs text-swu-muted" htmlFor="quick-pm-body">
-            Nachricht{nearby ? ` an ${stripShipNameBbCode(nearby.targetName)}` : ''}
+            {t('Nachricht{{value}}', { value: nearby ? ` ${t('an {{targetName}}', { targetName: stripShipNameBbCode(nearby.targetName) })}` : '' })}
           </label>
           <textarea
             id="quick-pm-body"
@@ -111,7 +112,7 @@ export function QuickPmDialog({
             onClick={() => void send()}
             className="mt-3 border border-swu-accent px-3 py-1 text-swu-accent disabled:opacity-40"
           >
-            Absenden
+            {t('Absenden')}
           </button>
         </>
       )}
@@ -122,12 +123,12 @@ export function QuickPmDialog({
       )}
       {confirmDiscard && (
         <p role="alert" className="mt-2">
-          Text verwerfen?{' '}
+          {t('Text verwerfen?')}{' '}
           <button type="button" onClick={onClose} className="text-red-300">
-            Verwerfen
+            {t('Verwerfen')}
           </button>{' '}
           <button type="button" onClick={() => setConfirmDiscard(false)}>
-            Weiter schreiben
+            {t('Weiter schreiben')}
           </button>
         </p>
       )}

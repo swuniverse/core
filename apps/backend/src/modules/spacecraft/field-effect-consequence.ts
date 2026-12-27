@@ -40,7 +40,7 @@ export class FieldEffectConsequence implements FlightConsequence {
     if (effects.has(FieldEffect.EPS_LEAK)) {
       const loss = this.leak(ship.energy, ship.epsMax || ship.energyMax);
       ship.energy -= loss;
-      if (loss) messages.push(`EPS-Leck: ${loss} Energie verloren.`);
+      if (loss) messages.push(`Energieleck: ${loss} Energie verloren.`);
     }
     const systems = ship.runtimeSystems as Record<string, SystemState>;
     if (effects.has(FieldEffect.CLOAK_UNUSEABLE) && systems.CLOAK?.active) {
@@ -90,11 +90,11 @@ export class FieldEffectConsequence implements FlightConsequence {
   private regenerationCandidates(ship: Spacecraft) {
     const systems = ship.runtimeSystems as Record<string, SystemState>;
     return [
-      systems.EPS === undefined ? null : { label: 'EPS', max: ship.epsMax || ship.energyMax, current: () => ship.energy, set: (v: number) => { ship.energy = v; } },
+      systems.EPS === undefined ? null : { label: 'Energie', max: ship.epsMax || ship.energyMax, current: () => ship.energy, set: (v: number) => { ship.energy = v; } },
       systems.REACTOR === undefined ? null : { label: 'Reaktor', max: ship.reactorFuelMax, current: () => ship.reactorFuel, set: (v: number) => { ship.reactorFuel = v; } },
       systems.SHIELDS === undefined ? null : { label: 'Schilde', max: ship.shieldsMax, current: () => ship.shields, set: (v: number) => { ship.shields = v; } },
       systems.WARPDRIVE === undefined ? null : { label: 'Hyperantrieb', max: ship.warpdriveMax, current: () => ship.warpdrive, set: (v: number) => { ship.warpdrive = v; } },
-    ].filter((item): item is NonNullable<typeof item> => Boolean(item && item.max > item.current() && (systems[item.label === 'EPS' ? 'EPS' : item.label === 'Reaktor' ? 'REACTOR' : item.label === 'Schilde' ? 'SHIELDS' : 'WARPDRIVE']?.integrity ?? 100) > 0));
+    ].filter((item): item is NonNullable<typeof item> => Boolean(item && item.max > item.current() && (systems[item.label === 'Energie' ? 'EPS' : item.label === 'Reaktor' ? 'REACTOR' : item.label === 'Schilde' ? 'SHIELDS' : 'WARPDRIVE']?.integrity ?? 100) > 0));
   }
 
   private effects(field: FlightConsequenceField): Set<FieldEffect> {

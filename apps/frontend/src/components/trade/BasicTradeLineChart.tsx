@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BasicTradeChartDto } from '@swuniverse/shared';
 import { formatDateTime, formatNumber } from '../../lib/format';
+import { t } from '../../lib/i18n';
 
 const WIDTH = 320;
 const HEIGHT = 120;
@@ -24,14 +25,14 @@ export function BasicTradeLineChart({ chart, title }: { chart: BasicTradeChartDt
     <figure className="border border-swu-border bg-black/30 p-2">
       <figcaption className="mb-1 flex justify-between text-swu-primary">
         <span>{title}</span>
-        <span className="text-swu-muted">{chart.totalTradeCount} Kurse</span>
+        <span className="text-swu-muted">{t('{{totalTradeCount}} Kurse', { totalTradeCount: chart.totalTradeCount })}</span>
       </figcaption>
       <div className="relative">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="h-auto w-full"
           role="img"
-          aria-label={`${title}: letzter Kurswert ${formatNumber(values.at(-1) ?? 0)}`}
+          aria-label={t('{{title}}: letzter Kurswert {{value}}', { title, value: formatNumber(values.at(-1) ?? 0) })}
           onMouseLeave={() => setHovered(null)}
         >
           {[max, min].map((value) => (

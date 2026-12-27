@@ -641,13 +641,13 @@ describe('SpacecraftService fleet management', () => {
     jest
       .spyOn(service, 'toggleSystem')
       .mockResolvedValueOnce({ systems: {} })
-      .mockRejectedValueOnce(new Error('Nicht genug EPS'));
+      .mockRejectedValueOnce(new Error('Nicht genug Energie'));
 
     await expect(service.toggleFleetSystem(5, 7, 'CLOAK', true)).resolves.toEqual({
       systemKey: 'CLOAK',
       active: true,
       applied: [{ shipId: 2, shipName: 'Falke' }],
-      failed: [{ shipId: 3, shipName: 'Kestrel', reason: 'Nicht genug EPS' }],
+      failed: [{ shipId: 3, shipName: 'Kestrel', reason: 'Nicht genug Energie' }],
     });
     expect(service.toggleSystem).toHaveBeenNthCalledWith(1, 2, 5, 'CLOAK', true, false);
     expect(service.toggleSystem).toHaveBeenNthCalledWith(2, 3, 5, 'CLOAK', true, false);

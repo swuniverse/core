@@ -95,7 +95,7 @@ export function AdminRpgShipsPage() {
       <p>
         Verwalte den RPG-Transponder deiner eigenen Szenenschiffe. Verdeckte
         Schiffe fehlen in allen Spieleransichten und können dort keine Aktionen
-        ausführen. Der Transponder kostet keine EPS.
+        ausführen. Der Transponder kostet keine Energie.
       </p>
       {error && (
         <p role="alert" className="text-swu-negative">

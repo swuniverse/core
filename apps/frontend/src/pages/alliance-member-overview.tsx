@@ -14,8 +14,9 @@ import { ApiError, api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { ShipName } from '../components/ShipName';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
-const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', {
+const dateTimeFormatter = () => new Intl.DateTimeFormat(localeTag(), {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -25,7 +26,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', {
 
 function formatLastActive(lastActiveAt: string | null): string {
   return lastActiveAt
-    ? dateTimeFormatter.format(new Date(lastActiveAt))
+    ? dateTimeFormatter().format(new Date(lastActiveAt))
     : 'unbekannt';
 }
 
@@ -59,17 +60,17 @@ function ColonyStock({
   if (failed) {
     return (
       <p role="alert" className="text-xs text-red-300">
-        Der Lagerbestand konnte nicht geladen werden.
+        {t('Der Lagerbestand konnte nicht geladen werden.')}
       </p>
     );
   }
   if (!stock) {
     return (
-      <p className="text-xs text-swu-muted">Lagerbestand wird geladen …</p>
+      <p className="text-xs text-swu-muted">{t('Lagerbestand wird geladen …')}</p>
     );
   }
   if (stock.items.length === 0) {
-    return <p className="text-xs text-swu-muted">Das Lager ist leer.</p>;
+    return <p className="text-xs text-swu-muted">{t('Das Lager ist leer.')}</p>;
   }
   return (
     <ul className="text-xs">
@@ -102,13 +103,13 @@ function ColonyRow({
         <span className="font-bold text-swu-primary"><BbCodeText text={colony.name} as="span" inlineOnly /></span>
         <span>{colony.sector}</span>
         <span>
-          Energie {colony.energy}/{colony.energyMax}
+          {t('Energie {{energy}}/{{energyMax}}', { energy: colony.energy, energyMax: colony.energyMax })}
         </span>
         <span>
-          Lager {colony.storageUsed}/{colony.storageMax}
+          {t('Lager {{storageUsed}}/{{storageMax}}', { storageUsed: colony.storageUsed, storageMax: colony.storageMax })}
         </span>
         <span>
-          Bevölkerung {colony.population}/{colony.populationMax}
+          {t('Bevölkerung {{population}}/{{populationMax}}', { population: colony.population, populationMax: colony.populationMax })}
         </span>
       </button>
       {open && (
@@ -152,18 +153,18 @@ function MemberRow({
           </span>
         )}
         <span className="text-xs text-swu-muted">
-          Letzte Aktivität: {formatLastActive(member.lastActiveAt)}
+          {t('Letzte Aktivität: {{lastActiveAt}}', { lastActiveAt: formatLastActive(member.lastActiveAt) })}
         </span>
         <span className="text-xs text-swu-muted">
-          Crew {member.crew.assigned}/{member.crew.limit}
+          {t('Crew {{assigned}}/{{limit}}', { assigned: member.crew.assigned, limit: member.crew.limit })}
         </span>
       </button>
       {open && (
         <div className="mt-2 space-y-3 border-l border-swu-border pl-3">
           <section>
-            <h3 className="text-xs font-bold text-swu-accent">Kolonien</h3>
+            <h3 className="text-xs font-bold text-swu-accent">{t('Kolonien')}</h3>
             {member.colonies.length === 0 ? (
-              <p className="text-xs text-swu-muted">Keine Kolonien.</p>
+              <p className="text-xs text-swu-muted">{t('Keine Kolonien.')}</p>
             ) : (
               <ul>
                 {member.colonies.map((colony) => (
@@ -177,9 +178,9 @@ function MemberRow({
             )}
           </section>
           <section>
-            <h3 className="text-xs font-bold text-swu-accent">Schiffe</h3>
+            <h3 className="text-xs font-bold text-swu-accent">{t('Schiffe')}</h3>
             {member.shipGroups.length === 0 ? (
-              <p className="text-xs text-swu-muted">Keine Schiffe.</p>
+              <p className="text-xs text-swu-muted">{t('Keine Schiffe.')}</p>
             ) : (
               member.shipGroups.map((group) => (
                 <div key={group.shipClassId} className="py-1">
@@ -198,9 +199,9 @@ function MemberRow({
             )}
           </section>
           <section>
-            <h3 className="text-xs font-bold text-swu-accent">Crew</h3>
+            <h3 className="text-xs font-bold text-swu-accent">{t('Crew')}</h3>
             <p className="text-xs">
-              Crew-Auslastung: {member.crew.assigned} von {member.crew.limit}
+              {t('Crew-Auslastung: {{assigned}} von {{limit}}', { assigned: member.crew.assigned, limit: member.crew.limit })}
             </p>
           </section>
           <div className="flex gap-3 text-xs">
@@ -208,14 +209,14 @@ function MemberRow({
               to={`/players/${member.userId}`}
               className="text-swu-accent hover:underline"
             >
-              Profil
+              {t('Profil')}
             </Link>
             <PmLink
               playerId={member.userId}
               playerName={member.name}
               className="text-swu-accent hover:underline"
             >
-              Nachricht
+              {t('Nachricht')}
             </PmLink>
           </div>
         </div>
@@ -246,8 +247,8 @@ export function AllianceMemberOverviewPage() {
         setOverview(null);
         setError(
           err instanceof ApiError && (err.status === 403 || err.status === 404)
-            ? 'Die Mitgliederübersicht ist nicht verfügbar.'
-            : 'Die Mitgliederübersicht konnte nicht geladen werden.',
+            ? t('Die Mitgliederübersicht ist nicht verfügbar.')
+            : t('Die Mitgliederübersicht konnte nicht geladen werden.'),
         );
       });
     return () => {
@@ -258,7 +259,7 @@ export function AllianceMemberOverviewPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Mitgliederübersicht' }]}
+        segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz'), to: `/alliances/${id}` }, { label: t('Mitgliederübersicht') }]}
       />
       {error && (
         <p

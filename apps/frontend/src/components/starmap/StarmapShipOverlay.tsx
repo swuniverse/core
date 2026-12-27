@@ -15,6 +15,7 @@ import {
   CONTACT_STANCE_LABELS,
   CONTACT_STANCE_SYMBOLS,
 } from './starmap-contact-labels';
+import { t } from '../../lib/i18n';
 
 /**
  * Contacts sharing one galaxy cell, or one system field while the system grid
@@ -128,15 +129,15 @@ function markerLabel(bundle: StarmapContactBundle) {
   const count = bundle.contacts.length;
   const label =
     count > 1
-      ? `${count} Schiffe bei ${bundle.label}`
-      : `Schiff ${stripShipNameBbCode(bundle.contacts[0].spacecraftName)} bei ${bundle.label}`;
+      ? t('{{number}} Schiffe bei {{label}}', { number: count, label: bundle.label })
+      : t('Schiff {{spacecraftName}} bei {{label}}', { spacecraftName: stripShipNameBbCode(bundle.contacts[0].spacecraftName), label: bundle.label });
   const stanceTexts = stances.map((stance) => CONTACT_STANCE_LABELS[stance]);
   if (reasons.length > 1) {
     const origins = reasons.map((reason) => CONTACT_REASON_LABELS[reason]);
     const details = [origins.join(', '), stanceTexts.join(', ')].filter(
       Boolean,
     );
-    return `${label} (gemischt: ${details.join('; ')})`;
+    return `${label} ${t('(gemischt: {{details}})', { details: details.join('; ') })}`;
   }
   if (reasons[0] === 'OWN') return label;
   const details = [CONTACT_REASON_LABELS[reasons[0]], ...stanceTexts];

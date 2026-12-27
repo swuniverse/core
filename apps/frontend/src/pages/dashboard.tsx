@@ -23,6 +23,7 @@ import {
   DashboardLimits,
 } from './dashboard/DashboardLowerSections';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 export function DashboardPage() {
   const frontUnlocked = useFrontAccess();
@@ -289,7 +290,7 @@ export function DashboardPage() {
               colonyId: colonies[i].id,
               colonyName: colonies[i].name,
               type: 'energy',
-              message: `Energiedefizit (${detail.detailV2.energy.delta}/Tick)`,
+              message: t('Energiedefizit ({{delta}}/Tick)', { delta: detail.detailV2.energy.delta }),
             });
           }
           if (colonies[i].storageUsed >= colonies[i].storageMax) {
@@ -297,7 +298,7 @@ export function DashboardPage() {
               colonyId: colonies[i].id,
               colonyName: colonies[i].name,
               type: 'storage',
-              message: 'Lager voll',
+              message: t('Lager voll'),
             });
           }
         }
@@ -316,7 +317,7 @@ export function DashboardPage() {
             severity: 'critical',
             icon: '/assets/buttons/warpk.png',
             label: s.name,
-            detail: `Kritische Hyperantriebsenergie (${Math.round(((s.warpdrive ?? 0) / s.warpdriveMax) * 100)}%)`,
+            detail: t('Kritische Hyperantriebsenergie ({{percent}}%)', { percent: Math.round(((s.warpdrive ?? 0) / s.warpdriveMax) * 100) }),
             linkTo: `/spacecraft/${s.id}`,
           });
         }
@@ -327,7 +328,7 @@ export function DashboardPage() {
             severity: 'critical',
             icon: '/assets/buttons/crew.png',
             label: s.name,
-            detail: 'Ohne Crew',
+            detail: t('Ohne Crew'),
             linkTo: `/spacecraft/${s.id}`,
           });
         }
@@ -341,7 +342,7 @@ export function DashboardPage() {
             severity: 'warning',
             icon: '/assets/buttons/modul_1.png',
             label: s.name,
-            detail: `Niedriger Rumpf (${Math.round(((s.hull ?? 0) / s.hullMax) * 100)}%)`,
+            detail: t('Niedriger Rumpf ({{percent}}%)', { percent: Math.round(((s.hull ?? 0) / s.hullMax) * 100) }),
             linkTo: `/spacecraft/${s.id}`,
           });
         }
@@ -357,7 +358,7 @@ export function DashboardPage() {
             severity: 'warning',
             icon: '/assets/buttons/lager.png',
             label: c.name,
-            detail: `Lager ${Math.round((c.storageUsed / c.storageMax) * 100)}% voll`,
+            detail: t('Lager {{percent}}% voll', { percent: Math.round((c.storageUsed / c.storageMax) * 100) }),
             linkTo: `/colonies?selected=${c.id}`,
           });
         }
@@ -379,7 +380,7 @@ export function DashboardPage() {
             severity: 'critical',
             icon: '/assets/buttons/lager.png',
             label: w.colonyName,
-            detail: 'Lager voll',
+            detail: t('Lager voll'),
             linkTo: `/colonies?selected=${w.colonyId}`,
           });
         }
@@ -427,7 +428,7 @@ export function DashboardPage() {
                 ? ('REPARATUR' as const)
                 : ('UMRUESTUNG' as const),
           label: process.label,
-          detail: `${process.colonyName} · ${process.paused ? 'Angehalten' : formatDateTime(process.finishesAt)}`,
+          detail: `${process.colonyName} · ${process.paused ? t('Angehalten') : formatDateTime(process.finishesAt)}`,
           linkTo: `/colonies?selected=${process.colonyId}`,
         })),
       ];
@@ -487,13 +488,13 @@ export function DashboardPage() {
   });
 
   if (loading)
-    return <div className="p-4 text-swu-muted text-xs">Laden...</div>;
+    return <div className="p-4 text-swu-muted text-xs">{t('Laden...')}</div>;
   if (!data) return null;
 
   return (
     <div className="space-y-3 p-2 sm:p-4">
       <div data-tutorial="maindesk-header">
-        <PageHeader segments={[{ label: 'Maindesk' }]} />
+        <PageHeader segments={[{ label: t('Maindesk') }]} />
       </div>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_350px] xl:items-start">
         <div className="space-y-3">

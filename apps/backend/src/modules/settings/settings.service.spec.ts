@@ -145,6 +145,22 @@ describe('SettingsService settings validation', () => {
     );
   });
 
+  it('has no language until one of the two supported ones is chosen', async () => {
+    const { service, settingRepo } = createService();
+
+    await expect(service.getSettings(7)).resolves.toMatchObject({ language: '' });
+    await service.updateSettings(7, { language: 'en' });
+    expect(settingRepo.upsert).toHaveBeenCalledWith(
+      { userId: 7, key: 'language', value: 'en' },
+      ['userId', 'key'],
+    );
+    for (const language of ['fr', '', 'EN'])
+      await expect(service.updateSettings(7, { language })).rejects.toThrow(
+        'Invalid setting value: language',
+      );
+    expect(settingRepo.upsert).toHaveBeenCalledTimes(1);
+  });
+
   it('defaults RPG behavior to unset and accepts only the four shared values', async () => {
     const { service, settingRepo } = createService();
 

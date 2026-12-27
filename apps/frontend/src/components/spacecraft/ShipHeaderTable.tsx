@@ -14,6 +14,7 @@ import { validateShipName } from '@swuniverse/shared';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { formatGameDateTime } from '../../lib/format';
+import { t } from '../../lib/i18n';
 
 interface ShipHeaderTableProps {
   ship: {
@@ -105,14 +106,14 @@ export function ShipHeaderTable({
       setError(
         err instanceof Error
           ? err.message
-          : 'Name konnte nicht geändert werden',
+          : t('Name konnte nicht geändert werden'),
       );
     } finally {
       setSaving(false);
     }
   };
 
-  const classLabel = ship.shipClassName ?? `Klasse ${ship.shipClassId}`;
+  const classLabel = ship.shipClassName ?? t('Klasse {{shipClassId}}', { shipClassId: ship.shipClassId });
   const shieldRegeneration = ship.shieldRegeneration ?? 0;
   const crewClassName =
     ship.crew < (ship.crewRequired ?? 0)
@@ -130,83 +131,83 @@ export function ShipHeaderTable({
   };
   const allRows = [
     {
-      label: 'Koordinaten',
+      label: t('Koordinaten'),
       value: `${ship.location.x}|${ship.location.y}`,
       region: ship.region,
       icon: 'hud1.png',
     },
     {
-      label: 'Hülle',
+      label: t('Hülle'),
       value: `${ship.hull}/${ship.hullMax}`,
       icon: 'integ.png',
     },
     {
-      label: 'Schilde',
+      label: t('Schilde'),
       value: `${ship.shields}/${ship.shieldsMax}${shieldRegeneration > 0 ? ` +${shieldRegeneration}` : ''}`,
       icon: 'sb_schilde_1.png',
       tooltip:
-        'Kostenlose Schildregeneration alle 15 Minuten, wenn alle Voraussetzungen erfüllt sind: aufgerundet 10 % der maximalen Schilde, begrenzt auf die fehlenden Schilde.',
+        t('Kostenlose Schildregeneration alle 15 Minuten, wenn alle Voraussetzungen erfüllt sind: aufgerundet 10 % der maximalen Schilde, begrenzt auf die fehlenden Schilde.'),
       valueClassName: systems?.SHIELDS?.active
         ? 'text-cyan-400'
         : 'text-swu-muted',
     },
     {
-      label: 'Hyperantrieb',
+      label: t('Hyperantrieb'),
       value: energyFlow
         ? `${warpStock.current}/${warpStock.max} +${energyFlow.effectiveWarpProduction}`
         : `${warpStock.current}/${warpStock.max}`,
       icon: 'warp1.png',
-      tooltip: 'Aktuell/Maximum, +Zuwachs pro Tick',
+      tooltip: t('Aktuell/Maximum, +Zuwachs pro Tick'),
     },
     {
-      label: 'Energie',
+      label: t('Energie'),
       value: energyFlow
         ? `${epsStock.current}/${epsStock.max} +${energyFlow.effectiveEpsProduction} (${energyFlow.totalSystemConsumption}/${energyFlow.reactorUsage})`
         : `${epsStock.current}/${epsStock.max}`,
       icon: 'eps.png',
-      tooltip: 'Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorbedarf)',
+      tooltip: t('Aktuell/Maximum, +Zuwachs, (Systemverbrauch/Reaktorbedarf)'),
     },
     {
-      label: 'Batterie',
+      label: t('Batterie'),
       value: `${ship.battery}/${ship.batteryMax}`,
       icon: 'batt.png',
     },
     {
-      label: 'Crew',
+      label: t('Crew'),
       value: `${ship.crew} (${ship.crewRequired ?? 0},${ship.crewMax || 'kA'})`,
       icon: 'crew.png',
-      tooltip: 'Aktuell (Minimum, Maximum)',
+      tooltip: t('Aktuell (Minimum, Maximum)'),
       valueClassName: crewClassName,
     },
   ];
   // STU spacecraft.twig: warp only with a warp drive, battery only with capacity.
   const rows = allRows.filter(
     (row) =>
-      (row.label !== 'Hyperantrieb' || systems?.WARPDRIVE != null) &&
-      (row.label !== 'Batterie' || ship.batteryMax > 0),
+      (row.label !== t('Hyperantrieb') || systems?.WARPDRIVE != null) &&
+      (row.label !== t('Batterie') || ship.batteryMax > 0),
   );
 
   return (
     <section
       className="overflow-hidden rounded border border-swu-border bg-swu-surface"
-      aria-label="Schiffskopf"
+      aria-label={t('Schiffskopf')}
       data-tutorial="ship-header"
     >
       <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] border-collapse text-center text-xs">
           <thead className="bg-black/50 text-swu-muted">
             <tr>
-              <th className="border border-swu-border px-1.5 py-1">Typ</th>
+              <th className="border border-swu-border px-1.5 py-1">{t('Typ')}</th>
               <th
                 className="border border-swu-border px-1 py-1"
-                aria-label="Alarmstufe"
+                aria-label={t('Alarmstufe')}
               />
               {rows.map((row) => (
                 <th
                   key={row.label}
                   className="border border-swu-border px-1.5 py-1"
                 >
-                  {row.label === 'Energie' ? (
+                  {row.label === t('Energie') ? (
                     <Tooltip content={row.tooltip}>
                       <button
                         type="button"
@@ -235,7 +236,7 @@ export function ShipHeaderTable({
                   )}
                 </th>
               ))}
-              <th className="border border-swu-border px-1.5 py-1">Name</th>
+              <th className="border border-swu-border px-1.5 py-1">{t('Name')}</th>
             </tr>
           </thead>
           <tbody>
@@ -254,9 +255,9 @@ export function ShipHeaderTable({
                   <button
                     type="button"
                     onClick={() => setAlertOpen(true)}
-                    aria-label="Alarmstufe ändern"
+                    aria-label={t('Alarmstufe ändern')}
                     data-tutorial="ship-alarm"
-                    title="Alarmstufe ändern"
+                    title={t('Alarmstufe ändern')}
                     className={`size-4 border border-swu-border ${alertState === 'GREEN' ? 'bg-green-500' : alertState === 'YELLOW' ? 'bg-yellow-400' : 'bg-red-500'}`}
                   />
                 )}
@@ -273,7 +274,7 @@ export function ShipHeaderTable({
                       onClick={() => setRegionOpen(true)}
                       className="ml-1 text-swu-primary hover:text-swu-accent hover:underline"
                     >
-                      · Region: {row.region.name}
+                      {t('· Region: {{name}}', { name: row.region.name })}
                     </button>
                   )}
                 </td>
@@ -287,7 +288,7 @@ export function ShipHeaderTable({
                   disabled={!draftName.trim() || draftName.trim() === ship.name}
                   onSelfDestruct={isConstruction ? undefined : onSelfDestruct}
                   onScrap={onScrap}
-                  scrapLabel={isConstruction ? 'Konstrukt entfernen' : 'Station demontieren'}
+                  scrapLabel={isConstruction ? t('Konstrukt entfernen') : t('Station demontieren')}
                 />
               </td>
             </tr>
@@ -344,20 +345,20 @@ export function ShipHeaderTable({
           <button
             type="button"
             onClick={() => setAlertOpen(true)}
-            title="Alarmstufe ändern"
+            title={t('Alarmstufe ändern')}
             className="flex items-center justify-between gap-3 border-b border-swu-border/30 pb-1 text-left max-lg:min-h-6"
           >
-            <span className="text-swu-muted">Alarmstufe</span>
+            <span className="text-swu-muted">{t('Alarmstufe')}</span>
             <span className="flex items-center gap-2 text-swu-primary">
               <span
                 className={`size-4 border border-swu-border ${alertState === 'GREEN' ? 'bg-green-500' : alertState === 'YELLOW' ? 'bg-yellow-400' : 'bg-red-500'}`}
               />
               {alertState === 'GREEN'
-                ? 'Grün'
+                ? t('Grün')
                 : alertState === 'YELLOW'
-                  ? 'Gelb'
-                  : 'Rot'}
-              <span className="text-swu-muted">ändern</span>
+                  ? t('Gelb')
+                  : t('Rot')}
+              <span className="text-swu-muted">{t('ändern')}</span>
             </span>
           </button>
         )}
@@ -392,7 +393,7 @@ export function ShipHeaderTable({
                   onClick={() => setRegionOpen(true)}
                   className="ml-1 text-swu-primary hover:text-swu-accent hover:underline"
                 >
-                  · Region: {row.region.name}
+                  {t('· Region: {{name}}', { name: row.region.name })}
                 </button>
               )}
             </span>
@@ -406,7 +407,7 @@ export function ShipHeaderTable({
           disabled={!draftName.trim() || draftName.trim() === ship.name}
           onSelfDestruct={isConstruction ? undefined : onSelfDestruct}
           onScrap={onScrap}
-          scrapLabel={isConstruction ? 'Konstrukt entfernen' : 'Station demontieren'}
+          scrapLabel={isConstruction ? t('Konstrukt entfernen') : t('Station demontieren')}
         />
         <ShipQuickActions
           shipId={ship.id}
@@ -453,12 +454,12 @@ function systemTooltip(label: string, state: HeaderSystemState, now = Date.now()
   const cooldownText =
     cooldown >= EPOCH_MS_COOLDOWN
       ? cooldown > now
-        ? `, Cooldown bis ${formatGameDateTime(new Date(cooldown).toISOString())}`
+        ? t(', Cooldown bis {{value}}', { value: formatGameDateTime(new Date(cooldown).toISOString()) })
         : ''
       : cooldown > 0
-        ? `, Cooldown noch ${cooldown} Ticks`
+        ? t(', Cooldown noch {{cooldown}} Ticks', { cooldown })
         : '';
-  return `${label}: ${state.integrity}%, ${state.active ? 'aktiv' : 'inaktiv'}${cooldownText}`;
+  return `${label}: ${state.integrity}%, ${state.active ? t('aktiv') : t('inaktiv')}${cooldownText}`;
 }
 
 // sTU orders this strip by the system type number used in the icon filenames.
@@ -493,7 +494,7 @@ function HeaderSystemIcons({
   return (
     <div
       role="group"
-      aria-label="Systemstatus"
+      aria-label={t('Systemstatus')}
       className="flex flex-wrap gap-[5px]"
     >
       {visible.map(({ system, state }) => (
@@ -525,7 +526,7 @@ function AlertDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Alarmstufe ändern"
+      aria-label={t('Alarmstufe ändern')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -534,23 +535,23 @@ function AlertDialog({
       <section className="w-full max-w-xs border border-swu-border bg-swu-bg shadow-xl">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
           <h2 className="text-sm font-bold text-swu-primary">
-            Alarmstufe ändern
+            {t('Alarmstufe ändern')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Dialog schließen"
+            aria-label={t('Dialog schließen')}
             className="text-swu-muted"
           >
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <div className="p-2">
           {(
             [
-              ['GREEN', 'Grün', 'bg-green-500'],
-              ['YELLOW', 'Gelb', 'bg-yellow-400'],
-              ['RED', 'Rot', 'bg-red-500'],
+              ['GREEN', t('Grün'), 'bg-green-500'],
+              ['YELLOW', t('Gelb'), 'bg-yellow-400'],
+              ['RED', t('Rot'), 'bg-red-500'],
             ] as const
           ).map(([state, label, color]) => (
             <button
@@ -570,7 +571,7 @@ function AlertDialog({
               className="flex w-full items-center gap-2 px-2 py-1 text-left text-xs text-swu-primary hover:bg-white/5"
             >
               <span className={`size-4 border border-swu-border ${color}`} />
-              Alarmstufe {label}
+              {t('Alarmstufe {{label}}', { label })}
             </button>
           ))}
         </div>
@@ -609,18 +610,19 @@ function RenameForm({
   onScrap?: () => void;
   scrapLabel: string;
 }) {
-  const nameError = draftName.trim() ? validateShipName(draftName) : null;
+  const nameProblem = draftName.trim() ? validateShipName(draftName) : null;
+  const nameError = nameProblem && t(nameProblem);
   return (
     <div className="flex min-w-[220px] flex-wrap items-center gap-1">
       <label className="sr-only" htmlFor="ship-name-input">
-        Schiffsname
+        {t('Schiffsname')}
       </label>
       <input
         id="ship-name-input"
         value={draftName}
         onChange={(event) => onDraftName(event.target.value)}
         className="min-w-0 flex-1 rounded border border-swu-border bg-swu-bg px-2 py-1 text-xs text-swu-primary focus:border-swu-accent focus:outline-none"
-        aria-label="Schiffsname"
+        aria-label={t('Schiffsname')}
       />
       <button
         type="button"
@@ -628,11 +630,11 @@ function RenameForm({
         disabled={saving || disabled || !!nameError}
         className="rounded border border-swu-accent/60 bg-swu-accent/10 px-2 py-1 text-xs font-bold text-swu-accent hover:bg-swu-accent/20 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {saving ? 'Speichere…' : 'Ändern'}
+        {saving ? t('Speichere…') : t('Ändern')}
       </button>
       {draftName.includes('[') && (
         <div className="basis-full text-xs">
-          Vorschau: <ShipName name={draftName} />
+          {t('Vorschau:')}{' '}<ShipName name={draftName} />
           {nameError && <span className="ml-2 text-red-300">{nameError}</span>}
         </div>
       )}
@@ -641,8 +643,8 @@ function RenameForm({
           type="button"
           onClick={onSelfDestruct}
           className="rounded border border-red-700/70 bg-black/30 p-1 hover:border-red-400 focus:outline-none focus:ring-1 focus:ring-red-400"
-          aria-label="Selbstzerstörung"
-          title="Selbstzerstörung"
+          aria-label={t('Selbstzerstörung')}
+          title={t('Selbstzerstörung')}
         >
           <AssetIcon file="selfdes1.png" />
         </button>

@@ -44,6 +44,7 @@ import type {
   Faction,
 } from '@swuniverse/shared';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
 type RankingKey =
   | 'discoveries'
@@ -178,108 +179,108 @@ const groups: Array<{
   }>;
 }> = [
   {
-    title: 'Schiffe & Stationen',
+    get title() { return t('Schiffe & Stationen'); },
     entries: [
-      { label: 'Schiffsrümpfe', view: 'ship-classes' },
-      { label: 'Stationsrümpfe', view: 'station-classes' },
-      { label: 'RPG-Schiffe', view: 'rpg-ships' },
+      { get label() { return t('Schiffsrümpfe'); }, view: 'ship-classes' },
+      { get label() { return t('Stationsrümpfe'); }, view: 'station-classes' },
+      { get label() { return t('RPG-Schiffe'); }, view: 'rpg-ships' },
     ],
   },
   {
-    title: 'Karte',
+    get title() { return t('Karte'); },
     entries: [
-      { label: 'Sternensysteme', view: 'systems' },
-      { label: 'Planetentypen', view: 'planet-types' },
-      { label: 'Sternensystemtypen', view: 'system-types' },
+      { get label() { return t('Sternensysteme'); }, view: 'systems' },
+      { get label() { return t('Planetentypen'); }, view: 'planet-types' },
+      { get label() { return t('Sternensystemtypen'); }, view: 'system-types' },
     ],
   },
   {
-    title: 'Wichtige Orte',
+    get title() { return t('Wichtige Orte'); },
     entries: [
-      { label: 'Regionen', view: 'regions' },
-      { label: 'Handelsstationen', view: 'trade-posts' },
+      { get label() { return t('Regionen'); }, view: 'regions' },
+      { get label() { return t('Handelsstationen'); }, view: 'trade-posts' },
     ],
   },
   {
-    title: 'Siedler',
+    get title() { return t('Siedler'); },
     entries: [
       {
-        label: 'Die 10 besten Entdecker',
+        get label() { return t('Die 10 besten Entdecker'); },
         view: 'rankings',
         ranking: 'discoveries',
       },
       {
-        label: 'Die 10 besten Forscher',
+        get label() { return t('Die 10 besten Forscher'); },
         view: 'rankings',
         ranking: 'research',
       },
       {
-        label: 'Die 10 bestbewerteten RPG-Schreiber',
+        get label() { return t('Die 10 bestbewerteten RPG-Schreiber'); },
         view: 'rankings',
         ranking: 'rpg',
       },
-      { label: 'Crew', view: 'crew' },
-      { label: 'Crew-Moderation', view: 'crew-species-moderation', permission: 'CREW_SPECIES_MODERATION' },
+      { get label() { return t('Crew'); }, view: 'crew' },
+      { get label() { return t('Crew-Moderation'); }, view: 'crew-species-moderation', permission: 'CREW_SPECIES_MODERATION' },
     ],
   },
   {
-    title: 'Schiffe (anonym)',
+    get title() { return t('Schiffe (anonym)'); },
     entries: [
       {
-        label: 'Die Top 10 der Vielflieger',
+        get label() { return t('Die Top 10 der Vielflieger'); },
         view: 'rankings',
         ranking: 'flights',
       },
       {
-        label: 'Die 10 besten Ausbilder',
+        get label() { return t('Die 10 besten Ausbilder'); },
         view: 'rankings',
         ranking: 'crew-training',
       },
     ],
   },
   {
-    title: 'Handel',
+    get title() { return t('Handel'); },
     entries: [
       {
-        label: 'Die 10 Günstlinge der Hutten',
+        get label() { return t('Die 10 Günstlinge der Hutten'); },
         view: 'rankings',
         ranking: 'aurodium',
       },
       {
-        label: 'Die 10 aktivsten Handelsposten',
+        get label() { return t('Die 10 aktivsten Handelsposten'); },
         view: 'rankings',
         ranking: 'trade-posts',
       },
     ],
   },
   {
-    title: 'Kolonien',
+    get title() { return t('Kolonien'); },
     entries: [
       {
-        label: 'Die Top 10 der besten Arbeitgeber',
+        get label() { return t('Die Top 10 der besten Arbeitgeber'); },
         view: 'rankings',
         ranking: 'satisfied-workers',
       },
       {
-        label: 'Die Top 10 der Architekten',
+        get label() { return t('Die Top 10 der Architekten'); },
         view: 'rankings',
         ranking: 'colony-worth',
       },
       {
-        label: 'Die Top 10 der Produzenten',
+        get label() { return t('Die Top 10 der Produzenten'); },
         view: 'rankings',
         ranking: 'colony-production',
       },
     ],
   },
   {
-    title: 'Sonstiges',
+    get title() { return t('Sonstiges'); },
     entries: [
-      { label: 'Siedlerliste', view: 'settlers' },
-      { label: 'NPCs & Administratoren', view: 'npcs' },
-      { label: 'Warenübersicht', view: 'commodity-overview' },
-      { label: 'Statistiken', view: 'statistics' },
-      { label: 'Ansehenshistorie', view: 'prestige-history' },
+      { get label() { return t('Siedlerliste'); }, view: 'settlers' },
+      { get label() { return t('NPCs & Administratoren'); }, view: 'npcs' },
+      { get label() { return t('Warenübersicht'); }, view: 'commodity-overview' },
+      { get label() { return t('Statistiken'); }, view: 'statistics' },
+      { get label() { return t('Ansehenshistorie'); }, view: 'prestige-history' },
     ],
   },
 ];
@@ -322,7 +323,7 @@ export function DatabasePage() {
         current && setError(
           err instanceof Error
             ? err.message
-            : 'Daten konnten nicht geladen werden',
+            : t('Daten konnten nicht geladen werden'),
         ),
       );
     return () => {
@@ -342,11 +343,11 @@ export function DatabasePage() {
         onClick={() => setParams({})}
         className="text-xs text-swu-muted hover:text-swu-accent"
       >
-        ← Datenbank
+        {t('← Datenbank')}
       </button>
       <PageHeader
         segments={[
-          { label: 'Datenbank', to: '/database' },
+          { label: t('Datenbank'), to: '/database' },
           { label: titleFor(view) },
         ]}
       />
@@ -357,19 +358,19 @@ export function DatabasePage() {
       ) : view === 'statistics' ? (
         <StatisticsView />
       ) : !data ? (
-        <p className="text-swu-muted">Datenbank wird geladen...</p>
+        <p className="text-swu-muted">{t('Datenbank wird geladen...')}</p>
       ) : (
         <>
           {isLayerCatalog && (
             <label className="block text-xs text-swu-muted">
-              Kartenebene
+              {t('Kartenebene')}
               <select
-                aria-label="Kartenebene"
+                aria-label={t('Kartenebene')}
                 value={layerId ?? ''}
                 onChange={(event) => setParams({ view, ...(event.target.value ? { layerId: event.target.value } : {}) })}
                 className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-text"
               >
-                <option value="">Alle bekannten Ebenen</option>
+                <option value="">{t('Alle bekannten Ebenen')}</option>
                 {layerChoices.map((layer) => (
                   <option key={layer.id} value={layer.id}>{layer.name}</option>
                 ))}
@@ -406,7 +407,7 @@ export function DatabaseSystemDetailPage() {
         setError(
           err instanceof Error
             ? err.message
-            : 'Systemeintrag konnte nicht geladen werden',
+            : t('Systemeintrag konnte nicht geladen werden'),
         ),
       );
   }, [id]);
@@ -416,7 +417,7 @@ export function DatabaseSystemDetailPage() {
   }
   if (!detail) {
     return (
-      <p className="p-4 text-swu-muted sm:p-6">Systemeintrag wird geladen...</p>
+      <p className="p-4 text-swu-muted sm:p-6">{t('Systemeintrag wird geladen...')}</p>
     );
   }
   if (detail.availability === 'ASTROMETRY_REQUIRED') {
@@ -424,8 +425,7 @@ export function DatabaseSystemDetailPage() {
       <section className="space-y-3 p-4 sm:p-6">
         <SystemCatalogLink />
         <p className="border border-swu-border bg-black/30 p-3 text-sm text-swu-muted">
-          Dieses Sternensystem wurde noch nicht erfolgreich vollständig
-          kartographiert.
+          {t('Dieses Sternensystem wurde noch nicht erfolgreich vollständig kartographiert.')}
         </p>
       </section>
     );
@@ -444,7 +444,7 @@ export function DatabaseSystemDetailPage() {
       setOpenScan(null);
       await reload();
     } catch (err: unknown) {
-      actionResult.show([err instanceof Error ? err.message : 'Scan konnte nicht gelöscht werden']);
+      actionResult.show([err instanceof Error ? err.message : t('Scan konnte nicht gelöscht werden')]);
     }
   };
   return (
@@ -454,18 +454,17 @@ export function DatabaseSystemDetailPage() {
       <header className="border border-swu-border bg-black/30 px-3 py-2">
         <h1 className="font-bold text-swu-primary">{detail.name}</h1>
         <p className="text-sm text-swu-muted">
-          {detail.systemTypeName} · Koordinaten: {detail.cx}:{detail.cy}
+          {t('{{systemTypeName}} · Koordinaten: {{cx}}:{{cy}}', { systemTypeName: detail.systemTypeName, cx: detail.cx, cy: detail.cy })}
         </p>
         <Link
           className="mt-2 inline-block text-xs text-swu-accent hover:underline"
           to={`/starmap?layer=${detail.layerId}&x=${detail.cx}&y=${detail.cy}`}
         >
-          Sternenkarte öffnen
+          {t('Sternenkarte öffnen')}
         </Link>
       </header>
       <p className="text-xs text-swu-muted">
-        Kartographischer Systemeintrag: statische Informationen, keine
-        taktischen Aktionen verfügbar.
+        {t('Kartographischer Systemeintrag: statische Informationen, keine taktischen Aktionen verfügbar.')}
       </p>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
         <SystemRasterMap
@@ -477,10 +476,10 @@ export function DatabaseSystemDetailPage() {
       </div>
       <section className="border border-swu-border bg-black/30">
         <h2 className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">
-          Kolonien
+          {t('Kolonien')}
         </h2>
         {detail.colonies.length === 0 ? (
-          <p className="p-3 text-sm text-swu-muted">Keine aktuellen Kolonien.</p>
+          <p className="p-3 text-sm text-swu-muted">{t('Keine aktuellen Kolonien.')}</p>
         ) : (
           <ul className="divide-y divide-swu-border/60">
             {detail.colonies.map((colony) => (
@@ -489,15 +488,15 @@ export function DatabaseSystemDetailPage() {
                 <span className="font-mono text-xs text-swu-muted">
                   {colony.posX}:{colony.posY}
                 </span>
-                {colony.isOwn && <span className="text-xs text-swu-primary">eigene Kolonie</span>}
-                {colony.isAbandoned && <span className="text-xs text-swu-muted">aufgegeben</span>}
+                {colony.isOwn && <span className="text-xs text-swu-primary">{t('eigene Kolonie')}</span>}
+                {colony.isAbandoned && <span className="text-xs text-swu-muted">{t('aufgegeben')}</span>}
                 {colony.canMessageOwner && colony.owner && (
                   <PmLink
                     className="ml-auto text-xs text-swu-accent hover:underline"
                     playerId={colony.owner.id}
                     playerName={colony.owner.username}
                   >
-                    Nachricht an <PlayerName name={colony.owner.username} />
+                    {t('Nachricht an')}{' '}<PlayerName name={colony.owner.username} />
                   </PmLink>
                 )}
               </li>
@@ -517,7 +516,7 @@ function SystemCatalogLink() {
       to="/database?view=systems"
       className="text-xs text-swu-muted hover:text-swu-accent"
     >
-      ← Sternensysteme
+      {t('← Sternensysteme')}
     </Link>
   );
 }
@@ -545,20 +544,20 @@ function SystemContextPanel({
       {field ? (
         <>
           <h2 className="font-bold text-swu-primary">
-            Feld {field.sx}:{field.sy}
+            {t('Feld {{sx}}:{{sy}}', { sx: field.sx, sy: field.sy })}
           </h2>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-swu-muted">Feldtyp</dt>
+            <dt className="text-swu-muted">{t('Feldtyp')}</dt>
             <dd>{field.fieldType.name}</dd>
             {field.celestialObject && (
               <>
-                <dt className="text-swu-muted">Objekt</dt>
-                <dd>{field.celestialObject.name ?? 'Unbenannt'}</dd>
-                <dt className="text-swu-muted">Typ</dt>
+                <dt className="text-swu-muted">{t('Objekt')}</dt>
+                <dd>{field.celestialObject.name ?? t('Unbenannt')}</dd>
+                <dt className="text-swu-muted">{t('Typ')}</dt>
                 <dd>{celestialObjectTypeLabel(field.celestialObject.objectType)}</dd>
                 {field.celestialObject.description && (
                   <>
-                    <dt className="text-swu-muted">Beschreibung</dt>
+                    <dt className="text-swu-muted">{t('Beschreibung')}</dt>
                     <dd>{field.celestialObject.description}</dd>
                   </>
                 )}
@@ -566,20 +565,20 @@ function SystemContextPanel({
             )}
           </dl>
           {!field.celestialObject && (
-            <p className="mt-2 text-swu-muted">Kein Himmelskörper auf diesem Feld.</p>
+            <p className="mt-2 text-swu-muted">{t('Kein Himmelskörper auf diesem Feld.')}</p>
           )}
         </>
       ) : (
         <>
           <h2 className="font-bold text-swu-primary">{detail.name}</h2>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-swu-muted">Systemtyp</dt>
+            <dt className="text-swu-muted">{t('Systemtyp')}</dt>
             <dd>{detail.systemTypeName}</dd>
-            <dt className="text-swu-muted">Koordinaten:</dt>
+            <dt className="text-swu-muted">{t('Koordinaten:')}</dt>
             <dd className="font-mono">
               {detail.cx}:{detail.cy}
             </dd>
-            <dt className="text-swu-muted">Rastergröße:</dt>
+            <dt className="text-swu-muted">{t('Rastergröße:')}</dt>
             <dd>
               {detail.maxX} × {detail.maxY}
             </dd>
@@ -601,7 +600,7 @@ function Hub({
     !entry.permission || Boolean(user?.isAdmin) || Boolean(user?.permissions?.includes(entry.permission));
   return (
     <section className="space-y-4 p-4 sm:p-6">
-      <PageHeader segments={[{ label: 'Datenbank' }]} />
+      <PageHeader segments={[{ label: t('Datenbank') }]} />
       <DatabaseProgress />
       <div className="grid max-w-5xl gap-4 md:grid-cols-3">
         {groups.map((group) => (
@@ -669,14 +668,14 @@ function RpgShips({ data }: { data: DatabaseRpgShipsDto }) {
   return (
     <div className="max-w-3xl border border-swu-border bg-black/30">
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
-            <th className="px-2 py-1">RPG-Schiff</th>
-            <th>Beschreibung</th>
-            <th>Entdeckung</th>
+            <th className="px-2 py-1">{t('RPG-Schiff')}</th>
+            <th>{t('Beschreibung')}</th>
+            <th>{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -686,7 +685,7 @@ function RpgShips({ data }: { data: DatabaseRpgShipsDto }) {
               <td className="whitespace-pre-line">{entry.description || '---'}</td>
               <td>
                 {entry.discoveredAt
-                  ? new Date(entry.discoveredAt).toLocaleString('de-DE')
+                  ? new Date(entry.discoveredAt).toLocaleString(localeTag())
                   : '---'}
               </td>
             </tr>
@@ -701,14 +700,14 @@ function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
   return (
     <div className="max-w-3xl border border-swu-border bg-black/30">
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
-            <th className="px-2 py-1">Handelsposten</th>
-            <th>Koordinaten</th>
-            <th>Entdeckung</th>
+            <th className="px-2 py-1">{t('Handelsposten')}</th>
+            <th>{t('Koordinaten')}</th>
+            <th>{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -723,7 +722,7 @@ function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
                   >
                     {[
                       post.location.systemName,
-                      `${post.location.layerName ? `${post.location.layerName} ` : `Ebene ${post.location.layerId} `}${post.location.x}:${post.location.y}`,
+                      `${post.location.layerName ? `${post.location.layerName} ` : `${t('Ebene {{layerId}}', { layerId: post.location.layerId })} `}${post.location.x}:${post.location.y}`,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -734,7 +733,7 @@ function TradePosts({ data }: { data: DatabaseTradePostsDto }) {
               </td>
               <td>
                 {post.discoveredAt
-                  ? new Date(post.discoveredAt).toLocaleString('de-DE')
+                  ? new Date(post.discoveredAt).toLocaleString(localeTag())
                   : '---'}
               </td>
             </tr>
@@ -762,7 +761,7 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
       )
       .then(setLocations)
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Lagerorte konnten nicht geladen werden'),
+        setError(err instanceof Error ? err.message : t('Lagerorte konnten nicht geladen werden')),
       )
       .finally(() => setLoadingId(null));
   };
@@ -773,8 +772,8 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
         <table className="w-full">
           <thead className="bg-swu-bg/60 text-left text-swu-muted">
             <tr>
-              <th className="px-2 py-1">Ware</th>
-              <th className="px-2 py-1 text-right">Anzahl</th>
+              <th className="px-2 py-1">{t('Ware')}</th>
+              <th className="px-2 py-1 text-right">{t('Anzahl')}</th>
             </tr>
           </thead>
           <tbody>
@@ -804,19 +803,19 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
       </div>
       <div className="border border-swu-border bg-black/30 text-xs">
         <h2 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-          Lagerorte
+          {t('Lagerorte')}
         </h2>
         {loadingId ? (
-          <p className="p-2 text-swu-muted">Lagerorte werden geladen...</p>
+          <p className="p-2 text-swu-muted">{t('Lagerorte werden geladen...')}</p>
         ) : error ? (
           <p role="alert" className="p-2 text-red-300">{error}</p>
         ) : locations ? (
           <table className="w-full">
             <thead className="text-left text-swu-muted">
               <tr>
-                <th className="px-2 py-1">Typ</th>
-                <th className="px-2 py-1">Lagerort</th>
-                <th className="px-2 py-1 text-right">Anzahl</th>
+                <th className="px-2 py-1">{t('Typ')}</th>
+                <th className="px-2 py-1">{t('Lagerort')}</th>
+                <th className="px-2 py-1 text-right">{t('Anzahl')}</th>
               </tr>
             </thead>
             <tbody>
@@ -857,7 +856,7 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
             </tbody>
             <tfoot className="border-t border-swu-border font-bold">
               <tr>
-                <td className="px-2 py-1" colSpan={2}>Summe</td>
+                <td className="px-2 py-1" colSpan={2}>{t('Summe')}</td>
                 <td className="px-2 py-1 text-right font-mono">
                   {formatNumber(locations.total)}
                 </td>
@@ -865,7 +864,7 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
             </tfoot>
           </table>
         ) : (
-          <p className="p-2 text-swu-muted">Ware auswählen.</p>
+          <p className="p-2 text-swu-muted">{t('Ware auswählen.')}</p>
         )}
       </div>
     </div>
@@ -873,11 +872,11 @@ function CommodityOverview({ data }: { data: CommodityOverviewEntryDto[] }) {
 }
 
 function locationTypeLabel(type: CommodityLocationsOverviewDto['locations'][number]['type']) {
-  if (type === 'COLONY') return 'Kolonie';
-  if (type === 'TORPEDO_STORAGE') return 'Torpedolager';
-  if (type === 'TRADE_ACCOUNT') return 'Warenkonto';
-  if (type === 'TRADE_OFFER') return 'Angebotsreserve';
-  return 'Schiff';
+  if (type === 'COLONY') return t('Kolonie');
+  if (type === 'TORPEDO_STORAGE') return t('Torpedolager');
+  if (type === 'TRADE_ACCOUNT') return t('Warenkonto');
+  if (type === 'TRADE_OFFER') return t('Angebotsreserve');
+  return t('Schiff');
 }
 
 function Systems({ data }: { data: SystemCatalog }) {
@@ -888,12 +887,12 @@ function Systems({ data }: { data: SystemCatalog }) {
   return (
     <div className="max-w-3xl space-y-2">
       <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">
-        Sternensysteme
+        {t('Sternensysteme')}
       </h1>
       <label className="block text-sm text-swu-muted">
-        Kartenebene
+        {t('Kartenebene')}
         <select
-          aria-label="Kartenebene"
+          aria-label={t('Kartenebene')}
           value={layer?.id ?? ''}
           onChange={(event) => setLayerId(Number(event.target.value))}
           className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-text"
@@ -909,10 +908,10 @@ function Systems({ data }: { data: SystemCatalog }) {
         <table className="w-full text-sm">
           <thead className="bg-swu-bg/60 text-left text-xs text-swu-muted">
             <tr>
-              <th className="px-2 py-1">System</th>
-              <th className="px-2 py-1">Koordinaten</th>
-              <th className="px-2 py-1">Typ</th>
-              <th className="px-2 py-1">Entdeckung</th>
+              <th className="px-2 py-1">{t('System')}</th>
+              <th className="px-2 py-1">{t('Koordinaten')}</th>
+              <th className="px-2 py-1">{t('Typ')}</th>
+              <th className="px-2 py-1">{t('Entdeckung')}</th>
             </tr>
           </thead>
           <tbody>
@@ -936,7 +935,7 @@ function Systems({ data }: { data: SystemCatalog }) {
                     </td>
                     <td className="px-2 py-1">{entry.systemTypeName}</td>
                     <td className="px-2 py-1 font-mono text-xs text-swu-muted">
-                      {new Date(entry.discoveredAt).toLocaleString('de-DE')}
+                      {new Date(entry.discoveredAt).toLocaleString(localeTag())}
                     </td>
                   </>
                 ) : (
@@ -960,18 +959,18 @@ function PlanetTypes({ data }: { data: PlanetTypes }) {
   return (
     <div className="max-w-3xl border border-swu-border bg-black/30">
       <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-        Planetentypen
+        {t('Planetentypen')}
       </h1>
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
             <th className="p-2" />
-            <th>Beschreibung</th>
-            <th>Typ</th>
-            <th className="p-2">Entdeckung</th>
+            <th>{t('Beschreibung')}</th>
+            <th>{t('Typ')}</th>
+            <th className="p-2">{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -995,7 +994,7 @@ function PlanetTypes({ data }: { data: PlanetTypes }) {
                   </td>
                   <td>{entry.objectType}</td>
                   <td className="p-2 font-mono text-xs text-swu-muted">
-                    {new Date(entry.discoveredAt!).toLocaleString('de-DE')}
+                    {new Date(entry.discoveredAt!).toLocaleString(localeTag())}
                   </td>
                 </>
               ) : (
@@ -1018,16 +1017,16 @@ function PrestigeHistory({ data }: { data: PrestigeHistory }) {
   return (
     <div className="max-w-5xl border border-swu-border bg-black/30">
       <div className="flex items-center gap-4 border-b border-swu-border px-2 py-1">
-        <h1 className="font-bold text-swu-primary">Ansehenshistorie</h1>
+        <h1 className="font-bold text-swu-primary">{t('Ansehenshistorie')}</h1>
         <span className="font-mono text-sm text-swu-text">
-          Ansehen: {data.prestige}
+          {t('Ansehen: {{prestige}}', { prestige: data.prestige })}
         </span>
       </div>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
-            <th className="p-2">Eintrag</th>
-            <th className="w-44 p-2">Datum</th>
+            <th className="p-2">{t('Eintrag')}</th>
+            <th className="w-44 p-2">{t('Datum')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1040,8 +1039,7 @@ function PrestigeHistory({ data }: { data: PrestigeHistory }) {
                       entry.amount > 0 ? 'text-emerald-300' : 'text-red-300'
                     }
                   >
-                    {entry.amount > 0 ? '+' : ''}
-                    {entry.amount} Ansehen
+                    {t('{{value}}{{amount}} Ansehen', { value: entry.amount > 0 ? '+' : '', amount: entry.amount })}
                   </span>{' '}
                   {entry.description.replace(
                     /^[-+]?\d+ Ansehen(?: erhalten)?\s*/,
@@ -1049,14 +1047,14 @@ function PrestigeHistory({ data }: { data: PrestigeHistory }) {
                   )}
                 </td>
                 <td className="p-2 font-mono text-xs text-swu-muted">
-                  {new Date(entry.createdAt).toLocaleString('de-DE')}
+                  {new Date(entry.createdAt).toLocaleString(localeTag())}
                 </td>
               </tr>
             ))
           ) : (
             <tr>
               <td colSpan={2} className="p-2 text-swu-muted">
-                Keine Prestigeeinträge vorhanden
+                {t('Keine Prestigeeinträge vorhanden')}
               </td>
             </tr>
           )}
@@ -1070,18 +1068,18 @@ function SystemTypes({ data }: { data: SystemTypes }) {
   return (
     <div className="max-w-3xl border border-swu-border bg-black/30">
       <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-        Sternensystemtypen
+        {t('Sternensystemtypen')}
       </h1>
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
             <th className="p-2" />
-            <th>Beschreibung</th>
-            <th>Seltenheit</th>
-            <th>Entdeckung</th>
+            <th>{t('Beschreibung')}</th>
+            <th>{t('Seltenheit')}</th>
+            <th>{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1106,7 +1104,7 @@ function SystemTypes({ data }: { data: SystemTypes }) {
                   </td>
                   <td>{rarity(entry.rarity!)}</td>
                   <td className="font-mono text-xs">
-                    {new Date(entry.discoveredAt!).toLocaleString('de-DE')}
+                    {new Date(entry.discoveredAt!).toLocaleString(localeTag())}
                   </td>
                 </>
               ) : (
@@ -1129,18 +1127,18 @@ function Regions({ data }: { data: DatabaseRegionsDto }) {
   return (
     <div className="max-w-3xl border border-swu-border bg-black/30">
       <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-        Regionen
+        {t('Regionen')}
       </h1>
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
-            <th className="p-2">Name</th>
-            <th>Beschreibung</th>
-            <th>Ebene</th>
-            <th>Entdeckung</th>
+            <th className="p-2">{t('Name')}</th>
+            <th>{t('Beschreibung')}</th>
+            <th>{t('Ebene')}</th>
+            <th>{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1154,9 +1152,9 @@ function Regions({ data }: { data: DatabaseRegionsDto }) {
                     </Link>
                   </td>
                   <td>{entry.description || '—'}</td>
-                  <td>{entry.layerName ?? `Ebene ${entry.layerId}`}</td>
+                  <td>{entry.layerName ?? t('Ebene {{layerId}}', { layerId: String(entry.layerId) })}</td>
                   <td className="font-mono text-xs">
-                    {entry.discoveredAt ? new Date(entry.discoveredAt).toLocaleString('de-DE') : '—'}
+                    {entry.discoveredAt ? new Date(entry.discoveredAt).toLocaleString(localeTag()) : '—'}
                   </td>
                 </>
               ) : (
@@ -1180,7 +1178,7 @@ function NpcsAndAdmins({ data }: { data: NpcsAndAdmins }) {
     <section className="space-y-2">
       <h2 className="text-sm font-bold text-swu-primary">{title}</h2>
       {entries.length === 0 ? (
-        <p className="text-sm text-swu-muted">Keine Einträge.</p>
+        <p className="text-sm text-swu-muted">{t('Keine Einträge.')}</p>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {entries.map((entry) => {
@@ -1205,7 +1203,7 @@ function NpcsAndAdmins({ data }: { data: NpcsAndAdmins }) {
                     <PlayerName name={name} playerId={entry.id} />
                   </Link>
                   <span className="text-xs text-swu-muted">
-                    {entry.factionName ?? 'Keine Fraktion'}
+                    {entry.factionName ?? t('Keine Fraktion')}
                   </span>
                 </div>
                 <PmLink playerId={entry.id} playerName={name} />
@@ -1220,7 +1218,7 @@ function NpcsAndAdmins({ data }: { data: NpcsAndAdmins }) {
   return (
     <div className="max-w-4xl space-y-4">
       {section('NPCs', data.npcs)}
-      {section('Administratoren', data.administrators)}
+      {section(t('Administratoren'), data.administrators)}
     </div>
   );
 }
@@ -1281,12 +1279,12 @@ function Settlers({ data }: { data: DatabaseSettlerListDto }) {
           name="search"
           type="search"
           defaultValue={search}
-          aria-label="Siedler suchen"
-          placeholder="Name oder Siedler-Id"
+          aria-label={t('Siedler suchen')}
+          placeholder={t('Name oder Siedler-Id')}
           className="border border-swu-border bg-swu-bg px-2 py-1 text-swu-text"
         />
         <button type="submit" className="border border-swu-border px-2 py-1 hover:text-swu-accent">
-          Suchen
+          {t('Suchen')}
         </button>
         {search && (
           <button
@@ -1294,24 +1292,24 @@ function Settlers({ data }: { data: DatabaseSettlerListDto }) {
             onClick={() => update({ search: null, page: null })}
             className="text-xs text-swu-muted hover:text-swu-accent"
           >
-            Suche zurücksetzen
+            {t('Suche zurücksetzen')}
           </button>
         )}
-        <span className="text-xs text-swu-muted">{data.total} Siedler</span>
+        <span className="text-xs text-swu-muted">{t('{{total}} Siedler', { total: data.total })}</span>
       </form>
       <div className="overflow-auto border border-swu-border bg-black/30">
         <table className="w-full text-sm">
           <thead className="bg-swu-bg/60 text-left text-xs text-swu-muted">
             <tr>
               <th className="px-2 py-1">
-                <span className="sr-only">Avatar</span>
+                <span className="sr-only">{t('Avatar')}</span>
               </th>
-              {header('id', 'Id')}
-              <th className="px-2 py-1">Siedler</th>
-              {header('faction', 'Fraktion')}
-              {header('alliance', 'Allianz')}
+              {header('id', t('Id'))}
+              <th className="px-2 py-1">{t('Siedler')}</th>
+              {header('faction', t('Fraktion'))}
+              {header('alliance', t('Allianz'))}
               <th className="px-2 py-1">
-                <span className="sr-only">Nachricht</span>
+                <span className="sr-only">{t('Nachricht')}</span>
               </th>
             </tr>
           </thead>
@@ -1355,7 +1353,7 @@ function Settlers({ data }: { data: DatabaseSettlerListDto }) {
             {!data.entries.length && (
               <tr>
                 <td colSpan={6} className="px-2 py-2 text-swu-muted">
-                  Keine Siedler gefunden.
+                  {t('Keine Siedler gefunden.')}
                 </td>
               </tr>
             )}
@@ -1390,7 +1388,7 @@ function RankingView({ data }: { data: RankingDetail }) {
       <div className="max-w-3xl space-y-2">
         <RankingHeader data={data} />
         <Table
-          headers={['#', 'Handelsposten', 'Handelsnetz', data.metricLabel]}
+          headers={['#', t('Handelsposten'), t('Handelsnetz'), data.metricLabel]}
           rows={data.entries.map((entry) => [entry.rank, entry.postName, entry.networkName, entry.score])}
         />
       </div>
@@ -1402,12 +1400,12 @@ function RankingView({ data }: { data: RankingDetail }) {
       <Table
         headers={
           data.anonymous
-            ? ['#', 'Fraktion', data.metricLabel, 'Schiffe']
-            : ['#', 'Commander', data.metricLabel]
+            ? ['#', t('Fraktion'), data.metricLabel, t('Schiffe')]
+            : ['#', t('Commander'), data.metricLabel]
         }
         rows={data.entries.map((entry) =>
           data.anonymous
-            ? [entry.rank, entry.faction ?? 'Unbekannt', entry.score, entry.shipCount ?? 0]
+            ? [entry.rank, entry.faction ?? t('Unbekannt'), entry.score, entry.shipCount ?? 0]
             : [
                 entry.rank,
                 <span className="inline-flex items-center gap-2">
@@ -1436,10 +1434,9 @@ function RankingView({ data }: { data: RankingDetail }) {
         )}
       />
       <p className="text-sm text-swu-muted">
-        Dein Punktestand:{' '}
-        {data.currentUser
-          ? `${data.currentUser.score} (Platz ${data.currentUser.rank})`
-          : '0'}
+        {t('Dein Punktestand: {{value}}', { value: data.currentUser
+          ? t('{{score}} (Platz {{rank}})', { score: data.currentUser.score, rank: data.currentUser.rank })
+          : '0' })}
       </p>
     </div>
   );
@@ -1454,16 +1451,16 @@ function ShipClasses({
   return (
     <div className="max-w-2xl border border-swu-border bg-black/30">
       <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-        {station ? 'Stationsrümpfe' : 'Schiffsrümpfe'}
+        {station ? t('Stationsrümpfe') : t('Schiffsrümpfe')}
       </h1>
       <p className="border-b border-swu-border px-2 py-1 text-xs text-swu-muted">
-        Katalogfortschritt: {data.discovered} / {data.total}
+        {t('Katalogfortschritt: {{discovered}} / {{total}}', { discovered: data.discovered, total: data.total })}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-swu-muted">
-            <th className="px-2 py-1">Beschreibung</th>
-            <th>Entdeckung</th>
+            <th className="px-2 py-1">{t('Beschreibung')}</th>
+            <th>{t('Entdeckung')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1487,7 +1484,7 @@ function ShipClasses({
               </td>
               <td>
                 {entry.discoveredAt
-                  ? new Date(entry.discoveredAt).toLocaleString('de-DE')
+                  ? new Date(entry.discoveredAt).toLocaleString(localeTag())
                   : '---'}
               </td>
             </tr>
@@ -1534,22 +1531,22 @@ function Table({
 function titleFor(view: View) {
   return (
     {
-      settlers: 'Siedlerliste',
-      rankings: 'Ranglisten',
-      'system-types': 'Sternensystemtypen',
-      regions: 'Regionen',
-      systems: 'Sternensysteme',
-      'ship-classes': 'Schiffsrümpfe',
-      'station-classes': 'Stationsrümpfe',
-      'planet-types': 'Planetentypen',
-      'prestige-history': 'Ansehenshistorie',
-      'commodity-overview': 'Warenübersicht',
-      'trade-posts': 'Handelsstationen',
-      'rpg-ships': 'RPG-Schiffe',
-      npcs: 'NPCs & Administratoren',
-      crew: 'Crew',
-      'crew-species-moderation': 'Crew-Moderation',
-      statistics: 'Statistiken',
+      settlers: t('Siedlerliste'),
+      rankings: t('Ranglisten'),
+      'system-types': t('Sternensystemtypen'),
+      regions: t('Regionen'),
+      systems: t('Sternensysteme'),
+      'ship-classes': t('Schiffsrümpfe'),
+      'station-classes': t('Stationsrümpfe'),
+      'planet-types': t('Planetentypen'),
+      'prestige-history': t('Ansehenshistorie'),
+      'commodity-overview': t('Warenübersicht'),
+      'trade-posts': t('Handelsstationen'),
+      'rpg-ships': t('RPG-Schiffe'),
+      npcs: t('NPCs & Administratoren'),
+      crew: t('Crew'),
+      'crew-species-moderation': t('Crew-Moderation'),
+      statistics: t('Statistiken'),
     } as Record<View, string>
   )[view];
 }
@@ -1557,11 +1554,11 @@ export function rarity(value: string) {
   return (
     (
       {
-        COMMON: 'Häufig',
-        BINARY: 'Binär',
-        UNCOMMON: 'Ungewöhnlich',
-        RARE: 'Selten',
-        VERY_RARE: 'Sehr selten',
+        COMMON: t('Häufig'),
+        BINARY: t('Binär'),
+        UNCOMMON: t('Ungewöhnlich'),
+        RARE: t('Selten'),
+        VERY_RARE: t('Sehr selten'),
       } as Record<string, string>
     )[value] ?? value
   );

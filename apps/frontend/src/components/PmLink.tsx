@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useAuthStore } from '../stores/auth.store';
 import { QuickPmDialog } from './messaging/QuickPmDialog';
+import { t } from '../lib/i18n';
 
 interface PmLinkProps {
   playerId: number;
@@ -22,7 +23,7 @@ export function PmLink({
 
   if (playerId === ownUserId) return null;
 
-  const label = `Nachricht an ${playerName} schreiben`;
+  const label = t('Nachricht an {{playerName}} schreiben', { playerName });
 
   return (
     <>

@@ -13,6 +13,7 @@ import { api } from '../../services/api';
 import { type RuntimeSystemState } from './ship-system-presentation';
 import { useToastSetter } from '../Toast';
 import { combatReportsLines, type CombatReport } from './CombatReportDialog';
+import { t } from '../../lib/i18n';
 
 interface ShipControlCenterProps {
   shipId: number;
@@ -82,10 +83,10 @@ const SETTINGS_ICONS: Record<SettingsSystem, string> = {
   REACTOR_CHARGE_TRANSFER: 'wct',
 };
 const SETTINGS_LABELS: Record<SettingsSystem, string> = {
-  SUBSPACE_SCANNER: 'Subraumfeldsensoren',
-  RESOURCE_COLLECTOR: 'Bussardkollektor',
-  RESOURCE_CONVERTER: 'Aggregationssystem',
-  REACTOR_CHARGE_TRANSFER: 'Reaktorladungstransfer',
+  get SUBSPACE_SCANNER() { return t('Subraumfeldsensoren'); },
+  get RESOURCE_COLLECTOR() { return t('Bussardkollektor'); },
+  get RESOURCE_CONVERTER() { return t('Aggregationssystem'); },
+  get REACTOR_CHARGE_TRANSFER() { return t('Reaktorladungstransfer'); },
 };
 
 export function ShipControlCenter({
@@ -144,7 +145,7 @@ export function ShipControlCenter({
         setError(
           err instanceof Error
             ? err.message
-            : 'System konnte nicht umgeschaltet werden',
+            : t('System konnte nicht umgeschaltet werden'),
         );
       }
     } finally {
@@ -164,14 +165,14 @@ export function ShipControlCenter({
       setError(
         err instanceof Error
           ? err.message
-          : 'Torpedo konnte nicht gewählt werden',
+          : t('Torpedo konnte nicht gewählt werden'),
       );
     }
   }
   const systemRow = (key: 'SHIELDS' | 'WEAPONS') => {
     const state = systems?.[key];
     if (!state) return null;
-    const label = key === 'SHIELDS' ? 'Schilde' : 'Strahlenwaffen';
+    const label = key === 'SHIELDS' ? t('Schilde') : t('Strahlenwaffen');
     if (key === 'WEAPONS' && unalerted) return <UnalertedRow key={key} systemKey={key} label={label} />;
     return (
       <button
@@ -186,7 +187,7 @@ export function ShipControlCenter({
           alt=""
           className="size-5"
         />
-        {label} {state.active ? 'deaktivieren' : 'aktivieren'}
+        {label} {state.active ? t('deaktivieren') : t('aktivieren')}
       </button>
     );
   };
@@ -206,7 +207,7 @@ export function ShipControlCenter({
           src={`/assets/buttons/${SETTINGS_ICONS[key]}1.png`}
           hoverSrc={`/assets/buttons/${SETTINGS_ICONS[key]}2.png`}
         />
-        {SETTINGS_LABELS[key]} Einstellungen
+        {t('{{value}} Einstellungen', { value: SETTINGS_LABELS[key] })}
       </button>
     );
   };
@@ -222,21 +223,21 @@ export function ShipControlCenter({
       await api.post(`/spacecraft/${shipId}/construction`, {});
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Stationsaktion fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Stationsaktion fehlgeschlagen'));
     }
   }
   return (
     <section>
       <div className="overflow-hidden rounded-lg border border-swu-border bg-swu-surface text-xs" data-tutorial="ship-systems">
         <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-          Schiffskontrolle
+          {t('Schiffskontrolle')}
         </h3>
         {systemRow('SHIELDS')}
         {systemRow('WEAPONS')}
         {torpedoState && (
           <div className="grid grid-cols-2 border-b border-swu-border">
             {unalerted ? (
-              <UnalertedRow systemKey="TORPEDO_BANK" label="Projektilwaffe" bordered />
+              <UnalertedRow systemKey="TORPEDO_BANK" label={t('Projektilwaffe')} bordered />
             ) : (
             <button
               type="button"
@@ -249,8 +250,7 @@ export function ShipControlCenter({
                 alt=""
                 className="size-5"
               />
-              Projektilwaffe{' '}
-              {torpedoState.active ? 'deaktivieren' : 'aktivieren'}
+              {t('Projektilwaffe {{value}}', { value: torpedoState.active ? t('deaktivieren') : t('aktivieren') })}
             </button>
             )}
             <div className="p-1 text-swu-primary">
@@ -280,15 +280,14 @@ export function ShipControlCenter({
                     alt=""
                     className="size-5"
                   />
-                  keine Torpedos geladen
+                  {t('keine Torpedos geladen')}
                 </span>
               )}
               {torpedoes?.transport.length ? (
                 <div className="mt-1 text-swu-muted">
-                  Im Transport:{' '}
-                  {torpedoes.transport
+                  {t('Im Transport: {{value}}', { value: torpedoes.transport
                     .map((torpedo) => `${torpedo.name}: ${torpedo.amount}`)
-                    .join(', ')}
+                    .join(', ') })}
                 </div>
               ) : null}
             </div>
@@ -308,7 +307,7 @@ export function ShipControlCenter({
               className="size-5 shrink-0 self-center"
             />
             <span className="leading-5">
-              Tarnung {cloak.active ? 'deaktivieren' : 'aktivieren'}
+              {t('Tarnung {{value}}', { value: cloak.active ? t('deaktivieren') : t('aktivieren') })}
             </span>
           </button>
         )}
@@ -322,7 +321,7 @@ export function ShipControlCenter({
             className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
           >
             <img src={`/assets/system/${SYSTEM_ASSETS.TACHYON_SCANNER}`} alt="" className="size-5" />
-            Gravitationswellenscanner {tachyon.active ? 'deaktivieren' : 'aktivieren'}
+            {t('Gravitationswellenscanner {{value}}', { value: tachyon.active ? t('deaktivieren') : t('aktivieren') })}
           </button>
         )}
         {systems?.UPLINK && <StationUplinkPanel shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />}
@@ -330,7 +329,7 @@ export function ShipControlCenter({
         {systems?.BEAM_BLOCKER && (
           <div className="flex items-center gap-2 border-b border-swu-border px-2 py-1.5 text-swu-primary">
             <img src="/assets/system/22.png" alt="" className="size-5" />
-            Beamblocker · {systems.BEAM_BLOCKER.active ? 'aktiv' : 'inaktiv'} · {systems.BEAM_BLOCKER.integrity}% · 0 EPS
+            {t('Transferblocker · {{value}} · {{integrity}}% · 0 Energie', { value: systems.BEAM_BLOCKER.active ? t('aktiv') : t('inaktiv'), integrity: systems.BEAM_BLOCKER.integrity })}
           </div>
         )}
         {systems?.SHUTTLE_RAMP && (
@@ -347,7 +346,7 @@ export function ShipControlCenter({
             className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5"
           >
             <img src={`/assets/system/${SYSTEM_ASSETS.SHUTTLE_RAMP}`} alt="" className="size-5" />
-            Konstrukt errichten
+            {t('Konstrukt errichten')}
           </button>
         )}
         {laboratory && (
@@ -363,16 +362,15 @@ export function ShipControlCenter({
               className="size-5 shrink-0 self-center"
             />
             <span className="leading-5">
-              Astrometrisches Labor{' '}
-              {laboratory.active ? 'deaktivieren' : 'aktivieren'}
+              {t('Astrometrisches Labor {{value}}', { value: laboratory.active ? t('deaktivieren') : t('aktivieren') })}
             </span>
           </button>
         )}
       </div>
       {settingsDialog && (
         <Dialog
-          title={settingsDialog === 'SUBSPACE_SCANNER' ? SETTINGS_LABELS.SUBSPACE_SCANNER : `${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
-          label={`${SETTINGS_LABELS[settingsDialog]} Einstellungen`}
+          title={settingsDialog === 'SUBSPACE_SCANNER' ? SETTINGS_LABELS.SUBSPACE_SCANNER : t('{{value}} Einstellungen', { value: SETTINGS_LABELS[settingsDialog] })}
+          label={t('{{value}} Einstellungen', { value: SETTINGS_LABELS[settingsDialog] })}
           onClose={() => setSettingsDialog(null)}
         >
           {settingsDialog === 'SUBSPACE_SCANNER' && subspace && (
@@ -384,7 +382,7 @@ export function ShipControlCenter({
                 className="flex w-full items-center gap-2 border-b border-swu-border px-2 py-1.5 text-left text-swu-primary hover:bg-white/5 disabled:opacity-40"
               >
                 <HoverIcon src="/assets/buttons/subspace1.png" hoverSrc="/assets/buttons/subspace2.png" />
-                Subraumfeldsensoren {subspace.active ? 'deaktivieren' : 'aktivieren'}
+                {t('Subraumfeldsensoren {{value}}', { value: subspace.active ? t('deaktivieren') : t('aktivieren') })}
               </button>
               {subspace.active && (
                 <SubspaceSensorPanel key={shipId} shipId={shipId} refreshKey={JSON.stringify(systems)} onUpdate={onUpdate} />
@@ -403,11 +401,11 @@ export function ShipControlCenter({
         </Dialog>
       )}
       {constructionConfirm && (
-        <Dialog title="Stationsbau" label="Stationsbau bestätigen" onClose={() => setConstructionConfirm(false)}>
-          <p>Konstrukt für 5 Arbeitsdroiden, 100 Doonium und 50 Durastahl-Legierung errichten?</p>
+        <Dialog title={t('Stationsbau')} label={t('Stationsbau bestätigen')} onClose={() => setConstructionConfirm(false)}>
+          <p>{t('Konstrukt für 5 Arbeitsdroiden, 100 Doonium und 50 Durastahl-Legierung errichten?')}</p>
           <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={() => setConstructionConfirm(false)}>Abbrechen</button>
-            <button type="button" onClick={() => void buildConstruction()} className="text-swu-primary">Bestätigen</button>
+            <button type="button" onClick={() => setConstructionConfirm(false)}>{t('Abbrechen')}</button>
+            <button type="button" onClick={() => void buildConstruction()} className="text-swu-primary">{t('Bestätigen')}</button>
           </div>
         </Dialog>
       )}
@@ -430,7 +428,7 @@ function UnalertedRow({
       className={`flex w-full items-center gap-2 px-2 py-1.5 text-swu-muted ${bordered ? 'border-r' : 'border-b'} border-swu-border`}
     >
       <img src={`/assets/system/${SYSTEM_ASSETS[systemKey]}`} alt="" className="size-5 opacity-50" />
-      {label} bei Alarmstufe deaktiviert
+      {t('{{label}} bei Alarmstufe deaktiviert', { label })}
     </div>
   );
 }

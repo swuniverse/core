@@ -3,6 +3,7 @@ import type { ResourceCollectionDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function ResourceCollectionPanel({
   shipId,
@@ -38,7 +39,7 @@ export function ResourceCollectionPanel({
           setError(
             failure instanceof Error
               ? failure.message
-              : 'Sammeldaten konnten nicht geladen werden',
+              : t('Sammeldaten konnten nicht geladen werden'),
           );
       });
     return () => {
@@ -59,7 +60,7 @@ export function ResourceCollectionPanel({
       onUpdate();
     } catch (failure: unknown) {
       setError(
-        failure instanceof Error ? failure.message : 'Sammeln fehlgeschlagen',
+        failure instanceof Error ? failure.message : t('Sammeln fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -68,19 +69,18 @@ export function ResourceCollectionPanel({
   return (
     <details className="border-b border-swu-border p-2 text-xs" open>
       <summary className="font-bold text-swu-primary">
-        Ressourcen-Kollektor
+        {t('Ressourcen-Kollektor')}
       </summary>
-      <p className="my-1">15 EPS zum Einschalten · 10 EPS je aktivem Tick</p>
+      <p className="my-1">{t('15 Energie zum Einschalten · 10 Energie je aktivem Tick')}</p>
       {data && (
         <>
           <p role="status">
-            {data.state === 'GATHER_RESOURCES'
-              ? `Sammelt ${data.options.find((option) => option.commodityId === data.selectedCommodityId)?.name ?? 'Ressourcen'}`
-              : 'Sammeln inaktiv'}{' '}
-            · {data.freeCargo} Lager frei
+            {t('{{value}} · {{freeCargo}} Lager frei', { value: data.state === 'GATHER_RESOURCES'
+              ? t('Sammelt {{name}}', { name: data.options.find((option) => option.commodityId === data.selectedCommodityId)?.name ?? t('Ressourcen') })
+              : t('Sammeln inaktiv'), freeCargo: data.freeCargo })}
           </p>
           <label>
-            Ressource{' '}
+            {t('Ressource')}{' '}
             <select
               className="my-1 rounded bg-swu-bg p-1"
               value={choice}
@@ -89,7 +89,7 @@ export function ResourceCollectionPanel({
             >
               {data.options.map((option) => (
                 <option key={option.commodityId} value={option.commodityId}>
-                  {option.name} · Vorrat {option.stock}/{option.maxStock}
+                  {t('{{name}} · Vorrat {{stock}}/{{maxStock}}', { name: option.name, stock: option.stock, maxStock: option.maxStock })}
                 </option>
               ))}
             </select>
@@ -101,7 +101,7 @@ export function ResourceCollectionPanel({
               disabled={pending || !!data.blockReason || !choice}
               onClick={() => void save()}
             >
-              Sammeln
+              {t('Sammeln')}
             </button>
             {data.selectedCommodityId != null && (
               <button
@@ -110,7 +110,7 @@ export function ResourceCollectionPanel({
                 disabled={pending}
                 onClick={() => void save(true)}
               >
-                Sammeln beenden
+                {t('Sammeln beenden')}
               </button>
             )}
           </div>
@@ -118,8 +118,7 @@ export function ResourceCollectionPanel({
             <p className="mt-1 text-swu-muted">{data.blockReason}</p>
           )}
           <p className="mt-1 text-swu-muted">
-            Förderung im Tick bis das Lager voll oder der Feldvorrat erschöpft
-            ist. Bewegung beendet das Sammeln.
+            {t('Förderung im Tick bis das Lager voll oder der Feldvorrat erschöpft ist. Bewegung beendet das Sammeln.')}
           </p>
         </>
       )}

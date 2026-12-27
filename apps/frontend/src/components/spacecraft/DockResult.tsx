@@ -1,10 +1,11 @@
 import type { SpacecraftDockResultDto } from '@swuniverse/shared';
+import { t } from '../../lib/i18n';
 
 const STATUS_LABEL = {
-  docked: 'angedockt',
-  undocked: 'abgedockt',
-  skipped: 'übersprungen',
-  aborted: 'abgebrochen',
+  get docked() { return t('angedockt'); },
+  get undocked() { return t('abgedockt'); },
+  get skipped() { return t('übersprungen'); },
+  get aborted() { return t('abgebrochen'); },
 } as const;
 
 /** Dock/undock outcome as toast text, with STU's per-ship lines for fleet actions. */

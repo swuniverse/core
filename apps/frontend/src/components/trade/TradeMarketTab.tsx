@@ -11,11 +11,12 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const MODES: Array<{ value: TradeOfferSearchMode; label: string }> = [
-  { value: 'both', label: 'Angebot und Nachfrage' },
-  { value: 'offer', label: 'Im Angebot' },
-  { value: 'demand', label: 'In der Nachfrage' },
+  { value: 'both', get label() { return t('Angebot und Nachfrage'); } },
+  { value: 'offer', get label() { return t('Im Angebot'); } },
+  { value: 'demand', get label() { return t('In der Nachfrage'); } },
 ];
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -46,7 +47,7 @@ export function TradeMarketTab() {
       setResult(await api.get<TradeOfferSearchDto>(`/trade/offers?${params.toString()}`));
       setError(null);
     } catch (err) {
-      setError(errorText(err, 'Angebote konnten nicht geladen werden'));
+      setError(errorText(err, t('Angebote konnten nicht geladen werden')));
     }
   }, [commodityId, mode, postId, page]);
 
@@ -65,29 +66,29 @@ export function TradeMarketTab() {
       {result && result.licensedPosts.length > 0 && (
         <div className="flex flex-wrap gap-2 border border-swu-border bg-black/30 p-2">
           <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
-            <span className="text-swu-muted">Handelsposten</span>
+            <span className="text-swu-muted">{t('Handelsposten')}</span>
             <select
               value={postId ?? ''}
               onChange={(event) => filter(() => setPostId(event.target.value ? Number(event.target.value) : null))}
               className={filterSelectClass}
             >
-              <option value="">Alle lizenzierten Posten</option>
+              <option value="">{t('Alle lizenzierten Posten')}</option>
               {result.licensedPosts.map((post) => <option key={post.id} value={post.id}>{post.name}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
-            <span className="text-swu-muted">Ware</span>
+            <span className="text-swu-muted">{t('Ware')}</span>
             <select
               value={commodityId ?? ''}
               onChange={(event) => filter(() => setCommodityId(event.target.value ? Number(event.target.value) : null))}
               className={filterSelectClass}
             >
-              <option value="">Alle Waren</option>
+              <option value="">{t('Alle Waren')}</option>
               {result.commodities.map((commodity) => <option key={commodity.id} value={commodity.id}>{commodity.name}</option>)}
             </select>
           </label>
           <label className="flex items-center gap-1 max-lg:min-w-0 max-lg:max-w-full">
-            <span className="text-swu-muted">Modus</span>
+            <span className="text-swu-muted">{t('Modus')}</span>
             <select value={mode} onChange={(event) => filter(() => setMode(event.target.value as TradeOfferSearchMode))} className={filterSelectClass}>
               {MODES.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
             </select>
@@ -97,22 +98,22 @@ export function TradeMarketTab() {
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {!result ? (
-        <p className="text-swu-muted">Angebote werden geladen...</p>
+        <p className="text-swu-muted">{t('Angebote werden geladen...')}</p>
       ) : result.licensedPosts.length === 0 ? (
-        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">Du besitzt keine gültige Handelslizenz.</p>
+        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">{t('Du besitzt keine gültige Handelslizenz.')}</p>
       ) : result.items.length === 0 ? (
-        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">Keine Angebote vorhanden</p>
+        <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">{t('Keine Angebote vorhanden')}</p>
       ) : (
         <div className="overflow-x-auto border border-swu-border bg-black/30">
           <table className="w-full">
             <thead className="bg-swu-bg/60 text-left text-swu-muted">
               <tr>
                 <th className="px-2 py-1" />
-                <th className="px-2 py-1">Angebot</th>
-                <th className="px-2 py-1">Nachfrage</th>
-                <th className="px-2 py-1">Verfügbar</th>
-                <th className="px-2 py-1">Handelsposten</th>
-                <th className="px-2 py-1">Siedler</th>
+                <th className="px-2 py-1">{t('Angebot')}</th>
+                <th className="px-2 py-1">{t('Nachfrage')}</th>
+                <th className="px-2 py-1">{t('Verfügbar')}</th>
+                <th className="px-2 py-1">{t('Handelsposten')}</th>
+                <th className="px-2 py-1">{t('Siedler')}</th>
               </tr>
             </thead>
             <tbody>
@@ -120,10 +121,10 @@ export function TradeMarketTab() {
                 <tr key={offer.id} className="border-t border-swu-border/60">
                   <td className="px-2 py-1">
                     {offer.isOwn ? (
-                      <span className="text-swu-muted">Eigenes Angebot</span>
+                      <span className="text-swu-muted">{t('Eigenes Angebot')}</span>
                     ) : (
                       <button type="button" disabled={offer.maxTake < 1} onClick={() => setTaking(offer)} className={buttonClass}>
-                        Annehmen
+                        {t('Annehmen')}
                       </button>
                     )}
                   </td>
@@ -139,10 +140,10 @@ export function TradeMarketTab() {
         </div>
       )}
       {result && pages > 1 && (
-        <nav aria-label="Seiten" className="flex items-center gap-2">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className={buttonClass}>Zurück</button>
-          <span>Seite {page} von {pages}</span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)} className={buttonClass}>Weiter</button>
+        <nav aria-label={t('Seiten')} className="flex items-center gap-2">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className={buttonClass}>{t('Zurück')}</button>
+          <span>{t('Seite {{page}} von {{pages}}', { page, pages })}</span>
+          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)} className={buttonClass}>{t('Weiter')}</button>
         </nav>
       )}
       {taking && (
@@ -163,7 +164,7 @@ export function TradeMarketTab() {
 /** STU `changeSearchCommodity`: clicking goods filters the search by them. */
 function Goods({ id, name, amount, onSelect }: { id: number; name: string; amount: number; onSelect: () => void }) {
   return (
-    <button type="button" title={`Nach ${name} filtern`} onClick={onSelect} className="flex items-center gap-1 hover:text-swu-accent">
+    <button type="button" title={t('Nach {{name}} filtern', { name })} onClick={onSelect} className="flex items-center gap-1 hover:text-swu-accent">
       <img src={commodityImage(id)} alt="" className="size-5 object-contain" />
       {formatNumber(amount)} {name}
     </button>
@@ -191,26 +192,25 @@ function TakeOfferDialog({
       const result = await api.post<TakeTradeOfferResultDto>(`/trade/offers/${offer.id}/take`, { amount });
       await onTaken(result.message);
     } catch (err) {
-      setError(errorText(err, 'Angebot konnte nicht angenommen werden'));
+      setError(errorText(err, t('Angebot konnte nicht angenommen werden')));
     } finally {
       setPending(false);
     }
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Annehmen" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
+    <div role="dialog" aria-modal="true" aria-label={t('Annehmen')} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
       <section className="w-full max-w-md space-y-2 border border-swu-border bg-swu-bg p-3 text-xs shadow-xl">
         <header className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-swu-primary">Annehmen</h2>
-          <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">Schließen</button>
+          <h2 className="text-sm font-bold text-swu-primary">{t('Annehmen')}</h2>
+          <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">{t('Schließen')}</button>
         </header>
         <p>
-          <PlayerName name={offer.ownerName} /> bietet je {formatNumber(offer.offeredAmount)} {offer.offeredCommodityName} für{' '}
-          {formatNumber(offer.wantedAmount)} {offer.wantedCommodityName} am {offer.tradePostName}.
+          <PlayerName name={offer.ownerName} />{' '}{t('bietet je {{offeredAmount}} {{offeredCommodityName}} für {{wantedAmount}} {{wantedCommodityName}} am {{tradePostName}}.', { offeredAmount: formatNumber(offer.offeredAmount), offeredCommodityName: offer.offeredCommodityName, wantedAmount: formatNumber(offer.wantedAmount), wantedCommodityName: offer.wantedCommodityName, tradePostName: offer.tradePostName })}
         </p>
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1">
-            <span>Anzahl</span>
+            <span>{t('Anzahl')}</span>
             <NumberInput
               min={1}
               max={offer.maxTake}
@@ -219,18 +219,17 @@ function TakeOfferDialog({
               className={`${inputClass} w-16 text-center`}
             />
           </label>
-          <button type="button" onClick={() => setAmount(offer.maxTake)} className="border border-swu-border px-1">max</button>
-          <span className="text-swu-muted">höchstens {offer.maxTake}</span>
+          <button type="button" onClick={() => setAmount(offer.maxTake)} className="border border-swu-border px-1">{t('max')}</button>
+          <span className="text-swu-muted">{t('höchstens {{maxTake}}', { maxTake: offer.maxTake })}</span>
         </div>
         {valid && (
           <p>
-            Du gibst {formatNumber(amount * offer.wantedAmount)} {offer.wantedCommodityName} und erhältst{' '}
-            {formatNumber(amount * offer.offeredAmount)} {offer.offeredCommodityName}.
+            {t('Du gibst {{value}} {{wantedCommodityName}} und erhältst {{value2}} {{offeredCommodityName}}.', { value: formatNumber(amount * offer.wantedAmount), wantedCommodityName: offer.wantedCommodityName, value2: formatNumber(amount * offer.offeredAmount), offeredCommodityName: offer.offeredCommodityName })}
           </p>
         )}
         {error && <p role="alert" className="text-red-300">{error}</p>}
         <button type="button" disabled={pending || !valid} onClick={() => void take()} className={buttonClass}>
-          Angebot annehmen
+          {t('Angebot annehmen')}
         </button>
       </section>
     </div>

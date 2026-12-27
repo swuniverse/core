@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import type { AnomalyViewDto } from '@swuniverse/shared';
 import { anomalyImage } from '../../lib/assets';
+import { t } from '../../lib/i18n';
 
 export function formatAnomaly(anomaly: AnomalyViewDto): string {
   // Seasonal anomalies (with an id) jump every tick, so a remaining-time counter is meaningless.
   if (anomaly.id != null) return anomaly.name;
-  const duration = `noch ${anomaly.remainingTicks} ${anomaly.remainingTicks === 1 ? 'Tick' : 'Ticks'}`;
+  const duration = anomaly.remainingTicks === 1
+    ? t('noch 1 Tick')
+    : t('noch {{ticks}} Ticks', { ticks: anomaly.remainingTicks });
   return anomaly.intensity == null
     ? `${anomaly.name} (${duration})`
-    : `${anomaly.name} (Intensität ${anomaly.intensity}, ${duration})`;
+    : t('{{name}} (Intensität {{intensity}}, {{duration}})', { name: anomaly.name, intensity: anomaly.intensity, duration });
 }
 
 /** Map overlay for the anomalies of one field, layered like STU's anomaly layer. */

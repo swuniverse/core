@@ -16,7 +16,7 @@ const details: StarmapGalaxyFieldDetailsDto = {
     licenseCondition: { commodityId: 5, commodityName: 'Tibanna', amount: 100, durationDays: 7 },
   },
   region: { id: 4, name: 'Anoat-Sektor', description: 'Gasriesen' },
-  effectTexts: ['Leck am EPS'],
+  effectTexts: ['Leck im Energiesystem'],
   isImpassable: true,
   databaseSystemId: 9,
 };
@@ -26,7 +26,7 @@ describe('fieldTooltipLines', () => {
     expect(fieldTooltipLines({ ...field, details })).toEqual([
       '4, 7',
       'Asteroidenfeld',
-      'Leck am EPS',
+      'Leck im Energiesystem',
       'Unpassierbar',
       'Gebiet: Wolkenstadt (Lando)',
       'Posten Bespin (Lizenz für 7 Tage: 100 Tibanna) über Bespin-System, Anoat-Sektor',

@@ -32,7 +32,7 @@ describe('StarmapControlPanel field details', () => {
         territoryOwner: { playerId: 7, playerName: 'Lando', allianceId: null, allianceName: null },
         tradePost: { id: 20, name: 'Posten Bespin', licenseCondition: null },
         region: { id: 4, name: 'Anoat-Sektor', description: 'Gasriesen am Rand' },
-        effectTexts: ['Leck am EPS'],
+        effectTexts: ['Leck im Energiesystem'],
         isImpassable: true,
         databaseSystemId: 9,
       },
@@ -42,7 +42,7 @@ describe('StarmapControlPanel field details', () => {
     expect(screen.getByRole('link', { name: 'Posten Bespin' }).getAttribute('href')).toBe('/trade?post=20');
     expect(screen.getByText('Region: Anoat-Sektor')).toBeTruthy();
     expect(screen.getByText('Gasriesen am Rand')).toBeTruthy();
-    expect(screen.getByText('Leck am EPS')).toBeTruthy();
+    expect(screen.getByText('Leck im Energiesystem')).toBeTruthy();
     expect(screen.getByText('Unpassierbar', { selector: 'p' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Datenbank' }).getAttribute('href')).toBe('/database/systems/9');
   });

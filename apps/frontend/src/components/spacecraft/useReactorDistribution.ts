@@ -13,6 +13,7 @@ import {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 type Distribution = Pick<
   SpacecraftEnergyFlowDto,
@@ -34,7 +35,7 @@ export const ReactorDistributionContext =
 
 export function useReactorControls(): ReactorDistributionControls {
   const controls = useContext(ReactorDistributionContext);
-  if (!controls) throw new Error('Missing reactor distribution context');
+  if (!controls) throw new Error(t('Missing reactor distribution context'));
   return controls;
 }
 
@@ -126,7 +127,7 @@ export function useReactorDistribution(
         const failureReason = (err: unknown) =>
           err instanceof Error
             ? err.message
-            : 'Reaktorverteilung fehlgeschlagen';
+            : t('Reaktorverteilung fehlgeschlagen');
 
         if (!unchanged || fleetMembers) {
           needsRefresh.current = true;

@@ -24,8 +24,9 @@ import { MessageCard, PageNumbers, type FolderMessage } from '../components/mess
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
-const messageCount = (count: number) => `${count} ${count === 1 ? 'Nachricht' : 'Nachrichten'}`;
+const messageCount = (count: number) => `${count} ${count === 1 ? t('Nachricht') : t('Nachrichten')}`;
 
 type OriginSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
@@ -59,13 +60,13 @@ const MESSAGE_FOLDERS: Array<{
   route: string;
   icon: string;
 }> = [
-  { folder: 'PERSONAL', label: 'Persönlich', route: 'personal', icon: '✉' },
-  { folder: 'SHIP', label: 'Schiffe', route: 'ship', icon: '▲' },
-  { folder: 'COLONY', label: 'Kolonien', route: 'colony', icon: '◉' },
-  { folder: 'TRADE', label: 'Handel', route: 'trade', icon: '↔' },
-  { folder: 'SYSTEM', label: 'System', route: 'system', icon: '◆' },
-  { folder: 'OUTBOX', label: 'Postausgang', route: 'outbox', icon: '↗' },
-  { folder: 'STATION', label: 'Station', route: 'station', icon: '▣' },
+  { folder: 'PERSONAL', get label() { return t('Persönlich'); }, route: 'personal', icon: '✉' },
+  { folder: 'SHIP', get label() { return t('Schiffe'); }, route: 'ship', icon: '▲' },
+  { folder: 'COLONY', get label() { return t('Kolonien'); }, route: 'colony', icon: '◉' },
+  { folder: 'TRADE', get label() { return t('Handel'); }, route: 'trade', icon: '↔' },
+  { folder: 'SYSTEM', get label() { return t('System'); }, route: 'system', icon: '◆' },
+  { folder: 'OUTBOX', get label() { return t('Postausgang'); }, route: 'outbox', icon: '↗' },
+  { folder: 'STATION', get label() { return t('Station'); }, route: 'station', icon: '▣' },
 ];
 
 export function getMessageTargetRoute(
@@ -103,7 +104,7 @@ function OriginSeverityBadge({ severity }: { severity: OriginSeverity | null | u
   return (
     <span
       className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] font-bold ${severityStyles[severity]}`}
-      aria-label={`Schweregrad: ${severity}`}
+      aria-label={t('Schweregrad: {{severity}}', { severity })}
     >
       {severity}
     </span>
@@ -145,42 +146,42 @@ function MessageActionRail({
 
   return (
     <div className="space-y-3 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
-      <RailSection title="Aktionen">
-        <RailButton onClick={onCompose}>Nachricht verfassen</RailButton>
-        <RailButton onClick={onContacts}>Kontakte und Ignorierliste</RailButton>
+      <RailSection title={t('Aktionen')}>
+        <RailButton onClick={onCompose}>{t('Nachricht verfassen')}</RailButton>
+        <RailButton onClick={onContacts}>{t('Kontakte und Ignorierliste')}</RailButton>
         {!isCompose && incomingFolder && (
           <>
             <RailButton onClick={onSelectAll} disabled={messages.length === 0}>
-              Alle selektieren
+              {t('Alle selektieren')}
             </RailButton>
             <RailButton onClick={onClearSelection} disabled={selectedIds.size === 0}>
-              Alle deselektieren
+              {t('Alle deselektieren')}
             </RailButton>
             <RailButton onClick={onDeleteSelected} disabled={selectedIds.size === 0}>
-              Alle selektierten löschen{selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}
+              {t('Alle selektierten löschen{{value}}', { value: selectedIds.size > 0 ? ` (${selectedIds.size})` : '' })}
             </RailButton>
             <RailButton onClick={onMarkFolderRead}>
-              Ordner als gelesen markieren
+              {t('Ordner als gelesen markieren')}
             </RailButton>
             <RailButton onClick={onEmptyFolder} danger>
-              Ordner leeren
+              {t('Ordner leeren')}
             </RailButton>
           </>
         )}
       </RailSection>
 
-      <RailSection title="Notizen">
+      <RailSection title={t('Notizen')}>
         <Link
           to="/notes"
-          aria-label="Notizzettel öffnen"
+          aria-label={t('Notizzettel öffnen')}
           className="block rounded px-2 py-1.5 text-swu-muted hover:bg-swu-bg hover:text-swu-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent"
         >
-          Notizzettel öffnen
+          {t('Notizzettel öffnen')}
         </Link>
       </RailSection>
 
-      <RailSection title="Ordner">
-        <nav aria-label="Nachrichtenordner" className="space-y-1">
+      <RailSection title={t('Ordner')}>
+        <nav aria-label={t('Nachrichtenordner')} className="space-y-1">
           {MESSAGE_FOLDERS.map((entry) => {
             const summary = folders.find((item) => item.folder === entry.folder) ?? {
               unread: 0,
@@ -264,23 +265,23 @@ function ConfirmationDialog({
   const contacts = kind === 'delete-contacts' || kind === 'delete-all-contacts';
   const ignores = kind === 'delete-ignores' || kind === 'delete-all-ignores';
   const title = emptyFolder
-    ? 'Ordner leeren?'
+    ? t('Ordner leeren?')
     : contacts
-      ? 'Kontakte löschen?'
+      ? t('Kontakte löschen?')
       : ignores
-        ? 'Ignorierungen löschen?'
-        : 'Nachrichten löschen?';
+        ? t('Ignorierungen löschen?')
+        : t('Nachrichten löschen?');
   const description = emptyFolder
-    ? 'Alle Nachrichten im aktuellen Ordner werden entfernt.'
+    ? t('Alle Nachrichten im aktuellen Ordner werden entfernt.')
     : kind === 'delete-all-contacts'
-      ? 'Alle Kontakte werden entfernt.'
+      ? t('Alle Kontakte werden entfernt.')
       : kind === 'delete-all-ignores'
-        ? 'Alle Ignorierungen werden entfernt.'
+        ? t('Alle Ignorierungen werden entfernt.')
         : contacts
-          ? `${count} ausgewählte Kontakte werden entfernt.`
+          ? t('{{number}} ausgewählte Kontakte werden entfernt.', { number: count })
           : ignores
-            ? `${count} ausgewählte Ignorierungen werden entfernt.`
-            : `${count} ausgewählte Nachrichten werden entfernt.`;
+            ? t('{{number}} ausgewählte Ignorierungen werden entfernt.', { number: count })
+            : t('{{number}} ausgewählte Nachrichten werden entfernt.', { number: count });
   const dialogRef = useRef<HTMLElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -342,23 +343,23 @@ function ConfirmationDialog({
             onClick={onCancel}
             className="rounded border border-swu-border px-3 py-1.5 text-xs text-swu-primary"
           >
-            Abbrechen
+            {t('Abbrechen')}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             aria-label={
               emptyFolder
-                ? 'Ordner leeren bestätigen'
+                ? t('Ordner leeren bestätigen')
                 : contacts
-                  ? 'Kontakte löschen bestätigen'
+                  ? t('Kontakte löschen bestätigen')
                   : ignores
-                    ? 'Ignorierungen löschen bestätigen'
-                    : 'Nachrichten löschen bestätigen'
+                    ? t('Ignorierungen löschen bestätigen')
+                    : t('Nachrichten löschen bestätigen')
             }
             className="rounded border border-red-500/70 bg-red-950/40 px-3 py-1.5 text-xs text-red-300"
           >
-            {emptyFolder ? 'Ordner leeren' : 'Löschen'}
+            {emptyFolder ? t('Ordner leeren') : t('Löschen')}
           </button>
         </div>
       </section>
@@ -392,9 +393,9 @@ type Confirmation =
   | null;
 
 const CONTACT_MODE_LABELS: Record<ContactMode, string> = {
-  [ContactMode.FRIEND]: 'Freund',
-  [ContactMode.NEUTRAL]: 'Neutral',
-  [ContactMode.ENEMY]: 'Feind',
+  get [ContactMode.FRIEND]() { return t('Freund'); },
+  get [ContactMode.NEUTRAL]() { return t('Neutral'); },
+  get [ContactMode.ENEMY]() { return t('Feind'); },
 };
 
 const CONTACT_MODE_STYLES: Record<ContactMode, string> = {
@@ -610,14 +611,16 @@ export function MessagesPage() {
       actionResult.show(
         affected < ids.length
           ? [
-              `${messageCount(affected)} gelöscht`,
-              `${messageCount(ids.length - affected)} ${ids.length - affected === 1 ? 'konnte' : 'konnten'} nicht gelöscht werden`,
+              t('{{affected}} gelöscht', { affected: messageCount(affected) }),
+              ids.length - affected === 1
+                ? t('1 Nachricht konnte nicht gelöscht werden')
+                : t('{{total}} Nachrichten konnten nicht gelöscht werden', { total: ids.length - affected }),
             ]
-          : [`${messageCount(affected)} gelöscht`],
+          : [t('{{affected}} gelöscht', { affected: messageCount(affected) })],
       );
       await refreshCurrentFolder();
     } catch {
-      setActionError('Nachrichten konnten nicht gelöscht werden.');
+      setActionError(t('Nachrichten konnten nicht gelöscht werden.'));
     }
   };
 
@@ -626,10 +629,10 @@ export function MessagesPage() {
     setActionError(null);
     try {
       const { affected } = await api.post<{ affected: number }>(customId !== null ? `/messages/user-folders/${customId}/mark-read` : `/messages/folders/${folder.toLowerCase()}/mark-read`, {});
-      actionResult.show([`${messageCount(affected)} als gelesen markiert`]);
+      actionResult.show([t('{{messages}} als gelesen markiert', { messages: messageCount(affected) })]);
       await refreshCurrentFolder();
     } catch {
-      setActionError('Der Ordner konnte nicht als gelesen markiert werden.');
+      setActionError(t('Der Ordner konnte nicht als gelesen markiert werden.'));
     }
   };
 
@@ -643,12 +646,12 @@ export function MessagesPage() {
     try {
       const { affected } = await api.post<{ affected: number }>(customId !== null ? `/messages/user-folders/${customId}/empty` : `/messages/folders/${folder.toLowerCase()}/empty`, {});
       setConfirmation(null);
-      actionResult.show([`Ordner geleert: ${messageCount(affected)} gelöscht`]);
+      actionResult.show([t('Ordner geleert: {{affected}} gelöscht', { affected: messageCount(affected) })]);
       setSelectedIds(new Set());
       setPage(1);
       await refreshCurrentFolder(1);
     } catch {
-      setActionError('Der Ordner konnte nicht geleert werden.');
+      setActionError(t('Der Ordner konnte nicht geleert werden.'));
     }
   };
 
@@ -676,7 +679,7 @@ export function MessagesPage() {
         ),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Kontaktmodus konnte nicht gespeichert werden');
+      toast.error(error instanceof Error ? error.message : t('Kontaktmodus konnte nicht gespeichert werden'));
     }
   };
 
@@ -685,7 +688,7 @@ export function MessagesPage() {
       await api.post('/messages/user-folders/move', { ids: [id], folderId });
       await refreshCurrentFolder();
     } catch {
-      setActionError('Die Nachricht konnte nicht verschoben werden.');
+      setActionError(t('Die Nachricht konnte nicht verschoben werden.'));
     }
   };
 
@@ -739,7 +742,7 @@ export function MessagesPage() {
       const updated = await api.patch<ContactDto>(`/contacts/${contact.id}/permissions`, permissions);
       setContacts((current) => current.map((entry) => entry.id === contact.id ? updated : entry));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Kontaktfreigabe konnte nicht gespeichert werden');
+      toast.error(error instanceof Error ? error.message : t('Kontaktfreigabe konnte nicht gespeichert werden'));
     } finally {
       setPendingContactPermissions((current) => { const next = new Set(current); next.delete(contact.id); return next; });
     }
@@ -778,7 +781,7 @@ export function MessagesPage() {
     });
     const removed = all ? new Set(contacts.map((entry) => entry.id)) : selectedContactIds;
     setContacts((current) => current.filter((entry) => !removed.has(entry.id)));
-    actionResult.show([`${removed.size} ${removed.size === 1 ? 'Kontakt' : 'Kontakte'} gelöscht`]);
+    actionResult.show([t('{{size}} {{value}} gelöscht', { size: removed.size, value: removed.size === 1 ? t('Kontakt') : t('Kontakte') })]);
     setSelectedContactIds(new Set());
     setConfirmation(null);
   };
@@ -806,7 +809,7 @@ export function MessagesPage() {
       ? new Set(ignoredPlayers.map((entry) => entry.id))
       : selectedIgnoreIds;
     setIgnoredPlayers((current) => current.filter((entry) => !removed.has(entry.id)));
-    actionResult.show([`${removed.size} ${removed.size === 1 ? 'Eintrag' : 'Einträge'} von der Ignorierliste gelöscht`]);
+    actionResult.show([t('{{size}} {{value}} von der Ignorierliste gelöscht', { size: removed.size, value: removed.size === 1 ? t('Eintrag') : t('Einträge') })]);
     setSelectedIgnoreIds(new Set());
     setConfirmation(null);
   };
@@ -829,7 +832,7 @@ export function MessagesPage() {
     } catch (error) {
       const message = error instanceof Error
         ? error.message
-        : 'Die Nachricht konnte nicht gesendet werden.';
+        : t('Die Nachricht konnte nicht gesendet werden.');
       toast.error(message);
       setSendError(message);
     }
@@ -843,19 +846,19 @@ export function MessagesPage() {
   const timeAgo = (dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'gerade eben';
-    if (mins < 60) return `vor ${mins}m`;
+    if (mins < 1) return t('gerade eben');
+    if (mins < 60) return t('vor {{mins}}m', { mins });
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `vor ${hrs}h`;
+    if (hrs < 24) return t('vor {{hrs}}h', { hrs });
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `vor ${days}d`;
+    if (days < 7) return t('vor {{days}}d', { days });
     return formatGameDate(dateStr);
   };
 
   return (
     <div className="p-3 md:p-6">
       <div className="mb-4 space-y-3">
-        <PageHeader segments={[{ label: 'Nachrichten' }]} />
+        <PageHeader segments={[{ label: t('Nachrichten') }]} />
         <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
       </div>
 
@@ -866,14 +869,14 @@ export function MessagesPage() {
         aria-controls="mobile-message-actions"
         className="mb-3 w-full rounded-lg border border-swu-border bg-swu-surface px-3 py-2 text-left text-xs text-swu-primary md:hidden"
       >
-        Aktionen und Ordner anzeigen
+        {t('Aktionen und Ordner anzeigen')}
       </button>
 
       <div className="flex flex-col gap-4 md:flex-row">
         <aside
           data-tutorial="message-folders"
           id="mobile-message-actions"
-          aria-label="Nachrichtenaktionen"
+          aria-label={t('Nachrichtenaktionen')}
           className={`${mobileActionsOpen ? 'block' : 'hidden'} order-first w-full md:order-last md:block md:w-60 md:shrink-0`}
         >
           <MessageActionRail
@@ -897,7 +900,7 @@ export function MessagesPage() {
             onRefresh={refreshUserFolders}
             moveIds={tab === 'folders' && folder === 'PERSONAL' ? [...selectedIds] : []}
             onMoved={async (affected, folderName) => {
-              actionResult.show([`${messageCount(affected)} nach „${folderName}“ verschoben`]);
+              actionResult.show([t('{{affected}} nach „{{folderName}}“ verschoben', { affected: messageCount(affected), folderName })]);
               await refreshCurrentFolder();
             }} />
         </aside>
@@ -911,15 +914,15 @@ export function MessagesPage() {
       {tab === 'ignore-list' ? (
         <div className="space-y-4 text-xs">
           <section className="border border-swu-border bg-swu-surface/70">
-            <header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">Ignorierliste</header>
+            <header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">{t('Ignorierliste')}</header>
             {ignoredPlayers.length === 0 ? (
-              <p className="p-3 text-swu-muted">Du ignorierst derzeit keinen Siedler.</p>
+              <p className="p-3 text-swu-muted">{t('Du ignorierst derzeit keinen Siedler.')}</p>
             ) : (
               <table className="w-full">
                 <tbody>
                   {ignoredPlayers.map((entry) => (
                     <tr key={entry.id} className="border-t border-swu-border">
-                      <td className="px-2 py-1"><input type="checkbox" aria-label={`${entry.ignoredUsername} markieren`} checked={selectedIgnoreIds.has(entry.id)} onChange={() => setSelectedIgnoreIds((current) => { const next = new Set(current); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next; })} /></td>
+                      <td className="px-2 py-1"><input type="checkbox" aria-label={t('{{ignoredUsername}} markieren', { ignoredUsername: entry.ignoredUsername })} checked={selectedIgnoreIds.has(entry.id)} onChange={() => setSelectedIgnoreIds((current) => { const next = new Set(current); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next; })} /></td>
                       <td className="px-2 py-1"><Link to={`/players/${entry.ignoredUserId}`} className="text-swu-primary hover:text-swu-accent"><PlayerName name={entry.ignoredUsername} /></Link></td>
                       <td className="px-2 py-1 text-swu-muted">{formatDateTime(entry.createdAt)}</td>
                     </tr>
@@ -927,40 +930,40 @@ export function MessagesPage() {
                 </tbody>
               </table>
             )}
-            <div className="flex gap-2 border-t border-swu-border p-2"><button disabled={!selectedIgnoreIds.size} onClick={() => setConfirmation('delete-ignores')} className="border border-swu-border px-2 py-1 disabled:opacity-40">Markierte löschen</button><button disabled={!ignoredPlayers.length} onClick={() => setConfirmation('delete-all-ignores')} className="border border-swu-border px-2 py-1 disabled:opacity-40">Alle löschen</button></div>
+            <div className="flex gap-2 border-t border-swu-border p-2"><button disabled={!selectedIgnoreIds.size} onClick={() => setConfirmation('delete-ignores')} className="border border-swu-border px-2 py-1 disabled:opacity-40">{t('Markierte löschen')}</button><button disabled={!ignoredPlayers.length} onClick={() => setConfirmation('delete-all-ignores')} className="border border-swu-border px-2 py-1 disabled:opacity-40">{t('Alle löschen')}</button></div>
           </section>
-          <section className="border border-swu-border bg-swu-surface/70 p-3"><h2 className="mb-2 font-bold text-swu-primary">Siedler ignorieren</h2><div className="flex gap-2"><input aria-label="Siedler-ID ignorieren" value={newIgnoredPlayerId} onChange={(event) => setNewIgnoredPlayerId(event.target.value)} placeholder="Siedler-ID" className="border border-swu-border bg-swu-bg px-2 py-1" /><button onClick={() => void addIgnoredPlayer()} className="border border-swu-accent px-2 py-1 text-swu-accent">Ignorieren</button></div></section>
-          <section className="border border-swu-border bg-swu-surface/70"><header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">Siedler, die Dich ignorieren</header>{ignoredBy.length === 0 ? <p className="p-3 text-swu-muted">Keine Einträge.</p> : <table className="w-full"><tbody>{ignoredBy.map((entry) => <tr key={entry.id} className="border-t border-swu-border"><td className="px-2 py-1"><Link to={`/players/${entry.ownerId}`} className="text-swu-primary"><PlayerName name={entry.ownerUsername} /></Link></td><td className="px-2 py-1 text-swu-muted">{formatDateTime(entry.createdAt)}</td></tr>)}</tbody></table>}</section>
-          <button type="button" onClick={() => setSearchParams({ tab: 'contacts' })} className="text-swu-primary hover:text-swu-accent">Zur Kontaktliste</button>
+          <section className="border border-swu-border bg-swu-surface/70 p-3"><h2 className="mb-2 font-bold text-swu-primary">{t('Siedler ignorieren')}</h2><div className="flex gap-2"><input aria-label={t('Siedler-ID ignorieren')} value={newIgnoredPlayerId} onChange={(event) => setNewIgnoredPlayerId(event.target.value)} placeholder={t('Siedler-ID')} className="border border-swu-border bg-swu-bg px-2 py-1" /><button onClick={() => void addIgnoredPlayer()} className="border border-swu-accent px-2 py-1 text-swu-accent">{t('Ignorieren')}</button></div></section>
+          <section className="border border-swu-border bg-swu-surface/70"><header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">{t('Siedler, die Dich ignorieren')}</header>{ignoredBy.length === 0 ? <p className="p-3 text-swu-muted">{t('Keine Einträge.')}</p> : <table className="w-full"><tbody>{ignoredBy.map((entry) => <tr key={entry.id} className="border-t border-swu-border"><td className="px-2 py-1"><Link to={`/players/${entry.ownerId}`} className="text-swu-primary"><PlayerName name={entry.ownerUsername} /></Link></td><td className="px-2 py-1 text-swu-muted">{formatDateTime(entry.createdAt)}</td></tr>)}</tbody></table>}</section>
+          <button type="button" onClick={() => setSearchParams({ tab: 'contacts' })} className="text-swu-primary hover:text-swu-accent">{t('Zur Kontaktliste')}</button>
         </div>
       ) : tab === 'contacts' ? (
         <div className="space-y-4 text-xs">
           <section className="border border-swu-border bg-swu-surface/70">
-            <header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">Kontakte</header>
+            <header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">{t('Kontakte')}</header>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
-                <thead><tr className="bg-swu-header text-swu-text"><th></th><th className="px-2 py-1">Siedler</th><th>Modus</th><th>Als Freund behandeln</th><th>Live-Position teilen</th><th>Kommentar</th><th>Datum</th><th>Aktion</th></tr></thead>
+                <thead><tr className="bg-swu-header text-swu-text"><th></th><th className="px-2 py-1">{t('Siedler')}</th><th>{t('Modus')}</th><th>{t('Als Freund behandeln')}</th><th>{t('Live-Position teilen')}</th><th>{t('Kommentar')}</th><th>{t('Datum')}</th><th>{t('Aktion')}</th></tr></thead>
                 <tbody>
                   {contacts.map((contact) => (
                     <tr key={contact.id} className="border-t border-swu-border">
-                      <td className="px-2 py-1"><input type="checkbox" aria-label={`${contact.contactUsername} markieren`} checked={selectedContactIds.has(contact.id)} onChange={() => setSelectedContactIds((current) => { const next = new Set(current); if (next.has(contact.id)) next.delete(contact.id); else next.add(contact.id); return next; })} /></td>
+                      <td className="px-2 py-1"><input type="checkbox" aria-label={t('{{contactUsername}} markieren', { contactUsername: contact.contactUsername })} checked={selectedContactIds.has(contact.id)} onChange={() => setSelectedContactIds((current) => { const next = new Set(current); if (next.has(contact.id)) next.delete(contact.id); else next.add(contact.id); return next; })} /></td>
                       <td className="px-2 py-1"><PlayerAvatar name={contact.contactUsername} avatar={null} faction={null} decorative className="mr-2 size-7" /><Link to={`/players/${contact.contactUserId}`} className="text-swu-primary hover:text-swu-accent"><PlayerName name={contact.contactUsername} /></Link></td>
-                      <td className="px-2 py-1"><select aria-label={`Modus für ${contact.contactUsername}`} value={contact.mode} onChange={(event) => void updateContactMode(contact, event.target.value as ContactMode)} className={`bg-swu-bg border border-swu-border px-1 py-0.5 ${CONTACT_MODE_STYLES[contact.mode]}`}>{Object.values(ContactMode).map((mode) => <option key={mode} value={mode}>{CONTACT_MODE_LABELS[mode]}</option>)}</select></td>
-                      <td className="px-2 py-1 text-center"><input type="checkbox" aria-label={`Als Freund behandeln: ${contact.contactUsername}`} title="Du behandelst diesen Kontakt als Freund; die Gegenrichtung bleibt unverändert." checked={contact.treatAsFriend ?? false} disabled={pendingContactPermissions.has(contact.id)} onChange={(event) => void updateContactPermissions(contact, { treatAsFriend: event.target.checked })} /></td>
-                      <td className="px-2 py-1 text-center"><input type="checkbox" aria-label={`Live-Position teilen mit ${contact.contactUsername}`} title="Du teilst Deine eigenen Schiffspositionen mit diesem Kontakt, nicht umgekehrt." checked={contact.shareLivePositions ?? false} disabled={pendingContactPermissions.has(contact.id)} onChange={(event) => void updateContactPermissions(contact, { shareLivePositions: event.target.checked })} /></td>
-                      <td className="px-2 py-1"><input defaultValue={contact.comment} aria-label={`Kommentar für ${contact.contactUsername}`} onBlur={(event) => void updateContactComment(contact, event.target.value)} className="bg-swu-bg border border-swu-border px-1 py-0.5" /></td>
+                      <td className="px-2 py-1"><select aria-label={t('Modus für {{contactUsername}}', { contactUsername: contact.contactUsername })} value={contact.mode} onChange={(event) => void updateContactMode(contact, event.target.value as ContactMode)} className={`bg-swu-bg border border-swu-border px-1 py-0.5 ${CONTACT_MODE_STYLES[contact.mode]}`}>{Object.values(ContactMode).map((mode) => <option key={mode} value={mode}>{CONTACT_MODE_LABELS[mode]}</option>)}</select></td>
+                      <td className="px-2 py-1 text-center"><input type="checkbox" aria-label={t('Als Freund behandeln: {{contactUsername}}', { contactUsername: contact.contactUsername })} title={t('Du behandelst diesen Kontakt als Freund; die Gegenrichtung bleibt unverändert.')} checked={contact.treatAsFriend ?? false} disabled={pendingContactPermissions.has(contact.id)} onChange={(event) => void updateContactPermissions(contact, { treatAsFriend: event.target.checked })} /></td>
+                      <td className="px-2 py-1 text-center"><input type="checkbox" aria-label={t('Live-Position teilen mit {{contactUsername}}', { contactUsername: contact.contactUsername })} title={t('Du teilst Deine eigenen Schiffspositionen mit diesem Kontakt, nicht umgekehrt.')} checked={contact.shareLivePositions ?? false} disabled={pendingContactPermissions.has(contact.id)} onChange={(event) => void updateContactPermissions(contact, { shareLivePositions: event.target.checked })} /></td>
+                      <td className="px-2 py-1"><input defaultValue={contact.comment} aria-label={t('Kommentar für {{contactUsername}}', { contactUsername: contact.contactUsername })} onBlur={(event) => void updateContactComment(contact, event.target.value)} className="bg-swu-bg border border-swu-border px-1 py-0.5" /></td>
                       <td className="px-2 py-1">{formatDateTime(contact.createdAt)}</td>
-                      <td className="px-2 py-1"><PmLink playerId={contact.contactUserId} playerName={contact.contactUsername} className="text-swu-primary">PM</PmLink></td>
+                      <td className="px-2 py-1"><PmLink playerId={contact.contactUserId} playerName={contact.contactUsername} className="text-swu-primary">{t('PM')}</PmLink></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="flex gap-2 border-t border-swu-border p-2"><button disabled={!selectedContactIds.size} onClick={() => setConfirmation('delete-contacts')} className="border border-swu-border px-2 py-1 disabled:opacity-40">Markierte löschen</button><button disabled={!contacts.length} onClick={() => setConfirmation('delete-all-contacts')} className="border border-swu-border px-2 py-1 disabled:opacity-40">Alle löschen</button></div>
+            <div className="flex gap-2 border-t border-swu-border p-2"><button disabled={!selectedContactIds.size} onClick={() => setConfirmation('delete-contacts')} className="border border-swu-border px-2 py-1 disabled:opacity-40">{t('Markierte löschen')}</button><button disabled={!contacts.length} onClick={() => setConfirmation('delete-all-contacts')} className="border border-swu-border px-2 py-1 disabled:opacity-40">{t('Alle löschen')}</button></div>
           </section>
-          <section className="border border-swu-border bg-swu-surface/70 p-3"><h2 className="mb-2 font-bold text-swu-primary">Kontakt hinzufügen</h2><div className="flex flex-wrap gap-2"><input aria-label="Siedler-ID" value={newContactId} onChange={(event) => setNewContactId(event.target.value)} placeholder="Siedler-ID" className="bg-swu-bg border border-swu-border px-2 py-1" /><div className="relative"><input aria-label="Siedlername" value={newContactName} onChange={(event) => searchContact(event.target.value)} placeholder="Name suchen" className="bg-swu-bg border border-swu-border px-2 py-1" />{contactSearchResults.length > 0 && <div className="absolute z-10 w-full border border-swu-border bg-swu-surface">{contactSearchResults.map((result) => <button key={result.id} onClick={() => { setNewContactId(String(result.id)); setNewContactName(result.username); setContactSearchResults([]); }} className="block w-full px-2 py-1 text-left"><PlayerName name={result.username} /></button>)}</div>}</div><select value={newContactMode} onChange={(event) => setNewContactMode(event.target.value as ContactMode)} className="bg-swu-bg border border-swu-border px-2 py-1">{Object.values(ContactMode).map((mode) => <option key={mode} value={mode}>{CONTACT_MODE_LABELS[mode]}</option>)}</select><button onClick={() => void addContact()} className="border border-swu-accent px-2 py-1 text-swu-accent">Hinzufügen</button></div></section>
-          <section className="border border-swu-border bg-swu-surface/70"><header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">Einträge anderer Siedler über Dich</header>{receivedContacts.length === 0 ? <p className="p-3 text-swu-muted">Keine Einträge.</p> : <table className="w-full"><tbody>{receivedContacts.map((contact) => <tr key={contact.id} className="border-t border-swu-border"><td className={`px-2 py-1 ${CONTACT_MODE_STYLES[contact.mode]}`}>{CONTACT_MODE_LABELS[contact.mode]}</td><td className="px-2 py-1"><Link to={`/players/${contact.ownerId}`} className="text-swu-primary"><PlayerName name={contact.ownerUsername} /></Link></td><td>{formatDateTime(contact.createdAt)}</td></tr>)}</tbody></table>}</section>
-          <button type="button" onClick={() => setSearchParams({ tab: 'ignore-list' })} className="text-swu-primary hover:text-swu-accent">Ignorierliste öffnen</button>
+          <section className="border border-swu-border bg-swu-surface/70 p-3"><h2 className="mb-2 font-bold text-swu-primary">{t('Kontakt hinzufügen')}</h2><div className="flex flex-wrap gap-2"><input aria-label={t('Siedler-ID')} value={newContactId} onChange={(event) => setNewContactId(event.target.value)} placeholder={t('Siedler-ID')} className="bg-swu-bg border border-swu-border px-2 py-1" /><div className="relative"><input aria-label={t('Siedlername')} value={newContactName} onChange={(event) => searchContact(event.target.value)} placeholder={t('Name suchen')} className="bg-swu-bg border border-swu-border px-2 py-1" />{contactSearchResults.length > 0 && <div className="absolute z-10 w-full border border-swu-border bg-swu-surface">{contactSearchResults.map((result) => <button key={result.id} onClick={() => { setNewContactId(String(result.id)); setNewContactName(result.username); setContactSearchResults([]); }} className="block w-full px-2 py-1 text-left"><PlayerName name={result.username} /></button>)}</div>}</div><select value={newContactMode} onChange={(event) => setNewContactMode(event.target.value as ContactMode)} className="bg-swu-bg border border-swu-border px-2 py-1">{Object.values(ContactMode).map((mode) => <option key={mode} value={mode}>{CONTACT_MODE_LABELS[mode]}</option>)}</select><button onClick={() => void addContact()} className="border border-swu-accent px-2 py-1 text-swu-accent">{t('Hinzufügen')}</button></div></section>
+          <section className="border border-swu-border bg-swu-surface/70"><header className="border-b border-swu-border px-3 py-2 font-bold text-swu-primary">{t('Einträge anderer Siedler über Dich')}</header>{receivedContacts.length === 0 ? <p className="p-3 text-swu-muted">{t('Keine Einträge.')}</p> : <table className="w-full"><tbody>{receivedContacts.map((contact) => <tr key={contact.id} className="border-t border-swu-border"><td className={`px-2 py-1 ${CONTACT_MODE_STYLES[contact.mode]}`}>{CONTACT_MODE_LABELS[contact.mode]}</td><td className="px-2 py-1"><Link to={`/players/${contact.ownerId}`} className="text-swu-primary"><PlayerName name={contact.ownerUsername} /></Link></td><td>{formatDateTime(contact.createdAt)}</td></tr>)}</tbody></table>}</section>
+          <button type="button" onClick={() => setSearchParams({ tab: 'ignore-list' })} className="text-swu-primary hover:text-swu-accent">{t('Ignorierliste öffnen')}</button>
         </div>
       ) : tab === 'compose' ? (
         <div data-tutorial="message-compose" className="bg-swu-surface border border-swu-border rounded-lg p-4 max-w-lg space-y-3">
@@ -970,7 +973,7 @@ export function MessagesPage() {
             </p>
           )}
           <div>
-            <label htmlFor="pm-recipient-id" className="text-xs text-swu-muted">Empfänger (Siedler-ID)</label>
+            <label htmlFor="pm-recipient-id" className="text-xs text-swu-muted">{t('Empfänger (Siedler-ID)')}</label>
             <div className="mt-1 flex items-center gap-2">
               <input
                 id="pm-recipient-id"
@@ -983,7 +986,7 @@ export function MessagesPage() {
             </div>
           </div>
           <div>
-            <label htmlFor="pm-body" className="text-xs text-swu-muted">Nachricht</label>
+            <label htmlFor="pm-body" className="text-xs text-swu-muted">{t('Nachricht')}</label>
             <textarea
               id="pm-body"
               value={compose.body}
@@ -993,16 +996,16 @@ export function MessagesPage() {
             />
           </div>
           <label htmlFor="contact-recipient" className="text-xs text-swu-muted">
-            Kontakt wählen
+            {t('Kontakt wählen')}
           </label>
           <select
             id="contact-recipient"
-            aria-label="Kontakt wählen"
+            aria-label={t('Kontakt wählen')}
             value={recipientId ?? ''}
             onChange={(event) => chooseContactRecipient(Number(event.target.value))}
             className="w-full bg-swu-bg border border-swu-border rounded px-3 py-1.5 text-sm text-swu-primary"
           >
-            <option value="">Kontakt wählen</option>
+            <option value="">{t('Kontakt wählen')}</option>
             {contacts.map((contact) => (
               <option key={contact.id} value={contact.contactUserId}>
                 {contact.contactUsername}
@@ -1015,18 +1018,18 @@ export function MessagesPage() {
             disabled={!recipientId}
             className="px-4 py-1.5 bg-swu-accent/20 border border-swu-accent text-swu-accent text-sm rounded hover:bg-swu-accent/30 transition-colors disabled:opacity-50"
           >
-            Senden
+            {t('Senden')}
           </button>
           {correspondence.length > 0 && (
             <section className="border border-swu-border bg-swu-surface/70">
               <header className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
-                Korrespondenz
+                {t('Korrespondenz')}
               </header>
               <div className="divide-y divide-swu-border">
                 {correspondence.map((message) => (
                   <article key={message.id} className="px-3 py-2 text-xs">
                     <div className="mb-1 flex justify-between gap-3 text-swu-muted">
-                      <span>Von: <PlayerName name={message.sender?.username ?? 'System'} /></span>
+                      <span>{t('Von:')}{' '}<PlayerName name={message.sender?.username ?? 'System'} /></span>
                       <time dateTime={message.createdAt}>
                         {formatGameDateTime(message.createdAt)}
                       </time>
@@ -1046,10 +1049,10 @@ export function MessagesPage() {
           <h2 className="sr-only">{currentFolder.label}</h2>
           <div className="flex-1 bg-swu-surface border border-swu-border rounded-lg overflow-hidden">
             {loading ? (
-              <div className="p-4 text-swu-muted text-sm">Laden...</div>
+              <div className="p-4 text-swu-muted text-sm">{t('Laden...')}</div>
             ) : folder === 'PERSONAL' && customId === null && messengerStyle ? (
               conversations.length === 0 ? (
-                <div className="p-4 text-swu-muted text-sm">Keine Nachrichten.</div>
+                <div className="p-4 text-swu-muted text-sm">{t('Keine Nachrichten.')}</div>
               ) : (
                 <div className="divide-y divide-swu-border/50">
                   {conversations.map((conversation) => (
@@ -1090,7 +1093,7 @@ export function MessagesPage() {
               )
             ) : messages.length === 0 ? (
               <div className="p-4 text-swu-muted text-sm">
-                Keine Nachrichten.
+                {t('Keine Nachrichten.')}
               </div>
             ) : (
               <div className="divide-y divide-swu-border/50">

@@ -7,6 +7,7 @@ import {
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function AllianceDepotsPanel({
   allianceId,
@@ -38,7 +39,7 @@ export function AllianceDepotsPanel({
             setError(
               reason instanceof Error
                 ? reason.message
-                : 'Allianzdepots konnten nicht geladen werden',
+                : t('Allianzdepots konnten nicht geladen werden'),
             );
         });
     return () => {
@@ -49,17 +50,17 @@ export function AllianceDepotsPanel({
   return (
     <section className="space-y-2 border border-swu-border bg-swu-surface p-3 text-sm">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold text-swu-primary">Allianzdepots</h2>
+        <h2 className="font-bold text-swu-primary">{t('Allianzdepots')}</h2>
         <button
           type="button"
           className="text-xs text-swu-primary"
           onClick={() => setRefresh((value) => value + 1)}
         >
-          Depots aktualisieren
+          {t('Depots aktualisieren')}
         </button>
       </div>
       {depots?.length === 0 && (
-        <p className="text-swu-muted">Keine Depotstationen zugeordnet.</p>
+        <p className="text-swu-muted">{t('Keine Depotstationen zugeordnet.')}</p>
       )}
       {depots?.map((depot) => (
         <article
@@ -68,11 +69,11 @@ export function AllianceDepotsPanel({
         >
           <h3 className="font-bold">{depot.name}</h3>
           <p>
-            Besitzer: <PlayerName name={depot.owner.name} />
+            {t('Besitzer:')}{' '}<PlayerName name={depot.owner.name} />
           </p>
-          <p>Standort: {depot.locationLabel}</p>
+          <p>{t('Standort: {{locationLabel}}', { locationLabel: depot.locationLabel })}</p>
           <p>
-            Lager: {depot.cargoUsed} / {depot.cargoMax}
+            {t('Lager: {{cargoUsed}} / {{cargoMax}}', { cargoUsed: depot.cargoUsed, cargoMax: depot.cargoMax })}
           </p>
           {depot.cargo.length ? (
             <ul className="text-xs">
@@ -83,7 +84,7 @@ export function AllianceDepotsPanel({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-swu-muted">Lager ist leer.</p>
+            <p className="text-xs text-swu-muted">{t('Lager ist leer.')}</p>
           )}
         </article>
       ))}

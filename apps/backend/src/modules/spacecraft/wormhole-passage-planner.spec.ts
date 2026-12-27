@@ -143,7 +143,7 @@ describe('wormhole passage planner', () => {
         participant.id === 7 ? 2 : 5,
     };
     const before = structuredClone(input.ships);
-    await expect(planWormholePassage(input)).rejects.toThrow('Nicht genügend EPS');
+    await expect(planWormholePassage(input)).rejects.toThrow('Nicht genügend Energie');
     expect(input.ships).toEqual(before);
     second.energy = 5;
     expect((await planWormholePassage(input)).participants).toEqual([
@@ -397,7 +397,7 @@ describe('wormhole passage planner', () => {
       );
       expect(plan.participants.map((p) => p.shipId)).toEqual([7, 10]);
       expect(plan.leftFleet).toEqual([
-        { shipId: 8, name: 'Ship 8', reason: 'Nicht genügend EPS' },
+        { shipId: 8, name: 'Ship 8', reason: 'Nicht genügend Energie' },
         {
           shipId: 9,
           name: 'Ship 9',

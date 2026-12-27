@@ -5,23 +5,24 @@ import type {
 } from '@swuniverse/shared';
 import { api } from '../../../services/api';
 import { formatNumber, formatDelta } from '../../../lib/format';
+import { t } from '../../../lib/i18n';
 
 const rows: Array<{
   key: keyof ColonySandboxMetricsDto;
   label: string;
   unit?: string;
 }> = [
-  { key: 'energyBalance', label: 'Energiebilanz / Tick' },
-  { key: 'energyProduction', label: 'Energieproduktion / Tick' },
-  { key: 'energyConsumption', label: 'Energieverbrauch / Tick' },
-  { key: 'energyMax', label: 'Energiekapazität' },
-  { key: 'population', label: 'Bevölkerung' },
-  { key: 'housing', label: 'Wohnraum gesamt' },
-  { key: 'housingFree', label: 'Wohnraum frei' },
-  { key: 'workers', label: 'Arbeiter' },
-  { key: 'freeWorkers', label: 'Freie Arbeiter' },
-  { key: 'lifeStandard', label: 'Grundversorgung' },
-  { key: 'lifeStandardPercent', label: 'Grundversorgung (%)', unit: '%' },
+  { key: 'energyBalance', get label() { return t('Energiebilanz / Tick'); } },
+  { key: 'energyProduction', get label() { return t('Energieproduktion / Tick'); } },
+  { key: 'energyConsumption', get label() { return t('Energieverbrauch / Tick'); } },
+  { key: 'energyMax', get label() { return t('Energiekapazität'); } },
+  { key: 'population', get label() { return t('Bevölkerung'); } },
+  { key: 'housing', get label() { return t('Wohnraum gesamt'); } },
+  { key: 'housingFree', get label() { return t('Wohnraum frei'); } },
+  { key: 'workers', get label() { return t('Arbeiter'); } },
+  { key: 'freeWorkers', get label() { return t('Freie Arbeiter'); } },
+  { key: 'lifeStandard', get label() { return t('Grundversorgung'); } },
+  { key: 'lifeStandardPercent', get label() { return t('Grundversorgung (%)'); }, unit: '%' },
 ];
 
 export function ColonySandboxPreview({
@@ -48,7 +49,7 @@ export function ColonySandboxPreview({
           setError(
             cause instanceof Error
               ? cause.message
-              : 'Vorschau konnte nicht geladen werden.',
+              : t('Vorschau konnte nicht geladen werden.'),
           );
       });
     return () => {
@@ -58,49 +59,49 @@ export function ColonySandboxPreview({
 
   const cell = 'border-b border-swu-border px-2 py-1 text-right tabular-nums';
   return (
-    <section aria-label="Sandbox-Bilanz" className="space-y-2">
+    <section aria-label={t('Sandbox-Bilanz')} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold text-swu-primary">Kolonie vs. Sandbox</h3>
+        <h3 className="font-bold text-swu-primary">{t('Kolonie vs. Sandbox')}</h3>
         <button
           type="button"
           className="rounded border border-swu-border px-2 py-1"
           onClick={() => setRefresh((value) => value + 1)}
         >
-          Vergleich aktualisieren
+          {t('Vergleich aktualisieren')}
         </button>
       </div>
       <p className="text-swu-muted">
-        Bilanz der aktiven Gebäude pro Tick. Differenz = Sandbox minus Kolonie.
+        {t('Bilanz der aktiven Gebäude pro Tick. Differenz = Sandbox minus Kolonie.')}
       </p>
       {error ? (
         <p role="alert" className="text-red-400">
           {error}
         </p>
       ) : !preview ? (
-        <p role="status">Vorschau wird geladen...</p>
+        <p role="status">{t('Vorschau wird geladen...')}</p>
       ) : (
         <>
           <p className="text-swu-muted">
-            Quellkolonie: {preview.sourceColonyName}
+            {t('Quellkolonie: {{sourceColonyName}}', { sourceColonyName: preview.sourceColonyName })}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <caption className="sr-only">
-                Kennzahlen und Produktion im Vergleich
+                {t('Kennzahlen und Produktion im Vergleich')}
               </caption>
               <thead>
                 <tr>
                   <th className="px-2 py-1 text-left" scope="col">
-                    Kennzahl
+                    {t('Kennzahl')}
                   </th>
                   <th className={cell} scope="col">
-                    Kolonie
+                    {t('Kolonie')}
                   </th>
                   <th className={cell} scope="col">
-                    Sandbox
+                    {t('Sandbox')}
                   </th>
                   <th className={cell} scope="col">
-                    Differenz
+                    {t('Differenz')}
                   </th>
                 </tr>
               </thead>
@@ -141,10 +142,10 @@ export function ColonySandboxPreview({
                         {index === 0 && (
                           <span className="block font-bold text-swu-muted">
                             {kind === 'WARE'
-                              ? 'Waren / Tick'
+                              ? t('Waren / Tick')
                               : kind === 'EFFECT'
-                                ? 'Effekte / Tick'
-                                : 'Vorkommen / Tick'}
+                                ? t('Effekte / Tick')
+                                : t('Vorkommen / Tick')}
                           </span>
                         )}
                         {entry.name}

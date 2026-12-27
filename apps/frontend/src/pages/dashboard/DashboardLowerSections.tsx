@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { formatGameDateTime } from '../../lib/format';
 import type { DashboardData } from './types';
+import { localeTag, t } from '../../lib/i18n';
 
 /** STU `maindesk/emergencies.twig`; hidden while no distress call is active. */
 export function DashboardDistressSignals({ data }: { data: DashboardData }) {
@@ -13,16 +14,16 @@ export function DashboardDistressSignals({ data }: { data: DashboardData }) {
   return (
     <section className="border border-swu-border bg-swu-surface/70">
       <header className="border-b border-swu-border px-3 py-1.5 text-xs font-bold text-swu-primary">
-        Notrufe
+        {t('Notrufe')}
       </header>
       <div className="overflow-x-auto">
         <table className="swu-table">
           <thead>
             <tr>
-              <th>Koordinaten</th>
-              <th>Info</th>
-              <th>Notrufsignal</th>
-              <th>Zeitpunkt</th>
+              <th>{t('Koordinaten')}</th>
+              <th>{t('Info')}</th>
+              <th>{t('Notrufsignal')}</th>
+              <th>{t('Zeitpunkt')}</th>
             </tr>
           </thead>
           <tbody>
@@ -34,7 +35,7 @@ export function DashboardDistressSignals({ data }: { data: DashboardData }) {
                 <td>
                   {signal.details ? (
                     <>
-                      <ShipName name={signal.details.shipName} /> von{' '}
+                      <ShipName name={signal.details.shipName} />{' '}{t('von')}{' '}
                       <Link
                         to={`/players/${signal.details.ownerId}`}
                         className="text-swu-primary hover:text-swu-accent"
@@ -63,9 +64,9 @@ export function RecentEvents({ data }: { data: DashboardData }) {
   return (
     <section className="border border-swu-border bg-swu-surface/70">
       <header className="flex items-center justify-between border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
-        <span>Letzte Ereignisse</span>
+        <span>{t('Letzte Ereignisse')}</span>
         <Link to="/events" className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1">
-          Alle Ereignisse
+          {t('Alle Ereignisse')}
         </Link>
       </header>
       {data.recentEvents.length ? (
@@ -73,13 +74,13 @@ export function RecentEvents({ data }: { data: DashboardData }) {
           {data.recentEvents.slice(0, 10).map((event) => {
             const location =
               event.location?.scope === 'GALAXY'
-                ? `Ebene ${event.location.layerId} · ${event.location.x}|${event.location.y}`
+                ? t('Ebene {{layerId}} · {{x}}|{{y}}', { layerId: event.location.layerId, x: event.location.x, y: event.location.y })
                 : event.location?.scope === 'SYSTEM'
-                  ? `System ${event.location.systemId} · ${event.location.x}|${event.location.y}`
+                  ? t('System {{systemId}} · {{x}}|{{y}}', { systemId: event.location.systemId, x: event.location.x, y: event.location.y })
                   : event.scope === 'GALAXY' && event.layerId != null && event.x != null && event.y != null
-                    ? `Ebene ${event.layerId} · ${event.x}|${event.y}`
+                    ? t('Ebene {{layerId}} · {{x}}|{{y}}', { layerId: event.layerId, x: event.x, y: event.y })
                     : event.scope === 'SYSTEM' && event.systemId != null && event.x != null && event.y != null
-                      ? `System ${event.systemId} · ${event.x}|${event.y}`
+                      ? t('System {{systemId}} · {{x}}|{{y}}', { systemId: event.systemId, x: event.x, y: event.y })
                       : null;
 
             return (
@@ -101,7 +102,7 @@ export function RecentEvents({ data }: { data: DashboardData }) {
         </div>
       ) : (
         <p className="px-3 py-3 text-xs text-swu-muted">
-          Keine aktuellen Ereignisse.
+          {t('Keine aktuellen Ereignisse.')}
         </p>
       )}
     </section>
@@ -116,10 +117,10 @@ export function DashboardMessages({ data }: { data: DashboardData }) {
           to={posts[0] ? `/holonet/${posts[0].id}` : '/holonet'}
           className="hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
         >
-          Neue HoloNet-Beiträge ({data.holonetNewCount})
+          {t('Neue HoloNet-Beiträge ({{holonetNewCount}})', { holonetNewCount: data.holonetNewCount })}
         </Link>
         <Link to="/holonet" className="text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1">
-          HoloNet →
+          {t('HoloNet →')}
         </Link>
       </header>
       {posts.length ? (
@@ -132,10 +133,10 @@ export function DashboardMessages({ data }: { data: DashboardData }) {
             >
               <strong className="truncate text-swu-text">{post.title}</strong>
               <span className="font-mono text-[9px] text-swu-muted">
-                {post.commentCount} Kommentare
+                {t('{{commentCount}} Kommentare', { commentCount: post.commentCount })}
               </span>
               <span className="col-span-2 text-[9px] text-swu-muted">
-                von <PlayerName name={post.author?.username ?? post.authorName ?? 'Unbekannt'} /> ·{' '}
+                {t('von')}{' '}<PlayerName name={post.author?.username ?? post.authorName ?? t('Unbekannt')} /> ·{' '}
                 {formatGameDateTime(post.createdAt)}
               </span>
             </Link>
@@ -143,7 +144,7 @@ export function DashboardMessages({ data }: { data: DashboardData }) {
         </div>
       ) : (
         <p className="px-3 py-3 text-xs text-swu-muted">
-          Keine neuen Beiträge.
+          {t('Keine neuen Beiträge.')}
         </p>
       )}
     </section>
@@ -155,24 +156,24 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
     <div className="space-y-2">
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-1.5 text-center text-xs font-bold text-swu-primary">
-          Kolonielimitierung
+          {t('Kolonielimitierung')}
         </header>
         <table className="swu-table">
           <thead>
             <tr>
-              <th>Typ</th>
-              <th>Belegt</th>
-              <th>Limit</th>
+              <th>{t('Typ')}</th>
+              <th>{t('Belegt')}</th>
+              <th>{t('Limit')}</th>
             </tr>
           </thead>
           <tbody>
             {([
-              { label: 'Planeten', image: '/assets/planets/800800001s.png', limit: limits?.planet },
-              { label: 'Monde', image: '/assets/planets/800800029s.png', limit: limits?.moon },
+              { label: t('Planeten'), image: '/assets/planets/800800001s.png', limit: limits?.planet },
+              { label: t('Monde'), image: '/assets/planets/800800029s.png', limit: limits?.moon },
               ...(limits?.asteroid?.limit
                 ? [
                     {
-                      label: 'Asteroiden',
+                      label: t('Asteroiden'),
                       image: '/assets/planets/800800044s.png',
                       limit: limits.asteroid,
                     },
@@ -199,12 +200,11 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
         {data.foodSupply && (
           <div
             className="flex items-center justify-between gap-2 border-t border-swu-border px-3 py-1.5 text-xs"
-            title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew."
+            title={t('Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew.')}
           >
-            <span className="text-swu-muted">Grundversorgung</span>
+            <span className="text-swu-muted">{t('Grundversorgung')}</span>
             <span className="font-mono text-swu-text">
-              {data.foodSupply.absolute.toLocaleString('de-DE')} /{' '}
-              {data.foodSupply.population.toLocaleString('de-DE')} Bev.{' '}
+              {t('{{absolute}} / {{population}} Bev.', { absolute: data.foodSupply.absolute.toLocaleString(localeTag()), population: data.foodSupply.population.toLocaleString(localeTag()) })}{' '}
               <span
                 className={
                   data.foodSupply.percent >= 100 ? 'text-green-400' : 'text-amber-300'
@@ -218,14 +218,14 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
       </section>
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-1.5 text-center text-xs font-bold text-swu-primary">
-          Crewlimitierung
+          {t('Crewlimitierung')}
         </header>
         <div className="flex items-center justify-center gap-1 px-3 py-3 font-mono text-xs text-swu-text">
           <img
             src="/assets/navigation/menu_ships0.png"
             alt=""
             className="size-6 object-contain"
-            title="Crew auf Schiffen und Stationen"
+            title={t('Crew auf Schiffen und Stationen')}
           />
           {data.crewInfo
             ? `${data.crewInfo.assigned}/${data.crewInfo.globalLimit}`
@@ -234,13 +234,13 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
             src="/assets/bev/bev_free_5_1.png"
             alt=""
             className="size-6 object-contain"
-            title="Globales Crewlimit"
+            title={t('Globales Crewlimit')}
           />
         </div>
       </section>
       <section className="border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border px-3 py-1.5 text-center text-xs font-bold text-swu-primary">
-          Zufällige Spieler (online)
+          {t('Zufällige Spieler (online)')}
         </header>
         {data.onlinePlayers.length ? (
           <div className="flex flex-wrap justify-center gap-1 px-2 py-2">
@@ -263,7 +263,7 @@ export function DashboardLimits({ data }: { data: DashboardData }) {
           </div>
         ) : (
           <p className="px-3 py-3 text-center text-xs text-swu-muted">
-            Kein Spieler online
+            {t('Kein Spieler online')}
           </p>
         )}
       </section>

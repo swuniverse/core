@@ -28,6 +28,7 @@ import { HoverIcon } from '../HoverIcon';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function NearbySensorPanel({
   shipId,
@@ -95,7 +96,7 @@ export function NearbySensorPanel({
         ),
       );
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Nahbereichsdaten fehlen');
+      setError(err instanceof Error ? err.message : t('Nahbereichsdaten fehlen'));
     }
   }, [nbsActive, shipId, hasShuttleRamp, setError]);
 
@@ -110,7 +111,7 @@ export function NearbySensorPanel({
       onUpdate();
       await refreshNearby();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Bergung fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Bergung fehlgeschlagen'));
     }
   };
 
@@ -156,7 +157,7 @@ export function NearbySensorPanel({
       onUpdate();
       await refreshNearby();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Schiff konnte nicht aufgenommen werden');
+      setError(err instanceof Error ? err.message : t('Schiff konnte nicht aufgenommen werden'));
     }
   }
 
@@ -174,7 +175,7 @@ export function NearbySensorPanel({
       await refreshNearby();
       await onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Andocken fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Andocken fehlgeschlagen'));
     }
   }
 
@@ -192,7 +193,7 @@ export function NearbySensorPanel({
       await refreshNearby();
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Angriff fehlgeschlagen'));
     }
   }
 
@@ -203,7 +204,7 @@ export function NearbySensorPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Markierung fehlgeschlagen',
+        err instanceof Error ? err.message : t('Markierung fehlgeschlagen'),
       );
     }
   }
@@ -223,7 +224,7 @@ export function NearbySensorPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Enterversuch fehlgeschlagen',
+        err instanceof Error ? err.message : t('Enterversuch fehlgeschlagen'),
       );
     }
   }
@@ -238,7 +239,7 @@ export function NearbySensorPanel({
       await refreshNearby();
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Übernahme fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Übernahme fehlgeschlagen'));
     }
   }
 
@@ -249,7 +250,7 @@ export function NearbySensorPanel({
       await refreshNearby();
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Abbruch fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Abbruch fehlgeschlagen'));
     }
   }
 
@@ -262,7 +263,7 @@ export function NearbySensorPanel({
       await onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Hyperraumabfang fehlgeschlagen',
+        err instanceof Error ? err.message : t('Hyperraumabfang fehlgeschlagen'),
       );
     }
   }
@@ -282,7 +283,7 @@ export function NearbySensorPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Flottenbeitritt fehlgeschlagen',
+        err instanceof Error ? err.message : t('Flottenbeitritt fehlgeschlagen'),
       );
     }
   }
@@ -302,7 +303,7 @@ export function NearbySensorPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Traktorstrahl fehlgeschlagen',
+        err instanceof Error ? err.message : t('Traktorstrahl fehlgeschlagen'),
       );
     }
   }
@@ -316,7 +317,7 @@ export function NearbySensorPanel({
       setScanResult(result);
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Scan fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Scan fehlgeschlagen'));
     }
   }
 
@@ -356,10 +357,10 @@ export function NearbySensorPanel({
                 title={
                   target.actions.attackReason ??
                   (target.cloaked
-                    ? 'Getarntes Ziel angreifen'
-                    : `${stripShipNameBbCode(target.name)} angreifen`)
+                    ? t('Getarntes Ziel angreifen')
+                    : t('{{name}} angreifen', { name: stripShipNameBbCode(target.name) }))
                 }
-                aria-label={target.cloaked ? 'Getarntes Ziel angreifen' : 'Angreifen'}
+                aria-label={target.cloaked ? t('Getarntes Ziel angreifen') : t('Angreifen')}
                 className="group disabled:opacity-40"
                 disabled={!target.actions.attack}
               >
@@ -375,8 +376,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void scan(target)}
-                title={`${stripShipNameBbCode(target.name)} scannen`}
-                aria-label="Scannen"
+                title={t('{{name}} scannen', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Scannen')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/lupe1.png" hoverSrc="/assets/buttons/lupe2.png" />
@@ -386,22 +387,22 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void intercept(target)}
-                title={`${stripShipNameBbCode(target.name)} aus dem Hyperraum zwingen`}
-                aria-label="Hyperraumabfang"
+                title={t('{{name}} aus dem Hyperraum zwingen', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Hyperraumabfang')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/inc1.png" hoverSrc="/assets/buttons/inc2.png" />
               </button>
             )}
             {target.inHyperspace && (
-              <span className="text-swu-muted">Im Hyperraum</span>
+              <span className="text-swu-muted">{t('Im Hyperraum')}</span>
             )}
             {target.actions.energyTransfer && (
               <button
                 type="button"
                 onClick={() => setEpsTarget(target)}
-                title={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
-                aria-label={`Energie zur ${stripShipNameBbCode(target.name)} transferieren`}
+                title={t('Energie zur {{name}} transferieren', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Energie zur {{name}} transferieren', { name: stripShipNameBbCode(target.name) })}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/e_trans1.png" hoverSrc="/assets/buttons/e_trans2.png" />
@@ -412,8 +413,8 @@ export function NearbySensorPanel({
                 <button
                   type="button"
                   onClick={() => setTransfer({ target, direction: 'TO_TARGET' })}
-                  title={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
-                  aria-label={`Fracht an ${stripShipNameBbCode(target.name)} übergeben`}
+                  title={t('Fracht an {{name}} übergeben', { name: stripShipNameBbCode(target.name) })}
+                  aria-label={t('Fracht an {{name}} übergeben', { name: stripShipNameBbCode(target.name) })}
                   className="group"
                 >
                   <HoverIcon src="/assets/buttons/b_down1.png" hoverSrc="/assets/buttons/b_down2.png" />
@@ -421,8 +422,8 @@ export function NearbySensorPanel({
                 <button
                   type="button"
                   onClick={() => setTransfer({ target, direction: 'FROM_TARGET' })}
-                  title={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
-                  aria-label={`Fracht von ${stripShipNameBbCode(target.name)} übernehmen`}
+                  title={t('Fracht von {{name}} übernehmen', { name: stripShipNameBbCode(target.name) })}
+                  aria-label={t('Fracht von {{name}} übernehmen', { name: stripShipNameBbCode(target.name) })}
                   className="group"
                 >
                   <HoverIcon src="/assets/buttons/b_up1.png" hoverSrc="/assets/buttons/b_up2.png" />
@@ -433,8 +434,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void activateTractor(target)}
-                title={`${stripShipNameBbCode(target.name)} mit Traktorstrahl erfassen`}
-                aria-label="Traktorstrahl"
+                title={t('{{name}} mit Traktorstrahl erfassen', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Traktorstrahl')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/trak1.png" hoverSrc="/assets/buttons/trak2.png" />
@@ -444,8 +445,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void board(target)}
-                title={`${stripShipNameBbCode(target.name)} entern`}
-                aria-label="Entern"
+                title={t('{{name}} entern', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Entern')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/boa1.png" hoverSrc="/assets/buttons/boa2.png" />
@@ -455,12 +456,12 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void salvagePod(target.id)}
-                title="Rettungskapseln bergen"
-                aria-label="Rettungskapseln bergen"
+                title={t('Rettungskapseln bergen')}
+                aria-label={t('Rettungskapseln bergen')}
               >
                 <img
                   src="/assets/buttons/b_up1.png"
-                  alt="Rettungskapseln bergen"
+                  alt={t('Rettungskapseln bergen')}
                   className="inline size-5"
                 />
               </button>
@@ -468,14 +469,14 @@ export function NearbySensorPanel({
             {target.takeover && target.takeover.attackerId === shipId && (
               <span
                 className="inline-flex items-center gap-1"
-                aria-label={`Übernahmefortschritt ${target.takeover.totalTicks - target.takeover.ticksRemaining} von ${target.takeover.totalTicks}`}
+                aria-label={t('Übernahmefortschritt {{totalTicks}} von {{totalTicks2}}', { totalTicks: target.takeover.totalTicks - target.takeover.ticksRemaining, totalTicks2: target.takeover.totalTicks })}
               >
                 {target.takeover.totalTicks - target.takeover.ticksRemaining}/
                 {target.takeover.totalTicks}
                 <button
                   type="button"
                   onClick={() => void cancelTakeover()}
-                  title="Übernahme abbrechen"
+                  title={t('Übernahme abbrechen')}
                   className="group"
                 >
                   <HoverIcon src="/assets/buttons/untake2.png" hoverSrc="/assets/buttons/untake1.png" />
@@ -486,8 +487,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void startTakeover(target)}
-                title={`${stripShipNameBbCode(target.name)} übernehmen`}
-                aria-label="Übernehmen"
+                title={t('{{name}} übernehmen', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Übernehmen')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/take1.png" hoverSrc="/assets/buttons/take2.png" />
@@ -497,8 +498,8 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void collectShuttle(target.id)}
-                title={`${stripShipNameBbCode(target.name)} im Hangar aufnehmen`}
-                aria-label="Schiff aufnehmen"
+                title={t('{{name}} im Hangar aufnehmen', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('Schiff aufnehmen')}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/landshuttle1.png" hoverSrc="/assets/buttons/landshuttle2.png" />
@@ -511,8 +512,8 @@ export function NearbySensorPanel({
                 <button
                   type="button"
                   onClick={() => void track(target)}
-                  title={`${stripShipNameBbCode(target.name)} mit Peilsender markieren`}
-                  aria-label="Peilsender"
+                  title={t('{{name}} mit Peilsender markieren', { name: stripShipNameBbCode(target.name) })}
+                  aria-label={t('Peilsender')}
                   className="group"
                 >
                   <HoverIcon src="/assets/buttons/mark.png" hoverSrc="/assets/buttons/mark_1.png" />
@@ -522,15 +523,15 @@ export function NearbySensorPanel({
               <button
                 type="button"
                 onClick={() => void dock(`dock/${target.id}`)}
-                title={`An ${stripShipNameBbCode(target.name)} andocken`}
-                aria-label={`An ${stripShipNameBbCode(target.name)} andocken`}
+                title={t('An {{name}} andocken', { name: stripShipNameBbCode(target.name) })}
+                aria-label={t('An {{name}} andocken', { name: stripShipNameBbCode(target.name) })}
                 className="group"
               >
                 <HoverIcon src="/assets/buttons/dock1.png" hoverSrc="/assets/buttons/dock2.png" />
               </button>
             )}
             {nearby?.actionsAvailable === false && !target.inHyperspace && (
-              <span className="text-swu-muted">Hyperantrieb aktiv</span>
+              <span className="text-swu-muted">{t('Hyperantrieb aktiv')}</span>
             )}
           </span>
         </div>
@@ -556,8 +557,8 @@ export function NearbySensorPanel({
         {target.hasLogBook && (
           <img
             src="/assets/buttons/log.png"
-            alt="Logbuch verfügbar"
-            title="Logbuch verfügbar"
+            alt={t('Logbuch verfügbar')}
+            title={t('Logbuch verfügbar')}
             className="inline size-5"
           />
         )}
@@ -576,22 +577,22 @@ export function NearbySensorPanel({
         {target.rpgActive && (
           <img
             src="/assets/buttons/rpg1.png"
-            alt="RPG-Modul aktiv"
-            title="RPG-Modul aktiv"
+            alt={t('RPG-Modul aktiv')}
+            title={t('RPG-Modul aktiv')}
             className="ml-1 inline size-5"
           />
         )}
         {target.cloaked && (
-          <span className="ml-1 text-swu-muted">Getarnt (aufgedeckt)</span>
+          <span className="ml-1 text-swu-muted">{t('Getarnt (aufgedeckt)')}</span>
         )}
       </td>
       <td className="border border-swu-border p-1 font-mono break-words">
         <span className="block">{target.hull}/{target.hullMax}</span>
         {target.tractored && (
-          <span className="block text-swu-accent">Traktor</span>
+          <span className="block text-swu-accent">{t('Traktor')}</span>
         )}
         {target.shieldsActive && (
-          <span className="block text-cyan-300">Schilde ({target.shields})</span>
+          <span className="block text-cyan-300">{t('Schilde ({{shields}})', { shields: target.shields })}</span>
         )}
       </td>
       <td className="border border-swu-border p-1">
@@ -599,14 +600,14 @@ export function NearbySensorPanel({
           <button
             type="button"
             onClick={() => setMessageTarget(target)}
-            title={`Nachricht an ${target.username ?? target.name} verfassen`}
-            aria-label="Nachricht"
+            title={t('Nachricht an {{username}} verfassen', { username: target.username ?? target.name })}
+            aria-label={t('Nachricht')}
             className="group mr-1"
           >
             <HoverIcon src="/assets/buttons/msg1.png" hoverSrc="/assets/buttons/msg2.png" />
           </button>
         )}
-        <PlayerName name={target.username ?? 'Niemand'} />
+        <PlayerName name={target.username ?? t('Niemand')} />
       </td>
     </tr>
   );
@@ -633,18 +634,18 @@ export function NearbySensorPanel({
             alt=""
             className="mr-1 inline size-5"
           />
-          Nahbereichssensoren {nbsActive ? 'deaktivieren' : 'aktivieren'}
+          {t('Nahbereichssensoren {{value}}', { value: nbsActive ? t('deaktivieren') : t('aktivieren') })}
         </button>
       </h3>
       {!nbsActive ? (
         <p className="p-2 text-swu-muted">
-          Nahbereichssensoren sind nicht aktiv.
+          {t('Nahbereichssensoren sind nicht aktiv.')}
         </p>
       ) : (
         <>
           {nearby?.cloakedShipsHint && (
             <p role="status" className="p-2 text-amber-400">
-              Es befinden sich getarnte Schiffe in diesem Sektor
+              {t('Es befinden sich getarnte Schiffe in diesem Sektor')}
             </p>
           )}
           <div className="overflow-x-auto">
@@ -660,16 +661,16 @@ export function NearbySensorPanel({
             </colgroup>
             <thead className="text-left text-swu-muted">
               <tr>
-                <th className="border border-swu-border p-1">Aktionen</th>
+                <th className="border border-swu-border p-1">{t('Aktionen')}</th>
                 <th className="border border-swu-border p-1" />
                 <th className="border border-swu-border p-1" />
-                <th className="border border-swu-border p-1">Name</th>
-                <th className="border border-swu-border p-1">Zustand</th>
-                <th className="border border-swu-border p-1">Siedler</th>
+                <th className="border border-swu-border p-1">{t('Name')}</th>
+                <th className="border border-swu-border p-1">{t('Zustand')}</th>
+                <th className="border border-swu-border p-1">{t('Siedler')}</th>
               </tr>
             </thead>
             <tbody>
-              {stations.length > 0 && groupRow('Stationen')}
+              {stations.length > 0 && groupRow(t('Stationen'))}
               {stations.map(renderTarget)}
               {nearby?.fleets?.map((fleet) => {
                 const members = shipsOf(fleet);
@@ -681,17 +682,17 @@ export function NearbySensorPanel({
                   <Fragment key={`fleet-${fleet.id}`}>
                     <tr data-testid={`nbs-fleet-${fleet.id}`}>
                       <td className="border border-swu-border p-1 text-swu-muted">
-                        {fleet.visibleShips} Schiffe
+                        {t('{{visibleShips}} Schiffe', { visibleShips: fleet.visibleShips })}
                         {fleet.canJoin && (
                           <button
                             type="button"
                             onClick={() => void joinFleet(fleet.id)}
-                            title="Flotte beitreten"
+                            title={t('Flotte beitreten')}
                             className="ml-1"
                           >
                             <img
                               src="/assets/buttons/fleet.png"
-                              alt="Flotte beitreten"
+                              alt={t('Flotte beitreten')}
                               className="inline size-5"
                             />
                           </button>
@@ -701,16 +702,16 @@ export function NearbySensorPanel({
                         {fleet.defending && (
                           <img
                             src="/assets/buttons/defend1.png"
-                            alt="verteidigt die Kolonie"
-                            title="verteidigt die Kolonie"
+                            alt={t('verteidigt die Kolonie')}
+                            title={t('verteidigt die Kolonie')}
                             className="mr-1 inline size-5"
                           />
                         )}
                         {fleet.blocking && (
                           <img
                             src="/assets/buttons/block1.png"
-                            alt="blockiert die Kolonie"
-                            title="blockiert die Kolonie"
+                            alt={t('blockiert die Kolonie')}
+                            title={t('blockiert die Kolonie')}
                             className="mr-1 inline size-5"
                           />
                         )}
@@ -730,7 +731,7 @@ export function NearbySensorPanel({
                           onClick={() => toggleFleet(fleet.id)}
                           className="text-swu-muted hover:text-swu-accent"
                         >
-                          {collapsed ? 'aufklappen' : 'zuklappen'}
+                          {collapsed ? t('aufklappen') : t('zuklappen')}
                         </button>
                         )
                         {fleet.canDockFleet && (
@@ -742,10 +743,10 @@ export function NearbySensorPanel({
                               onClick={() =>
                                 void dock(`dock-fleet/${fleet.id}`)
                               }
-                              title={`Flotte ${stripShipNameBbCode(fleet.name)} andocken`}
+                              title={t('Flotte {{name}} andocken', { name: stripShipNameBbCode(fleet.name) })}
                               className="text-swu-muted hover:text-swu-accent"
                             >
-                              andocken
+                              {t('andocken')}
                             </button>
                             )
                           </>
@@ -758,17 +759,17 @@ export function NearbySensorPanel({
                               <button
                                 type="button"
                                 onClick={() => setMessageTarget(lead)}
-                                title={`Nachricht an ${fleet.username ?? stripShipNameBbCode(fleet.name)} verfassen`}
+                                title={t('Nachricht an {{username}} verfassen', { username: fleet.username ?? stripShipNameBbCode(fleet.name) })}
                                 className="mr-1"
                               >
                                 <img
                                   src="/assets/buttons/msg1.png"
-                                  alt="Nachricht"
+                                  alt={t('Nachricht')}
                                   className="inline size-5"
                                 />
                               </button>
                             )}
-                            <PlayerName name={fleet.username ?? 'Niemand'} />
+                            <PlayerName name={fleet.username ?? t('Niemand')} />
                           </>
                         )}
                       </td>
@@ -777,7 +778,7 @@ export function NearbySensorPanel({
                   </Fragment>
                 );
               })}
-              {singleShips.length > 0 && groupRow('Einzelschiffe')}
+              {singleShips.length > 0 && groupRow(t('Einzelschiffe'))}
               {singleShips.map(renderTarget)}
               {(nearby?.ships.length ?? 0) === 0 &&
                 !nearby?.cloakedShipsHint && (
@@ -786,7 +787,7 @@ export function NearbySensorPanel({
                       colSpan={6}
                       className="border border-swu-border p-2 text-swu-muted"
                     >
-                      Es befinden sich keine Schiffe in diesem Sektor.
+                      {t('Es befinden sich keine Schiffe in diesem Sektor.')}
                     </td>
                   </tr>
                 )}
@@ -796,7 +797,7 @@ export function NearbySensorPanel({
                     colSpan={6}
                     className="border border-swu-border p-1 text-swu-muted"
                   >
-                    Trümmerfelder
+                    {t('Trümmerfelder')}
                   </td>
                 </tr>
               )}
@@ -807,11 +808,11 @@ export function NearbySensorPanel({
                       <button
                         type="button"
                         onClick={() => setWreck(wreck)}
-                        title="Bergung"
+                        title={t('Bergung')}
                       >
                         <img
                           src="/assets/buttons/b_up1.png"
-                          alt="Bergung"
+                          alt={t('Bergung')}
                           className="inline size-5"
                         />
                       </button>
@@ -820,12 +821,12 @@ export function NearbySensorPanel({
                   <td className="border border-swu-border p-1">
                     <img
                       src={WRECK_IMAGE}
-                      alt="Trümmerfeld"
+                      alt={t('Trümmerfeld')}
                       className="h-[75px] w-auto max-w-none object-contain"
                     />
                   </td>
                   <td className="border border-swu-border p-1" />
-                  <td className="border border-swu-border p-1">Trümmerfeld</td>
+                  <td className="border border-swu-border p-1">{t('Trümmerfeld')}</td>
                   <td className="border border-swu-border p-1">{wreck.hull}</td>
                   <td className="border border-swu-border p-1" />
                 </tr>
@@ -909,29 +910,29 @@ function WreckSalvageDialog({
       onUpdate();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Bergung fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Bergung fehlgeschlagen'));
     }
   }
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Bergung"
+      aria-label={t('Bergung')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="w-full max-w-md border border-swu-border bg-swu-bg p-3 text-xs">
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
-          <h3 className="font-bold text-swu-primary">Bergung</h3>
+          <h3 className="font-bold text-swu-primary">{t('Bergung')}</h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {wreck.cargo.length === 0 && wreck.modules.length === 0 ? (
-          <p className="text-swu-muted">Keine bergbare Fracht.</p>
+          <p className="text-swu-muted">{t('Keine bergbare Fracht.')}</p>
         ) : (
           [
-            ...wreck.cargo.map((item) => ({ ...item, kind: 'Ware' })),
-            ...wreck.modules.map((item) => ({ ...item, kind: 'Modul' })),
+            ...wreck.cargo.map((item) => ({ ...item, kind: t('Ware') })),
+            ...wreck.modules.map((item) => ({ ...item, kind: t('Modul') })),
           ].map((item) => (
             <div
               key={`${item.kind}-${item.commodityId}`}
@@ -946,7 +947,7 @@ function WreckSalvageDialog({
                 {item.kind} {item.name ?? `#${item.commodityId}`}: {item.amount}
               </span>
               <NumberInput
-                aria-label={`Menge Ware ${item.commodityId}`}
+                aria-label={t('Menge Ware {{commodityId}}', { commodityId: item.commodityId })}
                 min={1}
                 max={item.amount}
                 value={(amounts[item.commodityId] ?? 1) || ''}
@@ -966,7 +967,7 @@ function WreckSalvageDialog({
                 onClick={() => void salvage(item.commodityId, item.amount)}
                 className="border border-swu-accent px-2 py-0.5"
               >
-                Bergen
+                {t('Bergen')}
               </button>
             </div>
           ))

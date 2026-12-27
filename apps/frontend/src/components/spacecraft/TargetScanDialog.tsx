@@ -4,6 +4,7 @@ import type { SpacecraftTargetScanDto } from '@swuniverse/shared';
 import { LogbookEntries } from './LogbookEntries';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
+import { t } from '../../lib/i18n';
 
 const MODULE_ASSETS: Record<string, string> = {
   REACTOR: 'modul_screen_1.png',
@@ -43,19 +44,19 @@ export function TargetScanDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Scan"
+      aria-label={t('Scan')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="w-full max-w-lg border border-swu-border bg-swu-bg text-xs shadow-xl">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
-          <h3 className="font-bold text-swu-primary">Scan</h3>
-          <button type="button" onClick={onClose} aria-label="Scan schließen">
-            Schließen
+          <h3 className="font-bold text-swu-primary">{t('Scan')}</h3>
+          <button type="button" onClick={onClose} aria-label={t('Scan schließen')}>
+            {t('Schließen')}
           </button>
         </header>
         <div
           role="tablist"
-          aria-label="Scanbereiche"
+          aria-label={t('Scanbereiche')}
           className="flex gap-1 border-b border-swu-border px-3 py-1"
         >
           {(['details', 'logbook', 'crew'] as const).map((value) => (
@@ -68,16 +69,16 @@ export function TargetScanDialog({
               className={`border border-swu-border px-2 py-0.5 ${tab === value ? 'text-swu-primary' : 'text-swu-muted'}`}
             >
               {value === 'details'
-                ? 'Details'
+                ? t('Details')
                 : value === 'logbook'
-                  ? 'Logbuch'
-                  : 'Crew'}
+                  ? t('Logbuch')
+                  : t('Crew')}
             </button>
           ))}
           {result.logbook.length > 0 && (
             <span className="ml-auto inline-flex items-center gap-1 text-swu-muted">
               <img src="/assets/buttons/log.png" alt="" className="size-4" />
-              Logbuch verfügbar
+              {t('Logbuch verfügbar')}
             </span>
           )}
         </div>
@@ -95,7 +96,7 @@ export function TargetScanDialog({
                   {position.target != null && `/${position.target}`}
                 </h5>
                 {position.crew.length === 0 ? (
-                  <p className="px-2 py-1 text-swu-muted">Keine Crew</p>
+                  <p className="px-2 py-1 text-swu-muted">{t('Keine Crew')}</p>
                 ) : (
                   <ul>
                     {position.crew.map((member) => (
@@ -119,37 +120,36 @@ export function TargetScanDialog({
         {tab === 'details' && (
           <>
             <h4 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-              Details · <ShipName name={result.name} />
+              {t('Details ·')}{' '}<ShipName name={result.name} />
             </h4>
             <div className="p-2">
               {result.discovery?.discovered && (
                 <p className="mb-2 border border-emerald-400/50 bg-emerald-400/10 p-2 text-emerald-200">
-                  Neuer Datenbankeintrag: {result.discovery.name} (+
-                  {result.discovery.prestigeAwarded} Ansehen)
+                  {t('Neuer Datenbankeintrag: {{name}} (+{{prestigeAwarded}} Ansehen)', { name: result.discovery.name, prestigeAwarded: result.discovery.prestigeAwarded })}
                 </p>
               )}
               {details && (
                 <div className="grid grid-cols-[1fr_1fr] border border-swu-border">
-                  <ScanRow label="Lebenszeichen" value={details.crew} />
+                  <ScanRow label={t('Lebenszeichen')} value={details.crew} />
                   <ScanRow
-                    label="Alarmstufe"
+                    label={t('Alarmstufe')}
                     value={
                       <img
                         src={`/assets/buttons/${alertAsset}`}
-                        alt={`Alarmstufe ${details.alertState}`}
+                        alt={t('Alarmstufe {{alertState}}', { alertState: details.alertState })}
                         className="size-5"
                       />
                     }
                   />
-                  <ScanRow label="Schilde" value={`${percent(details.shields, details.shieldsMax)}%`} />
-                  <ScanRow label="Energie" value={details.energy ?? 0} />
-                  <ScanRow label="Ersatzbatterie" value={details.battery ?? 0} />
+                  <ScanRow label={t('Schilde')} value={`${percent(details.shields, details.shieldsMax)}%`} />
+                  <ScanRow label={t('Energie')} value={details.energy ?? 0} />
+                  <ScanRow label={t('Ersatzbatterie')} value={details.battery ?? 0} />
                   {reactorPercent != null && (
-                    <ScanRow label="Reaktor" value={`${reactorPercent}%`} />
+                    <ScanRow label={t('Reaktor')} value={`${reactorPercent}%`} />
                   )}
                   {details.tractoredBy && (
                     <span className="col-span-2 border-b border-swu-border p-1">
-                      Das Schiff ist im Traktorstrahl von der <ShipName name={details.tractoredBy} />
+                      {t('Das Schiff ist im Traktorstrahl von der')}{' '}<ShipName name={details.tractoredBy} />
                     </span>
                   )}
                 </div>
@@ -157,7 +157,7 @@ export function TargetScanDialog({
               {modules.length > 0 && (
                 <div className="mt-3 grid grid-cols-[1fr_2fr] border border-swu-border">
                   <span className="border-r border-swu-border p-1 font-bold text-swu-muted">
-                    Verbaute Module
+                    {t('Verbaute Module')}
                   </span>
                   <div className="flex flex-wrap gap-1 p-1">
                     {modules.map((module, index) => (
@@ -174,7 +174,7 @@ export function TargetScanDialog({
               )}
             </div>
             <h4 className="border-y border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-              Systemzustand
+              {t('Systemzustand')}
             </h4>
             <div className="flex flex-wrap gap-x-2 gap-y-1 p-2">
               {Object.entries(result.runtimeSystems).map(([key, state]) => {

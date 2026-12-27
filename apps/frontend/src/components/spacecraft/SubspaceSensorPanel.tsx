@@ -5,6 +5,7 @@ import { shipImage } from '../../lib/assets';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
 
 function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -41,7 +42,7 @@ export function SubspaceSensorPanel({
         if (!cancelled) receive(result);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Subraumsignaturen fehlen');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('Subraumsignaturen fehlen'));
       });
     return () => {
       cancelled = true;
@@ -75,7 +76,7 @@ export function SubspaceSensorPanel({
       await load();
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Subraumanalyse fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Subraumanalyse fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -83,12 +84,11 @@ export function SubspaceSensorPanel({
 
   if (!data) return null;
   return (
-    <section aria-label="Subraum-Sensor Erfassung" className="border-b border-swu-border p-2 text-swu-primary">
-      <div className="font-bold">Subraum-Sensor Erfassung</div>
+    <section aria-label={t('Subraum-Sensor Erfassung')} className="border-b border-swu-border p-2 text-swu-primary">
+      <div className="font-bold">{t('Subraum-Sensor Erfassung')}</div>
       {data.systemWarning ? (
         <p>
-          Zur Analyse der Subraumspuren sind aktive Matrixsensoren und Subraumfeldsensoren von nöten.
-          Bitte überprüfen Sie die Systemintegrität
+          {t('Zur Analyse der Subraumspuren sind aktive Matrixsensoren und Subraumfeldsensoren von nöten. Bitte überprüfen Sie die Systemintegrität')}
         </p>
       ) : (
         <>
@@ -101,12 +101,12 @@ export function SubspaceSensorPanel({
                 className="h-6 w-auto"
               />
               {now >= expiresAt ? (
-                <span>Warpspur nicht mehr verfügbar</span>
+                <span>{t('Hyperantriebsspur nicht mehr verfügbar')}</span>
               ) : (
                 <>
                   <span>
-                    Warpspur von <ShipName name={analysis.signature.spacecraftName} />{' '}
-                    {now < completesAt ? 'wird analysiert...' : 'wurde analysiert'}
+                    {t('Hyperantriebsspur von')}{' '}<ShipName name={analysis.signature.spacecraftName} />{' '}
+                    {now < completesAt ? t('wird analysiert...') : t('wurde analysiert')}
                   </span>
                   <span className="text-swu-muted">
                     {formatCountdown((now < completesAt ? completesAt : expiresAt) - now)}
@@ -119,8 +119,8 @@ export function SubspaceSensorPanel({
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border border-swu-border text-swu-muted">
-                  <th className="px-2 py-1">Schiff</th>
-                  <th className="px-2 py-1">Zuletzt erfasst</th>
+                  <th className="px-2 py-1">{t('Schiff')}</th>
+                  <th className="px-2 py-1">{t('Zuletzt erfasst')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,7 +131,7 @@ export function SubspaceSensorPanel({
                         type="button"
                         disabled={pending}
                         onClick={() => void analyze(signature.id)}
-                        title="Analyse starten · 100 EPS"
+                        title={t('Analyse starten · 100 Energie')}
                         className="flex items-center gap-2 text-left hover:text-swu-accent disabled:opacity-40"
                       >
                         <img
@@ -144,14 +144,14 @@ export function SubspaceSensorPanel({
                       </button>
                     </td>
                     <td className="px-2 py-1">
-                      {new Date(signature.createdAt).toLocaleString('de-DE')}
+                      {new Date(signature.createdAt).toLocaleString(localeTag())}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p className="text-center">Keine Raumschiff-Signaturen im Erfassungsbereich</p>
+            <p className="text-center">{t('Keine Raumschiff-Signaturen im Erfassungsbereich')}</p>
           )}
         </>
       )}

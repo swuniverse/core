@@ -10,6 +10,7 @@ import { api } from '../../services/api';
 import { TradeLicensePurchase } from './TradeLicensePurchase';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type Direction = 'to-account' | 'from-account';
 
@@ -36,7 +37,7 @@ export function TradeMenuDialog({
     try {
       setMenu(await api.get<TradeMenuDto>(`/spacecraft/${shipId}/trade/${tradePostId}`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Handelsmenü konnte nicht geladen werden');
+      setError(err instanceof Error ? err.message : t('Handelsmenü konnte nicht geladen werden'));
     }
   }, [shipId, tradePostId]);
 
@@ -56,7 +57,7 @@ export function TradeMenuDialog({
       await load();
       onTransfer();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Transfer fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -71,13 +72,13 @@ export function TradeMenuDialog({
       await load();
       onTransfer();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Die Crew konnte nicht an Bord kommen');
+      setError(err instanceof Error ? err.message : t('Die Crew konnte nicht an Bord kommen'));
     } finally {
       setPending(false);
     }
   };
 
-  const title = `Handelsmenü · ${menu?.tradePostName ?? 'Handelsposten'}`;
+  const title = t('Handelsmenü · {{tradePostName}}', { tradePostName: menu?.tradePostName ?? t('Handelsposten') });
   return (
     <div
       role="dialog"
@@ -92,11 +93,11 @@ export function TradeMenuDialog({
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
           <h2 className="text-sm font-bold text-swu-primary">{title}</h2>
           <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {!menu ? (
-          <p className="p-3 text-swu-muted">{error ?? 'Handelsmenü wird geladen...'}</p>
+          <p className="p-3 text-swu-muted">{error ?? t('Handelsmenü wird geladen...')}</p>
         ) : menu.reason ? (
           <p className="p-3 text-amber-200">{menu.reason}</p>
         ) : !menu.hasLicense ? (
@@ -104,26 +105,26 @@ export function TradeMenuDialog({
         ) : (
           <>
             <div className="border-b border-swu-border px-3 py-2 text-swu-muted">
-              Kein Energieverbrauch
+              {t('Kein Energieverbrauch')}
             </div>
             <div className="grid divide-swu-border sm:grid-cols-2 sm:divide-x">
               <GoodsColumn
-                title={`Frachtraum ${formatNumber(menu.cargoUsed)}/${formatNumber(menu.cargoMax)}`}
+                title={t('Frachtraum {{cargoUsed}}/{{cargoMax}}', { cargoUsed: formatNumber(menu.cargoUsed), cargoMax: formatNumber(menu.cargoMax) })}
                 goods={menu.cargo}
                 direction="to-account"
-                action="ins Konto"
-                blockedLabel="nicht handelbar"
+                action={t('ins Konto')}
+                blockedLabel={t('nicht handelbar')}
                 amounts={amounts}
                 setAmounts={setAmounts}
                 pending={pending}
                 onTransfer={transfer}
               />
               <GoodsColumn
-                title={`Warenkonto ${formatNumber(menu.accountUsed)}/${formatNumber(menu.accountCapacity)}`}
+                title={t('Warenkonto {{accountUsed}}/{{accountCapacity}}', { accountUsed: formatNumber(menu.accountUsed), accountCapacity: formatNumber(menu.accountCapacity) })}
                 goods={menu.account}
                 direction="from-account"
-                action="aufs Schiff"
-                blockedLabel="nicht verladbar"
+                action={t('aufs Schiff')}
+                blockedLabel={t('nicht verladbar')}
                 amounts={amounts}
                 setAmounts={setAmounts}
                 pending={pending}
@@ -135,8 +136,8 @@ export function TradeMenuDialog({
         {menu && !menu.reason && menu.waitingCrew > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-swu-border px-3 py-2">
             <span>
-              Hier warten {formatNumber(menu.waitingCrew)} deiner Crewmitglieder
-              <span className="ml-2 text-swu-muted">Freie Plätze an Bord: {formatNumber(menu.freeQuarters)}</span>
+              {t('Hier warten {{waitingCrew}} deiner Crewmitglieder', { waitingCrew: formatNumber(menu.waitingCrew) })}
+              <span className="ml-2 text-swu-muted">{t('Freie Plätze an Bord: {{freeQuarters}}', { freeQuarters: formatNumber(menu.freeQuarters) })}</span>
             </span>
             <button
               type="button"
@@ -144,7 +145,7 @@ export function TradeMenuDialog({
               onClick={() => void pickUpCrew()}
               className="border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
             >
-              An Bord holen (1 Energie)
+              {t('An Bord holen (1 Energie)')}
             </button>
           </div>
         )}
@@ -152,8 +153,8 @@ export function TradeMenuDialog({
         {result && (
           <div role="status" className="border-t border-swu-border p-2">
             {result.transferred.length === 0
-              ? 'Es wurden keine Waren transferiert.'
-              : `Transferiert: ${result.transferred.map((line) => `${formatNumber(line.amount)} ${line.commodityName}`).join(', ')}`}
+              ? t('Es wurden keine Waren transferiert.')
+              : t('Transferiert: {{value}}', { value: result.transferred.map((line) => `${formatNumber(line.amount)} ${line.commodityName}`).join(', ') })}
             {result.messages.map((message) => (
               <div key={message} className="text-amber-200">{message}</div>
             ))}
@@ -192,7 +193,7 @@ function GoodsColumn({
     <section aria-label={title} className="min-h-28">
       <h3 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">{title}</h3>
       {goods.length === 0 ? (
-        <p className="p-3 text-swu-muted">Keine Waren vorhanden.</p>
+        <p className="p-3 text-swu-muted">{t('Keine Waren vorhanden.')}</p>
       ) : (
         <div className="divide-y divide-swu-border/60">
           {goods.map((good) => {
@@ -206,7 +207,7 @@ function GoodsColumn({
                 {good.transferable ? (
                   <>
                     <NumberInput
-                      aria-label={`Menge ${good.commodityName} ${action}`}
+                      aria-label={t('Menge {{commodityName}} {{action}}', { commodityName: good.commodityName, action })}
                       min={1}
                       max={good.amount}
                       value={(amounts[key] ?? good.amount) || ''}

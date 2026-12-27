@@ -8,6 +8,7 @@ import {
   type UpdateAllianceRoleRequest,
 } from '@swuniverse/shared';
 import { api } from '../../services/api';
+import { t } from '../../lib/i18n';
 
 const inputClass =
   'min-w-0 flex-1 border border-swu-border bg-swu-bg px-2 py-1 text-sm text-swu-text focus:border-swu-accent focus:outline-none disabled:opacity-60';
@@ -18,26 +19,26 @@ const dangerButtonClass =
 
 /** STU `AllianceJobPermissionEnum::getDescription`. */
 const PERMISSION_LABEL: Record<P, string> = {
-  [P.FOUNDER]: 'Präsident',
-  [P.SUCCESSOR]: 'Vize',
-  [P.DIPLOMATIC]: 'Diplomat',
-  [P.CREATE_AGREEMENTS]: 'Kann Abkommen erstellen',
-  [P.EDIT_DIPLOMATIC_DOCUMENTS]: 'Kann Vertragswerk ändern',
-  [P.ALLIANCE_LEADERSHIP]: 'Gehört zur Allianzleitung',
-  [P.EDIT_ALLIANCE]: 'Kann Allianz editieren',
-  [P.MANAGE_APPLICATIONS]: 'Kann Bewerbungen bearbeiten',
-  [P.MANAGE_JOBS]: 'Kann Rollen verwalten',
-  [P.VIEW_COLONIES]: 'Kann Kolonien einsehen',
-  [P.VIEW_MEMBER_DATA]: 'Kann Mitgliederdaten einsehen',
-  [P.VIEW_SHIPS]: 'Kann Schiffe einsehen',
-  [P.VIEW_ALLIANCE_STORAGE]: 'Kann Allianzdepots einsehen',
-  [P.VIEW_ALLIANCE_HISTORY]: 'Kann Allianz-History einsehen',
+  get [P.FOUNDER]() { return t('Präsident'); },
+  get [P.SUCCESSOR]() { return t('Vize'); },
+  get [P.DIPLOMATIC]() { return t('Diplomat'); },
+  get [P.CREATE_AGREEMENTS]() { return t('Kann Abkommen erstellen'); },
+  get [P.EDIT_DIPLOMATIC_DOCUMENTS]() { return t('Kann Vertragswerk ändern'); },
+  get [P.ALLIANCE_LEADERSHIP]() { return t('Gehört zur Allianzleitung'); },
+  get [P.EDIT_ALLIANCE]() { return t('Kann Allianz editieren'); },
+  get [P.MANAGE_APPLICATIONS]() { return t('Kann Bewerbungen bearbeiten'); },
+  get [P.MANAGE_JOBS]() { return t('Kann Rollen verwalten'); },
+  get [P.VIEW_COLONIES]() { return t('Kann Kolonien einsehen'); },
+  get [P.VIEW_MEMBER_DATA]() { return t('Kann Mitgliederdaten einsehen'); },
+  get [P.VIEW_SHIPS]() { return t('Kann Schiffe einsehen'); },
+  get [P.VIEW_ALLIANCE_STORAGE]() { return t('Kann Allianzdepots einsehen'); },
+  get [P.VIEW_ALLIANCE_HISTORY]() { return t('Kann Allianz-History einsehen'); },
 };
 
 /** STU `allianceEdit.twig`: diplomatic rights first, then management rights. */
 const PERMISSION_GROUPS = [
-  { title: 'Diplomatische Rechte', parent: P.DIPLOMATIC },
-  { title: 'Verwaltungsrechte', parent: P.SUCCESSOR },
+  { get title() { return t('Diplomatische Rechte'); }, parent: P.DIPLOMATIC },
+  { get title() { return t('Verwaltungsrechte'); }, parent: P.SUCCESSOR },
 ].map((group) => ({
   ...group,
   children: (Object.keys(ALLIANCE_PERMISSION_PARENT) as P[]).filter(
@@ -124,9 +125,9 @@ function PermissionCheckbox({
       className={`flex items-center gap-1.5 text-xs ${parent ? 'pl-5' : 'font-bold'}`}
       title={
         missing
-          ? 'Dieses Recht besitzt Du selbst nicht'
+          ? t('Dieses Recht besitzt Du selbst nicht')
           : included
-            ? 'Im Oberrecht enthalten'
+            ? t('Im Oberrecht enthalten')
             : undefined
       }
     >
@@ -144,7 +145,7 @@ function PermissionCheckbox({
       />
       {PERMISSION_LABEL[permission]}
       {missing && !included && (
-        <span className="font-normal text-swu-muted">(fehlt Dir)</span>
+        <span className="font-normal text-swu-muted">{t('(fehlt Dir)')}</span>
       )}
     </label>
   );
@@ -174,7 +175,7 @@ function RoleCard({
   onMove: (direction: -1 | 1) => void;
 }) {
   // Stable while typing, so labels do not jump.
-  const label = card.role?.title ?? 'Neue Rolle';
+  const label = card.role?.title ?? t('Neue Rolle');
   const founder = card.role?.founder ?? false;
   const locked = !editable(card) || busy;
   const deletable = card.role ? card.role.actions.delete : true;
@@ -186,7 +187,7 @@ function RoleCard({
 
   return (
     <li
-      aria-label={`Rolle ${label}`}
+      aria-label={t('Rolle {{label}}', { label })}
       draggable={movable(card) && !busy}
       onDragStart={(event) => {
         event.dataTransfer?.setData('text/plain', card.key);
@@ -208,8 +209,8 @@ function RoleCard({
         {movable(card) && (
           <button
             type="button"
-            aria-label={`${label} verschieben`}
-            title="Ziehen oder mit Pfeiltasten verschieben"
+            aria-label={t('{{label}} verschieben', { label })}
+            title={t('Ziehen oder mit Pfeiltasten verschieben')}
             disabled={busy}
             onKeyDown={handleKey}
             className="cursor-grab select-none text-lg leading-none text-swu-muted hover:text-swu-accent"
@@ -218,9 +219,9 @@ function RoleCard({
           </button>
         )}
         <input
-          aria-label={`Titel der Rolle ${label}`}
+          aria-label={t('Titel der Rolle {{label}}', { label })}
           value={card.title}
-          placeholder="Rollenbezeichnung"
+          placeholder={t('Rollenbezeichnung')}
           maxLength={30}
           disabled={locked}
           onChange={(e) => onChange({ title: e.target.value })}
@@ -229,7 +230,7 @@ function RoleCard({
         {!founder && (
           <button
             type="button"
-            aria-label={`Rechte von ${label}`}
+            aria-label={t('Rechte von {{label}}', { label })}
             aria-expanded={card.open}
             className={buttonClass}
             onClick={() => onChange({ open: !card.open })}
@@ -244,7 +245,7 @@ function RoleCard({
             className={dangerButtonClass}
             onClick={onDelete}
           >
-            Löschen
+            {t('Löschen')}
           </button>
         )}
       </div>
@@ -273,8 +274,7 @@ function RoleCard({
       )}
       {!founder && !editable(card) && (
         <p className="text-xs text-swu-muted">
-          Gesperrt: Die Rolle enthält Rechte oder Inhaber, die Du nicht
-          verwalten darfst.
+          {t('Gesperrt: Die Rolle enthält Rechte oder Inhaber, die Du nicht verwalten darfst.')}
         </p>
       )}
     </li>
@@ -320,7 +320,7 @@ export function AllianceRolesEditor({
   async function saveAll() {
     if (cards.some((c) => editable(c) && c.title.trim().length < 3)) {
       throw new Error(
-        'Alle Rollenbezeichnungen müssen mindestens 3 Zeichen lang sein',
+        t('Alle Rollenbezeichnungen müssen mindestens 3 Zeichen lang sein'),
       );
     }
     const base = `/alliances/${alliance.id}/roles`;
@@ -378,7 +378,7 @@ export function AllianceRolesEditor({
 
   return (
     <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
-      <h2 className="text-sm font-bold text-swu-primary">Allianz Rollen</h2>
+      <h2 className="text-sm font-bold text-swu-primary">{t('Allianz Rollen')}</h2>
       <ul className="space-y-2">
         {cards.map((card) => (
           <RoleCard
@@ -390,7 +390,7 @@ export function AllianceRolesEditor({
             onChange={(patch) => update(card.key, patch)}
             onDelete={() => {
               if (
-                !window.confirm('Möchtest Du diese Rolle wirklich löschen?')
+                !window.confirm(t('Möchtest Du diese Rolle wirklich löschen?'))
               ) {
                 return;
               }
@@ -426,7 +426,7 @@ export function AllianceRolesEditor({
             ]);
           }}
         >
-          Neue Rolle hinzufügen
+          {t('Neue Rolle hinzufügen')}
         </button>
         <button
           type="button"
@@ -434,7 +434,7 @@ export function AllianceRolesEditor({
           className={buttonClass}
           onClick={() => run(saveAll)}
         >
-          Rollen speichern
+          {t('Rollen speichern')}
         </button>
       </div>
     </section>

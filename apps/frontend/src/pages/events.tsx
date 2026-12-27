@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 const EVENT_TYPES = GAME_EVENT_TYPES;
 
@@ -38,11 +39,11 @@ type EventsResponse = {
 };
 
 const TYPE_LABELS: Record<GameEventType, string> = {
-  SHIP: 'Schiffe',
-  STATION: 'Station',
-  COLONY: 'Kolonie',
-  ALLIANCE: 'Diplomatie',
-  OTHER: 'Sonstiges',
+  get SHIP() { return t('Schiffe'); },
+  get STATION() { return t('Station'); },
+  get COLONY() { return t('Kolonie'); },
+  get ALLIANCE() { return t('Diplomatie'); },
+  get OTHER() { return t('Sonstiges'); },
 };
 
 const LIMITS = [10, 20, 50] as const;
@@ -121,7 +122,7 @@ export function EventsPage() {
           setError(
             reason instanceof Error
               ? reason.message
-              : 'Die Ereignishistory konnte nicht geladen werden.',
+              : t('Die Ereignishistory konnte nicht geladen werden.'),
           );
         }
       });
@@ -146,29 +147,29 @@ export function EventsPage() {
 
   return (
     <main className="space-y-4 p-3 md:p-6">
-      <PageHeader segments={[{ label: 'Ereignisse' }]}>
+      <PageHeader segments={[{ label: t('Ereignisse') }]}>
         <p className="text-sm text-swu-muted">
-          Globale Ereignisse aus der bekannten Galaxis.
+          {t('Globale Ereignisse aus der bekannten Galaxis.')}
         </p>
       </PageHeader>
 
       <section
-        aria-label="Ereignisfilter"
+        aria-label={t('Ereignisfilter')}
         className="flex flex-wrap items-end gap-3 border border-swu-border bg-swu-surface p-3"
       >
         <label className="space-y-1 text-sm">
           <span className="block text-xs uppercase tracking-wide text-swu-muted">
-            Ereignistyp
+            {t('Ereignistyp')}
           </span>
           <select
-            aria-label="Ereignistyp"
+            aria-label={t('Ereignistyp')}
             value={type}
             onChange={(event) =>
               update({ type: selectedType(event.target.value) })
             }
             className="border border-swu-border bg-swu-bg px-2 py-1.5 text-swu-text"
           >
-            <option value="">Alle Ereignisse</option>
+            <option value="">{t('Alle Ereignisse')}</option>
             {EVENT_TYPES.map((eventType) => (
               <option key={eventType} value={eventType}>
                 {TYPE_LABELS[eventType]}
@@ -178,23 +179,23 @@ export function EventsPage() {
         </label>
         <label className="min-w-52 flex-1 space-y-1 text-sm">
           <span className="block text-xs uppercase tracking-wide text-swu-muted">
-            Suche
+            {t('Suche')}
           </span>
           <input
-            aria-label="Suche"
+            aria-label={t('Suche')}
             type="search"
             value={query}
             onChange={(event) => update({ q: event.target.value })}
-            placeholder="Ereignistext durchsuchen"
+            placeholder={t('Ereignistext durchsuchen')}
             className="w-full border border-swu-border bg-swu-bg px-2 py-1.5 text-swu-text"
           />
         </label>
         <label className="space-y-1 text-sm">
           <span className="block text-xs uppercase tracking-wide text-swu-muted">
-            Ergebnislimit
+            {t('Ergebnislimit')}
           </span>
           <select
-            aria-label="Ergebnislimit"
+            aria-label={t('Ergebnislimit')}
             value={limit}
             onChange={(event) => update({ limit: Number(event.target.value) })}
             className="border border-swu-border bg-swu-bg px-2 py-1.5 text-swu-text"
@@ -208,7 +209,7 @@ export function EventsPage() {
         </label>
       </section>
 
-      <section aria-label="Ereignistypzähler" className="flex flex-wrap gap-2">
+      <section aria-label={t('Ereignistypzähler')} className="flex flex-wrap gap-2">
         {EVENT_TYPES.map((eventType) => (
           <span
             key={eventType}
@@ -229,14 +230,14 @@ export function EventsPage() {
       )}
 
       {!data && !error && (
-        <p className="text-sm text-swu-muted">Ereignisse werden geladen...</p>
+        <p className="text-sm text-swu-muted">{t('Ereignisse werden geladen...')}</p>
       )}
 
       {data && (
         <section className="overflow-hidden border border-swu-border bg-swu-surface">
           {data.events.length === 0 ? (
             <p className="p-4 text-sm text-swu-muted">
-              Keine Ereignisse entsprechen den aktuellen Filtern.
+              {t('Keine Ereignisse entsprechen den aktuellen Filtern.')}
             </p>
           ) : (
             <ol className="divide-y divide-swu-border/50">
@@ -266,7 +267,7 @@ export function EventsPage() {
                       </Link>
                     ) : location?.scope === 'SYSTEM' ? (
                       <span className="mt-2 inline-block text-xs text-swu-muted">
-                        Systemort {location.x}|{location.y}
+                        {t('Systemort {{x}}|{{y}}', { x: location.x, y: location.y })}
                       </span>
                     ) : null}
                   </li>

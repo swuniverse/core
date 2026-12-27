@@ -5,7 +5,10 @@ import {
   MaxLength,
   IsInt,
   Equals,
+  IsIn,
+  IsOptional,
 } from 'class-validator';
+import { LOCALES, type Locale } from '@swuniverse/shared';
 
 export class RegisterRequestDto {
   @IsString()
@@ -30,4 +33,9 @@ export class RegisterRequestDto {
     message: 'Die Spielregeln/der Datenschutzhinweis wurde(n) nicht akzeptiert',
   })
   acceptedTerms: boolean;
+
+  /** Language of the registration page; becomes the account's language. */
+  @IsOptional()
+  @IsIn(LOCALES)
+  language?: Locale;
 }

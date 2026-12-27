@@ -10,6 +10,7 @@ import { combatActionResult, type CombatReport } from './CombatReportDialog';
 import { Bar } from './FleetStatusPanel';
 import type { RuntimeSystemState } from './ship-system-presentation';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 /** Backend cooldowns are remaining ticks or, like STU, an epoch-ms deadline. */
 const EPOCH_MS_COOLDOWN = 1_000_000_000_000;
@@ -54,7 +55,7 @@ export function TrackerPanel({
       setTracker(null);
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Peilsender konnte nicht deaktiviert werden');
+      setError(err instanceof Error ? err.message : t('Peilsender konnte nicht deaktiviert werden'));
     } finally {
       setPending(false);
     }
@@ -70,7 +71,7 @@ export function TrackerPanel({
       onActionResult?.(...combatActionResult(report, shipId));
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Angriff fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Angriff fehlgeschlagen'));
     }
   }
 
@@ -78,10 +79,10 @@ export function TrackerPanel({
   const cooldownText =
     cooldown >= EPOCH_MS_COOLDOWN
       ? cooldown > Date.now()
-        ? `Gesperrt bis ${formatGameDateTime(new Date(cooldown).toISOString())}`
+        ? t('Gesperrt bis {{value}}', { value: formatGameDateTime(new Date(cooldown).toISOString()) })
         : null
       : cooldown > 0
-        ? `Gesperrt noch ${cooldown} Ticks`
+        ? t('Gesperrt noch {{cooldown}} Ticks', { cooldown })
         : null;
   if (!system || (!tracker && !cooldownText)) return null;
   const name = tracker ? stripShipNameBbCode(tracker.targetName) : '';
@@ -100,12 +101,12 @@ export function TrackerPanel({
           aria-hidden="true"
           className="mr-1 inline size-5 align-middle"
         />
-        Peilsender
+        {t('Peilsender')}
       </h3>
       {tracker ? (
         <div className="divide-y divide-swu-border/60 overflow-hidden rounded-md border border-swu-border/60">
           <p className="p-2">
-            Markiert: {name} · {tracker.ticksRemaining} Ticks
+            {t('Markiert: {{name}} · {{ticksRemaining}} Ticks', { name, ticksRemaining: tracker.ticksRemaining })}
           </p>
           <div className="flex items-center justify-between gap-2 p-2">
             <span className="flex items-center gap-2">
@@ -113,8 +114,8 @@ export function TrackerPanel({
               <button
                 type="button"
                 onClick={() => void attack(tracker.targetId)}
-                aria-label="Getarntes Ziel angreifen"
-                title="Getarntes Ziel angreifen"
+                aria-label={t('Getarntes Ziel angreifen')}
+                title={t('Getarntes Ziel angreifen')}
                 className="group"
               >
                 <HoverIcon
@@ -132,7 +133,7 @@ export function TrackerPanel({
             <span className="text-swu-muted">
               {tracker.location
                 ? `${tracker.location.x}|${tracker.location.y}`
-                : 'Position unbekannt'}
+                : t('Position unbekannt')}
             </span>
             <button
               type="button"
@@ -140,13 +141,13 @@ export function TrackerPanel({
               onClick={() => void deactivate()}
               className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
             >
-              deaktivieren
+              {t('deaktivieren')}
             </button>
           </div>
           <div className="grid grid-cols-3 gap-1 bg-black p-1">
-            <Bar icon="modul_1.png" label="Hülle" color="bg-green-500" current={tracker.hull} max={tracker.hullMax} />
-            <Bar icon="modul_2.png" label="Schilde" color="bg-blue-600" current={tracker.shields} max={tracker.shieldsMax} />
-            <Bar icon="modul_8.png" label="Energie" color="bg-yellow-400" current={tracker.energy} max={tracker.energyMax} />
+            <Bar icon="modul_1.png" label={t('Hülle')} color="bg-green-500" current={tracker.hull} max={tracker.hullMax} />
+            <Bar icon="modul_2.png" label={t('Schilde')} color="bg-blue-600" current={tracker.shields} max={tracker.shieldsMax} />
+            <Bar icon="modul_8.png" label={t('Energie')} color="bg-yellow-400" current={tracker.energy} max={tracker.energyMax} />
           </div>
         </div>
       ) : (

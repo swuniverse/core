@@ -30,6 +30,7 @@ const SETTING_DEFAULTS: Record<string, string> = {
   rgb_code: '',
   default_view: 'maindesk',
   rpg_behavior: String(RpgBehavior.NOT_SET),
+  language: '', // Not chosen yet.
 };
 
 @Injectable()

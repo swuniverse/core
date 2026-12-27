@@ -5,24 +5,25 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
 import { useHolonetUnreadStore } from '../../stores/holonet-unread.store';
 import { NavigationIcon } from './navigation-icon';
+import { t } from '../../lib/i18n';
 
 const primaryTabs = [
-  { label: 'Kolonien', path: '/colonies', icon: 'planets' },
-  { label: 'Schiffe', path: '/spacecraft', icon: 'ships' },
-  { label: 'Maindesk', path: '/', icon: 'maindesk' },
+  { get label() { return t('Kolonien'); }, path: '/colonies', icon: 'planets' },
+  { get label() { return t('Schiffe'); }, path: '/spacecraft', icon: 'ships' },
+  { get label() { return t('Maindesk'); }, path: '/', icon: 'maindesk' },
 ];
 
 const moreItems = [
-  { label: 'Karte', path: '/starmap', icon: 'map' },
-  { label: 'Einsätze', path: '/missions', icon: 'history' },
-  { label: 'Forschung', path: '/research', icon: 'forsch' },
-  { label: 'Nachrichten', path: '/messages', icon: 'msg' },
-  { label: 'HoloNet', path: '/holonet', icon: 'comm' },
-  { label: 'Allianzen', path: '/alliances', icon: 'ally' },
-  { label: 'Handel', path: '/trade', icon: 'trade' },
-  { label: 'Datenbank', path: '/database', icon: 'data' },
-  { label: 'Ereignisse', path: '/events', icon: 'history' },
-  { label: 'Einstellungen', path: '/settings', icon: 'option' },
+  { get label() { return t('Karte'); }, path: '/starmap', icon: 'map' },
+  { get label() { return t('Einsätze'); }, path: '/missions', icon: 'history' },
+  { get label() { return t('Forschung'); }, path: '/research', icon: 'forsch' },
+  { get label() { return t('Nachrichten'); }, path: '/messages', icon: 'msg' },
+  { get label() { return t('HoloNet'); }, path: '/holonet', icon: 'comm' },
+  { get label() { return t('Allianzen'); }, path: '/alliances', icon: 'ally' },
+  { get label() { return t('Handel'); }, path: '/trade', icon: 'trade' },
+  { get label() { return t('Datenbank'); }, path: '/database', icon: 'data' },
+  { get label() { return t('Ereignisse'); }, path: '/events', icon: 'history' },
+  { get label() { return t('Einstellungen'); }, path: '/settings', icon: 'option' },
 ];
 
 export function BottomNav() {
@@ -39,13 +40,13 @@ export function BottomNav() {
 
   // STU: "Stationen" only once stations are available to the player.
   const stationItems = user?.hasStationsNavigation
-    ? [{ label: 'Stationen', path: '/stations', icon: 'station' }]
+    ? [{ label: t('Stationen'), path: '/stations', icon: 'station' }]
     : [];
   const allMoreItems = user?.isAdmin
     ? [
         ...stationItems,
         ...moreItems,
-        { label: 'Admin', path: '/admin', icon: 'admin' },
+        { label: t('Admin'), path: '/admin', icon: 'admin' },
       ]
     : [...stationItems, ...moreItems];
 
@@ -82,7 +83,7 @@ export function BottomNav() {
                       />
                       {item.path === '/holonet' && holonetUnread > 0 && (
                         <span
-                          aria-label={`${holonetUnread} neue HoloNet-Beiträge`}
+                          aria-label={t('{{holonetUnread}} neue HoloNet-Beiträge', { holonetUnread })}
                           className="absolute -right-3 -top-2 min-w-4 rounded-full bg-swu-danger px-1 text-[9px] font-bold leading-4 text-white"
                         >
                           {holonetUnread}
@@ -103,7 +104,7 @@ export function BottomNav() {
             >
               <NavigationIcon name="logout" active={false} size="small" />
               <span>
-                Logout (<PlayerName name={user?.username} />)
+                {t('Logout')} (<PlayerName name={user?.username} />)
               </span>
             </button>
           </div>
@@ -139,15 +140,15 @@ export function BottomNav() {
           ))}
           <button
             type="button"
-            aria-label="Mehr"
-            title="Mehr"
+            aria-label={t('Mehr')}
+            title={t('Mehr')}
             onClick={() => setMoreOpen(!moreOpen)}
             className={`group flex flex-col items-center gap-0.5 px-2 py-1 min-w-[48px] transition-colors ${
               moreOpen ? 'text-swu-accent' : 'text-swu-muted'
             }`}
           >
             <NavigationIcon name="more" active={moreOpen} size="small" />
-            <span className="text-[9px]">Mehr</span>
+            <span className="text-[9px]">{t('Mehr')}</span>
           </button>
         </div>
       </nav>

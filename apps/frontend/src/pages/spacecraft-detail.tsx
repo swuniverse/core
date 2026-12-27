@@ -49,6 +49,7 @@ import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
 import { combatReportsLines, type CombatReport } from '../components/spacecraft/CombatReportDialog';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 type Spacecraft = SpacecraftDetailDto;
 
@@ -134,7 +135,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       actionResult.show([...result.message.split('\n'), ...combatReportsLines(result.combatReports)]);
     } catch (err: unknown) {
       setActionError(
-        err instanceof Error ? err.message : 'Aktion fehlgeschlagen',
+        err instanceof Error ? err.message : t('Aktion fehlgeschlagen'),
       );
     }
     await refreshShipAndStorage();
@@ -193,7 +194,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
           setCartographyError(
             err instanceof Error
               ? err.message
-              : 'Kartographiestatus konnte nicht geladen werden',
+              : t('Kartographiestatus konnte nicht geladen werden'),
           );
         }
       })
@@ -234,15 +235,15 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
 
   if (loading)
     return (
-      <div className="p-3 text-swu-muted md:p-6">Schiff wird geladen...</div>
+      <div className="p-3 text-swu-muted md:p-6">{t('Schiff wird geladen...')}</div>
     );
 
   if (!ship)
     return (
       <div className="p-3 md:p-6">
-        <p className="text-swu-muted">Schiff nicht gefunden.</p>
+        <p className="text-swu-muted">{t('Schiff nicht gefunden.')}</p>
         <Link to="/spacecraft" className="text-swu-accent text-sm">
-          ← Zurück
+          {t('← Zurück')}
         </Link>
       </div>
     );
@@ -352,7 +353,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         onDeactivate={() =>
           void runTractorAction(async () => {
             await api.delete(`/spacecraft/${ship.id}/tractor`);
-            return { message: 'Traktorstrahl deaktiviert' };
+            return { message: t('Traktorstrahl deaktiviert') };
           })
         }
         onEscape={() =>
@@ -382,7 +383,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       <div className="mb-2">
         <PageHeader
           segments={[
-            { label: 'Schiffe', to: '/spacecraft' },
+            { label: t('Schiffe'), to: '/spacecraft' },
             { label: stripShipNameBbCode(ship.name) },
           ]}
         />
@@ -529,8 +530,8 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
 
       {scrapOpen && (
         <Dialog
-          title={ship.stationRole === 'CONSTRUCTION' ? 'Konstrukt entfernen' : 'Station demontieren'}
-          label="Station demontieren"
+          title={ship.stationRole === 'CONSTRUCTION' ? t('Konstrukt entfernen') : t('Station demontieren')}
+          label={t('Station demontieren')}
           onClose={() => setScrapOpen(false)}
         >
           <StationScrappingPanel
@@ -589,7 +590,7 @@ function StarMapDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Sternkarte"
+      aria-label={t('Sternkarte')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-2"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -597,13 +598,13 @@ function StarMapDialog({
     >
       <section className="flex h-[96svh] w-full max-w-[1600px] flex-col overflow-auto border border-swu-border bg-swu-bg p-3 shadow-xl">
         <header className="mb-3 flex shrink-0 items-center justify-between border-b border-swu-border pb-2">
-          <h2 className="text-sm font-bold text-swu-primary">Sternkarte</h2>
+          <h2 className="text-sm font-bold text-swu-primary">{t('Sternkarte')}</h2>
           <button
             type="button"
             onClick={onClose}
             className="text-xs text-swu-muted"
           >
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <StarmapView target={target} />

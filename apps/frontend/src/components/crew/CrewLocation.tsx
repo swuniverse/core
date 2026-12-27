@@ -2,30 +2,31 @@ import { Link } from 'react-router-dom';
 import type { DatabaseCrewMemberDto, SpaceLocationDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
 import { PlanetImg } from '../PlanetImg';
+import { t } from '../../lib/i18n';
 
 type LocatedMember = Pick<DatabaseCrewMemberDto, 'location' | 'onForeignStation' | 'positionLabel'>;
 
 export function sectorText(sector: SpaceLocationDto | null | undefined) {
   if (!sector) return null;
-  return sector.scope === 'SYSTEM' ? `System ${sector.systemId} · ${sector.x}|${sector.y}` : `${sector.x}|${sector.y}`;
+  return sector.scope === 'SYSTEM' ? t('System {{systemId}} · {{x}}|{{y}}', { systemId: sector.systemId, x: sector.x, y: sector.y }) : `${sector.x}|${sector.y}`;
 }
 
 /** STU crew card location line. */
 export function locationLabel(member: LocatedMember) {
   switch (member.location?.type) {
     case 'COLONY':
-      return 'Auf der Kolonie stationiert';
+      return t('Auf der Kolonie stationiert');
     case 'ESCAPE_POD':
-      return 'In Rettungskapsel';
+      return t('In Rettungskapsel');
     case 'TRADE_POST':
-      return 'Am Handelsposten stationiert';
+      return t('Am Handelsposten stationiert');
     case 'STATION':
     case 'SHIP': {
-      const service = member.positionLabel ? `Dient als ${member.positionLabel}` : 'Ohne Position im Dienst';
-      return member.onForeignStation ? `Auf fremder Station · ${service}` : service;
+      const service = member.positionLabel ? t('Dient als {{positionLabel}}', { positionLabel: member.positionLabel }) : t('Ohne Position im Dienst');
+      return member.onForeignStation ? t('Auf fremder Station · {{service}}', { service }) : service;
     }
     default:
-      return 'Keinem Schiff zugeteilt';
+      return t('Keinem Schiff zugeteilt');
   }
 }
 

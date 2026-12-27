@@ -5,6 +5,7 @@ import { SettlementBadge, SOLAR_OUTPUT_HINT, type SwuSettlementAssessment } from
 import { FIELD_TYPE_NAMES } from '../../pages/colonies/constants';
 import { BONUS_MARKER_FRAME_CLASS, BonusMarkerBadge } from '../../lib/bonus-markers';
 import { useToastSetter } from '../Toast';
+import { localeTag, t } from '../../lib/i18n';
 
 type SwuZoneSlot = 1 | 2 | 3;
 
@@ -79,9 +80,9 @@ type Check = {
 };
 
 const SEED_QUALITY_LABEL: Record<SwuColonizationProposal['seedQuality'], string> = {
-  JA: 'Seed: gesichert',
-  OPT: 'Seed: eingeschränkt',
-  GAP: 'Kein Seed-Feld',
+  get JA() { return t('Seed: gesichert'); },
+  get OPT() { return t('Seed: eingeschränkt'); },
+  get GAP() { return t('Kein Seed-Feld'); },
 };
 
 /** Zonenkarten: ab 780px nebeneinander (feste Breite 520px, horizontal scrollbar/mit
@@ -116,7 +117,7 @@ function SwuZoneProposals({
     <div className="relative">
       <button
         type="button"
-        aria-label="Vorherige Zone"
+        aria-label={t('Vorherige Zone')}
         onClick={() => scrollByCard(-1)}
         className="absolute left-0 top-1/2 z-10 -translate-y-1/2 border border-swu-border bg-swu-bg/90 px-1.5 py-3 text-swu-primary hover:border-swu-accent"
       >
@@ -154,42 +155,38 @@ function SwuZoneProposals({
                     {proposal.settlement && (
                       <SettlementBadge settlement={proposal.settlement} />
                     )}
-                    {isSelected && <span className="text-swu-accent">✓ gewählt</span>}
+                    {isSelected && <span className="text-swu-accent">{t('✓ gewählt')}</span>}
                   </span>
                 </header>
                 <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1">
-                  <dt className="text-swu-muted">Oberfläche</dt>
+                  <dt className="text-swu-muted">{t('Oberfläche')}</dt>
                   <dd className="text-swu-primary">
-                    {proposal.primaryBiome ?? 'Unbekannt'}
+                    {proposal.primaryBiome ?? t('Unbekannt')}
                     {proposal.secondaryBiome ? ` · ${proposal.secondaryBiome}` : ''}
                   </dd>
                   {proposal.settlement && (
                     <>
-                      <dt className="text-swu-muted">Bedingungen</dt>
+                      <dt className="text-swu-muted">{t('Bedingungen')}</dt>
                       <dd className="text-swu-primary">
-                        Besiedlung: {proposal.settlement.label}
+                        {t('Besiedlung: {{label}}', { label: proposal.settlement.label })}
                         <span className="text-swu-muted">
                           {' '}
-                          · Ressourcen {proposal.settlement.factors.resources.points}/2 ·
-                          Atmosphäre{' '}
-                          {proposal.settlement.factors.atmosphere.present ? 'ja' : 'nein'} ·
-                          Solar {proposal.settlement.factors.solar.points}/2 ·
-                          Hypermaterie {proposal.settlement.factors.deuterium.points}/2
+                          {t('· Ressourcen {{points}}/2 · Atmosphäre {{value}} · Solar {{points2}}/2 · Hypermaterie {{points3}}/2', { points: proposal.settlement.factors.resources.points, value: proposal.settlement.factors.atmosphere.present ? t('ja') : t('nein'), points2: proposal.settlement.factors.solar.points, points3: proposal.settlement.factors.deuterium.points })}
                         </span>
                       </dd>
                     </>
                   )}
-                  <dt className="text-swu-muted">Temperatur</dt>
+                  <dt className="text-swu-muted">{t('Temperatur')}</dt>
                   <dd className="text-swu-primary">
                     {proposal.temperatureRangeK
                       ? `${Math.round(proposal.temperatureRangeK[0])} – ${Math.round(proposal.temperatureRangeK[1])} K`
-                      : 'Unbekannt'}
+                      : t('Unbekannt')}
                   </dd>
                   {proposal.solarOutputTJ != null && (
                     <>
-                      <dt className="text-swu-muted" title={SOLAR_OUTPUT_HINT}>Solarertrag</dt>
+                      <dt className="text-swu-muted" title={SOLAR_OUTPUT_HINT}>{t('Solarertrag')}</dt>
                       <dd className="text-swu-accent" title={SOLAR_OUTPUT_HINT}>
-                        {proposal.solarOutputTJ.toLocaleString('de-DE')} TJ
+                        {t('{{solarOutputTJ}} TJ', { solarOutputTJ: proposal.solarOutputTJ.toLocaleString(localeTag()) })}
                         {proposal.solarOutputTJ === 0 && (
                           <span className="block text-[11px] text-swu-muted">{SOLAR_OUTPUT_HINT}</span>
                         )}
@@ -198,13 +195,13 @@ function SwuZoneProposals({
                   )}
                   {proposal.bonusMarkers && proposal.bonusMarkers.length > 0 && (
                     <>
-                      <dt className="text-swu-muted">Planetarer Bonus</dt>
+                      <dt className="text-swu-muted">{t('Planetarer Bonus')}</dt>
                       <dd className="text-swu-primary">
                         <ul className="space-y-0.5">
                           {proposal.bonusMarkers.map((marker) => (
                             <li key={`${marker.layer}-${marker.x}-${marker.y}`}>
                               {marker.emoji} {marker.label}
-                              {marker.layer === 'UNDERGROUND' ? ' (Untergrund)' : ''}
+                              {marker.layer === 'UNDERGROUND' ? ` ${t('(Untergrund)')}` : ''}
                               <span className="text-swu-muted">
                                 {' '}
                                 – {marker.effect}
@@ -217,17 +214,15 @@ function SwuZoneProposals({
                   )}
                   {aurodiumDeposit && (
                     <>
-                      <dt className="text-swu-muted">Aurodium</dt>
+                      <dt className="text-swu-muted">{t('Aurodium')}</dt>
                       <dd className="text-swu-primary">
-                        Erwarteter Ertrag{' '}
-                        {aurodiumDeposit.min.toLocaleString('de-DE')} –{' '}
-                        {aurodiumDeposit.max.toLocaleString('de-DE')}
+                        {t('Erwarteter Ertrag {{min}} – {{max}}', { min: aurodiumDeposit.min.toLocaleString(localeTag()), max: aurodiumDeposit.max.toLocaleString(localeTag()) })}
                       </dd>
                     </>
                   )}
                   {proposal.ores && proposal.ores.length > 0 && (
                     <>
-                      <dt className="text-swu-muted">Mineralien</dt>
+                      <dt className="text-swu-muted">{t('Mineralien')}</dt>
                       <dd>
                         <ul className="space-y-0.5">
                           {proposal.ores.map((ore) => (
@@ -239,11 +234,11 @@ function SwuZoneProposals({
                                   : 'text-swu-muted'
                               }
                             >
-                              {ore.tier === 'rich' ? 'Reich an' : 'Spuren von'}{' '}
+                              {ore.tier === 'rich' ? t('Reich an') : t('Spuren von')}{' '}
                               {ore.name}{' '}
                               <span className="text-swu-muted">
                                 [{ore.sources}{' '}
-                                {ore.sources === 1 ? 'Quelle' : 'Quellen'}]
+                                {ore.sources === 1 ? t('Quelle') : t('Quellen')}]
                               </span>
                             </li>
                           ))}
@@ -280,7 +275,7 @@ function SwuZoneProposals({
                           <div
                             key={`${y}-${x}`}
                             role={startable ? 'button' : undefined}
-                            title={startable ? 'Kommandozentrale hier bauen' : undefined}
+                            title={startable ? t('Kommandozentrale hier bauen') : undefined}
                             onClick={
                               startable
                                 ? (event) => {
@@ -321,7 +316,7 @@ function SwuZoneProposals({
       </div>
       <button
         type="button"
-        aria-label="Nächste Zone"
+        aria-label={t('Nächste Zone')}
         onClick={() => scrollByCard(1)}
         className="absolute right-0 top-1/2 z-10 -translate-y-1/2 border border-swu-border bg-swu-bg/90 px-1.5 py-3 text-swu-primary hover:border-swu-accent"
       >
@@ -348,8 +343,8 @@ export function ColonizationDialog({
 }) {
   const [check, setCheck] = useState<Check | null>(null);
   const consumed = check?.ship?.consumesModule
-    ? 'Die Kolonisierungssphäre wird verbraucht, das Schiff bleibt erhalten.'
-    : 'Das Kolonieschiff wird verbraucht.';
+    ? t('Die Kolonisierungssphäre wird verbraucht, das Schiff bleibt erhalten.')
+    : t('Das Kolonieschiff wird verbraucht.');
   const [fieldIndex, setFieldIndex] = useState<number | null>(null);
   const [zoneSlot, setZoneSlot] = useState<SwuZoneSlot | null>(null);
   const setError = useToastSetter('error');
@@ -363,7 +358,7 @@ export function ColonizationDialog({
         setError(
           err instanceof Error
             ? err.message
-            : 'Kolonisierungsprüfung fehlgeschlagen',
+            : t('Kolonisierungsprüfung fehlgeschlagen'),
         ),
       );
   }, [celestialObjectId, shipId, setError]);
@@ -390,7 +385,7 @@ export function ColonizationDialog({
       onColonized(result.colonyId);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Kolonisierung fehlgeschlagen',
+        err instanceof Error ? err.message : t('Kolonisierung fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -401,7 +396,7 @@ export function ColonizationDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isRuins ? 'Ruinen übernehmen' : 'Kolonie gründen'}
+      aria-label={isRuins ? t('Ruinen übernehmen') : t('Kolonie gründen')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section
@@ -411,26 +406,26 @@ export function ColonizationDialog({
       >
         <header className="flex justify-between border-b border-swu-border px-3 py-2">
           <h3 className="font-bold text-swu-primary">
-            {isRuins ? 'Ruinenkolonie übernehmen' : 'Kolonie gründen'}
+            {isRuins ? t('Ruinenkolonie übernehmen') : t('Kolonie gründen')}
           </h3>
           <button type="button" onClick={onClose} disabled={pending}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <div className="space-y-3 p-3">
           <p className="text-swu-primary">
-            {planetName ?? 'Unbenannter Himmelskörper'}
+            {planetName ?? t('Unbenannter Himmelskörper')}
           </p>
           <p className="text-swu-muted">
             {isRuins
               ? ruinsNeedHq
-                ? `Bestehende Gebäude und Lager werden übernommen. Es ist keine Kommandozentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. ${consumed}`
+                ? t('Bestehende Gebäude und Lager werden übernommen. Es ist keine Kommandozentrale vorhanden – wähle das Feld, auf dem sie errichtet wird. {{consumed}}', { consumed })
                 : check?.ruins?.replacesForeignHeadquarters
-                  ? `Bestehende Gebäude und Lager werden übernommen. Die fremde Kommandozentrale wird durch die deiner Fraktion ersetzt. ${consumed}`
-                  : `Bestehende Gebäude und Lager werden übernommen. ${consumed}`
+                  ? t('Bestehende Gebäude und Lager werden übernommen. Die fremde Kommandozentrale wird durch die deiner Fraktion ersetzt. {{consumed}}', { consumed })
+                  : t('Bestehende Gebäude und Lager werden übernommen. {{consumed}}', { consumed })
               : isSwu
-                ? `Wähle eine Zone und das Feld für die Kommandozentrale. ${consumed}`
-                : `Wähle das Feld für das Startgebäude. ${consumed}`}
+                ? t('Wähle eine Zone und das Feld für die Kommandozentrale. {{consumed}}', { consumed })
+                : t('Wähle das Feld für das Startgebäude. {{consumed}}', { consumed })}
           </p>
           {check?.reasons.length ? (
             <ul className="list-disc pl-4 text-red-300">
@@ -441,11 +436,11 @@ export function ColonizationDialog({
           ) : null}
           {!isRuins && check?.swu && (
             <p className="text-swu-muted">
-              Tagesdauer:{' '}
+              {t('Tagesdauer:')}{' '}
               <span className="text-swu-primary">
                 {check.swu.tidalLocked
-                  ? `Gebundene Rotation, Terminator pendelt alle ${check.swu.terminatorShiftHours ?? '?'} Stunden`
-                  : `${check.swu.dayNightSwitchMinutes ?? '?'} Stunden`}
+                  ? t('Gebundene Rotation, Terminator pendelt alle {{terminatorShiftHours}} Stunden', { terminatorShiftHours: check.swu.terminatorShiftHours ?? '?' })
+                  : t('{{dayNightSwitchMinutes}} Stunden', { dayNightSwitchMinutes: check.swu.dayNightSwitchMinutes ?? '?' })}
               </span>
             </p>
           )}
@@ -479,9 +474,9 @@ export function ColonizationDialog({
             <>
             {allowed && allowed.length > 0 && (
               <p className="text-swu-muted">
-                Erlaubte Feldtypen:{' '}
+                {t('Erlaubte Feldtypen:')}{' '}
                 <span className="text-swu-primary">
-                  {allowed.map((type) => FIELD_TYPE_NAMES[type] ?? `Typ ${type}`).join(', ')}
+                  {allowed.map((type) => t(FIELD_TYPE_NAMES[type] ?? `Typ ${type}`)).join(', ')}
                 </span>
               </p>
             )}
@@ -513,7 +508,7 @@ export function ColonizationDialog({
                         }
                       : undefined
                   }
-                  title={`Feld ${field.fieldIndex}`}
+                  title={t('Feld {{fieldIndex}}', { fieldIndex: field.fieldIndex })}
                 >
                   {field.selectable ? field.fieldIndex : ''}
                 </button>
@@ -529,10 +524,10 @@ export function ColonizationDialog({
             className="border border-swu-accent px-3 py-1 text-swu-primary disabled:opacity-40"
           >
             {pending
-              ? 'Gründe…'
+              ? t('Gründe…')
               : isRuins
-                ? 'Ruinen übernehmen'
-                : 'Kolonie gründen'}
+                ? t('Ruinen übernehmen')
+                : t('Kolonie gründen')}
           </button>
         </div>
       </section>

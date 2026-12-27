@@ -118,6 +118,7 @@ describe('RegisterPage', () => {
       password: 'correct-horse',
       factionId: 1,
       acceptedTerms: true,
+      language: 'de',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Mail erneut senden' }));

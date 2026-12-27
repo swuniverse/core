@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Faction } from '@swuniverse/shared';
 import { factionAvatarImage } from '../lib/assets';
+import { t } from '../lib/i18n';
 
 type AvatarSource = 'personal' | 'faction' | 'initial';
 
@@ -41,7 +42,7 @@ export function PlayerAvatar({
       {src ? (
         <img
           src={src}
-          alt={decorative ? '' : alt ?? `${name} Avatar`}
+          alt={decorative ? '' : alt ?? t('{{name}} Avatar', { name })}
           className="size-full object-cover"
           onError={() => {
             if (source === 'personal' && fallback) setSource('faction');
@@ -51,7 +52,7 @@ export function PlayerAvatar({
       ) : (
         <span
           className="font-bold text-swu-muted"
-          aria-label={decorative ? undefined : alt ?? `${name} Avatar`}
+          aria-label={decorative ? undefined : alt ?? t('{{name}} Avatar', { name })}
           aria-hidden={decorative || undefined}
         >
           {initialOf(name)}

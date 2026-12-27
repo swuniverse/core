@@ -5,6 +5,7 @@ import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 interface CargoItemData {
   id: number;
@@ -47,7 +48,7 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
       setColonies(colonyResult);
       setSelectedColony((current) => current ?? colonyResult[0]?.id ?? null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Fracht konnte nicht geladen werden');
+      setError(err instanceof Error ? err.message : t('Fracht konnte nicht geladen werden'));
     } finally {
       setLoading(false);
     }
@@ -75,9 +76,9 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
       });
       await loadData();
       onTransfer();
-      setMessage(direction === 'load' ? 'Beladen erfolgreich' : 'Entladen erfolgreich');
+      setMessage(direction === 'load' ? t('Beladen erfolgreich') : t('Entladen erfolgreich'));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Transfer fehlgeschlagen'));
     } finally {
       setTransferring(false);
     }
@@ -87,15 +88,15 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
     <section className="rounded-lg border border-swu-border bg-swu-surface p-3" aria-labelledby="cargo-panel-heading">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 id="cargo-panel-heading" className="text-[10px] font-bold uppercase text-swu-muted">
-          Frachtraum
+          {t('Frachtraum')}
         </h3>
-        <span className="text-[10px] text-swu-muted" aria-label={`Fracht ${cargoUsed} von ${cargoMax}`}>
+        <span className="text-[10px] text-swu-muted" aria-label={t('Fracht {{cargoUsed}} von {{cargoMax}}', { cargoUsed, cargoMax })}>
           {cargoUsed}/{cargoMax}
         </span>
       </div>
 
       {loading ? (
-        <p className="text-[11px] text-swu-muted">Fracht wird geladen…</p>
+        <p className="text-[11px] text-swu-muted">{t('Fracht wird geladen…')}</p>
       ) : cargo.length > 0 ? (
         <div className="mb-3 grid grid-cols-2 gap-1 sm:grid-cols-4">
           {cargo.map((item) => (
@@ -107,26 +108,26 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
           ))}
         </div>
       ) : (
-        <p className="mb-3 text-[11px] text-swu-muted">Frachtraum leer.</p>
+        <p className="mb-3 text-[11px] text-swu-muted">{t('Frachtraum leer.')}</p>
       )}
 
       <div className="space-y-2 border-t border-swu-border/50 pt-2">
         <div className="grid gap-2 sm:grid-cols-[minmax(120px,1fr)_90px_90px]">
           <label className="text-[10px] text-swu-muted">
-            Kolonie
+            {t('Kolonie')}
             <select
               value={selectedColony ?? ''}
               onChange={(event) => setSelectedColony(Number(event.target.value) || null)}
               className="mt-1 w-full rounded border border-swu-border bg-swu-bg px-2 py-1 text-xs text-swu-primary"
             >
-              {colonies.length === 0 && <option value="">Keine Kolonie</option>}
+              {colonies.length === 0 && <option value="">{t('Keine Kolonie')}</option>}
               {colonies.map((colony) => (
                 <option key={colony.id} value={colony.id}>{stripShipNameBbCode(colony.name)}</option>
               ))}
             </select>
           </label>
           <label className="text-[10px] text-swu-muted">
-            Commodity ID
+            {t('Commodity ID')}
             <NumberInput
               min={1}
               value={transferCommodity}
@@ -135,7 +136,7 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
             />
           </label>
           <label className="text-[10px] text-swu-muted">
-            Menge
+            {t('Menge')}
             <NumberInput
               min={1}
               value={transferAmount || ''}
@@ -146,10 +147,10 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void transfer('load')} disabled={!selectedColony || transferring} className="flex-1 rounded border border-green-500/60 bg-green-500/10 px-2 py-1 text-xs font-bold text-green-300 hover:bg-green-500/20 disabled:opacity-40">
-            Beladen
+            {t('Beladen')}
           </button>
           <button type="button" onClick={() => void transfer('unload')} disabled={!selectedColony || transferring} className="flex-1 rounded border border-swu-warning/60 bg-swu-warning/10 px-2 py-1 text-xs font-bold text-swu-warning hover:bg-swu-warning/20 disabled:opacity-40">
-            Entladen
+            {t('Entladen')}
           </button>
         </div>
       </div>

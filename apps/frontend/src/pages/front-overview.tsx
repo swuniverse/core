@@ -13,6 +13,7 @@ import {
 import { MISSION_TEXT } from '../lib/front-missions';
 import { api } from '../services/api';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
 type Target = Pick<
   FrontMissionTarget,
@@ -54,32 +55,32 @@ export function FrontOverview() {
       className="border border-swu-border bg-swu-surface/70"
     >
       <header className="flex justify-between gap-3 border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">
-        <h2>Lagezentrum · Galaktischer Bürgerkrieg</h2>
+        <h2>{t('Lagezentrum · Galaktischer Bürgerkrieg')}</h2>
         <Link
           to="/missions"
           className="whitespace-nowrap text-swu-muted hover:text-swu-accent max-lg:-my-1 max-lg:py-1"
         >
-          Alle Einsätze →
+          {t('Alle Einsätze →')}
         </Link>
       </header>
       <div className="divide-y divide-swu-border/60">
-        {targets.map((t) => {
-          const [symbol, label, color] = styles[t.status];
-          const done = t.orders.filter((o) => o.done).length;
-          const accepted = t.orders.length - done;
-          const open = KINDS - t.orders.length;
+        {targets.map((system) => {
+          const [symbol, label, color] = styles[system.status];
+          const done = system.orders.filter((o) => o.done).length;
+          const accepted = system.orders.length - done;
+          const open = KINDS - system.orders.length;
           return (
             <Link
-              key={t.systemId}
-              to={'/missions?system=' + t.systemId}
+              key={system.systemId}
+              to={'/missions?system=' + system.systemId}
               className="group grid gap-x-5 gap-y-1 px-3 py-2 text-xs hover:bg-white/5 md:grid-cols-[minmax(7rem,1fr)_minmax(10rem,1.3fr)_minmax(0,19rem)] md:items-center"
             >
               <span>
                 <strong className="block text-swu-text group-hover:text-swu-accent">
-                  {t.name}
+                  {system.name}
                 </strong>
                 <span className="text-swu-muted">
-                  {t.cx} | {t.cy}
+                  {system.cx} | {system.cy}
                 </span>
               </span>
               <span>
@@ -87,24 +88,24 @@ export function FrontOverview() {
                   <span className={color}>
                     {symbol} {label}
                   </span>
-                  <span className="tabular-nums">{signed(t.score)}</span>
+                  <span className="tabular-nums">{signed(system.score)}</span>
                 </span>
-                <ControlBar score={t.score} />
-                {nearTakeover(t.score) && (
+                <ControlBar score={system.score} />
+                {nearTakeover(system.score) && (
                   <span className="text-swu-warning">
-                    Kurz vor der Übernahme
+                    {t('Kurz vor der Übernahme')}
                   </span>
                 )}
               </span>
               <span className="flex flex-wrap gap-x-3 text-swu-muted md:justify-end">
                 {accepted > 0 && (
                   <span className="text-swu-warning">
-                    ◐ {accepted} angenommen
+                    {t('◐ {{accepted}} angenommen', { accepted })}
                   </span>
                 )}
-                {open > 0 && <span>○ {open} offen</span>}
+                {open > 0 && <span>{t('○ {{open}} offen', { open })}</span>}
                 {done > 0 && (
-                  <span className="text-swu-positive">✓ {done} erledigt</span>
+                  <span className="text-swu-positive">{t('✓ {{done}} erledigt', { done })}</span>
                 )}
               </span>
             </Link>
@@ -115,12 +116,11 @@ export function FrontOverview() {
   );
 }
 const messages = {
-  REBEL: 'Die Rebellenallianz übernimmt die Kontrolle über ein Frontsystem.',
-  EMPIRE: 'Das Imperium übernimmt die Kontrolle über ein Frontsystem.',
-  CONTESTED: 'Ein Frontsystem ist wieder umkämpft.',
-  REBEL_INFLUENCE:
-    'Ein Frontsystem steht nun unter dem Einfluss der Rebellenallianz.',
-  EMPIRE_INFLUENCE: 'Ein Frontsystem steht nun unter imperialem Einfluss.',
+  get REBEL() { return t('Die Rebellenallianz übernimmt die Kontrolle über ein Frontsystem.'); },
+  get EMPIRE() { return t('Das Imperium übernimmt die Kontrolle über ein Frontsystem.'); },
+  get CONTESTED() { return t('Ein Frontsystem ist wieder umkämpft.'); },
+  get REBEL_INFLUENCE() { return t('Ein Frontsystem steht nun unter dem Einfluss der Rebellenallianz.'); },
+  get EMPIRE_INFLUENCE() { return t('Ein Frontsystem steht nun unter imperialem Einfluss.'); },
 };
 export function FrontReports() {
   const reports = useFeed<{ at: string; status: CivilWarFrontDto['status'] }>(
@@ -130,12 +130,12 @@ export function FrontReports() {
   return (
     <details className="mb-3 rounded border border-swu-border p-3 text-sm" open>
       <summary className="cursor-pointer font-bold text-swu-primary">
-        Frontmeldungen
+        {t('Frontmeldungen')}
       </summary>
       {reports.map((r, i) => (
         <p key={i} className="mt-2">
           <time dateTime={r.at}>
-            {new Date(r.at).toLocaleString('de-DE', {
+            {new Date(r.at).toLocaleString(localeTag(), {
               dateStyle: 'short',
               timeStyle: 'short',
             })}

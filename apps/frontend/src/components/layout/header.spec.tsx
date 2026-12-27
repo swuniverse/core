@@ -234,7 +234,7 @@ describe('Global status header', () => {
     ).toBeTruthy();
     expect(screen.getByText('Koordinaten: 4|7')).toBeTruthy();
     expect(screen.getByText('System: Alderaan (12|34)')).toBeTruthy();
-    expect(screen.getByText('EPS: 1.234/5.000')).toBeTruthy();
+    expect(screen.getByText('Energie: 1.234/5.000')).toBeTruthy();
     expect(screen.getByText('Lager: 2.345/9.000')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Alderaan' }).querySelector('img')

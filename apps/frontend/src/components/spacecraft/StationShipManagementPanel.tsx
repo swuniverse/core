@@ -2,6 +2,7 @@ import type { SpacecraftDetailDto } from '@swuniverse/shared';
 import { OrbitalManagementPanel } from '../../pages/colonies/components/OrbitalManagementPanel';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 export const MANAGING_ROLES = ['OUTPOST', 'BASE'];
 
@@ -18,9 +19,9 @@ export function StationShipManagementPanel({ ship }: { ship: SpacecraftDetailDto
     <div className="mt-2">
       <OrbitalManagementPanel
         endpoint={`/spacecraft/${ship.id}/ship-management`}
-        title="Schiffsmanagement"
-        sourceLabel="Stations-EPS"
-        shuttleDepotLabel="Station"
+        title={t('Schiffsmanagement')}
+        sourceLabel={t('Stationsenergie')}
+        shuttleDepotLabel={t('Station')}
         onTransferShuttles={async (shipId, items) => {
           setError(null);
           try {
@@ -30,7 +31,7 @@ export function StationShipManagementPanel({ ship }: { ship: SpacecraftDetailDto
             );
             setMessage(result.message);
           } catch (reason: unknown) {
-            setError(reason instanceof Error ? reason.message : 'Shuttle-Transfer fehlgeschlagen');
+            setError(reason instanceof Error ? reason.message : t('Shuttle-Transfer fehlgeschlagen'));
           }
         }}
       />

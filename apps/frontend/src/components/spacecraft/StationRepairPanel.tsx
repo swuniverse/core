@@ -6,10 +6,11 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export const REPAIRING_ROLES = ['SHIPYARD', 'BASE'];
 
-const STATUS_LABEL = { ACTIVE: 'In Reparatur', WAITING: 'Wartet', STOPPED: 'Angehalten' } as const;
+const STATUS_LABEL = { get ACTIVE() { return t('In Reparatur'); }, get WAITING() { return t('Wartet'); }, get STOPPED() { return t('Angehalten'); } } as const;
 
 /** Repair queue for docked ships and the passive self-repair of a station (STU `shipRepair.twig`). */
 export function StationRepairPanel({
@@ -33,7 +34,7 @@ export function StationRepairPanel({
   useLiveEffect(() => {
     if (!relevant) return;
     load().catch((reason: unknown) =>
-      setLoadError(reason instanceof Error ? reason.message : 'Reparaturdaten nicht ladbar'),
+      setLoadError(reason instanceof Error ? reason.message : t('Reparaturdaten nicht ladbar')),
     );
   }, [relevant, load]);
 
@@ -59,7 +60,7 @@ export function StationRepairPanel({
       await load();
       await onChanged?.();
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Aktion fehlgeschlagen');
+      setError(reason instanceof Error ? reason.message : t('Aktion fehlgeschlagen'));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function StationRepairPanel({
   return (
     <section id="station-repair" className="mt-2 border border-swu-border bg-swu-surface text-xs">
       <header className="flex items-center justify-between border-b border-swu-border bg-black/30 px-3 py-2">
-        <h2 className="font-bold text-swu-primary">Reparatur</h2>
+        <h2 className="font-bold text-swu-primary">{t('Reparatur')}</h2>
         {stopped && (
           <button
             type="button"
@@ -80,16 +81,16 @@ export function StationRepairPanel({
             onClick={() => void run(() => api.post<{ message: string }>(`${base}/reactivate`, {}))}
             className="border border-swu-border px-2 py-0.5 font-normal disabled:opacity-40"
           >
-            Warteschlange reaktivieren
+            {t('Warteschlange reaktivieren')}
           </button>
         )}
       </header>
       {showSelf && (
         <div className="flex items-center justify-between gap-2 border-b border-swu-border/50 px-3 py-2">
           <span>
-            Stationsreparatur: {selfRepair.active ? 'läuft' : 'inaktiv'}
+            {t('Stationsreparatur: {{value}}', { value: selfRepair.active ? t('läuft') : t('inaktiv') })}
             <span className="ml-2 text-swu-muted">
-              Arbeitsdroiden {selfRepair.workbees.docked}/{selfRepair.workbees.required}
+              {t('Arbeitsdroiden {{docked}}/{{required}}', { docked: selfRepair.workbees.docked, required: selfRepair.workbees.required })}
             </span>
           </span>
           {!selfRepair.active && (
@@ -99,7 +100,7 @@ export function StationRepairPanel({
               onClick={() => void run(() => api.post<{ message: string }>(`${base}/self`, {}))}
               className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
             >
-              Station reparieren
+              {t('Station reparieren')}
             </button>
           )}
         </div>
@@ -116,19 +117,19 @@ export function StationRepairPanel({
                   {job.name}
                 </Link>
                 <span className="ml-2 text-swu-muted">
-                  {job.hull}/{job.hullMax} · {STATUS_LABEL[job.status]} · {job.steps} Schritte
+                  {t('{{hull}}/{{hullMax}} · {{value}} · {{steps}} Schritte', { hull: job.hull, hullMax: job.hullMax, value: STATUS_LABEL[job.status], steps: job.steps })}
                 </span>
               </span>
               <button
                 type="button"
                 disabled={busy}
-                aria-label={`Reparatur von ${stripShipNameBbCode(job.name)} abbrechen`}
+                aria-label={t('Reparatur von {{name}} abbrechen', { name: stripShipNameBbCode(job.name) })}
                 onClick={() =>
                   void run(() => api.delete<{ message: string }>(`${base}/${job.shipId}`))
                 }
                 className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
               >
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </li>
           ))}
@@ -144,19 +145,19 @@ export function StationRepairPanel({
               <span>
                 <ShipName name={entry.name} />
                 <span className="ml-2 text-swu-muted">
-                  {entry.hull}/{entry.hullMax} · {entry.steps} Schritte
+                  {t('{{hull}}/{{hullMax}} · {{steps}} Schritte', { hull: entry.hull, hullMax: entry.hullMax, steps: entry.steps })}
                 </span>
               </span>
               <button
                 type="button"
                 disabled={busy || !overview.canRepairShips}
-                aria-label={`${stripShipNameBbCode(entry.name)} reparieren`}
+                aria-label={t('{{name}} reparieren', { name: stripShipNameBbCode(entry.name) })}
                 onClick={() =>
                   void run(() => api.post<{ message: string }>(`${base}/${entry.shipId}`, {}))
                 }
                 className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
               >
-                Reparieren
+                {t('Reparieren')}
               </button>
             </li>
           ))}

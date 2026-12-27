@@ -231,7 +231,7 @@ describe('AdminScriptsService', () => {
     it('fills to the maximum and skips spacecraft without the system', async () => {
       const { service, manager } = setup(chargeManager([{ id: 3, max: 200 }, { id: 4, max: 0 }, { id: 5, max: 80 }]));
       await expect(service.charge({ ...base, target: 'EPS', value: 'max' })).resolves.toEqual({
-        message: '2 Spacecraft für EPS mit Wert max aufgeladen; 1 übersprungen, weil das System fehlt',
+        message: '2 Spacecraft für Energie mit Wert max aufgeladen; 1 übersprungen, weil das System fehlt',
         count: 2,
       });
       const [select, update] = manager.query.mock.calls;

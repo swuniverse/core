@@ -26,6 +26,7 @@ import {
 import { StarmapContactPanel } from './StarmapContactPanel';
 import { canLoadInlineSystem } from '../../lib/starmap-render';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type Layer = Pick<
   StarmapLayerDto,
@@ -120,7 +121,7 @@ export function StarmapView({
         }));
       } catch {
         if (version === loadVersion.current) {
-          setLoadError({ message: 'Kartengrafiken konnten nicht geladen werden.', retry: () => void loadGraphics() });
+          setLoadError({ message: t('Kartengrafiken konnten nicht geladen werden.'), retry: () => void loadGraphics() });
         }
       }
     };
@@ -139,7 +140,7 @@ export function StarmapView({
     } catch {
       if (version !== loadVersion.current) return;
       setLoading(false);
-      setLoadError({ message: 'Kartendaten konnten nicht geladen werden.', retry: () => void loadFields(layer, version, target) });
+      setLoadError({ message: t('Kartendaten konnten nicht geladen werden.'), retry: () => void loadFields(layer, version, target) });
     }
   }, []);
 
@@ -162,7 +163,7 @@ export function StarmapView({
       } catch {
         if (version !== loadVersion.current) return;
         setLoading(false);
-        setLoadError({ message: 'Kartenebenen konnten nicht geladen werden.', retry: () => void load() });
+        setLoadError({ message: t('Kartenebenen konnten nicht geladen werden.'), retry: () => void load() });
       }
     };
     void load();
@@ -340,7 +341,7 @@ export function StarmapView({
 
   if (loading) {
     return (
-      <p className="text-swu-muted">Sternkarte wird geladen …</p>
+      <p className="text-swu-muted">{t('Sternkarte wird geladen …')}</p>
     );
   }
 
@@ -350,7 +351,7 @@ export function StarmapView({
       <div className="flex items-center gap-2 shrink-0" data-tutorial="map-layer">
         {layers.length > 1 ? (
           <select
-            aria-label="Kartenebene"
+            aria-label={t('Kartenebene')}
             className="bg-swu-bg border border-swu-border text-swu-primary text-xs rounded px-2 py-1"
             value={selectedLayer?.id ?? ''}
             onChange={(e) => {
@@ -369,20 +370,20 @@ export function StarmapView({
           className="text-xs text-swu-primary border border-swu-border rounded px-2 py-1 hover:bg-swu-accent/10"
           onClick={() => void refreshData()}
         >
-          Aktualisieren
+          {t('Aktualisieren')}
         </button>
         <button
           className="text-xs text-swu-primary border border-swu-border rounded px-2 py-1 hover:bg-swu-accent/10"
           onClick={() => canvasRef.current?.fitView(fields)}
         >
-          Einpassen
+          {t('Einpassen')}
         </button>
       </div>
 
       {loadError && (
         <div role="alert" className="shrink-0 text-sm text-swu-negative">
           {loadError.message}{' '}
-          <button type="button" className="underline" onClick={loadError.retry}>Erneut versuchen</button>
+          <button type="button" className="underline" onClick={loadError.retry}>{t('Erneut versuchen')}</button>
         </div>
       )}
       {/* Main */}
@@ -464,18 +465,18 @@ export function StarmapView({
             />
           )}
           {showFront && (
-            <section aria-label="Frontlegende" className="space-y-1 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
-              <h4 className="font-bold text-swu-primary">Militärische Kontrolle</h4>
-              {front.failed ? <button className="underline" onClick={front.refresh}>Front erneut laden</button>
-                : front.loading ? <p>Front wird geladen …</p>
-                : !frontTargets.length ? <p>Keine bekannten Frontsysteme auf dieser Ebene.</p>
+            <section aria-label={t('Frontlegende')} className="space-y-1 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
+              <h4 className="font-bold text-swu-primary">{t('Militärische Kontrolle')}</h4>
+              {front.failed ? <button className="underline" onClick={front.refresh}>{t('Front erneut laden')}</button>
+                : front.loading ? <p>{t('Front wird geladen …')}</p>
+                : !frontTargets.length ? <p>{t('Keine bekannten Frontsysteme auf dieser Ebene.')}</p>
                 : <>
-                  <p className="text-red-400">▲ Allianz · △ Einfluss</p>
-                  <p className="text-amber-400">◆ Umkämpft</p>
-                  <p className="text-blue-400">▼ Imperium · ▽ Einfluss</p>
-                  <p>Durchgezogener Rand: Kontrolle ab ±61.</p>
-                  <p>Gestrichelter Rand: Einfluss ab ±21.</p>
-                  <p className="text-swu-muted">Wähle ein markiertes System für Details.</p>
+                  <p className="text-red-400">{t('▲ Allianz · △ Einfluss')}</p>
+                  <p className="text-amber-400">{t('◆ Umkämpft')}</p>
+                  <p className="text-blue-400">{t('▼ Imperium · ▽ Einfluss')}</p>
+                  <p>{t('Durchgezogener Rand: Kontrolle ab ±61.')}</p>
+                  <p>{t('Gestrichelter Rand: Einfluss ab ±21.')}</p>
+                  <p className="text-swu-muted">{t('Wähle ein markiertes System für Details.')}</p>
                 </>}
             </section>
           )}
@@ -487,18 +488,18 @@ export function StarmapView({
             />
           )}
           <section data-tutorial="map-legend" className="rounded-lg border border-swu-border bg-swu-surface p-3">
-            <h4 className="mb-2 text-xs font-bold text-swu-muted">Legende</h4>
+            <h4 className="mb-2 text-xs font-bold text-swu-muted">{t('Legende')}</h4>
             <ul className="space-y-1 text-xs text-swu-muted">
-              <li><span aria-hidden="true" className="mr-2 text-swu-primary">✦</span>Sternensystem</li>
-              <li><span aria-hidden="true" className="mr-2 text-swu-primary">◆</span>Schiff</li>
-              <li><span aria-hidden="true" className="mr-2 text-amber-500">●</span>Handelsposten</li>
+              <li><span aria-hidden="true" className="mr-2 text-swu-primary">✦</span>{t('Sternensystem')}</li>
+              <li><span aria-hidden="true" className="mr-2 text-swu-primary">◆</span>{t('Schiff')}</li>
+              <li><span aria-hidden="true" className="mr-2 text-amber-500">●</span>{t('Handelsposten')}</li>
             </ul>
           </section>
 
         </aside>
       </div>
 
-      {layers.length === 0 && <p className="text-swu-muted">Galaxy not seeded.</p>}
+      {layers.length === 0 && <p className="text-swu-muted">{t('Galaxy not seeded.')}</p>}
     </div>
   );
 }

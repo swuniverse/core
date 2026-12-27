@@ -6,6 +6,7 @@ import { TransferDialog } from '../../../components/spacecraft/TransferDialog';
 import type { ColonyDetailV2, CommodityDef } from '../types';
 import { OrbitalManagementPanel } from './OrbitalManagementPanel';
 import { ShipName } from '../../../components/ShipName';
+import { t } from '../../../lib/i18n';
 
 type OrbitShip = ColonyDetailV2['orbitShips'][number];
 type ForeignOrbitShip = NonNullable<ColonyDetailV2['foreignOrbitShips']>[number];
@@ -85,8 +86,15 @@ export function PanelOrbit({
     const result = new Map<string, OrbitEntry[]>();
     for (const entry of entries) {
       const label = entry.foreign
-        ? `${entry.ship.fleetName ?? (entry.ship.fleetId != null ? `Flotte #${entry.ship.fleetId}` : 'Einzelschiffe')} von ${entry.ship.ownerName ?? 'Unbekannt'}`
-        : (entry.ship.orbitGroupLabel ?? 'Einzelschiffe');
+        ? t('{{fleet}} von {{owner}}', {
+            fleet:
+              entry.ship.fleetName ??
+              (entry.ship.fleetId != null
+                ? t('Flotte #{{fleetId}}', { fleetId: entry.ship.fleetId })
+                : t('Einzelschiffe')),
+            owner: entry.ship.ownerName ?? t('Unbekannt'),
+          })
+        : (entry.ship.orbitGroupLabel ?? t('Einzelschiffe'));
       result.set(label, [...(result.get(label) ?? []), entry]);
     }
     return [...result.entries()];
@@ -97,13 +105,13 @@ export function PanelOrbit({
       {compact ? (
         !selected ? (
           <div className="border border-swu-border bg-swu-surface p-3 text-xs text-swu-muted">
-            Keine Schiffe im Orbit.
+            {t('Keine Schiffe im Orbit.')}
           </div>
         ) : (
           <div className="border border-swu-border bg-swu-surface text-xs">
             {showHeading && (
               <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-                Schiffe im Orbit
+                {t('Schiffe im Orbit')}
               </h3>
             )}
             <OrbitEntryCard entry={selected} openShip />
@@ -120,34 +128,34 @@ export function PanelOrbit({
               <button
                 type="button"
                 onClick={() => setTransfer('TO_COLONY')}
-                title="Von Schiff zur Kolonie entladen"
+                title={t('Von Schiff zur Kolonie entladen')}
               >
                 <img
                   src="/assets/buttons/b_down1.png"
-                  alt="Entladen"
+                  alt={t('Entladen')}
                   className="size-5"
                 />
               </button>
               <button
                 type="button"
                 onClick={() => setTransfer('TO_SHIP')}
-                title="Von Kolonie zum Schiff verladen"
+                title={t('Von Kolonie zum Schiff verladen')}
               >
                 <img
                   src="/assets/buttons/b_up1.png"
-                  alt="Verladen"
+                  alt={t('Verladen')}
                   className="size-5"
                 />
               </button>
               <button
                 type="button"
                 onClick={() => setSelectorOpen(true)}
-                title="Schiffe im Orbit auswählen"
+                title={t('Schiffe im Orbit auswählen')}
                 className="ml-1 border border-swu-border p-0.5"
               >
                 <img
                   src="/assets/buttons/fleet.png"
-                  alt="Schiffe auswählen"
+                  alt={t('Schiffe auswählen')}
                   className="size-5"
                 />
               </button>
@@ -157,7 +165,7 @@ export function PanelOrbit({
                   onClick={onOpenManagement}
                   className="ml-auto border border-swu-accent/60 px-2 py-1 text-swu-accent hover:border-swu-accent"
                 >
-                  Orbitalmanagement
+                  {t('Orbitalmanagement')}
                 </button>
               )}
             </div>
@@ -174,7 +182,7 @@ export function PanelOrbit({
           shipId={selected.id}
           crewTransfer={!selected.foreign}
           colonyId={colonyId}
-          colonyName={`Kolonie ${colonyId}`}
+          colonyName={t('Kolonie {{colonyId}}', { colonyId })}
           direction={transfer}
           initiator="COLONY"
           onClose={() => setTransfer(null)}
@@ -220,8 +228,8 @@ function OrbitShipActions({
           onClick={() => void onClearOrbitOrder(ship.id)}
         >
           {ship.orbitAssignment.mode === 'DEFEND'
-            ? 'Verteidigung beenden'
-            : 'Blockade beenden'}
+            ? t('Verteidigung beenden')
+            : t('Blockade beenden')}
         </button>
       ) : (
         <>
@@ -229,19 +237,19 @@ function OrbitShipActions({
             type="button"
             className={button}
             disabled={!ship.canDefend}
-            title={ship.actionBlockers?.defend ?? 'Kolonie verteidigen'}
+            title={ship.actionBlockers?.defend ?? t('Kolonie verteidigen')}
             onClick={() => void onDefendShip(ship.id)}
           >
-            Verteidigen
+            {t('Verteidigen')}
           </button>
           <button
             type="button"
             className={button}
             disabled={!ship.canBlock}
-            title={ship.actionBlockers?.block ?? 'Kolonie blockieren'}
+            title={ship.actionBlockers?.block ?? t('Kolonie blockieren')}
             onClick={() => void onBlockadeShip(ship.id)}
           >
-            Blockieren
+            {t('Blockieren')}
           </button>
         </>
       )}
@@ -252,13 +260,13 @@ function OrbitShipActions({
           onClick={() => {
             if (
               window.confirm(
-                `${stripShipNameBbCode(ship.name)} wirklich demontieren? Demontage ist endgültig.`,
+                t('{{name}} wirklich demontieren? Demontage ist endgültig.', { name: stripShipNameBbCode(ship.name) }),
               )
             )
               void onDisassembleShip(ship.id);
           }}
         >
-          Demontieren
+          {t('Demontieren')}
         </button>
       )}
     </div>
@@ -274,7 +282,7 @@ function OrbitEntryCard({ entry, openShip }: { entry: OrbitEntry; openShip?: boo
       <div className="mb-1 font-bold text-swu-primary">
         <ShipName name={ship.name} />{' '}
         <span className="font-normal text-swu-muted">
-          | von {ship.ownerName ?? 'Unbekannt'}
+          {t('| von {{ownerName}}', { ownerName: ship.ownerName ?? t('Unbekannt') })}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -305,7 +313,7 @@ function OrbitShipCard({
       <div className="mb-1 font-bold text-swu-primary">
         <ShipName name={ship.name} />{' '}
         <span className="font-normal text-swu-muted">
-          | {ship.canManage ? 'Eigene Flotte' : 'Fremdes Schiff'}
+          | {ship.canManage ? t('Eigene Flotte') : t('Fremdes Schiff')}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -315,27 +323,27 @@ function OrbitShipCard({
           className="h-9 w-16 object-contain"
         />
         <Status
-          label="Hülle"
+          label={t('Hülle')}
           value={`${ship.hull}/${ship.hullMax}`}
           tone="text-green-300"
         />
         <Status
-          label="Schilde"
+          label={t('Schilde')}
           value={`${ship.shields}/${ship.shieldsMax}`}
           tone="text-cyan-300"
         />
         <Status
-          label="EPS"
+          label={t('Energie')}
           value={`${ship.energy}/${ship.energyMax}`}
           tone="text-yellow-200"
         />
         <Status
-          label="Hyperantrieb"
+          label={t('Hyperantrieb')}
           value={`${ship.warpdrive}/${ship.warpdriveMax}`}
           tone="text-blue-300"
         />
         <Status
-          label="Crew"
+          label={t('Crew')}
           value={`${ship.crew} (${ship.crewRequired ?? 0},${ship.crewMax || 'kA'})`}
           tone="text-swu-primary"
         />
@@ -346,7 +354,7 @@ function OrbitShipCard({
     return (
       <Link
         to={`/spacecraft/${ship.id}`}
-        title={`${stripShipNameBbCode(ship.name)} öffnen`}
+        title={t('{{name}} öffnen', { name: stripShipNameBbCode(ship.name) })}
         className="block cursor-pointer p-2 hover:bg-white/5 focus:outline-none focus:ring-1 focus:ring-swu-accent"
       >
         {content}
@@ -395,7 +403,7 @@ function OrbitSelectorDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Schiffe im Orbit auswählen"
+      aria-label={t('Schiffe im Orbit auswählen')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -403,9 +411,9 @@ function OrbitSelectorDialog({
     >
       <section className="max-h-[80vh] w-full max-w-2xl overflow-y-auto border border-swu-border bg-swu-bg text-xs">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
-          <h3 className="font-bold text-swu-primary">Schiffe im Orbit</h3>
+          <h3 className="font-bold text-swu-primary">{t('Schiffe im Orbit')}</h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {groups.map(([label, ships]) => (

@@ -7,18 +7,19 @@ import type {
 import { starTileImage, systemTypeImage } from '../../../lib/assets';
 import { colonyApi } from '../api';
 import { useLiveEffect } from '../../../hooks/use-live-effect';
+import { t } from '../../../lib/i18n';
 
 type Center = { x: number; y: number };
 
 const HULL_CATEGORY_LABELS: Record<string, string> = {
-  FIGHTER: 'Jäger',
-  ESCORT: 'Eskortschiff',
-  CORVETTE: 'Korvette',
-  FRIGATE: 'Fregatte',
-  CRUISER: 'Kreuzer',
-  DESTROYER: 'Zerstörer',
-  FREIGHTER: 'Frachter',
-  STATION: 'Station',
+  get FIGHTER() { return t('Jäger'); },
+  get ESCORT() { return t('Eskortschiff'); },
+  get CORVETTE() { return t('Korvette'); },
+  get FRIGATE() { return t('Fregatte'); },
+  get CRUISER() { return t('Kreuzer'); },
+  get DESTROYER() { return t('Zerstörer'); },
+  get FREIGHTER() { return t('Frachter'); },
+  get STATION() { return t('Station'); },
 };
 
 function hullCategoryLabel(category: string): string {
@@ -48,7 +49,7 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
         setCenter(result.center);
       })
       .catch((reason: unknown) => {
-        if (current) setError(reason instanceof Error ? reason.message : 'Teleskop konnte nicht geladen werden');
+        if (current) setError(reason instanceof Error ? reason.message : t('Teleskop konnte nicht geladen werden'));
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -86,27 +87,27 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
           : current,
       );
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : 'Scan fehlgeschlagen');
+      setError(reason instanceof Error ? reason.message : t('Scan fehlgeschlagen'));
     } finally {
       setScanning(false);
     }
   };
 
-  if (loading && !data) return <p className="text-xs text-swu-muted">Lade Kartenausschnitt…</p>;
+  if (loading && !data) return <p className="text-xs text-swu-muted">{t('Lade Kartenausschnitt…')}</p>;
   if (error) return <p className="text-xs text-swu-danger">{error}</p>;
   if (!data) return null;
 
   return (
     <div className="space-y-3 text-xs">
-      <div className="grid grid-cols-[2rem_2rem_2rem] justify-center gap-1" aria-label="Kartenausschnitt verschieben">
+      <div className="grid grid-cols-[2rem_2rem_2rem] justify-center gap-1" aria-label={t('Kartenausschnitt verschieben')}>
         <span />
-        <NavButton label="Nach Norden" onClick={() => move(0, -data.viewport.height)}>↑</NavButton>
+        <NavButton label={t('Nach Norden')} onClick={() => move(0, -data.viewport.height)}>↑</NavButton>
         <span />
-        <NavButton label="Nach Westen" onClick={() => move(-data.viewport.width, 0)}>←</NavButton>
-        <button type="button" className="border border-swu-border bg-black/40 text-swu-muted" onClick={() => setCenter(data.origin)} title="Zur Kolonie">●</button>
-        <NavButton label="Nach Osten" onClick={() => move(data.viewport.width, 0)}>→</NavButton>
+        <NavButton label={t('Nach Westen')} onClick={() => move(-data.viewport.width, 0)}>←</NavButton>
+        <button type="button" className="border border-swu-border bg-black/40 text-swu-muted" onClick={() => setCenter(data.origin)} title={t('Zur Kolonie')}>●</button>
+        <NavButton label={t('Nach Osten')} onClick={() => move(data.viewport.width, 0)}>→</NavButton>
         <span />
-        <NavButton label="Nach Süden" onClick={() => move(0, data.viewport.height)}>↓</NavButton>
+        <NavButton label={t('Nach Süden')} onClick={() => move(0, data.viewport.height)}>↓</NavButton>
       </div>
 
       <div className="overflow-auto border border-swu-border bg-black/60 p-1">
@@ -118,10 +119,10 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
       </div>
 
       <div className="border border-swu-border bg-swu-surface/60 p-2">
-        <div>Kolonie: {data.origin.x}|{data.origin.y}</div>
-        <div>Ziel: {selected ? `${selected.x}|${selected.y}` : 'kein Feld gewählt'}</div>
+        <div>{t('Kolonie: {{x}}|{{y}}', { x: data.origin.x, y: data.origin.y })}</div>
+        <div>{t('Ziel: {{value}}', { value: selected ? `${selected.x}|${selected.y}` : t('kein Feld gewählt') })}</div>
         <div className="mt-1 font-bold text-swu-primary">
-          Energie verfügbar / benötigt: {data.energy.available} / {selected ? data.energy.required : '–'}
+          {t('Energie verfügbar / benötigt: {{available}} /', { available: data.energy.available })}{' '}{selected ? data.energy.required : '–'}
         </div>
       </div>
 
@@ -131,15 +132,15 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
         onClick={() => void scan()}
         className="w-full border border-swu-accent bg-swu-surface px-3 py-2 font-bold text-swu-primary disabled:border-swu-border disabled:text-swu-muted disabled:opacity-60"
       >
-        {scanning ? 'Scan läuft…' : 'Scan starten'}
+        {scanning ? t('Scan läuft…') : t('Scan starten')}
       </button>
 
       {result && (
         <table className="w-full border-collapse border border-swu-border text-left">
           <thead>
             <tr className="bg-swu-surface">
-              <th className="border border-swu-border px-2 py-1">Rumpfkategorie</th>
-              <th className="border border-swu-border px-2 py-1">Anzahl</th>
+              <th className="border border-swu-border px-2 py-1">{t('Rumpfkategorie')}</th>
+              <th className="border border-swu-border px-2 py-1">{t('Anzahl')}</th>
             </tr>
           </thead>
           <tbody>
@@ -154,7 +155,7 @@ export function PanelTelescope({ colonyId }: { colonyId: number }) {
             {result.categories.length === 0 && (
               <tr>
                 <td colSpan={2} className="border border-swu-border px-2 py-1 text-swu-muted">
-                  Keine Schiffe oder Stationen erfasst.
+                  {t('Keine Schiffe oder Stationen erfasst.')}
                 </td>
               </tr>
             )}

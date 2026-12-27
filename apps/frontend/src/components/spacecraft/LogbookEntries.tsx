@@ -1,6 +1,7 @@
 import type { SpacecraftLogbookEntryDto } from '@swuniverse/shared';
 import { formatGameDateTime } from '../../lib/format';
 import { BbCodeText } from '../BbCodeText';
+import { t } from '../../lib/i18n';
 
 /** STU `scanlogbook` / profile logbook: read-only entries, newest first. */
 export function LogbookEntries({
@@ -11,7 +12,7 @@ export function LogbookEntries({
   if (entries.length === 0) {
     return (
       <p className="text-center text-swu-muted">
-        Keine Logbucheinträge vorhanden
+        {t('Keine Logbucheinträge vorhanden')}
       </p>
     );
   }
@@ -24,7 +25,7 @@ export function LogbookEntries({
           </time>
           {entry.editedAt && (
             <p className="px-2 pt-1 text-[11px] italic text-swu-muted">
-              Bearbeitet: {formatGameDateTime(entry.editedAt)}
+              {t('Bearbeitet: {{editedAt}}', { editedAt: formatGameDateTime(entry.editedAt) })}
             </p>
           )}
           <BbCodeText

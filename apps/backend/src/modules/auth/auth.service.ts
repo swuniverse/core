@@ -38,6 +38,7 @@ import {
   AccountAccessCheck,
 } from './account-access-check';
 import { UserSettingsReader } from '../settings/user-settings-reader';
+import { UserSetting } from '../settings/entities/user-setting.entity';
 import { UserLock } from './user-lock.entity';
 import { Permission } from './permissions';
 import { EmailBlocklistService } from '../settings/email-blocklist.service';
@@ -230,7 +231,15 @@ export class AuthService {
         emailVerificationExpiresAt: verification.expiresAt,
         emailVerificationSentAt: new Date(),
       });
-      return userRepo.save(createdUser);
+      const savedUser = await userRepo.save(createdUser);
+      if (dto.language) {
+        await manager.getRepository(UserSetting).insert({
+          userId: savedUser.id,
+          key: 'language',
+          value: dto.language,
+        });
+      }
+      return savedUser;
     });
     onCreated?.(user.id);
 

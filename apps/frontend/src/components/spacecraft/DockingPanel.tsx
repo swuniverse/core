@@ -18,6 +18,7 @@ import { Bar } from './FleetStatusPanel';
 import { DockingPrivilegesPanel } from './DockingPrivilegesPanel';
 import { MANAGING_ROLES, StationShipManagementPanel } from './StationShipManagementPanel';
 import { REPAIRING_ROLES } from './StationRepairPanel';
+import { t } from '../../lib/i18n';
 
 type DockedShip = NonNullable<SpacecraftDetailDto['dockedShips']>[number];
 
@@ -46,7 +47,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
       await onChanged();
     } catch (reason: unknown) {
       setError(
-        reason instanceof Error ? reason.message : 'Abdocken fehlgeschlagen',
+        reason instanceof Error ? reason.message : t('Abdocken fehlgeschlagen'),
       );
     } finally {
       setBusy(false);
@@ -62,8 +63,8 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
       type="button"
       disabled={busy}
       onClick={() => void run(`/spacecraft/${ship.id}/docked/${entry.id}/undock`)}
-      title={`${stripShipNameBbCode(entry.name)} abdocken`}
-      aria-label={`${stripShipNameBbCode(entry.name)} abdocken`}
+      title={t('{{name}} abdocken', { name: stripShipNameBbCode(entry.name) })}
+      aria-label={t('{{name}} abdocken', { name: stripShipNameBbCode(entry.name) })}
       className="group disabled:opacity-40"
     >
       <HoverIcon src="/assets/buttons/dock2.png" hoverSrc="/assets/buttons/dock1.png" />
@@ -74,7 +75,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
       <button
         type="button"
         onClick={() => setTransfer({ target: entry, direction: 'TO_TARGET' })}
-        title={`Fracht an ${stripShipNameBbCode(entry.name)} übergeben`}
+        title={t('Fracht an {{name}} übergeben', { name: stripShipNameBbCode(entry.name) })}
         className="group"
       >
         <HoverIcon
@@ -82,12 +83,12 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           hoverSrc="/assets/buttons/b_down2.png"
           className="size-4"
         />
-        <span className="sr-only">Fracht an {stripShipNameBbCode(entry.name)} übergeben</span>
+        <span className="sr-only">{t('Fracht an {{name}} übergeben', { name: stripShipNameBbCode(entry.name) })}</span>
       </button>
       <button
         type="button"
         onClick={() => setTransfer({ target: entry, direction: 'FROM_TARGET' })}
-        title={`Fracht von ${stripShipNameBbCode(entry.name)} übernehmen`}
+        title={t('Fracht von {{name}} übernehmen', { name: stripShipNameBbCode(entry.name) })}
         className="group"
       >
         <HoverIcon
@@ -95,7 +96,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           hoverSrc="/assets/buttons/b_up2.png"
           className="size-4"
         />
-        <span className="sr-only">Fracht von {stripShipNameBbCode(entry.name)} übernehmen</span>
+        <span className="sr-only">{t('Fracht von {{name}} übernehmen', { name: stripShipNameBbCode(entry.name) })}</span>
       </button>
     </>
   );
@@ -106,7 +107,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
       onClick={() => void run(`/spacecraft/${ship.id}/docked/undock-all`)}
       className="border border-swu-border px-2 py-0.5 font-normal disabled:opacity-40"
     >
-      Alle abdocken
+      {t('Alle abdocken')}
     </button>
   );
   // STU FIRST_MANAGE_SHIP; SWU prefers the owner's own ships (ticket sc-AUD-32).
@@ -122,14 +123,14 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
         <h2 className="font-bold text-swu-primary">
           {isStation ? (
             <>
-              Angedockte Schiffe (
+              {t('Angedockte Schiffe (')}
               <span className={docked.length === (ship.dockCapacity ?? 0) ? 'text-red-500' : ''}>
                 {docked.length}/{ship.dockCapacity ?? 0}
               </span>
               )
             </>
           ) : (
-            'Angedockt'
+            t('Angedockt')
           )}
         </h2>
       </header>
@@ -137,7 +138,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
         <div className="space-y-2 px-3 py-2">
           {selected ? (
             // STU colony/component/shipSelector.twig
-            <div className="border border-swu-border/60" aria-label="Gewähltes Schiff">
+            <div className="border border-swu-border/60" aria-label={t('Gewähltes Schiff')}>
               <div className="bg-black/30 px-2 py-1">
                 <Link to={`/spacecraft/${selected.id}`} className="text-swu-primary">
                   <ShipName name={selected.name} />
@@ -151,14 +152,14 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                   className="h-10 w-24 object-contain"
                 />
                 <div className="grid min-w-40 flex-1 grid-cols-3 gap-1">
-                  <Bar icon="modul_1.png" label="Hülle" color="bg-green-500" current={selected.hull} max={selected.hullMax} />
-                  <Bar icon="modul_2.png" label="Schilde" color="bg-blue-600" current={selected.shields ?? 0} max={selected.shieldsMax ?? 0} />
-                  <Bar icon="modul_8.png" label="EPS" color="bg-yellow-400" current={selected.energy ?? 0} max={selected.energyMax ?? 0} />
+                  <Bar icon="modul_1.png" label={t('Hülle')} color="bg-green-500" current={selected.hull} max={selected.hullMax} />
+                  <Bar icon="modul_2.png" label={t('Schilde')} color="bg-blue-600" current={selected.shields ?? 0} max={selected.shieldsMax ?? 0} />
+                  <Bar icon="modul_8.png" label={t('Energie')} color="bg-yellow-400" current={selected.energy ?? 0} max={selected.energyMax ?? 0} />
                 </div>
               </div>
             </div>
           ) : (
-            <p className="text-center text-swu-muted">Keine Schiffe angedockt</p>
+            <p className="text-center text-swu-muted">{t('Keine Schiffe angedockt')}</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {selected && (
@@ -167,14 +168,14 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                 <button
                   type="button"
                   onClick={() => setDialog('list')}
-                  title="Schiffsliste aufklappen"
-                  aria-label="Schiffsliste aufklappen"
+                  title={t('Schiffsliste aufklappen')}
+                  aria-label={t('Schiffsliste aufklappen')}
                 >
                   <img src="/assets/buttons/fleet.png" alt="" className="inline size-4" />
                 </button>
                 {MANAGING_ROLES.includes(role) && (
                   <button type="button" onClick={() => setDialog('manage')} className="ml-6 text-swu-primary underline">
-                    Management
+                    {t('Management')}
                   </button>
                 )}
                 {REPAIRING_ROLES.includes(role) && (
@@ -187,7 +188,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                     }
                     className="text-swu-primary underline"
                   >
-                    Reparatur
+                    {t('Reparatur')}
                   </button>
                 )}
               </>
@@ -195,15 +196,15 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
             <button
               type="button"
               onClick={() => setDialog('dock')}
-              title="Dockkontrolle bearbeiten"
+              title={t('Dockkontrolle bearbeiten')}
               className="group ml-auto inline-flex items-center gap-1"
             >
               <HoverIcon src="/assets/buttons/dock1.png" hoverSrc="/assets/buttons/dock2.png" className="size-4" />
-              Dockkontrolle
+              {t('Dockkontrolle')}
             </button>
           </div>
           {dialog === 'list' && (
-            <Dialog title="Angedockte Schiffe" label="Schiffsliste" onClose={() => setDialog(null)}>
+            <Dialog title={t('Angedockte Schiffe')} label={t('Schiffsliste')} onClose={() => setDialog(null)}>
               <div className="mb-2 text-right">{undockAll}</div>
               <ul>
                 {docked.map((entry) => (
@@ -218,13 +219,13 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
                         setSelectedId(entry.id);
                         setDialog(null);
                       }}
-                      title="Auswählen"
+                      title={t('Auswählen')}
                       className="text-left text-swu-primary"
                     >
                       <ShipName name={entry.name} />
                     </button>
                     <span className="flex items-center gap-2">
-                      {entry.shipClassName} · Hülle {entry.hull}/{entry.hullMax}
+                      {entry.shipClassName}{' '}{t('· Hülle {{hull}}/{{hullMax}}', { hull: entry.hull, hullMax: entry.hullMax })}
                       {undockButton(entry)}
                       {beamButtons(entry)}
                     </span>
@@ -234,13 +235,13 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
             </Dialog>
           )}
           {dialog === 'dock' && (
-            <Dialog title="Dockkontrolle" label="Dockkontrolle" onClose={() => setDialog(null)}>
+            <Dialog title={t('Dockkontrolle')} label={t('Dockkontrolle')} onClose={() => setDialog(null)}>
               {undockAll}
               <DockingPrivilegesPanel stationId={ship.id} />
             </Dialog>
           )}
           {dialog === 'manage' && (
-            <Dialog title="Schiffsmanagement" label="Schiffsmanagement" onClose={() => setDialog(null)}>
+            <Dialog title={t('Schiffsmanagement')} label={t('Schiffsmanagement')} onClose={() => setDialog(null)}>
               <StationShipManagementPanel ship={ship} />
             </Dialog>
           )}
@@ -251,8 +252,8 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
             type="button"
             disabled={busy}
             onClick={() => void run(`/spacecraft/${ship.id}/undock`)}
-            title="Abdocken"
-            aria-label="Abdocken"
+            title={t('Abdocken')}
+            aria-label={t('Abdocken')}
             className="group disabled:opacity-40"
           >
             <HoverIcon
@@ -264,8 +265,8 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
           {ship.dockedAtOwned && (
             <Link
               to={`/spacecraft/${ship.dockedAtId}`}
-              title="Zu Station wechseln"
-              aria-label="Zu Station wechseln"
+              title={t('Zu Station wechseln')}
+              aria-label={t('Zu Station wechseln')}
               className="group"
             >
               <HoverIcon

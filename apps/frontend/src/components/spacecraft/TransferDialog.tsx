@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type Direction = 'TO_SHIP' | 'TO_COLONY' | 'TO_TARGET' | 'FROM_TARGET';
 
@@ -91,7 +92,7 @@ export function TransferDialog({
 
   useLiveEffect(() => {
     void refresh().catch((err: unknown) =>
-      setError(err instanceof Error ? err.message : 'Transferdaten fehlen'),
+      setError(err instanceof Error ? err.message : t('Transferdaten fehlen')),
     );
   }, [refresh, setError]);
 
@@ -110,11 +111,11 @@ export function TransferDialog({
   const plainColonyName = stripShipNameBbCode(colonyName ?? '');
   const title = isShipTransfer
     ? unload
-      ? `Fracht an ${plainTargetName} übergeben`
-      : `Fracht von ${plainTargetName} übernehmen`
+      ? t('Fracht an {{plainTargetName}} übergeben', { plainTargetName })
+      : t('Fracht von {{plainTargetName}} übernehmen', { plainTargetName })
     : unload
-      ? `Fracht zur ${plainColonyName} entladen`
-      : `Fracht von ${plainColonyName} verladen`;
+      ? t('Fracht zur {{plainColonyName}} entladen', { plainColonyName })
+      : t('Fracht von {{plainColonyName}} verladen', { plainColonyName });
   const capacity = isShipTransfer
     ? unload
       ? Math.max(0, (shipQuote?.targetMax ?? 0) - (shipQuote?.targetUsed ?? 0))
@@ -145,7 +146,7 @@ export function TransferDialog({
       onTransfer();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Siedlertransfer fehlgeschlagen',
+        err instanceof Error ? err.message : t('Siedlertransfer fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -171,7 +172,7 @@ export function TransferDialog({
       onTransfer();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Torpedotransfer fehlgeschlagen',
+        err instanceof Error ? err.message : t('Torpedotransfer fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -191,7 +192,7 @@ export function TransferDialog({
     for (const item of items) {
       const amount = Math.min(item.amount, amounts[item.commodityId] ?? 0, remaining);
       if (amount < 1) continue;
-      const name = item.commodityName ?? `Ware #${item.commodityId}`;
+      const name = item.commodityName ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId });
       try {
         const result = await api.post<{ message?: string } | undefined>(
           isShipTransfer
@@ -210,7 +211,7 @@ export function TransferDialog({
         done.push(result?.message ?? `${amount} ${name}`);
         remaining -= amount;
       } catch (err: unknown) {
-        failed.push(`${name}: ${err instanceof Error ? err.message : 'Transfer fehlgeschlagen'}`);
+        failed.push(`${name}: ${err instanceof Error ? err.message : t('Transfer fehlgeschlagen')}`);
       }
     }
     setAmounts({});
@@ -219,7 +220,7 @@ export function TransferDialog({
     try {
       await refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transferdaten fehlen');
+      setError(err instanceof Error ? err.message : t('Transferdaten fehlen'));
     }
     if (done.length) onTransfer();
     setPending(false);
@@ -248,7 +249,7 @@ export function TransferDialog({
             disabled={pending}
             className="text-xs text-swu-muted"
           >
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {transferType === 'CARGO' && (shipQuote?.reason || quote?.reason) && (
@@ -264,7 +265,7 @@ export function TransferDialog({
               aria-pressed={transferType === 'CARGO'}
               className="px-3 py-1 aria-pressed:text-swu-accent"
             >
-              Waren
+              {t('Waren')}
             </button>
             {(isShipTransfer || crewTransfer) && (
               <button
@@ -273,7 +274,7 @@ export function TransferDialog({
                 aria-pressed={transferType === 'CREW'}
                 className="px-3 py-1 aria-pressed:text-swu-accent"
               >
-                Crew
+                {t('Crew')}
               </button>
             )}
             {!isShipTransfer && quote?.settlers?.enabled && (
@@ -283,7 +284,7 @@ export function TransferDialog({
                 aria-pressed={transferType === 'SETTLERS'}
                 className="px-3 py-1 aria-pressed:text-swu-accent"
               >
-                Siedler
+                {t('Siedler')}
               </button>
             )}
             {isShipTransfer && (
@@ -293,7 +294,7 @@ export function TransferDialog({
                 aria-pressed={transferType === 'TORPEDO'}
                 className="px-3 py-1 aria-pressed:text-swu-accent"
               >
-                Torpedos
+                {t('Torpedos')}
               </button>
             )}
           </div>
@@ -301,15 +302,12 @@ export function TransferDialog({
         {transferType === 'SETTLERS' && quote?.settlers ? (
           <div className="space-y-2 p-3 text-xs">
             <p>
-              Kolonie: {quote.settlers.colonyWorkless} Arbeitslose ·{' '}
-              {quote.settlers.colonyPopulation}/
-              {quote.settlers.colonyPopulationMax} Bevölkerung · Schiff:{' '}
-              {quote.settlers.onShip} Siedler
+              {t('Kolonie: {{colonyWorkless}} Arbeitslose · {{colonyPopulation}}/{{colonyPopulationMax}} Bevölkerung · Schiff: {{onShip}} Siedler', { colonyWorkless: quote.settlers.colonyWorkless, colonyPopulation: quote.settlers.colonyPopulation, colonyPopulationMax: quote.settlers.colonyPopulationMax, onShip: quote.settlers.onShip })}
             </p>
             <label>
-              Siedler{' '}
+              {t('Siedler')}{' '}
               <NumberInput
-                aria-label="Siedlermenge"
+                aria-label={t('Siedlermenge')}
                 min={1}
                 max={unload ? quote.settlers.maxUnload : quote.settlers.maxLoad}
                 value={crewAmount || ''}
@@ -328,7 +326,7 @@ export function TransferDialog({
               onClick={() => void transferSettlers()}
               className="ml-2 border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
             >
-              {unload ? 'Ansiedeln' : 'Aufnehmen'}
+              {unload ? t('Ansiedeln') : t('Aufnehmen')}
             </button>
           </div>
         ) : transferType === 'CREW' ? (
@@ -340,7 +338,7 @@ export function TransferDialog({
                 aria-pressed={crewMode === 'AMOUNT'}
                 className="border border-swu-border px-2 aria-pressed:border-swu-accent aria-pressed:text-swu-accent"
               >
-                Anzahl
+                {t('Anzahl')}
               </button>
               <button
                 type="button"
@@ -348,7 +346,7 @@ export function TransferDialog({
                 aria-pressed={crewMode === 'INDIVIDUAL'}
                 className="border border-swu-border px-2 aria-pressed:border-swu-accent aria-pressed:text-swu-accent"
               >
-                Einzelne Crewman
+                {t('Einzelne Crewman')}
               </button>
             </div>
             {crewMode === 'INDIVIDUAL' ? (
@@ -365,31 +363,24 @@ export function TransferDialog({
         ) : transferType === 'TORPEDO' && isShipTransfer ? (
           <div className="space-y-2 p-3 text-xs">
             <p>
-              Quelle: Typ{' '}
-              {(unload
+              {t('Quelle: Typ {{torpedoTypeId}} · {{amount}} · Ziel: Typ {{torpedoTypeId2}} · {{amount2}}', { torpedoTypeId: (unload
                 ? shipQuote?.sourceTorpedoes
                 : shipQuote?.targetTorpedoes
-              )?.torpedoTypeId ?? '—'}{' '}
-              ·{' '}
-              {(unload
+              )?.torpedoTypeId ?? '—', amount: (unload
                 ? shipQuote?.sourceTorpedoes
                 : shipQuote?.targetTorpedoes
-              )?.amount ?? 0}{' '}
-              · Ziel: Typ{' '}
-              {(unload
+              )?.amount ?? 0, torpedoTypeId2: (unload
                 ? shipQuote?.targetTorpedoes
                 : shipQuote?.sourceTorpedoes
-              )?.torpedoTypeId ?? '—'}{' '}
-              ·{' '}
-              {(unload
+              )?.torpedoTypeId ?? '—', amount2: (unload
                 ? shipQuote?.targetTorpedoes
                 : shipQuote?.sourceTorpedoes
-              )?.amount ?? 0}
+              )?.amount ?? 0 })}
             </p>
             <label>
-              Menge{' '}
+              {t('Menge')}{' '}
               <NumberInput
-                aria-label="Torpedomenge"
+                aria-label={t('Torpedomenge')}
                 min={1}
                 max={
                   unload
@@ -409,7 +400,7 @@ export function TransferDialog({
               onClick={() => void transferTorpedoes()}
               className="ml-2 border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
             >
-              {unload ? 'Entladen' : 'Verladen'}
+              {unload ? t('Entladen') : t('Verladen')}
             </button>
             {shipQuote?.torpedoTransferReason && (
               <p className="text-red-300">{shipQuote.torpedoTransferReason}</p>
@@ -419,7 +410,7 @@ export function TransferDialog({
           <div className="min-h-28">
             {items.length === 0 ? (
               <p className="p-3 text-xs text-swu-muted">
-                Keine Waren verfügbar.
+                {t('Keine Waren verfügbar.')}
               </p>
             ) : (
               <>
@@ -427,7 +418,7 @@ export function TransferDialog({
                   {items.map((item) => (
                     <label
                       key={item.commodityId}
-                      title={item.commodityName ?? `Ware #${item.commodityId}`}
+                      title={item.commodityName ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId })}
                       className="flex items-center gap-2"
                     >
                       <img
@@ -437,7 +428,7 @@ export function TransferDialog({
                       />
                       <span className="flex-1 font-mono">{item.amount}</span>
                       <NumberInput
-                        aria-label={`Menge ${item.commodityName ?? `Ware ${item.commodityId}`}`}
+                        aria-label={t('Menge {{commodityName}}', { commodityName: item.commodityName ?? t('Ware {{commodityId}}', { commodityId: item.commodityId }) })}
                         min={0}
                         max={item.amount}
                         value={amounts[item.commodityId] ?? ''}
@@ -454,9 +445,9 @@ export function TransferDialog({
                 </div>
                 {quote?.shieldFrequencyRequired && (
                   <label className="flex items-center gap-2 border-t border-swu-border px-2 py-1 text-xs">
-                    Schildfrequenz
+                    {t('Schildfrequenz')}
                     <NumberInput
-                      aria-label="Schildfrequenz"
+                      aria-label={t('Schildfrequenz')}
                       min={0}
                       value={shieldFrequency}
                       onChange={(event) => setShieldFrequency(event.target.value)}
@@ -473,7 +464,7 @@ export function TransferDialog({
                     }
                     className="border border-swu-border px-2 py-0.5"
                   >
-                    max
+                    {t('max')}
                   </button>
                   <button
                     type="button"
@@ -487,7 +478,7 @@ export function TransferDialog({
                     onClick={() => void transferAll()}
                     className="border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
                   >
-                    {unload ? 'Entladen' : 'Verladen'}
+                    {unload ? t('Entladen') : t('Verladen')}
                   </button>
                 </div>
               </>

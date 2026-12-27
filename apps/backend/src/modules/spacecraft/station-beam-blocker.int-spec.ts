@@ -395,7 +395,7 @@ describe('STU built-in station beamblocker (production HTTP/PostgreSQL)', () => 
       app.get(SpacecraftResourceFlowService).calculate(current).systems,
     ).toContainEqual({
       systemKey: 'BEAM_BLOCKER',
-      label: 'Beamblocker',
+      label: 'Transferblocker',
       active: true,
       epsPerTick: 0,
     });

@@ -4,6 +4,7 @@ import {
   normalizeBbCodeColor,
   SHIP_NAME_BB_TAGS,
 } from '@swuniverse/shared';
+import { t } from '../lib/i18n';
 
 export type BbCodeTextProps = {
   text: string | null | undefined;
@@ -127,7 +128,7 @@ function TranslationText({
       type="button"
       onClick={() => setShowTranslation((value) => !value)}
       className="inline cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-swu-primary/70 underline-offset-2 hover:text-swu-primary"
-      title="Übersetzung anzeigen"
+      title={t('Übersetzung anzeigen')}
     >
       {showTranslation ? translated : primary}
     </button>
@@ -254,7 +255,7 @@ function renderFrame(
             <img
               key={nextKey()}
               src={src}
-              alt="Allianzbanner"
+              alt={t('Allianzbanner')}
               className="my-2 h-auto max-w-full"
             />
           ),

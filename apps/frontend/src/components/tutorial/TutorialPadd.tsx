@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TutorialStepDto, TutorialView } from '@swuniverse/shared';
 import { BbCodeText } from '../BbCodeText';
 import { useTutorial } from './useTutorial';
+import { t } from '../../lib/i18n';
 
 function findTargets(step: TutorialStepDto | null): HTMLElement[] {
   const keys = new Set(step?.targets ?? []);
@@ -49,9 +50,9 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
     const update = () => {
       const current = findTargets(step);
       targets
-        .filter((t) => !current.includes(t))
-        .forEach((t) => t.classList.remove('tutorial-target'));
-      current.forEach((t) => t.classList.add('tutorial-target'));
+        .filter((element) => !current.includes(element))
+        .forEach((element) => element.classList.remove('tutorial-target'));
+      current.forEach((element) => element.classList.add('tutorial-target'));
       if (touring && current[0] && current[0] !== targets[0]) {
         current[0].scrollIntoView?.({ block: 'start' });
       }
@@ -63,7 +64,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
       observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
-      targets.forEach((t) => t.classList.remove('tutorial-target'));
+      targets.forEach((element) => element.classList.remove('tutorial-target'));
     };
   }, [step, touring]);
 
@@ -90,7 +91,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
 
   return (
     <aside
-      aria-label="Tutorial"
+      aria-label={t('Tutorial')}
       data-front-tour={touring || undefined}
       style={tour ? { top: 'auto', maxHeight: '48svh' } : undefined}
       className="tutorial-padd fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] top-[58px] z-40 overflow-y-auto border border-swu-border bg-swu-surface text-xs md:inset-x-auto md:bottom-4 md:left-auto md:right-4 md:top-auto md:max-h-[calc(100svh-102px)] md:w-96"
@@ -99,13 +100,13 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
         <h2 className="font-bold text-swu-accent">{step.title}</h2>
         {tour ? (
           <button className={buttonClass} onClick={tour.close}>
-            Überspringen
+            {t('Überspringen')}
           </button>
         ) : (
           <div className="relative" ref={menuRef}>
             <button
               type="button"
-              aria-label="Tutorial schließen"
+              aria-label={t('Tutorial schließen')}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               className="px-2 text-swu-muted hover:text-swu-primary"
@@ -123,21 +124,21 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
                   className="block w-full px-2 py-2 text-left hover:bg-swu-bg"
                   onClick={normal.dismiss}
                 >
-                  Später
+                  {t('Später')}
                 </button>
                 <button
                   role="menuitem"
                   className="block w-full px-2 py-2 text-left hover:bg-swu-bg"
                   onClick={() => void normal.finish()}
                 >
-                  Tutorial dieser Seite beenden
+                  {t('Tutorial dieser Seite beenden')}
                 </button>
                 <button
                   role="menuitem"
                   className="block w-full px-2 py-2 text-left hover:bg-swu-bg"
                   onClick={() => void normal.disable()}
                 >
-                  Alle Tutorials abschalten
+                  {t('Alle Tutorials abschalten')}
                 </button>
               </div>
             )}
@@ -151,7 +152,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
         />
         <div className="flex items-center justify-between gap-3 border-t border-swu-border pt-3">
           <span className="text-swu-muted">
-            Schritt {visibleIndex + 1}/{state.tutorial.steps.length}
+            {t('Schritt {{visibleIndex}}/{{total}}', { visibleIndex: visibleIndex + 1, total: state.tutorial.steps.length })}
           </span>
           <div className="flex gap-2">
             <button
@@ -159,7 +160,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
               disabled={isFirst || state.busy}
               onClick={() => void state.back()}
             >
-              Zurück
+              {t('Zurück')}
             </button>
             <button
               className={buttonClass}
@@ -167,8 +168,8 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
               onClick={() => void state.next()}
             >
               {tour && visibleIndex === tour.steps.length - 1
-                ? 'Fertig'
-                : 'Weiter'}
+                ? t('Fertig')
+                : t('Weiter')}
             </button>
           </div>
         </div>

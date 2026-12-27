@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useFrontAccess } from '../starmap/FrontAccess';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 interface Props {
   shipId: number;
@@ -13,11 +14,11 @@ interface Props {
 }
 
 const LSS_MODES: Array<{ value: SpacecraftLssMode; label: string }> = [
-  { value: 'DISABLED', label: 'LSS Filter deaktivieren' },
-  { value: 'TERRITORY', label: 'Territorialansicht' },
-  { value: 'IMPASSABLE', label: 'Unpassierbarkeitsansicht' },
-  { value: 'CARTOGRAPHY', label: 'Kartographieansicht' },
-  { value: 'FRONT', label: 'Bürgerkriegsansicht' },
+  { value: 'DISABLED', get label() { return t('LSS Filter deaktivieren'); } },
+  { value: 'TERRITORY', get label() { return t('Territorialansicht'); } },
+  { value: 'IMPASSABLE', get label() { return t('Unpassierbarkeitsansicht'); } },
+  { value: 'CARTOGRAPHY', get label() { return t('Kartographieansicht'); } },
+  { value: 'FRONT', get label() { return t('Bürgerkriegsansicht'); } },
 ];
 
 export function SensorOperationsPanel({
@@ -48,7 +49,7 @@ export function SensorOperationsPanel({
         setError(
           err instanceof Error
             ? err.message
-            : 'LSS-Filter konnte nicht geladen werden',
+            : t('LSS-Filter konnte nicht geladen werden'),
         ),
       );
   }, [open, shipId, setError]);
@@ -65,7 +66,7 @@ export function SensorOperationsPanel({
       setError(
         err instanceof Error
           ? err.message
-          : 'LSS-Filter konnte nicht geändert werden',
+          : t('LSS-Filter konnte nicht geändert werden'),
       );
     } finally {
       setPending(false);
@@ -78,7 +79,7 @@ export function SensorOperationsPanel({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="LSS Filter"
+      aria-label={t('LSS Filter')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !pending) onClose();
@@ -86,15 +87,15 @@ export function SensorOperationsPanel({
     >
       <section className="w-full max-w-xs border border-swu-border bg-swu-bg shadow-xl">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
-          <h2 className="text-sm font-bold text-swu-primary">LSS Filter</h2>
+          <h2 className="text-sm font-bold text-swu-primary">{t('LSS Filter')}</h2>
           <button
             type="button"
             onClick={onClose}
             disabled={pending}
-            aria-label="Dialog schließen"
+            aria-label={t('Dialog schließen')}
             className="text-swu-muted"
           >
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <div className="p-2">
@@ -112,7 +113,7 @@ export function SensorOperationsPanel({
           ))}
           {!available && (
             <p className="mt-2 text-[10px] text-amber-300">
-              Langstreckensensoren sind nicht aktiv.
+              {t('Langstreckensensoren sind nicht aktiv.')}
             </p>
           )}
         </div>

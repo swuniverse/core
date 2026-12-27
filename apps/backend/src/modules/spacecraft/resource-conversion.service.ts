@@ -186,7 +186,7 @@ export class ResourceConversionService {
     if (ship.status !== 'IDLE' || ship.operatingMode === 'STANDBY')
       return 'Raumschiff ist nicht einsatzbereit';
     if (activating && !state.active && ship.energy < 15)
-      return 'Mindestens 15 EPS erforderlich';
+      return 'Mindestens 15 Energie erforderlich';
     return null;
   }
 

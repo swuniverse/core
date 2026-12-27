@@ -30,6 +30,7 @@ import {
   type ColonyScanProjection,
 } from '../components/database/ColonyScans';
 import { LogbookEntries } from '../components/spacecraft/LogbookEntries';
+import { localeTag, t } from '../lib/i18n';
 
 
 interface PlayerProfile {
@@ -61,12 +62,12 @@ interface PlayerProfile {
 }
 
 const RPG_BEHAVIOR_TEXT: Partial<Record<RpgBehavior, string>> = {
-  [RpgBehavior.ACTIVE]: 'Betreibt gerne Rollenspiel',
-  [RpgBehavior.OPEN]: 'Betreibt gelegentlich Rollenspiel',
-  [RpgBehavior.NONE]: 'Betreibt ungern Rollenspiel',
+  get [RpgBehavior.ACTIVE]() { return t('Betreibt gerne Rollenspiel'); },
+  get [RpgBehavior.OPEN]() { return t('Betreibt gelegentlich Rollenspiel'); },
+  get [RpgBehavior.NONE]() { return t('Betreibt ungern Rollenspiel'); },
 };
 
-const dateFormatter = new Intl.DateTimeFormat('de-DE', {
+const dateFormatter = () => new Intl.DateTimeFormat(localeTag(), {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -88,7 +89,7 @@ export function PlayerProfilePage() {
 
   useEffect(() => {
     if (!id) {
-      setError('Spieler nicht gefunden.');
+      setError(t('Spieler nicht gefunden.'));
       setLoading(false);
       return;
     }
@@ -147,8 +148,8 @@ export function PlayerProfilePage() {
         setPlayer(null);
         setError(
           err instanceof ApiError && err.status === 404
-            ? 'Spieler nicht gefunden.'
-            : 'Spielerprofil konnte nicht geladen werden.',
+            ? t('Spieler nicht gefunden.')
+            : t('Spielerprofil konnte nicht geladen werden.'),
         );
         setLoading(false);
       });
@@ -161,7 +162,7 @@ export function PlayerProfilePage() {
   if (loading) {
     return (
       <div className="p-3 text-swu-muted md:p-6">
-        Spielerprofil wird geladen...
+        {t('Spielerprofil wird geladen...')}
       </div>
     );
   }
@@ -173,9 +174,9 @@ export function PlayerProfilePage() {
           to="/database"
           className="text-xs text-swu-muted hover:text-swu-accent"
         >
-          ← Datenbank
+          {t('← Datenbank')}
         </Link>
-        <p className="text-swu-muted">{error ?? 'Spieler nicht gefunden.'}</p>
+        <p className="text-swu-muted">{error ?? t('Spieler nicht gefunden.')}</p>
       </div>
     );
   }
@@ -227,14 +228,14 @@ export function PlayerProfilePage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Scan konnte nicht gelöscht werden',
+          : t('Scan konnte nicht gelöscht werden'),
       );
     }
   }
 
   return (
     <div className="p-3 md:p-6 space-y-4">
-      <PageHeader segments={[{ label: 'Datenbank', to: '/database' }, { label: name }]} />
+      <PageHeader segments={[{ label: t('Datenbank'), to: '/database' }, { label: name }]} />
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -243,13 +244,13 @@ export function PlayerProfilePage() {
               className="flex w-32 shrink-0 flex-col items-center gap-1 text-center"
               title={
                 rank.nextThreshold === null
-                  ? `${rank.name} (Höchstrang)`
-                  : `${rank.name}, nächster Rang ab ${rank.nextThreshold} Ansehen`
+                  ? t('{{name}} (Höchstrang)', { name: rank.name })
+                  : t('{{name}}, nächster Rang ab {{nextThreshold}} Ansehen', { name: rank.name, nextThreshold: rank.nextThreshold })
               }
             >
               <img
                 src={rankPinImage(rank.image)}
-                alt={`Rang ${rank.name}`}
+                alt={t('Rang {{name}}', { name: rank.name })}
                 className="max-h-[73px] max-w-full object-contain"
               />
               <span className="text-xs font-bold text-swu-primary">{rank.name}</span>
@@ -265,7 +266,7 @@ export function PlayerProfilePage() {
                   ? Faction.GALACTIC_EMPIRE
                   : null
             }
-            alt={`${name} Profilbild`}
+            alt={t('{{name}} Profilbild', { name })}
             className="size-24 text-3xl"
           />
           <div className="min-w-0 space-y-2">
@@ -277,16 +278,16 @@ export function PlayerProfilePage() {
                 <PlayerName name={name} playerId={player.id} />
               </h1>
               {player.onVacation && (
-                <span className="text-sm font-bold text-swu-warning">(Urlaub)</span>
+                <span className="text-sm font-bold text-swu-warning">{t('(Urlaub)')}</span>
               )}
               {player.isAdmin && (
                 <span className="rounded border border-swu-accent/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-swu-accent">
-                  ADMIN
+                  {t('ADMIN')}
                 </span>
               )}
             </div>
             {player.displayName && player.displayName !== player.username && (
-              <p className="text-xs text-swu-muted">Login: {player.username}</p>
+              <p className="text-xs text-swu-muted">{t('Login: {{username}}', { username: player.username })}</p>
             )}
             <p className="text-sm text-swu-primary">{player.factionName}</p>
             {player.rpgBehavior != null && player.rpgBehavior !== RpgBehavior.NOT_SET && RPG_BEHAVIOR_TEXT[player.rpgBehavior] && (
@@ -297,16 +298,16 @@ export function PlayerProfilePage() {
             {currentUser?.id !== player.id && (
               contact ? (
                 <label className="inline-flex items-center gap-2 text-xs text-swu-muted">
-                  Kontakt
+                  {t('Kontakt')}
                   <select
-                    aria-label={`Kontaktmodus für ${name}`}
+                    aria-label={t('Kontaktmodus für {{name}}', { name })}
                     value={contact.mode}
                     onChange={(event) => void changeContactMode(event.target.value as ContactMode)}
                     className="border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary"
                   >
-                    <option value={ContactMode.FRIEND}>Freund</option>
-                    <option value={ContactMode.NEUTRAL}>Neutral</option>
-                    <option value={ContactMode.ENEMY}>Feind</option>
+                    <option value={ContactMode.FRIEND}>{t('Freund')}</option>
+                    <option value={ContactMode.NEUTRAL}>{t('Neutral')}</option>
+                    <option value={ContactMode.ENEMY}>{t('Feind')}</option>
                   </select>
                 </label>
               ) : (
@@ -315,7 +316,7 @@ export function PlayerProfilePage() {
                   onClick={() => void addContact()}
                   className="border border-swu-border px-2 py-1 text-xs text-swu-primary hover:border-swu-accent hover:text-swu-accent"
                 >
-                  Zu Kontakten hinzufügen
+                  {t('Zu Kontakten hinzufügen')}
                 </button>
               )
             )}
@@ -325,7 +326,7 @@ export function PlayerProfilePage() {
                 onClick={() => void toggleIgnored()}
                 className="border border-swu-border px-2 py-1 text-xs text-swu-primary hover:border-swu-accent hover:text-swu-accent"
               >
-                {ignored ? 'Nicht mehr ignorieren' : 'Ignorieren'}
+                {ignored ? t('Nicht mehr ignorieren') : t('Ignorieren')}
               </button>
             )}
             <PmLink
@@ -334,11 +335,11 @@ export function PlayerProfilePage() {
               className="inline-flex items-center gap-1.5 border border-swu-border px-2 py-1 text-xs text-swu-primary hover:border-swu-accent hover:text-swu-accent"
             >
               <img src="/assets/buttons/msg1.png" alt="" className="size-4" />
-              Nachricht schreiben
+              {t('Nachricht schreiben')}
             </PmLink>
             {player.alliance && (
               <p className="text-sm text-swu-muted">
-                Allianz{' '}
+                {t('Allianz')}{' '}
                 <Link
                   to={`/alliances/${player.alliance.id}`}
                   className="font-bold text-swu-primary hover:underline"
@@ -354,20 +355,20 @@ export function PlayerProfilePage() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <ProfileMetric
-          label="Ansehen"
+          label={t('Ansehen')}
           value={player.prestige}
-          note={player.lifetimePrestige === undefined ? undefined : `Insgesamt erworben: ${player.lifetimePrestige}`}
+          note={player.lifetimePrestige === undefined ? undefined : t('Insgesamt erworben: {{lifetimePrestige}}', { lifetimePrestige: player.lifetimePrestige })}
         />
-        <ProfileMetric label="Kolonien" value={player.colonies} />
-        <ProfileMetric label="Schiffe" value={player.ships} />
-        <ProfileMetric label="Forschung" value={player.completedResearch} />
-        <ProfileMetric label="Hutten-Punkte" value={player.huttenPoints ?? 0} />
-        <ProfileMetric label="Machtpunkte" value={player.forcePoints ?? 0} />
+        <ProfileMetric label={t('Kolonien')} value={player.colonies} />
+        <ProfileMetric label={t('Schiffe')} value={player.ships} />
+        <ProfileMetric label={t('Forschung')} value={player.completedResearch} />
+        <ProfileMetric label={t('Hutten-Punkte')} value={player.huttenPoints ?? 0} />
+        <ProfileMetric label={t('Machtpunkte')} value={player.forcePoints ?? 0} />
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
         <h2 className="mb-3 text-sm font-bold text-swu-primary">
-          Beschreibung
+          {t('Beschreibung')}
         </h2>
         {player.description ? (
           <BbCodeText
@@ -376,7 +377,7 @@ export function PlayerProfilePage() {
             className="text-sm text-swu-text whitespace-pre-wrap"
           />
         ) : (
-          <p className="text-sm italic text-swu-muted">Keine Beschreibung</p>
+          <p className="text-sm italic text-swu-muted">{t('Keine Beschreibung')}</p>
         )}
       </section>
 
@@ -389,9 +390,9 @@ export function PlayerProfilePage() {
       />
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
-        <h2 className="mb-3 text-sm font-bold text-swu-primary">Freunde</h2>
+        <h2 className="mb-3 text-sm font-bold text-swu-primary">{t('Freunde')}</h2>
         {(player.friends ?? []).length === 0 ? (
-          <p className="text-center text-sm text-swu-muted">Keine</p>
+          <p className="text-center text-sm text-swu-muted">{t('Keine')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {player.friends.map((friend) => (
@@ -404,9 +405,9 @@ export function PlayerProfilePage() {
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
-        <h2 className="mb-3 text-sm font-bold text-swu-primary">Plots</h2>
+        <h2 className="mb-3 text-sm font-bold text-swu-primary">{t('Plots')}</h2>
         {(player.plots ?? []).length === 0 ? (
-          <p className="text-center text-sm text-swu-muted">Keine</p>
+          <p className="text-center text-sm text-swu-muted">{t('Keine')}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {(player.plots ?? []).map((plot) => (
@@ -423,9 +424,9 @@ export function PlayerProfilePage() {
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
-        <h2 className="mb-3 text-sm font-bold text-swu-primary">Awards</h2>
+        <h2 className="mb-3 text-sm font-bold text-swu-primary">{t('Awards')}</h2>
         {(player.awards ?? []).length === 0 ? (
-          <p className="text-center text-sm text-swu-muted">Keine</p>
+          <p className="text-center text-sm text-swu-muted">{t('Keine')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {(player.awards ?? []).map((award) => (
@@ -450,21 +451,21 @@ export function PlayerProfilePage() {
 
       <section className="grid gap-3 sm:grid-cols-2">
         <ProfileMeta
-          label="Siedler seit"
-          value={dateFormatter.format(new Date(player.createdAt))}
+          label={t('Siedler seit')}
+          value={dateFormatter().format(new Date(player.createdAt))}
         />
         <ProfileMeta
-          label="Status"
-          value={player.onboardingCompleted ? 'aktiv' : 'im Aufbau'}
+          label={t('Status')}
+          value={player.onboardingCompleted ? t('aktiv') : t('im Aufbau')}
         />
       </section>
 
       <section className="rounded-lg border border-swu-border bg-swu-surface p-4">
         <h2 className="mb-3 text-sm font-bold text-swu-primary">
-          Schiffslogbücher
+          {t('Schiffslogbücher')}
         </h2>
         {(player.logbooks ?? []).length === 0 ? (
-          <p className="text-center text-sm text-swu-muted">Keine</p>
+          <p className="text-center text-sm text-swu-muted">{t('Keine')}</p>
         ) : (
           <div className="flex flex-col gap-2 text-xs">
             {(player.logbooks ?? []).map((logbook) => (
@@ -477,9 +478,9 @@ export function PlayerProfilePage() {
                   {logbook.shipClassName && ` (${logbook.shipClassName})`}
                   <span className="text-swu-muted">
                     {' '}
-                    · {logbook.entries.length} Einträge
+                    {t('· {{total}} Einträge', { total: logbook.entries.length })}
                     {logbook.scannedAt &&
-                      ` · gescannt ${dateFormatter.format(new Date(logbook.scannedAt))}`}
+                      ` ${t('· gescannt {{value}}', { value: dateFormatter().format(new Date(logbook.scannedAt)) })}`}
                   </span>
                 </summary>
                 <div className="p-2">

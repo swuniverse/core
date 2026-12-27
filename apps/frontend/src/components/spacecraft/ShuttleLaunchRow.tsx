@@ -4,6 +4,7 @@ import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 /** STU control_mid.twig shuttle row: only with stored shuttles on a shuttle ramp. */
 export function ShuttleLaunchRow({
@@ -51,7 +52,7 @@ export function ShuttleLaunchRow({
       setData(await api.get<ShuttleManagementDto>(`/spacecraft/${shipId}/shuttles`));
       onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Shuttle-Start fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Shuttle-Start fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -61,7 +62,7 @@ export function ShuttleLaunchRow({
     <div className="border-b border-swu-border px-2 py-1.5 text-swu-primary">
       <div className="flex flex-wrap items-center gap-2">
         <select
-          aria-label="Shuttle"
+          aria-label={t('Shuttle')}
           value={selected.commodityId}
           onChange={(event) => setSelectedId(Number(event.target.value))}
           className="border border-swu-border bg-swu-bg px-1 py-0.5"
@@ -78,15 +79,15 @@ export function ShuttleLaunchRow({
           disabled={pending}
           title={
             selected.blockReason ??
-            `${selected.energyCost} EPS · ${selected.crewRequired} freie Crew`
+            t('{{energyCost}} Energie · {{crewRequired}} freie Crew', { energyCost: selected.energyCost, crewRequired: selected.crewRequired })
           }
           onClick={() => void launch()}
           className="border border-swu-border px-2 py-0.5 hover:bg-white/5 disabled:opacity-40"
         >
-          Shuttle starten
+          {t('Shuttle starten')}
         </button>
         <span className="ml-auto text-swu-muted">
-          {data?.storedCount} / {data?.capacity} geladen
+          {data?.storedCount} / {data?.capacity}{' '}{t('geladen')}
         </span>
       </div>
     </div>

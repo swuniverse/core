@@ -11,13 +11,14 @@ import { ColonyFieldDialog } from './ColonyFieldDialog';
 import { ColonySandboxPreview } from './ColonySandboxPreview';
 import { PanelBuild } from './PanelBuild';
 import { ColonyMap } from './ColonyMap';
+import { t } from '../../../lib/i18n';
 
 const none = new Set<number>();
 const noop = () => undefined;
 const errorText = (error: unknown) =>
   error instanceof Error
     ? error.message
-    : 'Sandbox konnte nicht geladen werden.';
+    : t('Sandbox konnte nicht geladen werden.');
 
 export function ColonySandboxPanel({
   colonyId,
@@ -147,13 +148,12 @@ export function ColonySandboxPanel({
 
   return (
     <section
-      aria-label="Kolonie-Sandbox"
+      aria-label={t('Kolonie-Sandbox')}
       className="space-y-3 rounded border border-swu-border bg-swu-surface p-3 text-xs"
     >
-      <h2 className="font-bold text-swu-primary">Sandboxen</h2>
+      <h2 className="font-bold text-swu-primary">{t('Sandboxen')}</h2>
       <p className="text-swu-muted">
-        Sofort und kostenlos planen: Bauen, Abreißen, Upgrade, Terraforming und
-        Schalten. Änderungen an der echten Kolonie beeinflussen die Kopie nicht.
+        {t('Sofort und kostenlos planen: Bauen, Abreißen, Upgrade, Terraforming und Schalten. Änderungen an der echten Kolonie beeinflussen die Kopie nicht.')}
       </p>
       {error && !(selectedField && options) && (
         <p role="alert" className="text-red-400">
@@ -177,7 +177,7 @@ export function ColonySandboxPanel({
         }}
       >
         <label className="space-y-1">
-          Neue Sandbox
+          {t('Neue Sandbox')}
           <input
             className="block rounded border border-swu-border bg-swu-bg px-2 py-1"
             value={newName}
@@ -190,13 +190,13 @@ export function ColonySandboxPanel({
           disabled={list == null || busy || !newName.trim()}
           type="submit"
         >
-          Sandbox erstellen
+          {t('Sandbox erstellen')}
         </button>
       </form>
       {list == null ? (
-        <p>Laden...</p>
+        <p>{t('Laden...')}</p>
       ) : list.sandboxes.length === 0 ? (
-        <p className="text-swu-muted">Noch keine Sandbox vorhanden.</p>
+        <p className="text-swu-muted">{t('Noch keine Sandbox vorhanden.')}</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {list.sandboxes.map((sandbox) => (
@@ -232,7 +232,7 @@ export function ColonySandboxPanel({
             }}
           >
             <label className="space-y-1">
-              Sandbox-Name
+              {t('Sandbox-Name')}
               <input
                 className="block rounded border border-swu-border bg-swu-bg px-2 py-1"
                 value={renameName}
@@ -245,7 +245,7 @@ export function ColonySandboxPanel({
               className="rounded border border-swu-border px-2 py-1 disabled:opacity-40"
               disabled={busy || !renameName.trim()}
             >
-              Umbenennen
+              {t('Umbenennen')}
             </button>
             <button
               type="button"
@@ -253,7 +253,7 @@ export function ColonySandboxPanel({
               disabled={busy}
               onClick={() => {
                 if (
-                  !window.confirm(`Sandbox „${detail.name}“ wirklich löschen?`)
+                  !window.confirm(t('Sandbox „{{name}}“ wirklich löschen?', { name: detail.name }))
                 )
                   return;
                 void act(async () => {
@@ -264,7 +264,7 @@ export function ColonySandboxPanel({
                 });
               }}
             >
-              Sandbox löschen
+              {t('Sandbox löschen')}
             </button>
           </form>
           <ColonySandboxPreview sandboxId={detail.id} revision={detail} />
@@ -272,32 +272,32 @@ export function ColonySandboxPanel({
             disabled={busy}
             className="flex flex-wrap items-center gap-2"
           >
-            <legend>Gebäude schalten</legend>
+            <legend>{t('Gebäude schalten')}</legend>
             <label>
-              Gruppe{' '}
+              {t('Gruppe')}{' '}
               <select
                 value={mode}
                 onChange={(event) => setMode(Number(event.target.value))}
               >
-                <option value={2}>Auswahl</option>
-                <option value={1}>Energieverbraucher</option>
-                <option value={3}>Energieproduzenten</option>
-                <option value={4}>Industrie</option>
-                <option value={5}>Wohngebäude</option>
-                <option value={6}>Warenverbraucher</option>
-                <option value={7}>Warenproduzenten</option>
+                <option value={2}>{t('Auswahl')}</option>
+                <option value={1}>{t('Energieverbraucher')}</option>
+                <option value={3}>{t('Energieproduzenten')}</option>
+                <option value={4}>{t('Industrie')}</option>
+                <option value={5}>{t('Wohngebäude')}</option>
+                <option value={6}>{t('Warenverbraucher')}</option>
+                <option value={7}>{t('Warenproduzenten')}</option>
               </select>
             </label>
             {(mode === 6 || mode === 7) && (
               <label>
-                Ware{' '}
+                {t('Ware')}{' '}
                 <select
                   value={commodityId ?? ''}
                   onChange={(event) =>
                     setCommodityId(Number(event.target.value) || undefined)
                   }
                 >
-                  <option value="">Bitte wählen</option>
+                  <option value="">{t('Bitte wählen')}</option>
                   {Object.values(commodityMap).map((commodity) => (
                     <option key={commodity.id} value={commodity.id}>
                       {commodity.name}
@@ -321,7 +321,7 @@ export function ColonySandboxPanel({
                 })
               }
             >
-              Auswahl aktivieren
+              {t('Auswahl aktivieren')}
             </button>
             <button
               disabled={
@@ -338,7 +338,7 @@ export function ColonySandboxPanel({
                 })
               }
             >
-              Auswahl deaktivieren
+              {t('Auswahl deaktivieren')}
             </button>
             {mode === 2 &&
               fields
@@ -347,7 +347,7 @@ export function ColonySandboxPanel({
                   <label key={field.fieldIndex}>
                     <input
                       type="checkbox"
-                      aria-label={`Feld ${field.fieldIndex} auswählen`}
+                      aria-label={t('Feld {{fieldIndex}} auswählen', { fieldIndex: field.fieldIndex })}
                       checked={selection.includes(field.fieldIndex)}
                       onChange={(event) =>
                         setSelection((previous) =>
@@ -359,7 +359,7 @@ export function ColonySandboxPanel({
                         )
                       }
                     />
-                    Feld {field.fieldIndex}
+                    {t('Feld {{fieldIndex}}', { fieldIndex: field.fieldIndex })}
                   </label>
                 ))}
           </fieldset>
@@ -367,12 +367,12 @@ export function ColonySandboxPanel({
             <ul role="status">
               {skipped.map((entry) => (
                 <li key={entry.fieldIndex}>
-                  Feld {entry.fieldIndex}: {entry.reason}
+                  {t('Feld {{fieldIndex}}: {{reason}}', { fieldIndex: entry.fieldIndex, reason: entry.reason })}
                 </li>
               ))}
             </ul>
           )}
-          <div aria-label="Sandbox-Felder">
+          <div aria-label={t('Sandbox-Felder')}>
             <ColonyMap
               terrainBaseTypes={terrainBaseTypes}
               readOnly={busy}
@@ -463,7 +463,7 @@ export function ColonySandboxPanel({
                       checked={activate}
                       onChange={(event) => setActivate(event.target.checked)}
                     />
-                    Nach Bau aktivieren
+                    {t('Nach Bau aktivieren')}
                   </label>
                   <PanelBuild
                     sandboxMode

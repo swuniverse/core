@@ -14,6 +14,7 @@ import { HuttenDailyBadge } from '../HuttenDailyBadge';
 import { Tooltip } from '../Tooltip';
 import { useSocket } from '../../hooks/use-socket';
 import { formatNumber } from '../../lib/format';
+import { t } from '../../lib/i18n';
 
 type MessageFolderSummary = {
   folder: MessageFolder;
@@ -35,31 +36,31 @@ const MESSAGE_FOLDERS: Array<{
 }> = [
   {
     folder: 'PERSONAL',
-    label: 'Posteingang',
+    get label() { return t('Posteingang'); },
     route: 'personal',
     asset: 'pmnavlet_1',
   },
   {
     folder: 'SHIP',
-    label: 'Schiffe',
+    get label() { return t('Schiffe'); },
     route: 'ship',
     asset: 'pmnavlet_2',
   },
   {
     folder: 'COLONY',
-    label: 'Kolonien',
+    get label() { return t('Kolonien'); },
     route: 'colony',
     asset: 'pmnavlet_3',
   },
   {
     folder: 'TRADE',
-    label: 'Handel',
+    get label() { return t('Handel'); },
     route: 'trade',
     asset: 'pmnavlet_4',
   },
   {
     folder: 'SYSTEM',
-    label: 'Systemmeldungen',
+    get label() { return t('Systemmeldungen'); },
     route: 'system',
     asset: 'pmnavlet_5',
   },
@@ -158,15 +159,15 @@ export function Header() {
           {/* Covers the whole box; the links below sit above it. */}
           <Link
             to="/"
-            title="Zum Maindesk"
-            aria-label="Zum Maindesk"
+            title={t('Zum Maindesk')}
+            aria-label={t('Zum Maindesk')}
             className="absolute inset-0 rounded-[3px]"
           />
           {user?.id ? (
             <Link
               to={`/players/${user.id}`}
-              title="Zum Spielerprofil"
-              aria-label="Zum Spielerprofil"
+              title={t('Zum Spielerprofil')}
+              aria-label={t('Zum Spielerprofil')}
               className="relative shrink-0"
             >
               <PlayerAvatar
@@ -185,7 +186,7 @@ export function Header() {
             </Link>
           ) : (
             <PlayerAvatar
-              name="Kommandant"
+              name={t('Kommandant')}
               avatar={null}
               faction={null}
               decorative
@@ -195,26 +196,26 @@ export function Header() {
           <div className="pointer-events-none relative min-w-0 flex-1 leading-tight">
             <div className="truncate text-xs text-swu-primary">
               <PlayerName
-                name={user?.name ?? 'Kommandant'}
+                name={user?.name ?? t('Kommandant')}
                 playerId={user?.id}
               />
             </div>
             <div className="hidden truncate text-swu-muted sm:block md:mt-0.5">
-              ID: {user?.id ?? '-'}, Prestige: {user?.prestige ?? 0}
+              {t('ID: {{id}}, Prestige: {{prestige}}', { id: user?.id ?? '-', prestige: user?.prestige ?? 0 })}
             </div>
             <div className="mt-1 hidden items-center gap-1 *:pointer-events-auto md:flex">
               <Link
                 to="/notes"
-                title="Notizzettel öffnen"
-                aria-label="Notizzettel öffnen"
+                title={t('Notizzettel öffnen')}
+                aria-label={t('Notizzettel öffnen')}
                 className="group shrink-0 max-lg:p-0.5"
               >
                 <HoverButtonImage asset="notiz" />
               </Link>
               <Link
                 to="/messages?tab=compose"
-                title="Neue Nachricht schreiben"
-                aria-label="Neue Nachricht schreiben"
+                title={t('Neue Nachricht schreiben')}
+                aria-label={t('Neue Nachricht schreiben')}
                 className="group shrink-0 max-lg:p-0.5"
               >
                 <HoverButtonImage asset="msg" />
@@ -222,7 +223,7 @@ export function Header() {
               {status?.alliance && (
                 <Link
                   to={`/alliances/${status.alliance.id}`}
-                  title="Zur Allianz"
+                  title={t('Zur Allianz')}
                   className="ml-1 min-w-0 truncate font-bold text-swu-primary hover:underline"
                   style={{ color: status.alliance.color ?? undefined }}
                 >
@@ -235,7 +236,7 @@ export function Header() {
 
         <div
           className="flex min-w-0 shrink overflow-x-auto rounded-[3px] border border-swu-border bg-black/20 md:px-1"
-          aria-label="Nachrichtenordner"
+          aria-label={t('Nachrichtenordner')}
         >
           {MESSAGE_FOLDERS.map((folder) => {
             const summary = messageFolders.find(
@@ -262,7 +263,7 @@ export function Header() {
               <img
                 src={`/assets/research/${status.research.imageId}.png`}
                 alt=""
-                title={`Forschung: ${status.research.name}`}
+                title={t('Forschung: {{name}}', { name: status.research.name })}
                 className="mr-2 size-10 shrink-0 object-contain"
                 onError={(event) => {
                   event.currentTarget.style.display = 'none';
@@ -285,7 +286,7 @@ export function Header() {
                     <img
                       src={`/assets/commodities/${status.research.commodityId}.png`}
                       alt=""
-                      title="Forschungspunkte"
+                      title={t('Forschungspunkte')}
                       className="size-[15px] object-contain"
                     />
                   )}
@@ -298,7 +299,7 @@ export function Header() {
               </div>
               {status.research.queuedCount > 0 && (
                 <span
-                  title={`wartet: ${status.research.nextQueuedName ?? 'Forschung'}`}
+                  title={t('wartet: {{nextQueuedName}}', { nextQueuedName: status.research.nextQueuedName ?? t('Forschung') })}
                   className="ml-2 shrink-0 text-xl text-swu-accent"
                 >
                   +1
@@ -310,10 +311,10 @@ export function Header() {
               <img
                 src="/assets/navigation/menu_forsch0.png"
                 alt=""
-                title="Forschung"
+                title={t('Forschung')}
                 className="size-10 object-contain"
               />
-              <span>Keine Forschung</span>
+              <span>{t('Keine Forschung')}</span>
             </div>
           )}
         </Link>
@@ -339,24 +340,20 @@ export function Header() {
               return (
                 <Tooltip
                   key={colony.id}
-                  title={`Kolonieinformationen: ${stripShipNameBbCode(colony.name)}`}
+                  title={t('Kolonieinformationen: {{name}}', { name: stripShipNameBbCode(colony.name) })}
                   content={
                     <div className="space-y-0.5">
                       <div>
-                        Koordinaten: {colony.systemPosition.x}|
-                        {colony.systemPosition.y}
+                        {t('Koordinaten: {{x}}|{{y}}', { x: colony.systemPosition.x, y: colony.systemPosition.y })}
                       </div>
                       <div>
-                        System: {colony.starSystem.name} ({colony.starSystem.x}|
-                        {colony.starSystem.y})
+                        {t('System: {{name}} ({{x}}|{{y}})', { name: colony.starSystem.name, x: colony.starSystem.x, y: colony.starSystem.y })}
                       </div>
                       <div>
-                        EPS: {formatNumber(colony.energy)}/
-                        {formatNumber(colony.energyMax)}
+                        {t('Energie: {{energy}}/{{energyMax}}', { energy: formatNumber(colony.energy), energyMax: formatNumber(colony.energyMax) })}
                       </div>
                       <div>
-                        Lager: {formatNumber(colony.storageUsed)}/
-                        {formatNumber(colony.storageMax)}
+                        {t('Lager: {{storageUsed}}/{{storageMax}}', { storageUsed: formatNumber(colony.storageUsed), storageMax: formatNumber(colony.storageMax) })}
                       </div>
                     </div>
                   }
@@ -390,27 +387,27 @@ export function Header() {
         <div className="ml-auto flex shrink-0 items-stretch gap-1 md:gap-2">
           <Link
             to="/settings"
-            title="Einstellungen"
+            title={t('Einstellungen')}
             className={`group hidden md:w-[92px]! lg:flex ${MENU_BOX} ${BOX}`}
           >
-            <MenuBoxContent icon="menu_option" label="Einstellungen" />
+            <MenuBoxContent icon="menu_option" label={t('Einstellungen')} />
           </Link>
           <a
             href="https://wiki.swuniverse.net"
             target="_blank"
             rel="noreferrer"
-            title="Wiki"
+            title={t('Wiki')}
             className={`group hidden lg:flex ${MENU_BOX} ${BOX}`}
           >
-            <MenuBoxContent icon="menu_doku" label="Wiki" />
+            <MenuBoxContent icon="menu_doku" label={t('Wiki')} />
           </a>
           <button
             type="button"
             onClick={handleLogout}
-            title="Ausloggen"
+            title={t('Ausloggen')}
             className={`group flex rounded-[3px] border border-swu-border bg-swu-danger/25 transition-colors hover:bg-swu-danger/50 ${MENU_BOX}`}
           >
-            <MenuBoxContent icon="menu_logout" label="Logout" />
+            <MenuBoxContent icon="menu_logout" label={t('Logout')} />
           </button>
         </div>
       </div>
@@ -428,7 +425,7 @@ function MailboxFolderLink(props: {
     <Link
       to={props.to}
       title={props.label}
-      aria-label={`${props.label}: ${props.unread} ungelesen`}
+      aria-label={t('{{label}}: {{unread}} ungelesen', { label: props.label, unread: props.unread })}
       className="group relative flex h-full w-10 shrink-0 flex-col items-center justify-center px-1 text-swu-muted hover:bg-white/[0.03] hover:text-swu-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent"
     >
       <img

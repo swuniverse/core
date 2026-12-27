@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StarField } from './StarField';
+import { t } from '../../lib/i18n';
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
         <div className="auth-footer">
           <span className="auth-footer__line" />
-          <span className="auth-footer__text">STAR WARS UNIVERSE</span>
+          <span className="auth-footer__text">{t('STAR WARS UNIVERSE')}</span>
           <span className="auth-footer__line" />
         </div>
       </div>

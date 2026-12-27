@@ -223,7 +223,7 @@ export class FlightService {
     return this.flyFields<SystemField>(ship, originals, start, target, {
       drive: 'SUBLIGHT_DRIVE',
       resource: 'energy',
-      exhausted: 'Nicht genügend EPS für die Navigation',
+      exhausted: 'Nicht genügend Energie für die Navigation',
       findField: (x, y) =>
         this.systemFieldRepo.findOne({ where: { starSystemId: start.systemId, sx: x, sy: y }, relations: { fieldType: true } }),
       findLocation: (field) => this.findLocationBySystemField(field.id),

@@ -1,5 +1,6 @@
 import type { SpacecraftTractorPeerDto } from '@swuniverse/shared';
 import { shipImage } from '../../lib/assets';
+import { t } from '../../lib/i18n';
 
 /** STU `control_right.twig` tractor block: only while a beam holds or is held. */
 export function TractorBeamPanel({
@@ -38,11 +39,11 @@ export function TractorBeamPanel({
           aria-hidden="true"
           className="mr-1 inline size-5 align-middle"
         />
-        Traktorstrahl
+        {t('Traktorstrahl')}
       </h3>
       <div className="divide-y divide-swu-border/60 overflow-hidden rounded-md border border-swu-border/60">
         <p className="p-2">
-          {holding ? 'Gerichtet auf' : 'Gehalten von'}: {peer.name}
+          {holding ? t('Gerichtet auf') : t('Gehalten von')}: {peer.name}
         </p>
         <div className="flex items-center justify-between gap-2 p-2">
           <span className="flex items-center gap-2">
@@ -50,8 +51,8 @@ export function TractorBeamPanel({
               <button
                 type="button"
                 onClick={onDock}
-                aria-label="Gehaltenes Schiff andocken"
-                title="Gehaltenes Schiff andocken"
+                aria-label={t('Gehaltenes Schiff andocken')}
+                title={t('Gehaltenes Schiff andocken')}
               >
                 <img
                   src="/assets/buttons/dock1.png"
@@ -68,12 +69,12 @@ export function TractorBeamPanel({
           </span>
           {holding ? (
             <button type="button" onClick={onDeactivate} className={button}>
-              deaktivieren
+              {t('deaktivieren')}
             </button>
           ) : (
             deflectorHealthy && (
               <button type="button" onClick={onEscape} className={button}>
-                Fluchtversuch
+                {t('Fluchtversuch')}
               </button>
             )
           )}

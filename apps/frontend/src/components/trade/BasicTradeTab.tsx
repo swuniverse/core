@@ -8,13 +8,14 @@ import { BasicTradeLineChart } from './BasicTradeLineChart';
 import { Location } from './TradeAccountBox';
 import { TradeFactionShop } from './TradeFactionShop';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export const BASIC_TRADE_LIMIT_KEY = 'swu.basicTradeChartLimit';
 const LIMITS = [5, 10, 25, 50, 100];
-const NETWORK_NAMES: Record<number, string> = { 1: 'Imperium', 2: 'Rebellenallianz' };
+const NETWORK_NAMES: Record<number, string> = { get 1() { return t('Imperium'); }, get 2() { return t('Rebellenallianz'); } };
 const LICENSE_REQUIRED: Record<string, string> = {
-  REBEL_ALLIANCE: 'Handelslizenz bei der Rebellen-Versorgungsstelle erforderlich',
-  GALACTIC_EMPIRE: 'Handelslizenz bei der imperialen Versorgungsstelle erforderlich',
+  get REBEL_ALLIANCE() { return t('Handelslizenz bei der Rebellen-Versorgungsstelle erforderlich'); },
+  get GALACTIC_EMPIRE() { return t('Handelslizenz bei der imperialen Versorgungsstelle erforderlich'); },
 };
 const LICENSE_REQUIRED_FALLBACK =
   'Der Handel an der Versorgungsstelle ist nur mit einer gültigen Lizenz an einem NPC-Handelsposten deines Fraktionsnetzes möglich.';
@@ -53,7 +54,7 @@ export function BasicTradeTab() {
     try {
       setOverview(await api.get<BasicTradeOverviewDto>(`/trade/basic?limit=${limit}`));
     } catch (err) {
-      setError(errorText(err, 'Versorgungsstelle konnte nicht geladen werden'));
+      setError(errorText(err, t('Versorgungsstelle konnte nicht geladen werden')));
     }
   }, [limit]);
 
@@ -78,7 +79,7 @@ export function BasicTradeTab() {
       const result = await api.post<{ message: string }>(`/trade/basic/${direction}`, { postId, rateId: item.rateId });
       setNotice(result.message);
     } catch (err) {
-      setError(errorText(err, 'Handel fehlgeschlagen'));
+      setError(errorText(err, t('Handel fehlgeschlagen')));
     } finally {
       await load();
       setPending(false);
@@ -86,17 +87,17 @@ export function BasicTradeTab() {
   };
 
   if (!overview) {
-    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Versorgungsstelle wird geladen...</p>;
+    return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">{t('Versorgungsstelle wird geladen...')}</p>;
   }
   if (overview.accounts.length === 0) {
-    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{LICENSE_REQUIRED[faction ?? ''] ?? LICENSE_REQUIRED_FALLBACK}</p>;
+    return <p className="max-w-5xl border border-swu-border bg-black/30 p-2 text-swu-muted">{LICENSE_REQUIRED[faction ?? ''] ?? t(LICENSE_REQUIRED_FALLBACK)}</p>;
   }
   return (
     <div className="max-w-5xl space-y-2">
       <header className="flex items-start gap-3 border border-swu-border bg-black/30 p-3">
         {avatar && <img src={avatar} alt="" className="size-16 shrink-0 object-contain" />}
         <p className="whitespace-pre-line text-swu-primary">
-          {WELCOME_TEXT}
+          {t(WELCOME_TEXT)}
         </p>
       </header>
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
@@ -105,7 +106,7 @@ export function BasicTradeTab() {
         <section key={account.tradePostId} aria-label={account.tradePostName} className="border border-swu-border bg-black/30">
           <h2 className="flex justify-between border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
             <span>{account.tradePostName}</span>
-            <span className="font-mono text-swu-muted">Credits: {formatNumber(account.aurodium)}</span>
+            <span className="font-mono text-swu-muted">{t('Credits: {{aurodium}}', { aurodium: formatNumber(account.aurodium) })}</span>
           </h2>
           <table className="w-full">
             <tbody>
@@ -118,28 +119,28 @@ export function BasicTradeTab() {
                       <span className="text-swu-muted">({formatNumber(item.stored)})</span>
                     </span>
                   </td>
-                  <td className="px-2 py-1">1 Credit → {formatNumber(item.buyValue)}</td>
+                  <td className="px-2 py-1">{t('1 Credit → {{buyValue}}', { buyValue: formatNumber(item.buyValue) })}</td>
                   <td className="px-2 py-1">
                     <button
                       type="button"
-                      aria-label={`${item.commodityName} kaufen`}
+                      aria-label={t('{{commodityName}} kaufen', { commodityName: item.commodityName })}
                       disabled={pending || account.aurodium < 1}
                       onClick={() => void trade('buy', account.tradePostId, item)}
                       className={buttonClass}
                     >
-                      Kaufen
+                      {t('Kaufen')}
                     </button>
                   </td>
-                  <td className="px-2 py-1">{formatNumber(item.sellValue)} → 1 Credit</td>
+                  <td className="px-2 py-1">{t('{{sellValue}} → 1 Credit', { sellValue: formatNumber(item.sellValue) })}</td>
                   <td className="px-2 py-1">
                     <button
                       type="button"
-                      aria-label={`${item.commodityName} verkaufen`}
+                      aria-label={t('{{commodityName}} verkaufen', { commodityName: item.commodityName })}
                       disabled={pending || item.stored < item.sellValue}
                       onClick={() => void trade('sell', account.tradePostId, item)}
                       className={buttonClass}
                     >
-                      Verkaufen
+                      {t('Verkaufen')}
                     </button>
                   </td>
                 </tr>
@@ -147,19 +148,19 @@ export function BasicTradeTab() {
             </tbody>
           </table>
           <dl className="grid grid-cols-[auto_1fr_auto_1fr] gap-x-2 border-t border-swu-border px-2 py-1">
-            <dt className="text-swu-muted">Lagerraum</dt>
+            <dt className="text-swu-muted">{t('Lagerraum')}</dt>
             <dd className={`font-mono ${account.storage.isOverStorage ? 'text-red-400' : 'text-emerald-400'}`}>
               {formatNumber(account.storage.occupied)} / {formatNumber(account.storage.limit)}
             </dd>
-            <dt className="text-swu-muted">Standort</dt>
+            <dt className="text-swu-muted">{t('Standort')}</dt>
             <dd><Location location={account.location} /></dd>
           </dl>
         </section>
       ))}
       {overview.charts.length > 0 && (
-        <section aria-label="Kursverlauf" className="space-y-2">
+        <section aria-label={t('Kursverlauf')} className="space-y-2">
           <label className="flex items-center gap-2">
-            <span className="text-swu-muted">Letzte Kurse</span>
+            <span className="text-swu-muted">{t('Letzte Kurse')}</span>
             <select
               value={limit}
               onChange={(event) => changeLimit(Number(event.target.value))}
@@ -173,7 +174,7 @@ export function BasicTradeTab() {
               <BasicTradeLineChart
                 key={`${chart.networkId}-${chart.commodityId}`}
                 chart={chart}
-                title={`${chart.commodityName} · ${NETWORK_NAMES[chart.networkId] ?? `Netz ${chart.networkId}`}`}
+                title={`${chart.commodityName} · ${NETWORK_NAMES[chart.networkId] ?? t('Netz {{networkId}}', { networkId: chart.networkId })}`}
               />
             ))}
           </div>

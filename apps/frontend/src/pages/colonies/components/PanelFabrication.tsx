@@ -5,6 +5,7 @@ import { getFabricationMenuKind } from '../colony-navigation';
 import type { ColonyDetailV2, CommodityDef } from '../types';
 import { NumberInput } from '../../../components/NumberInput';
 import { useLiveEffect } from '../../../hooks/use-live-effect';
+import { t } from '../../../lib/i18n';
 
 // ─── Panel: Fabrikation ──────────────────────────────────────
 
@@ -32,26 +33,26 @@ const TYPE_ORDER: FabricationTypeKey[] = [
 ];
 
 const TYPE_LABELS: Record<FabricationTypeKey, string> = {
-  HULL: 'Hülle',
-  SHIELDS: 'Schilde',
-  COMPUTER: 'Computer',
-  SUBLIGHT_DRIVE: 'Antrieb',
-  SENSORS: 'Sensoren',
-  HYPERDRIVE: 'Hyperdrive',
-  REACTOR: 'Reaktor',
-  EPS: 'EPS-Leistung',
-  ENERGY_WEAPON: 'Energiewaffe',
-  TORPEDO_BANK: 'Torpedorampe',
-  SPECIAL: 'Spezial',
-  TORPEDO: 'Torpedos',
-  OTHER: 'Komponenten',
+  get HULL() { return t('Hülle'); },
+  get SHIELDS() { return t('Schilde'); },
+  get COMPUTER() { return t('Computer'); },
+  get SUBLIGHT_DRIVE() { return t('Antrieb'); },
+  get SENSORS() { return t('Sensoren'); },
+  get HYPERDRIVE() { return t('Hyperdrive'); },
+  get REACTOR() { return t('Reaktor'); },
+  get EPS() { return t('Energieleistung'); },
+  get ENERGY_WEAPON() { return t('Energiewaffe'); },
+  get TORPEDO_BANK() { return t('Torpedorampe'); },
+  get SPECIAL() { return t('Spezial'); },
+  get TORPEDO() { return t('Torpedos'); },
+  get OTHER() { return t('Komponenten'); },
 };
 
 const TIER_LABELS: Record<number, string> = {
-  1: 'Stufe I',
-  2: 'Stufe II',
-  3: 'Stufe III',
-  4: 'Stufe IV',
+  get 1() { return t('Stufe I'); },
+  get 2() { return t('Stufe II'); },
+  get 3() { return t('Stufe III'); },
+  get 4() { return t('Stufe IV'); },
 };
 
 function getTypeKey(item: FabricationCatalogItem): FabricationTypeKey {
@@ -66,16 +67,16 @@ function getTierSort(item: FabricationCatalogItem): number {
 function getTierLabel(item: FabricationCatalogItem): string {
   const tier = item.moduleTier;
   const classLabel = item.moduleClass
-    ? `Klasse ${item.moduleClass}`
+    ? t('Klasse {{moduleClass}}', { moduleClass: item.moduleClass })
     : item.moduleLevel
-      ? `Klasse ${item.moduleLevel}`
+      ? t('Klasse {{moduleLevel}}', { moduleLevel: item.moduleLevel })
       : null;
   if (tier && TIER_LABELS[tier]) {
     return classLabel
       ? `${TIER_LABELS[tier]} · ${classLabel}`
       : TIER_LABELS[tier];
   }
-  return classLabel ?? 'Ohne Stufe';
+  return classLabel ?? t('Ohne Stufe');
 }
 
 export interface FabricationBatchItemResult {
@@ -279,7 +280,7 @@ export function PanelFabrication({
     if (!buildingFunctionId) return;
     const amount = Math.floor(Number(amounts[item.itemKey] || 1));
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError('Bitte eine positive Menge angeben');
+      setError(t('Bitte eine positive Menge angeben'));
       return;
     }
     setBusyKey(item.itemKey);
@@ -297,7 +298,7 @@ export function PanelFabrication({
         return next;
       });
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Fabrikation fehlgeschlagen');
+      setError(e instanceof Error ? e.message : t('Fabrikation fehlgeschlagen'));
     } finally {
       setBusyKey(null);
     }
@@ -391,7 +392,7 @@ export function PanelFabrication({
         ),
       );
       setError(
-        e instanceof Error ? e.message : 'Modulherstellung fehlgeschlagen',
+        e instanceof Error ? e.message : t('Modulherstellung fehlgeschlagen'),
       );
     } finally {
       setBusyKey(null);
@@ -401,7 +402,7 @@ export function PanelFabrication({
   const cancelJob = async (queueId: number, jobAmount: number) => {
     const requested = Math.floor(Number(cancelAmounts[queueId] ?? jobAmount));
     if (!Number.isFinite(requested) || requested <= 0) {
-      setError('Bitte eine positive Menge angeben');
+      setError(t('Bitte eine positive Menge angeben'));
       return;
     }
     setBusyKey(`queue-${queueId}`);
@@ -414,7 +415,7 @@ export function PanelFabrication({
         return next;
       });
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Abbruch fehlgeschlagen');
+      setError(e instanceof Error ? e.message : t('Abbruch fehlgeschlagen'));
     } finally {
       setBusyKey(null);
     }
@@ -470,7 +471,7 @@ export function PanelFabrication({
     menuKind === 'module' &&
     (buildplans.length > 0 || shipClassLayouts.length > 0);
   const batchLabel =
-    menuKind === 'component' ? 'Komponentenherstellung' : 'Modulherstellung';
+    menuKind === 'component' ? t('Komponentenherstellung') : t('Modulherstellung');
   const selectClass =
     'min-w-0 flex-1 bg-swu-bg/60 border border-swu-border/40 rounded px-2 py-1 text-xs text-swu-primary';
 
@@ -486,7 +487,7 @@ export function PanelFabrication({
         {showFilters && (
           <div className="flex flex-wrap gap-2 px-3 py-2 border-b border-swu-border/30">
             <select
-              aria-label="Rumpf"
+              aria-label={t('Rumpf')}
               value={hullId}
               onChange={(e) => {
                 setHullId(e.target.value);
@@ -494,23 +495,23 @@ export function PanelFabrication({
               }}
               className={selectClass}
             >
-              <option value="">Alle Rümpfe</option>
+              <option value="">{t('Alle Rümpfe')}</option>
               {shipClassLayouts
                 .filter((layout) => layout.unlocked !== false)
                 .map((layout) => (
                   <option key={layout.shipClassId} value={layout.shipClassId}>
                     {shipClasses.find((c) => c.id === layout.shipClassId)
-                      ?.name ?? `Rumpf #${layout.shipClassId}`}
+                      ?.name ?? t('Rumpf #{{shipClassId}}', { shipClassId: layout.shipClassId })}
                   </option>
                 ))}
             </select>
             <select
-              aria-label="Bauplan"
+              aria-label={t('Bauplan')}
               value={planId}
               onChange={(e) => setPlanId(e.target.value)}
               className={selectClass}
             >
-              <option value="">Alle Baupläne</option>
+              <option value="">{t('Alle Baupläne')}</option>
               {planOptions.map((plan) => (
                 <option key={plan.id} value={plan.id}>
                   {plan.name}
@@ -522,8 +523,8 @@ export function PanelFabrication({
         {groupedTypes.length === 0 ? (
           <div className="px-3 py-4 text-xs text-swu-muted">
             {isFiltering
-              ? 'Keine passenden Module.'
-              : 'Keine herstellbaren Einträge. Benötigt eine passende Fabrik und Forschung.'}
+              ? t('Keine passenden Module.')
+              : t('Keine herstellbaren Einträge. Benötigt eine passende Fabrik und Forschung.')}
           </div>
         ) : (
           <div className="space-y-1 p-2">
@@ -622,7 +623,7 @@ export function PanelFabrication({
                 className="space-y-0.5 text-[10px] text-swu-muted"
               >
                 <div>
-                  {`Gesamtkosten: Energie ${preview.energyNeed}`}
+                  {t('Gesamtkosten: Energie {{energyNeed}}', { energyNeed: preview.energyNeed })}
                   {preview.rows.map(
                     (row) =>
                       `, ${row.amount} ${commodityMap[row.commodityId]?.name ?? row.commodityId}`,
@@ -630,14 +631,14 @@ export function PanelFabrication({
                 </div>
                 {preview.energyMissing > 0 && (
                   <div className="text-red-300">
-                    {`Fehlmenge Energie: ${preview.energyMissing}`}
+                    {t('Fehlmenge Energie: {{energyMissing}}', { energyMissing: preview.energyMissing })}
                   </div>
                 )}
                 {preview.rows
                   .filter((row) => row.missing > 0)
                   .map((row) => (
                     <div key={row.commodityId} className="text-red-300">
-                      {`Fehlmenge ${commodityMap[row.commodityId]?.name ?? row.commodityId}: ${row.missing}`}
+                      {t('Fehlmenge {{name}}: {{missing}}', { name: commodityMap[row.commodityId]?.name ?? row.commodityId, missing: row.missing })}
                     </div>
                   ))}
               </div>
@@ -670,10 +671,10 @@ export function PanelFabrication({
 
       <div className="bg-swu-surface border border-swu-border rounded px-3 py-2">
         <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-          In Bau
+          {t('In Bau')}
         </div>
         {scopedQueue.length === 0 ? (
-          <div className="text-xs text-swu-muted">Keine aktiven Jobs.</div>
+          <div className="text-xs text-swu-muted">{t('Keine aktiven Jobs.')}</div>
         ) : (
           <div className="space-y-1 text-xs">
             {scopedQueue.map((job) => (
@@ -686,7 +687,7 @@ export function PanelFabrication({
                     {job.amount}× {job.displayName}
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    {job.functionName} · fertig im nächsten Kolonie-Tick
+                    {t('{{functionName}} · fertig im nächsten Kolonie-Tick', { functionName: job.functionName })}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -700,7 +701,7 @@ export function PanelFabrication({
                         [job.id]: e.target.value,
                       }))
                     }
-                    aria-label={`Abbruchmenge ${job.displayName}`}
+                    aria-label={t('Abbruchmenge {{displayName}}', { displayName: job.displayName })}
                     className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
                   />
                   <button
@@ -708,7 +709,7 @@ export function PanelFabrication({
                     disabled={busyKey === `queue-${job.id}`}
                     className="px-2 py-1 rounded bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-50"
                   >
-                    Abbrechen
+                    {t('Abbrechen')}
                   </button>
                 </div>
               </div>
@@ -767,7 +768,7 @@ function FabricationRow({
             value={amount || ''}
             placeholder={onStart ? '1' : '0'}
             onChange={(e) => onAmountChange(e.target.value)}
-            aria-label={`Menge ${item.displayName}`}
+            aria-label={t('Menge {{displayName}}', { displayName: item.displayName })}
             className="w-14 bg-swu-bg/60 border border-swu-border/40 rounded px-1 py-1 text-xs text-swu-primary"
           />
           {onStart && (
@@ -776,7 +777,7 @@ function FabricationRow({
               disabled={onStart.disabled}
               className="px-2 py-1 rounded bg-swu-accent/15 text-swu-accent hover:bg-swu-accent/25 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Herstellen
+              {t('Herstellen')}
             </button>
           )}
         </div>
@@ -785,17 +786,17 @@ function FabricationRow({
         {required != null && (
           <span
             className={(total ?? local) < required ? 'text-amber-300' : undefined}
-          >{`Benötigt: ${required}`}</span>
+          >{t('Benötigt: {{required}}', { required })}</span>
         )}
         {total == null ? (
-          <span>{`Lagernd: ${local}`}</span>
+          <span>{t('Lagernd: {{local}}', { local })}</span>
         ) : (
           <span>
             {onOpenCommodityLocations ? (
               <button
                 type="button"
                 className="underline"
-                aria-label={`Lagerorte ${item.displayName}`}
+                aria-label={t('Lagerorte {{displayName}}', { displayName: item.displayName })}
                 onClick={(e) =>
                   onOpenCommodityLocations(
                     item.outputCommodityId,
@@ -803,19 +804,19 @@ function FabricationRow({
                   )
                 }
               >
-                {`Lagernd: ${total}`}
+                {t('Lagernd: {{total}}', { total })}
               </button>
             ) : (
-              `Lagernd: ${total}`
+              t('Lagernd: {{total}}', { total })
             )}
-            {` (lokal ${local})`}
+            {` ${t('(lokal {{local}})', { local })}`}
           </span>
         )}
-        {item.queueType === 'MODULE' && <span>In Bau: {queued}</span>}
+        {item.queueType === 'MODULE' && <span>{t('In Bau: {{queued}}', { queued })}</span>}
       </div>
       <div className="flex flex-wrap gap-2 text-[10px] text-swu-muted">
-        <span>{item.energyCost ?? 0} Energie</span>
-        {(item.populationCost ?? 0) > 0 && <span>{item.populationCost} Arbeiter</span>}
+        <span>{t('{{energyCost}} Energie', { energyCost: item.energyCost ?? 0 })}</span>
+        {(item.populationCost ?? 0) > 0 && <span>{item.populationCost}{' '}{t('Arbeiter')}</span>}
         {item.costs.map((cost) => (
           <span key={cost.commodityId}>
             {cost.amount}{' '}

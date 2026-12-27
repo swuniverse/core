@@ -140,7 +140,7 @@ describe('BattleResolverService', () => {
       action: 'PREPARATION',
       source: 'defender',
       sourceId: 2,
-      detail: 'Schilde konnten nicht aktiviert werden: Nicht genügend EPS',
+      detail: 'Schilde konnten nicht aktiviert werden: Nicht genügend Energie',
     };
     t.preparation.prepare.mockResolvedValue([log]);
     await t.resolver.resolve({

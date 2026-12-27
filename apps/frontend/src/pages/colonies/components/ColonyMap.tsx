@@ -4,6 +4,7 @@ import type { BuildingDef, ColonyField, TerrainBaseTypes } from '../types';
 import { FieldCell } from './FieldCell';
 import { surfaceTimeState } from '../../../lib/daylight';
 import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
+import { t } from '../../../lib/i18n';
 
 const DEFAULT_COLUMNS = 10;
 
@@ -58,7 +59,7 @@ function ColonyMapSection({
           {title}
         </div>
         <div className="text-[9px] text-swu-muted">
-          {fields.length} Felder · {built} bebaut
+          {t('{{total}} Felder · {{built}} bebaut', { total: fields.length, built })}
         </div>
       </div>
       <div
@@ -172,7 +173,7 @@ export function ColonyMap({
         <div className="mb-2 border-b border-swu-border/60 pb-2">
           <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
             <span className="font-bold uppercase tracking-wide text-swu-muted">
-              Energie
+              {t('Energie')}
             </span>
             <span className="font-mono text-swu-warning">
               {energy.current}/{energy.max}
@@ -204,7 +205,7 @@ export function ColonyMap({
                   <span aria-hidden="true" className="mr-1 text-swu-accent">
                     ◇
                   </span>
-                  Schildstärke
+                  {t('Schildstärke')}
                 </span>
                 <span className="font-mono text-swu-accent">
                   {shield.current}/{shield.max}
@@ -212,7 +213,7 @@ export function ColonyMap({
               </div>
               <div
                 role="progressbar"
-                aria-label="Schildstärke"
+                aria-label={t('Schildstärke')}
                 aria-valuemin={0}
                 aria-valuenow={shield.current}
                 aria-valuemax={shield.max}
@@ -232,13 +233,13 @@ export function ColonyMap({
       {isBuildMode && (
         <div className="mb-2 flex justify-end border-b border-swu-border/40 pb-2">
           <div className="rounded border border-swu-accent/40 bg-swu-accent/10 px-2 py-1 text-[10px] font-bold text-swu-accent">
-            Baumodus
+            {t('Baumodus')}
           </div>
         </div>
       )}
       <div className="space-y-2 overflow-x-auto">
         <ColonyMapSection
-          title="Orbit"
+          title={t('Orbit')}
           tone="text-swu-orbit"
           fields={orbitFields}
           columns={orbitColumns}
@@ -246,7 +247,7 @@ export function ColonyMap({
           {orbitFields.map(renderField)}
         </ColonyMapSection>
         <ColonyMapSection
-          title="Oberfläche"
+          title={t('Oberfläche')}
           tone="text-swu-success"
           fields={surfaceFields}
           columns={surfaceWidth}
@@ -254,7 +255,7 @@ export function ColonyMap({
           {surfaceFields.map(renderField)}
         </ColonyMapSection>
         <ColonyMapSection
-          title="Untergrund"
+          title={t('Untergrund')}
           tone="text-swu-underground"
           fields={undergroundFields}
           columns={surfaceWidth}

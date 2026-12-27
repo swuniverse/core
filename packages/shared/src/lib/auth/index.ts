@@ -1,3 +1,5 @@
+import type { Locale } from '../i18n/index.js';
+
 export const VACATION_DELAY_MS = 48 * 60 * 60 * 1000;
 
 export interface VacationState {
@@ -18,6 +20,7 @@ export interface RegisterDto {
   email: string;
   password: string;
   factionId: number;
+  language?: Locale;
 }
 
 export interface RegisterResponse {

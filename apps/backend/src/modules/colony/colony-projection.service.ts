@@ -1991,7 +1991,7 @@ export class ColonyProjectionService {
           effects.push(`Reaktorleistung: ${modifier}`);
           break;
         case 'EPS':
-          effects.push(`EPS-Leistung: ${modifier}`);
+          effects.push(`Energieleistung: ${modifier}`);
           break;
         case 'ENERGY_WEAPON':
           effects.push(`Energiewaffenschaden: ${modifier}`);
@@ -2108,7 +2108,7 @@ export class ColonyProjectionService {
   ): string | null {
     const effects: string[] = [];
     const epsCapacity = this.describeScaledRuntimeValue(
-      'EPS-Speicher',
+      'Energiespeicher',
       definition,
       'public',
       'baseEpsCapacity',

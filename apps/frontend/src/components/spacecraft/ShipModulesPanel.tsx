@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { shipModuleImage } from '../../lib/assets';
+import { t } from '../../lib/i18n';
 
 const MODULE_ASSETS: Record<string, string> = {
   REACTOR: 'modul_screen_1.png',
@@ -82,7 +83,7 @@ export function ShipModulesPanel({
           setError(
             err instanceof Error
               ? err.message
-              : 'Module konnten nicht geladen werden',
+              : t('Module konnten nicht geladen werden'),
           );
       })
       .finally(() => {
@@ -98,7 +99,7 @@ export function ShipModulesPanel({
       className={
         compact ? '' : 'rounded-lg border border-swu-border bg-swu-surface p-3'
       }
-      aria-label={compact ? 'Verbaute Module' : undefined}
+      aria-label={compact ? t('Verbaute Module') : undefined}
       aria-labelledby={compact ? undefined : 'ship-modules-heading'}
     >
       {!compact && (
@@ -107,14 +108,14 @@ export function ShipModulesPanel({
             id="ship-modules-heading"
             className="text-[10px] font-bold uppercase text-swu-muted"
           >
-            Verbaute Module
+            {t('Verbaute Module')}
           </h3>
-          <span className="text-[10px] text-swu-muted">Nur Anzeige</span>
+          <span className="text-[10px] text-swu-muted">{t('Nur Anzeige')}</span>
         </div>
       )}
 
       {loading ? (
-        <p className="text-[11px] text-swu-muted">Module werden geladen…</p>
+        <p className="text-[11px] text-swu-muted">{t('Module werden geladen…')}</p>
       ) : error ? (
         <p role="alert" className="text-[11px] text-red-300">
           {error}
@@ -131,8 +132,8 @@ export function ShipModulesPanel({
                   ? 'relative inline-flex size-6 shrink-0 items-center justify-center p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swu-accent'
                   : `rounded border px-2 py-1 text-left text-[11px] transition-colors ${moduleFrame(module)}`
               }
-              aria-label={`${module.moduleType}, Klasse ${module.level}, ${module.integrity}% Integrität, ${module.isActive ? 'aktiv' : 'inaktiv'}`}
-              title={`${module.moduleType} · Klasse ${module.level} · ${module.integrity}%`}
+              aria-label={t('{{moduleType}}, Klasse {{level}}, {{integrity}}% Integrität, {{value}}', { moduleType: module.moduleType, level: module.level, integrity: module.integrity, value: module.isActive ? t('aktiv') : t('inaktiv') })}
+              title={t('{{moduleType}} · Klasse {{level}} · {{integrity}}%', { moduleType: module.moduleType, level: module.level, integrity: module.integrity })}
             >
               <img
                 src={
@@ -157,7 +158,7 @@ export function ShipModulesPanel({
                     {module.moduleType}
                   </span>
                   <span className="block text-[9px] opacity-75">
-                    Klasse {module.level} · {module.integrity}%
+                    {t('Klasse {{level}} · {{integrity}}%', { level: module.level, integrity: module.integrity })}
                   </span>
                 </>
               )}
@@ -165,14 +166,14 @@ export function ShipModulesPanel({
           ))}
         </div>
       ) : (
-        <p className="text-[11px] text-swu-muted">Keine Module verbaut.</p>
+        <p className="text-[11px] text-swu-muted">{t('Keine Module verbaut.')}</p>
       )}
 
       {selectedModule && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Moduldetails"
+          aria-label={t('Moduldetails')}
           className="mt-3 rounded-lg border border-swu-accent/50 bg-swu-bg p-3 shadow-xl"
         >
           <div className="flex items-start justify-between gap-3">
@@ -181,7 +182,7 @@ export function ShipModulesPanel({
                 {selectedModule.moduleType}
               </h4>
               <p className="text-[11px] text-swu-muted">
-                {selectedModule.category} · Klasse {selectedModule.level}
+                {t('{{category}} · Klasse {{level}}', { category: selectedModule.category, level: selectedModule.level })}
               </p>
             </div>
             <button
@@ -189,29 +190,29 @@ export function ShipModulesPanel({
               onClick={() => setSelectedModule(null)}
               className="text-xs text-swu-muted hover:text-swu-primary"
             >
-              Schließen
+              {t('Schließen')}
             </button>
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
             <div>
-              <dt className="text-swu-muted">Integrität</dt>
+              <dt className="text-swu-muted">{t('Integrität')}</dt>
               <dd className="text-swu-primary">
-                Integrität: {selectedModule.integrity}%
+                {t('Integrität: {{integrity}}%', { integrity: selectedModule.integrity })}
               </dd>
             </div>
             <div>
-              <dt className="text-swu-muted">Status</dt>
+              <dt className="text-swu-muted">{t('Status')}</dt>
               <dd className="text-swu-primary">
-                {selectedModule.isActive ? 'Aktiv' : 'Inaktiv'}
+                {selectedModule.isActive ? t('Aktiv') : t('Inaktiv')}
               </dd>
             </div>
             <div>
-              <dt className="text-swu-muted">Cooldown</dt>
+              <dt className="text-swu-muted">{t('Cooldown')}</dt>
               <dd className="text-swu-primary">{selectedModule.cooldown}</dd>
             </div>
             {selectedModule.slotId && (
               <div>
-                <dt className="text-swu-muted">Slot</dt>
+                <dt className="text-swu-muted">{t('Slot')}</dt>
                 <dd className="text-swu-primary">{selectedModule.slotId}</dd>
               </div>
             )}
@@ -226,7 +227,7 @@ export function ShipModulesPanel({
             </ul>
           ) : (
             <p className="mt-2 text-[11px] text-swu-muted">
-              Keine abgeleiteten Effekte vom Server geliefert.
+              {t('Keine abgeleiteten Effekte vom Server geliefert.')}
             </p>
           )}
         </div>

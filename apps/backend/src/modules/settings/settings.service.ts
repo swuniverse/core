@@ -20,7 +20,7 @@ import {
   EMAIL_BLOCKLIST,
   type EmailBlocklistPort,
 } from './email-blocklist.port';
-import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, RpgBehavior } from '@swuniverse/shared';
+import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, isLocale, RpgBehavior } from '@swuniverse/shared';
 import type { CrewRankNameDto } from '@swuniverse/shared';
 import { CREW_RANKS } from '../spacecraft/crew-expertise';
 import { UserCrewRank } from '../spacecraft/entities/user-crew-rank.entity';
@@ -47,6 +47,7 @@ const SETTING_DEFAULTS: Record<string, string> = {
   rgb_code: '',
   default_view: 'maindesk',
   rpg_behavior: String(RpgBehavior.NOT_SET),
+  language: '', // Not chosen yet.
 };
 
 const RPG_BEHAVIORS = new Set(
@@ -115,6 +116,9 @@ export class SettingsService {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
       if (key === 'default_view' && !(await this.mayUseDefaultView(userId, value))) {
+        throw new BadRequestException(`Invalid setting value: ${key}`);
+      }
+      if (key === 'language' && !isLocale(value)) {
         throw new BadRequestException(`Invalid setting value: ${key}`);
       }
       if (key === 'rpg_behavior' && !RPG_BEHAVIORS.has(value)) {

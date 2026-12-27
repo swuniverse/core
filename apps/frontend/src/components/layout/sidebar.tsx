@@ -10,30 +10,31 @@ import {
 import { api } from '../../services/api';
 import { useHolonetUnreadStore } from '../../stores/holonet-unread.store';
 import { NavigationIcon } from './navigation-icon';
+import { t } from '../../lib/i18n';
 
 const NAV_ITEMS = [
-  { label: 'Maindesk', path: '/', icon: 'maindesk' },
-  { label: 'Kolonien', path: '/colonies', icon: 'planets' },
-  { label: 'Schiffe', path: '/spacecraft', icon: 'ships' },
-  { label: 'HoloNet', path: '/holonet', icon: 'comm' },
-  { label: 'Nachrichten', path: '/messages', icon: 'msg' },
-  { label: 'Allianzen', path: '/alliances', icon: 'ally' },
-  { label: 'Forschung', path: '/research', icon: 'forsch' },
-  { label: 'Handel', path: '/trade', icon: 'trade' },
-  { label: 'Datenbank', path: '/database', icon: 'data' },
-  { label: 'Ereignisse', path: '/events', icon: 'history' },
-  { label: 'Karte', path: '/starmap', icon: 'map' },
-  { label: 'Einsätze', path: '/missions', icon: 'history' },
+  { get label() { return t('Maindesk'); }, path: '/', icon: 'maindesk' },
+  { get label() { return t('Kolonien'); }, path: '/colonies', icon: 'planets' },
+  { get label() { return t('Schiffe'); }, path: '/spacecraft', icon: 'ships' },
+  { get label() { return t('HoloNet'); }, path: '/holonet', icon: 'comm' },
+  { get label() { return t('Nachrichten'); }, path: '/messages', icon: 'msg' },
+  { get label() { return t('Allianzen'); }, path: '/alliances', icon: 'ally' },
+  { get label() { return t('Forschung'); }, path: '/research', icon: 'forsch' },
+  { get label() { return t('Handel'); }, path: '/trade', icon: 'trade' },
+  { get label() { return t('Datenbank'); }, path: '/database', icon: 'data' },
+  { get label() { return t('Ereignisse'); }, path: '/events', icon: 'history' },
+  { get label() { return t('Karte'); }, path: '/starmap', icon: 'map' },
+  { get label() { return t('Einsätze'); }, path: '/missions', icon: 'history' },
 ];
 
 const stationsNavItem = {
-  label: 'Stationen',
+  get label() { return t('Stationen'); },
   path: '/stations',
   icon: 'station',
 };
-const adminNavItem = { label: 'Admin', path: '/admin', icon: 'admin' };
+const adminNavItem = { get label() { return t('Admin'); }, path: '/admin', icon: 'admin' };
 const mapEditorNavItem = {
-  label: 'Karteneditor',
+  get label() { return t('Karteneditor'); },
   path: '/admin/starmap',
   icon: 'mapeditor',
 };
@@ -105,7 +106,7 @@ export function Sidebar({
                   <NavigationIcon name={item.icon} active={isActive} />
                   {item.path === '/holonet' && holonetUnread > 0 && (
                     <span
-                      aria-label={`${holonetUnread} neue HoloNet-Beiträge`}
+                      aria-label={t('{{holonetUnread}} neue HoloNet-Beiträge', { holonetUnread })}
                       className="absolute -right-3 -top-2 min-w-4 rounded-full bg-swu-danger px-1 text-[9px] font-bold leading-4 text-white"
                     >
                       {holonetUnread}
@@ -130,7 +131,7 @@ export function Sidebar({
         />
         {gameStatus?.round != null && (
           <div className="mt-1 text-center text-[9px] leading-tight text-swu-muted">
-            Runde {gameStatus.round}
+            {t('Runde {{round}}', { round: gameStatus.round })}
           </div>
         )}
       </div>
@@ -161,7 +162,7 @@ function TickRing({
     <div
       className="relative w-[52px] h-[52px] flex items-center justify-center"
       title={
-        loaded ? `Nächster Tick: ${formatTickTime(nextTickAt)}` : undefined
+        loaded ? t('Nächster Tick: {{nextTickAt}}', { nextTickAt: formatTickTime(nextTickAt) }) : undefined
       }
     >
       <svg width="52" height="52" className="absolute -rotate-90">

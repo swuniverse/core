@@ -3,6 +3,7 @@ import type { StationScrappingDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function StationScrappingPanel({
   stationId,
@@ -38,7 +39,7 @@ export function StationScrappingPanel({
           setError(
             reason instanceof Error
               ? reason.message
-              : 'Demontagedaten konnten nicht geladen werden',
+              : t('Demontagedaten konnten nicht geladen werden'),
           );
       });
     return () => {
@@ -65,7 +66,7 @@ export function StationScrappingPanel({
       }
     } catch (reason: unknown) {
       setError(
-        reason instanceof Error ? reason.message : 'Demontage fehlgeschlagen',
+        reason instanceof Error ? reason.message : t('Demontage fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -74,21 +75,19 @@ export function StationScrappingPanel({
 
   return (
     <section className="mb-2 border border-swu-border bg-swu-surface p-2 text-xs">
-      <h2 className="font-bold text-swu-primary">Station demontieren</h2>
+      <h2 className="font-bold text-swu-primary">{t('Station demontieren')}</h2>
       {data?.active ? (
         <>
           <p role="status">
-            Demontage läuft · {data.remainingTicks} Ticks verbleibend
+            {t('Demontage läuft · {{remainingTicks}} Ticks verbleibend', { remainingTicks: data.remainingTicks })}
           </p>
           <p>
-            {data.dockedWorkbees}/{data.requiredWorkbees} einsatzfähige Arbeitsdroiden
-            angedockt
+            {t('{{dockedWorkbees}}/{{requiredWorkbees}} einsatzfähige Arbeitsdroiden angedockt', { dockedWorkbees: data.dockedWorkbees, requiredWorkbees: data.requiredWorkbees })}
           </p>
           {(data.blockReason ||
             data.dockedWorkbees < data.requiredWorkbees) && (
             <p className="text-amber-300">
-              Pausiert:{' '}
-              {data.blockReason ?? 'Nicht genügend Arbeitsdroiden angedockt.'}
+              {t('Pausiert: {{blockReason}}', { blockReason: data.blockReason ?? t('Nicht genügend Arbeitsdroiden angedockt.') })}
             </p>
           )}
         </>
@@ -97,19 +96,15 @@ export function StationScrappingPanel({
           <>
             <p>
               {data.immediate
-                ? 'Das Konstrukt wird sofort entfernt.'
-                : `Dauer: ${data.remainingTicks} Ticks · ${data.requiredWorkbees} einsatzfähige angedockte Arbeitsdroiden erforderlich.`}
+                ? t('Das Konstrukt wird sofort entfernt.')
+                : t('Dauer: {{remainingTicks}} Ticks · {{requiredWorkbees}} einsatzfähige angedockte Arbeitsdroiden erforderlich.', { remainingTicks: data.remainingTicks, requiredWorkbees: data.requiredWorkbees })}
             </p>
             <p>
-              Die Demontage kann nicht abgebrochen werden. Stationslager und
-              nicht zurückgegebene Module gehen verloren; alle angedockten
-              Schiffe werden beim Entfernen abgedockt.
+              {t('Die Demontage kann nicht abgebrochen werden. Stationslager und nicht zurückgegebene Module gehen verloren; alle angedockten Schiffe werden beim Entfernen abgedockt.')}
             </p>
             {!data.immediate && (
               <p>
-                Recycelte Module gehen innerhalb der Lagergrenze an ein eigenes
-                angedocktes Schiff. Ohne ein solches Schiff gibt es keine
-                Rückgabe.
+                {t('Recycelte Module gehen innerhalb der Lagergrenze an ein eigenes angedocktes Schiff. Ohne ein solches Schiff gibt es keine Rückgabe.')}
               </p>
             )}
             {data.blockReason && (
@@ -121,13 +116,13 @@ export function StationScrappingPanel({
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />{' '}
-              Folgen verstanden
+              {t('Folgen verstanden')}
             </label>
             <p>
-              Bestätigungscode: <strong>{data.confirmationCode}</strong>
+              {t('Bestätigungscode:')}{' '}<strong>{data.confirmationCode}</strong>
             </p>
             <label className="block">
-              Bestätigungscode eingeben
+              {t('Bestätigungscode eingeben')}
               <input
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
@@ -146,10 +141,10 @@ export function StationScrappingPanel({
               onClick={() => void start()}
             >
               {pending
-                ? 'Demontage wird gestartet…'
+                ? t('Demontage wird gestartet…')
                 : data.immediate
-                  ? 'Konstrukt entfernen'
-                  : 'Demontage starten'}
+                  ? t('Konstrukt entfernen')
+                  : t('Demontage starten')}
             </button>
           </>
         )

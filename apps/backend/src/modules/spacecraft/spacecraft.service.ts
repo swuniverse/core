@@ -775,7 +775,7 @@ export class SpacecraftService {
     );
     if (!actions.finalize.available)
       throw new BadRequestException(actions.finalize.reason!);
-    if (ship.energy < 15) throw new BadRequestException('Nicht genug EPS');
+    if (ship.energy < 15) throw new BadRequestException('Nicht genug Energie');
 
     const plan = await this.cartographyPlanService.startFinalization(
       userId,
@@ -1255,10 +1255,10 @@ export class SpacecraftService {
     const system = systems[systemKey];
     if (!system) throw new BadRequestException(`Unbekanntes System: ${systemKey}`);
     if (systemKey === 'BEAM_BLOCKER' && !active)
-      throw new BadRequestException('Der Beamblocker ist ein dauerhaft aktives Stationssystem');
+      throw new BadRequestException('Der Transferblocker ist ein dauerhaft aktives Stationssystem');
     if (systemKey === 'BEAM_BLOCKER' && active) {
       this.spacecraftRuntimeStateService.requireActivation(systems, systemKey);
-      if (!systems.EPS) throw new BadRequestException('Beamblocker benötigt ein EPS-System');
+      if (!systems.EPS) throw new BadRequestException('Transferblocker benötigt ein Energiesystem');
     }
     const cloakState = systems.CLOAK;
     const labWasActive = systems.ASTROMETRY_LAB?.active === true;
@@ -1300,15 +1300,15 @@ export class SpacecraftService {
         );
       }
       if (!system.active && ship.energy < CLOAK_ACTIVATION_EPS) {
-        throw new BadRequestException('Nicht genug EPS');
+        throw new BadRequestException('Nicht genug Energie');
       }
     }
     if (active && systemKey === 'SUBSPACE_SCANNER' && !system.active) {
-      if (ship.energy < 30) throw new BadRequestException('Nicht genug EPS');
+      if (ship.energy < 30) throw new BadRequestException('Nicht genug Energie');
     }
     if (active && systemKey === 'TACHYON_SCANNER' && !system.active) {
       if (ship.energy < TACHYON_ACTIVATION_EPS) {
-        throw new BadRequestException('Nicht genug EPS');
+        throw new BadRequestException('Nicht genug Energie');
       }
     }
     if (active && systemKey === 'MATRIX_SCANNER') {
@@ -1329,7 +1329,7 @@ export class SpacecraftService {
           'Astrometrie-Labor benötigt aktive intakte Kurz- und Langstreckensensoren',
         );
       }
-      if (ship.energy < 1) throw new BadRequestException('Nicht genug EPS');
+      if (ship.energy < 1) throw new BadRequestException('Nicht genug Energie');
     }
     if (
       active &&
@@ -1372,7 +1372,7 @@ export class SpacecraftService {
             );
         }
         if (!system.active) {
-          if (ship.energy < 1) throw new BadRequestException('Nicht genug EPS');
+          if (ship.energy < 1) throw new BadRequestException('Nicht genug Energie');
           ship.energy--;
         }
       }
@@ -1455,7 +1455,7 @@ export class SpacecraftService {
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
       type: 'REACTOR_ADJUSTED',
-      detail: `Verteilung: EPS ${ship.reactorWarpSplit}% / Hyperantrieb ${100 - ship.reactorWarpSplit}% (Übertrag ${ship.reactorAutoCarryOver ? 'aktiviert' : 'deaktiviert'})`,
+      detail: `Verteilung: Energie ${ship.reactorWarpSplit}% / Hyperantrieb ${100 - ship.reactorWarpSplit}% (Übertrag ${ship.reactorAutoCarryOver ? 'aktiviert' : 'deaktiviert'})`,
     });
     return {
       reactorWarpSplit: ship.reactorWarpSplit,
@@ -1478,7 +1478,7 @@ export class SpacecraftService {
     this.gameGateway.emitToUser(ship.userId, WsEventType.SPACECRAFT_EVENT, {
       shipId: ship.id,
       type: 'RECHARGE',
-      detail: `EPS ${ship.energy}, Hyperantrieb ${ship.warpdrive}, Batterie ${ship.battery}`,
+      detail: `Energie ${ship.energy}, Hyperantrieb ${ship.warpdrive}, Batterie ${ship.battery}`,
     });
     return {
       energy: ship.energy,
@@ -2594,7 +2594,7 @@ export class SpacecraftService {
     // STU ShowScan: position, an uncloaked target and 1 EPS; no short-range sensor check.
     const ship = await this.findOne(shipId, userId);
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
-    if (ship.energy < 1) throw new BadRequestException('Nicht genug EPS');
+    if (ship.energy < 1) throw new BadRequestException('Nicht genug Energie');
     const target = await this.shipRepo.findOne({
       where: { id: targetShipId },
       relations: [

@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const headingClass =
   'border-y border-swu-border bg-black/30 px-3 py-1 text-center font-bold text-swu-primary';
@@ -43,7 +44,7 @@ export function TradeLicensePurchase({
       setError(
         err instanceof Error
           ? err.message
-          : 'Lizenzdaten konnten nicht geladen werden',
+          : t('Lizenzdaten konnten nicht geladen werden'),
       );
     }
   }, [tradePostId, shipId]);
@@ -62,7 +63,7 @@ export function TradeLicensePurchase({
       });
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kauf fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Kauf fehlgeschlagen'));
       await load();
     } finally {
       setBusy(false);
@@ -77,7 +78,7 @@ export function TradeLicensePurchase({
   if (!menu)
     return (
       errorLine || (
-        <p className="p-3 text-swu-muted">Lizenzdaten werden geladen...</p>
+        <p className="p-3 text-swu-muted">{t('Lizenzdaten werden geladen...')}</p>
       )
     );
   const condition = menu.condition;
@@ -89,36 +90,31 @@ export function TradeLicensePurchase({
           <p className="whitespace-pre-line px-3 py-2">{menu.description}</p>
         )}
         {condition ? (
-          <section aria-label="Lizenz erwerben">
-            <h3 className={headingClass}>Lizenz erwerben</h3>
+          <section aria-label={t('Lizenz erwerben')}>
+            <h3 className={headingClass}>{t('Lizenz erwerben')}</h3>
             <div className="space-y-2 px-3 py-2">
               <p>
-                Um an diesem Posten Handel betreiben zu können ist eine Lizenz
-                nötig. Die Gebühr für eine {condition.durationDays} Tage gültige
-                Lizenz beträgt:
+                {t('Um an diesem Posten Handel betreiben zu können ist eine Lizenz nötig. Die Gebühr für eine {{durationDays}} Tage gültige Lizenz beträgt:', { durationDays: condition.durationDays })}
                 <br />
                 {formatNumber(condition.amount)} {condition.commodityName}
               </p>
               <p>
-                Diese Gebühr kann entweder über ein bereits bestehendes
-                Warenkonto an einem anderen Posten oder aus dem Frachtraum des
-                Schiffes beglichen werden.
+                {t('Diese Gebühr kann entweder über ein bereits bestehendes Warenkonto an einem anderen Posten oder aus dem Frachtraum des Schiffes beglichen werden.')}
               </p>
               <button
                 type="button"
                 onClick={() => setChoosing(true)}
                 className="border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10"
               >
-                Bezahlmethode wählen
+                {t('Bezahlmethode wählen')}
               </button>
             </div>
           </section>
         ) : (
-          <section aria-label="Lizenzerwerb nicht möglich">
-            <h3 className={headingClass}>Lizenzerwerb nicht möglich</h3>
+          <section aria-label={t('Lizenzerwerb nicht möglich')}>
+            <h3 className={headingClass}>{t('Lizenzerwerb nicht möglich')}</h3>
             <p className="px-3 py-2">
-              Dieser Handelsposten hat noch keine Gebühren für den Lizenzerwerb
-              eingestellt.
+              {t('Dieser Handelsposten hat noch keine Gebühren für den Lizenzerwerb eingestellt.')}
             </p>
           </section>
         )}
@@ -132,8 +128,7 @@ export function TradeLicensePurchase({
     <>
       <div className="space-y-2 px-3 py-2">
         <p>
-          Es werden nur angedockte Schiffe/Konten aufgelistet auf denen genug
-          Waren vorhanden sind um die Gebühr zu begleichen.
+          {t('Es werden nur angedockte Schiffe/Konten aufgelistet auf denen genug Waren vorhanden sind um die Gebühr zu begleichen.')}
         </p>
         <p className="flex items-center gap-1">
           <img
@@ -142,15 +137,15 @@ export function TradeLicensePurchase({
             title={condition.commodityName}
             className="size-5"
           />
-          {formatNumber(condition.amount)} für {condition.durationDays} Tage.
+          {t('{{amount}} für {{durationDays}} Tage.', { amount: formatNumber(condition.amount), durationDays: condition.durationDays })}
         </p>
       </div>
-      <section aria-label="Bezahlmethode wählen">
-        <h3 className={headingClass}>Bezahlmethode wählen</h3>
+      <section aria-label={t('Bezahlmethode wählen')}>
+        <h3 className={headingClass}>{t('Bezahlmethode wählen')}</h3>
         {rejection && <p className="px-3 py-2 text-amber-200">{rejection}</p>}
         <div className="grid grid-cols-2 gap-2 px-3 py-2">
           <div>
-            <strong>Angedockte Schiffe</strong>
+            <strong>{t('Angedockte Schiffe')}</strong>
             {menu.purchase.payShips.map((ship) => (
               <span key={ship.id}>
                 {' '}
@@ -169,7 +164,7 @@ export function TradeLicensePurchase({
             ))}
           </div>
           <div>
-            <strong>Warenkonten</strong>
+            <strong>{t('Warenkonten')}</strong>
             {/* The server lists accounts even when the ship itself cannot buy; STU offers none then. */}
             {!rejection &&
               menu.accounts.map((account) => (

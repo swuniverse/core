@@ -7,14 +7,15 @@ import {
 import { useSocket } from '../../hooks/use-socket';
 import { api } from '../../services/api';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const LABELS: Record<DatabaseAwardCategory, string> = {
-  SHIP_HULLS: 'Schiffsrümpfe',
-  SHIP_HULLS_OLDTIMER: 'Oldtimer-Rümpfe',
-  PLANET_TYPES: 'Planetentypen',
-  SYSTEM_TYPES: 'Sternensystemtypen',
-  SYSTEMS: 'Sternensysteme',
-  TRADE_POSTS: 'Handelsposten',
+  get SHIP_HULLS() { return t('Schiffsrümpfe'); },
+  get SHIP_HULLS_OLDTIMER() { return t('Oldtimer-Rümpfe'); },
+  get PLANET_TYPES() { return t('Planetentypen'); },
+  get SYSTEM_TYPES() { return t('Sternensystemtypen'); },
+  get SYSTEMS() { return t('Sternensysteme'); },
+  get TRADE_POSTS() { return t('Handelsposten'); },
 };
 
 /**
@@ -36,9 +37,9 @@ export function DatabaseProgress() {
   const visible = rows?.filter((row) => row.category !== 'SHIP_HULLS_OLDTIMER');
   if (!visible?.length) return null;
   return (
-    <section aria-label="Entdeckungsfortschritt" className="max-w-5xl border border-swu-border bg-black/30">
+    <section aria-label={t('Entdeckungsfortschritt')} className="max-w-5xl border border-swu-border bg-black/30">
       <h2 className="border-b border-swu-border px-2 py-1 text-center text-sm font-bold text-swu-primary">
-        Entdeckungsfortschritt
+        {t('Entdeckungsfortschritt')}
       </h2>
       <ul className="grid gap-x-4 p-2 text-sm sm:grid-cols-2">
         {visible.map((row) => (
@@ -48,8 +49,8 @@ export function DatabaseProgress() {
               {row.category === 'SYSTEMS' && row.layerName ? ` · ${row.layerName}` : ''}
             </span>
             <span className={row.completed ? 'text-swu-positive' : 'text-swu-muted'}>
-              {row.discovered} / {row.total} entdeckt
-              {row.awarded && <span className="ml-1" title="Award erhalten">★</span>}
+              {t('{{discovered}} / {{total}} entdeckt', { discovered: row.discovered, total: row.total })}
+              {row.awarded && <span className="ml-1" title={t('Award erhalten')}>★</span>}
             </span>
           </li>
         ))}
