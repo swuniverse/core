@@ -7,21 +7,22 @@ import type {
 import { api } from '../../services/api';
 import { StackedAreaChart } from './StackedAreaChart';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
 
 const UNITS: Array<{ unit: StatisticUnit; label: string }> = [
-  { unit: 'tick', label: 'Tick' },
-  { unit: 'daily', label: 'Täglich' },
-  { unit: 'weekly', label: 'Wöchentlich' },
-  { unit: 'monthly', label: 'Monatlich' },
+  { unit: 'tick', get label() { return t('Tick'); } },
+  { unit: 'daily', get label() { return t('Täglich'); } },
+  { unit: 'weekly', get label() { return t('Wöchentlich'); } },
+  { unit: 'monthly', get label() { return t('Monatlich'); } },
 ];
 
 const date = (iso: string) =>
-  new Date(iso).toLocaleDateString('de-DE', {
+  new Date(iso).toLocaleDateString(localeTag(), {
     day: '2-digit',
     month: '2-digit',
   });
 const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString('de-DE', {
+  new Date(iso).toLocaleTimeString(localeTag(), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -35,15 +36,15 @@ const FORMATS: Record<
     tooltip: (iso) => `${date(iso)} ${time(iso)}`,
   },
   daily: { tick: date, tooltip: date },
-  weekly: { tick: date, tooltip: (iso) => `Woche ab ${date(iso)}` },
+  weekly: { tick: date, tooltip: (iso) => t('Woche ab {{iso}}', { iso: date(iso) }) },
   monthly: {
     tick: (iso) =>
-      new Date(iso).toLocaleDateString('de-DE', {
+      new Date(iso).toLocaleDateString(localeTag(), {
         month: '2-digit',
         year: '2-digit',
       }),
     tooltip: (iso) =>
-      new Date(iso).toLocaleDateString('de-DE', {
+      new Date(iso).toLocaleDateString(localeTag(), {
         month: 'long',
         year: 'numeric',
       }),
@@ -65,7 +66,7 @@ export function StatisticsView() {
         setError(
           err instanceof Error
             ? err.message
-            : 'Statistiken konnten nicht geladen werden',
+            : t('Statistiken konnten nicht geladen werden'),
         ),
       );
   }, [unit]);
@@ -75,7 +76,7 @@ export function StatisticsView() {
       <div
         className="flex flex-wrap gap-1"
         role="group"
-        aria-label="Zeiteinheit"
+        aria-label={t('Zeiteinheit')}
       >
         {UNITS.map((entry) => (
           <button
@@ -98,7 +99,7 @@ export function StatisticsView() {
           {error}
         </p>
       ) : !metrics ? (
-        <p className="text-swu-muted">Statistiken werden geladen...</p>
+        <p className="text-swu-muted">{t('Statistiken werden geladen...')}</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {metrics.map((metric) => (
@@ -111,8 +112,7 @@ export function StatisticsView() {
               </h2>
               {metric.points.length < 2 ? (
                 <p className="text-sm text-swu-muted">
-                  Noch nicht genug Messpunkte. Die Statistik füllt sich mit
-                  jedem Haupttick.
+                  {t('Noch nicht genug Messpunkte. Die Statistik füllt sich mit jedem Haupttick.')}
                 </p>
               ) : (
                 <StackedAreaChart

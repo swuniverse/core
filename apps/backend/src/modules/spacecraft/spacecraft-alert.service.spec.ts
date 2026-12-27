@@ -80,7 +80,7 @@ describe('SpacecraftAlertService shared reactions', () => {
     const { ship, service } = fixture();
     ship.energy = 0;
     expect(() => service.apply(ship, AlertState.YELLOW)).toThrow(
-      'Nicht genügend EPS',
+      'Nicht genügend Energie',
     );
     expect(ship.alertState).toBe(AlertState.GREEN);
     expect(ship.runtimeSystems.SHIELDS.active).toBe(false);

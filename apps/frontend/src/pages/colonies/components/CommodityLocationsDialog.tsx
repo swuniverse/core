@@ -3,6 +3,7 @@ import { ShipName } from '../../../components/ShipName';
 import { BbCodeText } from '../../../components/BbCodeText';
 import type { CommodityLocationsDto } from '@swuniverse/shared';
 import { planetThumbnail, shipImage } from '../../../lib/assets';
+import { t } from '../../../lib/i18n';
 
 type CommodityLocationsDialogProps = {
   commodityId: number;
@@ -40,7 +41,7 @@ export function CommodityLocationsDialog({
           setError(
             reason instanceof Error
               ? reason.message
-              : 'Lagerorte konnten nicht geladen werden',
+              : t('Lagerorte konnten nicht geladen werden'),
           );
         }
       })
@@ -107,7 +108,7 @@ export function CommodityLocationsDialog({
               id="commodity-locations-title"
               className="text-base font-bold text-swu-primary"
             >
-              Lagerorte der Ware
+              {t('Lagerorte der Ware')}
             </h2>
             {data && (
               <div className="mt-0.5 text-xs text-swu-accent">
@@ -119,7 +120,7 @@ export function CommodityLocationsDialog({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Dialog schließen"
+            aria-label={t('Dialog schließen')}
             className="text-sm text-swu-muted hover:text-swu-primary"
           >
             ✕
@@ -129,7 +130,7 @@ export function CommodityLocationsDialog({
         <div className="mt-3 space-y-4">
           {loading && (
             <div role="status" className="text-xs text-swu-muted">
-              Lagerorte werden geladen...
+              {t('Lagerorte werden geladen...')}
             </div>
           )}
           {error && (
@@ -139,15 +140,15 @@ export function CommodityLocationsDialog({
           )}
           {empty && (
             <div className="text-xs text-swu-muted">
-              Keine eigenen Lagerorte gefunden.
+              {t('Keine eigenen Lagerorte gefunden.')}
             </div>
           )}
           {data && data.colonies.length > 0 && (
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-swu-muted">
-                  <th className="w-20 py-1 text-right">Anzahl</th>
-                  <th className="py-1 pl-3">auf Kolonie</th>
+                  <th className="w-20 py-1 text-right">{t('Anzahl')}</th>
+                  <th className="py-1 pl-3">{t('auf Kolonie')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,8 +182,8 @@ export function CommodityLocationsDialog({
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-swu-muted">
-                  <th className="w-20 py-1 text-right">Anzahl</th>
-                  <th className="py-1 pl-3">auf Station/Schiff</th>
+                  <th className="w-20 py-1 text-right">{t('Anzahl')}</th>
+                  <th className="py-1 pl-3">{t('auf Station/Schiff')}</th>
                 </tr>
               </thead>
               <tbody>

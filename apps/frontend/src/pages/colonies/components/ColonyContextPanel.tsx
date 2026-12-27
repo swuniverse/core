@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../../lib/i18n';
 
 export function ColonyContextPanel({
   title,
@@ -18,7 +19,7 @@ export function ColonyContextPanel({
           className="shrink-0 text-xs text-swu-accent hover:text-swu-primary"
           onClick={onBack}
         >
-          Zurück zu Informationen
+          {t('Zurück zu Informationen')}
         </button>
       </div>
       {children}

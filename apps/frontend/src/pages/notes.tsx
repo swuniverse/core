@@ -3,6 +3,7 @@ import type { NoteDto, SaveNoteRequest } from '@swuniverse/shared';
 import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
 const SAVE_DELAY_MS = 600;
 const validTitle = (title: string) =>
@@ -63,7 +64,7 @@ function NoteEditor({
             latest.current.title === input.title &&
             latest.current.text === input.text
           ) {
-            setStatus('Gespeichert');
+            setStatus(t('Gespeichert'));
           }
         } catch {
           if (
@@ -71,7 +72,7 @@ function NoteEditor({
             latest.current.text === input.text
           )
             dirty.current = true;
-          if (mounted.current) setStatus('Speichern fehlgeschlagen');
+          if (mounted.current) setStatus(t('Speichern fehlgeschlagen'));
         }
       },
     );
@@ -99,14 +100,14 @@ function NoteEditor({
       setStatus('');
       return;
     }
-    setStatus('Speichert...');
+    setStatus(t('Speichert...'));
     timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY_MS);
   }
 
   return (
     <section className="bg-swu-surface border border-swu-border rounded p-3 space-y-3">
       <label className="block text-xs text-swu-muted">
-        Titel
+        {t('Titel')}
         <input
           className={inputClass}
           value={note.title}
@@ -117,11 +118,11 @@ function NoteEditor({
       </label>
       {!validTitle(note.title) && (
         <p role="alert" className="text-xs text-swu-warning">
-          Titel muss 1–100 Zeichen lang sein
+          {t('Titel muss 1–100 Zeichen lang sein')}
         </p>
       )}
       <label className="block text-xs text-swu-muted">
-        Text
+        {t('Text')}
         <textarea
           className={`${inputClass} min-h-[300px] font-mono`}
           maxLength={100_000}
@@ -138,21 +139,21 @@ function NoteEditor({
           disabled={busy || !validTitle(note.title)}
           onClick={onCreate}
         >
-          Notiz anlegen
+          {t('Notiz anlegen')}
         </button>
       ) : (
         <div role="status" className="text-xs text-swu-muted">
           {status}
-          {status === 'Speichern fehlgeschlagen' && (
+          {status === t('Speichern fehlgeschlagen') && (
             <button
               type="button"
               className={buttonClass}
               onClick={() => {
-                setStatus('Speichert...');
+                setStatus(t('Speichert...'));
                 save();
               }}
             >
-              Erneut speichern
+              {t('Erneut speichern')}
             </button>
           )}
         </div>
@@ -185,7 +186,7 @@ export function NotesPage() {
         current && ids.includes(current.id) ? null : current,
       );
     } catch {
-      setError('Notizen konnten nicht gelöscht werden');
+      setError(t('Notizen konnten nicht gelöscht werden'));
     } finally {
       setBusy(false);
     }
@@ -203,7 +204,7 @@ export function NotesPage() {
       })
       .catch(() => {
         if (!cancelled) {
-          setError('Notizen konnten nicht geladen werden');
+          setError(t('Notizen konnten nicht geladen werden'));
           setLoading(false);
         }
       });
@@ -225,7 +226,7 @@ export function NotesPage() {
       setActive(note);
       setCreating(false);
     } catch {
-      setError('Notiz konnte nicht angelegt werden');
+      setError(t('Notiz konnte nicht angelegt werden'));
     } finally {
       setBusy(false);
     }
@@ -250,11 +251,11 @@ export function NotesPage() {
   }
 
   if (loading)
-    return <div className="p-6 text-swu-muted">Notizen werden geladen...</div>;
+    return <div className="p-6 text-swu-muted">{t('Notizen werden geladen...')}</div>;
 
   return (
     <div className="space-y-3">
-      <PageHeader segments={[{ label: 'Notizsammlung' }]} />
+      <PageHeader segments={[{ label: t('Notizsammlung') }]} />
       {error && (
         <p role="alert" className="text-xs text-swu-warning">
           {error}
@@ -275,7 +276,7 @@ export function NotesPage() {
           });
         }}
       >
-        Neue Notiz
+        {t('Neue Notiz')}
       </button>
       <button
         type="button"
@@ -283,10 +284,10 @@ export function NotesPage() {
         disabled={busy || selected.length === 0}
         onClick={() => void deleteNotes(selected)}
       >
-        Ausgewählte löschen ({selected.length})
+        {t('Ausgewählte löschen ({{total}})', { total: selected.length })}
       </button>
       {notes.length === 0 && !error && (
-        <p className="text-xs text-swu-muted">Noch keine Notizen</p>
+        <p className="text-xs text-swu-muted">{t('Noch keine Notizen')}</p>
       )}
       <ul className="space-y-2">
         {notes.map((note) => (
@@ -297,7 +298,7 @@ export function NotesPage() {
             <input
               type="checkbox"
               className="mr-3"
-              aria-label={`${note.title} auswählen`}
+              aria-label={t('{{title}} auswählen', { title: note.title })}
               disabled={busy}
               checked={selected.includes(note.id)}
               onChange={(event) =>
@@ -323,7 +324,7 @@ export function NotesPage() {
               className="ml-3 text-xs text-swu-muted"
               dateTime={note.createdAt}
             >
-              {new Date(note.createdAt).toLocaleDateString('de-DE', {
+              {new Date(note.createdAt).toLocaleDateString(localeTag(), {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',
@@ -339,7 +340,7 @@ export function NotesPage() {
           disabled={busy}
           onClick={() => void deleteNotes([active.id], true)}
         >
-          Notiz löschen
+          {t('Notiz löschen')}
         </button>
       )}
       {active && (

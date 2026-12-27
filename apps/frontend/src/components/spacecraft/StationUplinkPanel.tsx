@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function StationUplinkPanel({
   shipId,
@@ -29,7 +30,7 @@ export function StationUplinkPanel({
       })
       .catch((err: unknown) => {
         if (!cancelled)
-          setLoadError(err instanceof Error ? err.message : 'Uplink-Daten fehlen');
+          setLoadError(err instanceof Error ? err.message : t('Uplink-Daten fehlen'));
       });
     return () => {
       cancelled = true;
@@ -49,7 +50,7 @@ export function StationUplinkPanel({
       setError(
         err instanceof Error
           ? err.message
-          : 'Uplink konnte nicht geschaltet werden',
+          : t('Uplink konnte nicht geschaltet werden'),
       );
     } finally {
       setPending(false);
@@ -58,16 +59,14 @@ export function StationUplinkPanel({
   if (!uplink) return loadError ? <p role="alert">{loadError}</p> : null;
   return (
     <section
-      aria-label="Kooperationsuplink"
+      aria-label={t('Kooperationsuplink')}
       className="border-b border-swu-border p-2 text-xs text-swu-primary"
     >
       <div>
-        Kooperationsuplink · {uplink.system.active ? 'aktiv' : 'inaktiv'} ·{' '}
-        {uplink.system.integrity}% · 5 EPS/Tick
+        {t('Kooperationsuplink · {{value}} · {{integrity}}% · 5 Energie/Tick', { value: uplink.system.active ? t('aktiv') : t('inaktiv'), integrity: uplink.system.integrity })}
       </div>
       <div>
-        Eigene Crew: {uplink.ownCrew}/{uplink.crewRequired} ·
-        Fremdspielerplätze: {uplink.guests.length}/{uplink.capacity}
+        {t('Eigene Crew: {{ownCrew}}/{{crewRequired}} · Fremdspielerplätze: {{total}}/{{capacity}}', { ownCrew: uplink.ownCrew, crewRequired: uplink.crewRequired, total: uplink.guests.length, capacity: uplink.capacity })}
       </div>
       <button
         type="button"
@@ -79,8 +78,7 @@ export function StationUplinkPanel({
         onClick={() => void toggle()}
         className="text-swu-accent disabled:opacity-40"
       >
-        Kooperationsuplink{' '}
-        {uplink.system.active ? 'deaktivieren' : 'aktivieren'}
+        {t('Kooperationsuplink {{value}}', { value: uplink.system.active ? t('deaktivieren') : t('aktivieren') })}
       </button>
       {!uplink.system.active && uplink.activationReason && (
         <p>{uplink.activationReason}</p>

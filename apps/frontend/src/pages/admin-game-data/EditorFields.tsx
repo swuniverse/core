@@ -164,7 +164,7 @@ function labelFor(field: string): string {
       {
         shipClassKey: 'SWU-Klassenschlüssel',
         moduleLevel: 'Modulstufe',
-        epsCost: 'EPS-Kosten',
+        epsCost: 'Energiekosten',
         resourceOnly: 'Nur Ressourcen',
         fullyLoadedStart: 'Start voll geladen',
         key: 'Schlüssel',
@@ -259,7 +259,7 @@ function labelFor(field: string): string {
         hyperdriveRating: 'Hyperdrive-Wert',
         baseEvadeChance: 'Basis-Ausweichchance',
         baseWarpdriveCapacity: 'Hyperdrive-Kapazität',
-        baseEpsCapacity: 'Basis-EPS-Kapazität',
+        baseEpsCapacity: 'Basis-Energiekapazität',
         baseBatteryCapacity: 'Batteriekapazität',
         baseReactorOutput: 'Reaktorleistung',
         baseDamage: 'Basisschaden',
@@ -1490,7 +1490,7 @@ export function EditorFields(props: Props) {
       },
       {
         key: 'epsCost',
-        label: 'EPS-Kosten',
+        label: 'Energiekosten',
         type: 'number',
         clearMode: 'null',
       },

@@ -9,6 +9,7 @@ import { api } from '../services/api';
 import { CrewLocation } from '../components/crew/CrewLocation';
 import { CrewmanDetails } from '../components/crew/CrewmanDetails';
 import { CrewRankPips } from '../components/crew/CrewRankPips';
+import { localeTag, t } from '../lib/i18n';
 
 type SortKey = 'expertise' | 'name' | 'rank' | 'ship' | 'position';
 
@@ -123,14 +124,14 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
       const result = await api.post<DatabaseCrewDismissResultDto>('/database/crew/dismiss', {
         crewIds: [...selected],
       });
-      const parts = [`${result.dismissed} Crewmitglied(er) entlassen`];
-      if (result.removedEscapePods) parts.push(`${result.removedEscapePods} leere Rettungskapsel(n) entfernt`);
-      if (result.skippedIds.length) parts.push(`${result.skippedIds.length} nicht gefunden und übersprungen`);
+      const parts = [t('{{dismissed}} Crewmitglied(er) entlassen', { dismissed: result.dismissed })];
+      if (result.removedEscapePods) parts.push(t('{{pods}} leere Rettungskapsel(n) entfernt', { pods: result.removedEscapePods }));
+      if (result.skippedIds.length) parts.push(t('{{total}} nicht gefunden und übersprungen', { total: result.skippedIds.length }));
       setMessage(`${parts.join(', ')}.`);
       leaveDismissMode();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Entlassen fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Entlassen fehlgeschlagen'));
       setConfirming(false);
     } finally {
       setBusy(false);
@@ -159,65 +160,65 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
     <>
     {openId != null && (
       <div className="max-w-5xl space-y-3">
-        <nav aria-label="Brotkrumen" className="text-xs text-swu-muted">
-          Datenbank / Crew / {data.members.find((member) => member.id === openId)?.name ?? 'Crewman Details'}
+        <nav aria-label={t('Brotkrumen')} className="text-xs text-swu-muted">
+          {t('Datenbank / Crew / {{name}}', { name: data.members.find((member) => member.id === openId)?.name ?? t('Crewman Details') })}
         </nav>
         <button type="button" onClick={() => open(null)} className="border border-swu-border px-2 text-sm">
-          Zurück zur Crew
+          {t('Zurück zur Crew')}
         </button>
         <CrewmanDetails crewId={openId} onChange={onChanged} />
       </div>
     )}
     <div className="space-y-3" hidden={openId != null}>
-      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">Meine Crew</h1>
+      <h1 className="border border-swu-border bg-black/30 px-2 py-1 font-bold text-swu-primary">{t('Meine Crew')}</h1>
       <div className="space-y-3 border border-swu-border bg-black/30 p-3 text-sm">
         <div className="flex flex-wrap gap-3">
-          {text('Name', 'name')}
-          {text('Station/Schiffsname', 'ship')}
-          {text('Kolonie', 'colony')}
+          {text(t('Name'), 'name')}
+          {text(t('Station/Schiffsname'), 'ship')}
+          {text(t('Kolonie'), 'colony')}
           <label className="flex flex-col gap-0.5 text-xs text-swu-muted">
-            Sortierung
+            {t('Sortierung')}
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
               className="border border-swu-border bg-swu-bg px-2 py-1 text-sm text-swu-text"
             >
-              <option value="expertise">Höchste Expertise</option>
-              <option value="name">Name</option>
-              <option value="rank">Rang</option>
-              <option value="ship">Schiffsname</option>
-              <option value="position">Aktueller Posten</option>
+              <option value="expertise">{t('Höchste Expertise')}</option>
+              <option value="name">{t('Name')}</option>
+              <option value="rank">{t('Rang')}</option>
+              <option value="ship">{t('Schiffsname')}</option>
+              <option value="position">{t('Aktueller Posten')}</option>
             </select>
           </label>
         </div>
         <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
-          <legend className="text-xs text-swu-muted">Ränge</legend>
+          <legend className="text-xs text-swu-muted">{t('Ränge')}</legend>
           {data.ranks.map(({ rank, label }) =>
             <span key={rank}>{checkbox(label, filters.ranks.has(rank), () => set({ ranks: toggled(filters.ranks, rank) }))}</span>,
           )}
         </fieldset>
         <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
-          <legend className="text-xs text-swu-muted">Aktueller Posten</legend>
+          <legend className="text-xs text-swu-muted">{t('Aktueller Posten')}</legend>
           {data.positions.map(({ position, label }) =>
             <span key={position}>{checkbox(label, filters.positions.has(position), () => set({ positions: toggled(filters.positions, position) }))}</span>,
           )}
         </fieldset>
         <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
-          <legend className="text-xs text-swu-muted">Einsatzort</legend>
-          {checkbox('Nur Rettungskapseln', filters.escapePod, () => set({ escapePod: !filters.escapePod }))}
-          {checkbox('Auf fremden Stationen nicht im Einsatz', filters.foreignInactive, () => set({ foreignInactive: !filters.foreignInactive }))}
-          {checkbox('Auf fremden Stationen', filters.foreign, () => set({ foreign: !filters.foreign }))}
+          <legend className="text-xs text-swu-muted">{t('Einsatzort')}</legend>
+          {checkbox(t('Nur Rettungskapseln'), filters.escapePod, () => set({ escapePod: !filters.escapePod }))}
+          {checkbox(t('Auf fremden Stationen nicht im Einsatz'), filters.foreignInactive, () => set({ foreignInactive: !filters.foreignInactive }))}
+          {checkbox(t('Auf fremden Stationen'), filters.foreign, () => set({ foreign: !filters.foreign }))}
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
           <span aria-live="polite" className="text-swu-muted">
-            {visible.length} von {data.members.length} Crewmitgliedern
+            {t('{{total}} von {{total2}} Crewmitgliedern', { total: visible.length, total2: data.members.length })}
           </span>
           <button
             type="button"
             onClick={() => setFilters(EMPTY_FILTERS)}
             className="border border-swu-border px-2 py-1 hover:text-swu-accent"
           >
-            Filter leeren
+            {t('Filter leeren')}
           </button>
           {dismissMode ? (
             <>
@@ -227,10 +228,10 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                 onClick={() => setConfirming(true)}
                 className="border border-swu-border px-2 py-1 hover:text-swu-accent disabled:opacity-50"
               >
-                Bestätigen ({selected.size})
+                {t('Bestätigen ({{size}})', { size: selected.size })}
               </button>
               <button type="button" onClick={leaveDismissMode} className="border border-swu-border px-2 py-1 hover:text-swu-accent">
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </>
           ) : (
@@ -242,21 +243,21 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
               }}
               className="border border-swu-border px-2 py-1 hover:text-swu-accent"
             >
-              Entlassen
+              {t('Entlassen')}
             </button>
           )}
         </div>
         {confirming && (
-          <div role="alertdialog" aria-label="Entlassung bestätigen" className="border border-red-400/60 bg-red-950/30 p-2">
+          <div role="alertdialog" aria-label={t('Entlassung bestätigen')} className="border border-red-400/60 bg-red-950/30 p-2">
             <p>
-              {selected.size} Crewmitglied(er) endgültig entlassen? Das kann nicht rückgängig gemacht werden.
+              {t('{{size}} Crewmitglied(er) endgültig entlassen? Das kann nicht rückgängig gemacht werden.', { size: selected.size })}
             </p>
             <div className="mt-2 flex gap-2">
               <button type="button" disabled={busy} onClick={dismiss} className="border border-red-400/60 px-2 py-1 hover:text-swu-accent">
-                Ja, entlassen
+                {t('Ja, entlassen')}
               </button>
               <button type="button" autoFocus disabled={busy} onClick={() => setConfirming(false)} className="border border-swu-border px-2 py-1 hover:text-swu-accent">
-                Zurück
+                {t('Zurück')}
               </button>
             </div>
           </div>
@@ -287,7 +288,7 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                       event.stopPropagation();
                       open(member.id);
                     }}
-                    aria-label={`Details zu ${member.name}`}
+                    aria-label={t('Details zu {{name}}', { name: member.name })}
                     className="text-left text-[115%] font-bold break-words text-swu-primary hover:text-swu-accent"
                   >
                     {member.name}
@@ -301,7 +302,7 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                 {dismissMode && (
                   <input
                     type="checkbox"
-                    aria-label={`${member.name} auswählen`}
+                    aria-label={t('{{name}} auswählen', { name: member.name })}
                     checked={chosen}
                     onClick={(event) => event.stopPropagation()}
                     onChange={() => toggleSelected(member.id)}
@@ -310,7 +311,7 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
               </div>
               <CrewLocation member={member} />
               <div className="mt-auto">
-                <div className="mb-1 font-bold text-swu-primary">Positionsexpertisen</div>
+                <div className="mb-1 font-bold text-swu-primary">{t('Positionsexpertisen')}</div>
                 {member.skills.length ? (
                   member.skills.map((skill) => (
                     <div key={skill.position} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 border-t border-swu-border py-0.5">
@@ -320,18 +321,18 @@ export function CrewOverview({ data, onChanged }: { data: DatabaseCrewDto; onCha
                         <br />
                         <CrewRankPips rank={skill.rank} />
                       </span>
-                      <strong className="whitespace-nowrap text-swu-accent">{skill.expertise.toLocaleString('de-DE')} XP</strong>
+                      <strong className="whitespace-nowrap text-swu-accent">{t('{{expertise}} XP', { expertise: skill.expertise.toLocaleString(localeTag()) })}</strong>
                     </div>
                   ))
                 ) : (
-                  <div className="text-xs italic text-swu-muted">Noch keine Erfahrung</div>
+                  <div className="text-xs italic text-swu-muted">{t('Noch keine Erfahrung')}</div>
                 )}
               </div>
             </article>
           );
         })}
         {!visible.length && (
-          <p className="italic text-swu-muted">{data.members.length ? 'Keine Crew für diese Filter.' : 'Keine Crew vorhanden'}</p>
+          <p className="italic text-swu-muted">{data.members.length ? t('Keine Crew für diese Filter.') : t('Keine Crew vorhanden')}</p>
         )}
       </div>
     </div>

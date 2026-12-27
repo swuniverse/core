@@ -244,7 +244,7 @@ export class SpacecraftEngineeringService {
         );
       }
       if (ship.energy < 100) {
-        throw new BadRequestException('Nicht genügend EPS-Kapazität');
+        throw new BadRequestException('Nicht genügend Energiekapazität');
       }
       const amount = Math.min(
         Math.round(ship.warpdriveMax / 3),
@@ -279,7 +279,7 @@ export class SpacecraftEngineeringService {
         throw new BadRequestException('Nicht genügend Batterieladung');
       }
       if (capacity < amount) {
-        throw new BadRequestException('Nicht genügend EPS-Kapazität');
+        throw new BadRequestException('Nicht genügend Energiekapazität');
       }
       ship.battery -= amount;
       ship.energy += amount;

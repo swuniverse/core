@@ -137,7 +137,7 @@ export class ShipManagementService {
     );
     if (!amount) {
       throw new BadRequestException(
-        'Keine EPS oder Batteriekapazität verfügbar',
+        'Keine Energie oder Batteriekapazität verfügbar',
       );
     }
     await source.lowerEps(amount);

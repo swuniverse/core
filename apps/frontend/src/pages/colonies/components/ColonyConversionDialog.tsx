@@ -11,6 +11,7 @@ import {
   BonusMarkerBadge,
 } from '../../../lib/bonus-markers';
 import { useToastSetter } from '../../../components/Toast';
+import { localeTag, t } from '../../../lib/i18n';
 
 type ZoneSlot = 1 | 2 | 3;
 const url = (colonyId: number) => `/colonization/colonies/${colonyId}/conversion`;
@@ -34,8 +35,7 @@ export function ColonyConversionNotice({ colonyId }: { colonyId: number }) {
   return (
     <section className="border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-100">
       <p>
-        Alte STU-Kolonie: ohne Ökosystem, Solarertrag und SWU-Bonusmarker. Du kannst
-        sie in eine SWU-Kolonie ({info.archetype}) umwandeln.
+        {t('Alte STU-Kolonie: ohne Ökosystem, Solarertrag und SWU-Bonusmarker. Du kannst sie in eine SWU-Kolonie ({{archetype}}) umwandeln.', { archetype: info.archetype })}
       </p>
       {info.reason && <p className="mt-1 text-amber-300">{info.reason}</p>}
       <button
@@ -44,7 +44,7 @@ export function ColonyConversionNotice({ colonyId }: { colonyId: number }) {
         onClick={() => setOpen(true)}
         className="mt-2 border border-swu-accent px-2 py-1 text-swu-primary disabled:opacity-40"
       >
-        In SWU-Kolonie umwandeln
+        {t('In SWU-Kolonie umwandeln')}
       </button>
       {open && (
         <ColonyConversionDialog
@@ -82,7 +82,7 @@ export function ColonyConversionDialog({
       const result = await api.get<ColonyConversionDto>(`${url(colonyId)}?zoneSlot=${slot}`);
       setPreview(result.preview);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Vorschau fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Vorschau fehlgeschlagen'));
     }
   }
 
@@ -93,7 +93,7 @@ export function ColonyConversionDialog({
       await api.post(url(colonyId), { zoneSlot });
       onConverted();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Umwandlung fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Umwandlung fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -104,21 +104,19 @@ export function ColonyConversionDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kolonie umwandeln"
+      aria-label={t('Kolonie umwandeln')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="max-h-full w-full max-w-3xl overflow-y-auto border border-swu-border bg-swu-bg text-xs">
         <header className="flex justify-between border-b border-swu-border px-3 py-2">
-          <h3 className="font-bold text-swu-primary">In SWU-Kolonie umwandeln</h3>
+          <h3 className="font-bold text-swu-primary">{t('In SWU-Kolonie umwandeln')}</h3>
           <button type="button" onClick={onClose} disabled={pending}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <div className="space-y-3 p-3">
           <p className="text-swu-muted">
-            Die Kolonie bekommt eine neue Oberfläche der gewählten Zone. Gebäude werden
-            umgesetzt; was nicht passt, wird abgerissen und mit vollen Baukosten ins Lager
-            erstattet. Lager, Crew und Schiffe bleiben. Die Umwandlung ist nicht umkehrbar.
+            {t('Die Kolonie bekommt eine neue Oberfläche der gewählten Zone. Gebäude werden umgesetzt; was nicht passt, wird abgerissen und mit vollen Baukosten ins Lager erstattet. Lager, Crew und Schiffe bleiben. Die Umwandlung ist nicht umkehrbar.')}
           </p>
           <div className="grid gap-2 sm:grid-cols-3">
             {info.zones.map((zone) => (
@@ -133,7 +131,7 @@ export function ColonyConversionDialog({
               >
                 <span className="block font-bold text-swu-primary">{zone.label}</span>
                 <span className="block text-swu-muted">
-                  {zone.primaryBiome ?? 'Unbekannt'}
+                  {zone.primaryBiome ?? t('Unbekannt')}
                   {zone.secondaryBiome ? ` · ${zone.secondaryBiome}` : ''}
                 </span>
                 {zone.temperatureRangeK && (
@@ -143,19 +141,19 @@ export function ColonyConversionDialog({
                 )}
                 {zone.solarOutputTJ != null && (
                   <span className="block text-swu-accent">
-                    Solar {zone.solarOutputTJ.toLocaleString('de-DE')} TJ
+                    {t('Solar {{solarOutputTJ}} TJ', { solarOutputTJ: zone.solarOutputTJ.toLocaleString(localeTag()) })}
                   </span>
                 )}
                 {zone.ores.map((ore) => (
                   <span key={ore.name} className="block text-swu-muted">
-                    {ore.name} [{ore.sources} {ore.sources === 1 ? 'Quelle' : 'Quellen'}]
+                    {ore.name} [{ore.sources} {ore.sources === 1 ? t('Quelle') : t('Quellen')}]
                   </span>
                 ))}
               </button>
             ))}
           </div>
 
-          {zoneSlot != null && !preview && <p className="text-swu-muted">Lade Vorschau…</p>}
+          {zoneSlot != null && !preview && <p className="text-swu-muted">{t('Lade Vorschau…')}</p>}
           {preview && (
             <>
               <div
@@ -190,35 +188,35 @@ export function ColonyConversionDialog({
                 })}
               </div>
               <dl className="grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1">
-                <dt className="text-swu-muted">Umgesetzt</dt>
+                <dt className="text-swu-muted">{t('Umgesetzt')}</dt>
                 <dd className="text-swu-primary">
                   {preview.kept.map((entry) => `${entry.count}× ${entry.name}`).join(', ') || '–'}
                 </dd>
-                <dt className="text-swu-muted">Abgerissen</dt>
+                <dt className="text-swu-muted">{t('Abgerissen')}</dt>
                 <dd className="text-swu-primary">
                   {preview.refunded.map((entry) => `${entry.count}× ${entry.name}`).join(', ') || '–'}
                 </dd>
                 {preview.refunds.length > 0 && (
                   <>
-                    <dt className="text-swu-muted">Erstattung</dt>
+                    <dt className="text-swu-muted">{t('Erstattung')}</dt>
                     <dd className="text-swu-primary">
                       {preview.refunds
-                        .map((refund) => `${refund.amount.toLocaleString('de-DE')} ${refund.name}`)
+                        .map((refund) => `${refund.amount.toLocaleString(localeTag())} ${refund.name}`)
                         .join(', ')}
                     </dd>
                   </>
                 )}
-                <dt className="text-swu-muted">Energie</dt>
+                <dt className="text-swu-muted">{t('Energie')}</dt>
                 <dd className="text-swu-primary">
                   {preview.energy.before} → {preview.energy.after}
                 </dd>
-                <dt className="text-swu-muted">Wohnraum</dt>
+                <dt className="text-swu-muted">{t('Wohnraum')}</dt>
                 <dd className="text-swu-primary">
                   {preview.housing.before} → {preview.housing.after}
                 </dd>
               </dl>
               {!preview.possible && (
-                <p className="text-red-300">In dieser Zone findet die Kommandozentrale kein Feld.</p>
+                <p className="text-red-300">{t('In dieser Zone findet die Kommandozentrale kein Feld.')}</p>
               )}
             </>
           )}
@@ -229,7 +227,7 @@ export function ColonyConversionDialog({
             onClick={() => void convert()}
             className="border border-swu-accent px-3 py-1 text-swu-primary disabled:opacity-40"
           >
-            {pending ? 'Wandle um…' : 'Endgültig umwandeln'}
+            {pending ? t('Wandle um…') : t('Endgültig umwandeln')}
           </button>
         </div>
       </section>

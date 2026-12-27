@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { useToastSetter } from '../Toast';
 import { combatReportsLines } from './CombatReportDialog';
+import { t } from '../../lib/i18n';
 
 const SYSTEMS: Array<[FleetSwitchableSystemKey, string, string, string]> = [
   ['SHORT_RANGE_SENSORS', 'kss1', 'kss2', 'Nahbereichssensoren'],
@@ -55,14 +56,14 @@ export function FleetControlPanel({
       const { failed, combatReports } = await request();
       onActionResult([
         failed.length > 0
-          ? `Flottenaktion: ${failed.length} ${failed.length === 1 ? 'Schiff' : 'Schiffe'} fehlgeschlagen`
-          : 'Flottenaktion ausgeführt',
+          ? t('Flottenaktion: {{total}} {{value}} fehlgeschlagen', { total: failed.length, value: failed.length === 1 ? t('Schiff') : t('Schiffe') })
+          : t('Flottenaktion ausgeführt'),
         ...failed.map(({ shipName, reason }) => `${stripShipNameBbCode(shipName)}: ${reason}`),
         ...combatReportsLines(combatReports),
       ]);
       onUpdate();
     } catch (err: unknown) {
-      showError(err instanceof Error ? err.message : 'Flottenaktion fehlgeschlagen');
+      showError(err instanceof Error ? err.message : t('Flottenaktion fehlgeschlagen'));
     } finally {
       setBusy(false);
     }
@@ -107,33 +108,33 @@ export function FleetControlPanel({
           aria-hidden="true"
           className="mr-1 inline align-middle"
         />
-        Flottenkontrolle
+        {t('Flottenkontrolle')}
       </h3>
       <div className="grid grid-cols-[35fr_35fr_15fr] gap-2">
         <div>
-          <div className="mb-1 text-swu-muted">Aktivieren</div>
+          <div className="mb-1 text-swu-muted">{t('Aktivieren')}</div>
           <div className="flex flex-wrap gap-1">
             {SYSTEMS.filter(([key]) => key !== 'WARPDRIVE' || warpPossible).map(
               ([key, on, , label]) =>
-                icon(on, `${label} aktivieren`, () => void toggle(key, true)),
+                icon(on, t('{{label}} aktivieren', { label: t(label) }), () => void toggle(key, true)),
             )}
           </div>
         </div>
         <div>
-          <div className="mb-1 text-swu-muted">Deaktivieren</div>
+          <div className="mb-1 text-swu-muted">{t('Deaktivieren')}</div>
           <div className="flex flex-wrap gap-1">
             {SYSTEMS.map(([key, , off, label]) =>
-              icon(off, `${label} deaktivieren`, () => void toggle(key, false)),
+              icon(off, t('{{label}} deaktivieren', { label: t(label) }), () => void toggle(key, false)),
             )}
           </div>
         </div>
         <div>
-          <div className="mb-1 text-swu-muted">Alarmstufe</div>
+          <div className="mb-1 text-swu-muted">{t('Alarmstufe')}</div>
           <div className="flex flex-wrap gap-1">
             {ALERTS.map(([alertState, file, label]) =>
               icon(
                 file,
-                `Flotte: Alarmstufe ${label}`,
+                t('Flotte: Alarmstufe {{label}}', { label: t(label) }),
                 () =>
                   void run(() =>
                     api.patch<Pick<FleetSystemToggleResultDto, 'failed'>>(

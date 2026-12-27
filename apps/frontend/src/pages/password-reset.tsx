@@ -2,6 +2,7 @@ import { useState, type SyntheticEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AuthShell } from '../components/auth/AuthShell';
 import { ApiError, api } from '../services/api';
+import { t } from '../lib/i18n';
 
 function SubmitButton({
   loading,
@@ -16,7 +17,7 @@ function SubmitButton({
       type="submit"
       disabled={loading}
     >
-      {loading ? 'Bitte warten...' : children}
+      {loading ? t('Bitte warten...') : children}
     </button>
   );
 }
@@ -38,7 +39,7 @@ export function LostPasswordPage() {
       setError(
         caught instanceof ApiError
           ? caught.message
-          : 'Reset-Link konnte nicht gesendet werden.',
+          : t('Reset-Link konnte nicht gesendet werden.'),
       );
     } finally {
       setLoading(false);
@@ -47,8 +48,8 @@ export function LostPasswordPage() {
 
   return (
     <AuthShell
-      title="Passwort vergessen?"
-      lead="Fordere einen Link an, um ein neues Passwort festzulegen."
+      title={t('Passwort vergessen?')}
+      lead={t('Fordere einen Link an, um ein neues Passwort festzulegen.')}
     >
       {error && (
         <div className="auth-error" role="alert">
@@ -57,12 +58,12 @@ export function LostPasswordPage() {
       )}
       {sent ? (
         <p className="swu-auth__notice" role="status">
-          Wenn die E-Mail-Adresse bekannt ist, wurde ein Reset-Link gesendet.
+          {t('Wenn die E-Mail-Adresse bekannt ist, wurde ein Reset-Link gesendet.')}
         </p>
       ) : (
         <form className="swu-auth__form" onSubmit={handleSubmit}>
           <label className="swu-field">
-            <span>Login-Name oder E-Mail-Adresse</span>
+            <span>{t('Login-Name oder E-Mail-Adresse')}</span>
             <input
               type="text"
               autoComplete="username"
@@ -71,11 +72,11 @@ export function LostPasswordPage() {
               required
             />
           </label>
-          <SubmitButton loading={loading}>Reset-Link senden</SubmitButton>
+          <SubmitButton loading={loading}>{t('Reset-Link senden')}</SubmitButton>
         </form>
       )}
       <div className="swu-auth__meta">
-        <Link to="/login">Zurück zum Login</Link>
+        <Link to="/#login">{t('Zurück zum Login')}</Link>
       </div>
     </AuthShell>
   );
@@ -88,7 +89,7 @@ export function ResetPasswordPage() {
   const [confirmation, setConfirmation] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(
-    token ? '' : 'Ungültiger oder fehlender Reset-Link.',
+    token ? '' : t('Ungültiger oder fehlender Reset-Link.'),
   );
   const [complete, setComplete] = useState(false);
 
@@ -96,7 +97,7 @@ export function ResetPasswordPage() {
     event.preventDefault();
     if (!token) return;
     if (password !== confirmation) {
-      setError('Passwörter stimmen nicht überein.');
+      setError(t('Passwörter stimmen nicht überein.'));
       return;
     }
     setError('');
@@ -108,7 +109,7 @@ export function ResetPasswordPage() {
       setError(
         caught instanceof ApiError
           ? caught.message
-          : 'Ungültiger oder abgelaufener Reset-Link.',
+          : t('Ungültiger oder abgelaufener Reset-Link.'),
       );
     } finally {
       setLoading(false);
@@ -117,8 +118,8 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell
-      title="Passwort erneuern"
-      lead="Lege ein neues Passwort für deinen Commander-Zugang fest."
+      title={t('Passwort erneuern')}
+      lead={t('Lege ein neues Passwort für deinen Commander-Zugang fest.')}
     >
       {error && (
         <div className="auth-error" role="alert">
@@ -127,15 +128,15 @@ export function ResetPasswordPage() {
       )}
       {complete ? (
         <div className="swu-auth__form" role="status">
-          <p className="swu-auth__notice">Dein Passwort wurde geändert.</p>
-          <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/login">
-            Zum Login
+          <p className="swu-auth__notice">{t('Dein Passwort wurde geändert.')}</p>
+          <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/#login">
+            {t('Zum Login')}
           </Link>
         </div>
       ) : (
         <form className="swu-auth__form" onSubmit={handleSubmit}>
           <label className="swu-field">
-            <span>Neues Passwort</span>
+            <span>{t('Neues Passwort')}</span>
             <input
               type="password"
               autoComplete="new-password"
@@ -146,7 +147,7 @@ export function ResetPasswordPage() {
             />
           </label>
           <label className="swu-field">
-            <span>Passwort bestätigen</span>
+            <span>{t('Passwort bestätigen')}</span>
             <input
               type="password"
               autoComplete="new-password"
@@ -157,7 +158,7 @@ export function ResetPasswordPage() {
             />
           </label>
           <SubmitButton loading={loading || !token}>
-            Passwort zurücksetzen
+            {t('Passwort zurücksetzen')}
           </SubmitButton>
         </form>
       )}

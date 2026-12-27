@@ -11,16 +11,17 @@ import {
   CONTACT_STANCE_LABELS,
 } from './starmap-contact-labels';
 import type { StarmapContactBundle } from './StarmapShipOverlay';
+import { t } from '../../lib/i18n';
 
 const ALERT_LABELS: Record<SpacecraftAlertState, string> = {
-  GREEN: 'Grün',
-  YELLOW: 'Gelb',
-  RED: 'Rot',
+  get GREEN() { return t('Grün'); },
+  get YELLOW() { return t('Gelb'); },
+  get RED() { return t('Rot'); },
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  IDLE: 'Bereit',
-  IN_COMBAT: 'Im Kampf',
+  get IDLE() { return t('Bereit'); },
+  get IN_COMBAT() { return t('Im Kampf'); },
 };
 
 interface StarmapContactPanelProps {
@@ -35,7 +36,7 @@ function locationText(
 ) {
   const { location } = contact;
   if (location.scope === 'GALAXY') return `${location.x}|${location.y}`;
-  const name = systemName(location.systemId) ?? `System ${location.systemId}`;
+  const name = systemName(location.systemId) ?? t('System {{systemId}}', { systemId: location.systemId });
   return `${name} · ${location.x}|${location.y}`;
 }
 
@@ -45,7 +46,7 @@ export function StarmapContactPanel({
   systemName,
   onClose,
 }: StarmapContactPanelProps) {
-  const title = `Schiffe auf Feld ${bundle.label}`;
+  const title = t('Schiffe auf Feld {{label}}', { label: bundle.label });
   return (
     <section
       aria-label={title}
@@ -57,7 +58,7 @@ export function StarmapContactPanel({
           type="button"
           onClick={onClose}
           className="text-xs text-swu-muted hover:text-swu-primary"
-          aria-label="Auswahl schließen"
+          aria-label={t('Auswahl schließen')}
         >
           ×
         </button>
@@ -113,24 +114,22 @@ export function StarmapContactPanel({
                     contact.management.status}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  Alarmstufe {ALERT_LABELS[contact.management.alertState]}
+                  {t('Alarmstufe {{value}}', { value: ALERT_LABELS[contact.management.alertState] })}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  Hülle {contact.management.hull}/{contact.management.hullMax}
+                  {t('Hülle {{hull}}/{{hullMax}}', { hull: contact.management.hull, hullMax: contact.management.hullMax })}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  Schilde {contact.management.shields}/
-                  {contact.management.shieldsMax}
+                  {t('Schilde {{shields}}/{{shieldsMax}}', { shields: contact.management.shields, shieldsMax: contact.management.shieldsMax })}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  EPS {contact.management.energy}/{contact.management.energyMax}
+                  {t('Energie {{energy}}/{{energyMax}}', { energy: contact.management.energy, energyMax: contact.management.energyMax })}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  Hyperantrieb {contact.management.warpdrive}/
-                  {contact.management.warpdriveMax}
+                  {t('Hyperantrieb {{warpdrive}}/{{warpdriveMax}}', { warpdrive: contact.management.warpdrive, warpdriveMax: contact.management.warpdriveMax })}
                 </p>
                 <p className="text-xs text-swu-muted">
-                  Crew {contact.management.crew}/{contact.management.crewMax}
+                  {t('Crew {{crew}}/{{crewMax}}', { crew: contact.management.crew, crewMax: contact.management.crewMax })}
                 </p>
               </>
             )}

@@ -135,7 +135,7 @@ export class SpacecraftScanService {
           'Gravitationswellenscanner ist nicht aktiv',
         );
       if (ship.energy < TACHYON_SCAN_ENERGY)
-        throw new BadRequestException('Nicht genug EPS');
+        throw new BadRequestException('Nicht genug Energie');
       const scannedAt = Date.now();
       ship.energy -= TACHYON_SCAN_ENERGY;
       scanner.lastScanAt = scannedAt;
@@ -524,7 +524,7 @@ export class SpacecraftScanService {
       throw new BadRequestException('Matrixsensoren sind nicht betriebsbereit');
     }
     if (ship.energy < 100) {
-      throw new BadRequestException('Es wird 100 EPS für die Analyse benötigt');
+      throw new BadRequestException('Es wird 100 Energie für die Analyse benötigt');
     }
     const signature = (await this.findSubspaceSignatures(ship, userId)).find(
       (entry) => entry.id === signatureId,
@@ -760,7 +760,7 @@ export class SpacecraftScanService {
       throw new BadRequestException(`${key} sind nicht aktiv`);
     if (sensor.integrity <= 0)
       throw new BadRequestException(`${key} ist zerstört`);
-    if (ship.energy < cost) throw new BadRequestException('Nicht genug EPS');
+    if (ship.energy < cost) throw new BadRequestException('Nicht genug Energie');
     ship.energy -= cost;
     ship.runtimeSystems = systems;
     await this.shipRepo.save(ship);

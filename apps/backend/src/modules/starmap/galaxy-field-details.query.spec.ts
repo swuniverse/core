@@ -169,7 +169,7 @@ describe('GalaxyFieldDetailsQuery', () => {
     ]);
 
     expect(details.get(1)).toMatchObject({
-      effectTexts: ['Leck am EPS', 'Ausfall der Tarnung'],
+      effectTexts: ['Leck im Energiesystem', 'Ausfall der Tarnung'],
       isImpassable: true,
     });
   });

@@ -6,6 +6,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { TradePrisonerOffers } from './TradePrisonerOffers';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -14,13 +15,13 @@ const lockedButtonClass = 'cursor-not-allowed border border-swu-border px-2 py-0
 
 /** Prestige shop of the faction trade posts: standard-fit ships; the bigger classes are listed but not buyable yet. */
 const SECTIONS: Array<{ category: string; title: string }> = [
-  { category: 'Zivil', title: 'Zivile Schiffe (Personenfähren, Kolonieschiffe)' },
-  { category: 'Frachter', title: 'Frachter' },
-  { category: 'Jäger', title: 'Jäger' },
-  { category: 'Korvette', title: 'Korvetten' },
-  { category: 'Fregatte', title: 'Fregatten' },
-  { category: 'Zerstörer', title: 'Zerstörer' },
-  { category: 'Kreuzer', title: 'Kreuzer' },
+  { get category() { return t('Zivil'); }, get title() { return t('Zivile Schiffe (Personenfähren, Kolonieschiffe)'); } },
+  { get category() { return t('Frachter'); }, get title() { return t('Frachter'); } },
+  { get category() { return t('Jäger'); }, get title() { return t('Jäger'); } },
+  { get category() { return t('Korvette'); }, get title() { return t('Korvetten'); } },
+  { get category() { return t('Fregatte'); }, get title() { return t('Fregatten'); } },
+  { get category() { return t('Zerstörer'); }, get title() { return t('Zerstörer'); } },
+  { get category() { return t('Kreuzer'); }, get title() { return t('Kreuzer'); } },
 ];
 const sectionIndex = (category: string) => {
   const index = SECTIONS.findIndex((section) => section.category === category);
@@ -49,7 +50,7 @@ export function TradeFactionShop({
       setShop(await api.get<TradeFactionShopDto>('/trade/faction-shop'));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Schiffsangebote konnten nicht geladen werden');
+      setError(err instanceof Error ? err.message : t('Schiffsangebote konnten nicht geladen werden'));
     }
   }, []);
 
@@ -66,42 +67,42 @@ export function TradeFactionShop({
       await load();
       onBought?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kauf fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Kauf fehlgeschlagen'));
     } finally {
       setBusy(false);
     }
   };
 
   const posts = shop?.posts.filter((post) => post.foreign === foreign) ?? [];
-  if (!shop) return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">Schiffsangebote werden geladen...</p>;
+  if (!shop) return error ? <p role="alert" className="text-red-300">{error}</p> : <p className="text-swu-muted">{t('Schiffsangebote werden geladen...')}</p>;
   return (
-    <section aria-label="Fraktionsschiffe" className="space-y-3">
+    <section aria-label={t('Fraktionsschiffe')} className="space-y-3">
       <TradePrisonerOffers foreign={foreign} />
-      <h2 className="text-sm font-bold">{foreign ? 'Herrenlose Schiffe' : 'Fraktionsschiffe'}</h2>
+      <h2 className="text-sm font-bold">{foreign ? t('Herrenlose Schiffe') : t('Fraktionsschiffe')}</h2>
       {foreign ? (
-        <p className="text-swu-primary">Wir haben ein paar prächtige Schiffe bergen können, wie wärs - schau dich einmal um, vielleicht gefällt dir ja eines davon</p>
+        <p className="text-swu-primary">{t('Wir haben ein paar prächtige Schiffe bergen können, wie wärs - schau dich einmal um, vielleicht gefällt dir ja eines davon')}</p>
       ) : (
-        <p>Dein Ansehen: <strong>{formatNumber(shop.prestige)}</strong>. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.</p>
+        <p>{t('Dein Ansehen:')}{' '}<strong>{formatNumber(shop.prestige)}</strong>{t('. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.')}</p>
       )}
       {notice && <p role="status" className="text-green-300">{notice}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {posts.map((post) => (
         <div key={post.tradePostId} className="space-y-1">
           <h3 className="font-bold">{post.tradePostName} <span className="text-swu-muted">({post.factionName})</span></h3>
-          {!post.hasLicense && <p className="text-amber-200">Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.</p>}
+          {!post.hasLicense && <p className="text-amber-200">{t('Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.')}</p>}
           <table className="w-full">
             <thead>
-              <tr className="text-left text-swu-muted"><th>Schiff</th><th>Klasse</th><th>
+              <tr className="text-left text-swu-muted"><th>{t('Schiff')}</th><th>{t('Klasse')}</th><th>
                 {foreign && onToggleCredits ? (
                   <button
                     type="button"
                     onClick={onToggleCredits}
-                    title="Klicken, um die Währung zu wechseln (1 Credit = 10 Ansehen, aufgerundet)"
+                    title={t('Klicken, um die Währung zu wechseln (1 Credit = 10 Ansehen, aufgerundet)')}
                     className="font-bold hover:text-swu-accent"
                   >
-                    Preis | {credits ? 'Credits' : 'Ansehen'}
+                    {t('Preis | {{value}}', { value: credits ? t('Credits') : t('Ansehen') })}
                   </button>
-                ) : 'Preis'}
+                ) : t('Preis')}
               </th><th /></tr>
             </thead>
             <tbody>
@@ -132,16 +133,16 @@ export function TradeFactionShop({
                       </button>
                     </td>
                     <td>{ship.category}</td>
-                    <td>{payCredits ? `${formatNumber(creditPrice(ship.price))} Credits` : `${formatNumber(ship.price)} Ansehen`}</td>
+                    <td>{payCredits ? t('{{value}} Credits', { value: formatNumber(creditPrice(ship.price)) }) : t('{{price}} Ansehen', { price: formatNumber(ship.price) })}</td>
                     <td>
                       <button
                         type="button"
                         className={ship.available ? buttonClass : lockedButtonClass}
-                        title={ship.available ? undefined : 'Noch nicht erhältlich'}
+                        title={ship.available ? undefined : t('Noch nicht erhältlich')}
                         disabled={busy || !ship.available || !post.hasLicense || !ship.buildplanName || (payCredits ? creditBalance < creditPrice(ship.price) : shop.prestige < ship.price)}
                         onClick={() => void buy(post.tradePostId, ship.shipClassKey)}
                       >
-                        Kaufen
+                        {t('Kaufen')}
                       </button>
                     </td>
                   </tr>,
@@ -150,7 +151,7 @@ export function TradeFactionShop({
                   rows.push(
                     <tr key={`${key}-plan`}>
                       <td colSpan={4} className="bg-black/30 p-2">
-                        <div className="flex flex-wrap gap-1" aria-label="Konfiguration">
+                        <div className="flex flex-wrap gap-1" aria-label={t('Konfiguration')}>
                           {plan.modules.map((module, index) => (
                             <img key={`${module.commodityId}-${index}`} src={commodityImage(module.commodityId)} alt={module.name} title={module.name} className="size-8 object-contain" />
                           ))}
@@ -166,7 +167,7 @@ export function TradeFactionShop({
           </table>
         </div>
       ))}
-      {!posts.length && <p className="text-swu-muted">{foreign ? 'Kein Hutten-Handelsposten verfügbar.' : 'Keine Versorgungsstelle deiner Fraktion verfügbar.'}</p>}
+      {!posts.length && <p className="text-swu-muted">{foreign ? t('Kein Hutten-Handelsposten verfügbar.') : t('Keine Versorgungsstelle deiner Fraktion verfügbar.')}</p>}
     </section>
   );
 }

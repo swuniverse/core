@@ -16,13 +16,14 @@ import type {
 import { api, ApiError } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { PlanetImg } from '../components/PlanetImg';
+import { t } from '../lib/i18n';
 
 const FACTION_ZONE_LABELS: Record<string, string> = {
-  REBEL: 'Rebellen',
-  EMPIRE: 'Imperium',
-  NEUTRAL: 'Neutral',
-  CONTESTED: 'Umkämpft',
-  UNKNOWN: 'Unbekannt',
+  get REBEL() { return t('Rebellen'); },
+  get EMPIRE() { return t('Imperium'); },
+  get NEUTRAL() { return t('Neutral'); },
+  get CONTESTED() { return t('Umkämpft'); },
+  get UNKNOWN() { return t('Unbekannt'); },
 };
 
 type UserWithOnboarding = UserProfile & {
@@ -207,7 +208,7 @@ export function OnboardingPage() {
       }
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Failed to load onboarding',
+        err instanceof ApiError ? err.message : t('Failed to load onboarding'),
       );
     } finally {
       setLoading(false);
@@ -245,7 +246,7 @@ export function OnboardingPage() {
       setSelectedPlanetId(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Failed to load systems',
+        err instanceof ApiError ? err.message : t('Failed to load systems'),
       );
     } finally {
       setSaving(false);
@@ -272,7 +273,7 @@ export function OnboardingPage() {
       setSelectedZoneSlot(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Failed to load planets',
+        err instanceof ApiError ? err.message : t('Failed to load planets'),
       );
     } finally {
       setSaving(false);
@@ -301,7 +302,7 @@ export function OnboardingPage() {
       setError(
         err instanceof ApiError
           ? err.message
-          : 'Fraktion konnte nicht gewählt werden',
+          : t('Fraktion konnte nicht gewählt werden'),
       );
     } finally {
       setSaving(false);
@@ -329,7 +330,7 @@ export function OnboardingPage() {
       setNextObjective(claimRes.nextObjective ?? null);
     } catch (err) {
       setClaimError(
-        err instanceof ApiError ? err.message : 'Failed to claim homeworld',
+        err instanceof ApiError ? err.message : t('Failed to claim homeworld'),
       );
       if (selectedSystemId) await loadPlanets(selectedSystemId);
     } finally {
@@ -357,7 +358,7 @@ export function OnboardingPage() {
   if (loading) {
     return (
       <div className="min-h-[calc(100svh-52px-56px-env(safe-area-inset-bottom,0px))] flex items-center justify-center text-swu-muted">
-        Loading onboarding...
+        {t('Loading onboarding...')}
       </div>
     );
   }
@@ -368,15 +369,13 @@ export function OnboardingPage() {
         <div className="max-w-5xl mx-auto space-y-8">
           <div className="bg-swu-surface border border-swu-border rounded-lg p-8">
             <p className="text-sm uppercase tracking-[0.3em] text-swu-muted mb-2">
-              Onboarding complete
+              {t('Onboarding complete')}
             </p>
             <h1 className="text-3xl font-bold text-swu-accent">
-              Homeworld secured
+              {t('Homeworld secured')}
             </h1>
             <p className="text-swu-muted mt-2">
-              Deine Heimatwelt ist bereit. Der nächste Schritt ist Forschung und
-              Aufbau deiner Werft — dein erstes Schiff entsteht später im
-              Spielverlauf.
+              {t('Deine Heimatwelt ist bereit. Der nächste Schritt ist Forschung und Aufbau deiner Werft — dein erstes Schiff entsteht später im Spielverlauf.')}
             </p>
           </div>
 
@@ -384,50 +383,48 @@ export function OnboardingPage() {
             <div className="bg-swu-surface border border-swu-border rounded-lg p-6 space-y-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.25em] text-swu-muted mb-2">
-                  Starter Colony
+                  {t('Starter Colony')}
                 </p>
                 <h2 className="text-2xl font-bold text-swu-primary">
                   <BbCodeText text={starterColony.name} as="span" inlineOnly />
                 </h2>
                 <p className="text-sm text-swu-muted mt-1">
-                  {starterColony.locationLabel || 'Unknown location'}
+                  {starterColony.locationLabel || t('Unknown location')}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <InfoStat
-                  label="Population"
+                  label={t('Population')}
                   value={`${starterColony.population}/${starterColony.populationMax}`}
                 />
                 <InfoStat
-                  label="Energy"
+                  label={t('Energy')}
                   value={`${starterColony.energy}/${starterColony.energyMax}`}
                 />
                 <InfoStat
-                  label="Storage"
+                  label={t('Storage')}
                   value={`${starterColony.storageUsed}/${starterColony.storageMax}`}
                 />
-                <InfoStat label="Colony ID" value={`#${starterColony.id}`} />
+                <InfoStat label={t('Colony ID')} value={`#${starterColony.id}`} />
               </div>
             </div>
 
             <div className="bg-swu-surface border border-swu-border rounded-lg p-6 space-y-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.25em] text-swu-muted mb-2">
-                  Naechster Schritt
+                  {t('Naechster Schritt')}
                 </p>
                 <h2 className="text-2xl font-bold text-swu-primary">
-                  {nextObjective?.label ?? 'Kolonie pruefen'}
+                  {nextObjective?.label ?? t('Kolonie pruefen')}
                 </h2>
                 <p className="text-sm text-swu-muted mt-1">
-                  Baue zuerst deine Heimatwelt auf, starte Forschung und schalte
-                  den Werftbetrieb frei. So entsteht Schritt fuer Schritt deine
-                  erste eigene Flotte.
+                  {t('Baue zuerst deine Heimatwelt auf, starte Forschung und schalte den Werftbetrieb frei. So entsteht Schritt fuer Schritt deine erste eigene Flotte.')}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-3 text-sm">
                 <InfoStat
-                  label="Aufbaupfad"
-                  value="Forschung → Werfthub → Schiffbau"
+                  label={t('Aufbaupfad')}
+                  value={t('Forschung → Werfthub → Schiffbau')}
                 />
               </div>
             </div>
@@ -439,21 +436,21 @@ export function OnboardingPage() {
               onClick={() => navigate('/')}
               className="bg-swu-primary hover:bg-swu-accent text-white font-bold py-3 px-6 rounded transition-colors"
             >
-              Open Maindesk
+              {t('Open Maindesk')}
             </button>
             <button
               type="button"
               onClick={() => navigate(`/colonies?selected=${starterColony.id}`)}
               className="border border-swu-border hover:border-swu-primary text-swu-text py-3 px-6 rounded transition-colors"
             >
-              Open Colony
+              {t('Open Colony')}
             </button>
             <button
               type="button"
               onClick={() => navigate(nextObjective?.href ?? '/research')}
               className="border border-swu-border hover:border-swu-primary text-swu-text py-3 px-6 rounded transition-colors"
             >
-              Forschung oeffnen
+              {t('Forschung oeffnen')}
             </button>
           </div>
         </div>
@@ -473,17 +470,13 @@ export function OnboardingPage() {
         <div className="space-y-8">
           <div>
             <p className="text-sm uppercase tracking-[0.3em] text-swu-muted mb-2">
-              Kolonisierung
+              {t('Kolonisierung')}
             </p>
             <h1 className="text-3xl font-bold text-swu-accent">
-              Heimatwelt waehlen
+              {t('Heimatwelt waehlen')}
             </h1>
             <p className="text-swu-muted mt-2">
-              Waehle Sektor, System und Planet. Als Startplaneten werden nur
-              kolonialisierbare M-, L- oder O-Klasse-Planeten angezeigt; andere
-              Klassen benoetigen spaeter passende Technologie. Claim erstellt
-              Starter-Kolonie mit Startressourcen. Dein erstes Schiff baust du
-              spaeter ueber Forschung und Werft.
+              {t('Waehle Sektor, System und Planet. Als Startplaneten werden nur kolonialisierbare M-, L- oder O-Klasse-Planeten angezeigt; andere Klassen benoetigen spaeter passende Technologie. Claim erstellt Starter-Kolonie mit Startressourcen. Dein erstes Schiff baust du spaeter ueber Forschung und Werft.')}
             </p>
           </div>
 
@@ -495,7 +488,7 @@ export function OnboardingPage() {
 
           {!selectedFaction && (
             <section className="bg-swu-surface border border-swu-border rounded-lg p-6">
-              <h2 className="text-lg font-bold mb-4">1. Fraktion</h2>
+              <h2 className="text-lg font-bold mb-4">{t('1. Fraktion')}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {factions.filter((faction) => Object.values(Faction).includes(faction.key)).map((faction) => {
                   return (
@@ -520,17 +513,17 @@ export function OnboardingPage() {
                       {faction.playerLimit > 0 && (
                         <span className="ml-2 text-xs text-swu-muted">
                           {faction.playerCount}/{faction.playerLimit}
-                          {!faction.hasFreePlayerSlots && ' – voll'}
+                          {!faction.hasFreePlayerSlots && ` ${t('– voll')}`}
                         </span>
                       )}
                       {!faction.isSelectable ? (
                         <span className="mt-2 block text-xs text-swu-muted">
-                          Derzeit nicht für neue Spieler wählbar
+                          {t('Derzeit nicht für neue Spieler wählbar')}
                         </span>
                       ) : (
                         !faction.hasFreePlayerSlots && (
                           <span className="mt-2 block text-xs text-swu-muted">
-                            Alle vorgesehenen Spielerplätze sind belegt
+                            {t('Alle vorgesehenen Spielerplätze sind belegt')}
                           </span>
                         )
                       )}
@@ -542,22 +535,22 @@ export function OnboardingPage() {
           )}
           {selectedFaction && (
             <section className="bg-swu-surface border border-swu-border rounded-lg p-6">
-              <h2 className="text-lg font-bold mb-2">Fraktion</h2>
+              <h2 className="text-lg font-bold mb-2">{t('Fraktion')}</h2>
               <p className="text-swu-primary font-bold">
                 {selectedFactionOption?.name ?? selectedFaction}
               </p>
               <p className="text-sm text-swu-muted mt-1">
-                Deine Fraktion bleibt beim Weltreset erhalten.
+                {t('Deine Fraktion bleibt beim Weltreset erhalten.')}
               </p>
             </section>
           )}
 
           <section className="bg-swu-surface border border-swu-border rounded-lg p-6">
             <h2 className="text-lg font-bold mb-4">
-              {selectedFaction ? '1. Sektor' : '2. Sektor'}
+              {selectedFaction ? t('1. Sektor') : t('2. Sektor')}
             </h2>
             <div className="flex items-center gap-3 mb-4">
-              <label className="text-sm text-swu-muted">Layer</label>
+              <label className="text-sm text-swu-muted">{t('Layer')}</label>
               <select
                 value={selectedLayerId ?? ''}
                 onChange={(event) => {
@@ -581,8 +574,7 @@ export function OnboardingPage() {
 
             {sectors.length === 0 && (
               <p className="text-swu-muted text-sm">
-                Keine Karte vorhanden. Ein Admin muss zuerst die Galaxie
-                generieren.
+                {t('Keine Karte vorhanden. Ein Admin muss zuerst die Galaxie generieren.')}
               </p>
             )}
 
@@ -619,28 +611,27 @@ export function OnboardingPage() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs text-swu-muted mb-1">
-                        <span>Sektor</span>
+                        <span>{t('Sektor')}</span>
                         <span>
                           {FACTION_ZONE_LABELS[
                             sector?.dominantFactionZone ?? ''
-                          ] ?? 'Unbekannt'}
+                          ] ?? t('Unbekannt')}
                         </span>
                       </div>
                       <div className="font-bold">
                         {x + 1} | {y + 1}
                       </div>
                       <div className="mt-2 text-xs text-swu-muted">
-                        Systeme:{' '}
-                        {sector?.playableSystemCount ??
+                        {t('Systeme: {{value}}', { value: sector?.playableSystemCount ??
                           sector?.systemCount ??
-                          0}
+                          0 })}
                       </div>
                       <div
                         className={`text-xs ${available > 0 ? 'text-swu-success' : 'text-red-300'}`}
                       >
                         {available > 0
-                          ? `Startwelten: ${available}/${sector?.totalStarterPlanets ?? 0}`
-                          : 'Keine freien Startwelten'}
+                          ? t('Startwelten: {{available}}/{{totalStarterPlanets}}', { available, totalStarterPlanets: sector?.totalStarterPlanets ?? 0 })
+                          : t('Keine freien Startwelten')}
                       </div>
                     </button>
                   );
@@ -652,11 +643,11 @@ export function OnboardingPage() {
           <section className="grid lg:grid-cols-2 gap-6">
             <div className="bg-swu-surface border border-swu-border rounded-lg p-6">
               <h2 className="text-lg font-bold mb-4">
-                {selectedFaction ? '2. System' : '3. System'}
+                {selectedFaction ? t('2. System') : t('3. System')}
               </h2>
               <div className="space-y-3 max-h-[420px] overflow-auto pr-1">
                 {systems.length === 0 && (
-                  <p className="text-swu-muted text-sm">Choose sector first.</p>
+                  <p className="text-swu-muted text-sm">{t('Choose sector first.')}</p>
                 )}
                 {systems.map((system) => (
                   <button
@@ -679,7 +670,7 @@ export function OnboardingPage() {
                       {system.name}
                     </div>
                     <div className="text-xs text-swu-muted mt-1">
-                      Coordinates: {system.cx} | {system.cy}
+                      {t('Coordinates: {{cx}} | {{cy}}', { cx: system.cx, cy: system.cy })}
                     </div>
                   </button>
                 ))}
@@ -688,19 +679,17 @@ export function OnboardingPage() {
 
             <div className="bg-swu-surface border border-swu-border rounded-lg p-6">
               <h2 className="text-lg font-bold mb-2">
-                {selectedFaction ? '3. Planet' : '4. Planet'}
+                {selectedFaction ? t('3. Planet') : t('4. Planet')}
               </h2>
               <p className="text-xs text-swu-muted mb-4">
-                Als Heimatwelt sind SWU-Planeten mit den Biomen C (Gemaessigt) und
-                E (Tropisch) moeglich. Nur wenn kein solcher Planet mehr frei
-                ist, werden M-, L- und O-Klasse-Planeten angeboten.
+                {t('Als Heimatwelt sind SWU-Planeten mit den Biomen C (Gemaessigt) und E (Tropisch) moeglich. Nur wenn kein solcher Planet mehr frei ist, werden M-, L- und O-Klasse-Planeten angeboten.')}
               </p>
               <div className="space-y-3 max-h-[420px] overflow-auto pr-1">
                 {planets.length === 0 && (
                   <p className="text-swu-muted text-sm">
                     {selectedSystemId
-                      ? 'In diesem System gibt es keine geeigneten Startplaneten.'
-                      : 'Choose system first.'}
+                      ? t('In diesem System gibt es keine geeigneten Startplaneten.')
+                      : t('Choose system first.')}
                   </p>
                 )}
                 {planets.map((planet) => {
@@ -736,14 +725,14 @@ export function OnboardingPage() {
                         )}
                         <div>
                           <div className="font-bold text-swu-primary">
-                            {planet.name ?? `Planet ${planet.id}`}
+                            {planet.name ?? t('Planet {{id}}', { id: planet.id })}
                           </div>
                           <div className="text-xs text-swu-muted mt-1">
-                            Position: {planet.posX} | {planet.posY}
+                            {t('Position: {{posX}} | {{posY}}', { posX: planet.posX, posY: planet.posY })}
                             {!isSwu && (
                               <>
                                 {' '}
-                                · Klasse {classLabel}
+                                {t('· Klasse {{classLabel}}', { classLabel })}
                                 <span className="ml-1 text-swu-muted/70">
                                   — {getStuClassDescription(planet.classId)}
                                 </span>
@@ -766,8 +755,7 @@ export function OnboardingPage() {
                                   : 'border-swu-border text-swu-muted hover:border-swu-primary'
                               }`}
                             >
-                              {zone.label} · Biom {zone.letter}
-                              {zone.primaryBiome ? ` (${zone.primaryBiome})` : ''}
+                              {t('{{label}} · Biom {{letter}}{{value}}', { label: zone.label, letter: zone.letter, value: zone.primaryBiome ? ` (${zone.primaryBiome})` : '' })}
                             </button>
                           ))}
                         </div>
@@ -778,16 +766,16 @@ export function OnboardingPage() {
               </div>
               <div className="mt-4 rounded border border-swu-border bg-swu-bg/40 p-4">
                 <h4 className="text-xs font-bold text-swu-muted uppercase tracking-wide mb-2">
-                  Planetentypen
+                  {t('Planetentypen')}
                 </h4>
                 <p className="text-xs text-swu-muted mb-2">
-                  Fallback (nur wenn kein SWU-Planet mit Biom C/E frei ist): M-, L- und O-Klasse.
+                  {t('Fallback (nur wenn kein SWU-Planet mit Biom C/E frei ist): M-, L- und O-Klasse.')}
                 </p>
                 <div className="space-y-1 text-xs text-swu-muted">
                   {STARTER_PLANET_CLASS_DESCRIPTIONS.map(([key, desc]) => (
                     <div key={key}>
                       <span className="font-bold text-swu-primary">
-                        {key}-Klasse:
+                        {t('{{key}}-Klasse:', { key })}
                       </span>{' '}
                       {desc}
                     </div>
@@ -799,10 +787,9 @@ export function OnboardingPage() {
 
           <section className="bg-swu-surface border border-swu-border rounded-lg p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold">5. Claim</h2>
+              <h2 className="text-lg font-bold">{t('5. Claim')}</h2>
               <p className="text-sm text-swu-muted mt-1">
-                Final step. Creates your starter colony and stores starting
-                resources there.
+                {t('Final step. Creates your starter colony and stores starting resources there.')}
               </p>
               {claimError && (
                 <p role="alert" className="mt-2 text-sm text-swu-danger">
@@ -821,7 +808,7 @@ export function OnboardingPage() {
               onClick={() => void claimHomeworld()}
               className="bg-swu-primary hover:bg-swu-accent disabled:opacity-50 text-white font-bold py-3 px-6 rounded transition-colors"
             >
-              {saving ? 'Claiming...' : 'Claim Homeworld'}
+              {saving ? t('Claiming...') : t('Claim Homeworld')}
             </button>
           </section>
         </div>
@@ -829,48 +816,48 @@ export function OnboardingPage() {
         <aside className="bg-swu-surface border border-swu-border rounded-lg p-6 space-y-4 sticky top-8">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-swu-muted mb-2">
-              Zusammenfassung
+              {t('Zusammenfassung')}
             </p>
             <h2 className="text-xl font-bold text-swu-accent">
-              Gewaehlter Pfad
+              {t('Gewaehlter Pfad')}
             </h2>
             <p className="text-sm text-swu-muted mt-1">
-              Pruefe deine Auswahl vor der Gruendung deiner Heimatwelt.
+              {t('Pruefe deine Auswahl vor der Gruendung deiner Heimatwelt.')}
             </p>
           </div>
 
           <InfoStat
-            label="Faction"
-            value={selectedFactionOption?.name || 'Not selected'}
+            label={t('Faction')}
+            value={selectedFactionOption?.name || t('Not selected')}
           />
           <InfoStat
-            label="Sector"
+            label={t('Sector')}
             value={
               selectedSector
                 ? `${selectedSector.sectorX + 1} | ${selectedSector.sectorY + 1}`
-                : 'Not selected'
+                : t('Not selected')
             }
           />
           <InfoStat
-            label="System"
-            value={selectedSystem?.name || 'Not selected'}
+            label={t('System')}
+            value={selectedSystem?.name || t('Not selected')}
           />
           <InfoStat
-            label="Planet"
+            label={t('Planet')}
             value={
               selectedPlanet?.name ||
-              (selectedPlanet ? `Planet ${selectedPlanet.id}` : 'Not selected')
+              (selectedPlanet ? t('Planet {{id}}', { id: selectedPlanet.id }) : t('Not selected'))
             }
           />
           <div className="rounded border border-swu-border bg-swu-bg/40 p-4 text-sm text-swu-muted">
             <p className="font-bold text-swu-primary mb-2">
-              Was bei der Gruendung passiert
+              {t('Was bei der Gruendung passiert')}
             </p>
             <ul className="space-y-1 list-disc pl-4">
               <li>
-                Deine erste Kolonie wird auf dem gewaehlten Planeten gegruendet.
+                {t('Deine erste Kolonie wird auf dem gewaehlten Planeten gegruendet.')}
               </li>
-              <li>Startressourcen werden im Kolonielager eingelagert.</li>
+              <li>{t('Startressourcen werden im Kolonielager eingelagert.')}</li>
             </ul>
           </div>
         </aside>

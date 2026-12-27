@@ -54,7 +54,10 @@ function setup(options: { mail?: boolean } = {}) {
     {} as never,
     tokenService as never,
     config as never,
-    { getSettings: jest.fn(async () => ({ default_view: 'maindesk' })) } as never,
+    {
+      getSettings: jest.fn(async () => ({ default_view: 'maindesk' })),
+      getLocale: jest.fn(async () => 'en'),
+    } as never,
   );
   return { service, user, userRepo, tokenService, mail };
 }

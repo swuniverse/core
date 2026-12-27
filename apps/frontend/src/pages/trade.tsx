@@ -20,18 +20,19 @@ import { TradeAccountBox } from '../components/trade/TradeAccountBox';
 import { formatNumber } from '../lib/format';
 import { api } from '../services/api';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 type TradeTab = 'accounts' | 'offers' | 'basic' | 'deals' | 'sabacc' | 'droids';
 
 type CommodityName = { id: number; name: string };
 
 const TABS: { key: TradeTab; label: string }[] = [
-  { key: 'accounts', label: 'Warenkonten' },
-  { key: 'offers', label: 'Meine Angebote' },
-  { key: 'basic', label: 'Versorgungsstelle' },
-  { key: 'deals', label: 'Hutten-Deals' },
-  { key: 'sabacc', label: 'Sabacc' },
-  { key: 'droids', label: 'Droiden-Handel' },
+  { key: 'accounts', get label() { return t('Warenkonten'); } },
+  { key: 'offers', get label() { return t('Meine Angebote'); } },
+  { key: 'basic', get label() { return t('Versorgungsstelle'); } },
+  { key: 'deals', get label() { return t('Hutten-Deals'); } },
+  { key: 'sabacc', get label() { return t('Sabacc'); } },
+  { key: 'droids', get label() { return t('Droiden-Handel'); } },
 ];
 
 function locationLink(location: SpaceLocationDto) {
@@ -42,19 +43,19 @@ function locationLink(location: SpaceLocationDto) {
         to={`/starmap?layer=${layerId}&x=${location.x}&y=${location.y}`}
         className="text-swu-accent hover:underline"
       >
-        Ebene {layerId} {location.x}:{location.y}
+        {t('Ebene {{layerId}} {{x}}:{{y}}', { layerId, x: location.x, y: location.y })}
       </Link>
     );
   }
   return (
     <span>
-      System {location.systemId} {location.x}:{location.y}
+      {t('System {{systemId}} {{x}}:{{y}}', { systemId: location.systemId, x: location.x, y: location.y })}
     </span>
   );
 }
 
 function PostLocation({ post }: { post: TradePostListItemDto }) {
-  if (!post.location) return <span className="text-swu-muted">Unbekannt</span>;
+  if (!post.location) return <span className="text-swu-muted">{t('Unbekannt')}</span>;
   return locationLink(post.location);
 }
 
@@ -87,7 +88,7 @@ export function TradePage() {
       .catch((err: unknown) => {
         if (!cancelled)
           setError(
-            err instanceof Error ? err.message : 'Handelsdaten konnten nicht geladen werden',
+            err instanceof Error ? err.message : t('Handelsdaten konnten nicht geladen werden'),
           );
       });
     return () => {
@@ -101,7 +102,7 @@ export function TradePage() {
 
   const commodityName = useMemo(() => {
     const names = new Map(commodities.map((entry) => [entry.id, entry.name]));
-    return (id: number) => names.get(id) ?? `Ware #${id}`;
+    return (id: number) => names.get(id) ?? t('Ware #{{id}}', { id });
   }, [commodities]);
 
   const selectedPost = posts?.find((post) => post.id === selectedPostId) ?? null;
@@ -120,7 +121,7 @@ export function TradePage() {
     setSearchParams(params);
   };
 
-  const segments: PageHeaderSegment[] = [{ label: 'Handel', to: '/trade' }];
+  const segments: PageHeaderSegment[] = [{ label: t('Handel'), to: '/trade' }];
   if (selectedPost) {
     segments.push({ label: selectedPost.name });
   } else if (tab) {
@@ -130,7 +131,7 @@ export function TradePage() {
   return (
     <main className="space-y-2 text-xs">
       <PageHeader segments={segments} />
-      <nav className="flex gap-1 max-lg:flex-wrap" aria-label="Handelsbereiche">
+      <nav className="flex gap-1 max-lg:flex-wrap" aria-label={t('Handelsbereiche')}>
         {TABS.map((entry) => (
           <button
             key={entry.key}
@@ -150,7 +151,7 @@ export function TradePage() {
       {error ? (
         <p role="alert" className="text-red-300">{error}</p>
       ) : !posts || !overview ? (
-        <p className="text-swu-muted">Handelsdaten werden geladen...</p>
+        <p className="text-swu-muted">{t('Handelsdaten werden geladen...')}</p>
       ) : selectedPost ? (
         <PostInfo
           post={selectedPost}
@@ -197,7 +198,7 @@ function AccountsTab({
   if (overview.accountBoxes.length === 0) {
     return (
       <p className="border border-swu-border bg-black/30 p-2 text-swu-muted">
-        Du besitzt keine Warenkonten.
+        {t('Du besitzt keine Warenkonten.')}
       </p>
     );
   }
@@ -237,42 +238,42 @@ function PostInfo({
   return (
     <section className="max-w-3xl border border-swu-border bg-black/30">
       <h2 className="flex justify-between border-b border-swu-border px-2 py-1 font-bold text-swu-primary">
-        <span>Posteninfo: {post.name}</span>
+        <span>{t('Posteninfo: {{name}}', { name: post.name })}</span>
         <button type="button" onClick={onBack} className="text-swu-accent hover:underline">
-          Zurück
+          {t('Zurück')}
         </button>
       </h2>
       <dl className="grid grid-cols-[10rem_1fr] gap-x-2 gap-y-1 p-2">
-        <dt className="text-swu-muted">Beschreibung</dt>
+        <dt className="text-swu-muted">{t('Beschreibung')}</dt>
         <dd>{post.description || '—'}</dd>
-        <dt className="text-swu-muted">Handelsnetz</dt>
-        <dd>Netz {post.networkId}</dd>
-        <dt className="text-swu-muted">Betreiber</dt>
+        <dt className="text-swu-muted">{t('Handelsnetz')}</dt>
+        <dd>{t('Netz {{networkId}}', { networkId: post.networkId })}</dd>
+        <dt className="text-swu-muted">{t('Betreiber')}</dt>
         <dd>
-          <PlayerName name={post.owner?.name ?? 'Verlassen'} />
+          <PlayerName name={post.owner?.name ?? t('Verlassen')} />
           {post.owner && <PmLink playerId={post.owner.id} playerName={post.owner.name} className="ml-1 align-middle" />}
         </dd>
-        <dt className="text-swu-muted">Ort</dt>
+        <dt className="text-swu-muted">{t('Ort')}</dt>
         <dd>
           <PostLocation post={post} />
         </dd>
-        <dt className="text-swu-muted">Stufe</dt>
+        <dt className="text-swu-muted">{t('Stufe')}</dt>
         <dd>{post.level}</dd>
-        <dt className="text-swu-muted">Lagerlimit</dt>
+        <dt className="text-swu-muted">{t('Lagerlimit')}</dt>
         <dd className="font-mono">{formatNumber(post.storageLimit)}</dd>
-        <dt className="text-swu-muted">Transferkapazität</dt>
+        <dt className="text-swu-muted">{t('Transferkapazität')}</dt>
         <dd className="font-mono">{formatNumber(post.transferCapacity)}</dd>
-        <dt className="text-swu-muted">Warenkonto</dt>
+        <dt className="text-swu-muted">{t('Warenkonto')}</dt>
         <dd>
           {post.licenseStatus === 'ACCOUNT'
             ? stock.length === 0
-              ? 'Vorhanden, leer'
+              ? t('Vorhanden, leer')
               : stock
                   .map((row) => `${commodityName(row.commodityId)} ${formatNumber(row.amount)}`)
                   .join(', ')
-            : 'Keines'}
+            : t('Keines')}
         </dd>
-        <dt className="text-swu-muted">Eigene Schiffe vor Ort</dt>
+        <dt className="text-swu-muted">{t('Eigene Schiffe vor Ort')}</dt>
         <dd>
           {ships.length === 0 ? (
             '—'

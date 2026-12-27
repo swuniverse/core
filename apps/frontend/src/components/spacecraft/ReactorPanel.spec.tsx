@@ -138,13 +138,13 @@ describe('ReactorPanel', () => {
       throw new Error('Verteilung blockiert');
     });
     render(<TestReactorPanel {...props} />);
-    fireEvent.change(screen.getByLabelText('Reaktorverteilung EPS-Anteil'), {
+    fireEvent.change(screen.getByLabelText('Reaktorverteilung Energie-Anteil'), {
       target: { value: '25' },
     });
     expect(
       (
         screen.getByLabelText(
-          'Reaktorverteilung EPS-Anteil',
+          'Reaktorverteilung Energie-Anteil',
         ) as HTMLInputElement
       ).value,
     ).toBe('25');
@@ -161,7 +161,7 @@ describe('ReactorPanel', () => {
     expect(
       (
         screen.getByLabelText(
-          'Reaktorverteilung EPS-Anteil',
+          'Reaktorverteilung Energie-Anteil',
         ) as HTMLInputElement
       ).value,
     ).toBe('30');

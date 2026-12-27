@@ -3059,7 +3059,7 @@ describe('Movement original-state persistence (PostgreSQL)', () => {
 
     it.each([
       ['GALAXY', { warpdrive: 0 }, 'Nicht genügend Hyperantriebsladung für den Galaxieflug'],
-      ['SYSTEM', { energy: 0 }, 'Nicht genügend EPS für die Navigation'],
+      ['SYSTEM', { energy: 0 }, 'Nicht genügend Energie für die Navigation'],
     ] as const)('refuses %s without resources and counts no field', async (mode, empty, message) => {
       const { run } = await flight(mode);
       await updateLeader(empty);

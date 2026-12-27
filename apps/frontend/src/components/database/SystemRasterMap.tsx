@@ -8,6 +8,7 @@ import {
   getStarTileIdAt,
   isStarObject,
 } from '../../lib/starmap-render';
+import { t } from '../../lib/i18n';
 
 export type SystemRasterField = {
   id: number;
@@ -34,9 +35,9 @@ export type SystemRasterDetail = {
 };
 
 const OBJECT_TYPE_LABELS: Record<number, string> = {
-  1: 'Planet',
-  2: 'Mond',
-  3: 'Asteroidenfeld',
+  get 1() { return t('Planet'); },
+  get 2() { return t('Mond'); },
+  get 3() { return t('Asteroidenfeld'); },
 };
 
 const CELL_SIZE = 40;
@@ -64,7 +65,7 @@ export function SystemRasterMap({
 
   return (
     <div
-      aria-label="Kartographische Systemkarte"
+      aria-label={t('Kartographische Systemkarte')}
       className="overflow-auto border border-swu-border bg-black/50"
     >
       <div
@@ -104,8 +105,8 @@ export function SystemRasterMap({
               const terrain = field ? systemFieldBackground(fieldType, x, y) : null;
               const mask = nebulaEdgeMask(fieldType, { top: fieldsByCoordinate.get(`${x}:${y - 1}`)?.fieldType, right: fieldsByCoordinate.get(`${x + 1}:${y}`)?.fieldType, bottom: fieldsByCoordinate.get(`${x}:${y + 1}`)?.fieldType, left: fieldsByCoordinate.get(`${x - 1}:${y}`)?.fieldType });
               const label = field
-                ? `Feld ${x}:${y}: ${object?.name ?? fieldType?.name ?? 'Unbekannt'}`
-                : `Feld ${x}:${y}: Unkartographiertes Rasterfeld`;
+                ? t('Feld {{x}}:{{y}}: {{value}}', { x, y, value: object?.name ?? fieldType?.name ?? t('Unbekannt') })
+                : t('Feld {{x}}:{{y}}: Unkartographiertes Rasterfeld', { x, y });
 
               return (
                 <button
@@ -181,5 +182,5 @@ export function SystemRasterMap({
 }
 
 export function celestialObjectTypeLabel(objectType: number): string {
-  return OBJECT_TYPE_LABELS[objectType] ?? 'Himmelskörper';
+  return OBJECT_TYPE_LABELS[objectType] ?? t('Himmelskörper');
 }

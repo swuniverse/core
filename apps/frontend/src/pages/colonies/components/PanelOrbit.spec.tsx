@@ -80,7 +80,7 @@ describe('PanelOrbit landing', () => {
 
     expect(screen.getByText('Hülle')).toBeTruthy();
     expect(screen.getByText('Schilde')).toBeTruthy();
-    expect(screen.getByText('EPS')).toBeTruthy();
+    expect(screen.getByText('Energie')).toBeTruthy();
     expect(screen.getByText('Hyperantrieb')).toBeTruthy();
     expect(screen.getByText('8/20')).toBeTruthy();
 
@@ -94,7 +94,7 @@ describe('PanelOrbit landing', () => {
     expect(selector).toBeTruthy();
     expect(screen.getAllByText('Hülle')).toHaveLength(2);
     expect(screen.getAllByText('Schilde')).toHaveLength(2);
-    expect(screen.getAllByText('EPS')).toHaveLength(2);
+    expect(screen.getAllByText('Energie')).toHaveLength(2);
     expect(screen.getAllByText('Hyperantrieb')).toHaveLength(2);
   });
 });

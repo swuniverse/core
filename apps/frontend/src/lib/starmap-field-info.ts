@@ -3,6 +3,7 @@ import type {
   StarmapGalaxyFieldDto,
   StarmapTerritoryOwnerDto,
 } from '@swuniverse/shared';
+import { t } from './i18n';
 
 /** Trade post marker on the galaxy map (STU `tradepost` icon); the legend uses the same colour. */
 export const TRADE_POST_COLOR = 0xf59e0b;
@@ -10,15 +11,15 @@ export const TRADE_POST_COLOR = 0xf59e0b;
 /** STU `getTerritoryOwnerTitle`. */
 export function territoryOwnerTitle(owner: StarmapTerritoryOwnerDto): string {
   return owner.allianceName
-    ? `Gebiet: ${owner.allianceName} (${owner.playerName})`
-    : `Gebiet: ${owner.playerName}`;
+    ? t('Gebiet: {{allianceName}} ({{playerName}})', { allianceName: owner.allianceName, playerName: owner.playerName })
+    : t('Gebiet: {{playerName}}', { playerName: owner.playerName });
 }
 
 /** STU `getTradepostTitle`. */
 export function tradePostTitle(post: StarmapFieldTradePostDto): string {
   const condition = post.licenseCondition;
   return condition
-    ? `${post.name} (Lizenz für ${condition.durationDays} Tage: ${condition.amount} ${condition.commodityName})`
+    ? t('{{name}} (Lizenz für {{durationDays}} Tage: {{amount}} {{commodityName}})', { name: post.name, durationDays: condition.durationDays, amount: condition.amount, commodityName: condition.commodityName })
     : post.name;
 }
 
@@ -29,14 +30,14 @@ export function fieldTooltipLines(field: StarmapGalaxyFieldDto): string[] {
   if (!details) return lines;
 
   lines.push(...details.effectTexts);
-  if (details.isImpassable) lines.push('Unpassierbar');
+  if (details.isImpassable) lines.push(t('Unpassierbar'));
   if (details.territoryOwner) lines.push(territoryOwnerTitle(details.territoryOwner));
 
   // STU `getTitle`: "<Posten> über <System>-System, <Region>".
   const title = [
-    [details.tradePost && tradePostTitle(details.tradePost), field.starSystem && `${field.starSystem.name}-System`]
+    [details.tradePost && tradePostTitle(details.tradePost), field.starSystem && t('{{name}}-System', { name: field.starSystem.name })]
       .filter(Boolean)
-      .join(' über '),
+      .join(` ${t('über')} `),
     details.region?.name,
   ]
     .filter(Boolean)

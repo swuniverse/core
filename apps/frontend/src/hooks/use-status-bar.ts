@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 import { useSocket } from './use-socket';
+import { localeTag } from '../lib/i18n';
 
 export interface TickState {
   currentTickIndex: number;
@@ -70,7 +71,7 @@ export function formatTickCountdown(ms: number): string {
 }
 
 export function formatTickTime(date: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat('de-DE', {
+  return new Intl.DateTimeFormat(localeTag(), {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',

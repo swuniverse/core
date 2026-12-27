@@ -218,7 +218,7 @@ export class ShipColonyContextService {
   chargeEnergy(ship: Spacecraft, amount: number): number {
     const cost = calculateTransferEnergyCost(amount);
     if (ship.energy < cost) {
-      throw new BadRequestException(`${cost} EPS erforderlich`);
+      throw new BadRequestException(`${cost} Energie erforderlich`);
     }
     ship.energy -= cost;
     return cost;

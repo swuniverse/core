@@ -114,6 +114,7 @@ import { ResearchRewardGrant } from './modules/research/entities/research-reward
 import { Message } from './modules/messaging/entities/message.entity';
 import { AdminBroadcastDelivery } from './modules/messaging/entities/admin-broadcast-delivery.entity';
 import { GameDataChange } from './modules/game-data/entities/game-data-change.entity';
+import { CatalogTranslation } from './modules/game-data/entities/catalog-translation.entity';
 import { HolonetPost } from './modules/holonet/entities/holonet-post.entity';
 import { HolonetComment } from './modules/holonet/entities/holonet-comment.entity';
 import { HolonetRating } from './modules/holonet/entities/holonet-rating.entity';
@@ -289,6 +290,7 @@ import { AnomalyType } from './modules/anomaly/entities/anomaly-type.entity';
           Message,
           AdminBroadcastDelivery,
           GameDataChange,
+          CatalogTranslation,
           UserMessageFolder,
           HolonetPost,
           HolonetComment,

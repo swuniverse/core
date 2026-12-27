@@ -14,14 +14,15 @@ import { buttonImage, factionAvatarImage } from '../lib/assets';
 import { Faction, type RpgPlotDto, type RpgPlotListDto, type UserCharacterDto } from '@swuniverse/shared';
 import { tutorialEvent } from '../components/tutorial/useTutorial';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 type Character = Pick<UserCharacterDto, 'id' | 'userId' | 'name' | 'avatar' | 'description'>;
 type TaggedCharacter = Character & { user: { id: number; username: string } };
 
 function CharacterAvatar({ character }: { character: Character }) {
   return character.avatar
-    ? <img src={character.avatar} alt={`${character.name} Avatar`} className="size-10 rounded object-cover" />
-    : <span aria-label={`${character.name} Avatar`} className="flex size-10 items-center justify-center rounded bg-swu-bg text-swu-primary">{character.name[0]}</span>;
+    ? <img src={character.avatar} alt={t('{{name}} Avatar', { name: character.name })} className="size-10 rounded object-cover" />
+    : <span aria-label={t('{{name}} Avatar', { name: character.name })} className="flex size-10 items-center justify-center rounded bg-swu-bg text-swu-primary">{character.name[0]}</span>;
 }
 
 function CharacterSelector({ selected, onChange }: {
@@ -38,7 +39,7 @@ function CharacterSelector({ selected, onChange }: {
     let active = true;
     void api.get<UserCharacterDto[]>(`/rpg/characters/player/${userId}`)
       .then((characters) => { if (active && Array.isArray(characters)) setAvailable((current) => [...current, ...characters.filter((character) => !current.some((item) => item.id === character.id))]); })
-      .catch(() => { if (active) setError('Eigene Charaktere konnten nicht geladen werden.'); });
+      .catch(() => { if (active) setError(t('Eigene Charaktere konnten nicht geladen werden.')); });
     return () => { active = false; };
   }, [userId]);
 
@@ -47,27 +48,27 @@ function CharacterSelector({ selected, onChange }: {
       setError('');
       const characters = await api.get<UserCharacterDto[]>(`/rpg/characters/player/${Number(playerId)}`);
       setAvailable((current) => [...current, ...characters.filter((character) => !current.some((item) => item.id === character.id))]);
-      if (characters.length === 0) setError('Dieser Spieler hat keine Charaktere.');
+      if (characters.length === 0) setError(t('Dieser Spieler hat keine Charaktere.'));
     } catch {
-      setError('Charaktere konnten nicht geladen werden.');
+      setError(t('Charaktere konnten nicht geladen werden.'));
     }
   };
   const characters = [...selected, ...available.filter((character) => !selected.some((item) => item.id === character.id))];
 
   return <fieldset className="space-y-2 border border-swu-border p-3 text-xs">
-    <legend className="font-bold text-swu-primary">Charaktere markieren (maximal 10)</legend>
+    <legend className="font-bold text-swu-primary">{t('Charaktere markieren (maximal 10)')}</legend>
     <div className="flex flex-wrap items-end gap-2">
-      <label>Spieler-ID für Charaktere
+      <label>{t('Spieler-ID für Charaktere')}
         <input value={playerId} inputMode="numeric" onChange={(event) => setPlayerId(event.target.value.replace(/\D/g, ''))} className="ml-2 w-24 border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary" />
       </label>
-      <button type="button" disabled={!Number(playerId)} onClick={loadPlayer} className="border border-swu-border px-2 py-1 disabled:opacity-40">Charaktere laden</button>
+      <button type="button" disabled={!Number(playerId)} onClick={loadPlayer} className="border border-swu-border px-2 py-1 disabled:opacity-40">{t('Charaktere laden')}</button>
     </div>
     {error && <p role="status" className="text-swu-danger">{error}</p>}
     {characters.map((character) => {
       const checked = selected.some((item) => item.id === character.id);
       return <label key={character.id} className="flex items-center gap-2">
         <input type="checkbox" checked={checked} disabled={!checked && selected.length >= 10} onChange={() => onChange(checked ? selected.filter((item) => item.id !== character.id) : [...selected, character])} />
-        {character.name} (Spieler #{character.userId})
+        {t('{{name}} (Spieler #{{userId}})', { name: character.name, userId: character.userId })}
       </label>;
     })}
   </fieldset>;
@@ -146,10 +147,10 @@ const CATEGORY_STYLES: Record<string, string> = {
 };
 
 const categoryLabel: Record<string, string> = {
-  NEWS: 'News',
-  ROLEPLAY: 'Roleplay',
-  TRADE: 'Handel',
-  RECRUITMENT: 'Rekrutierung',
+  get NEWS() { return t('News'); },
+  get ROLEPLAY() { return t('Roleplay'); },
+  get TRADE() { return t('Handel'); },
+  get RECRUITMENT() { return t('Rekrutierung'); },
 };
 
 /** `plotId` embeds the archive in a plot's detail page: only that plot's posts, no archive sidebars. */
@@ -368,7 +369,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
       }
       await loadPlotWorkflow();
     } catch (error) {
-      setPlotRequestError(error instanceof Error ? error.message : 'Der Beitrag konnte nicht zugeordnet werden.');
+      setPlotRequestError(error instanceof Error ? error.message : t('Der Beitrag konnte nicht zugeordnet werden.'));
     }
   };
 
@@ -383,7 +384,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
         ));
       }
     } catch (error) {
-      setPlotRequestError(error instanceof Error ? error.message : 'Der Antrag konnte nicht bearbeitet werden.');
+      setPlotRequestError(error instanceof Error ? error.message : t('Der Antrag konnte nicht bearbeitet werden.'));
     }
   };
 
@@ -432,14 +433,14 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
   };
 
   const deleteOwnPost = async (post: HolonetPost) => {
-    if (!window.confirm(`Beitrag #${post.id} wirklich löschen?`)) return;
+    if (!window.confirm(t('Beitrag #{{id}} wirklich löschen?', { id: post.id }))) return;
     setActionError('');
     try {
       await api.delete(`/holonet/${post.id}`);
       setPosts((prev) => prev.filter((item) => item.id !== post.id));
       setTotal((value) => Math.max(0, value - 1));
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Beitrag konnte nicht gelöscht werden.');
+      setActionError(cause instanceof Error ? cause.message : t('Beitrag konnte nicht gelöscht werden.'));
     }
   };
 
@@ -472,7 +473,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
       );
       setEditingPostId(null);
     } catch (cause) {
-      setEditError(cause instanceof Error ? cause.message : 'Beitrag konnte nicht gespeichert werden.');
+      setEditError(cause instanceof Error ? cause.message : t('Beitrag konnte nicht gespeichert werden.'));
     }
   };
 
@@ -499,8 +500,8 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
             <h2 className="text-sm font-bold text-swu-primary">{viewCharacter.name}</h2>
             <CharacterAvatar character={viewCharacter} />
             <BbCodeText allowExternalImages text={viewCharacter.description} className="whitespace-pre-wrap text-sm" />
-            <p className="text-xs">Besitzer: <Link to={`/players/${viewCharacter.user.id}`} className="text-swu-accent"><PlayerName name={viewCharacter.user.username} /></Link></p>
-            <button type="button" autoFocus onClick={() => setViewCharacter(null)} className="border border-swu-border px-3 py-1 text-xs">Schließen</button>
+            <p className="text-xs">{t('Besitzer:')}{' '}<Link to={`/players/${viewCharacter.user.id}`} className="text-swu-accent"><PlayerName name={viewCharacter.user.username} /></Link></p>
+            <button type="button" autoFocus onClick={() => setViewCharacter(null)} className="border border-swu-border px-3 py-1 text-xs">{t('Schließen')}</button>
           </div>
         </div>
       )}
@@ -508,10 +509,10 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
         <div role="dialog" aria-modal="true" aria-labelledby="admin-delete-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-lg border border-swu-border bg-swu-bg p-4">
             <h2 id="admin-delete-title" className="mb-3 text-sm font-bold text-swu-primary">
-              HoloNet-Beitrag #{adminDeletePost.id} löschen
+              {t('HoloNet-Beitrag #{{id}} löschen', { id: adminDeletePost.id })}
             </h2>
             <label className="block text-xs text-swu-muted">
-              Begründung (optional)
+              {t('Begründung (optional)')}
               <textarea
                 value={adminDeleteReason}
                 maxLength={500}
@@ -522,10 +523,10 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
             </label>
             <div className="mt-3 flex justify-end gap-2 text-xs">
               <button onClick={() => setAdminDeletePost(null)} className="border border-swu-border px-3 py-1">
-                Abbrechen
+                {t('Abbrechen')}
               </button>
               <button onClick={confirmAdminDelete} className="border border-red-500/60 px-3 py-1 text-red-300">
-                Löschen
+                {t('Löschen')}
               </button>
             </div>
           </div>
@@ -533,7 +534,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
       )}
       {!plotId && (
         <div className="mb-3">
-          <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'Archiv' }]} />
+          <PageHeader segments={[{ label: t('HoloNet'), to: '/holonet' }, { label: t('Archiv') }]} />
         </div>
       )}
       <div className="border border-swu-border bg-black/40">
@@ -547,7 +548,7 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
             &lt;
           </button>
           <span className="border border-swu-border px-2 py-0.5 text-swu-primary">
-            Seite {page}{totalPages > 0 ? ` / ${totalPages}` : ''}
+            {t('Seite {{page}}{{value}}', { page, value: totalPages > 0 ? ` / ${totalPages}` : '' })}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages || 1, p + 1))}
@@ -562,14 +563,14 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
           {!plotId && user && plotRequests.length > 0 && (
             <aside className="w-full space-y-2 md:w-64 md:shrink-0">
               <section className="border border-swu-border bg-black/40">
-                <h2 className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">Offene Plot-Anträge</h2>
+                <h2 className="border-b border-swu-border px-3 py-2 text-xs font-bold text-swu-primary">{t('Offene Plot-Anträge')}</h2>
                 {plotRequests.map((request) => (
                   <article key={request.id} className="space-y-2 border-b border-swu-border/60 p-3 text-xs">
-                    <p><Link className="text-swu-accent hover:underline" to={`/holonet/${request.postId}`}>{request.post.title}</Link> für Plot „{request.plot.title}“</p>
-                    <p className="text-swu-muted">Antrag von <PlayerName name={request.requester.username} /></p>
+                    <p><Link className="text-swu-accent hover:underline" to={`/holonet/${request.postId}`}>{request.post.title}</Link>{' '}{t('für Plot „{{title}}“', { title: request.plot.title })}</p>
+                    <p className="text-swu-muted">{t('Antrag von')}{' '}<PlayerName name={request.requester.username} /></p>
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => void decidePlotRequest(request, true)} className="border border-green-500/50 px-2 py-1 text-green-400">Annehmen</button>
-                      <button type="button" onClick={() => void decidePlotRequest(request, false)} className="border border-red-500/50 px-2 py-1 text-red-400">Ablehnen</button>
+                      <button type="button" onClick={() => void decidePlotRequest(request, true)} className="border border-green-500/50 px-2 py-1 text-green-400">{t('Annehmen')}</button>
+                      <button type="button" onClick={() => void decidePlotRequest(request, false)} className="border border-red-500/50 px-2 py-1 text-red-400">{t('Ablehnen')}</button>
                     </div>
                   </article>
                 ))}
@@ -581,11 +582,11 @@ export function HolonetPage({ plotId }: { plotId?: number } = {}) {
             {actionError && <p role="alert" className="text-xs text-swu-danger">{actionError}</p>}
             {loading ? (
               <div className="border border-swu-border bg-swu-surface/40 p-4 text-sm">
-                Archivdaten werden geladen...
+                {t('Archivdaten werden geladen...')}
               </div>
             ) : posts.length === 0 ? (
               <div className="border border-swu-border bg-swu-surface/40 p-4 text-sm">
-                Keine Beitraege.
+                {t('Keine Beitraege.')}
               </div>
             ) : (
 posts.map((post) => {
@@ -603,40 +604,40 @@ posts.map((post) => {
                 return (
                   <article
                     key={post.id}
-                    aria-label={`Beitrag #${post.id}`}
+                    aria-label={t('Beitrag #{{id}}', { id: post.id })}
                     className="border border-swu-border bg-swu-surface/70 md:grid md:grid-cols-[minmax(0,1fr)_132px]"
                   >
                     <div className="min-w-0 p-3">
                       {post.plot && (
                         <p className="mb-1 text-[11px] text-swu-muted">
-                          Plot: <span className="text-swu-primary">{post.plot.title}</span>{' '}
+                          {t('Plot:')}{' '}<span className="text-swu-primary">{post.plot.title}</span>{' '}
                           <Link to={`/holonet/plots/${post.plot.id}`} className="text-swu-accent hover:underline">
-                            Zum Plot
+                            {t('Zum Plot')}
                           </Link>
                         </p>
                       )}
                       {editingPostId === post.id ? (
                         <div className="space-y-2">
                           <input
-                            aria-label="Titel"
+                            aria-label={t('Titel')}
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
                             className="w-full border border-swu-border bg-swu-bg px-2 py-1 text-sm text-swu-primary"
                           />
                           <label className="block text-xs">
-                            Plot
+                            {t('Plot')}
                             <select
-                              aria-label="Plot"
+                              aria-label={t('Plot')}
                               value={editPlotId ?? ''}
                               onChange={(event) => setEditPlotId(event.target.value ? Number(event.target.value) : null)}
                               className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary"
                             >
-                              <option value="">Kein Plot</option>
+                              <option value="">{t('Kein Plot')}</option>
                               {editPlotOptions.map((plot) => <option key={plot.id} value={plot.id}>{plot.title}</option>)}
                             </select>
                           </label>
                           <textarea
-                            aria-label="Text"
+                            aria-label={t('Text')}
                             value={editBody}
                             onChange={(e) => setEditBody(e.target.value)}
                             rows={6}
@@ -649,13 +650,13 @@ posts.map((post) => {
                               onClick={() => saveEdit(post)}
                               className="border border-swu-accent bg-swu-accent/10 px-3 py-1 text-swu-accent"
                             >
-                              Speichern
+                              {t('Speichern')}
                             </button>
                             <button
                               onClick={() => setEditingPostId(null)}
                               className="border border-swu-border px-3 py-1 text-swu-muted hover:text-swu-primary"
                             >
-                              Abbrechen
+                              {t('Abbrechen')}
                             </button>
                           </div>
                         </div>
@@ -665,7 +666,7 @@ posts.map((post) => {
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                               {lastReadPostId === post.id && (
                                 <span className="border border-swu-accent/50 bg-swu-accent/10 px-1.5 py-0.5 text-[10px] text-swu-accent">
-                                  LESEZEICHEN
+                                  {t('LESEZEICHEN')}
                                 </span>
                               )}
                               <span
@@ -680,7 +681,7 @@ posts.map((post) => {
                             <div className="flex gap-2">
                               {user && myPlots.length > 0 && post.plotId == null && (isOwn || post.category === 'ROLEPLAY') && (
                                 <button type="button" onClick={() => { setAssigningPost(post.id); setSelectedPlotId(''); setPlotRequestError(''); }} className="text-[10px] text-swu-accent hover:underline">
-                                  Zu Plot hinzufügen
+                                  {t('Zu Plot hinzufügen')}
                                 </button>
                               )}
                               {canEdit && (
@@ -688,7 +689,7 @@ posts.map((post) => {
                                   onClick={() => startEdit(post)}
                                   className="text-[10px] text-swu-muted hover:text-swu-accent"
                                 >
-                                  Bearbeiten
+                                  {t('Bearbeiten')}
                                 </button>
                               )}
                               {isOwn && withinWindow && (
@@ -696,7 +697,7 @@ posts.map((post) => {
                                   onClick={() => void deleteOwnPost(post)}
                                   className="text-[10px] text-red-400 hover:text-red-300"
                                 >
-                                  Löschen
+                                  {t('Löschen')}
                                 </button>
                               )}
                               {user?.isAdmin && !isOwn && (
@@ -704,7 +705,7 @@ posts.map((post) => {
                                   onClick={() => setAdminDeletePost(post)}
                                   className="text-[10px] text-red-400 hover:text-red-300"
                                 >
-                                  Löschen (Admin)
+                                  {t('Löschen (Admin)')}
                                 </button>
                               )}
                             </div>
@@ -716,19 +717,19 @@ posts.map((post) => {
                           />
                           {assigningPost === post.id && (
                             <div className="mt-3 flex flex-wrap items-end gap-2 border border-swu-border p-2 text-xs">
-                              <label>Plot auswählen
-                                <select aria-label="Plot auswählen" value={selectedPlotId} onChange={(event) => setSelectedPlotId(event.target.value)} className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary">
-                                  <option value="">Plot wählen</option>
+                              <label>{t('Plot auswählen')}
+                                <select aria-label={t('Plot auswählen')} value={selectedPlotId} onChange={(event) => setSelectedPlotId(event.target.value)} className="ml-2 border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary">
+                                  <option value="">{t('Plot wählen')}</option>
                                   {myPlots.map((plot) => <option key={plot.id} value={plot.id}>{plot.title}</option>)}
                                 </select>
                               </label>
-                              <button type="button" disabled={!selectedPlotId} onClick={() => void addPostToPlot(post)} className="border border-swu-accent px-2 py-1 text-swu-accent disabled:opacity-40">{isOwn ? 'Zuordnen' : 'Antrag stellen'}</button>
-                              <button type="button" onClick={() => setAssigningPost(null)} className="border border-swu-border px-2 py-1 text-swu-muted">Abbrechen</button>
+                              <button type="button" disabled={!selectedPlotId} onClick={() => void addPostToPlot(post)} className="border border-swu-accent px-2 py-1 text-swu-accent disabled:opacity-40">{isOwn ? t('Zuordnen') : t('Antrag stellen')}</button>
+                              <button type="button" onClick={() => setAssigningPost(null)} className="border border-swu-border px-2 py-1 text-swu-muted">{t('Abbrechen')}</button>
                               {plotRequestError && <p role="alert" className="w-full text-swu-danger">{plotRequestError}</p>}
                             </div>
                           )}
                           {!!post.characters?.length && <section className="mt-3 space-y-2">
-                            <h4 className="text-xs font-bold text-swu-primary">Markierte Charaktere</h4>
+                            <h4 className="text-xs font-bold text-swu-primary">{t('Markierte Charaktere')}</h4>
                             <div className="flex flex-wrap gap-2">{post.characters.map((character) => (
                               <button key={character.id} type="button" aria-label={character.name} onClick={() => setViewCharacter(character)} className="flex items-center gap-2 border border-swu-border px-2 py-1 text-xs text-swu-accent">
                                 <CharacterAvatar character={character} />{character.name}
@@ -739,18 +740,18 @@ posts.map((post) => {
                       )}
 
                       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-swu-border/50 pt-2 text-[10px] text-swu-muted">
-                        <span>Beitrag #{post.id}</span>
+                        <span>{t('Beitrag #{{id}}', { id: post.id })}</span>
                         {post.totalCount > 0 && (
-                          <span>Bewertung {post.positiveCount}/{post.totalCount}</span>
+                          <span>{t('Bewertung {{positiveCount}}/{{totalCount}}', { positiveCount: post.positiveCount, totalCount: post.totalCount })}</span>
                         )}
-                        {post.editedAt && <span>Bearbeitet: {formatGameDateTime(post.editedAt)}</span>}
+                        {post.editedAt && <span>{t('Bearbeitet: {{editedAt}}', { editedAt: formatGameDateTime(post.editedAt) })}</span>}
                         <button
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => toggleDiscussion(post)}
                           className="ml-auto text-swu-accent hover:underline"
                         >
-                          Kommentare ({post.commentCount})
+                          {t('Kommentare ({{commentCount}})', { commentCount: post.commentCount })}
                         </button>
                       </div>
 
@@ -758,12 +759,12 @@ posts.map((post) => {
                         <>
                           <section className="mt-3 space-y-2">
                             <h4 className="text-xs font-bold text-swu-primary">
-                              Kommentare ({post.commentCount})
+                              {t('Kommentare ({{commentCount}})', { commentCount: post.commentCount })}
                             </h4>
                             {commentsLoading[post.id] ? (
-                              <p className="text-xs text-swu-muted">Laden...</p>
+                              <p className="text-xs text-swu-muted">{t('Laden...')}</p>
                             ) : comments.length === 0 ? (
-                              <p className="text-xs text-swu-muted">Noch keine Kommentare.</p>
+                              <p className="text-xs text-swu-muted">{t('Noch keine Kommentare.')}</p>
                             ) : (
                               comments.map((comment) => (
                                 <div
@@ -807,7 +808,7 @@ posts.map((post) => {
                                   }))
                                 }
                                 rows={2}
-                                placeholder="Kommentar (max 250 Zeichen)..."
+                                placeholder={t('Kommentar (max 250 Zeichen)...')}
                                 className="w-full resize-none border border-swu-border bg-swu-bg px-2 py-1.5 pr-12 text-xs text-swu-primary"
                               />
                               <span className="absolute bottom-2 right-2 text-[9px] text-swu-muted">
@@ -819,7 +820,7 @@ posts.map((post) => {
                               disabled={!commentDraft.trim()}
                               className="border border-swu-accent bg-swu-accent/10 px-3 py-1 text-xs text-swu-accent hover:bg-swu-accent/20 disabled:opacity-40"
                             >
-                              Kommentieren
+                              {t('Kommentieren')}
                             </button>
                           </section>
                         </>
@@ -840,18 +841,18 @@ posts.map((post) => {
                         {factionAvatarImage(faction) && (
                           <img
                             src={factionAvatarImage(faction) ?? undefined}
-                            alt={faction === Faction.REBEL_ALLIANCE ? 'Rebellenallianz' : 'Imperium'}
-                            title={faction === Faction.REBEL_ALLIANCE ? 'Rebellenallianz' : 'Imperium'}
+                            alt={faction === Faction.REBEL_ALLIANCE ? t('Rebellenallianz') : t('Imperium')}
+                            title={faction === Faction.REBEL_ALLIANCE ? t('Rebellenallianz') : t('Imperium')}
                             className="size-4"
                           />
                         )}
                         <PlayerName name={post.author.username} />
                       </p>
                       {post.author.isNpc && (
-                        <p className="text-[10px] font-bold text-yellow-300">NPC</p>
+                        <p className="text-[10px] font-bold text-yellow-300">{t('NPC')}</p>
                       )}
                       {post.authorId !== null && (
-                        <p className="text-[10px] text-swu-muted">Siedler #{post.authorId}</p>
+                        <p className="text-[10px] text-swu-muted">{t('Siedler #{{authorId}}', { authorId: post.authorId })}</p>
                       )}
                       <div className="mt-3 flex justify-center gap-1">
                         {post.authorId !== null && (
@@ -864,8 +865,8 @@ posts.map((post) => {
                             <Link
                               to={`/players/${post.authorId}`}
                               className="shrink-0 border border-swu-border p-1 text-swu-primary hover:border-swu-accent"
-                              title={`Profil von ${post.author.username} öffnen`}
-                              aria-label={`Profil von ${post.author.username} öffnen`}
+                              title={t('Profil von {{username}} öffnen', { username: post.author.username })}
+                              aria-label={t('Profil von {{username}} öffnen', { username: post.author.username })}
                             >
                               <img src="/assets/buttons/info1.png" alt="" className="size-4 max-w-none" />
                             </Link>
@@ -877,8 +878,8 @@ posts.map((post) => {
                           type="button"
                           onClick={() => setBookmark(post)}
                           className="group border border-swu-border p-1 hover:border-swu-accent"
-                          title="Lesezeichen setzen"
-                          aria-label="Lesezeichen"
+                          title={t('Lesezeichen setzen')}
+                          aria-label={t('Lesezeichen')}
                         >
                           <img src={buttonImage('lese1')} alt="" className="size-4 max-w-none group-hover:hidden" />
                           <img src={buttonImage('lese2')} alt="" className="hidden size-4 max-w-none group-hover:block" />
@@ -903,11 +904,11 @@ posts.map((post) => {
                           {post.totalCount > 0 && (
                             <div
                               role="progressbar"
-                              aria-label={`Bewertung ${post.positiveCount} von ${post.totalCount}`}
+                              aria-label={t('Bewertung {{positiveCount}} von {{totalCount}}', { positiveCount: post.positiveCount, totalCount: post.totalCount })}
                               aria-valuemin={0}
                               aria-valuemax={post.totalCount}
                               aria-valuenow={post.positiveCount}
-                              title={`Bewertung ${post.positiveCount} / ${post.totalCount}`}
+                              title={t('Bewertung {{positiveCount}} / {{totalCount}}', { positiveCount: post.positiveCount, totalCount: post.totalCount })}
                               className="relative h-3 min-w-0 flex-1 overflow-hidden border border-yellow-500/60 bg-black/50"
                             >
                               <div
@@ -939,7 +940,7 @@ posts.map((post) => {
                           onClick={() => toggleDiscussion(post)}
                           className="text-swu-muted hover:text-swu-accent hover:underline"
                         >
-                          {post.commentCount} Kommentare
+                          {t('{{commentCount}} Kommentare', { commentCount: post.commentCount })}
                         </button>
                       </div>
                     </aside>
@@ -952,31 +953,31 @@ posts.map((post) => {
           {!plotId && <aside className="w-full shrink-0 space-y-3 md:w-72">
             <section className="border border-swu-border bg-black/40">
               <h3 className="border-b border-swu-border bg-swu-surface/80 px-3 py-1 text-center text-xs font-bold text-swu-primary">
-                Holo-Netzwerk
+                {t('Holo-Netzwerk')}
               </h3>
               <div className="space-y-3 p-3 text-xs">
                 <button
                   onClick={() => navigate('/holonet/new')}
                   className="w-full border border-swu-accent/70 bg-swu-accent/10 px-2 py-1 text-left text-swu-accent hover:bg-swu-accent/20"
                 >
-                  ▣ Beitrag schreiben
+                  {t('▣ Beitrag schreiben')}
                 </button>
                 <button
                   onClick={() => navigate('/holonet/plots')}
                   className="w-full border border-swu-border px-2 py-1 text-left text-swu-primary hover:border-swu-accent"
                 >
-                  ▣ Plots
+                  {t('▣ Plots')}
                 </button>
                 <div>
-                  <h4 className="mb-1 font-bold text-swu-primary">Übersicht</h4>
-                  <p>&gt; Neue Beiträge ab Lesezeichen: {unreadCount}</p>
-                  <p>&gt; Alle Beiträge: {total}</p>
+                  <h4 className="mb-1 font-bold text-swu-primary">{t('Übersicht')}</h4>
+                  <p>{t('> Neue Beiträge ab Lesezeichen: {{unreadCount}}', { unreadCount })}</p>
+                  <p>{t('> Alle Beiträge: {{total}}', { total })}</p>
                   <p className="text-[10px] text-swu-muted">
-                    &gt; Lesezeichen: {lastReadPostId > 0 ? `#${lastReadPostId}` : 'nicht gesetzt'}
+                    {t('> Lesezeichen: {{value}}', { value: lastReadPostId > 0 ? `#${lastReadPostId}` : t('nicht gesetzt') })}
                   </p>
                 </div>
                 <div>
-                  <h4 className="mb-1 font-bold text-swu-primary">Kategorien</h4>
+                  <h4 className="mb-1 font-bold text-swu-primary">{t('Kategorien')}</h4>
                   <button
                     onClick={() => {
                       setFilter('');
@@ -985,7 +986,7 @@ posts.map((post) => {
                     }}
                     className={`block text-left ${!filter && sort === 'desc' ? 'text-swu-accent' : 'hover:text-swu-primary'}`}
                   >
-                    &gt; Alle
+                    {t('> Alle')}
                   </button>
                   <button
                     onClick={() => {
@@ -995,7 +996,7 @@ posts.map((post) => {
                     }}
                     className={`block text-left ${!filter && sort === 'asc' ? 'text-swu-accent' : 'hover:text-swu-primary'}`}
                   >
-                    &gt; Alle Beiträge (aufsteigend)
+                    {t('> Alle Beiträge (aufsteigend)')}
                   </button>
                   {CATEGORIES.map((cat) => (
                     <button
@@ -1015,7 +1016,7 @@ posts.map((post) => {
 
             <section className="border border-swu-border bg-black/40">
               <h3 className="border-b border-swu-border bg-swu-surface/80 px-3 py-1 text-center text-xs font-bold text-swu-primary">
-                Suche
+                {t('Suche')}
               </h3>
               <div className="space-y-1 p-3 text-xs">
                 <input
@@ -1024,7 +1025,7 @@ posts.map((post) => {
                     setTextSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="nach Text suchen"
+                  placeholder={t('nach Text suchen')}
                   className="w-full border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary placeholder:text-swu-muted"
                 />
                 <input
@@ -1033,7 +1034,7 @@ posts.map((post) => {
                     setAuthorSearch(e.target.value.replace(/\D/g, ''));
                     setPage(1);
                   }}
-                  placeholder="nach Spieler-ID suchen"
+                  placeholder={t('nach Spieler-ID suchen')}
                   inputMode="numeric"
                   className="w-full border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary placeholder:text-swu-muted"
                 />
@@ -1043,7 +1044,7 @@ posts.map((post) => {
                     setPostSearch(e.target.value.replace(/\D/g, ''));
                     setPage(1);
                   }}
-                  placeholder="nach Beitrag-ID suchen"
+                  placeholder={t('nach Beitrag-ID suchen')}
                   inputMode="numeric"
                   className="w-full border border-swu-border bg-swu-bg px-2 py-1 text-swu-primary placeholder:text-swu-muted"
                 />
@@ -1088,7 +1089,7 @@ export function HolonetComposePage() {
         ...(selectedCharacters.length ? { characterIds: selectedCharacters.map((character) => character.id) } : {}),
       });
     } catch (cause) {
-      setCreateError(cause instanceof Error ? cause.message : 'Beitrag konnte nicht erstellt werden.');
+      setCreateError(cause instanceof Error ? cause.message : t('Beitrag konnte nicht erstellt werden.'));
       return;
     }
     await tutorialEvent('holonet.post.created');
@@ -1101,12 +1102,12 @@ export function HolonetComposePage() {
   return (
     <div className="p-2 text-swu-muted md:p-4">
       <div className="mb-3">
-        <PageHeader segments={[{ label: 'HoloNet', to: '/holonet' }, { label: 'Beitrag schreiben' }]} />
+        <PageHeader segments={[{ label: t('HoloNet'), to: '/holonet' }, { label: t('Beitrag schreiben') }]} />
       </div>
       <div className="border border-swu-border bg-black/40">
         <div data-tutorial="holonet-compose" className="space-y-4 p-3">
           <label className="block text-xs font-bold text-swu-primary">
-            Titel
+            {t('Titel')}
             <input
               value={compose.title}
               maxLength={80}
@@ -1116,7 +1117,7 @@ export function HolonetComposePage() {
           </label>
 
           <label className="block max-w-xs text-xs font-bold text-swu-primary">
-            Plot
+            {t('Plot')}
             <select
               value={compose.plotId ?? ''}
               onChange={(event) => {
@@ -1129,7 +1130,7 @@ export function HolonetComposePage() {
               }}
               className="mt-1 w-full border border-swu-border bg-swu-bg px-2 py-1 text-sm font-normal text-swu-primary"
             >
-              <option value="">Kein Plot</option>
+              <option value="">{t('Kein Plot')}</option>
               {plots.map((plot) => (
                 <option key={plot.id} value={plot.id}>{plot.title}</option>
               ))}
@@ -1137,7 +1138,7 @@ export function HolonetComposePage() {
           </label>
 
           <label className="block max-w-xs text-xs font-bold text-swu-primary">
-            Kategorie
+            {t('Kategorie')}
             <select
               value={compose.plotId ? 'ROLEPLAY' : compose.category}
               disabled={compose.plotId !== null}
@@ -1153,7 +1154,7 @@ export function HolonetComposePage() {
           </label>
 
           <label className="block text-xs font-bold text-swu-primary">
-            Text
+            {t('Text')}
             <textarea
               value={compose.body}
               onChange={(e) => setCompose({ ...compose, body: e.target.value })}
@@ -1168,7 +1169,7 @@ export function HolonetComposePage() {
           {showPreview && (
             <section className="border border-swu-accent/50 bg-black/30 p-3">
               <h2 className="mb-2 text-sm font-bold text-swu-primary">
-                {compose.title.trim() || 'Ohne Titel'}
+                {compose.title.trim() || t('Ohne Titel')}
               </h2>
               <BbCodeText
                 text={compose.body}
@@ -1179,20 +1180,20 @@ export function HolonetComposePage() {
           )}
 
           <section className="border border-swu-border/60 bg-swu-bg/50 p-3 text-xs text-swu-muted">
-            <h3 className="mb-2 font-bold text-swu-primary">BB-Code Hilfe</h3>
+            <h3 className="mb-2 font-bold text-swu-primary">{t('BB-Code Hilfe')}</h3>
             <div className="grid gap-1 md:grid-cols-2">
-              <code>[b]fett[/b]</code>
-              <code>[i]kursiv[/i]</code>
-              <code>[u]unterstrichen[/u]</code>
-              <code>[h2]Überschrift[/h2]</code>
-              <code>[h3]Unterüberschrift[/h3]</code>
-              <code>[quote]Zitat[/quote]</code>
+              <code>{t('[b]fett[/b]')}</code>
+              <code>{t('[i]kursiv[/i]')}</code>
+              <code>{t('[u]unterstrichen[/u]')}</code>
+              <code>{t('[h2]Überschrift[/h2]')}</code>
+              <code>{t('[h3]Unterüberschrift[/h3]')}</code>
+              <code>{t('[quote]Zitat[/quote]')}</code>
               <code className="md:col-span-2">
-                [translate]Hello World[translation]Hallo Welt[/translate]
+                {t('[translate]Hello World[translation]Hallo Welt[/translate]')}
               </code>
             </div>
             <p className="mt-2 text-[10px]">
-              Übersetzungen erscheinen unterstrichen und wechseln per Klick zwischen Original und Übersetzung.
+              {t('Übersetzungen erscheinen unterstrichen und wechseln per Klick zwischen Original und Übersetzung.')}
             </p>
           </section>
 
@@ -1203,20 +1204,20 @@ export function HolonetComposePage() {
               disabled={(!compose.plotId && !compose.title.trim()) || !compose.body.trim()}
               className="border border-swu-accent bg-swu-accent/10 px-3 py-1 text-swu-accent hover:bg-swu-accent/20 disabled:opacity-40"
             >
-              Hinzufügen
+              {t('Hinzufügen')}
             </button>
             <button
               type="button"
               onClick={() => setShowPreview((value) => !value)}
               className="border border-swu-border px-3 py-1 text-swu-muted hover:text-swu-primary"
             >
-              {showPreview ? 'Bearbeiten' : 'Vorschau'}
+              {showPreview ? t('Bearbeiten') : t('Vorschau')}
             </button>
             <button
               onClick={() => navigate('/holonet')}
               className="border border-swu-border px-3 py-1 text-swu-muted hover:text-swu-primary"
             >
-              Abbrechen
+              {t('Abbrechen')}
             </button>
             <label className="ml-auto flex items-center gap-2 text-[10px] text-swu-muted">
               <input
@@ -1224,7 +1225,7 @@ export function HolonetComposePage() {
                 checked={setBookmark}
                 onChange={(event) => setSetBookmark(event.target.checked)}
               />
-              Lesezeichen auf diesen Beitrag setzen
+              {t('Lesezeichen auf diesen Beitrag setzen')}
             </label>
           </div>
         </div>

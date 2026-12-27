@@ -1,6 +1,7 @@
 import { ShipName } from '../ShipName';
 import { BbCodeText } from '../BbCodeText';
 import { stripShipNameBbCode } from '@swuniverse/shared';
+import { t } from '../../lib/i18n';
 export type CombatReport = {
   attacker?: { name: string };
   defender?: { name: string };
@@ -32,7 +33,7 @@ export function combatReportLines(report: CombatReport): string[] {
       return color ? `[color=${color}]${line.text}[/color]` : line.text;
     }),
   );
-  return lines.length > 0 ? lines : ['Angriff durchgeführt'];
+  return lines.length > 0 ? lines : [t('Angriff durchgeführt')];
 }
 
 /** Alert fights an action ran into (flight, system entry, hyperdrive off), each under its header. */
@@ -47,7 +48,7 @@ export function combatReportsLines(reports: CombatReport[] = []): string[] {
 export function combatActionResult(report: CombatReport, attackerId: number): [string[], CombatReport?] {
   const ships = (report.parties?.attacker.length ?? 0) + (report.parties?.defender.length ?? 0);
   const attackerDestroyed = report.outcome.attackerDestroyed || report.outcome.destroyedShipIds?.includes(attackerId);
-  return ships > 2 && !attackerDestroyed ? [['Angriff durchgeführt'], report] : [combatReportLines(report)];
+  return ships > 2 && !attackerDestroyed ? [[t('Angriff durchgeführt')], report] : [combatReportLines(report)];
 }
 
 export function CombatReportDialog({
@@ -64,17 +65,17 @@ export function CombatReportDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kampfbericht"
+      aria-label={t('Kampfbericht')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="w-full max-w-2xl border border-swu-border bg-swu-bg text-sm">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
           <h3 className="font-bold text-swu-primary">
-            Kampfbericht · <ShipName name={report.attacker?.name ?? 'Angreifer'} /> gegen{' '}
-            <ShipName name={report.defender?.name ?? 'Verteidiger'} />
+            {t('Kampfbericht ·')}{' '}<ShipName name={report.attacker?.name ?? t('Angreifer')} />{' '}{t('gegen')}{' '}
+            <ShipName name={report.defender?.name ?? t('Verteidiger')} />
           </h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <div className="max-h-[65vh] overflow-auto p-3">
@@ -83,11 +84,11 @@ export function CombatReportDialog({
               {(['attacker', 'defender'] as const).map((side) => (
                 <div key={side}>
                   <h4 className="font-bold text-swu-primary">
-                    {side === 'attacker' ? 'Angreifer' : 'Verteidiger'} ({report.parties?.[side].length ?? 0})
+                    {side === 'attacker' ? t('Angreifer') : t('Verteidiger')} ({report.parties?.[side].length ?? 0})
                   </h4>
                   {report.parties?.[side].map((ship) => (
                     <p key={ship.id} className={ship.destroyed ? 'text-red-300' : ''}>
-                      <ShipName name={ship.name} />{ship.destroyed ? ' · zerstört' : ''}
+                      <ShipName name={ship.name} />{ship.destroyed ? ` ${t('· zerstört')}` : ''}
                     </p>
                   ))}
                 </div>
@@ -109,10 +110,9 @@ export function CombatReportDialog({
             </p>
           ))}
           <p className="mt-3 border-t border-swu-border pt-2 font-bold text-swu-primary">
-            Ergebnis:{' '}
-            {report.outcome.winner === 'draw'
-              ? 'Unentschieden'
-              : `${stripShipNameBbCode(report.outcome.winner === 'attacker' ? (report.attacker?.name ?? 'Angreifer') : (report.defender?.name ?? 'Verteidiger'))} gewinnt`}
+            {t('Ergebnis: {{value}}', { value: report.outcome.winner === 'draw'
+              ? t('Unentschieden')
+              : t('{{value}} gewinnt', { value: stripShipNameBbCode(report.outcome.winner === 'attacker' ? (report.attacker?.name ?? t('Angreifer')) : (report.defender?.name ?? t('Verteidiger'))) }) })}
           </p>
         </div>
       </section>

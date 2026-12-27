@@ -6,6 +6,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { npcTradeNetworkImage } from '../lib/assets';
 import { PlayerAvatar } from './PlayerAvatar';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 export type HuttenDailyState =
   | 'NONE'
@@ -121,11 +122,11 @@ export function HuttenDailyBadge() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={`Auftrag des Hutten: ${daily.title ?? ''}`}
+        title={t('Auftrag des Hutten: {{title}}', { title: daily.title ?? '' })}
         className="hidden shrink-0 items-center gap-2 rounded-[3px] border border-swu-border bg-black/20 px-3 hover:bg-white/[0.06] lg:flex"
       >
         <PlayerAvatar
-          name="Hutten-Kartell"
+          name={t('Hutten-Kartell')}
           avatar={npcTradeNetworkImage(3)}
           faction={user.faction}
           decorative
@@ -133,9 +134,9 @@ export function HuttenDailyBadge() {
         />
         <span className="flex flex-col text-left text-xs leading-tight">
           <span className="font-bold text-swu-primary">
-            {daily.state === 'OFFERED' ? 'Neuer Auftrag' : 'Auftrag'}
+            {daily.state === 'OFFERED' ? t('Neuer Auftrag') : t('Auftrag')}
           </span>
-          <span className="font-mono text-swu-accent" aria-label="Restzeit">
+          <span className="font-mono text-swu-accent" aria-label={t('Restzeit')}>
             {countdown}
           </span>
         </span>
@@ -144,7 +145,7 @@ export function HuttenDailyBadge() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Auftrag des Hutten"
+          aria-label={t('Auftrag des Hutten')}
           className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4"
         >
           <section className="w-full min-w-[min(100%,320px)] border border-swu-border bg-swu-bg text-xs md:w-1/3">
@@ -154,7 +155,7 @@ export function HuttenDailyBadge() {
             </header>
             <div className="flex gap-3 p-3">
               <PlayerAvatar
-                name="Hutten-Kartell"
+                name={t('Hutten-Kartell')}
                 avatar={npcTradeNetworkImage(3)}
                 faction={user.faction}
                 decorative
@@ -170,8 +171,8 @@ export function HuttenDailyBadge() {
               </p>
             </div>
             <p className="border-t border-swu-border px-3 py-2 text-swu-muted">
-              Hutten-Punkte: <span className="text-swu-primary">{daily.huttenPoints}</span>
-              {' '}(noch {daily.pointsToFreePlay} bis zum nächsten Freispiel Sabacc)
+              {t('Hutten-Punkte:')}{' '}<span className="text-swu-primary">{daily.huttenPoints}</span>
+              {' '}{t('(noch {{pointsToFreePlay}} bis zum nächsten Freispiel Sabacc)', { pointsToFreePlay: daily.pointsToFreePlay })}
             </p>
             <footer className="flex justify-end gap-2 border-t border-swu-border px-3 py-2">
               {daily.state === 'OFFERED' ? (
@@ -182,7 +183,7 @@ export function HuttenDailyBadge() {
                     onClick={() => void answer('decline')}
                     className="rounded border border-swu-border px-4 py-1.5 font-semibold text-swu-muted transition hover:bg-white/5 disabled:opacity-50"
                   >
-                    Ablehnen
+                    {t('Ablehnen')}
                   </button>
                   <button
                     type="button"
@@ -190,7 +191,7 @@ export function HuttenDailyBadge() {
                     onClick={() => void answer('accept')}
                     className="rounded border border-swu-accent bg-swu-accent/10 px-4 py-1.5 font-semibold text-swu-accent transition hover:bg-swu-accent/20 disabled:opacity-50"
                   >
-                    Annehmen
+                    {t('Annehmen')}
                   </button>
                 </>
               ) : (
@@ -199,7 +200,7 @@ export function HuttenDailyBadge() {
                   onClick={() => setOpen(false)}
                   className="rounded border border-swu-border px-4 py-1.5 font-semibold text-swu-primary transition hover:bg-white/5"
                 >
-                  Schließen
+                  {t('Schließen')}
                 </button>
               )}
             </footer>

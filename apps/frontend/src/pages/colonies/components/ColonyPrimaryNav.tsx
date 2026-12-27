@@ -2,6 +2,7 @@ import {
   COLONY_MAIN_VIEWS,
   type ColonyMainView,
 } from '../colony-navigation';
+import { t } from '../../../lib/i18n';
 
 type ColonyPrimaryNavProps = {
   activeView: ColonyMainView;
@@ -13,7 +14,7 @@ export function ColonyPrimaryNav({
   onViewChange,
 }: ColonyPrimaryNavProps) {
   return (
-    <nav aria-label="Koloniebereiche" className="overflow-x-auto scrollbar-none">
+    <nav aria-label={t('Koloniebereiche')} className="overflow-x-auto scrollbar-none">
       <div className="flex w-max min-w-full gap-1">
         {COLONY_MAIN_VIEWS.map((view) => (
           <button

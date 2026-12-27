@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** SWU planetare Bonus-Marker (Emoji-Fallback, siehe backend swu-bonus-markers.ts). */
 export const BONUS_MARKER_META: Record<
   string,
@@ -5,33 +7,33 @@ export const BONUS_MARKER_META: Record<
 > = {
   KYBER: {
     emoji: '💎',
-    label: 'Kyber-Vorkommen',
-    effect: '+1 Kyber-Vorkommen pro Tick, kein höherer Ertrag je Mine',
+    get label() { return t('Kyber-Vorkommen'); },
+    get effect() { return t('+1 Kyber-Vorkommen pro Tick, kein höherer Ertrag je Mine'); },
   },
   PHRIK: {
     emoji: '⛏️',
-    label: 'Ergiebiges Phrik-Vorkommen',
-    effect: 'Ein Bergbau-Gebäude auf diesem Feld produziert doppelt so viel',
+    get label() { return t('Ergiebiges Phrik-Vorkommen'); },
+    get effect() { return t('Ein Bergbau-Gebäude auf diesem Feld produziert doppelt so viel'); },
   },
   FERTILE: {
     emoji: '🌾',
-    label: 'Fruchtbar',
-    effect: 'Ein Nahrungsgebäude auf diesem Feld produziert doppelt so viel Nahrung',
+    get label() { return t('Fruchtbar'); },
+    get effect() { return t('Ein Nahrungsgebäude auf diesem Feld produziert doppelt so viel Nahrung'); },
   },
   FERTILE_WATER: {
     emoji: '🪼',
-    label: 'Fruchtbar',
-    effect: 'Ein Nahrungsgebäude auf diesem Feld produziert doppelt so viel Nahrung',
+    get label() { return t('Fruchtbar'); },
+    get effect() { return t('Ein Nahrungsgebäude auf diesem Feld produziert doppelt so viel Nahrung'); },
   },
   ENERGY: {
     emoji: '⚡',
-    label: 'Energiereich',
-    effect: 'Ein Kraftwerk auf diesem Feld erzeugt doppelt so viel Energie',
+    get label() { return t('Energiereich'); },
+    get effect() { return t('Ein Kraftwerk auf diesem Feld erzeugt doppelt so viel Energie'); },
   },
   ATTRACTIVE: {
     emoji: '✨',
-    label: 'Anziehend',
-    effect: 'Ein Wohngebäude auf diesem Feld bietet doppelt so viel Wohnraum',
+    get label() { return t('Anziehend'); },
+    get effect() { return t('Ein Wohngebäude auf diesem Feld bietet doppelt so viel Wohnraum'); },
   },
 };
 
@@ -40,7 +42,8 @@ export function bonusMarkerDescription(
   meta: { label: string; effect: string },
   active: boolean,
 ): string {
-  return `Bonusfeld: ${meta.label} – ${meta.effect}${active ? '' : ' (auf diesem Tile nicht nutzbar)'}`;
+  const text = t('Bonusfeld: {{label}} – {{effect}}', { label: meta.label, effect: meta.effect });
+  return active ? text : `${text} ${t('(auf diesem Tile nicht nutzbar)')}`;
 }
 
 export function BonusMarkerBadge({

@@ -34,7 +34,7 @@ it('fakes the warp signature of the selected hull like STU', async () => {
   mocks.post.mockResolvedValue({ ...menu, energy: 25, active });
   render(<SignatureMaskRow shipId={12} onRefresh={refresh} />);
 
-  await screen.findByRole('option', { name: 'Korvette – 75 EPS' });
+  await screen.findByRole('option', { name: 'Korvette – 75 Energie' });
   fireEvent.change(screen.getByRole('combobox', { name: 'Signaturrumpf' }), {
     target: { value: '8' },
   });
@@ -54,7 +54,7 @@ it('fakes the warp signature of the selected hull like STU', async () => {
 });
 
 it('shows the server reason and keeps the selection', async () => {
-  mocks.post.mockRejectedValue(new Error('Es werden 25 EPS benötigt'));
+  mocks.post.mockRejectedValue(new Error('Es werden 25 Energie benötigt'));
   render(<SignatureMaskRow shipId={12} onRefresh={vi.fn()} />);
 
   fireEvent.click(
@@ -62,7 +62,7 @@ it('shows the server reason and keeps the selection', async () => {
   );
 
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Es werden 25 EPS benötigt',
+    'Es werden 25 Energie benötigt',
   );
   expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('4');
 });

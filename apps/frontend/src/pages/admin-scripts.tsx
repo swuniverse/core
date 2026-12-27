@@ -45,7 +45,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const CHARGE_TARGETS: Record<AdminChargeTarget, string> = {
-  EPS: 'EPS',
+  EPS: 'Energie',
   WARPDRIVE: 'Hyperantrieb',
   SHIELDS: 'Schilde',
   REACTOR: 'Reaktor',
@@ -80,7 +80,7 @@ function ChargePanel({ busy, post }: { busy: boolean; post: (path: string, body:
     (form.ships || form.stations);
 
   return (
-    <Panel title="Spacecraft aufladen" description="EPS, Hyperantrieb, Schilde, Reaktor oder Ersatzbatterie auf das Maximum oder einen Wert setzen (höchstens das jeweilige Maximum).">
+    <Panel title="Spacecraft aufladen" description="Energie, Hyperantrieb, Schilde, Reaktor oder Ersatzbatterie auf das Maximum oder einen Wert setzen (höchstens das jeweilige Maximum).">
       <label className="block">
         Ladeziel
         <select className={inputClass} value={form.target} onChange={(event) => setForm({ ...form, target: event.target.value as AdminChargeTarget })}>

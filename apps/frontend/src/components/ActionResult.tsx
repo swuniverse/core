@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BbCodeText } from './BbCodeText';
 import { CombatReportDialog, type CombatReport } from './spacecraft/CombatReportDialog';
+import { t } from '../lib/i18n';
 
 interface ActionResultProps {
   messages: string[];
@@ -16,7 +17,7 @@ export function ActionResult({
   messages,
   onClose,
   continueTo,
-  continueLabel = 'Weiter',
+  continueLabel = t('Weiter'),
   combatReport,
 }: ActionResultProps) {
   const [expanded, setExpanded] = useState(false);
@@ -35,11 +36,11 @@ export function ActionResult({
   return (
     <section className="border border-swu-border bg-black/30 text-xs">
       <header className="flex items-center justify-between border-b border-swu-border px-3 py-1.5">
-        <h2 className="font-bold text-swu-primary">Meldung</h2>
+        <h2 className="font-bold text-swu-primary">{t('Meldung')}</h2>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Meldung schließen"
+          aria-label={t('Meldung schließen')}
           className="text-swu-muted hover:text-swu-accent"
         >
           ×
@@ -55,7 +56,7 @@ export function ActionResult({
             onClick={() => setExpanded((value) => !value)}
             className="mt-2 text-swu-primary hover:text-swu-accent"
           >
-            {expanded ? 'Weniger anzeigen' : `Mehr anzeigen (${hidden} weitere)`}
+            {expanded ? t('Weniger anzeigen') : t('Mehr anzeigen ({{hidden}} weitere)', { hidden })}
           </button>
         )}
         {combatReport && (
@@ -64,7 +65,7 @@ export function ActionResult({
             onClick={() => setLogOpen(true)}
             className="text-swu-primary hover:text-swu-accent"
           >
-            Kampflog einsehen
+            {t('Kampflog einsehen')}
           </button>
         )}
         {continueTo && (

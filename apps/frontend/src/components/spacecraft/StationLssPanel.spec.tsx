@@ -52,7 +52,7 @@ describe('StationLssPanel', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Sensorscan' });
     expect(within(dialog).getByText('Falke')).toBeTruthy();
     expect(within(dialog).getByText('Fremd')).toBeTruthy();
-    expect(within(dialog).getByText('15 EPS verbraucht · 35 verbleibend')).toBeTruthy();
+    expect(within(dialog).getByText('15 Energie verbraucht · 35 verbleibend')).toBeTruthy();
     expect(onUpdate).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /fliegen|Blindflug/i })).toBeNull();
     expect(apiMocks.get).toHaveBeenCalledWith('/spacecraft/4/local-map');

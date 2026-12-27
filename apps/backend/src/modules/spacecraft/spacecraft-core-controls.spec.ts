@@ -676,7 +676,7 @@ describe('spacecraft core detail controls', () => {
     await service.toggleSystem(2, 1, 'TACHYON_SCANNER', true);
     expect(ship.energy).toBe(0);
     await service.toggleSystem(2, 1, 'TACHYON_SCANNER', false);
-    await expect(service.toggleSystem(2, 1, 'TACHYON_SCANNER', true)).rejects.toThrow('Nicht genug EPS');
+    await expect(service.toggleSystem(2, 1, 'TACHYON_SCANNER', true)).rejects.toThrow('Nicht genug Energie');
     expect((ship.runtimeSystems as any).TACHYON_SCANNER.active).toBe(false);
   });
 
@@ -828,7 +828,7 @@ describe('spacecraft core detail controls', () => {
       ship.alertState = AlertState.GREEN;
       ship.energy = 9;
       await expect(service.toggleSystem(2, 1, 'CLOAK', true)).rejects.toThrow(
-        'Nicht genug EPS',
+        'Nicht genug Energie',
       );
     });
 

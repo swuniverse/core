@@ -27,7 +27,7 @@ it('shows owner crew, foreign player slots and tick EPS and permits manual activ
   expect(
     screen.getByText(/Eigene Crew: 2\/2 · Fremdspielerplätze: 1\/3/),
   ).toBeTruthy();
-  expect(screen.getByText(/5 EPS\/Tick/)).toBeTruthy();
+  expect(screen.getByText(/5 Energie\/Tick/)).toBeTruthy();
   fireEvent.click(
     screen.getByRole('button', { name: 'Kooperationsuplink aktivieren' }),
   );

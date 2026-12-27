@@ -52,7 +52,7 @@ describe('StarmapContactPanel', () => {
     );
     screen.getByText('Korvette');
     screen.getByText(/Schilde\s*30\/\s*40/);
-    screen.getByText(/EPS\s*50\/60/);
+    screen.getByText(/Energie\s*50\/60/);
     screen.getByText(/Hyperantrieb\s*7\/\s*8/);
   });
 
@@ -61,6 +61,6 @@ describe('StarmapContactPanel', () => {
     expect(screen.getByText('Viewer Ship').tagName).toBe('STRONG');
     expect(screen.queryByRole('link', { name: 'Viewer Ship' })).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.queryByText(/Schilde|EPS|Hyperantrieb/)).toBeNull();
+    expect(screen.queryByText(/Schilde|Energie|Hyperantrieb/)).toBeNull();
   });
 });

@@ -6,24 +6,25 @@ import { commodityImage, shipImage } from '../lib/assets';
 import { formatNumber } from '../lib/format';
 import { api } from '../services/api';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 const MODULE_TYPE_LABELS: Record<string, string> = {
-  HULL: 'Hülle',
-  SHIELDS: 'Schilde',
-  COMPUTER: 'Computer',
-  SUBLIGHT_DRIVE: 'Sublichtantrieb',
-  SENSORS: 'Sensoren',
-  HYPERDRIVE: 'Hyperantrieb',
-  REACTOR: 'Reaktor',
-  EPS: 'EPS',
-  ENERGY_WEAPON: 'Energiewaffe',
-  TORPEDO_BANK: 'Torpedobank',
-  SPECIAL: 'Spezial',
+  get HULL() { return t('Hülle'); },
+  get SHIELDS() { return t('Schilde'); },
+  get COMPUTER() { return t('Computer'); },
+  get SUBLIGHT_DRIVE() { return t('Sublichtantrieb'); },
+  get SENSORS() { return t('Sensoren'); },
+  get HYPERDRIVE() { return t('Hyperantrieb'); },
+  get REACTOR() { return t('Reaktor'); },
+  get EPS() { return t('Energie'); },
+  get ENERGY_WEAPON() { return t('Energiewaffe'); },
+  get TORPEDO_BANK() { return t('Torpedobank'); },
+  get SPECIAL() { return t('Spezial'); },
 };
 
 const KIND = {
-  SHIP: { path: 'ship-classes', catalog: 'Schiffsrümpfe' },
-  STATION: { path: 'station-classes', catalog: 'Stationsrümpfe' },
+  SHIP: { path: 'ship-classes', get catalog() { return t('Schiffsrümpfe'); } },
+  STATION: { path: 'station-classes', get catalog() { return t('Stationsrümpfe'); } },
 } as const;
 
 function formatDuration(seconds: number): string {
@@ -47,12 +48,12 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
       .get<DatabaseHullDetailDto>(`/database/${path}/${encodeURIComponent(key)}`)
       .then(setDetail)
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Rumpf konnte nicht geladen werden'),
+        setError(err instanceof Error ? err.message : t('Rumpf konnte nicht geladen werden')),
       );
   }, [key, path]);
 
   const segments = [
-    { label: 'Datenbank', to: '/database' },
+    { label: t('Datenbank'), to: '/database' },
     { label: catalog, to: `/database?view=${path}` },
     { label: detail?.name ?? '…' },
   ];
@@ -64,28 +65,28 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
       </div>
     );
   }
-  if (!detail) return <p className="p-4 text-swu-muted sm:p-6">Rumpf wird geladen...</p>;
+  if (!detail) return <p className="p-4 text-swu-muted sm:p-6">{t('Rumpf wird geladen...')}</p>;
 
   const rows: Array<[string, ReactNode]> = [
-    ['Fraktion', detail.factionName ?? '—'],
-    ['Kategorie', `${detail.category} · ${detail.role}`],
-    ...(detail.moduleLevel != null ? [['Modullevel', detail.moduleLevel] as [string, ReactNode]] : []),
-    ['Flugkosten', detail.flightEnergyCost],
-    ['Lagerraum', formatNumber(detail.cargoCapacity)],
-    ['Hülle', formatNumber(detail.hull)],
-    ['Schilde', formatNumber(detail.shield)],
-    ['Torpedokapazität', detail.torpedoCapacity],
-    ['Sensorreichweite', detail.sensorRange],
-    ['min. Crew', detail.crewMin],
-    ['max. Crew', detail.crewMax],
-    ['EPS-Kapazität', formatNumber(detail.epsCapacity)],
+    [t('Fraktion'), detail.factionName ?? '—'],
+    [t('Kategorie'), `${detail.category} · ${detail.role}`],
+    ...(detail.moduleLevel != null ? [[t('Modullevel'), detail.moduleLevel] as [string, ReactNode]] : []),
+    [t('Flugkosten'), detail.flightEnergyCost],
+    [t('Lagerraum'), formatNumber(detail.cargoCapacity)],
+    [t('Hülle'), formatNumber(detail.hull)],
+    [t('Schilde'), formatNumber(detail.shield)],
+    [t('Torpedokapazität'), detail.torpedoCapacity],
+    [t('Sensorreichweite'), detail.sensorRange],
+    [t('min. Crew'), detail.crewMin],
+    [t('max. Crew'), detail.crewMax],
+    [t('Energiekapazität'), formatNumber(detail.epsCapacity)],
     ...(detail.requiredWorkbees != null
-      ? [['Benötigte Arbeitsdroiden', detail.requiredWorkbees] as [string, ReactNode]]
+      ? [[t('Benötigte Arbeitsdroiden'), detail.requiredWorkbees] as [string, ReactNode]]
       : []),
     [
-      'Baukosten',
+      t('Baukosten'),
       <div key="costs" className="space-y-0.5">
-        {detail.buildEnergyCost != null && <div>Energie {formatNumber(detail.buildEnergyCost)}</div>}
+        {detail.buildEnergyCost != null && <div>{t('Energie {{buildEnergyCost}}', { buildEnergyCost: formatNumber(detail.buildEnergyCost) })}</div>}
         {detail.buildCosts.map((cost) => (
           <div key={cost.commodityId} className="flex items-center gap-1">
             <img src={commodityImage(cost.commodityId)} alt="" className="h-4 w-4" />
@@ -95,14 +96,14 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
         {detail.buildEnergyCost == null && detail.buildCosts.length === 0 && '—'}
       </div>,
     ],
-    ['Bauzeit', formatDuration(detail.buildTimeSeconds)],
+    [t('Bauzeit'), formatDuration(detail.buildTimeSeconds)],
   ];
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={segments} />
       <div className="max-w-2xl border border-swu-border bg-black/30">
-        <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">Rumpfdetails</h1>
+        <h1 className="border-b border-swu-border px-2 py-1 font-bold text-swu-primary">{t('Rumpfdetails')}</h1>
         <div className="flex justify-center border-b border-swu-border p-3">
           <img src={shipImage(detail.id, detail.key)} alt={detail.name} className="max-h-40 object-contain" />
         </div>
@@ -120,9 +121,9 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
           <table className="w-full border-t border-swu-border text-sm">
             <thead>
               <tr className="text-left text-xs text-swu-muted">
-                <th className="px-2 py-1">Modul</th>
-                <th>Level</th>
-                <th>Pflicht</th>
+                <th className="px-2 py-1">{t('Modul')}</th>
+                <th>{t('Level')}</th>
+                <th>{t('Pflicht')}</th>
               </tr>
             </thead>
             <tbody>
@@ -130,7 +131,7 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
                 <tr key={module.type} className="border-t border-swu-border/60">
                   <td className="px-2 py-1">{MODULE_TYPE_LABELS[module.type] ?? module.type}</td>
                   <td>{module.minLevel === module.maxLevel ? module.minLevel : `${module.minLevel}–${module.maxLevel}`}</td>
-                  <td>{module.mandatory ? 'ja' : 'nein'}</td>
+                  <td>{module.mandatory ? t('ja') : t('nein')}</td>
                 </tr>
               ))}
             </tbody>

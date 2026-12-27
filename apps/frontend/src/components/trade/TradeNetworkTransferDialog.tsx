@@ -3,6 +3,7 @@ import type { TradeNetworkTransferTargetsDto } from '@swuniverse/shared';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -40,7 +41,7 @@ export function TradeNetworkTransferDialog({
         setTargetPostId(next.targets[0]?.tradePostId ?? null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Transferziele konnten nicht geladen werden');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('Transferziele konnten nicht geladen werden'));
       });
     return () => {
       cancelled = true;
@@ -55,30 +56,30 @@ export function TradeNetworkTransferDialog({
       const result = await api.post<{ message: string }>(`/trade/posts/${tradePostId}/transfer`, { targetPostId, commodityId, amount });
       await onTransferred(result.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Transfer fehlgeschlagen'));
     } finally {
       setPending(false);
     }
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Waren transferieren" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
+    <div role="dialog" aria-modal="true" aria-label={t('Waren transferieren')} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
       <section className="w-full max-w-md space-y-2 border border-swu-border bg-swu-bg p-3 text-xs shadow-xl">
         <header className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-swu-primary">{commodityName} transferieren</h2>
-          <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">Schließen</button>
+          <h2 className="text-sm font-bold text-swu-primary">{t('{{commodityName}} transferieren', { commodityName })}</h2>
+          <button type="button" onClick={onClose} disabled={pending} className="text-swu-muted">{t('Schließen')}</button>
         </header>
         {!menu ? (
-          error ? null : <p className="text-swu-muted">Transferziele werden geladen...</p>
+          error ? null : <p className="text-swu-muted">{t('Transferziele werden geladen...')}</p>
         ) : menu.targets.length === 0 ? (
-          <p className="text-swu-muted">Du besitzt an keinem anderen Posten dieses Handelsnetzes eine gültige Lizenz.</p>
+          <p className="text-swu-muted">{t('Du besitzt an keinem anderen Posten dieses Handelsnetzes eine gültige Lizenz.')}</p>
         ) : (
           <>
             <p>
-              Bestand: {formatNumber(stock)} · Transferkapazität: {formatNumber(menu.free)} / {formatNumber(menu.capacity)} (24 h)
+              {t('Bestand: {{stock}} · Transferkapazität: {{free}} / {{capacity}} (24 h)', { stock: formatNumber(stock), free: formatNumber(menu.free), capacity: formatNumber(menu.capacity) })}
             </p>
             <label className="flex items-center gap-1">
-              <span>Zielposten</span>
+              <span>{t('Zielposten')}</span>
               <select
                 value={targetPostId ?? ''}
                 onChange={(event) => setTargetPostId(Number(event.target.value))}
@@ -86,13 +87,13 @@ export function TradeNetworkTransferDialog({
               >
                 {menu.targets.map((target) => (
                   <option key={target.tradePostId} value={target.tradePostId}>
-                    {target.tradePostName} ({formatNumber(target.freeStorage)} frei)
+                    {t('{{tradePostName}} ({{freeStorage}} frei)', { tradePostName: target.tradePostName, freeStorage: formatNumber(target.freeStorage) })}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex items-center gap-1">
-              <span>Menge</span>
+              <span>{t('Menge')}</span>
               <NumberInput
                 min={1}
                 value={amount || ''}
@@ -100,9 +101,9 @@ export function TradeNetworkTransferDialog({
                 className={`${inputClass} w-20 text-center`}
               />
             </label>
-            <p className="text-swu-muted">Die Menge wird auf Bestand, freien Platz am Ziel und freie Transferkapazität gekürzt.</p>
+            <p className="text-swu-muted">{t('Die Menge wird auf Bestand, freien Platz am Ziel und freie Transferkapazität gekürzt.')}</p>
             <button type="button" disabled={pending || !valid} onClick={() => void transfer()} className={buttonClass}>
-              Transferieren
+              {t('Transferieren')}
             </button>
           </>
         )}

@@ -3,6 +3,7 @@ import type { TradePostAtSpacecraftDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { HoverIcon } from '../HoverIcon';
 import { TradeMenuDialog } from './TradeMenuDialog';
+import { t } from '../../lib/i18n';
 
 /** STU control_mid "Angedockt": trade menu button of the post the ship is docked at. */
 export function TradePostEntry({
@@ -36,14 +37,14 @@ export function TradePostEntry({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="Handel"
+        title={t('Handel')}
         className="group inline-flex items-center gap-1 text-swu-muted hover:text-swu-accent"
       >
         <HoverIcon
           src="/assets/buttons/menu_trade0.png"
           hoverSrc="/assets/buttons/menu_trade1.png"
         />
-        Handelstransferfenster öffnen
+        {t('Handelstransferfenster öffnen')}
       </button>
       {open && (
         <TradeMenuDialog

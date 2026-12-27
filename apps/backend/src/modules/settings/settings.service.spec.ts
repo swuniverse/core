@@ -20,7 +20,7 @@ const createService = (
     upsert: jest.fn(async () => undefined),
   };
   const settingRepo = {
-    find: jest.fn(async () => []),
+    find: jest.fn<Promise<unknown[]>, unknown[]>(async () => []),
     upsert: jest.fn(async () => undefined),
     manager: {
       find: jest.fn<Promise<any[]>, any[]>(async () => []),
@@ -143,6 +143,22 @@ describe('SettingsService settings validation', () => {
       { userId: 7, key: 'profile_visit_optout', value: '1' },
       ['userId', 'key'],
     );
+  });
+
+  it('has no language until one of the two supported ones is chosen', async () => {
+    const { service, settingRepo } = createService();
+
+    await expect(service.getSettings(7)).resolves.toMatchObject({ language: '' });
+    await service.updateSettings(7, { language: 'en' });
+    expect(settingRepo.upsert).toHaveBeenCalledWith(
+      { userId: 7, key: 'language', value: 'en' },
+      ['userId', 'key'],
+    );
+    for (const language of ['fr', '', 'EN'])
+      await expect(service.updateSettings(7, { language })).rejects.toThrow(
+        'Invalid setting value: language',
+      );
+    expect(settingRepo.upsert).toHaveBeenCalledTimes(1);
   });
 
   it('defaults RPG behavior to unset and accepts only the four shared values', async () => {
@@ -315,8 +331,9 @@ describe('SettingsService account deletion', () => {
       passwordHash: 'hash',
       deletionMark: AccountDeletionMark.None,
     };
-    const { service, tokenService, mail } = createService(user);
+    const { service, tokenService, mail, settingRepo } = createService(user);
 
+    settingRepo.find.mockResolvedValueOnce([{ key: 'language', value: 'en' }]);
     await service.requestDeletion(user.id, 'secret');
 
     expect(user.deletionMark).toBe(AccountDeletionMark.Requested);
@@ -329,6 +346,7 @@ describe('SettingsService account deletion', () => {
       user.email,
       user.username,
       'https://game.test/confirm-deletion?token=deletion-token',
+      'en',
     );
   });
 

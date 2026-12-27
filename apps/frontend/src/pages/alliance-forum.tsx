@@ -20,6 +20,7 @@ import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatGameDateTime } from '../lib/format';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 const inputClass =
   'w-full border border-swu-border bg-swu-bg px-2 py-1.5 text-sm text-swu-text focus:border-swu-accent focus:outline-none';
@@ -70,17 +71,17 @@ function Pagination({
 }) {
   if (pagination.totalPages <= 1) return null;
   return (
-    <nav aria-label="Seiten" className="flex items-center gap-3 text-xs">
+    <nav aria-label={t('Seiten')} className="flex items-center gap-3 text-xs">
       <button
         type="button"
         className={buttonClass}
         disabled={pagination.page <= 1}
         onClick={() => onPage(pagination.page - 1)}
       >
-        Zurück
+        {t('Zurück')}
       </button>
       <span className="text-swu-muted">
-        Seite {pagination.page} von {pagination.totalPages}
+        {t('Seite {{page}} von {{totalPages}}', { page: pagination.page, totalPages: pagination.totalPages })}
       </span>
       <button
         type="button"
@@ -88,7 +89,7 @@ function Pagination({
         disabled={pagination.page >= pagination.totalPages}
         onClick={() => onPage(pagination.page + 1)}
       >
-        Weiter
+        {t('Weiter')}
       </button>
     </nav>
   );
@@ -156,7 +157,7 @@ function ActionButton({
 function ForumBbCodeHint({ id }: { id: string }) {
   return (
     <p id={id} className="text-xs text-swu-muted">
-      Tipp: <code className="font-mono">[code]…[/code]</code> zeigt BB-Code unformatiert an.
+      {t('Tipp:')}{' '}<code className="font-mono">{t('[code]…[/code]')}</code>{' '}{t('zeigt BB-Code unformatiert an.')}
     </p>
   );
 }
@@ -170,7 +171,7 @@ export function AllianceForumPage() {
   );
   const { data, error, reload } = useLoad(
     load,
-    'Das Forum konnte nicht geladen werden.',
+    t('Das Forum konnte nicht geladen werden.'),
   );
   const [name, setName] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -178,19 +179,19 @@ export function AllianceForumPage() {
   const moderation = useModeration(reload);
 
   function renameBoard(boardId: number, current: string) {
-    const next = window.prompt('Neuer Boardname', current);
+    const next = window.prompt(t('Neuer Boardname'), current);
     if (next === null) return;
     void moderation.run(
       () => api.patch(`${base}/forum/boards/${boardId}`, { name: next }),
-      'Das Board konnte nicht umbenannt werden.',
+      t('Das Board konnte nicht umbenannt werden.'),
     );
   }
 
   function deleteBoard(boardId: number) {
-    if (!window.confirm('Board samt allen Themen und Beiträgen löschen?')) return;
+    if (!window.confirm(t('Board samt allen Themen und Beiträgen löschen?'))) return;
     void moderation.run(
       () => api.delete(`${base}/forum/boards/${boardId}`),
-      'Das Board konnte nicht gelöscht werden.',
+      t('Das Board konnte nicht gelöscht werden.'),
     );
   }
 
@@ -203,7 +204,7 @@ export function AllianceForumPage() {
       setName('');
       await reload();
     } catch (err) {
-      setFormError(getErrorMessage(err, 'Das Board konnte nicht angelegt werden.'));
+      setFormError(getErrorMessage(err, t('Das Board konnte nicht angelegt werden.')));
     } finally {
       setBusy(false);
     }
@@ -211,13 +212,13 @@ export function AllianceForumPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: base }, { label: 'Forum' }]} />
+      <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz'), to: base }, { label: t('Forum') }]} />
       <ErrorMessage message={error} />
       <ErrorMessage message={moderation.error} />
       {data && (
         <>
           {data.boards.length === 0 ? (
-            <p className="text-sm text-swu-muted">Noch keine Boards vorhanden.</p>
+            <p className="text-sm text-swu-muted">{t('Noch keine Boards vorhanden.')}</p>
           ) : (
             <ul className="space-y-2">
               {data.boards.map((board) => (
@@ -233,34 +234,34 @@ export function AllianceForumPage() {
                       {board.name}
                     </Link>
                     <p className="text-xs text-swu-muted">
-                      {board.topicCount} Themen, {board.postCount} Beiträge
+                      {t('{{topicCount}} Themen, {{postCount}} Beiträge', { topicCount: board.topicCount, postCount: board.postCount })}
                     </p>
                   </div>
                   <div className="text-xs text-swu-muted">
                     {board.lastPost ? (
                       <>
-                        Letzter Beitrag:{' '}
+                        {t('Letzter Beitrag:')}{' '}
                         <Link
                           to={`${base}/forum/topics/${board.lastPost.topicId}`}
                           className="hover:text-swu-accent"
                         >
                           {board.lastPost.topicTitle}
                         </Link>{' '}
-                        von <AuthorLine author={board.lastPost.author} />,{' '}
+                        {t('von')}{' '}<AuthorLine author={board.lastPost.author} />,{' '}
                         {formatGameDateTime(board.lastPost.createdAt)}
                       </>
                     ) : (
-                      'Noch keine Beiträge'
+                      t('Noch keine Beiträge')
                     )}
                     {board.capabilities.rename && (
                       <ActionButton
-                        label="Umbenennen"
+                        label={t('Umbenennen')}
                         onClick={() => renameBoard(board.id, board.name)}
                       />
                     )}
                     {board.capabilities.delete && (
                       <ActionButton
-                        label="Löschen"
+                        label={t('Löschen')}
                         onClick={() => deleteBoard(board.id)}
                       />
                     )}
@@ -272,7 +273,7 @@ export function AllianceForumPage() {
           {data.capabilities.manageBoards && (
             <form onSubmit={submit} className="space-y-2 border border-swu-border p-3">
               <label htmlFor="forum-board-name" className="text-xs text-swu-muted">
-                Neues Board
+                {t('Neues Board')}
               </label>
               <input
                 id="forum-board-name"
@@ -282,7 +283,7 @@ export function AllianceForumPage() {
               />
               <ErrorMessage message={formError} />
               <button type="submit" className={primaryButtonClass} disabled={busy}>
-                Board anlegen
+                {t('Board anlegen')}
               </button>
             </form>
           )}
@@ -309,51 +310,51 @@ export function AllianceForumBoardPage() {
   );
   const { data, error, reload } = useLoad(
     load,
-    'Das Board konnte nicht geladen werden.',
+    t('Das Board konnte nicht geladen werden.'),
   );
   const moderation = useModeration(reload);
 
   function renameTopic(topicId: number, current: string) {
-    const next = window.prompt('Neuer Titel', current);
+    const next = window.prompt(t('Neuer Titel'), current);
     if (next === null) return;
     void moderation.run(
       () => api.patch(`${base}/forum/topics/${topicId}`, { title: next }),
-      'Das Thema konnte nicht umbenannt werden.',
+      t('Das Thema konnte nicht umbenannt werden.'),
     );
   }
 
   function setImportant(topicId: number, important: boolean) {
     void moderation.run(
       () => api.put(`${base}/forum/topics/${topicId}/important`, { important }),
-      'Die Markierung konnte nicht geändert werden.',
+      t('Die Markierung konnte nicht geändert werden.'),
     );
   }
 
   function deleteTopic(topicId: number) {
-    if (!window.confirm('Thema samt allen Beiträgen löschen?')) return;
+    if (!window.confirm(t('Thema samt allen Beiträgen löschen?'))) return;
     void moderation.run(
       () => api.delete(`${base}/forum/topics/${topicId}`),
-      'Das Thema konnte nicht gelöscht werden.',
+      t('Das Thema konnte nicht gelöscht werden.'),
     );
   }
 
   function renameBoard(current: string) {
-    const next = window.prompt('Neuer Boardname', current);
+    const next = window.prompt(t('Neuer Boardname'), current);
     if (next === null) return;
     void moderation.run(
       () => api.patch(`${base}/forum/boards/${boardId}`, { name: next }),
-      'Das Board konnte nicht umbenannt werden.',
+      t('Das Board konnte nicht umbenannt werden.'),
     );
   }
 
   function deleteBoard() {
-    if (!window.confirm('Board samt allen Themen und Beiträgen löschen?')) return;
+    if (!window.confirm(t('Board samt allen Themen und Beiträgen löschen?'))) return;
     void moderation.run(
       async () => {
         await api.delete(`${base}/forum/boards/${boardId}`);
         navigate(`${base}/forum`);
       },
-      'Das Board konnte nicht gelöscht werden.',
+      t('Das Board konnte nicht gelöscht werden.'),
       true,
     );
   }
@@ -373,7 +374,7 @@ export function AllianceForumBoardPage() {
       );
       navigate(`${base}/forum/topics/${created.topicId}?page=${created.page}`);
     } catch (err) {
-      setFormError(getErrorMessage(err, 'Das Thema konnte nicht angelegt werden.'));
+      setFormError(getErrorMessage(err, t('Das Thema konnte nicht angelegt werden.')));
     } finally {
       setBusy(false);
     }
@@ -381,22 +382,22 @@ export function AllianceForumBoardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: base }, { label: 'Forum', to: `${base}/forum` }, ...(data ? [{ label: data.board.name }] : [])]} />
+      <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz'), to: base }, { label: t('Forum'), to: `${base}/forum` }, ...(data ? [{ label: data.board.name }] : [])]} />
       {data?.board.capabilities.rename && (
         <ActionButton
-          label="Board umbenennen"
+          label={t('Board umbenennen')}
           onClick={() => renameBoard(data.board.name)}
         />
       )}
       {data?.board.capabilities.delete && (
-        <ActionButton label="Board löschen" onClick={deleteBoard} />
+        <ActionButton label={t('Board löschen')} onClick={deleteBoard} />
       )}
       <ErrorMessage message={error} />
       <ErrorMessage message={moderation.error} />
       {data && (
         <>
           {data.topics.length === 0 ? (
-            <p className="text-sm text-swu-muted">Noch keine Themen vorhanden.</p>
+            <p className="text-sm text-swu-muted">{t('Noch keine Themen vorhanden.')}</p>
           ) : (
             <ul className="space-y-2">
               {data.topics.map((topic) => (
@@ -407,7 +408,7 @@ export function AllianceForumBoardPage() {
                   <div>
                     {topic.important && (
                       <span className="mr-2 border border-swu-accent px-1 text-xs text-swu-accent">
-                        Wichtig
+                        {t('Wichtig')}
                       </span>
                     )}
                     <Link
@@ -417,28 +418,27 @@ export function AllianceForumBoardPage() {
                       {topic.title}
                     </Link>
                     <p className="text-xs text-swu-muted">
-                      von <AuthorLine author={topic.author} />,{' '}
+                      {t('von')}{' '}<AuthorLine author={topic.author} />,{' '}
                       {formatGameDateTime(topic.createdAt)}
                     </p>
                   </div>
                   <div className="text-xs text-swu-muted">
-                    {topic.postCount} Beiträge, zuletzt{' '}
-                    {formatGameDateTime(topic.lastActivityAt)}
+                    {t('{{postCount}} Beiträge, zuletzt {{lastActivityAt}}', { postCount: topic.postCount, lastActivityAt: formatGameDateTime(topic.lastActivityAt) })}
                     {topic.capabilities.rename && (
                       <ActionButton
-                        label="Umbenennen"
+                        label={t('Umbenennen')}
                         onClick={() => renameTopic(topic.id, topic.title)}
                       />
                     )}
                     {topic.capabilities.setImportant && (
                       <ActionButton
-                        label={topic.important ? 'Markierung entfernen' : 'Als wichtig markieren'}
+                        label={topic.important ? t('Markierung entfernen') : t('Als wichtig markieren')}
                         onClick={() => setImportant(topic.id, !topic.important)}
                       />
                     )}
                     {topic.capabilities.delete && (
                       <ActionButton
-                        label="Löschen"
+                        label={t('Löschen')}
                         onClick={() => deleteTopic(topic.id)}
                       />
                     )}
@@ -452,9 +452,9 @@ export function AllianceForumBoardPage() {
             onPage={(next) => setParams({ page: String(next) })}
           />
           <form onSubmit={submit} className="space-y-2 border border-swu-border p-3">
-            <h2 className="text-sm font-semibold text-swu-text">Neues Thema</h2>
+            <h2 className="text-sm font-semibold text-swu-text">{t('Neues Thema')}</h2>
             <label htmlFor="forum-topic-title" className="text-xs text-swu-muted">
-              Titel
+              {t('Titel')}
             </label>
             <input
               id="forum-topic-title"
@@ -463,7 +463,7 @@ export function AllianceForumBoardPage() {
               onChange={(event) => setTitle(event.target.value)}
             />
             <label htmlFor="forum-topic-text" className="text-xs text-swu-muted">
-              Beitrag
+              {t('Beitrag')}
             </label>
             <textarea
               id="forum-topic-text"
@@ -476,7 +476,7 @@ export function AllianceForumBoardPage() {
             <ForumBbCodeHint id="forum-topic-text-hint" />
             <ErrorMessage message={formError} />
             <button type="submit" className={primaryButtonClass} disabled={busy}>
-              Thema anlegen
+              {t('Thema anlegen')}
             </button>
           </form>
         </>
@@ -511,7 +511,7 @@ function PostEditor({
       );
       onDone(true);
     } catch (err) {
-      setError(getErrorMessage(err, 'Der Beitrag konnte nicht gespeichert werden.'));
+      setError(getErrorMessage(err, t('Der Beitrag konnte nicht gespeichert werden.')));
       setBusy(false);
     }
   }
@@ -519,7 +519,7 @@ function PostEditor({
   return (
     <form onSubmit={save} className="space-y-2">
       <label htmlFor={`forum-edit-${post.id}`} className="sr-only">
-        Beitrag bearbeiten
+        {t('Beitrag bearbeiten')}
       </label>
       <textarea
         id={`forum-edit-${post.id}`}
@@ -533,7 +533,7 @@ function PostEditor({
       <ErrorMessage message={error} />
       <div className="flex gap-2">
         <button type="submit" className={primaryButtonClass} disabled={busy}>
-          Speichern
+          {t('Speichern')}
         </button>
         <button
           type="button"
@@ -541,7 +541,7 @@ function PostEditor({
           disabled={busy}
           onClick={() => onDone(false)}
         >
-          Abbrechen
+          {t('Abbrechen')}
         </button>
       </div>
     </form>
@@ -562,7 +562,7 @@ export function AllianceForumTopicPage() {
   );
   const { data, error, reload } = useLoad(
     load,
-    'Das Thema konnte nicht geladen werden.',
+    t('Das Thema konnte nicht geladen werden.'),
   );
   const [text, setText] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -571,38 +571,38 @@ export function AllianceForumTopicPage() {
   const moderation = useModeration(reload);
 
   function renameTopic(current: string) {
-    const next = window.prompt('Neuer Titel', current);
+    const next = window.prompt(t('Neuer Titel'), current);
     if (next === null) return;
     void moderation.run(
       () => api.patch(`${base}/forum/topics/${topicId}`, { title: next }),
-      'Das Thema konnte nicht umbenannt werden.',
+      t('Das Thema konnte nicht umbenannt werden.'),
     );
   }
 
   function setImportant(important: boolean) {
     void moderation.run(
       () => api.put(`${base}/forum/topics/${topicId}/important`, { important }),
-      'Die Markierung konnte nicht geändert werden.',
+      t('Die Markierung konnte nicht geändert werden.'),
     );
   }
 
   function deleteTopic(boardId: number) {
-    if (!window.confirm('Thema samt allen Beiträgen löschen?')) return;
+    if (!window.confirm(t('Thema samt allen Beiträgen löschen?'))) return;
     void moderation.run(
       async () => {
         await api.delete(`${base}/forum/topics/${topicId}`);
         navigate(`${base}/forum/boards/${boardId}`);
       },
-      'Das Thema konnte nicht gelöscht werden.',
+      t('Das Thema konnte nicht gelöscht werden.'),
       true,
     );
   }
 
   function deletePost(postId: number) {
-    if (!window.confirm('Beitrag löschen?')) return;
+    if (!window.confirm(t('Beitrag löschen?'))) return;
     void moderation.run(
       () => api.delete(`${base}/forum/posts/${postId}`),
-      'Der Beitrag konnte nicht gelöscht werden.',
+      t('Der Beitrag konnte nicht gelöscht werden.'),
     );
   }
 
@@ -621,7 +621,7 @@ export function AllianceForumTopicPage() {
       if (created.page === page) await reload();
       else setParams({ page: String(created.page) });
     } catch (err) {
-      setFormError(getErrorMessage(err, 'Der Beitrag konnte nicht gesendet werden.'));
+      setFormError(getErrorMessage(err, t('Der Beitrag konnte nicht gesendet werden.')));
     } finally {
       setBusy(false);
     }
@@ -632,8 +632,8 @@ export function AllianceForumTopicPage() {
       {data && (
         <PageHeader
           segments={[
-            { label: 'Allianzen', to: '/alliances/list' },
-            { label: 'Allianz', to: base }, { label: 'Forum', to: `${base}/forum` },
+            { label: t('Allianzen'), to: '/alliances/list' },
+            { label: t('Allianz'), to: base }, { label: t('Forum'), to: `${base}/forum` },
             { label: data.board.name, to: `${base}/forum/boards/${data.board.id}` },
             { label: data.topic.important ? `[Wichtig] ${data.topic.title}` : data.topic.title },
           ]}
@@ -641,19 +641,19 @@ export function AllianceForumTopicPage() {
       )}
       {data?.topic.capabilities.rename && (
         <ActionButton
-          label="Thema umbenennen"
+          label={t('Thema umbenennen')}
           onClick={() => renameTopic(data.topic.title)}
         />
       )}
       {data?.topic.capabilities.setImportant && (
         <ActionButton
-          label={data.topic.important ? 'Markierung entfernen' : 'Als wichtig markieren'}
+          label={data.topic.important ? t('Markierung entfernen') : t('Als wichtig markieren')}
           onClick={() => setImportant(!data.topic.important)}
         />
       )}
       {data?.topic.capabilities.delete && (
         <ActionButton
-          label="Thema löschen"
+          label={t('Thema löschen')}
           onClick={() => deleteTopic(data.board.id)}
         />
       )}
@@ -669,7 +669,7 @@ export function AllianceForumTopicPage() {
                     {post.author.userId !== null && (
                       <Link
                         to={`/players/${post.author.userId}`}
-                        aria-label={`Profil von ${post.author.name}`}
+                        aria-label={t('Profil von {{name}}', { name: post.author.name })}
                       >
                         <PlayerAvatar
                           name={post.author.name}
@@ -694,7 +694,7 @@ export function AllianceForumTopicPage() {
                             : 'text-[10px] uppercase tracking-wider text-red-400'
                         }
                       >
-                        {post.author.online ? 'Online' : 'Offline'}
+                        {post.author.online ? t('Online') : t('Offline')}
                       </span>
                     )}
                     {post.author.userId !== null && (
@@ -708,12 +708,12 @@ export function AllianceForumTopicPage() {
                   <span className="text-swu-muted">
                     {formatGameDateTime(post.createdAt)}
                     {post.editedAt &&
-                      ` (zuletzt bearbeitet ${formatGameDateTime(post.editedAt)})`}
+                      ` ${t('(zuletzt bearbeitet {{editedAt}})', { editedAt: formatGameDateTime(post.editedAt) })}`}
                   </span>
                 </div>
                 {post.deleted ? (
                   <p className="text-sm italic text-swu-muted">
-                    Beitrag von der Moderation entfernt
+                    {t('Beitrag von der Moderation entfernt')}
                     {post.deleted.moderatorName &&
                       ` (${post.deleted.moderatorName}, ${formatGameDateTime(post.deleted.deletedAt)})`}
                     {!post.deleted.moderatorName &&
@@ -733,7 +733,7 @@ export function AllianceForumTopicPage() {
                 )}
                 {post.capabilities.delete && (
                   <ActionButton
-                    label="Beitrag löschen"
+                    label={t('Beitrag löschen')}
                     onClick={() => deletePost(post.id)}
                   />
                 )}
@@ -743,7 +743,7 @@ export function AllianceForumTopicPage() {
                     className={buttonClass}
                     onClick={() => setEditingId(post.id)}
                   >
-                    Bearbeiten
+                    {t('Bearbeiten')}
                   </button>
                 )}
               </li>
@@ -755,7 +755,7 @@ export function AllianceForumTopicPage() {
           />
           <form onSubmit={submit} className="space-y-2 border border-swu-border p-3">
             <label htmlFor="forum-reply" className="text-xs text-swu-muted">
-              Antworten
+              {t('Antworten')}
             </label>
             <textarea
               id="forum-reply"
@@ -768,7 +768,7 @@ export function AllianceForumTopicPage() {
             <ForumBbCodeHint id="forum-reply-hint" />
             <ErrorMessage message={formError} />
             <button type="submit" className={primaryButtonClass} disabled={busy}>
-              Antwort senden
+              {t('Antwort senden')}
             </button>
           </form>
         </>

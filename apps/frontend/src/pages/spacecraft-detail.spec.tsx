@@ -519,7 +519,7 @@ describe('SpacecraftDetailPage', () => {
     expect(screen.getByText(/Lagerraum 0\/20/)).toBeTruthy();
     expect(screen.queryByText('Navigation')).toBeNull();
     expect(screen.getByRole('region', { name: 'Langstreckensensoren' })).toBeTruthy();
-    expect(screen.getByText('Feld anklicken für einen Sensorscan (15 EPS).')).toBeTruthy();
+    expect(screen.getByText('Feld anklicken für einen Sensorscan (15 Energie).')).toBeTruthy();
     // Like STU only admins manage wormhole rules (admin page), not the station operator.
     expect(screen.queryByRole('heading', { name: 'Wurmloch-Zugangsregeln' })).toBeNull();
     expect(apiMocks.get).not.toHaveBeenCalledWith('/spacecraft/2/wormhole-restrictions');

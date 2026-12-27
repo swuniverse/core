@@ -14,6 +14,7 @@ import { TradeLicensePanel } from './TradeLicensePanel';
 import { TradeNetworkTransferDialog } from './TradeNetworkTransferDialog';
 import { NewOfferDialog } from './TradeOffersTab';
 import { ShoutboxBox } from './ShoutboxBox';
+import { t } from '../../lib/i18n';
 
 const linkClass = 'text-swu-accent hover:underline';
 const buttonClass =
@@ -24,15 +25,15 @@ function errorText(err: unknown, fallback: string): string {
 }
 
 export function Location({ location }: { location: SpaceLocationDto | null }) {
-  if (!location) return <span className="text-swu-muted">Unbekannt</span>;
+  if (!location) return <span className="text-swu-muted">{t('Unbekannt')}</span>;
   if (location.scope === 'GALAXY') {
     return (
       <Link to={`/starmap?layer=${location.layerId}&x=${location.x}&y=${location.y}`} className={linkClass}>
-        Ebene {location.layerId} {location.x}:{location.y}
+        {t('Ebene {{layerId}} {{x}}:{{y}}', { layerId: location.layerId, x: location.x, y: location.y })}
       </Link>
     );
   }
-  return <span>System {location.systemId} {location.x}:{location.y}</span>;
+  return <span>{t('System {{systemId}} {{x}}:{{y}}', { systemId: location.systemId, x: location.x, y: location.y })}</span>;
 }
 
 /** STU title: where on the map the post is; inside a system, where the system is. */
@@ -78,7 +79,7 @@ export function TradeAccountBox({
         offers: mine.filter((o) => o.tradePostId === box.tradePostId && o.offeredCommodityId === commodityId),
       });
     } catch (err) {
-      fail(err, 'Angebote konnten nicht geladen werden');
+      fail(err, t('Angebote konnten nicht geladen werden'));
     }
   };
 
@@ -90,7 +91,7 @@ export function TradeAccountBox({
       await loadOffers(offer.offeredCommodityId);
       await onChanged();
     } catch (err) {
-      fail(err, 'Angebot konnte nicht zurückgezogen werden');
+      fail(err, t('Angebot konnte nicht zurückgezogen werden'));
     }
   };
 
@@ -98,11 +99,11 @@ export function TradeAccountBox({
     setError(null);
     try {
       await api.patch(`/trade/posts/${box.tradePostId}`, { name });
-      setNotice('Der Name des Handelspostens wurde geändert');
+      setNotice(t('Der Name des Handelspostens wurde geändert'));
       setPanel(null);
       await onChanged();
     } catch (err) {
-      fail(err, 'Umbenennen fehlgeschlagen');
+      fail(err, t('Umbenennen fehlgeschlagen'));
     }
   };
 
@@ -140,21 +141,21 @@ export function TradeAccountBox({
   );
 
   return (
-    <section aria-label={`Warenkonto ${box.name}`} className="border border-swu-border bg-black/30">
+    <section aria-label={t('Warenkonto {{name}}', { name: box.name })} className="border border-swu-border bg-black/30">
       <h2 className="relative border-b border-swu-border px-24 py-1 text-center font-bold text-swu-primary">
         <button type="button" onClick={() => onSelect(box.tradePostId)} className={linkClass}>{box.name}</button>
         {galaxyPosition(box.location)}
-        {box.isOwner && <button type="button" onClick={() => toggle('rename')} className={`${linkClass} absolute right-2 top-1 font-normal`}>Umbenennen</button>}
+        {box.isOwner && <button type="button" onClick={() => toggle('rename')} className={`${linkClass} absolute right-2 top-1 font-normal`}>{t('Umbenennen')}</button>}
       </h2>
       {notice && <p role="status" className="px-2 py-1 text-emerald-300">{notice}</p>}
       {error && <p role="alert" className="px-2 py-1 text-red-300">{error}</p>}
       {panel === 'rename' && (
         <div className="flex items-end gap-2 border-b border-swu-border/60 px-2 py-1">
           <label className="flex flex-col">
-            <span className="text-swu-muted">Name</span>
+            <span className="text-swu-muted">{t('Name')}</span>
             <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} className="border border-swu-border bg-swu-bg px-1 py-0.5" />
           </label>
-          <button type="button" onClick={() => void rename()} className={buttonClass}>Speichern</button>
+          <button type="button" onClick={() => void rename()} className={buttonClass}>{t('Speichern')}</button>
         </div>
       )}
       <div className="lg:grid lg:grid-cols-[10rem_1fr_1fr_24rem]">
@@ -163,41 +164,41 @@ export function TradeAccountBox({
             <img src={shipImage(box.station.shipClassId, box.station.shipClassKey)} alt="" className="max-h-28 max-w-full object-contain" />
           )}
         </div>
-        {goods(box.stock, 'Waren lagernd', (id) => { setGoodsMenu(goodsMenu === id ? null : id); setNotice(null); })}
-        {goods(box.offerStock, 'Waren in Angeboten', (id) => { setNotice(null); void loadOffers(id); })}
+        {goods(box.stock, t('Waren lagernd'), (id) => { setGoodsMenu(goodsMenu === id ? null : id); setNotice(null); })}
+        {goods(box.offerStock, t('Waren in Angeboten'), (id) => { setNotice(null); void loadOffers(id); })}
         <dl className="grid grid-cols-[10rem_1fr] content-start gap-x-2 gap-y-1 border-t border-swu-border/60 px-2 py-1 lg:border-l lg:border-t-0">
-          <dt className="text-swu-muted">Standort</dt>
+          <dt className="text-swu-muted">{t('Standort')}</dt>
           <dd className="flex gap-2">
             <Location location={box.location} />
-            <button type="button" onClick={() => toggle('ships')} className={linkClass}>Schiffe vor Ort</button>
+            <button type="button" onClick={() => toggle('ships')} className={linkClass}>{t('Schiffe vor Ort')}</button>
           </dd>
-          <dt className="text-swu-muted">Handelsnetz</dt>
+          <dt className="text-swu-muted">{t('Handelsnetz')}</dt>
           <dd className="flex items-center gap-2">
             {networkIcon && <img src={networkIcon} alt="" className="h-5 w-5 object-contain" />}
             <span>{box.networkName}</span>
-            <button type="button" onClick={() => toggle('shoutbox')} className={linkClass}>Schwarzes Brett</button>
+            <button type="button" onClick={() => toggle('shoutbox')} className={linkClass}>{t('Schwarzes Brett')}</button>
           </dd>
           {box.transferCapacity && (
             <>
-              <dt className="text-swu-muted">Transferkapazität</dt>
-              <dd>{formatNumber(box.transferCapacity.free)} ({formatNumber(box.transferCapacity.capacity)} pro Tag)</dd>
+              <dt className="text-swu-muted">{t('Transferkapazität')}</dt>
+              <dd>{t('{{free}} ({{capacity}} pro Tag)', { free: formatNumber(box.transferCapacity.free), capacity: formatNumber(box.transferCapacity.capacity) })}</dd>
             </>
           )}
-          <dt className="text-swu-muted">Lagerraum</dt>
+          <dt className="text-swu-muted">{t('Lagerraum')}</dt>
           <dd>
             <span className={box.storage.isOverStorage ? 'text-red-400' : 'text-emerald-400'}>{formatNumber(box.storage.occupied)}</span>
-            {` (${formatNumber(box.storage.limit)} pro Siedler)`}
+            {` ${t('({{limit}} pro Siedler)', { limit: formatNumber(box.storage.limit) })}`}
           </dd>
-          <dt className="text-swu-muted">Ausgestellte Lizenzen</dt>
+          <dt className="text-swu-muted">{t('Ausgestellte Lizenzen')}</dt>
           <dd className="flex gap-2">
             <span>{formatNumber(box.issuedLicenseCount)}</span>
             {/* Opens the existing license admin (lists licensees); a dedicated list follows with tmw-AUD-10. */}
-            <button type="button" onClick={() => toggle('license')} className={linkClass}>Liste anzeigen</button>
+            <button type="button" onClick={() => toggle('license')} className={linkClass}>{t('Liste anzeigen')}</button>
           </dd>
-          <dt className="text-swu-muted">Handelslizenz Gebühren</dt>
+          <dt className="text-swu-muted">{t('Handelslizenz Gebühren')}</dt>
           <dd>
             <button type="button" onClick={() => toggle('license')} className={linkClass}>
-              {box.isOwner ? 'Bearbeiten' : 'Anzeigen'}
+              {box.isOwner ? t('Bearbeiten') : t('Anzeigen')}
             </button>
           </dd>
         </dl>
@@ -206,32 +207,32 @@ export function TradeAccountBox({
         <div className="flex gap-3 px-2 pb-1">
           <span>{commodityName(goodsMenu)}:</span>
           <button type="button" className={linkClass} onClick={() => { setDialog({ kind: 'offer', commodityId: goodsMenu }); setGoodsMenu(null); }}>
-            Angebot erstellen
+            {t('Angebot erstellen')}
           </button>
           {box.isNpcPost && (
             <button type="button" className={linkClass} onClick={() => { setDialog({ kind: 'transfer', commodityId: goodsMenu }); setGoodsMenu(null); }}>
-              Transferieren
+              {t('Transferieren')}
             </button>
           )}
         </div>
       )}
       {offersOf && (
         <div className="px-2 pb-1">
-          <div className="text-swu-muted">Eigene Angebote: {commodityName(offersOf.commodityId)}</div>
-          {offersOf.offers.length === 0 && <p className="text-swu-muted">Keine Angebote.</p>}
+          <div className="text-swu-muted">{t('Eigene Angebote: {{commodityId}}', { commodityId: commodityName(offersOf.commodityId) })}</div>
+          {offersOf.offers.length === 0 && <p className="text-swu-muted">{t('Keine Angebote.')}</p>}
           {offersOf.offers.map((offer) => (
             <div key={offer.id} className="flex items-center gap-2">
               <span>
-                {formatNumber(offer.offeredAmount)} {offer.offeredCommodityName} gegen {formatNumber(offer.wantedAmount)} {offer.wantedCommodityName} ({offer.offerCount}×, Reserve {formatNumber(offer.reservedAmount)})
+                {t('{{offeredAmount}} {{offeredCommodityName}} gegen {{wantedAmount}} {{wantedCommodityName}} ({{offerCount}}×, Reserve {{reservedAmount}})', { offeredAmount: formatNumber(offer.offeredAmount), offeredCommodityName: offer.offeredCommodityName, wantedAmount: formatNumber(offer.wantedAmount), wantedCommodityName: offer.wantedCommodityName, offerCount: offer.offerCount, reservedAmount: formatNumber(offer.reservedAmount) })}
               </span>
-              <button type="button" onClick={() => void withdraw(offer)} className={buttonClass}>Zurückziehen</button>
+              <button type="button" onClick={() => void withdraw(offer)} className={buttonClass}>{t('Zurückziehen')}</button>
             </div>
           ))}
         </div>
       )}
       {panel === 'ships' && (
         <ul className="border-t border-swu-border/60 px-2 py-1">
-          {ships.length === 0 && <li className="text-swu-muted">Keine eigenen Schiffe vor Ort.</li>}
+          {ships.length === 0 && <li className="text-swu-muted">{t('Keine eigenen Schiffe vor Ort.')}</li>}
           {ships.map((ship) => (
             <li key={ship.spacecraftId}>
               <Link to={`/spacecraft/${ship.spacecraftId}`} className={linkClass}><ShipName name={ship.spacecraftName} /></Link>

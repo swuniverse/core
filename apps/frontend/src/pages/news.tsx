@@ -4,6 +4,7 @@ import { PublicInfoLayout } from '../components/legal/PublicInfoLayout';
 import { formatDate } from '../lib/format';
 import { api } from '../services/api';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 interface PublicNews {
   id: number;
@@ -33,11 +34,11 @@ export function NewsPage() {
 
   return (
     <PublicInfoLayout
-      title={news?.title ?? 'System-News'}
+      title={news?.title ?? t('System-News')}
       eyebrow={news?.isChangelog ? 'CHANGELOG' : 'SYSTEM-NEWS'}
     >
-      {failed && <p>Diese News gibt es nicht.</p>}
-      {!news && !failed && <p className="text-swu-muted">Lade News…</p>}
+      {failed && <p>{t('Diese News gibt es nicht.')}</p>}
+      {!news && !failed && <p className="text-swu-muted">{t('Lade News…')}</p>}
       {news && (
         <>
           <time className="text-swu-muted" dateTime={news.createdAt}>

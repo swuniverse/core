@@ -188,7 +188,7 @@ describe('signature masking (PostgreSQL)', () => {
     expect(state.energy).toBe(25);
     expect(state.active).not.toBeNull();
     await expect(service.activate(ship.id, owner, target.id)).rejects.toThrow(
-      'EPS',
+      'Energie',
     );
     expect((await service.get(ship.id, owner)).active).toEqual(state.active);
   });

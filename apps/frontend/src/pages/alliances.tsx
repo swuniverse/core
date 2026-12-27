@@ -47,8 +47,9 @@ import { factionAvatarImage } from '../lib/assets';
 import { ApiError, api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
 
-const dateFormatter = new Intl.DateTimeFormat('de-DE', {
+const dateFormatter = () => new Intl.DateTimeFormat(localeTag(), {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -68,17 +69,17 @@ export function relationshipTypeLabel(
 ) {
   switch (type) {
     case 'WAR':
-      return 'Krieg';
+      return t('Krieg');
     case 'PEACE':
-      return 'Frieden';
+      return t('Frieden');
     case 'FRIENDSHIP':
-      return 'Freundschaft';
+      return t('Freundschaft');
     case 'ALLIANCE':
-      return 'Bündnis';
+      return t('Bündnis');
     case 'TRADE_AGREEMENT':
-      return 'Handelsabkommen';
+      return t('Handelsabkommen');
     case 'VASSALAGE':
-      return 'Vasallenschaft';
+      return t('Vasallenschaft');
     default:
       return type;
   }
@@ -127,13 +128,13 @@ function BackLink({ to, label }: { to: string; label: string }) {
 function chronicleEventLabel(entry: AllianceDiplomacyChronicleEntryDto) {
   switch (entry.type) {
     case 'WAR_DECLARED':
-      return 'Krieg erklärt';
+      return t('Krieg erklärt');
     case 'RELATIONSHIP_STARTED':
-      return `${relationshipTypeLabel(entry.relationship.type)} begonnen`;
+      return t('{{type}} begonnen', { type: relationshipTypeLabel(entry.relationship.type) });
     case 'RELATIONSHIP_CHANGED':
-      return `${relationshipTypeLabel(entry.relationship.type)} geändert`;
+      return t('{{type}} geändert', { type: relationshipTypeLabel(entry.relationship.type) });
     case 'RELATIONSHIP_ENDED':
-      return `${relationshipTypeLabel(entry.relationship.type)} beendet`;
+      return t('{{type}} beendet', { type: relationshipTypeLabel(entry.relationship.type) });
     default:
       return entry.type;
   }
@@ -157,7 +158,7 @@ export function AllianceIndexPage() {
           setError(
             getErrorMessage(
               err,
-              'Die Allianzzugehörigkeit konnte nicht geladen werden.',
+              t('Die Allianzzugehörigkeit konnte nicht geladen werden.'),
             ),
           );
         }
@@ -170,14 +171,14 @@ export function AllianceIndexPage() {
   if (error) {
     return (
       <div className="space-y-4 p-3 md:p-6">
-        <PageHeader segments={[{ label: 'Allianzen' }]} />
+        <PageHeader segments={[{ label: t('Allianzen') }]} />
         <ErrorMessage message={error} />
       </div>
     );
   }
   if (mine === undefined) {
     return (
-      <div className="p-3 text-swu-muted md:p-6">Allianz wird geladen...</div>
+      <div className="p-3 text-swu-muted md:p-6">{t('Allianz wird geladen...')}</div>
     );
   }
   return (
@@ -191,12 +192,12 @@ function AllianceListMembers({
   members: AllianceSummaryDto['members'];
 }) {
   if (members.length === 0) {
-    return <p className="text-xs italic text-swu-muted">Keine Mitglieder</p>;
+    return <p className="text-xs italic text-swu-muted">{t('Keine Mitglieder')}</p>;
   }
 
   return (
     <div
-      aria-label="Mitglieder"
+      aria-label={t('Mitglieder')}
       className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2"
     >
       {members.map((member) => (
@@ -261,32 +262,32 @@ function AllianceListSection({
                 </p>
               </div>
               <span className="font-mono text-xs text-swu-muted">
-                {alliance.memberCount} Mitglieder
+                {t('{{memberCount}} Mitglieder', { memberCount: alliance.memberCount })}
               </span>
             </div>
             {alliance.banner ? (
               <div className="flex flex-col items-start gap-3 sm:flex-row">
                 <Link
                   to={`/alliances/${alliance.id}`}
-                  aria-label={`Allianz ${alliance.name} öffnen`}
+                  aria-label={t('Allianz {{name}} öffnen', { name: alliance.name })}
                   className="block shrink-0 w-fit max-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-swu-accent"
                 >
                   <img
                     src={alliance.banner.url}
-                    alt={`Banner von ${alliance.name}`}
+                    alt={t('Banner von {{name}}', { name: alliance.name })}
                     className="max-h-[150px] max-w-full w-auto sm:max-w-[360px]"
                   />
                 </Link>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <h3 className="text-xs font-bold text-swu-muted">
-                    Mitglieder
+                    {t('Mitglieder')}
                   </h3>
                   <AllianceListMembers members={alliance.members} />
                 </div>
               </div>
             ) : (
               <div className="space-y-1.5">
-                <h3 className="text-xs font-bold text-swu-muted">Mitglieder</h3>
+                <h3 className="text-xs font-bold text-swu-muted">{t('Mitglieder')}</h3>
                 <AllianceListMembers members={alliance.members} />
               </div>
             )}
@@ -318,7 +319,7 @@ export function AllianceListPage() {
       .catch((err) => {
         if (!cancelled)
           setError(
-            getErrorMessage(err, 'Allianzen konnten nicht geladen werden.'),
+            getErrorMessage(err, t('Allianzen konnten nicht geladen werden.')),
           );
       });
     return () => {
@@ -329,47 +330,47 @@ export function AllianceListPage() {
   return (
     <div className="space-y-4 p-3 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PageHeader segments={[{ label: 'Allianzen' }]} />
+        <PageHeader segments={[{ label: t('Allianzen') }]} />
         <div className="flex flex-wrap gap-2">
           <Link to="/alliances/diplomacy-graph" className={buttonClass}>
-            Diplomatische Beziehungen
+            {t('Diplomatische Beziehungen')}
           </Link>
           {alliances && canSettlerDiplomacy && (
             <Link to="/alliances/settlers/diplomacy" className={buttonClass}>
-              Siedler-Diplomatie
+              {t('Siedler-Diplomatie')}
             </Link>
           )}
           {alliances &&
             (mine ? (
               <Link to={`/alliances/${mine.id}`} className={primaryButtonClass}>
-                Meine Allianz
+                {t('Meine Allianz')}
               </Link>
             ) : (
               <Link to="/alliances/new" className={primaryButtonClass}>
-                Allianz gründen
+                {t('Allianz gründen')}
               </Link>
             ))}
         </div>
       </div>
       <ErrorMessage message={error} />
       {!alliances && !error && (
-        <p className="text-swu-muted">Allianzen werden geladen...</p>
+        <p className="text-swu-muted">{t('Allianzen werden geladen...')}</p>
       )}
       {alliances && alliances.length === 0 && (
         <p className="text-sm italic text-swu-muted">
-          Es gibt noch keine Allianzen.
+          {t('Es gibt noch keine Allianzen.')}
         </p>
       )}
       {alliances && alliances.length > 0 && (
         <div className="space-y-4">
           <AllianceListSection
-            title="Offene Allianzen"
+            title={t('Offene Allianzen')}
             alliances={alliances.filter(
               (alliance) => alliance.acceptsApplications,
             )}
           />
           <AllianceListSection
-            title="Geschlossene Allianzen"
+            title={t('Geschlossene Allianzen')}
             alliances={alliances.filter(
               (alliance) => !alliance.acceptsApplications,
             )}
@@ -401,7 +402,7 @@ export function AllianceFoundPage() {
       navigate(`/alliances/${id}`);
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Die Allianz konnte nicht gegründet werden.'),
+        getErrorMessage(err, t('Die Allianz konnte nicht gegründet werden.')),
       );
       setBusy(false);
     }
@@ -409,16 +410,15 @@ export function AllianceFoundPage() {
 
   return (
     <div className="max-w-2xl space-y-4 p-3 md:p-6">
-      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz gründen' }]} />
+      <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz gründen') }]} />
       <p className="text-sm text-swu-muted">
-        Die Allianz gehört zu Deiner Fraktion. Du wirst ihr Präsident.
-        Bewerbungen sind zunächst geschlossen.
+        {t('Die Allianz gehört zu Deiner Fraktion. Du wirst ihr Präsident. Bewerbungen sind zunächst geschlossen.')}
       </p>
       <form
         onSubmit={submit}
         className="space-y-3 border border-swu-border bg-swu-surface p-4"
       >
-        <Field label="Name" hint="5 bis 40 Zeichen">
+        <Field label={t('Name')} hint={t('5 bis 40 Zeichen')}>
           {(id) => (
             <input
               id={id}
@@ -430,8 +430,8 @@ export function AllianceFoundPage() {
           )}
         </Field>
         <Field
-          label="Beschreibung"
-          hint="BBCode erlaubt, höchstens 10.000 Zeichen"
+          label={t('Beschreibung')}
+          hint={t('BBCode erlaubt, höchstens 10.000 Zeichen')}
         >
           {(id) => (
             <textarea
@@ -446,7 +446,7 @@ export function AllianceFoundPage() {
         </Field>
         <ErrorMessage message={error} />
         <button type="submit" disabled={busy} className={primaryButtonClass}>
-          Gründen
+          {t('Gründen')}
         </button>
       </form>
     </div>
@@ -480,8 +480,8 @@ function Field({
 // --- Detail ---
 
 const FACTION_NAMES: Record<Faction, string> = {
-  REBEL_ALLIANCE: 'Rebellenallianz',
-  GALACTIC_EMPIRE: 'Galaktisches Imperium',
+  get REBEL_ALLIANCE() { return t('Rebellenallianz'); },
+  get GALACTIC_EMPIRE() { return t('Galaktisches Imperium'); },
 };
 
 /** STU shows the faction emblem next to each member name. */
@@ -509,7 +509,7 @@ function OnlineBadge({ member }: { member: AllianceMemberDto }) {
           : 'text-[10px] uppercase tracking-wider text-swu-muted'
       }
     >
-      {member.online ? 'Online' : 'Offline'}
+      {member.online ? t('Online') : t('Offline')}
     </span>
   );
 }
@@ -527,7 +527,7 @@ function AllianceMembersSection({
     <section className="space-y-2 border border-swu-border bg-swu-surface p-4">
       <h2 className="text-sm font-bold text-swu-primary">{title}</h2>
       {members.length === 0 ? (
-        <p className="text-sm italic text-swu-muted">Keine</p>
+        <p className="text-sm italic text-swu-muted">{t('Keine')}</p>
       ) : (
         <ul className="divide-y divide-swu-border/40">
           {members.map((member) => (
@@ -585,8 +585,8 @@ function useAllianceDetail(id: string | undefined) {
       setAlliance(null);
       setLoadError(
         err instanceof ApiError && err.status === 404
-          ? 'Die Allianz existiert nicht.'
-          : 'Die Allianz konnte nicht geladen werden.',
+          ? t('Die Allianz existiert nicht.')
+          : t('Die Allianz konnte nicht geladen werden.'),
       );
     }
   }, [id]);
@@ -644,9 +644,9 @@ function AllianceLeadershipSection({
   );
   return (
     <section className="space-y-2 border border-swu-border bg-swu-surface p-4">
-      <h2 className="text-sm font-bold text-swu-primary">Leitung</h2>
+      <h2 className="text-sm font-bold text-swu-primary">{t('Leitung')}</h2>
       {entries.length === 0 ? (
-        <p className="text-sm italic text-swu-muted">Keine</p>
+        <p className="text-sm italic text-swu-muted">{t('Keine')}</p>
       ) : (
         <ul className="divide-y divide-swu-border/40">
           {entries.map(({ role, member }) => (
@@ -687,61 +687,63 @@ function allianceChronicleText(entry: AllianceChronicleEntryDto): string {
   const officeName = (role: unknown): string | null => {
     switch (role) {
       case 'PRESIDENT':
-        return 'Präsident';
+        return t('Präsident');
       case 'VICE':
-        return 'Vize-Präsident';
+        return t('Vize-Präsident');
       case 'DIPLOMAT':
-        return 'Diplomat';
+        return t('Diplomat');
       default:
         return null;
     }
   };
-  const actor = entry.actor?.name ?? 'Ein Siedler';
-  const subject = entry.subject?.name ?? 'ein Siedler';
+  const actor = entry.actor?.name ?? t('Ein Siedler');
+  const subject = entry.subject?.name ?? t('ein Siedler');
   switch (entry.type) {
     case 'FOUNDED':
-      return `${actor} hat die Allianz gegründet`;
+      return t('{{actor}} hat die Allianz gegründet', { actor });
     case 'MEMBER_JOINED':
-      return `${actor} hat ${subject} in die Allianz aufgenommen`;
+      return t('{{actor}} hat {{subject}} in die Allianz aufgenommen', { actor, subject });
     case 'MEMBER_LEFT':
-      return `${actor} hat die Allianz verlassen`;
+      return t('{{actor}} hat die Allianz verlassen', { actor });
     case 'MEMBER_KICKED':
-      return `${actor} hat ${subject} aus der Allianz geworfen`;
+      return t('{{actor}} hat {{subject}} aus der Allianz geworfen', { actor, subject });
     case 'ROLE_CHANGED': {
       const { roleTitle, assigned, newRole, previousRole } =
         chronicleMeta(entry);
       if (typeof roleTitle === 'string') {
         return assigned === false
-          ? `${actor} hat ${subject} die Rolle ${roleTitle} entzogen`
-          : `${actor} hat ${subject} die Rolle ${roleTitle} zugewiesen`;
+          ? t('{{actor}} hat {{subject}} die Rolle {{roleTitle}} entzogen', { actor, subject, roleTitle })
+          : t('{{actor}} hat {{subject}} die Rolle {{roleTitle}} zugewiesen', { actor, subject, roleTitle });
       }
       const newOffice = officeName(newRole);
       return newOffice
-        ? `${actor} hat ${subject} zum ${newOffice} ernannt`
-        : `${actor} hat ${subject} vom Amt ${officeName(previousRole) ?? 'unbekannt'} abgesetzt`;
+        ? t('{{actor}} hat {{subject}} zum {{newOffice}} ernannt', { actor, subject, newOffice })
+        : t('{{actor}} hat {{subject}} vom Amt {{office}} abgesetzt', {
+            actor,
+            subject,
+            office: officeName(previousRole) ?? t('unbekannt'),
+          });
     }
     case 'PRESIDENCY_TRANSFERRED': {
       const { previousRoles, previousRole } = chronicleMeta(entry);
       const previousOffice = Array.isArray(previousRoles)
         ? previousRoles.join(', ') || null
         : officeName(previousRole);
-      return `${actor} hat die Präsidentschaft an ${subject} übergeben${
-        previousOffice ? ` (zuvor ${previousOffice})` : ''
-      }`;
+      return t('{{actor}} hat die Präsidentschaft an {{subject}} übergeben{{value}}', { actor, subject, value: previousOffice ? ` ${t('(zuvor {{previousOffice}})', { previousOffice })}` : '' });
     }
     case 'BANNER_SET':
       return chronicleMeta(entry).replaced === true
-        ? `${actor} hat das Banner ersetzt`
-        : `${actor} hat ein Banner gesetzt`;
+        ? t('{{actor}} hat das Banner ersetzt', { actor })
+        : t('{{actor}} hat ein Banner gesetzt', { actor });
     case 'BANNER_REMOVED':
-      return `${actor} hat das Banner entfernt`;
+      return t('{{actor}} hat das Banner entfernt', { actor });
     case 'AUTOMATIC_SUCCESSION': {
       const { previousPresidentName } = chronicleMeta(entry);
       const previous =
         typeof previousPresidentName === 'string'
           ? previousPresidentName
-          : 'dem bisherigen Präsidenten';
-      return `${subject} ist automatisch Präsident geworden, nachdem ${previous} ausgeschieden ist`;
+          : t('dem bisherigen Präsidenten');
+      return t('{{subject}} ist automatisch Präsident geworden, nachdem {{previous}} ausgeschieden ist', { subject, previous });
     }
     case 'DETAILS_CHANGED': {
       const { fields, previousName, newName } = chronicleMeta(entry);
@@ -751,22 +753,22 @@ function allianceChronicleText(entry: AllianceChronicleEntryDto): string {
         .join(', ');
       const rename =
         typeof previousName === 'string' && typeof newName === 'string'
-          ? `; Name von „${previousName}“ zu „${newName}“`
+          ? t('; Name von „{{previousName}}“ zu „{{newName}}“', { previousName, newName })
           : '';
-      return `${actor} hat Allianzdetails geändert${labels ? `: ${labels}` : ''}${rename}`;
+      return t('{{actor}} hat Allianzdetails geändert{{value}}{{rename}}', { actor, value: labels ? `: ${labels}` : '', rename });
     }
     default:
-      return 'Unbekanntes Ereignis';
+      return t('Unbekanntes Ereignis');
   }
 }
 
 const DETAIL_FIELD_LABELS: Record<string, string> = {
-  name: 'Name',
-  description: 'Beschreibung',
-  homepage: 'Homepage',
-  color: 'Farbe',
-  titles: 'Amtstitel',
-  acceptsApplications: 'Bewerbungsannahme',
+  get name() { return t('Name'); },
+  get description() { return t('Beschreibung'); },
+  get homepage() { return t('Homepage'); },
+  get color() { return t('Farbe'); },
+  get titles() { return t('Amtstitel'); },
+  get acceptsApplications() { return t('Bewerbungsannahme'); },
 };
 
 function chronicleMeta(
@@ -808,7 +810,7 @@ export function AllianceChroniclePage() {
       .catch((err) => {
         if (!cancelled) {
           setError(
-            getErrorMessage(err, 'Die Chronik konnte nicht geladen werden.'),
+            getErrorMessage(err, t('Die Chronik konnte nicht geladen werden.')),
           );
         }
       });
@@ -836,7 +838,7 @@ export function AllianceChroniclePage() {
       );
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Ältere Einträge konnten nicht geladen werden.'),
+        getErrorMessage(err, t('Ältere Einträge konnten nicht geladen werden.')),
       );
     } finally {
       setLoadingMore(false);
@@ -846,7 +848,7 @@ export function AllianceChroniclePage() {
   return (
     <div className="space-y-4 p-3 md:p-6">
       <PageHeader
-        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Allianzchronik' }]}
+        segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz'), to: `/alliances/${id}` }, { label: t('Allianzchronik') }]}
       />
       <ErrorMessage message={error} />
       {chronicle && (
@@ -862,14 +864,14 @@ export function AllianceChroniclePage() {
                     {allianceChronicleText(entry)}
                   </p>
                   <p className="text-xs text-swu-muted">
-                    {dateFormatter.format(new Date(entry.occurredAt))}
+                    {dateFormatter().format(new Date(entry.occurredAt))}
                   </p>
                 </li>
               ))}
             </ol>
           ) : (
             <p className="text-sm italic text-swu-muted">
-              Noch keine Einträge vorhanden
+              {t('Noch keine Einträge vorhanden')}
             </p>
           )}
           {chronicle.nextCursor && (
@@ -880,8 +882,8 @@ export function AllianceChroniclePage() {
               onClick={() => void loadMore()}
             >
               {loadingMore
-                ? 'Ältere Einträge werden geladen...'
-                : 'Ältere Einträge laden'}
+                ? t('Ältere Einträge werden geladen...')
+                : t('Ältere Einträge laden')}
             </button>
           )}
         </section>
@@ -937,15 +939,15 @@ function permissionsLabel(
   permissions: AllianceRelationshipPermissionsDto,
 ): string {
   const granted = [
-    permissions.treatAsFriend && 'Als Freund behandeln',
-    permissions.shareLivePositions && 'Live-Positionen teilen',
+    permissions.treatAsFriend && t('Als Freund behandeln'),
+    permissions.shareLivePositions && t('Live-Positionen teilen'),
   ].filter(Boolean);
-  return granted.length > 0 ? granted.join(', ') : 'keine';
+  return granted.length > 0 ? granted.join(', ') : t('keine');
 }
 
 function partyTypeLabel(type: DiplomacyPartyType | undefined) {
-  if (type === DiplomacyPartyType.PLAYER) return ' (Siedler)';
-  if (type === DiplomacyPartyType.ALLIANCE) return ' (Allianz)';
+  if (type === DiplomacyPartyType.PLAYER) return ` ${t('(Siedler)')}`;
+  if (type === DiplomacyPartyType.ALLIANCE) return ` ${t('(Allianz)')}`;
   return '';
 }
 
@@ -971,9 +973,9 @@ function DiplomacyRelationships({
   >({});
   return (
     <section className="space-y-3">
-      <h2 className="font-bold text-swu-accent">Aktive Beziehungen</h2>
+      <h2 className="font-bold text-swu-accent">{t('Aktive Beziehungen')}</h2>
       {relationships.length === 0 ? (
-        <p className="text-sm text-swu-muted">Keine aktiven Beziehungen.</p>
+        <p className="text-sm text-swu-muted">{t('Keine aktiven Beziehungen.')}</p>
       ) : (
         relationships.map(({ relationship, change, capabilities }) => (
           <article
@@ -1003,7 +1005,7 @@ function DiplomacyRelationships({
                       )
                     }
                   >
-                    Krieg erklären
+                    {t('Krieg erklären')}
                   </button>
                 )}
                 {capabilities.offerPeace && (
@@ -1019,7 +1021,7 @@ function DiplomacyRelationships({
                       )
                     }
                   >
-                    Frieden anbieten
+                    {t('Frieden anbieten')}
                   </button>
                 )}
                 {capabilities.end && (
@@ -1034,15 +1036,15 @@ function DiplomacyRelationships({
                       )
                     }
                   >
-                    Beenden
+                    {t('Beenden')}
                   </button>
                 )}
               </div>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs">
-              <dt className="text-swu-muted">Zeitpunkt</dt>
-              <dd>{dateFormatter.format(new Date(relationship.startedAt))}</dd>
-              <dt className="text-swu-muted">Rechte</dt>
+              <dt className="text-swu-muted">{t('Zeitpunkt')}</dt>
+              <dd>{dateFormatter().format(new Date(relationship.startedAt))}</dd>
+              <dt className="text-swu-muted">{t('Rechte')}</dt>
               <dd>{permissionsLabel(relationship.permissions)}</dd>
             </dl>
             {relationship.contract && (
@@ -1074,9 +1076,9 @@ function DiplomacyRelationships({
                 }}
               >
                 <label className="space-y-1 text-sm md:col-span-2">
-                  <span>Änderungsentwurf</span>
+                  <span>{t('Änderungsentwurf')}</span>
                   <textarea
-                    aria-label={`Änderungsentwurf ${relationship.counterparty.name}`}
+                    aria-label={t('Änderungsentwurf {{name}}', { name: relationship.counterparty.name })}
                     className={inputClass}
                     value={
                       changeDrafts[relationship.id]?.contract ??
@@ -1123,7 +1125,7 @@ function DiplomacyRelationships({
                       }
                       disabled={busy}
                     />
-                    Als Freund behandeln
+                    {t('Als Freund behandeln')}
                   </label>
                 )}
                 {permissions[relationship.type].shareLivePositions && (
@@ -1150,19 +1152,18 @@ function DiplomacyRelationships({
                       }
                       disabled={busy}
                     />
-                    Live-Positionen teilen
+                    {t('Live-Positionen teilen')}
                   </label>
                 )}
                 <button type="submit" disabled={busy} className={buttonClass}>
-                  Änderung vorschlagen
+                  {t('Änderung vorschlagen')}
                 </button>
               </form>
             )}
             {change && (
               <div className="space-y-2 border-l-2 border-swu-accent pl-3">
                 <p className="text-sm font-semibold">
-                  Ausstehende Änderung (
-                  {change.direction === 'SENT' ? 'gesendet' : 'empfangen'})
+                  {t('Ausstehende Änderung ({{value}})', { value: change.direction === 'SENT' ? t('gesendet') : t('empfangen') })}
                 </p>
                 <BbCodeText text={change.contract} className="text-sm" />
                 <div className="flex flex-wrap gap-2">
@@ -1179,7 +1180,7 @@ function DiplomacyRelationships({
                         )
                       }
                     >
-                      Annehmen
+                      {t('Annehmen')}
                     </button>
                   )}
                   {capabilities.decline && (
@@ -1195,7 +1196,7 @@ function DiplomacyRelationships({
                         )
                       }
                     >
-                      Ablehnen
+                      {t('Ablehnen')}
                     </button>
                   )}
                   {capabilities.withdraw && (
@@ -1210,7 +1211,7 @@ function DiplomacyRelationships({
                         )
                       }
                     >
-                      Zurückziehen
+                      {t('Zurückziehen')}
                     </button>
                   )}
                 </div>
@@ -1235,9 +1236,9 @@ function DiplomacyProposals({
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="font-bold text-swu-accent">Ausstehende Vorschläge</h2>
+      <h2 className="font-bold text-swu-accent">{t('Ausstehende Vorschläge')}</h2>
       {proposals.length === 0 ? (
-        <p className="text-sm text-swu-muted">Keine ausstehenden Vorschläge.</p>
+        <p className="text-sm text-swu-muted">{t('Keine ausstehenden Vorschläge.')}</p>
       ) : (
         proposals.map(
           ({
@@ -1258,7 +1259,7 @@ function DiplomacyProposals({
                 />
                 {partyTypeLabel(counterpartyType)}:{' '}
                 {relationshipTypeLabel(proposal.type)} (
-                {direction === 'SENT' ? 'gesendet' : 'empfangen'})
+                {direction === 'SENT' ? t('gesendet') : t('empfangen')})
               </p>
               <BbCodeText text={proposal.contract} className="text-sm" />
               <div className="flex flex-wrap gap-2">
@@ -1275,7 +1276,7 @@ function DiplomacyProposals({
                       )
                     }
                   >
-                    Annehmen
+                    {t('Annehmen')}
                   </button>
                 )}
                 {capabilities.decline && (
@@ -1291,7 +1292,7 @@ function DiplomacyProposals({
                       )
                     }
                   >
-                    Ablehnen
+                    {t('Ablehnen')}
                   </button>
                 )}
                 {capabilities.withdraw && (
@@ -1306,7 +1307,7 @@ function DiplomacyProposals({
                       )
                     }
                   >
-                    Zurückziehen
+                    {t('Zurückziehen')}
                   </button>
                 )}
               </div>
@@ -1361,9 +1362,9 @@ function DiplomacyProposalForm({
     >
       {picker}
       <label className="space-y-1 text-sm">
-        <span>Beziehungstyp</span>
+        <span>{t('Beziehungstyp')}</span>
         <select
-          aria-label="Beziehungstyp"
+          aria-label={t('Beziehungstyp')}
           className={inputClass}
           value={type}
           onChange={(event) => {
@@ -1382,9 +1383,9 @@ function DiplomacyProposalForm({
         </select>
       </label>
       <label className="space-y-1 text-sm md:col-span-2">
-        <span>Vertragsentwurf</span>
+        <span>{t('Vertragsentwurf')}</span>
         <textarea
-          aria-label="Vertragsentwurf"
+          aria-label={t('Vertragsentwurf')}
           className={inputClass}
           value={contract}
           onChange={(event) => setContract(event.target.value)}
@@ -1399,7 +1400,7 @@ function DiplomacyProposalForm({
             onChange={(event) => setTreatAsFriend(event.target.checked)}
             disabled={busy}
           />
-          Als Freund behandeln
+          {t('Als Freund behandeln')}
         </label>
       )}
       {allowedPermissions.shareLivePositions && (
@@ -1410,7 +1411,7 @@ function DiplomacyProposalForm({
             onChange={(event) => setShareLivePositions(event.target.checked)}
             disabled={busy}
           />
-          Live-Positionen teilen
+          {t('Live-Positionen teilen')}
         </label>
       )}
       <button
@@ -1418,7 +1419,7 @@ function DiplomacyProposalForm({
         disabled={busy || !canSubmit}
         className={primaryButtonClass}
       >
-        Vorschlag senden
+        {t('Vorschlag senden')}
       </button>
     </form>
   );
@@ -1469,7 +1470,7 @@ function SettlerPicker({
       );
       setNextCursor(page.nextCursor);
     } catch (err) {
-      onError(getErrorMessage(err, 'Die Suche ist fehlgeschlagen.'));
+      onError(getErrorMessage(err, t('Die Suche ist fehlgeschlagen.')));
     } finally {
       setBusy(false);
     }
@@ -1491,10 +1492,10 @@ function SettlerPicker({
   return (
     <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
       <h2 className="font-bold text-swu-accent">
-        Siedler als Gegenpartei wählen
+        {t('Siedler als Gegenpartei wählen')}
       </h2>
       <p className="text-sm text-swu-muted">
-        Es werden nur Siedler ohne Allianz derselben Fraktion angezeigt.
+        {t('Es werden nur Siedler ohne Allianz derselben Fraktion angezeigt.')}
       </p>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -1504,9 +1505,9 @@ function SettlerPicker({
         }}
       >
         <label className="space-y-1 text-sm">
-          <span>Siedler suchen</span>
+          <span>{t('Siedler suchen')}</span>
           <input
-            aria-label="Siedler suchen"
+            aria-label={t('Siedler suchen')}
             className={inputClass}
             value={query}
             maxLength={40}
@@ -1515,17 +1516,17 @@ function SettlerPicker({
           />
         </label>
         <button type="submit" disabled={busy} className={primaryButtonClass}>
-          Suchen
+          {t('Suchen')}
         </button>
       </form>
       {searched !== null && results.length === 0 && (
-        <p className="text-sm text-swu-muted">Keine Siedler gefunden.</p>
+        <p className="text-sm text-swu-muted">{t('Keine Siedler gefunden.')}</p>
       )}
       <ul className="space-y-1 text-sm">
         {rows.map((target) => {
           const label =
             target.type === DiplomacyPartyType.ALLIANCE
-              ? `Allianz ${target.name}`
+              ? t('Allianz {{name}}', { name: target.name })
               : target.name;
           return (
             <li
@@ -1535,16 +1536,16 @@ function SettlerPicker({
               <span>{label}</span>
               <button
                 disabled={busy}
-                aria-label={`Verhandeln: ${label}`}
+                aria-label={t('Verhandeln: {{label}}', { label })}
                 className={buttonClass}
                 onClick={() => actions.negotiate(target)}
               >
-                Verhandeln
+                {t('Verhandeln')}
               </button>
               {actions.declareWar && (
                 <button
                   disabled={busy}
-                  aria-label={`Krieg erklären: ${label}`}
+                  aria-label={t('Krieg erklären: {{label}}', { label })}
                   className={dangerButtonClass}
                   onClick={() => {
                     void actions.declareWar?.(target).then(() => {
@@ -1554,7 +1555,7 @@ function SettlerPicker({
                     });
                   }}
                 >
-                  Krieg erklären
+                  {t('Krieg erklären')}
                 </button>
               )}
             </li>
@@ -1567,7 +1568,7 @@ function SettlerPicker({
           className={buttonClass}
           onClick={() => void search(searched ?? '', nextCursor)}
         >
-          Mehr laden
+          {t('Mehr laden')}
         </button>
       )}
     </section>
@@ -1599,7 +1600,7 @@ export function AllianceDiplomacyPage() {
       setError(
         getErrorMessage(
           err,
-          'Die Diplomatieverwaltung konnte nicht geladen werden.',
+          t('Die Diplomatieverwaltung konnte nicht geladen werden.'),
         ),
       ),
     );
@@ -1613,7 +1614,7 @@ export function AllianceDiplomacyPage() {
       await reload();
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Die diplomatische Aktion ist fehlgeschlagen.'),
+        getErrorMessage(err, t('Die diplomatische Aktion ist fehlgeschlagen.')),
       );
     } finally {
       setBusy(false);
@@ -1622,14 +1623,14 @@ export function AllianceDiplomacyPage() {
 
   if (!management && !error) {
     return (
-      <p className="p-6 text-swu-muted">Diplomatieverwaltung wird geladen...</p>
+      <p className="p-6 text-swu-muted">{t('Diplomatieverwaltung wird geladen...')}</p>
     );
   }
 
   return (
     <div className="max-w-5xl space-y-6 p-3 md:p-6">
       <PageHeader
-        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Allianz', to: `/alliances/${id}` }, { label: 'Diplomatieverwaltung' }]}
+        segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Allianz'), to: `/alliances/${id}` }, { label: t('Diplomatieverwaltung') }]}
       />
       <ErrorMessage message={error} />
       {!management ? null : (
@@ -1637,7 +1638,7 @@ export function AllianceDiplomacyPage() {
           {management.capabilities.create && !negotiateWith && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="font-bold text-swu-accent">
-                Beziehung vorschlagen
+                {t('Beziehung vorschlagen')}
               </h2>
               <DiplomacyProposalForm
                 permissions={management.permissions}
@@ -1653,9 +1654,9 @@ export function AllianceDiplomacyPage() {
                 }
                 picker={
                   <label className="space-y-1 text-sm">
-                    <span>Zielallianz</span>
+                    <span>{t('Zielallianz')}</span>
                     <select
-                      aria-label="Zielallianz"
+                      aria-label={t('Zielallianz')}
                       className={inputClass}
                       value={recipientAllianceId}
                       onChange={(event) =>
@@ -1663,7 +1664,7 @@ export function AllianceDiplomacyPage() {
                       }
                       disabled={busy}
                     >
-                      <option value="">Bitte wählen</option>
+                      <option value="">{t('Bitte wählen')}</option>
                       {management.targets.map((target) => (
                         <option key={target.id} value={target.id}>
                           {target.name}
@@ -1679,7 +1680,7 @@ export function AllianceDiplomacyPage() {
           {management.capabilities.create && negotiateWith && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="font-bold text-swu-accent">
-                Beziehung vorschlagen
+                {t('Beziehung vorschlagen')}
               </h2>
               <DiplomacyProposalForm
                 permissions={management.permissions}
@@ -1697,7 +1698,7 @@ export function AllianceDiplomacyPage() {
                 picker={
                   <div className="space-y-1 text-sm md:col-span-2">
                     <p>
-                      Gegenpartei (Siedler):{' '}
+                      {t('Gegenpartei (Siedler):')}{' '}
                       <strong>
                         <PlayerName name={negotiateWith.name} />
                       </strong>
@@ -1707,7 +1708,7 @@ export function AllianceDiplomacyPage() {
                       className={buttonClass}
                       onClick={() => setNegotiateWith(null)}
                     >
-                      Abbrechen
+                      {t('Abbrechen')}
                     </button>
                   </div>
                 }
@@ -1793,7 +1794,7 @@ export function SettlerDiplomacyPage() {
       setError(
         getErrorMessage(
           err,
-          'Die Siedler-Diplomatie konnte nicht geladen werden.',
+          t('Die Siedler-Diplomatie konnte nicht geladen werden.'),
         ),
       ),
     );
@@ -1807,7 +1808,7 @@ export function SettlerDiplomacyPage() {
       await reload();
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Die diplomatische Aktion ist fehlgeschlagen.'),
+        getErrorMessage(err, t('Die diplomatische Aktion ist fehlgeschlagen.')),
       );
     } finally {
       setBusy(false);
@@ -1816,13 +1817,13 @@ export function SettlerDiplomacyPage() {
 
   if (!management && !error) {
     return (
-      <p className="p-6 text-swu-muted">Siedler-Diplomatie wird geladen...</p>
+      <p className="p-6 text-swu-muted">{t('Siedler-Diplomatie wird geladen...')}</p>
     );
   }
 
   return (
     <div className="max-w-5xl space-y-6 p-3 md:p-6">
-      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: 'Siedler-Diplomatie' }]} />
+      <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: t('Siedler-Diplomatie') }]} />
       <ErrorMessage message={error} />
       {!management ? null : (
         <>
@@ -1856,7 +1857,7 @@ export function SettlerDiplomacyPage() {
           {management.capabilities.create && negotiateWith && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="font-bold text-swu-accent">
-                Beziehung vorschlagen
+                {t('Beziehung vorschlagen')}
               </h2>
               <DiplomacyProposalForm
                 permissions={management.permissions}
@@ -1875,10 +1876,10 @@ export function SettlerDiplomacyPage() {
                 }
                 picker={
                   <p className="text-sm md:col-span-2">
-                    Gegenpartei:{' '}
+                    {t('Gegenpartei:')}{' '}
                     <strong>
                       {negotiateWith.type === DiplomacyPartyType.ALLIANCE
-                        ? `Allianz ${negotiateWith.name}`
+                        ? t('Allianz {{name}}', { name: negotiateWith.name })
                         : negotiateWith.name}
                     </strong>
                   </p>
@@ -1977,7 +1978,7 @@ export function AllianceDetailPage() {
       setChronicleLoadMoreError(
         getErrorMessage(
           err,
-          'Weitere Chronik-Einträge konnten nicht geladen werden.',
+          t('Weitere Chronik-Einträge konnten nicht geladen werden.'),
         ),
       );
     } finally {
@@ -2004,7 +2005,7 @@ export function AllianceDetailPage() {
       }));
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Das Vertragswerk konnte nicht geladen werden.'),
+        getErrorMessage(err, t('Das Vertragswerk konnte nicht geladen werden.')),
       );
     } finally {
       setLoadingContractId(null);
@@ -2018,7 +2019,7 @@ export function AllianceDetailPage() {
       await action();
       await Promise.all([reload(), reloadChronicle()]);
     } catch (err) {
-      setError(getErrorMessage(err, 'Die Aktion ist fehlgeschlagen.'));
+      setError(getErrorMessage(err, t('Die Aktion ist fehlgeschlagen.')));
     } finally {
       setBusy(false);
     }
@@ -2027,14 +2028,14 @@ export function AllianceDetailPage() {
   if (loadError) {
     return (
       <div className="space-y-4 p-3 md:p-6">
-        <BackLink to="/alliances/list" label="Allianzen" />
+        <BackLink to="/alliances/list" label={t('Allianzen')} />
         <p className="text-swu-muted">{loadError}</p>
       </div>
     );
   }
   if (!alliance) {
     return (
-      <div className="p-3 text-swu-muted md:p-6">Allianz wird geladen...</div>
+      <div className="p-3 text-swu-muted md:p-6">{t('Allianz wird geladen...')}</div>
     );
   }
 
@@ -2043,13 +2044,13 @@ export function AllianceDetailPage() {
 
   return (
     <div className="space-y-4 p-3 md:p-6">
-      <PageHeader segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name }]} />
+      <PageHeader segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: alliance.name }]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <main className="min-w-0 space-y-4">
           {alliance.banner && (
             <img
               src={alliance.banner.url}
-              alt={`Banner von ${alliance.name}`}
+              alt={t('Banner von {{name}}', { name: alliance.name })}
               className="mx-auto h-auto max-w-full border border-swu-border"
             />
           )}
@@ -2067,7 +2068,7 @@ export function AllianceDetailPage() {
                       void run(() => api.post(`${base}/applications`, {}))
                     }
                   >
-                    Bewerben
+                    {t('Bewerben')}
                   </button>
                 )}
                 {actions.withdrawApplication && (
@@ -2079,17 +2080,17 @@ export function AllianceDetailPage() {
                       void run(() => api.delete(`${base}/applications/mine`))
                     }
                   >
-                    Bewerbung zurückziehen
+                    {t('Bewerbung zurückziehen')}
                   </button>
                 )}
                 {alliance.viewer.permissions !== null && (
                   <Link to="/alliances/list" className={buttonClass}>
-                    Allianzliste
+                    {t('Allianzliste')}
                   </Link>
                 )}
                 {actions.manageApplications && (
                   <Link to={`${base}/applications`} className={buttonClass}>
-                    Bewerbungen anzeigen
+                    {t('Bewerbungen anzeigen')}
                   </Link>
                 )}
                 {(actions.editDetails ||
@@ -2100,27 +2101,27 @@ export function AllianceDetailPage() {
                     Object.values(member.actions).some(Boolean),
                   )) && (
                   <Link to={`${base}/edit`} className={buttonClass}>
-                    Editieren
+                    {t('Editieren')}
                   </Link>
                 )}
                 {actions.readForum && (
                   <Link to={`${base}/forum`} className={buttonClass}>
-                    Forum
+                    {t('Forum')}
                   </Link>
                 )}
                 {actions.viewMemberOperations && (
                   <Link to={`${base}/member-overview`} className={buttonClass}>
-                    Mitgliederübersicht öffnen
+                    {t('Mitgliederübersicht öffnen')}
                   </Link>
                 )}
                 {actions.viewChronicle && (
                   <Link to={`${base}/chronicle`} className={buttonClass}>
-                    Chronik lesen
+                    {t('Chronik lesen')}
                   </Link>
                 )}
                 {actions.manageDiplomacy && (
                   <Link to={`${base}/diplomacy`} className={buttonClass}>
-                    Diplomatieverwaltung
+                    {t('Diplomatieverwaltung')}
                   </Link>
                 )}
               </div>
@@ -2137,14 +2138,14 @@ export function AllianceDetailPage() {
               />
             ) : (
               <p className="text-sm italic text-swu-muted">
-                Keine Allianz-Beschreibung hinterlegt
+                {t('Keine Allianz-Beschreibung hinterlegt')}
               </p>
             )}
           </section>
 
           <section className="space-y-2 border border-swu-border bg-swu-surface p-4">
             <h2 className="text-sm font-bold text-swu-primary">
-              Diplomatie-Chronik
+              {t('Diplomatie-Chronik')}
             </h2>
             {chronicle?.entries.length ? (
               <ol className="space-y-2 text-sm">
@@ -2157,18 +2158,18 @@ export function AllianceDetailPage() {
                       {chronicleEventLabel(entry)}: {entry.firstAlliance.name} –{' '}
                       {entry.secondAlliance.name}
                       {entry.relationship.vassalage &&
-                        ` (${entry.relationship.vassalage.lordAllianceId === alliance.id ? 'Lehnsherr' : 'Vasall'})`}
+                        ` (${entry.relationship.vassalage.lordAllianceId === alliance.id ? t('Lehnsherr') : t('Vasall')})`}
                     </p>
                     <p className="text-xs text-swu-muted">
-                      <PlayerName name={entry.actor?.name ?? 'Unbekannt'} /> ·{' '}
-                      {dateFormatter.format(new Date(entry.occurredAt))}
+                      <PlayerName name={entry.actor?.name ?? t('Unbekannt')} /> ·{' '}
+                      {dateFormatter().format(new Date(entry.occurredAt))}
                     </p>
                   </li>
                 ))}
               </ol>
             ) : (
               <p className="text-sm italic text-swu-muted">
-                Keine öffentlichen Diplomatieereignisse vorhanden
+                {t('Keine öffentlichen Diplomatieereignisse vorhanden')}
               </p>
             )}
             {chronicleLoadMoreError && (
@@ -2184,8 +2185,8 @@ export function AllianceDetailPage() {
                 onClick={() => void loadMoreChronicle()}
               >
                 {loadingMoreChronicle
-                  ? 'Ältere Ereignisse werden geladen...'
-                  : 'Ältere Ereignisse laden'}
+                  ? t('Ältere Ereignisse werden geladen...')
+                  : t('Ältere Ereignisse laden')}
               </button>
             )}
           </section>
@@ -2193,7 +2194,7 @@ export function AllianceDetailPage() {
           {alliance.relationships.length > 0 && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="text-sm font-bold text-swu-primary">
-                Aktive Beziehungen
+                {t('Aktive Beziehungen')}
               </h2>
               <ul className="divide-y divide-swu-border/40">
                 {alliance.relationships.map((relationship) => {
@@ -2203,10 +2204,10 @@ export function AllianceDetailPage() {
                     relationship.vassalage?.vassalAllianceId === alliance.id;
                   const labels = [
                     relationship.permissions.treatAsFriend
-                      ? 'Als Freund behandeln'
+                      ? t('Als Freund behandeln')
                       : null,
                     relationship.permissions.shareLivePositions
-                      ? 'Live-Kartenpositionen teilen'
+                      ? t('Live-Kartenpositionen teilen')
                       : null,
                   ].filter(Boolean);
                   return (
@@ -2239,18 +2240,17 @@ export function AllianceDetailPage() {
                         </Link>
                         <span>{relationshipTypeLabel(relationship.type)}</span>
                         <span className="text-xs text-swu-muted">
-                          seit{' '}
-                          {dateFormatter.format(
+                          {t('seit {{value}}', { value: dateFormatter().format(
                             new Date(relationship.startedAt),
-                          )}
+                          ) })}
                         </span>
                       </div>
                       {relationship.vassalage && (
                         <p className="text-xs text-swu-muted">
                           {isLord
-                            ? `Lehnsherr von ${relationship.counterparty.name}`
+                            ? t('Lehnsherr von {{name}}', { name: relationship.counterparty.name })
                             : isVassal
-                              ? `Vasall von ${relationship.counterparty.name}`
+                              ? t('Vasall von {{name}}', { name: relationship.counterparty.name })
                               : null}
                         </p>
                       )}
@@ -2268,8 +2268,8 @@ export function AllianceDetailPage() {
                             onClick={() => void loadContract(relationship)}
                           >
                             {loadingContractId === relationship.id
-                              ? 'Vertragswerk wird geladen...'
-                              : 'Vertragswerk anzeigen'}
+                              ? t('Vertragswerk wird geladen...')
+                              : t('Vertragswerk anzeigen')}
                           </button>
                           {contracts[relationship.id] !== undefined && (
                             <BbCodeText
@@ -2290,25 +2290,25 @@ export function AllianceDetailPage() {
         <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
           <AllianceLeadershipSection alliance={alliance} />
           <AllianceMembersSection
-            title="Mitglieder"
+            title={t('Mitglieder')}
             members={alliance.members.filter(
               (member) => !isAllianceLeader(alliance, member),
             )}
           />
           <section className="space-y-2 border border-swu-border bg-swu-surface p-4">
-            <h2 className="text-sm font-bold text-swu-primary">Fakten</h2>
+            <h2 className="text-sm font-bold text-swu-primary">{t('Fakten')}</h2>
             <dl className="grid gap-x-3 gap-y-1 text-sm grid-cols-[auto_1fr]">
-              <dt className="text-swu-muted">Fraktion</dt>
+              <dt className="text-swu-muted">{t('Fraktion')}</dt>
               <dd className="text-swu-primary">{alliance.factionName}</dd>
-              <dt className="text-swu-muted">Gegründet</dt>
-              <dd>{dateFormatter.format(new Date(alliance.foundedAt))}</dd>
-              <dt className="text-swu-muted">Mitglieder</dt>
+              <dt className="text-swu-muted">{t('Gegründet')}</dt>
+              <dd>{dateFormatter().format(new Date(alliance.foundedAt))}</dd>
+              <dt className="text-swu-muted">{t('Mitglieder')}</dt>
               <dd>{alliance.memberCount}</dd>
-              <dt className="text-swu-muted">Aufnahme</dt>
-              <dd>{alliance.acceptsApplications ? 'offen' : 'geschlossen'}</dd>
+              <dt className="text-swu-muted">{t('Aufnahme')}</dt>
+              <dd>{alliance.acceptsApplications ? t('offen') : t('geschlossen')}</dd>
               {alliance.homepage && (
                 <>
-                  <dt className="text-swu-muted">Homepage</dt>
+                  <dt className="text-swu-muted">{t('Homepage')}</dt>
                   <dd className="truncate">
                     <a
                       href={alliance.homepage}
@@ -2351,7 +2351,7 @@ export function AllianceApplicationsPage() {
     if (!alliance?.viewer.actions.manageApplications) return;
     void reloadApplications().catch((err) =>
       setError(
-        getErrorMessage(err, 'Bewerbungen konnten nicht geladen werden.'),
+        getErrorMessage(err, t('Bewerbungen konnten nicht geladen werden.')),
       ),
     );
   }, [alliance, reloadApplications]);
@@ -2363,7 +2363,7 @@ export function AllianceApplicationsPage() {
       await action();
       await Promise.all([reload(), reloadApplications()]);
     } catch (err) {
-      setError(getErrorMessage(err, 'Die Aktion ist fehlgeschlagen.'));
+      setError(getErrorMessage(err, t('Die Aktion ist fehlgeschlagen.')));
     } finally {
       setBusy(false);
     }
@@ -2372,14 +2372,14 @@ export function AllianceApplicationsPage() {
   if (loadError) {
     return (
       <div className="space-y-4 p-3 md:p-6">
-        <BackLink to="/alliances/list" label="Allianzen" />
+        <BackLink to="/alliances/list" label={t('Allianzen')} />
         <p className="text-swu-muted">{loadError}</p>
       </div>
     );
   }
   if (!alliance) {
     return (
-      <div className="p-3 text-swu-muted md:p-6">Allianz wird geladen...</div>
+      <div className="p-3 text-swu-muted md:p-6">{t('Allianz wird geladen...')}</div>
     );
   }
   if (!alliance.viewer.actions.manageApplications) {
@@ -2387,7 +2387,7 @@ export function AllianceApplicationsPage() {
       <div className="space-y-4 p-3 md:p-6">
         <BackLink to={`/alliances/${alliance.id}`} label={alliance.name} />
         <p className="text-swu-muted">
-          Du darfst die Bewerbungen dieser Allianz nicht verwalten.
+          {t('Du darfst die Bewerbungen dieser Allianz nicht verwalten.')}
         </p>
       </div>
     );
@@ -2396,14 +2396,14 @@ export function AllianceApplicationsPage() {
   return (
     <div className="max-w-3xl space-y-4 p-3 md:p-6">
       <PageHeader
-        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: 'Bewerbungen' }]}
+        segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: t('Bewerbungen') }]}
       />
       <ErrorMessage message={error} />
       {applications === null && !error ? (
-        <p className="text-swu-muted">Bewerbungen werden geladen...</p>
+        <p className="text-swu-muted">{t('Bewerbungen werden geladen...')}</p>
       ) : applications?.length === 0 ? (
         <p className="text-sm italic text-swu-muted">
-          Keine offenen Bewerbungen
+          {t('Keine offenen Bewerbungen')}
         </p>
       ) : (
         <ul className="divide-y divide-swu-border/40 border border-swu-border bg-swu-surface px-4">
@@ -2419,7 +2419,7 @@ export function AllianceApplicationsPage() {
                 <PlayerName name={application.name} />
               </Link>
               <span className="text-xs text-swu-muted">
-                {dateFormatter.format(new Date(application.createdAt))}
+                {dateFormatter().format(new Date(application.createdAt))}
               </span>
               <span className="ml-auto flex gap-2">
                 <button
@@ -2435,7 +2435,7 @@ export function AllianceApplicationsPage() {
                     )
                   }
                 >
-                  Annehmen
+                  {t('Annehmen')}
                 </button>
                 <button
                   type="button"
@@ -2450,7 +2450,7 @@ export function AllianceApplicationsPage() {
                     )
                   }
                 >
-                  Ablehnen
+                  {t('Ablehnen')}
                 </button>
               </span>
             </li>
@@ -2491,14 +2491,14 @@ export function AllianceEditPage() {
   if (loadError) {
     return (
       <div className="space-y-4 p-3 md:p-6">
-        <BackLink to="/alliances/list" label="Allianzen" />
+        <BackLink to="/alliances/list" label={t('Allianzen')} />
         <p className="text-swu-muted">{loadError}</p>
       </div>
     );
   }
   if (!alliance || !form) {
     return (
-      <div className="p-3 text-swu-muted md:p-6">Allianz wird geladen...</div>
+      <div className="p-3 text-swu-muted md:p-6">{t('Allianz wird geladen...')}</div>
     );
   }
   const canEdit =
@@ -2515,7 +2515,7 @@ export function AllianceEditPage() {
       <div className="space-y-4 p-3 md:p-6">
         <BackLink to={`/alliances/${alliance.id}`} label={alliance.name} />
         <p className="text-swu-muted">
-          Du darfst diese Allianz nicht bearbeiten.
+          {t('Du darfst diese Allianz nicht bearbeiten.')}
         </p>
       </div>
     );
@@ -2534,7 +2534,7 @@ export function AllianceEditPage() {
       navigate(`/alliances/${alliance.id}`);
     } catch (err) {
       setError(
-        getErrorMessage(err, 'Die Allianz konnte nicht gespeichert werden.'),
+        getErrorMessage(err, t('Die Allianz konnte nicht gespeichert werden.')),
       );
       setBusy(false);
     }
@@ -2554,7 +2554,7 @@ export function AllianceEditPage() {
       }
       await reload();
     } catch (err) {
-      setError(getErrorMessage(err, 'Die Aktion ist fehlgeschlagen.'));
+      setError(getErrorMessage(err, t('Die Aktion ist fehlgeschlagen.')));
     } finally {
       setBusy(false);
     }
@@ -2579,7 +2579,7 @@ export function AllianceEditPage() {
           className={buttonClass}
           onClick={() => setPromoting(open ? null : member.userId)}
         >
-          Befördern
+          {t('Befördern')}
         </button>,
       );
       if (open) {
@@ -2587,7 +2587,7 @@ export function AllianceEditPage() {
           <span
             key="promote-roles"
             role="group"
-            aria-label={`Befördern von ${member.name}`}
+            aria-label={t('Befördern von {{name}}', { name: member.name })}
             className="flex basis-full flex-wrap gap-2 border-t border-swu-border/60 pt-2"
           >
             {promotable.map((role) => (
@@ -2600,7 +2600,7 @@ export function AllianceEditPage() {
                   if (
                     role.founder &&
                     !window.confirm(
-                      `Die Präsidentschaft an ${member.name} übergeben? Du verlierst danach die Präsidentenrolle.`,
+                      t('Die Präsidentschaft an {{name}} übergeben? Du verlierst danach die Präsidentenrolle.', { name: member.name }),
                     )
                   )
                     return;
@@ -2637,7 +2637,7 @@ export function AllianceEditPage() {
             )
           }
         >
-          Degradieren
+          {t('Degradieren')}
         </button>,
       );
     }
@@ -2650,7 +2650,7 @@ export function AllianceEditPage() {
           className={dangerButtonClass}
           onClick={() => {
             if (
-              !window.confirm(`${member.name} wirklich aus der Allianz werfen?`)
+              !window.confirm(t('{{name}} wirklich aus der Allianz werfen?', { name: member.name }))
             )
               return;
             void run(() =>
@@ -2658,7 +2658,7 @@ export function AllianceEditPage() {
             );
           }}
         >
-          Rauswerfen
+          {t('Rauswerfen')}
         </button>,
       );
     }
@@ -2670,7 +2670,7 @@ export function AllianceEditPage() {
       className={`${alliance.viewer.actions.manageRoles ? 'max-w-6xl' : 'max-w-2xl'} space-y-4 p-3 md:p-6`}
     >
       <PageHeader
-        segments={[{ label: 'Allianzen', to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: 'Allianz bearbeiten' }]}
+        segments={[{ label: t('Allianzen'), to: '/alliances/list' }, { label: alliance.name, to: `/alliances/${alliance.id}` }, { label: t('Allianz bearbeiten') }]}
       />
       <ErrorMessage message={error} />
       <div
@@ -2690,7 +2690,7 @@ export function AllianceEditPage() {
               onSubmit={submit}
               className="space-y-3 border border-swu-border bg-swu-surface p-4"
             >
-              <Field label="Name" hint="5 bis 40 Zeichen">
+              <Field label={t('Name')} hint={t('5 bis 40 Zeichen')}>
                 {(fieldId) => (
                   <input
                     id={fieldId}
@@ -2702,8 +2702,8 @@ export function AllianceEditPage() {
                 )}
               </Field>
               <Field
-                label="Beschreibung"
-                hint="BBCode erlaubt, höchstens 10.000 Zeichen. Platzhalter: $ALLIANCE_PRESIDENT, $ALLIANCE_VICEPRESIDENT, $ALLIANCE_FOREIGNMINISTER, $ALLIANCE_HOMEPAGE_LINK"
+                label={t('Beschreibung')}
+                hint={t('BBCode erlaubt, höchstens 10.000 Zeichen. Platzhalter: $ALLIANCE_PRESIDENT, $ALLIANCE_VICEPRESIDENT, $ALLIANCE_FOREIGNMINISTER, $ALLIANCE_HOMEPAGE_LINK')}
               >
                 {(fieldId) => (
                   <textarea
@@ -2717,8 +2717,8 @@ export function AllianceEditPage() {
                 )}
               </Field>
               <Field
-                label="Homepage"
-                hint="Leer oder mit http:// bzw. https://"
+                label={t('Homepage')}
+                hint={t('Leer oder mit http:// bzw. https://')}
               >
                 {(fieldId) => (
                   <input
@@ -2729,7 +2729,7 @@ export function AllianceEditPage() {
                   />
                 )}
               </Field>
-              <Field label="Farbe" hint="Leer oder #rrggbb, z. B. #11ff67">
+              <Field label={t('Farbe')} hint={t('Leer oder #rrggbb, z. B. #11ff67')}>
                 {(fieldId) => (
                   <span className="flex items-center gap-2">
                     <input
@@ -2758,11 +2758,11 @@ export function AllianceEditPage() {
                   checked={form.acceptsApplications}
                   onChange={(e) => set('acceptsApplications', e.target.checked)}
                 />
-                Bewerbungen annehmen
+                {t('Bewerbungen annehmen')}
               </label>
               {alliance.acceptsApplications && !form.acceptsApplications && (
                 <p className="text-xs text-swu-warning">
-                  Beim Schließen werden alle offenen Bewerbungen abgelehnt.
+                  {t('Beim Schließen werden alle offenen Bewerbungen abgelehnt.')}
                 </p>
               )}
               <button
@@ -2770,7 +2770,7 @@ export function AllianceEditPage() {
                 disabled={busy}
                 className={primaryButtonClass}
               >
-                Speichern
+                {t('Speichern')}
               </button>
             </form>
           )}
@@ -2778,18 +2778,18 @@ export function AllianceEditPage() {
           {alliance.viewer.actions.manageBanner && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="text-sm font-bold text-swu-primary">
-                Allianzlogo
+                {t('Allianzlogo')}
               </h2>
               {alliance.banner && (
                 <img
                   src={alliance.banner.url}
-                  alt={`Banner von ${alliance.name}`}
+                  alt={t('Banner von {{name}}', { name: alliance.name })}
                   className="h-auto max-w-full border border-swu-border"
                 />
               )}
               <div className="flex flex-wrap items-center gap-3">
                 <label className="cursor-pointer rounded border border-swu-accent bg-swu-accent/20 px-3 py-1.5 text-xs font-semibold text-swu-accent transition-colors hover:bg-swu-accent/30 focus-within:ring-1 focus-within:ring-swu-accent">
-                  {alliance.banner ? 'Banner ersetzen' : 'Banner hochladen'}
+                  {alliance.banner ? t('Banner ersetzen') : t('Banner hochladen')}
                   <input
                     type="file"
                     accept="image/png"
@@ -2816,17 +2816,17 @@ export function AllianceEditPage() {
                     disabled={busy}
                     className={buttonClass}
                     onClick={() => {
-                      if (!window.confirm('Das Banner wirklich entfernen?'))
+                      if (!window.confirm(t('Das Banner wirklich entfernen?')))
                         return;
                       void run(() =>
                         api.delete(`/alliances/${alliance.id}/banner`),
                       );
                     }}
                   >
-                    Banner entfernen
+                    {t('Banner entfernen')}
                   </button>
                 )}
-                <span className="text-[10px] text-swu-muted">PNG, max 600×150 Pixel, 200 KB</span>
+                <span className="text-[10px] text-swu-muted">{t('PNG, max 600×150 Pixel, 200 KB')}</span>
               </div>
             </section>
           )}
@@ -2836,17 +2836,17 @@ export function AllianceEditPage() {
           ) && (
             <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
               <h2 className="text-sm font-bold text-swu-primary">
-                Mitgliederverwaltung
+                {t('Mitgliederverwaltung')}
               </h2>
               <AllianceMembersSection
-                title="Leitung"
+                title={t('Leitung')}
                 members={alliance.members.filter((member) =>
                   isAllianceLeader(alliance, member),
                 )}
                 actions={memberActions}
               />
               <AllianceMembersSection
-                title="Mitglieder"
+                title={t('Mitglieder')}
                 members={alliance.members.filter(
                   (member) => !isAllianceLeader(alliance, member),
                 )}
@@ -2859,7 +2859,7 @@ export function AllianceEditPage() {
             alliance.viewer.actions.dissolve) && (
             <section className="space-y-3 border border-swu-danger/70 bg-swu-surface p-4">
               <h2 className="text-sm font-bold text-red-400">
-                Gefahrenbereich
+                {t('Gefahrenbereich')}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {alliance.viewer.actions.leave && (
@@ -2872,7 +2872,7 @@ export function AllianceEditPage() {
                       if (
                         !window.confirm(
                           last
-                            ? `Du bist das letzte Mitglied. Mit dem Austritt wird ${alliance.name} aufgelöst. Fortfahren?`
+                            ? t('Du bist das letzte Mitglied. Mit dem Austritt wird {{name}} aufgelöst. Fortfahren?', { name: alliance.name })
                             : `${alliance.name} wirklich verlassen?`,
                         )
                       )
@@ -2880,7 +2880,7 @@ export function AllianceEditPage() {
                       void run(() => api.post('/alliances/leave', {}), 'list');
                     }}
                   >
-                    Allianz verlassen
+                    {t('Allianz verlassen')}
                   </button>
                 )}
                 {alliance.viewer.actions.dissolve && (
@@ -2891,7 +2891,7 @@ export function AllianceEditPage() {
                     onClick={() => {
                       if (
                         !window.confirm(
-                          `Die Allianz ${alliance.name} endgültig auflösen? Alle Mitglieder verlieren ihre Mitgliedschaft.`,
+                          t('Die Allianz {{name}} endgültig auflösen? Alle Mitglieder verlieren ihre Mitgliedschaft.', { name: alliance.name }),
                         )
                       )
                         return;
@@ -2901,7 +2901,7 @@ export function AllianceEditPage() {
                       );
                     }}
                   >
-                    Allianz auflösen
+                    {t('Allianz auflösen')}
                   </button>
                 )}
               </div>
@@ -2955,7 +2955,7 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
       .catch(() => {
         if (cancelled) return;
         setView(null);
-        setError('Diplomatie konnte nicht geladen werden.');
+        setError(t('Diplomatie konnte nicht geladen werden.'));
         setLoading(false);
       });
     return () => {
@@ -2984,7 +2984,7 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
       setLoadMoreError(
         getErrorMessage(
           err,
-          'Weitere Chronik-Einträge konnten nicht geladen werden.',
+          t('Weitere Chronik-Einträge konnten nicht geladen werden.'),
         ),
       );
     } finally {
@@ -3004,28 +3004,28 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
       }));
     } catch (err) {
       setContractError(
-        getErrorMessage(err, 'Das Vertragswerk konnte nicht geladen werden.'),
+        getErrorMessage(err, t('Das Vertragswerk konnte nicht geladen werden.')),
       );
     }
   }
 
   if (loading) {
-    return <p className="text-sm text-swu-muted">Diplomatie wird geladen...</p>;
+    return <p className="text-sm text-swu-muted">{t('Diplomatie wird geladen...')}</p>;
   }
   if (error || !view) {
     return (
       <p role="alert" className="text-sm text-red-300">
-        {error ?? 'Diplomatie konnte nicht geladen werden.'}
+        {error ?? t('Diplomatie konnte nicht geladen werden.')}
       </p>
     );
   }
 
   return (
     <section className="space-y-3 rounded-lg border border-swu-border bg-swu-surface p-4">
-      <h2 className="text-sm font-bold text-swu-primary">Diplomatie</h2>
+      <h2 className="text-sm font-bold text-swu-primary">{t('Diplomatie')}</h2>
       {view.relationships.length === 0 ? (
         <p className="text-sm italic text-swu-muted">
-          Keine aktiven Beziehungen
+          {t('Keine aktiven Beziehungen')}
         </p>
       ) : (
         <ul className="divide-y divide-swu-border/40">
@@ -3055,7 +3055,7 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
                 </Link>
                 <span>{relationshipTypeLabel(relationship.type)}</span>
                 <span className="text-xs text-swu-muted">
-                  seit {dateFormatter.format(new Date(relationship.startedAt))}
+                  {t('seit {{value}}', { value: dateFormatter().format(new Date(relationship.startedAt)) })}
                 </span>
               </div>
               {relationship.hasContract && (
@@ -3066,7 +3066,7 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
                       className={buttonClass}
                       onClick={() => void loadContract(relationship.id)}
                     >
-                      Vertragswerk anzeigen
+                      {t('Vertragswerk anzeigen')}
                     </button>
                   ) : (
                     <BbCodeText
@@ -3086,7 +3086,7 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
         </p>
       )}
 
-      <h3 className="text-sm font-bold text-swu-primary">Diplomatie-Chronik</h3>
+      <h3 className="text-sm font-bold text-swu-primary">{t('Diplomatie-Chronik')}</h3>
       {chronicle?.entries.length ? (
         <ol className="space-y-2 text-sm">
           {chronicle.entries.map((entry) => (
@@ -3096,15 +3096,15 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
                 {entry.secondAlliance.name}
               </p>
               <p className="text-xs text-swu-muted">
-                <PlayerName name={entry.actor?.name ?? 'Unbekannt'} /> ·{' '}
-                {dateFormatter.format(new Date(entry.occurredAt))}
+                <PlayerName name={entry.actor?.name ?? t('Unbekannt')} /> ·{' '}
+                {dateFormatter().format(new Date(entry.occurredAt))}
               </p>
             </li>
           ))}
         </ol>
       ) : (
         <p className="text-sm italic text-swu-muted">
-          Keine öffentlichen Diplomatieereignisse vorhanden
+          {t('Keine öffentlichen Diplomatieereignisse vorhanden')}
         </p>
       )}
       {loadMoreError && (
@@ -3120,8 +3120,8 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
           onClick={() => void loadMore()}
         >
           {loadingMore
-            ? 'Ältere Ereignisse werden geladen...'
-            : 'Ältere Ereignisse laden'}
+            ? t('Ältere Ereignisse werden geladen...')
+            : t('Ältere Ereignisse laden')}
         </button>
       )}
     </section>

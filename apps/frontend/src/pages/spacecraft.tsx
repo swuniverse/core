@@ -18,11 +18,12 @@ import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
 import { useToast } from '../components/Toast';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 const ALERT_LABELS = {
-  GREEN: 'Grüner Alarm',
-  YELLOW: 'Gelber Alarm',
-  RED: 'Roter Alarm',
+  get GREEN() { return t('Grüner Alarm'); },
+  get YELLOW() { return t('Gelber Alarm'); },
+  get RED() { return t('Roter Alarm'); },
 } as const;
 
 /** STU shiplist_body: sensor icons always, weapons and cloak only when installed. */
@@ -42,7 +43,7 @@ const SHIP_COLUMNS: Array<[string, string?]> = [
   ['x|y', 'im System (außerhalb)'],
   ['Hülle', 'aktuell/maximal'],
   ['Schilde', 'aktuell/maximal (Regeneration [alle 15 min])'],
-  ['Energie', 'EPS: aktuell/maximal, Zuwachs, (Systemverbrauch/Reaktornutzung)\nHyperantrieb: aktuell/maximal, Zuwachs'],
+  ['Energie', 'Energie: aktuell/maximal, Zuwachs, (Systemverbrauch/Reaktornutzung)\nHyperantrieb: aktuell/maximal, Zuwachs'],
   ['Versorgung', 'Reaktor, Ersatzbatterie'],
   ['Crew', 'grün: mehr als ausreichend, rot: zu wenig'],
   ['Systeme'],
@@ -120,7 +121,7 @@ export function SpacecraftPage() {
     }
     return [...grouped.entries()].map(([id, members]) => ({
       id,
-      name: members[0].fleetName ?? `Flotte ${id}`,
+      name: members[0].fleetName ?? t('Flotte {{id}}', { id }),
       leaderId: members[0].fleetLeaderId,
       sort: members[0].fleetSort ?? 0,
       isHidden: members[0].fleetIsHidden ?? false,
@@ -144,7 +145,7 @@ export function SpacecraftPage() {
     fleetActionResult.clear();
     try {
       if (ship.fleetId == null) {
-        await api.post('/spacecraft/fleets/create', { name: 'Flotte', leaderId: ship.id });
+        await api.post('/spacecraft/fleets/create', { name: t('Flotte'), leaderId: ship.id });
       } else if (ship.fleetLeaderId === ship.id) {
         await api.delete(`/spacecraft/fleets/${ship.fleetId}`);
       } else {
@@ -152,7 +153,7 @@ export function SpacecraftPage() {
       }
       await loadShips();
     } catch (error) {
-      fleetActionResult.show([error instanceof Error ? error.message : 'Flottenaktion fehlgeschlagen']);
+      fleetActionResult.show([error instanceof Error ? error.message : t('Flottenaktion fehlgeschlagen')]);
     } finally {
       setFleetActionPending(false);
     }
@@ -164,7 +165,7 @@ export function SpacecraftPage() {
       await api.patch(`/spacecraft/fleets/${id}`, { name });
       await loadShips();
     } catch (error) {
-      fleetActionResult.show([error instanceof Error ? error.message : 'Umbenennen fehlgeschlagen']);
+      fleetActionResult.show([error instanceof Error ? error.message : t('Umbenennen fehlgeschlagen')]);
     }
   }
 
@@ -182,18 +183,18 @@ export function SpacecraftPage() {
       await loadShips();
     } catch (error: unknown) {
       fleetActionResult.show([
-        error instanceof Error ? error.message : 'Flottenpflege fehlgeschlagen',
+        error instanceof Error ? error.message : t('Flottenpflege fehlgeschlagen'),
       ]);
     } finally {
       setFleetActionPending(false);
     }
   }
 
-  if (loading) return <div className="p-3 text-swu-muted md:p-6">Flotte wird geladen...</div>;
+  if (loading) return <div className="p-3 text-swu-muted md:p-6">{t('Flotte wird geladen...')}</div>;
 
   return (
     <div className="space-y-3 p-3 md:p-6" data-tutorial="ship-list">
-      <PageHeader segments={[{ label: 'Schiffe' }, { label: 'Flotte' }]} />
+      <PageHeader segments={[{ label: t('Schiffe') }, { label: t('Flotte') }]} />
       <ActionResult messages={fleetActionResult.messages} onClose={fleetActionResult.clear} />
       {fleets.map((fleet) => (
         <ShipTable
@@ -215,16 +216,16 @@ export function SpacecraftPage() {
         />
       ))}
       <ShipTable
-        header={<h2 className="font-bold text-swu-primary">Einzelschiffe</h2>}
+        header={<h2 className="font-bold text-swu-primary">{t('Einzelschiffe')}</h2>}
         ships={singles}
-        emptyLabel={ships.length === 0 ? 'Du besitzt derzeit keine Schiffe' : 'Alle Schiffe sind einer Flotte zugeordnet'}
+        emptyLabel={ships.length === 0 ? t('Du besitzt derzeit keine Schiffe') : t('Alle Schiffe sind einer Flotte zugeordnet')}
         onFleet={(ship) => void changeFleet(ship)}
         onOpen={(id) => navigate(`/spacecraft/${id}`)}
       />
       <ColonyHangarTable hangars={colonyHangars} />
       {carried.length > 0 && (
         <ShipTable
-          header={<h2 className="font-bold text-swu-primary">Schiffe in Trägerhangars</h2>}
+          header={<h2 className="font-bold text-swu-primary">{t('Schiffe in Trägerhangars')}</h2>}
           ships={carried}
           onFleet={(ship) => void changeFleet(ship)}
           onOpen={(id) => navigate(`/spacecraft/${id}`)}
@@ -249,12 +250,12 @@ export function SpacecraftPage() {
                   await api.post(`/spacecraft/fleets/${joinFleetId}/join`, { shipId });
                 } catch (error) {
                   const name = available.find((ship) => ship.id === shipId)?.name ?? shipId;
-                  failures.push(`${name}: ${error instanceof Error ? error.message : 'Beitritt fehlgeschlagen'}`);
+                  failures.push(`${name}: ${error instanceof Error ? error.message : t('Beitritt fehlgeschlagen')}`);
                 }
               }
               if (failures.length)
                 fleetActionResult.show([
-                  `Flottenbeitritt: ${failures.length} von ${shipIds.length} fehlgeschlagen`,
+                  t('Flottenbeitritt: {{total}} von {{total2}} fehlgeschlagen', { total: failures.length, total2: shipIds.length }),
                   ...failures,
                 ]);
               else fleetActionResult.clear();
@@ -274,22 +275,22 @@ function ColonyHangarTable({ hangars }: { hangars: SpacecraftColonyHangarDto[] }
     <section className="overflow-x-auto border border-swu-border bg-swu-surface/70">
       <header className="border-b border-swu-border bg-black/30 px-3 py-2 text-xs">
         <h2 className="font-bold text-swu-primary">
-          Schiffe in Kolonie-Hangars{total > 0 && <span className="ml-2 font-normal text-swu-muted">({total})</span>}
+          {t('Schiffe in Kolonie-Hangars')}{total > 0 && <span className="ml-2 font-normal text-swu-muted">({total})</span>}
         </h2>
       </header>
       <table className="w-full border-collapse text-xs">
         <thead>
           <tr className="bg-black/40 text-center font-bold text-swu-primary">
-            <th className={cell}>Klasse</th>
-            <th className={cell}>Schiff</th>
-            <th className={cell}>Anzahl</th>
-            <th className={cell}>Kolonie</th>
-            <th className={cell} title="im System (außerhalb)">x|y</th>
+            <th className={cell}>{t('Klasse')}</th>
+            <th className={cell}>{t('Schiff')}</th>
+            <th className={cell}>{t('Anzahl')}</th>
+            <th className={cell}>{t('Kolonie')}</th>
+            <th className={cell} title={t('im System (außerhalb)')}>x|y</th>
           </tr>
         </thead>
         <tbody>
           {hangars.length === 0 ? (
-            <tr><td colSpan={5} className={`${cell} py-4 text-center text-swu-muted`}>In deinen Kolonie-Hangars stehen keine Schiffe</td></tr>
+            <tr><td colSpan={5} className={`${cell} py-4 text-center text-swu-muted`}>{t('In deinen Kolonie-Hangars stehen keine Schiffe')}</td></tr>
           ) : (
             hangars.map((entry) => (
               <tr key={`${entry.colonyId}-${entry.shipClassKey}`} className="hover:bg-white/5">
@@ -317,12 +318,12 @@ function BuoyTable({ buoys }: { buoys: SpacecraftOwnBuoyDto[] }) {
   return (
     <section className="overflow-x-auto border border-swu-border bg-swu-surface/70">
       <header className="border-b border-swu-border bg-black/30 px-3 py-2 text-xs">
-        <h2 className="font-bold text-swu-primary">Bojen</h2>
+        <h2 className="font-bold text-swu-primary">{t('Bojen')}</h2>
       </header>
       <table className="w-full border-collapse text-xs">
-        <thead><tr className="bg-black/40 text-center font-bold text-swu-primary"><th className={cell}>Botschaft</th><th className={cell} title="im System (außerhalb)">x|y</th></tr></thead>
+        <thead><tr className="bg-black/40 text-center font-bold text-swu-primary"><th className={cell}>{t('Botschaft')}</th><th className={cell} title={t('im System (außerhalb)')}>x|y</th></tr></thead>
         <tbody>{buoys.length === 0
-          ? <tr><td colSpan={2} className={`${cell} py-4 text-center text-swu-muted`}>Du hast keine Bojen ausgelegt</td></tr>
+          ? <tr><td colSpan={2} className={`${cell} py-4 text-center text-swu-muted`}>{t('Du hast keine Bojen ausgelegt')}</td></tr>
           : buoys.map((buoy) => <tr key={buoy.id}><td className={`${cell} break-words`}>{buoy.text}</td><td className={numberCell}>{buoy.sector}</td></tr>)}
         </tbody>
       </table>
@@ -355,8 +356,8 @@ function ShipTable({
           <thead>
             <tr className="bg-black/40 text-center font-bold text-swu-primary">
               {SHIP_COLUMNS.map(([heading, tooltip], index) => (
-                <th key={`${heading}-${index}`} className={index === SHIP_COLUMNS.length - 1 ? `${cell} ${stickyFleetCell}` : cell} title={tooltip}>
-                  <InfoHeading label={heading} tooltip={tooltip} />
+                <th key={`${heading}-${index}`} className={index === SHIP_COLUMNS.length - 1 ? `${cell} ${stickyFleetCell}` : cell} title={tooltip && t(tooltip)}>
+                  <InfoHeading label={t(heading)} tooltip={tooltip && t(tooltip)} />
                 </th>
               ))}
             </tr>
@@ -400,12 +401,12 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
       ? 'hyperspace'
       : 'stars';
   const crewOk = ship.crewRequired <= 0 || ship.crew >= ship.crewRequired;
-  const crewLabel = `Crew ${ship.crew}/${ship.crewRequired}/${ship.crewMax}: ${crewOk ? 'ausreichend' : 'zu wenig'}`;
+  const crewLabel = t('Crew {{crew}}/{{crewRequired}}/{{crewMax}}: {{value}}', { crew: ship.crew, crewRequired: ship.crewRequired, crewMax: ship.crewMax, value: crewOk ? t('ausreichend') : t('zu wenig') });
 
   return (
-    <tr onClick={onOpen} className={`cursor-pointer hover:bg-white/5 ${ship.carriedById != null ? 'opacity-50 grayscale' : ''}`} title={ship.carriedById != null ? `Im Hangar von ${ship.carriedByName ? stripShipNameBbCode(ship.carriedByName) : 'einem Träger'} (inaktiv)` : undefined}>
+    <tr onClick={onOpen} className={`cursor-pointer hover:bg-white/5 ${ship.carriedById != null ? 'opacity-50 grayscale' : ''}`} title={ship.carriedById != null ? t('Im Hangar von {{value}} (inaktiv)', { value: ship.carriedByName ? stripShipNameBbCode(ship.carriedByName) : t('einem Träger') }) : undefined}>
       <td className={cell} data-space-background={spaceBackground}>
-        {spaceBackground === 'hyperspace' && <span className="sr-only">Im Hyperraum</span>}
+        {spaceBackground === 'hyperspace' && <span className="sr-only">{t('Im Hyperraum')}</span>}
         <ShipStorageTooltip
           shipId={ship.id}
           shipName={ship.name}
@@ -414,38 +415,38 @@ function ShipRow({ ship, leader = false, onOpen, onFleet }: { ship: SpacecraftLi
         />
       </td>
       <td className={`${cell} font-medium text-swu-primary`}>
-        {ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} alt={`Angedockt an ${ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : 'Station'}`} className="mr-1 inline-block size-5 align-middle" />}
+        {ship.dockedAtId != null && <img src="/assets/buttons/dock2.png" title={t('Angedockt an {{value}}', { value: ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : t('Station') })} alt={t('Angedockt an {{value}}', { value: ship.dockedAtName ? stripShipNameBbCode(ship.dockedAtName) : t('Station') })} className="mr-1 inline-block size-5 align-middle" />}
         {finalizingCartography && (
           <img
             src="/assets/buttons/map1.png"
             alt=""
-            title={CARTOGRAPHY_FINALIZATION_WARNING}
+            title={t(CARTOGRAPHY_FINALIZATION_WARNING)}
             className="mr-1 inline-block size-5 align-middle"
           />
         )}
-        {leader ? <span aria-label={`Flottenführer ${stripShipNameBbCode(ship.name)}`} title="Flottenführer"><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}
+        {leader ? <span aria-label={t('Flottenführer {{name}}', { name: stripShipNameBbCode(ship.name) })} title={t('Flottenführer')}><ShipName name={ship.name} /></span> : <ShipName name={ship.name} />}
         {finalizingCartography && (
-          <span title={CARTOGRAPHY_FINALIZATION_WARNING} className="ml-1.5 inline-block text-[11px] text-amber-300">
-            Kartographie läuft
+          <span title={t(CARTOGRAPHY_FINALIZATION_WARNING)} className="ml-1.5 inline-block text-[11px] text-amber-300">
+            {t('Kartographie läuft')}
           </span>
         )}
         {ship.carriedById != null && (
           <span className="ml-1.5 inline-block text-[11px] text-swu-muted">
-            an Bord von {ship.carriedByName ? <ShipName name={ship.carriedByName} /> : 'einem Träger'}
+            {t('an Bord von')}{' '}{ship.carriedByName ? <ShipName name={ship.carriedByName} /> : t('einem Träger')}
           </span>
         )}
       </td>
       <td className={`${cell} text-center`}><img src={alertStateImage(ship.alertState)} title={alertLabel} alt={alertLabel} className="inline-block size-4" /></td>
       <td className={`${numberCell} text-center`}>{location}</td>
       <td className={numberCell}><Hull current={ship.hull} max={ship.hullMax} /></td>
-      <td className={numberCell} title={SHIELD_REGENERATION_DESCRIPTION}><span className={ship.shieldActive ? 'text-swu-primary font-bold' : ''}>{ship.shields}/{ship.shieldsMax}</span>{!ship.shieldActive && ship.shieldRegeneration > 0 && <span className="text-green-500"> (+{ship.shieldRegeneration})</span>}</td>
-      <td className={numberCell} aria-label={`Energie ${ship.energy}/${ship.energyMax}`}>
+      <td className={numberCell} title={t(SHIELD_REGENERATION_DESCRIPTION)}><span className={ship.shieldActive ? 'text-swu-primary font-bold' : ''}>{ship.shields}/{ship.shieldsMax}</span>{!ship.shieldActive && ship.shieldRegeneration > 0 && <span className="text-green-500"> (+{ship.shieldRegeneration})</span>}</td>
+      <td className={numberCell} aria-label={t('Energie {{energy}}/{{energyMax}}', { energy: ship.energy, energyMax: ship.energyMax })}>
         {ship.energy}/{ship.energyMax} <span className="text-green-500">+{ship.energyGain}</span> (<span className="text-red-400">{ship.energyConsumption}</span>/<span className="text-red-400">{ship.reactorUsage}</span>)
         {ship.warpdriveMax > 0 && <> {ship.warpdrive}/{ship.warpdriveMax} <span className="text-green-500">+{ship.warpdriveGain}</span></>}
       </td>
       <td className={`${cell} whitespace-nowrap`}>
-        {ship.reactorFuelMax > 0 && <span className="mr-2 inline-flex items-center gap-1" title="Reaktorladung"><img src="/assets/buttons/fusrkt.png" alt="Reaktorladung" className="size-4" />{ship.reactorFuel}</span>}
-        {ship.batteryMax > 0 && <span className="inline-flex items-center gap-1" title="Ersatzbatterie"><img src="/assets/buttons/batt.png" alt="Ersatzbatterie" className="size-4" />{ship.battery}</span>}
+        {ship.reactorFuelMax > 0 && <span className="mr-2 inline-flex items-center gap-1" title={t('Reaktorladung')}><img src="/assets/buttons/fusrkt.png" alt={t('Reaktorladung')} className="size-4" />{ship.reactorFuel}</span>}
+        {ship.batteryMax > 0 && <span className="inline-flex items-center gap-1" title={t('Ersatzbatterie')}><img src="/assets/buttons/batt.png" alt={t('Ersatzbatterie')} className="size-4" />{ship.battery}</span>}
       </td>
       <td className={`${cell} text-center font-mono ${crewOk ? 'text-green-500' : 'text-red-500'}`} aria-label={crewLabel} title={`${ship.crew}/${ship.crewRequired}/${ship.crewMax}`}>{ship.crew}</td>
       <td className={`${cell} whitespace-nowrap text-center`}>{SYSTEM_ICONS.map(([key, on, off, label, always]) => <SystemIcon key={key} system={ship.systems[key]} on={on} off={off} label={label} always={always} />)}</td>
@@ -471,14 +472,14 @@ function FleetJoinDialog({
   const [chosen, setChosen] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Schiff(e) hinzufügen" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
+    <div role="dialog" aria-modal="true" aria-label={t('Schiff(e) hinzufügen')} className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
       <section className="w-full max-w-sm border border-swu-border bg-swu-bg p-3 text-xs">
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
-          <h2 className="font-bold text-swu-primary">Schiff(e) hinzufügen</h2>
-          <button type="button" onClick={onClose}>Schließen</button>
+          <h2 className="font-bold text-swu-primary">{t('Schiff(e) hinzufügen')}</h2>
+          <button type="button" onClick={onClose}>{t('Schließen')}</button>
         </header>
         {ships.length === 0 ? (
-          <p>Keine Schiffe vorhanden</p>
+          <p>{t('Keine Schiffe vorhanden')}</p>
         ) : (
           <>
             <ul className="mb-2 divide-y divide-swu-border/60">
@@ -505,7 +506,7 @@ function FleetJoinDialog({
                 await onJoin(chosen);
               }}
             >
-              Schiffe hinzufügen
+              {t('Schiffe hinzufügen')}
             </button>
           </>
         )}
@@ -515,9 +516,9 @@ function FleetJoinDialog({
 }
 
 const FLEET_BUTTONS = {
-  create: { label: 'Flotte erstellen', icon: 'fl_flag1.png' },
-  leave: { label: 'Flotte verlassen', icon: 'fl_raus1.png' },
-  dissolve: { label: 'Flotte auflösen', icon: 'fl_flag2.png' },
+  create: { get label() { return t('Flotte erstellen'); }, icon: 'fl_flag1.png' },
+  leave: { get label() { return t('Flotte verlassen'); }, icon: 'fl_raus1.png' },
+  dissolve: { get label() { return t('Flotte auflösen'); }, icon: 'fl_flag2.png' },
 };
 
 function FleetButton({ ship, onClick }: { ship: SpacecraftListDto; onClick: () => void }) {
@@ -547,7 +548,7 @@ function Hull({ current, max }: { current: number; max: number }) {
 
 function SystemIcon({ system, on, off, label, always }: { system?: SpacecraftListSystemDto; on: string; off: string; label: string; always: boolean }) {
   if (!system?.present && !always) return null;
-  const title = `${label} ${system?.active ? 'aktiviert' : 'deaktiviert'}`;
+  const title = system?.active ? t('{{label}} aktiviert', { label: t(label) }) : t('{{label}} deaktiviert', { label: t(label) });
   return <img src={`/assets/buttons/${system?.active ? on : off}.png`} title={title} alt={title} className="mx-0.5 inline-block size-4 align-middle" />;
 }
 
@@ -577,17 +578,17 @@ function FleetHeader({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex flex-1 items-center gap-2">
-        <button type="button" disabled={pending} title="zuklappen/aufklappen" aria-label={`${stripShipNameBbCode(fleet.name)} ${fleet.isHidden ? 'aufklappen' : 'zuklappen'}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="shrink-0 disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
+        <button type="button" disabled={pending} title={t('zuklappen/aufklappen')} aria-label={`${stripShipNameBbCode(fleet.name)} ${fleet.isHidden ? t('aufklappen') : t('zuklappen')}`} aria-expanded={!fleet.isHidden} onClick={onToggle} className="shrink-0 disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
           <img src="/assets/buttons/fleet.png" alt="" aria-hidden="true" />
         </button>
         <h2 className="font-bold text-swu-primary"><ShipName name={fleet.name} /></h2>
-        <span className={crewSum > CREW_PER_FLEET ? 'text-red-400' : 'text-swu-muted'}>({crewSum}/{CREW_PER_FLEET} Crew)</span>
+        <span className={crewSum > CREW_PER_FLEET ? 'text-red-400' : 'text-swu-muted'}>{t('({{crewSum}}/{{CREW_PER_FLEET}} Crew)', { crewSum, CREW_PER_FLEET })}</span>
         {fleet.orbitOrder && (
           <span className="inline-flex items-center gap-1">
             <img
               src={`/assets/buttons/${fleet.orbitOrder.mode === 'DEFEND' ? 'defend1' : 'block1'}.png`}
-              alt={fleet.orbitOrder.mode === 'DEFEND' ? 'verteidigt die Kolonie' : 'blockiert die Kolonie'}
-              title={fleet.orbitOrder.mode === 'DEFEND' ? 'verteidigt die Kolonie' : 'blockiert die Kolonie'}
+              alt={fleet.orbitOrder.mode === 'DEFEND' ? t('verteidigt die Kolonie') : t('blockiert die Kolonie')}
+              title={fleet.orbitOrder.mode === 'DEFEND' ? t('verteidigt die Kolonie') : t('blockiert die Kolonie')}
             />
             <ShipName name={fleet.orbitOrder.colonyName} />
           </span>
@@ -600,12 +601,12 @@ function FleetHeader({
           if (trimmed && trimmed !== fleet.name) onRename(trimmed);
         }}
       >
-        <input aria-label={`Flottenname ${stripShipNameBbCode(fleet.name)}`} value={name} onChange={(event) => setName(event.target.value)} className="w-40 border border-swu-border bg-black/30 px-1 py-0.5" />
-        <button type="submit" title="Name ändern" aria-label={`Name von ${stripShipNameBbCode(fleet.name)} ändern`} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
+        <input aria-label={t('Flottenname {{name}}', { name: stripShipNameBbCode(fleet.name) })} value={name} onChange={(event) => setName(event.target.value)} className="w-40 border border-swu-border bg-black/30 px-1 py-0.5" />
+        <button type="submit" title={t('Name ändern')} aria-label={t('Name von {{name}} ändern', { name: stripShipNameBbCode(fleet.name) })} disabled={!trimmed || trimmed === fleet.name} className="disabled:opacity-40 max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
           <img src="/assets/buttons/knedit2.png" alt="" aria-hidden="true" />
         </button>
       </form>
-      <button type="button" title="Schiff hinzufügen" aria-label={`Schiff zu ${stripShipNameBbCode(fleet.name)} hinzufügen`} onClick={onAdd} className="max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
+      <button type="button" title={t('Schiff hinzufügen')} aria-label={t('Schiff zu {{name}} hinzufügen', { name: stripShipNameBbCode(fleet.name) })} onClick={onAdd} className="max-lg:inline-flex max-lg:min-h-6 max-lg:min-w-6 max-lg:items-center max-lg:justify-center">
         <img src="/assets/buttons/fl_join2.png" alt="" aria-hidden="true" />
       </button>
     </div>

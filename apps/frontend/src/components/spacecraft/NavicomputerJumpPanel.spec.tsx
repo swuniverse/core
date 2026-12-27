@@ -44,7 +44,7 @@ it('sends the selected known layer and coordinates, refreshes and immediately bl
 
 it('shows fleet rejection and permits correcting the target', async () => {
   mocks.post.mockRejectedValue(
-    new Error('Wingman: Mindestens 55 EPS erforderlich'),
+    new Error('Wingman: Mindestens 55 Energie erforderlich'),
   );
   const update = vi.fn();
   render(<NavicomputerJumpPanel shipId={2} onJump={update} />);

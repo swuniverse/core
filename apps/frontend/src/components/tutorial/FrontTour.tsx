@@ -7,31 +7,32 @@ import {
 } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { FrontMissionTarget, TutorialStepDto } from '@swuniverse/shared';
+import { t } from '../../lib/i18n';
 
 type Target = Pick<FrontMissionTarget, 'systemId'>;
 const STEPS: TutorialStepDto[] = [
   {
     id: 'overview',
-    title: 'Das Lagezentrum',
+    get title() { return t('Das Lagezentrum'); },
     targets: ['front-overview'],
-    text: 'Hier stehen alle Frontsysteme, die du kennst. Ab 21 Punkten hat eine Seite Einfluss, ab 61 die Kontrolle.',
+    get text() { return t('Hier stehen alle Frontsysteme, die du kennst. Ab 21 Punkten hat eine Seite Einfluss, ab 61 die Kontrolle.'); },
   },
   {
     id: 'accept',
-    title: 'Auftrag annehmen',
+    get title() { return t('Auftrag annehmen'); },
     targets: ['mission-list'],
-    text: 'Wähle ein System und nimm einen Auftrag an. Wo das Ziel liegt, musst du selbst herausfinden.',
+    get text() { return t('Wähle ein System und nimm einen Auftrag an. Wo das Ziel liegt, musst du selbst herausfinden.'); },
   },
   {
     id: 'ship',
-    title: 'Im Schiff erfüllen',
-    text: 'Öffne eines deiner Schiffe. Flieg ins System und such das Ziel mit den LSS: Ein gesuchtes Feld leuchtet gelb, ein Schiff zählt wie jeder Kontakt als Zahl. Dann scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.',
+    get title() { return t('Im Schiff erfüllen'); },
+    get text() { return t('Öffne eines deiner Schiffe. Flieg ins System und such das Ziel mit den LSS: Ein gesuchtes Feld leuchtet gelb, ein Schiff zählt wie jeder Kontakt als Zahl. Dann scanne oder liefere wie gewohnt. Der Auftrag schließt sich von selbst ab.'); },
   },
   {
     id: 'limits',
-    title: 'Dein Tageslimit',
+    get title() { return t('Dein Tageslimit'); },
     targets: ['mission-limit'],
-    text: 'Du kannst täglich 5 Punkte beitragen, deine Fraktion 15 pro System. Jeder Punkt bringt dir 2 Ansehen. Um 03:00 Uhr verfallen offene Aufträge.',
+    get text() { return t('Du kannst täglich 5 Punkte beitragen, deine Fraktion 15 pro System. Jeder Punkt bringt dir 2 Ansehen. Um 03:00 Uhr verfallen offene Aufträge.'); },
   },
 ];
 interface Tour {
@@ -67,14 +68,14 @@ export function FrontTourProvider({
       close();
       return;
     }
-    const t = run.target;
+    const runTarget = run.target;
     const step = STEPS[index].id;
     const next =
       step === 'overview'
         ? '/'
         : step === 'ship'
           ? '/spacecraft'
-          : `/missions?system=${t.systemId}`;
+          : `/missions?system=${runTarget.systemId}`;
     setRun({ ...run, index, path: next });
     if (next !== path) navigate(next);
   }
@@ -107,7 +108,7 @@ export function FrontTourButton({ target }: { target: Target }) {
       className="text-xs text-swu-muted hover:text-swu-accent"
       onClick={() => tour.start(target)}
     >
-      Rundgang starten
+      {t('Rundgang starten')}
     </button>
   );
 }

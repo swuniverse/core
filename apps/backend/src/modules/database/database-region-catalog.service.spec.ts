@@ -75,7 +75,7 @@ describe('DatabaseRegionCatalogService region map', () => {
 
     expect(detail).toMatchObject({ name: 'Anoat', bounds: { minX: 3, maxX: 6, minY: 3, maxY: 5 } });
     expect(detail.fields.map((field) => [field.cx, field.inRegion])).toEqual([[4, true], [5, true], [3, false]]);
-    expect(detail.fields[0]).toMatchObject({ effectTexts: ['Leck am EPS'], starSystemName: 'Bespin' });
+    expect(detail.fields[0]).toMatchObject({ effectTexts: ['Leck im Energiesystem'], starSystemName: 'Bespin' });
   });
 
   it('shows every margin field once the whole layer is explored', async () => {

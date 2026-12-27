@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 export function EpsTransferDialog({
   shipId,
@@ -33,7 +34,7 @@ export function EpsTransferDialog({
       onTransfer();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Energietransfer fehlgeschlagen',
+        err instanceof Error ? err.message : t('Energietransfer fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -44,26 +45,25 @@ export function EpsTransferDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Energie transferieren"
+      aria-label={t('Energie transferieren')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="w-full max-w-sm border border-swu-border bg-swu-bg p-3 text-xs">
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
           <h3 className="font-bold text-swu-primary">
-            Energie zur <ShipName name={target.name} /> transferieren
+            {t('Energie zur')}{' '}<ShipName name={target.name} />{' '}{t('transferieren')}
           </h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <p className="mb-2 text-swu-muted">
-          Jede übertragene Einheit kostet 3 Energie. Sie wird in die
-          Ersatzbatterie des Ziels geladen.
+          {t('Jede übertragene Einheit kostet 3 Energie. Sie wird in die Ersatzbatterie des Ziels geladen.')}
         </p>
         <label className="flex items-center gap-2">
-          Menge
+          {t('Menge')}
           <NumberInput
-            aria-label="Energiemenge"
+            aria-label={t('Energiemenge')}
             min={1}
             value={amount || ''}
             onChange={(event) =>
@@ -79,7 +79,7 @@ export function EpsTransferDialog({
             onClick={() => void send()}
             className="border border-swu-accent px-2 py-0.5 text-swu-accent disabled:opacity-40"
           >
-            Transferieren
+            {t('Transferieren')}
           </button>
         </label>
       </section>

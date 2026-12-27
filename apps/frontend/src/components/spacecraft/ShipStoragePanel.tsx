@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { CargoDisposeDialog } from './CargoDisposeDialog';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 export interface CargoItem {
   id: number;
@@ -84,7 +85,7 @@ export function ShipStorageTooltip({
             message:
               err instanceof Error
                 ? err.message
-                : 'Lagerraum konnte nicht geladen werden',
+                : t('Lagerraum konnte nicht geladen werden'),
           });
         }
       });
@@ -97,18 +98,18 @@ export function ShipStorageTooltip({
         alt=""
         className="size-5 object-contain"
       />
-      {item.commodityName ?? `Ware #${item.commodityId}`}
+      {item.commodityName ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId })}
     </span>,
     formatNumber(item.amount),
   ]);
 
   return (
     <Tooltip
-      title="Lager"
+      title={t('Lager')}
       onOpen={loadCargo}
       content={
         <div aria-live="polite">
-          {cargo === null && !error && <p>Lager wird geladen...</p>}
+          {cargo === null && !error && <p>{t('Lager wird geladen...')}</p>}
           {error && <p role="alert">{error}</p>}
           {cargo !== null && !error && (
             <>
@@ -118,14 +119,14 @@ export function ShipStorageTooltip({
                 <table className="w-full border-collapse bg-swu-surface text-xs">
                   <tbody>
                     <tr>
-                      <td className="border border-swu-border px-1.5 py-1">Lager</td>
-                      <td className="border border-swu-border px-1.5 py-1 text-right font-mono">Leer</td>
+                      <td className="border border-swu-border px-1.5 py-1">{t('Lager')}</td>
+                      <td className="border border-swu-border px-1.5 py-1 text-right font-mono">{t('Leer')}</td>
                     </tr>
                   </tbody>
                 </table>
               )}
               <p className="border-t border-swu-border pt-1 text-right font-mono">
-                Lagerraum {formatNumber(used)}/{formatNumber(cargoMax)}
+                {t('Lagerraum {{used}}/{{cargoMax}}', { used: formatNumber(used), cargoMax: formatNumber(cargoMax) })}
               </p>
             </>
           )}
@@ -139,7 +140,7 @@ export function ShipStorageTooltip({
       ) : (
         <button
           type="button"
-          aria-label={`Lager von ${stripShipNameBbCode(shipName)}`}
+          aria-label={t('Lager von {{shipName}}', { shipName: stripShipNameBbCode(shipName) })}
           className="block cursor-help"
         >
           <img src={imageSrc} alt={stripShipNameBbCode(shipName)} className="h-8 w-auto object-contain" />
@@ -183,7 +184,7 @@ export function ShipStoragePanel({
           setError(
             err instanceof Error
               ? err.message
-              : 'Lagerraum konnte nicht geladen werden',
+              : t('Lagerraum konnte nicht geladen werden'),
           ),
       );
     return () => {
@@ -205,11 +206,11 @@ export function ShipStoragePanel({
           alt=""
           className="mr-1 inline size-4 object-contain"
         />
-        Lagerraum {used}/{cargoMax}
+        {t('Lagerraum {{used}}/{{cargoMax}}', { used, cargoMax })}
       </h3>
       <div className="flex flex-wrap gap-x-3 gap-y-1 p-2">
         {visibleCargo.map((item) => {
-          const label = `${item.commodityName ?? `Ware #${item.commodityId}`}: ${item.amount}`;
+          const label = `${item.commodityName ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId })}: ${item.amount}`;
           return (
             <div
               key={item.id}
@@ -227,7 +228,7 @@ export function ShipStoragePanel({
           );
         })}
         {!error && visibleCargo.length === 0 && (
-          <p className="text-swu-muted">Lagerraum leer.</p>
+          <p className="text-swu-muted">{t('Lagerraum leer.')}</p>
         )}
         {error && (
           <p role="alert" className="text-red-300">
@@ -242,11 +243,11 @@ export function ShipStoragePanel({
           onClick={() => setDisposeOpen(true)}
           className="border border-swu-border px-2 py-1 disabled:opacity-40"
         >
-          Waren entsorgen
+          {t('Waren entsorgen')}
         </button>
         {hyperdriveActive && (
           <p className="mt-1 text-swu-muted">
-            Entsorgung im Hyperraum nicht möglich.
+            {t('Entsorgung im Hyperraum nicht möglich.')}
           </p>
         )}
       </div>

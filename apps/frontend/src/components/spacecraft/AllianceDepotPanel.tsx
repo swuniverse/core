@@ -3,6 +3,7 @@ import type { StationAllianceDepotDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 export function AllianceDepotPanel({
   stationId,
@@ -30,7 +31,7 @@ export function AllianceDepotPanel({
           setError(
             reason instanceof Error
               ? reason.message
-              : 'Depotzuordnung konnte nicht geladen werden',
+              : t('Depotzuordnung konnte nicht geladen werden'),
           );
       });
     return () => {
@@ -50,7 +51,7 @@ export function AllianceDepotPanel({
       setError(
         reason instanceof Error
           ? reason.message
-          : 'Depotzuordnung konnte nicht geändert werden',
+          : t('Depotzuordnung konnte nicht geändert werden'),
       );
     } finally {
       setPending(false);
@@ -58,28 +59,27 @@ export function AllianceDepotPanel({
   }
   return (
     <section className="mb-2 border border-swu-border bg-swu-surface p-2 text-xs">
-      <h2 className="font-bold text-swu-primary">Allianzdepot</h2>
+      <h2 className="font-bold text-swu-primary">{t('Allianzdepot')}</h2>
       <p>
-        Präsident und Vize der Allianz sehen Besitzer, Standort und Bestand.
-        Eigentum und Lade- oder Steuerungsrechte bleiben bestehen.
+        {t('Präsident und Vize der Allianz sehen Besitzer, Standort und Bestand. Eigentum und Lade- oder Steuerungsrechte bleiben bestehen.')}
       </p>
       {data && (
         <>
           {data.alliance ? (
             <>
-              <p>Zugeordnet: {data.alliance.name}</p>
+              <p>{t('Zugeordnet: {{name}}', { name: data.alliance.name })}</p>
               <button
                 type="button"
                 disabled={pending}
                 className="mt-1 rounded border border-swu-primary px-2 py-1 disabled:opacity-40"
                 onClick={() => void change(true)}
               >
-                Zuordnung lösen
+                {t('Zuordnung lösen')}
               </button>
             </>
           ) : (
             <>
-              <p>Keiner Allianz zugeordnet.</p>
+              <p>{t('Keiner Allianz zugeordnet.')}</p>
               {data.blockReason && (
                 <p className="text-swu-muted">{data.blockReason}</p>
               )}
@@ -90,7 +90,7 @@ export function AllianceDepotPanel({
                   className="mt-1 rounded border border-swu-primary px-2 py-1 disabled:opacity-40"
                   onClick={() => void change(false)}
                 >
-                  Der Allianz {data.ownAlliance.name} zuordnen
+                  {t('Der Allianz {{name}} zuordnen', { name: data.ownAlliance.name })}
                 </button>
               )}
             </>

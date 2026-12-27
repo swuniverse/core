@@ -6,6 +6,7 @@ import type {
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 interface Props {
   shipId: number;
@@ -47,7 +48,7 @@ export function NavicomputerJumpPanel({
           setMessage(
             error instanceof Error
               ? error.message
-              : 'Ebenen konnten nicht geladen werden',
+              : t('Ebenen konnten nicht geladen werden'),
           );
       });
     return () => {
@@ -81,12 +82,12 @@ export function NavicomputerJumpPanel({
       );
       setLocalCooldown(result.cooldownUntil);
       setMessage(
-        `Navicomputer-Sprung abgeschlossen: ${result.shipIds.length} Schiff(e)`,
+        t('Navicomputer-Sprung abgeschlossen: {{total}} Schiff(e)', { total: result.shipIds.length }),
       );
       await onJump(result);
     } catch (error: unknown) {
       setMessage(
-        error instanceof Error ? error.message : 'Sprung fehlgeschlagen',
+        error instanceof Error ? error.message : t('Sprung fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -99,20 +100,18 @@ export function NavicomputerJumpPanel({
         event.preventDefault();
         void jump();
       }}
-      aria-label="Navicomputer-Sprung"
+      aria-label={t('Navicomputer-Sprung')}
     >
-      <p className="font-bold text-swu-primary">Navicomputer-Sprung</p>
+      <p className="font-bold text-swu-primary">{t('Navicomputer-Sprung')}</p>
       <p>
-        55 EPS pro Schiff (angedockt 56) · 300 Sekunden Abkühlzeit · keine Hyperantriebspunkte
+        {t('55 Energie pro Schiff (angedockt 56) · 300 Sekunden Abkühlzeit · keine Hyperantriebspunkte')}
       </p>
       <p>
-        Als Flottenführer springst du die gesamte Flotte. Jedes Schiff benötigt
-        eine intakte Spule und einen aktiven Hyperantrieb. Feldeffekte und
-        Alarmreaktionen am Ziel gelten weiterhin.
+        {t('Als Flottenführer springst du die gesamte Flotte. Jedes Schiff benötigt eine intakte Spule und einen aktiven Hyperantrieb. Feldeffekte und Alarmreaktionen am Ziel gelten weiterhin.')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label>
-          Ebene{' '}
+          {t('Ebene')}{' '}
           <select
             className="rounded bg-swu-bg p-1"
             value={layerId}
@@ -155,11 +154,11 @@ export function NavicomputerJumpPanel({
           type="submit"
           disabled={disabled || pending || remaining > 0 || !valid}
         >
-          {pending ? 'Springt …' : 'Springen'}
+          {pending ? t('Springt …') : t('Springen')}
         </button>
       </div>
       {remaining > 0 && (
-        <p role="status">Spule kühlt ab: {remaining} Sekunden</p>
+        <p role="status">{t('Spule kühlt ab: {{remaining}} Sekunden', { remaining })}</p>
       )}
     </form>
   );

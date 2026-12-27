@@ -1,5 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { t } from '../../../lib/i18n';
 
 export type FloatingPanelPosition = { x: number; y: number };
 const DEFAULT_POSITION: FloatingPanelPosition = { x: 64, y: 80 };
@@ -116,7 +117,7 @@ export function FloatingPanel({
               role={mobile ? undefined : 'button'}
               tabIndex={mobile ? undefined : 0}
               aria-label={
-                mobile ? undefined : `${title} verschieben (Pfeiltasten)`
+                mobile ? undefined : t('{{title}} verschieben (Pfeiltasten)', { title })
               }
               className="touch-none select-none break-words text-sm font-bold text-swu-accent outline-offset-2 md:cursor-grab md:active:cursor-grabbing"
               onPointerDown={(event) => {
@@ -176,13 +177,13 @@ export function FloatingPanel({
               onClick={() => setCollapsed(!collapsed)}
               className="min-h-10 px-2 text-xs text-swu-primary"
             >
-              {collapsed ? 'Details öffnen' : 'Einklappen'}
+              {collapsed ? t('Details öffnen') : t('Einklappen')}
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
-            aria-label="Gebäudeauswahl schließen"
+            aria-label={t('Gebäudeauswahl schließen')}
             className="min-h-10 min-w-10 text-lg text-swu-muted hover:text-swu-primary"
           >
             ✕

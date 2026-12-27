@@ -148,7 +148,7 @@ export class SpacecraftTractorService {
       throw new BadRequestException(`Die ${target.name} kann aufgrund der aktiven Schilde nicht erfasst werden`);
     }
     if (source.energy < TRACTOR_ACTIVATION_EPS) {
-      throw new BadRequestException('Nicht genug EPS für den Traktorstrahl');
+      throw new BadRequestException('Nicht genug Energie für den Traktorstrahl');
     }
     return { source, target, systems, tractor };
   }

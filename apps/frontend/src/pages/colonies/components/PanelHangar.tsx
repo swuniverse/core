@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { shipImage } from '../../../lib/assets';
 import type { ColonyDetailV2, CommodityDef, ShipClassDef } from '../types';
 import { NumberInput } from '../../../components/NumberInput';
+import { t } from '../../../lib/i18n';
 
 const HULL_CATEGORY_LABELS: Record<string, string> = {
-  FIGHTER: 'Jäger',
-  FREIGHTER: 'Frachter',
+  get FIGHTER() { return t('Jäger'); },
+  get FREIGHTER() { return t('Frachter'); },
 };
 
 // ─── Panel: Hangar ───────────────────────────────────────────
@@ -71,7 +72,7 @@ export function PanelHangar({
       const result = await action();
       if (typeof result === 'string') setNotice(result);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Hangar-Aktion fehlgeschlagen');
+      setError(e instanceof Error ? e.message : t('Hangar-Aktion fehlgeschlagen'));
     } finally {
       setBusy(null);
     }
@@ -89,15 +90,14 @@ export function PanelHangar({
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="text-lg font-semibold text-swu-primary">
-                Jäger-Hangar
+                {t('Jäger-Hangar')}
               </div>
               <div className="text-xs text-swu-muted">
-                Wähle eine Hangaraktion. Schiffe werden beim Landen automatisch
-                repariert.
+                {t('Wähle eine Hangaraktion. Schiffe werden beim Landen automatisch repariert.')}
               </div>
               {!hangar.hasAirfield && (
                 <div className="text-[10px] text-yellow-300">
-                  Landeplattform, Raumbahnhof oder Raumhafen nicht aktiv.
+                  {t('Landeplattform, Raumbahnhof oder Raumhafen nicht aktiv.')}
                 </div>
               )}
             </div>
@@ -106,7 +106,7 @@ export function PanelHangar({
                 onClick={onBack}
                 className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
               >
-                ← Werften
+                {t('← Werften')}
               </button>
             )}
           </div>
@@ -117,9 +117,9 @@ export function PanelHangar({
             onClick={() => setView('build')}
             className="rounded border border-swu-accent/50 bg-swu-accent/10 px-4 py-3 text-left text-sm font-semibold text-swu-accent hover:bg-swu-accent/20"
           >
-            Rumpfbau
+            {t('Rumpfbau')}
             <div className="mt-1 text-[10px] font-normal text-swu-muted">
-              Rümpfe dieses Hangars bauen ({buildable.length} Typen verfügbar).
+              {t('Rümpfe dieses Hangars bauen ({{total}} Typen verfügbar).', { total: buildable.length })}
             </div>
           </button>
           <button
@@ -127,9 +127,9 @@ export function PanelHangar({
             onClick={() => setView('start')}
             className="rounded border border-cyan-500/40 bg-cyan-500/5 px-4 py-3 text-left text-sm font-semibold text-cyan-300 hover:bg-cyan-500/10"
           >
-            Starten
+            {t('Starten')}
             <div className="mt-1 text-[10px] font-normal text-swu-muted">
-              {startableCount} startbare Rümpfe im Hangar.
+              {t('{{startableCount}} startbare Rümpfe im Hangar.', { startableCount })}
             </div>
           </button>
         </div>
@@ -144,7 +144,7 @@ export function PanelHangar({
       }
       className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
     >
-      {initialView !== 'actions' && onBack ? '← Jäger-Hangar' : '← Hangar'}
+      {initialView !== 'actions' && onBack ? t('← Jäger-Hangar') : t('← Hangar')}
     </button>
   );
 
@@ -153,10 +153,10 @@ export function PanelHangar({
       <div>{backToActions}</div>
       <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs">
         <div className="text-[10px] font-bold text-swu-muted uppercase mb-1">
-          Hangarbestand
+          {t('Hangarbestand')}
         </div>
         {hangar.inventory.every((item) => item.amount <= 0) ? (
-          <div className="text-swu-muted">Keine Rümpfe im Hangar.</div>
+          <div className="text-swu-muted">{t('Keine Rümpfe im Hangar.')}</div>
         ) : (
           <div className="space-y-1">
             {hangar.inventory
@@ -180,19 +180,17 @@ export function PanelHangar({
         <div className="space-y-3">
           <div className="rounded border border-swu-border bg-swu-surface px-3 py-2">
             <div className="text-sm font-semibold text-swu-primary">
-              Rumpf auswählen
+              {t('Rumpf auswählen')}
               <span className="ml-2 text-xs font-normal text-swu-muted">
-                Jäger-Hangar
+                {t('Jäger-Hangar')}
               </span>
             </div>
             <div className="text-[10px] text-swu-muted">
-              Hangarrümpfe werden direkt aus Ressourcen gebaut, ohne
-              Moduldesigner.
+              {t('Hangarrümpfe werden direkt aus Ressourcen gebaut, ohne Moduldesigner.')}
             </div>
             {!hangar.hasAirfield && (
               <div className="mt-1 text-[10px] text-red-400">
-                Aktives Landefeld, aktiver Raumbahnhof oder Raumhafen
-                erforderlich.
+                {t('Aktives Landefeld, aktiver Raumbahnhof oder Raumhafen erforderlich.')}
               </div>
             )}
           </div>
@@ -217,33 +215,27 @@ export function PanelHangar({
                   </div>
                   {shipClass && (
                     <div className="text-[10px] text-swu-muted">
-                      Typ:{' '}
-                      {HULL_CATEGORY_LABELS[shipClass.category] ??
-                        shipClass.category}{' '}
-                      · Hülle {shipClass.hullBase} · Schilde{' '}
-                      {shipClass.shieldBase}
+                      {t('Typ: {{value}} · Hülle {{hullBase}} · Schilde {{shieldBase}}', { value: HULL_CATEGORY_LABELS[shipClass.category] ??
+                        shipClass.category, hullBase: shipClass.hullBase, shieldBase: shipClass.shieldBase })}
                     </div>
                   )}
                   <div className="mt-2 text-[10px] text-swu-muted">
-                    Crew {item.crewRequired}
-                    {shipClass ? ` · Laderaum ${shipClass.cargoCapacity}` : ''}
+                    {t('Crew {{crewRequired}}{{value}}', { crewRequired: item.crewRequired, value: shipClass ? ` ${t('· Laderaum {{cargoCapacity}}', { cargoCapacity: shipClass.cargoCapacity })}` : '' })}
                   </div>
                   <div className="mt-1 text-[10px] text-swu-muted">
-                    Energie Bau {item.buildEnergyCost} · Start{' '}
-                    {item.startEnergyCost}
+                    {t('Energie Bau {{buildEnergyCost}} · Start {{startEnergyCost}}', { buildEnergyCost: item.buildEnergyCost, startEnergyCost: item.startEnergyCost })}
                   </div>
                   <div className="mt-1 text-[10px] text-swu-muted">
-                    Kosten:{' '}
-                    {item.buildCosts
+                    {t('Kosten: {{value}}', { value: item.buildCosts
                       .map(
                         (cost) =>
                           `${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
                       )
-                      .join(', ')}
+                      .join(', ') })}
                   </div>
                   {item.maxBuildable <= 0 && (
                     <div className="mt-1 text-[10px] text-red-400">
-                      Nicht baubar: Energie oder benötigte Ressourcen fehlen.
+                      {t('Nicht baubar: Energie oder benötigte Ressourcen fehlen.')}
                     </div>
                   )}
                   <div className="mt-auto flex items-center gap-1 pt-2">
@@ -263,7 +255,7 @@ export function PanelHangar({
                       className="w-16 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                     />
                     <div className="flex-1 text-[10px] text-swu-muted font-mono">
-                      max. {item.maxBuildable}
+                      {t('max. {{maxBuildable}}', { maxBuildable: item.maxBuildable })}
                     </div>
                     <button
                       onClick={() =>
@@ -278,7 +270,7 @@ export function PanelHangar({
                       }
                       className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
                     >
-                      Bauen
+                      {t('Bauen')}
                     </button>
                   </div>
                 </div>
@@ -291,10 +283,10 @@ export function PanelHangar({
       {view === 'start' && (
         <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
           <div className="text-[10px] font-bold text-swu-muted uppercase">
-            Startbereit
+            {t('Startbereit')}
           </div>
           {startable.filter((item) => item.amount > 0).length === 0 ? (
-            <div className="text-swu-muted">Keine startbaren Rümpfe.</div>
+            <div className="text-swu-muted">{t('Keine startbaren Rümpfe.')}</div>
           ) : (
             startable
               .filter((item) => item.amount > 0)
@@ -308,14 +300,12 @@ export function PanelHangar({
                       {item.shipClassName} ×{item.amount}
                     </div>
                     <div className="text-[10px] text-swu-muted">
-                      Startenergie {item.startEnergyCost}
-                      {(item.startCosts ?? [])
+                      {t('Startenergie {{startEnergyCost}}{{value}} · Crew {{crewRequired}}', { startEnergyCost: item.startEnergyCost, value: (item.startCosts ?? [])
                         .map(
                           (cost) =>
                             ` + ${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
                         )
-                        .join('')}{' '}
-                      · Crew {item.crewRequired}
+                        .join(''), crewRequired: item.crewRequired })}
                     </div>
                     {item.startLockReason && (
                       <div className="text-[10px] text-red-400">
@@ -325,7 +315,7 @@ export function PanelHangar({
                   </div>
                   <input
                     type="text"
-                    placeholder="Name optional"
+                    placeholder={t('Name optional')}
                     value={nameByClass[item.shipClassId] ?? ''}
                     onChange={(e) =>
                       setNameByClass((current) => ({
@@ -350,7 +340,7 @@ export function PanelHangar({
                     }
                     className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
                   >
-                    Starten
+                    {t('Starten')}
                   </button>
                 </div>
               ))

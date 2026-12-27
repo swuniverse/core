@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { t } from '../../lib/i18n';
 
 export interface FactionPoster {
   src: string;
@@ -11,13 +12,13 @@ export interface FactionPoster {
 const POSTERS: Record<string, FactionPoster> = {
   GALACTIC_EMPIRE: {
     src: '/landing/plakat-imperium.jpg',
-    slogan: 'Ordnung braucht Commander.',
-    alt: 'Plakat des Imperiums: TIE-Pilot vor einem Sternzerstörer und dem imperialen Wappen',
+    get slogan() { return t('Ordnung braucht Commander.'); },
+    get alt() { return t('Plakat des Imperiums: TIE-Pilot vor einem Sternzerstörer und dem imperialen Wappen'); },
   },
   REBEL_ALLIANCE: {
     src: '/landing/plakat-rebellion.jpg',
-    slogan: 'Die Freiheit fliegt mit dir.',
-    alt: 'Plakat der Rebellion: Piloten vor dem Sternvogel-Wappen, X-Flügler im Steigflug',
+    get slogan() { return t('Die Freiheit fliegt mit dir.'); },
+    get alt() { return t('Plakat der Rebellion: Piloten vor dem Sternvogel-Wappen, X-Flügler im Steigflug'); },
   },
 };
 

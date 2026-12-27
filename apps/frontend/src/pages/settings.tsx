@@ -2,9 +2,8 @@ import { Household } from './household';
 import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
-import type { CrewRankNameDto, CrewSpeciesSelectionDto } from '@swuniverse/shared';
+import type { CrewRankNameDto, CrewSpeciesSelectionDto, Locale } from '@swuniverse/shared';
 import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
@@ -12,6 +11,8 @@ import { PageHeader } from '../components/PageHeader';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { getErrorMessage } from '../lib/errors';
 import { formatDate } from '../lib/format';
+import { applyLocale, localeTag, t } from '../lib/i18n';
+import { LocaleSelect } from '../components/i18n/LocaleSelect';
 import { NumberInput } from '../components/NumberInput';
 
 type Tab =
@@ -23,12 +24,12 @@ type Tab =
   | 'danger';
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'profile', label: 'Profil' },
-  { key: 'security', label: 'Sicherheit' },
-  { key: 'household', label: 'Haushalt' },
-  { key: 'notifications', label: 'Benachrichtigungen' },
-  { key: 'gameplay', label: 'Gameplay' },
-  { key: 'danger', label: 'Gefahrenzone' },
+  { key: 'profile', get label() { return t('Profil'); } },
+  { key: 'security', get label() { return t('Sicherheit'); } },
+  { key: 'household', get label() { return t('Haushalt'); } },
+  { key: 'notifications', get label() { return t('Benachrichtigungen'); } },
+  { key: 'gameplay', get label() { return t('Gameplay'); } },
+  { key: 'danger', get label() { return t('Gefahrenzone'); } },
 ];
 
 export function SettingsPage() {
@@ -36,7 +37,7 @@ export function SettingsPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <PageHeader segments={[{ label: 'Einstellungen' }]} />
+      <PageHeader segments={[{ label: t('Einstellungen') }]} />
 
       <div className="flex gap-1 border-b border-swu-border max-lg:flex-wrap">
         {TABS.map((tab) => (
@@ -49,7 +50,7 @@ export function SettingsPage() {
                 : 'text-swu-muted hover:text-swu-primary'
             }`}
           >
-            {tab.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>
@@ -63,6 +64,35 @@ export function SettingsPage() {
         {activeTab === 'danger' && <DangerTab />}
       </div>
     </div>
+  );
+}
+
+function LanguageSection() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const select = async (language: Locale) => {
+    setBusy(true);
+    setError('');
+    try {
+      await api.patch('/user/settings', { language });
+      applyLocale(language);
+    } catch (error: unknown) {
+      setError(getErrorMessage(error, t('Sprache konnte nicht gespeichert werden.')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section title={t('Sprache')}>
+      <LocaleSelect
+        onSelect={(language) => void select(language)}
+        disabled={busy}
+        className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full"
+      />
+      {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
+    </Section>
   );
 }
 
@@ -92,9 +122,9 @@ function ProfileTab() {
         setUser({ ...user, displayName: result.displayName, displayNameMarkup: result.displayNameMarkup });
       }
       void refreshPlayerNames().catch(() => undefined);
-      setMsg('Gespeichert');
+      setMsg(t('Gespeichert'));
     } catch (error: unknown) {
-      setMsg(getErrorMessage(error, 'Fehler'));
+      setMsg(getErrorMessage(error, t('Fehler')));
     }
     setSaving(false);
   };
@@ -103,11 +133,11 @@ function ProfileTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setMsg('Nur Bilddateien erlaubt');
+      setMsg(t('Nur Bilddateien erlaubt'));
       return;
     }
     if (file.size > 200_000) {
-      setMsg('Max. 200 KB');
+      setMsg(t('Max. 200 KB'));
       return;
     }
     const reader = new FileReader();
@@ -117,9 +147,9 @@ function ProfileTab() {
         await api.patch('/user/avatar', { avatar: dataUrl });
         setAvatar(dataUrl);
         if (user) setUser({ ...user, avatar: dataUrl });
-        setMsg('Avatar gespeichert');
+        setMsg(t('Avatar gespeichert'));
       } catch (error: unknown) {
-        setMsg(getErrorMessage(error, 'Fehler beim Avatar-Upload'));
+        setMsg(getErrorMessage(error, t('Fehler beim Avatar-Upload')));
       }
     };
     reader.readAsDataURL(file);
@@ -130,81 +160,82 @@ function ProfileTab() {
       await api.patch('/user/avatar', { avatar: null });
       setAvatar(null);
       if (user) setUser({ ...user, avatar: null });
-      setMsg('Persönlicher Avatar entfernt. Der Fraktionsstandard wird wiederhergestellt.');
+      setMsg(t('Persönlicher Avatar entfernt. Der Fraktionsstandard wird wiederhergestellt.'));
     } catch (error: unknown) {
-      setMsg(getErrorMessage(error, 'Fehler'));
+      setMsg(getErrorMessage(error, t('Fehler')));
     }
   };
 
   return (
     <div className="space-y-4 max-w-lg">
-      <Section title="Avatar">
+      <LanguageSection />
+      <Section title={t('Avatar')}>
         <div className="flex items-center gap-4">
           <PlayerAvatar
             name={displayName || user?.username || '?'}
             avatar={avatar}
             faction={user?.faction}
-            alt="Dein Avatar"
+            alt={t('Dein Avatar')}
             className="size-20 text-2xl"
           />
           <div className="flex flex-col gap-2">
             <label className="px-3 py-1.5 bg-swu-accent/20 border border-swu-accent text-swu-accent text-xs font-semibold rounded hover:bg-swu-accent/30 transition-colors cursor-pointer">
-              Bild hochladen
+              {t('Bild hochladen')}
               <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
             </label>
             {avatar && (
               <button onClick={removeAvatar} className="text-xs text-swu-muted hover:text-red-400 transition-colors">
-                Entfernen
+                {t('Entfernen')}
               </button>
             )}
-            <p className="text-[10px] text-swu-muted">PNG/JPG, max 200 KB</p>
+            <p className="text-[10px] text-swu-muted">{t('PNG/JPG, max 200 KB')}</p>
           </div>
         </div>
       </Section>
 
-      <Section title="Commander-Info">
-        <InfoRow label="Login-Name" value={user?.username ?? ''} />
+      <Section title={t('Commander-Info')}>
+        <InfoRow label={t('Login-Name')} value={user?.username ?? ''} />
         <InfoRow
-          label="Fraktion"
+          label={t('Fraktion')}
           value={
             user?.faction === 'REBEL_ALLIANCE'
-              ? 'Rebellenallianz'
+              ? t('Rebellenallianz')
               : user?.faction === 'GALACTIC_EMPIRE'
-                ? 'Galaktisches Imperium'
-                : (user?.faction ?? 'Keine')
+                ? t('Galaktisches Imperium')
+                : (user?.faction ?? t('Keine'))
           }
         />
-        <InfoRow label="Ansehen" value={String(user?.prestige ?? 0)} />
+        <InfoRow label={t('Ansehen')} value={String(user?.prestige ?? 0)} />
         <InfoRow
-          label="Mitglied seit"
+          label={t('Mitglied seit')}
           value={
             user?.createdAt
-              ? new Date(user.createdAt).toLocaleDateString('de-DE')
+              ? new Date(user.createdAt).toLocaleDateString(localeTag())
               : ''
           }
         />
       </Section>
 
-      <Section title="Anzeigename">
+      <Section title={t('Anzeigename')}>
         <p className="text-xs text-swu-muted mb-2">
-          Dein öffentlicher Name. Erlaubt: [color=#rrggbb], [b] und [i], jeweils mit schließendem Tag. 3–60 sichtbare Zeichen; leer verwendet den Login-Namen.
+          {t('Dein öffentlicher Name. Erlaubt: [color=#rrggbb], [b] und [i], jeweils mit schließendem Tag. 3–60 sichtbare Zeichen; leer verwendet den Login-Namen.')}
         </p>
         <Input
           type="text"
-          placeholder="Anzeigename (3-60 Zeichen)"
+          placeholder={t('Anzeigename (3-60 Zeichen)')}
           value={displayName}
           onChange={setDisplayName}
         />
       </Section>
 
-      <Section title="Beschreibung">
+      <Section title={t('Beschreibung')}>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
           maxLength={2000}
           className="w-full bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary resize-none"
-          placeholder="Commander-Beschreibung..."
+          placeholder={t('Commander-Beschreibung...')}
         />
       </Section>
 
@@ -213,7 +244,7 @@ function ProfileTab() {
         disabled={saving}
         className="px-4 py-2 bg-swu-accent/20 border border-swu-accent text-swu-accent text-sm font-semibold rounded hover:bg-swu-accent/30 transition-colors disabled:opacity-50"
       >
-        {saving ? 'Speichern...' : 'Profil speichern'}
+        {saving ? t('Speichern...') : t('Profil speichern')}
       </button>
       {msg && <p className="text-xs text-swu-muted mt-1">{msg}</p>}
     </div>
@@ -233,7 +264,7 @@ function SecurityTab() {
   const changePassword = async () => {
     setPwMsg('');
     if (newPw !== newPw2) {
-      setPwMsg('Passwoerter stimmen nicht ueberein');
+      setPwMsg(t('Passwoerter stimmen nicht ueberein'));
       return;
     }
     try {
@@ -241,12 +272,12 @@ function SecurityTab() {
         oldPassword: oldPw,
         newPassword: newPw,
       });
-      setPwMsg('Passwort geändert');
+      setPwMsg(t('Passwort geändert'));
       setOldPw('');
       setNewPw('');
       setNewPw2('');
     } catch (error: unknown) {
-      setPwMsg(getErrorMessage(error, 'Fehler'));
+      setPwMsg(getErrorMessage(error, t('Fehler')));
     }
   };
 
@@ -254,32 +285,32 @@ function SecurityTab() {
     setEmailMsg('');
     try {
       await api.patch('/user/email', { password: emailPw, newEmail });
-      setEmailMsg('E-Mail geändert');
+      setEmailMsg(t('E-Mail geändert'));
       setEmailPw('');
       setNewEmail('');
     } catch (error: unknown) {
-      setEmailMsg(getErrorMessage(error, 'Fehler'));
+      setEmailMsg(getErrorMessage(error, t('Fehler')));
     }
   };
 
   return (
     <div className="space-y-6 max-w-lg">
-      <Section title="Passwort ändern">
+      <Section title={t('Passwort ändern')}>
         <Input
           type="password"
-          placeholder="Aktuelles Passwort"
+          placeholder={t('Aktuelles Passwort')}
           value={oldPw}
           onChange={setOldPw}
         />
         <Input
           type="password"
-          placeholder="Neues Passwort (min 8 Zeichen)"
+          placeholder={t('Neues Passwort (min 8 Zeichen)')}
           value={newPw}
           onChange={setNewPw}
         />
         <Input
           type="password"
-          placeholder="Neues Passwort wiederholen"
+          placeholder={t('Neues Passwort wiederholen')}
           value={newPw2}
           onChange={setNewPw2}
         />
@@ -287,21 +318,21 @@ function SecurityTab() {
           onClick={changePassword}
           className="mt-2 px-4 py-2 bg-swu-accent/20 border border-swu-accent text-swu-accent text-sm font-semibold rounded hover:bg-swu-accent/30 transition-colors"
         >
-          Passwort ändern
+          {t('Passwort ändern')}
         </button>
         {pwMsg && <p className="text-xs text-swu-muted mt-1">{pwMsg}</p>}
       </Section>
 
-      <Section title="E-Mail ändern">
+      <Section title={t('E-Mail ändern')}>
         <Input
           type="password"
-          placeholder="Aktuelles Passwort"
+          placeholder={t('Aktuelles Passwort')}
           value={emailPw}
           onChange={setEmailPw}
         />
         <Input
           type="email"
-          placeholder="Neue E-Mail"
+          placeholder={t('Neue E-Mail')}
           value={newEmail}
           onChange={setNewEmail}
         />
@@ -309,7 +340,7 @@ function SecurityTab() {
           onClick={changeEmail}
           className="mt-2 px-4 py-2 bg-swu-accent/20 border border-swu-accent text-swu-accent text-sm font-semibold rounded hover:bg-swu-accent/30 transition-colors"
         >
-          E-Mail ändern
+          {t('E-Mail ändern')}
         </button>
         {emailMsg && <p className="text-xs text-swu-muted mt-1">{emailMsg}</p>}
       </Section>
@@ -332,7 +363,7 @@ function NotificationsTab() {
       })
       .catch((e: Error) => {
         if (!active) return;
-        setError(e.message || 'Einstellungen konnten nicht geladen werden.');
+        setError(e.message || t('Einstellungen konnten nicht geladen werden.'));
       })
       .finally(() => {
         if (!active) return;
@@ -351,26 +382,26 @@ function NotificationsTab() {
     await api.patch('/user/settings', { [key]: newVal });
   };
 
-  if (!loaded) return <p className="text-swu-muted text-sm">Laden...</p>;
+  if (!loaded) return <p className="text-swu-muted text-sm">{t('Laden...')}</p>;
   if (error) return <p className="text-red-300 text-sm">{error}</p>;
 
   return (
     <div className="space-y-3 max-w-lg">
-      <Section title="Benachrichtigungen">
+      <Section title={t('Benachrichtigungen')}>
         <Toggle
-          label="E-Mail-Benachrichtigungen"
-          description="Wenn aktiviert, erhältst du neue persönliche Nachrichten zusätzlich per E-Mail mit dem vollständigen Nachrichtentext. Standardmäßig ausgeschaltet."
+          label={t('E-Mail-Benachrichtigungen')}
+          description={t('Wenn aktiviert, erhältst du neue persönliche Nachrichten zusätzlich per E-Mail mit dem vollständigen Nachrichtentext. Standardmäßig ausgeschaltet.')}
           checked={settings.email_notification === '1'}
           onChange={() => toggle('email_notification')}
         />
         <Toggle
-          label="Lager-Warnungen"
+          label={t('Lager-Warnungen')}
           checked={settings.storage_notification === '1'}
           onChange={() => toggle('storage_notification')}
         />
         <Toggle
-          label="Lesebestätigung anzeigen"
-          description="Wird mit Lesebestätigungen im Nachrichtenausgang wirksam."
+          label={t('Lesebestätigung anzeigen')}
+          description={t('Wird mit Lesebestätigungen im Nachrichtenausgang wirksam.')}
           checked={settings.show_pm_read_receipt === '1'}
           onChange={() => toggle('show_pm_read_receipt')}
         />
@@ -400,7 +431,7 @@ function GameplayTab() {
       })
       .catch((e: Error) => {
         if (!active) return;
-        setError(e.message || 'Einstellungen konnten nicht geladen werden.');
+        setError(e.message || t('Einstellungen konnten nicht geladen werden.'));
       })
       .finally(() => {
         if (!active) return;
@@ -419,7 +450,7 @@ function GameplayTab() {
     try { await api.patch('/user/settings', { [key]: value }); }
     catch (error: unknown) {
       setSettings(current => ({ ...current, [key]: previous }));
-      setError(getErrorMessage(error, 'Erzeugungsstandard konnte nicht gespeichert werden.'));
+      setError(getErrorMessage(error, t('Erzeugungsstandard konnte nicht gespeichert werden.')));
     }
   };
 
@@ -432,7 +463,7 @@ function GameplayTab() {
     catch (error: unknown) {
       setSettings(current => ({ ...current, css_color_sheet: previous }));
       applyInterfaceTheme(previous, faction);
-      setError(getErrorMessage(error, 'Farbschema konnte nicht gespeichert werden.'));
+      setError(getErrorMessage(error, t('Farbschema konnte nicht gespeichert werden.')));
     }
   };
 
@@ -449,7 +480,7 @@ function GameplayTab() {
     try { await api.patch('/user/settings', { show_online_status: value }); }
     catch (error: unknown) {
       setSettings(current => ({ ...current, show_online_status: previous }));
-      setError(getErrorMessage(error, 'Online-Status konnte nicht gespeichert werden.'));
+      setError(getErrorMessage(error, t('Online-Status konnte nicht gespeichert werden.')));
     }
   };
 
@@ -464,7 +495,7 @@ function GameplayTab() {
         profile_visit_optout: enabled ? '0' : '1',
       }));
       setError(
-        getErrorMessage(error, 'Datenschutzeinstellung konnte nicht gespeichert werden.'),
+        getErrorMessage(error, t('Datenschutzeinstellung konnte nicht gespeichert werden.')),
       );
     }
   };
@@ -480,7 +511,7 @@ function GameplayTab() {
         inbox_messenger_style: enabled ? '0' : '1',
       }));
       setError(
-        getErrorMessage(error, 'Nachrichtenansicht konnte nicht gespeichert werden.'),
+        getErrorMessage(error, t('Nachrichtenansicht konnte nicht gespeichert werden.')),
       );
     }
   };
@@ -494,7 +525,7 @@ function GameplayTab() {
       await api.patch('/user/settings', { rgb_code: value });
     } catch (error: unknown) {
       setSettings((current) => ({ ...current, rgb_code: previous }));
-      setColorError(getErrorMessage(error, 'Territorialfarbe konnte nicht gespeichert werden.'));
+      setColorError(getErrorMessage(error, t('Territorialfarbe konnte nicht gespeichert werden.')));
     } finally {
       setColorBusy(false);
     }
@@ -508,25 +539,25 @@ function GameplayTab() {
       setTutorialsEnabled(enabled);
     } catch (error: unknown) {
       setTutorialsError(
-        getErrorMessage(error, 'Tutorial-Einstellungen konnten nicht gespeichert werden.'),
+        getErrorMessage(error, t('Tutorial-Einstellungen konnten nicht gespeichert werden.')),
       );
     } finally {
       setTutorialsBusy(false);
     }
   };
 
-  if (!loaded) return <p className="text-swu-muted text-sm">Laden...</p>;
+  if (!loaded) return <p className="text-swu-muted text-sm">{t('Laden...')}</p>;
   if (error) return <p className="text-red-300 text-sm">{error}</p>;
 
   return (
     <div className="space-y-3 max-w-lg">
-      <Section title="RPG-Verhalten">
+      <Section title={t('RPG-Verhalten')}>
         <label className="block text-xs text-swu-muted" htmlFor="rpg-behavior">
-          Wie gern betreibst du Rollenspiel?
+          {t('Wie gern betreibst du Rollenspiel?')}
         </label>
         <select
           id="rpg-behavior"
-          aria-label="RPG-Verhalten"
+          aria-label={t('RPG-Verhalten')}
           value={settings.rpg_behavior || '0'}
           onChange={(event) => {
             const value = event.target.value;
@@ -535,66 +566,66 @@ function GameplayTab() {
           }}
           className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full"
         >
-          <option value="0">Nicht gesetzt</option>
-          <option value="1">Betreibt gerne Rollenspiel</option>
-          <option value="2">Betreibt gelegentlich Rollenspiel</option>
-          <option value="3">Betreibt ungern Rollenspiel</option>
+          <option value="0">{t('Nicht gesetzt')}</option>
+          <option value="1">{t('Betreibt gerne Rollenspiel')}</option>
+          <option value="2">{t('Betreibt gelegentlich Rollenspiel')}</option>
+          <option value="3">{t('Betreibt ungern Rollenspiel')}</option>
         </select>
       </Section>
-      <Section title="Startseite">
+      <Section title={t('Startseite')}>
         <select
-          aria-label="Startseite"
+          aria-label={t('Startseite')}
           value={settings.default_view || 'maindesk'}
           onChange={(e) => setDefault(e.target.value)}
           className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full"
         >
           {DEFAULT_VIEWS.filter((view) => !('adminOnly' in view) || isAdmin).map((view) => (
-            <option key={view.key} value={view.key}>{view.label}</option>
+            <option key={view.key} value={view.key}>{t(view.label)}</option>
           ))}
         </select>
       </Section>
-      <Section title="Neue Flotten und Schiffe">
-        <Toggle label="Neue Flotten standardmäßig fixieren" checked={settings.fleet_fixed_default === '1'}
+      <Section title={t('Neue Flotten und Schiffe')}>
+        <Toggle label={t('Neue Flotten standardmäßig fixieren')} checked={settings.fleet_fixed_default === '1'}
           onChange={() => void setCreationDefault('fleet_fixed_default')} />
-        <Toggle label="Reaktor-Übertrag für neue Schiffe aktivieren" checked={settings.reactor_auto_carryover_default === '1'}
+        <Toggle label={t('Reaktor-Übertrag für neue Schiffe aktivieren')} checked={settings.reactor_auto_carryover_default === '1'}
           onChange={() => void setCreationDefault('reactor_auto_carryover_default')} />
-        <p className="text-xs text-swu-muted">Gilt nur für neu erzeugte Flotten und Schiffe.</p>
+        <p className="text-xs text-swu-muted">{t('Gilt nur für neu erzeugte Flotten und Schiffe.')}</p>
       </Section>
-      <Section title="Farbschema">
-        <label htmlFor="interface-color-scheme" className="text-xs text-swu-muted">Oberfläche</label>
+      <Section title={t('Farbschema')}>
+        <label htmlFor="interface-color-scheme" className="text-xs text-swu-muted">{t('Oberfläche')}</label>
         <select id="interface-color-scheme" value={settings.css_color_sheet ?? 'default'}
           onChange={event => void setColorScheme(event.target.value)}
           className="bg-swu-bg border border-swu-border rounded p-2 text-sm text-swu-primary w-full">
-          <option value="default">Standard</option>
-          <option value="contrast">Kontrast (hell)</option>
-          <option value="faction">Fraktionsakzent</option>
+          <option value="default">{t('Standard')}</option>
+          <option value="contrast">{t('Kontrast (hell)')}</option>
+          <option value="faction">{t('Fraktionsakzent')}</option>
         </select>
       </Section>
-      <Section title="Territorialfarbe">
+      <Section title={t('Territorialfarbe')}>
         <div className="flex items-center gap-3 text-sm text-swu-primary">
           <input
             type="color"
-            aria-label="Territorialfarbe"
+            aria-label={t('Territorialfarbe')}
             value={settings.rgb_code || '#000000'}
             disabled={colorBusy}
             onChange={(event) => void setTerritorialColor(event.target.value)}
           />
-          <span>{settings.rgb_code || 'Keine Territorialfarbe'}</span>
+          <span>{settings.rgb_code || t('Keine Territorialfarbe')}</span>
           <button
             type="button"
-            aria-label="Territorialfarbe zurücksetzen"
+            aria-label={t('Territorialfarbe zurücksetzen')}
             disabled={colorBusy || !settings.rgb_code}
             onClick={() => void setTerritorialColor('')}
             className="border border-swu-border bg-swu-bg px-3 py-2 text-xs hover:border-swu-accent disabled:opacity-40"
           >
-            Zurücksetzen
+            {t('Zurücksetzen')}
           </button>
         </div>
         {colorError && <p role="alert" className="mt-2 text-xs text-red-300">{colorError}</p>}
       </Section>
-      <Section title="Datenschutz">
-        <Toggle label="Online-Status öffentlich anzeigen"
-          description="In deiner Allianz bleibt der Online-Status sichtbar."
+      <Section title={t('Datenschutz')}>
+        <Toggle label={t('Online-Status öffentlich anzeigen')}
+          description={t('In deiner Allianz bleibt der Online-Status sichtbar.')}
           checked={settings.show_online_status !== '0'}
           onChange={() => void setOnlineStatus(settings.show_online_status === '0')} />
         <label className="flex items-center gap-2 text-sm text-swu-primary">
@@ -605,13 +636,13 @@ function GameplayTab() {
               void setProfileVisitOptOut(event.target.checked)
             }
           />
-          Meine Profilbesuche nicht erfassen
+          {t('Meine Profilbesuche nicht erfassen')}
         </label>
       </Section>
-      <Section title="Nachrichten">
+      <Section title={t('Nachrichten')}>
         <Toggle
-          label="Persönliche Nachrichten als Messenger anzeigen"
-          description="Gespräche nach Siedlern gruppieren"
+          label={t('Persönliche Nachrichten als Messenger anzeigen')}
+          description={t('Gespräche nach Siedlern gruppieren')}
           checked={settings.inbox_messenger_style === '1'}
           onChange={() =>
             void setInboxMessengerStyle(settings.inbox_messenger_style !== '1')
@@ -620,13 +651,13 @@ function GameplayTab() {
       </Section>
       <CrewRanksSection />
       <CrewSpeciesSection />
-      <Section title="Tutorial">
+      <Section title={t('Tutorial')}>
         <div className="flex items-center justify-between gap-4 text-xs">
-          <span>Tutorials anzeigen</span>
+          <span>{t('Tutorials anzeigen')}</span>
           <button
             type="button"
             role="switch"
-            aria-label="Tutorials anzeigen"
+            aria-label={t('Tutorials anzeigen')}
             aria-checked={tutorialsEnabled}
             disabled={tutorialsBusy}
             onClick={() => void setTutorials(!tutorialsEnabled)}
@@ -641,7 +672,7 @@ function GameplayTab() {
           className="mt-3 border border-swu-border bg-swu-bg px-3 py-2 text-xs text-swu-primary hover:border-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
           onClick={() => void setTutorials(true)}
         >
-          Tutorials neu starten
+          {t('Tutorials neu starten')}
         </button>
         {tutorialsError && (
           <p role="alert" className="mt-2 text-xs text-red-300">
@@ -671,7 +702,7 @@ function CrewSpeciesSection() {
     api
       .get<CrewSpeciesSelectionDto[]>('/user/crew-species')
       .then((result) => active && apply(result))
-      .catch((e: unknown) => active && setError(getErrorMessage(e, 'Crew-Spezies konnten nicht geladen werden.')));
+      .catch((e: unknown) => active && setError(getErrorMessage(e, t('Crew-Spezies konnten nicht geladen werden.'))));
     return () => {
       active = false;
     };
@@ -685,7 +716,7 @@ function CrewSpeciesSection() {
       apply(await action());
       setMessage(done);
     } catch (e: unknown) {
-      setError(getErrorMessage(e, 'Crew-Spezies konnten nicht geändert werden.'));
+      setError(getErrorMessage(e, t('Crew-Spezies konnten nicht geändert werden.')));
     } finally {
       setBusy(false);
     }
@@ -693,16 +724,16 @@ function CrewSpeciesSection() {
 
   const button = 'border border-swu-border bg-swu-bg px-2 py-1 text-xs text-swu-primary hover:border-swu-accent disabled:opacity-40';
   return (
-    <Section title="Crew-Spezies">
+    <Section title={t('Crew-Spezies')}>
       <p className="mb-2 text-xs text-swu-muted">
-        Neue Crew erhält eine der ausgewählten Spezies. Die Zufallsrate (1–100) bestimmt den Anteil.
+        {t('Neue Crew erhält eine der ausgewählten Spezies. Die Zufallsrate (1–100) bestimmt den Anteil.')}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-swu-muted">
-            <th className="py-1 font-normal">Spezies</th>
-            <th className="py-1 font-normal">Zufallsrate</th>
-            <th className="py-1 font-normal">Anteil</th>
+            <th className="py-1 font-normal">{t('Spezies')}</th>
+            <th className="py-1 font-normal">{t('Zufallsrate')}</th>
+            <th className="py-1 font-normal">{t('Anteil')}</th>
             <th className="py-1 font-normal" />
           </tr>
         </thead>
@@ -711,7 +742,7 @@ function CrewSpeciesSection() {
             <tr key={entry.id}>
               <td className="py-1 pr-2 text-swu-primary">
                 {entry.name}
-                {entry.creatorName && <span className="block text-xs text-swu-muted">von {entry.creatorName}</span>}
+                {entry.creatorName && <span className="block text-xs text-swu-muted">{t('von {{creatorName}}', { creatorName: entry.creatorName })}</span>}
                 {entry.portraits.length > 0 && (
                   <span className="mt-1 flex flex-wrap gap-0.5">
                     {entry.portraits.map((src) => (
@@ -726,7 +757,7 @@ function CrewSpeciesSection() {
                     <NumberInput
                       min={1}
                       max={100}
-                      aria-label={`Zufallsrate für ${entry.name}`}
+                      aria-label={t('Zufallsrate für {{name}}', { name: entry.name })}
                       value={chances[entry.id] ?? ''}
                       onChange={(event) => setChances((current) => ({ ...current, [entry.id]: event.target.value }))}
                       className="w-16 bg-swu-bg border border-swu-border rounded px-2 py-1 text-sm text-swu-primary"
@@ -738,11 +769,11 @@ function CrewSpeciesSection() {
                       onClick={() =>
                         void run(
                           () => api.patch(`/user/crew-species/${entry.id}`, { chance: Number(chances[entry.id]) }),
-                          'Die Zufallsrate wurde gespeichert',
+                          t('Die Zufallsrate wurde gespeichert'),
                         )
                       }
                     >
-                      Speichern
+                      {t('Speichern')}
                     </button>
                   </span>
                 )}
@@ -754,17 +785,17 @@ function CrewSpeciesSection() {
                     type="button"
                     disabled={busy}
                     className={button}
-                    onClick={() => void run(() => api.post(`/user/crew-species/${entry.id}`, {}), 'Die Crew-Spezies wurde ausgewählt')}
+                    onClick={() => void run(() => api.post(`/user/crew-species/${entry.id}`, {}), t('Die Crew-Spezies wurde ausgewählt'))}
                   >
-                    Auswählen
+                    {t('Auswählen')}
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`${entry.name} abwählen`}
+                    aria-label={t('{{name}} abwählen', { name: entry.name })}
                     className={button}
-                    onClick={() => void run(() => api.delete(`/user/crew-species/${entry.id}`), 'Die Crew-Spezies wurde abgewählt')}
+                    onClick={() => void run(() => api.delete(`/user/crew-species/${entry.id}`), t('Die Crew-Spezies wurde abgewählt'))}
                   >
                     X
                   </button>
@@ -799,7 +830,7 @@ function CrewRanksSection() {
     api
       .get<CrewRankNameDto[]>('/user/crew-ranks')
       .then((result) => active && apply(result))
-      .catch((e: unknown) => active && setError(getErrorMessage(e, 'Crew-Ränge konnten nicht geladen werden.')));
+      .catch((e: unknown) => active && setError(getErrorMessage(e, t('Crew-Ränge konnten nicht geladen werden.'))));
     return () => {
       active = false;
     };
@@ -812,25 +843,25 @@ function CrewRanksSection() {
     setError('');
     try {
       apply(await api.put<CrewRankNameDto[]>('/user/crew-ranks', { names }));
-      setMessage('Die Crew-Ränge wurden aktualisiert');
+      setMessage(t('Die Crew-Ränge wurden aktualisiert'));
     } catch (e: unknown) {
-      setError(getErrorMessage(e, 'Crew-Ränge konnten nicht gespeichert werden.'));
+      setError(getErrorMessage(e, t('Crew-Ränge konnten nicht gespeichert werden.')));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Crew-Ränge">
+    <Section title={t('Crew-Ränge')}>
       <p className="mb-2 text-xs text-swu-muted">
-        Leere Felder verwenden weiterhin den Standardnamen. Eigene Rangnamen werden bei deiner Crew angezeigt.
+        {t('Leere Felder verwenden weiterhin den Standardnamen. Eigene Rangnamen werden bei deiner Crew angezeigt.')}
       </p>
       <form onSubmit={(event) => void save(event)} className="space-y-2">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-swu-muted">
-              <th className="py-1 font-normal">Standard</th>
-              <th className="py-1 font-normal">Eigener Rangname</th>
+              <th className="py-1 font-normal">{t('Standard')}</th>
+              <th className="py-1 font-normal">{t('Eigener Rangname')}</th>
             </tr>
           </thead>
           <tbody>
@@ -840,7 +871,7 @@ function CrewRanksSection() {
                 <td className="py-1">
                   <input
                     type="text"
-                    aria-label={`Eigener Rangname für ${rank.defaultName}`}
+                    aria-label={t('Eigener Rangname für {{defaultName}}', { defaultName: rank.defaultName })}
                     maxLength={64}
                     value={names[rank.rank] ?? ''}
                     onChange={(event) => setNames((current) => ({ ...current, [rank.rank]: event.target.value }))}
@@ -856,7 +887,7 @@ function CrewRanksSection() {
           disabled={busy || ranks.length === 0}
           className="border border-swu-border bg-swu-bg px-3 py-2 text-xs text-swu-primary hover:border-swu-accent disabled:opacity-40"
         >
-          Crew-Ränge speichern
+          {t('Crew-Ränge speichern')}
         </button>
       </form>
       {message && <p role="status" className="mt-2 text-xs text-green-300">{message}</p>}
@@ -873,7 +904,6 @@ function DangerTab() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const logout = useAuthStore((s) => s.logout);
-  const navigate = useNavigate();
 
   useEffect(() => {
     api.get('/auth/me').then(setProfile);
@@ -885,17 +915,18 @@ function DangerTab() {
     try {
       if (profile?.vacationMode) {
         await api.post('/user/vacation/deactivate', {});
-        setVacationMsg('Kryoschlaf wird beendet');
+        setVacationMsg(t('Kryoschlaf wird beendet'));
       } else {
         await api.post('/user/vacation/activate', {});
         logout();
-        navigate('/login?vacation=activated');
+        // Full load: the redirect of the protected route would drop the query.
+        window.location.assign('/?vacation=activated');
         return;
       }
       const updated = await api.get('/auth/me');
       setProfile(updated);
     } catch (error: unknown) {
-      setVacationMsg(getErrorMessage(error, 'Fehler'));
+      setVacationMsg(getErrorMessage(error, t('Fehler')));
     }
     setVacationLoading(false);
   };
@@ -905,14 +936,14 @@ function DangerTab() {
     try {
       await api.post('/user/delete', { password: deletePw });
       setDeleteMsg(
-        'Löschung beantragt. Bitte bestätige den Link in der E-Mail.',
+        t('Löschung beantragt. Bitte bestätige den Link in der E-Mail.'),
       );
       setProfile((current: any) => ({
         ...current,
         deletionMark: AccountDeletionMark.Requested,
       }));
     } catch (error: unknown) {
-      setDeleteMsg(getErrorMessage(error, 'Fehler'));
+      setDeleteMsg(getErrorMessage(error, t('Fehler')));
     }
   };
 
@@ -922,39 +953,34 @@ function DangerTab() {
       ...current,
       deletionMark: AccountDeletionMark.None,
     }));
-    setDeleteMsg('Löschantrag zurückgezogen.');
+    setDeleteMsg(t('Löschantrag zurückgezogen.'));
   };
 
   return (
     <div className="space-y-6 max-w-lg">
-      <Section title="Kryoschlaf (Urlaubsmodus)">
+      <Section title={t('Kryoschlaf (Urlaubsmodus)')}>
         <ul className="mb-2 list-disc space-y-1 pl-5 text-xs text-swu-muted">
           <li>
-            Während wirksamen Urlaubs sind dein Konto und die Koloniewirtschaft
-            eingefroren; andere Spieler können nicht mit dir interagieren.
+            {t('Während wirksamen Urlaubs sind dein Konto und die Koloniewirtschaft eingefroren; andere Spieler können nicht mit dir interagieren.')}
           </li>
           <li>
-            Wirksam wird der Urlaub erst nach 48 Stunden ohne Login. Jeder Login
-            beendet den Urlaub.
+            {t('Wirksam wird der Urlaub erst nach 48 Stunden ohne Login. Jeder Login beendet den Urlaub.')}
           </li>
-          <li>Der Urlaubsmodus wird an deinem Spielernamen gekennzeichnet.</li>
+          <li>{t('Der Urlaubsmodus wird an deinem Spielernamen gekennzeichnet.')}</li>
           <li>
-            Eine erneute Aktivierung ist erst 7 Tage nach deiner letzten
-            Aktivierung möglich.
+            {t('Eine erneute Aktivierung ist erst 7 Tage nach deiner letzten Aktivierung möglich.')}
           </li>
           <li>
-            Schiffsbau, Umrüstung sowie Schiffs- und Stationsreparaturen laufen
-            während des Urlaubs weiter.
+            {t('Schiffsbau, Umrüstung sowie Schiffs- und Stationsreparaturen laufen während des Urlaubs weiter.')}
           </li>
         </ul>
         {profile?.vacationMode && (
           <p className="text-sm text-swu-warning mb-2">
-            Wirksam ab{' '}
-            {profile.vacationStartedAt
+            {t('Wirksam ab {{value}}', { value: profile.vacationStartedAt
               ? new Date(
                   new Date(profile.vacationStartedAt).getTime() + VACATION_DELAY_MS,
-                ).toLocaleString('de-DE')
-              : '—'}
+                ).toLocaleString(localeTag())
+              : '—' })}
           </p>
         )}
         <button
@@ -963,38 +989,37 @@ function DangerTab() {
           className="px-4 py-2 bg-swu-warning/20 border border-swu-warning text-swu-warning text-sm font-semibold rounded hover:bg-swu-warning/30 transition-colors disabled:opacity-50"
         >
           {profile?.vacationMode
-            ? 'Kryoschlaf beenden'
-            : 'Kryoschlaf aktivieren'}
+            ? t('Kryoschlaf beenden')
+            : t('Kryoschlaf aktivieren')}
         </button>
         {vacationMsg && (
           <p className="text-xs text-swu-muted mt-1">{vacationMsg}</p>
         )}
       </Section>
 
-      <Section title="Konto löschen" danger>
+      <Section title={t('Konto löschen')} danger>
         <p className="text-xs text-swu-muted mb-2">
-          Diese Aktion kann nicht rückgängig gemacht werden. Alle Daten werden
-          dauerhaft gelöscht.
+          {t('Diese Aktion kann nicht rückgängig gemacht werden. Alle Daten werden dauerhaft gelöscht.')}
         </p>
         {profile?.deletionMark === AccountDeletionMark.Requested ? (
           <button
             onClick={() => void revokeDeletion()}
             className="px-4 py-2 border border-swu-border text-swu-primary text-sm rounded"
           >
-            Löschantrag zurückziehen
+            {t('Löschantrag zurückziehen')}
           </button>
         ) : !confirmDelete ? (
           <button
             onClick={() => setConfirmDelete(true)}
             className="px-4 py-2 bg-red-500/20 border border-red-500 text-red-400 text-sm font-semibold rounded hover:bg-red-500/30 transition-colors"
           >
-            Konto löschen...
+            {t('Konto löschen...')}
           </button>
         ) : (
           <div className="space-y-2">
             <Input
               type="password"
-              placeholder="Passwort bestätigen"
+              placeholder={t('Passwort bestätigen')}
               value={deletePw}
               onChange={setDeletePw}
             />
@@ -1003,13 +1028,13 @@ function DangerTab() {
                 onClick={requestDeletion}
                 className="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded hover:bg-red-700 transition-colors"
               >
-                Endgültig löschen
+                {t('Endgültig löschen')}
               </button>
               <button
                 onClick={() => setConfirmDelete(false)}
                 className="px-4 py-2 bg-swu-bg border border-swu-border text-swu-muted text-sm rounded hover:text-swu-primary transition-colors"
               >
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </div>
           </div>

@@ -54,7 +54,10 @@
 .mus-status--online .mus-status__state { color: var(--mus-ok); }
 .mus-status--announced .mus-status__state { color: var(--mus-warn); }
 .mus-status--maintenance .mus-status__state { color: var(--mus-danger); }
-.mus-band nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--space-lg); }
+.mus-band nav { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+/* Own arrow: iOS draws its one in black, which vanishes on the dark band. */
+.mus-band select { appearance: none; padding: var(--space-2xs) 1.25em var(--space-2xs) 0; border: 0; background: linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 5px) 55% / 5px 5px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) 100% 55% / 5px 5px no-repeat; color: var(--mus-ink-2); font: inherit; cursor: pointer; }
+.mus-band select option { background: var(--mus-paper-2); color: var(--mus-ink); }
 .mus-band nav a { text-decoration: none; color: var(--mus-ink-2); }
 .mus-band nav a:hover { color: var(--mus-ink); text-decoration: underline; }
 
@@ -69,7 +72,6 @@
 
 /* Aufruf und Plakatwand */
 .mus-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); }
-.mus-wall { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); }
 .mus-poster { position: relative; margin: 0; height: clamp(400px, calc(100svh - 350px), 860px); overflow: hidden; background: var(--mus-faction, var(--mus-fallback-faction)); }
 .mus-poster img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .mus-poster figcaption { position: absolute; inset: auto 0 0 0; padding: var(--space-lg) var(--space-xl); background: var(--mus-faction, var(--mus-fallback-faction)); color: var(--mus-ink); }
@@ -86,6 +88,8 @@
 .mus-desk > p { color: var(--mus-ink-2); font-size: var(--text-lg); }
 .mus-desk .mus-promise { font-family: var(--mus-font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mus-accent); font-size: var(--text-md); }
 .mus-sheet--desk { background: var(--mus-paper-2); gap: var(--space-md); padding: var(--space-lg); }
+/* Keeps the form clear of the fixed bottom bar when `/#login` scrolls to it. */
+#login { scroll-margin-block: var(--space-lg) 92px; }
 .mus-sheet--desk .mus-btn { width: 100%; }
 .mus-meta--split { justify-content: space-between; }
 .mus-signup { margin-top: var(--space-lg); align-items: center; color: var(--mus-muted); }
@@ -167,9 +171,9 @@
 .mus-sheet__note { color: var(--mus-ink-2); }
 .mus-field { display: grid; gap: var(--space-xs); color: var(--mus-ink-2); font-size: var(--text-sm); }
 .mus-field small { color: var(--mus-muted); font-size: var(--text-sm); }
-.mus-field input { min-height: 48px; padding: 0 var(--space-md); background: var(--mus-paper-2); color: var(--mus-ink); border: 1px solid var(--mus-rule); font-size: var(--text-md); border-radius: 0; }
-.mus-field input:hover { border-color: var(--mus-muted); }
-.mus-field input:focus-visible { outline: 2px solid var(--mus-focus); outline-offset: 1px; }
+.mus-field input, .mus-field select { min-height: 48px; padding: 0 var(--space-md); background: var(--mus-paper-2); color: var(--mus-ink); border: 1px solid var(--mus-rule); font-size: var(--text-md); border-radius: 0; }
+.mus-field input:hover, .mus-field select:hover { border-color: var(--mus-muted); }
+.mus-field input:focus-visible, .mus-field select:focus-visible { outline: 2px solid var(--mus-focus); outline-offset: 1px; }
 .mus-field input:user-invalid { border-color: var(--mus-danger); }
 .mus-pw { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .mus-pw button { border: 1px solid var(--mus-rule); border-left: 0; background: var(--mus-paper-3); color: var(--mus-ink-2); padding: 0 var(--space-md); cursor: pointer; }
@@ -190,7 +194,7 @@
 
 @media (max-width: 60rem) {
   .mus { --mus-gutter: 24px; }
-  .mus-wall, .mus-draft, .mus-insights, .mus-news { grid-template-columns: minmax(0, 1fr); }
+  .mus-draft, .mus-insights, .mus-news { grid-template-columns: minmax(0, 1fr); }
   .mus-insights li, .mus-insights li:first-child { grid-column: auto; }
   .mus-insights li:first-child img { aspect-ratio: 4 / 3; }
   .mus-insights__images { grid-auto-flow: row; }
@@ -200,6 +204,9 @@
   .mus-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mus-poster { height: 70svh; }
   .mus-band nav a:not(.mus-keep) { display: none; }
+  /* The status gets its own row, so the band has the same height in every language. */
+  .mus-band .mus-status { order: 1; flex-basis: 100%; }
+  .mus-band .mus-status + nav a { display: none; }
   .mus-foot { padding-bottom: calc(var(--space-xl) + 76px); }
   .mus-mobile { display: flex; position: fixed; inset: auto 0 0 0; z-index: 200; gap: var(--space-sm); padding: var(--space-sm) var(--mus-gutter); background: var(--mus-paper-2); color: var(--mus-ink); border-top: 1px solid var(--mus-rule); }
   .mus-mobile .mus-btn { flex: 1; }
@@ -209,13 +216,4 @@
   .mus *, .mus *::before, .mus *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
-/* Login */
-.mus-login { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); padding-block: var(--space-xl) var(--space-3xl); align-items: start; }
-.mus-login h1 { font-size: clamp(2.5rem, 4vw, 4.25rem); }
-.mus-login .mus-poster { height: clamp(360px, calc(100svh - 220px), 760px); }
 .mus-meta--row { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
-@media (max-width: 60rem) {
-  .mus-login { grid-template-columns: minmax(0, 1fr); }
-  .mus-login .mus-poster { height: 50svh; }
-}
-.mus-login .mus-poster b { font-size: clamp(1.75rem, 2.4vw, 2.5rem); }

@@ -7,6 +7,8 @@ import type {
   TerraformingDef,
 } from './types';
 import type { SwuDayTime } from '../../lib/daylight';
+import { localeTag, t } from '../../lib/i18n';
+import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from './constants';
 
 export function canAfford(
   building: BuildingDef,
@@ -53,6 +55,13 @@ export function formatBuildTime(seconds: number): string {
   return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
 }
 
+/** Translated terrain name of a field or, without a tile, of a field type. */
+export function terrainName(field: { fieldType: string | number; terrainTileId?: string | number | null }): string {
+  return t(
+    TILE_TYPE_NAMES[field.terrainTileId ?? field.fieldType] || FIELD_TYPE_NAMES[field.fieldType] || '?',
+  );
+}
+
 /** STU `ColonyRotationTrait`: local time from `rotationFactor` (percent of a 24h day). */
 export function colonyClock(rotationFactor: number, unixSeconds: number) {
   const rotationSeconds = Math.trunc((86400 * rotationFactor) / 100);
@@ -92,7 +101,7 @@ export function formatSignedAmount(value: number): string {
 
 /** Faktor des Start-Produktionsboosts, z. B. "×2,4". */
 export function formatBoostFactor(factor: number): string {
-  return `×${factor.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+  return `×${factor.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 }
 
 /** Kalendertag YYYY-MM-DD als TT.MM.JJJJ. */

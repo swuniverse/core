@@ -14,6 +14,8 @@ import {
   repairErrorMessage,
   RepairCostList,
 } from './RepairCostList';
+import { t } from '../../../lib/i18n';
+import { serverText } from '../../../lib/server-text';
 
 export function PanelBuildingManagement({
   management,
@@ -108,7 +110,7 @@ export function PanelBuildingManagement({
     setRepairPreviewBusy(true);
     try {
       if (!onFetchRepairPreview) {
-        throw new Error('Reparaturvorschau nicht verfügbar');
+        throw new Error(t('Reparaturvorschau nicht verfügbar'));
       }
       const preview = await onFetchRepairPreview();
       if (sequence === repairPreviewSequenceRef.current) {
@@ -134,7 +136,7 @@ export function PanelBuildingManagement({
     setRepairResult(null);
     try {
       if (!onRepairDamaged) {
-        throw new Error('Reparatur nicht verfügbar');
+        throw new Error(t('Reparatur nicht verfügbar'));
       }
       const result = await onRepairDamaged();
       if (colonyIdRef.current === targetColonyId) {
@@ -165,13 +167,13 @@ export function PanelBuildingManagement({
     try {
       const outcome = await fn(mode, options);
       actionResult.show([
-        `${outcome.changed.length} Gebäude geschaltet${outcome.skipped.length > 0 ? `, ${outcome.skipped.length} fehlgeschlagen` : ''}`,
-        ...outcome.skipped.map((item) => `Feld ${item.fieldIndex}: ${item.reason}`),
+        t('{{total}} Gebäude geschaltet{{value}}', { total: outcome.changed.length, value: outcome.skipped.length > 0 ? t(', {{total}} fehlgeschlagen', { total: outcome.skipped.length }) : '' }),
+        ...outcome.skipped.map((item) => t('Feld {{fieldIndex}}: {{reason}}', { fieldIndex: item.fieldIndex, reason: item.reason })),
       ]);
       if (mode === BuildingMassActionMode.SELECTION) setSelection([]);
     } catch (e: unknown) {
       setError(
-        e instanceof Error ? e.message : 'Gebäudemanagement fehlgeschlagen',
+        e instanceof Error ? e.message : t('Gebäudemanagement fehlgeschlagen'),
       );
     } finally {
       setBusy(null);
@@ -195,20 +197,20 @@ export function PanelBuildingManagement({
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
         <div className="border border-swu-border bg-swu-surface px-2 py-1.5">
-          Aktiv:{' '}
+          {t('Aktiv:')}{' '}
           <span className="font-mono text-green-400">
             {management.counts.active}
           </span>
         </div>
         <div className="border border-swu-border bg-swu-surface px-2 py-1.5">
-          Inaktiv:{' '}
+          {t('Inaktiv:')}{' '}
           <span className="font-mono text-yellow-400">
             {management.counts.inactive}
           </span>
         </div>
         <div className="flex items-center justify-between gap-1 border border-swu-border bg-swu-surface px-2 py-1.5">
           <span>
-            Beschädigt:{' '}
+            {t('Beschädigt:')}{' '}
             <span className="font-mono text-red-400">
               {management.counts.damaged}
             </span>
@@ -219,11 +221,11 @@ export function PanelBuildingManagement({
             onClick={() => void loadRepairPreview()}
             className="border border-red-500/50 bg-red-900/20 px-1.5 py-1 text-[10px] font-bold text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {repairPreviewBusy ? 'Vorschau …' : 'Alle reparieren'}
+            {repairPreviewBusy ? t('Vorschau …') : t('Alle reparieren')}
           </button>
         </div>
         <div className="border border-swu-border bg-swu-surface px-2 py-1.5">
-          Im Bau:{' '}
+          {t('Im Bau:')}{' '}
           <span className="font-mono text-swu-accent">
             {management.counts.building}
           </span>
@@ -232,14 +234,14 @@ export function PanelBuildingManagement({
 
       {repairPreviewError && (
         <div role="alert" className="border border-red-500/40 bg-red-950/20 p-2 text-xs text-red-300">
-          Reparaturvorschau fehlgeschlagen: {repairPreviewError}
+          {t('Reparaturvorschau fehlgeschlagen: {{repairPreviewError}}', { repairPreviewError })}
           <button
             type="button"
             onClick={() => void loadRepairPreview()}
             disabled={repairPreviewBusy || repairBusy}
             className="ml-2 underline disabled:opacity-40"
           >
-            Erneut versuchen
+            {t('Erneut versuchen')}
           </button>
         </div>
       )}
@@ -249,7 +251,7 @@ export function PanelBuildingManagement({
         const damagedPlans = repairPreview.preview.fields.filter(
           (plan) =>
             plan.buildingId != null &&
-            plan.reason !== 'Gebäude im Bau' &&
+            plan.reason !== serverText('Gebäude im Bau') &&
             plan.maxIntegrity > 0 &&
             plan.integrity < plan.maxIntegrity,
         );
@@ -259,7 +261,7 @@ export function PanelBuildingManagement({
         const skippedPlans = [
           ...damagedPlans.filter((plan) => !plan.repairable),
           ...repairPreview.preview.fields.filter(
-            (plan) => plan.reason === 'Gebäude im Bau',
+            (plan) => plan.reason === serverText('Gebäude im Bau'),
           ),
         ];
         const aggregateShortage = hasRepairCostShortage({
@@ -270,9 +272,9 @@ export function PanelBuildingManagement({
         });
         return (
           <div className="space-y-2 border border-swu-accent/40 bg-swu-surface p-2 text-xs">
-            <div className="font-bold text-swu-primary">Reparaturvorschau</div>
+            <div className="font-bold text-swu-primary">{t('Reparaturvorschau')}</div>
             <p className="text-swu-muted">
-              {damagedPlans.length} beschädigte Gebäude gefunden, davon {repairableCount} einzeln reparierbar.
+              {t('{{total}} beschädigte Gebäude gefunden, davon {{repairableCount}} einzeln reparierbar.', { total: damagedPlans.length, repairableCount })}
             </p>
             <RepairCostList
               energyCost={repairPreview.preview.totalEnergyCost}
@@ -282,22 +284,22 @@ export function PanelBuildingManagement({
               commodityMap={commodityMap}
             />
             <p className="text-swu-muted">
-              Die Vorschau summiert einzeln reparierbare Gebäude. Reparaturen laufen nacheinander; spätere Gebäude können übersprungen werden.
+              {t('Die Vorschau summiert einzeln reparierbare Gebäude. Reparaturen laufen nacheinander; spätere Gebäude können übersprungen werden.')}
             </p>
             {aggregateShortage && (
               <p className="text-red-300">
-                Die Gesamtkosten übersteigen den aktuellen Vorrat. Verfügbar und benötigt stehen oben.
+                {t('Die Gesamtkosten übersteigen den aktuellen Vorrat. Verfügbar und benötigt stehen oben.')}
               </p>
             )}
             {skippedPlans.length > 0 && (
               <div>
                 <div className="mb-1 font-bold text-red-300">
-                  Nicht reparierbar
+                  {t('Nicht reparierbar')}
                 </div>
                 <ul className="space-y-0.5 text-red-300">
                   {skippedPlans.map((plan) => (
                     <li key={plan.fieldIndex}>
-                      Feld {plan.fieldIndex} · {plan.buildingName}: {plan.reason ?? 'Nicht reparierbar'}
+                      {t('Feld {{fieldIndex}} · {{buildingName}}: {{reason}}', { fieldIndex: plan.fieldIndex, buildingName: plan.buildingName, reason: plan.reason ?? t('Nicht reparierbar') })}
                     </li>
                   ))}
                 </ul>
@@ -314,7 +316,7 @@ export function PanelBuildingManagement({
               onClick={() => void confirmRepairDamaged()}
               className="border border-green-500/50 bg-green-900/20 px-2 py-1.5 font-bold text-green-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {repairBusy ? 'Reparaturen laufen …' : 'Reparaturen jetzt durchführen'}
+              {repairBusy ? t('Reparaturen laufen …') : t('Reparaturen jetzt durchführen')}
             </button>
           </div>
         );
@@ -323,26 +325,26 @@ export function PanelBuildingManagement({
       {repairResult?.colonyId === colonyId && (
         <div role="status" className="space-y-1 border border-swu-border bg-swu-surface p-2 text-xs">
           <div className="font-bold text-green-300">
-            {repairResult.result.repaired.length} Gebäude repariert
+            {t('{{total}} Gebäude repariert', { total: repairResult.result.repaired.length })}
           </div>
           {repairResult.result.repaired.map((item) => (
             <div key={item.fieldIndex} className="text-green-300">
-              Feld {item.fieldIndex} · {item.buildingName}
+              {t('Feld {{fieldIndex}} · {{buildingName}}', { fieldIndex: item.fieldIndex, buildingName: item.buildingName })}
             </div>
           ))}
           {repairResult.result.skipped.map((item) => (
             <div key={item.fieldIndex} className="text-red-300">
-              Feld {item.fieldIndex}: {repairErrorMessage(new Error(item.reason))}
+              {t('Feld {{fieldIndex}}: {{value}}', { fieldIndex: item.fieldIndex, value: repairErrorMessage(new Error(item.reason)) })}
             </div>
           ))}
         </div>
       )}
 
       <div className="border border-swu-border bg-swu-surface p-2 text-xs">
-        <div className="mb-1 text-swu-muted">Gebäudegruppen</div>
+        <div className="mb-1 text-swu-muted">{t('Gebäudegruppen')}</div>
         <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-4">
           <GroupActions
-            label="Energieverbraucher"
+            label={t('Energieverbraucher')}
             icon="−"
             disabled={busy !== null}
             onActivate={() =>
@@ -353,7 +355,7 @@ export function PanelBuildingManagement({
             }
           />
           <GroupActions
-            label="Energieerzeuger"
+            label={t('Energieerzeuger')}
             icon="+"
             disabled={busy !== null}
             onActivate={() =>
@@ -364,7 +366,7 @@ export function PanelBuildingManagement({
             }
           />
           <GroupActions
-            label="Arbeitgeber"
+            label={t('Arbeitgeber')}
             icon="A"
             disabled={busy !== null}
             onActivate={() =>
@@ -375,7 +377,7 @@ export function PanelBuildingManagement({
             }
           />
           <GroupActions
-            label="Wohngebäude"
+            label={t('Wohngebäude')}
             icon="W"
             disabled={busy !== null}
             onActivate={() =>
@@ -389,7 +391,7 @@ export function PanelBuildingManagement({
 
         <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-swu-border/40 pt-2">
           <label htmlFor="building-group-commodity" className="text-swu-muted">
-            Ware
+            {t('Ware')}
           </label>
           <select
             id="building-group-commodity"
@@ -404,7 +406,7 @@ export function PanelBuildingManagement({
             ))}
           </select>
           <GroupActions
-            label="Warenverbraucher"
+            label={t('Warenverbraucher')}
             icon="↓"
             disabled={busy !== null || commodityId === 0}
             onActivate={() =>
@@ -423,7 +425,7 @@ export function PanelBuildingManagement({
             }
           />
           <GroupActions
-            label="Warenerzeuger"
+            label={t('Warenerzeuger')}
             icon="↑"
             disabled={busy !== null || commodityId === 0}
             onActivate={() =>
@@ -445,7 +447,7 @@ export function PanelBuildingManagement({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border border-swu-border bg-swu-surface px-2 py-1.5 text-xs">
-        <span className="text-swu-muted">{selection.length} ausgewählt</span>
+        <span className="text-swu-muted">{t('{{total}} ausgewählt', { total: selection.length })}</span>
         <button
           onClick={() =>
             void run(
@@ -458,7 +460,7 @@ export function PanelBuildingManagement({
           disabled={selection.length === 0 || busy !== null}
           className="border border-swu-accent bg-swu-accent/20 px-2 py-1 text-swu-accent disabled:opacity-40"
         >
-          Aktivieren
+          {t('Aktivieren')}
         </button>
         <button
           onClick={() =>
@@ -472,7 +474,7 @@ export function PanelBuildingManagement({
           disabled={selection.length === 0 || busy !== null}
           className="border border-red-500/50 bg-red-900/20 px-2 py-1 text-red-300 disabled:opacity-40"
         >
-          Deaktivieren
+          {t('Deaktivieren')}
         </button>
         {error && <span className="text-red-400">{error}</span>}
       </div>
@@ -498,7 +500,7 @@ export function PanelBuildingManagement({
               }
             />
             <span className="w-14 shrink-0 font-mono text-[10px] text-swu-muted">
-              Feld {field.fieldIndex}
+              {t('Feld {{fieldIndex}}', { fieldIndex: field.fieldIndex })}
             </span>
             <span
               className="min-w-0 flex-1 truncate text-swu-primary"
@@ -518,12 +520,12 @@ export function PanelBuildingManagement({
               }`}
             >
               {field.isBuilding
-                ? 'im Bau'
+                ? t('im Bau')
                 : field.integrity < field.maxIntegrity
-                  ? 'beschädigt'
+                  ? t('beschädigt')
                   : field.isActive
-                    ? 'aktiv'
-                    : 'inaktiv'}
+                    ? t('aktiv')
+                    : t('inaktiv')}
             </span>
           </label>
         ))}
@@ -557,10 +559,10 @@ function GroupActions({
         </span>
         {label}
       </span>
-      <Tooltip content={`${label} aktivieren`}>
+      <Tooltip content={t('{{label}} aktivieren', { label })}>
         <button
           type="button"
-          aria-label="Aktivieren"
+          aria-label={t('Aktivieren')}
           disabled={disabled}
           onClick={onActivate}
           className="border border-swu-accent/60 px-1.5 text-swu-accent disabled:opacity-40"
@@ -568,10 +570,10 @@ function GroupActions({
           +
         </button>
       </Tooltip>
-      <Tooltip content={`${label} deaktivieren`}>
+      <Tooltip content={t('{{label}} deaktivieren', { label })}>
         <button
           type="button"
-          aria-label="Deaktivieren"
+          aria-label={t('Deaktivieren')}
           disabled={disabled}
           onClick={onDeactivate}
           className="border border-red-500/50 px-1.5 text-red-300 disabled:opacity-40"

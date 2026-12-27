@@ -2,6 +2,7 @@ import type {
   SpacecraftRuntimeSystemKey,
   SpacecraftRuntimeSystemStateDto,
 } from '@swuniverse/shared';
+import { t } from '../../lib/i18n';
 
 export type RuntimeSystemState = SpacecraftRuntimeSystemStateDto;
 
@@ -24,7 +25,7 @@ export const SHIP_SYSTEMS: ShipSystemPresentation[] = [
   ),
   system(
     'EPS',
-    'EPS',
+    'Energiesystem',
     'Energiespeicher und Verteilung',
     'ϟ',
     'border-emerald-400/60 bg-emerald-500/10 text-emerald-100',
@@ -129,12 +130,12 @@ export const SHIP_SYSTEMS: ShipSystemPresentation[] = [
   ),
   system(
     'BEAM_BLOCKER',
-    'Beamblocker',
-    'Fest eingebautes Stationssystem ohne EPS-Verbrauch',
+    'Transferblocker',
+    'Fest eingebautes Stationssystem ohne Energieverbrauch',
     '⛉',
     'border-sky-400/60 bg-sky-500/10 text-sky-100',
   ),
-  system('UPLINK', 'Kooperationsuplink', 'Fremde Crew an Sensorphalanx-Stationen · 5 EPS pro Tick', '⌁', 'border-sky-400/60 bg-sky-500/10 text-sky-100'),
+  system('UPLINK', 'Kooperationsuplink', 'Fremde Crew an Sensorphalanx-Stationen · 5 Energie pro Tick', '⌁', 'border-sky-400/60 bg-sky-500/10 text-sky-100'),
   // STU shows every installed system in the header (`getSystems`).
   system('ASTROMETRY_LAB', 'Astrometrie-Labor', 'Kartographie von Systemen und Regionen', '✦', 'border-violet-400/60 bg-violet-500/10 text-violet-100'),
   system('CLOAK', 'Tarnung', 'Tarnfeld-Generator', '◌', 'border-slate-300/60 bg-slate-500/10 text-slate-100'),
@@ -162,8 +163,8 @@ function system(
 ): ShipSystemPresentation {
   return {
     key,
-    label,
-    description,
+    get label() { return t(label); },
+    get description() { return t(description); },
     icon,
     activeClassName,
     inactiveClassName: 'border-swu-border bg-black/30 text-swu-muted',

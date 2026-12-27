@@ -52,7 +52,7 @@ export function collectionBlockReason(
   )
     return 'Intakte aktive Nahbereichssensoren erforderlich';
   if (activating && !collector.active && ship.energy < COLLECTOR_ACTIVATION_EPS)
-    return 'Mindestens 15 EPS erforderlich';
+    return 'Mindestens 15 Energie erforderlich';
   return null;
 }
 

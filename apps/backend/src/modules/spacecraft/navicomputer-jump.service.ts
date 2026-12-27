@@ -92,7 +92,7 @@ export function validateJumpParticipants(
     )
       reject('Sprungsystem kühlt noch ab');
     if (!Number.isFinite(ship.energy) || ship.energy < NAVICOMPUTER_EPS)
-      reject('Mindestens 55 EPS erforderlich');
+      reject('Mindestens 55 Energie erforderlich');
   }
 }
 

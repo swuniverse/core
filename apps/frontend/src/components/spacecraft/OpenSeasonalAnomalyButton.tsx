@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AnomalyViewDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToast } from '../Toast';
+import { t } from '../../lib/i18n';
 export function OpenSeasonalAnomalyButton({
   shipId,
   anomaly,
@@ -27,7 +28,7 @@ export function OpenSeasonalAnomalyButton({
       toast.error(
         e instanceof Error
           ? e.message
-          : 'Anomalie konnte nicht geöffnet werden.',
+          : t('Anomalie konnte nicht geöffnet werden.'),
       );
     } finally {
       setBusy(false);
@@ -38,10 +39,10 @@ export function OpenSeasonalAnomalyButton({
         type="button"
         className="ml-2 rounded border border-swu-border px-2 py-1 text-swu-accent"
         disabled={busy}
-        aria-label={`${anomaly.name} öffnen`}
+        aria-label={t('{{name}} öffnen', { name: anomaly.name })}
         onClick={() => void open()}
       >
-        {busy ? 'Öffnen…' : 'Öffnen'}
+        {busy ? t('Öffnen…') : t('Öffnen')}
       </button>
   );
 }

@@ -4,9 +4,10 @@ import { commodityImage } from '../../../lib/assets';
 import { PlanetImg } from '../../../components/PlanetImg';
 import { formatBoostDate, formatBoostFactor, formatSignedAmount } from '../utils';
 import { isColonyShielded, type Colony, type CommodityDef } from '../types';
+import { localeTag, t } from '../../../lib/i18n';
 
 const formatJobTime = (iso: string) =>
-  new Date(iso).toLocaleString('de-DE', {
+  new Date(iso).toLocaleString(localeTag(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -92,10 +93,10 @@ export function ColonyOverview({
           className="text-sm font-bold text-swu-primary"
           style={{ fontFamily: 'var(--font-swu-display)' }}
         >
-          Kolonien
+          {t('Kolonien')}
         </span>
         <span className="text-[10px] text-swu-muted font-mono">
-          / Übersicht
+          {t('/ Übersicht')}
         </span>
       </div>
 
@@ -103,12 +104,11 @@ export function ColonyOverview({
         <div
           className="flex flex-wrap items-center justify-between gap-2 border border-swu-border bg-swu-surface px-4 py-2 text-sm"
           data-testid="account-food-supply"
-          title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew auf jeder Kolonie."
+          title={t('Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew auf jeder Kolonie.')}
         >
-          <span className="text-swu-muted">Grundversorgung deines Reiches</span>
+          <span className="text-swu-muted">{t('Grundversorgung deines Reiches')}</span>
           <span className="font-mono text-swu-text">
-            {foodSupply.absolute.toLocaleString('de-DE')} für{' '}
-            {foodSupply.population.toLocaleString('de-DE')} Bevölkerung ·{' '}
+            {t('{{absolute}} für {{population}} Bevölkerung ·', { absolute: foodSupply.absolute.toLocaleString(localeTag()), population: foodSupply.population.toLocaleString(localeTag()) })}{' '}
             <span
               className={`font-bold ${
                 foodSupply.percent >= 100 ? 'text-green-400' : 'text-amber-300'
@@ -126,10 +126,10 @@ export function ColonyOverview({
           data-testid="production-boost"
         >
           <div>
-            Für die Aufbauphase bekommst du einen Booster auf die Grundproduktion, der mit der Zeit weniger wird.
+            {t('Für die Aufbauphase bekommst du einen Booster auf die Grundproduktion, der mit der Zeit weniger wird.')}
           </div>
           <div>
-            Dein aktueller Booster beträgt:{' '}
+            {t('Dein aktueller Booster beträgt:')}{' '}
             <span className="font-bold text-swu-warning">
               {formatBoostFactor(productionBoost.factor)}
             </span>
@@ -138,14 +138,14 @@ export function ColonyOverview({
             <div>
               {productionBoost.nextFactor > 1 ? (
                 <>
-                  Am {formatBoostDate(productionBoost.nextStepDate)} wird der Booster auf{' '}
+                  {t('Am {{nextStepDate}} wird der Booster auf', { nextStepDate: formatBoostDate(productionBoost.nextStepDate) })}{' '}
                   <span className="font-bold text-swu-warning">
                     {formatBoostFactor(productionBoost.nextFactor)}
                   </span>{' '}
-                  reduziert.
+                  {t('reduziert.')}
                 </>
               ) : (
-                <>Am {formatBoostDate(productionBoost.nextStepDate)} endet der Booster.</>
+                <>{t('Am {{nextStepDate}} endet der Booster.', { nextStepDate: formatBoostDate(productionBoost.nextStepDate) })}</>
               )}
             </div>
           )}
@@ -159,12 +159,12 @@ export function ColonyOverview({
               <thead>
                 <tr className="border-b border-swu-border/50 text-xs text-swu-muted">
                   <th className="w-24 px-4 py-3 font-normal" />
-                  <th className="text-left px-4 py-3 font-normal">Name</th>
+                  <th className="text-left px-4 py-3 font-normal">{t('Name')}</th>
                   <th className="px-4 py-3 text-center font-normal">
-                    Signaturen
+                    {t('Signaturen')}
                   </th>
                   <th className="px-4 py-3 text-center font-normal">
-                    Crewman{' '}
+                    {t('Crewman')}{' '}
                     <img
                       src="/assets/buttons/info2.png"
                       alt=""
@@ -172,15 +172,15 @@ export function ColonyOverview({
                     />
                   </th>
                   <th className="px-4 py-3 text-right font-normal">
-                    Bevölkerung{' '}
+                    {t('Bevölkerung')}{' '}
                     <img
                       src="/assets/buttons/info2.png"
                       alt=""
                       className="inline size-3"
                     />
                   </th>
-                  <th className="px-4 py-3 text-right font-normal">Energie</th>
-                  <th className="px-4 py-3 text-right font-normal">Lager</th>
+                  <th className="px-4 py-3 text-right font-normal">{t('Energie')}</th>
+                  <th className="px-4 py-3 text-right font-normal">{t('Lager')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -228,15 +228,15 @@ export function ColonyOverview({
                           {status?.blocked && (
                             <img
                               src="/assets/buttons/block2.png"
-                              alt="Blockiert"
+                              alt={t('Blockiert')}
                               className="size-5"
                             />
                           )}
                           {status?.defended && (
                             <img
                               src="/assets/buttons/defend1.png"
-                              alt="Verteidigt"
-                              title="Verteidigt"
+                              alt={t('Verteidigt')}
+                              title={t('Verteidigt')}
                               className="size-5"
                             />
                           )}
@@ -251,8 +251,8 @@ export function ColonyOverview({
                             />
                           )}
                           {location
-                            ? `${location.x}|${location.y} (${location.systemName ?? 'Unbekannt'}-System ${location.systemX ?? '?'}|${location.systemY ?? '?'})`
-                            : c.locationLabel || 'Unbekannt'}
+                            ? t('{{x}}|{{y}} ({{systemName}}-System {{systemX}}|{{systemY}})', { x: location.x, y: location.y, systemName: location.systemName ?? t('Unbekannt'), systemX: location.systemX ?? '?', systemY: location.systemY ?? '?' })
+                            : c.locationLabel || t('Unbekannt')}
                         </div>
                         {(c.consumption ?? []).length > 0 && (
                           <ul className="mt-1 space-y-0.5 text-xs text-swu-muted">
@@ -272,7 +272,7 @@ export function ColonyOverview({
                                 <span className="font-mono text-red-400">
                                   {formatSignedAmount(item.amount)}
                                 </span>{' '}
-                                ({item.rounds} Runden)
+                                {t('({{rounds}} Runden)', { rounds: item.rounds })}
                               </li>
                             ))}
                           </ul>
@@ -281,8 +281,8 @@ export function ColonyOverview({
                       <td className="px-4 py-3 text-center font-mono">
                         <button
                           type="button"
-                          title="Sektor-Scan öffnen"
-                          aria-label={`Signaturen von ${c.name}: Sektor-Scan öffnen`}
+                          title={t('Sektor-Scan öffnen')}
+                          aria-label={t('Signaturen von {{name}}: Sektor-Scan öffnen', { name: c.name })}
                           className="text-swu-accent underline"
                           onClick={(event) => {
                             event.stopPropagation();
@@ -338,7 +338,7 @@ export function ColonyOverview({
           {allBuildJobs.length > 0 && (
             <div className="border border-swu-border bg-swu-surface">
               <div className="border-b border-swu-border/50 px-4 py-2 text-xs font-bold uppercase text-swu-muted">
-                Aktuelle Bauvorg&auml;nge
+                {t('Aktuelle Bauvorgänge')}
               </div>
               <div className="divide-y divide-swu-border/20">
                 {allBuildJobs.map((job, i) => (
@@ -356,7 +356,7 @@ export function ColonyOverview({
                         aria-valuenow={job.progress}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        aria-label={`Bau ${job.buildingName}`}
+                        aria-label={t('Bau {{buildingName}}', { buildingName: job.buildingName })}
                       >
                         {Array.from({ length: 10 }, (_, si) => {
                           const progress = job.progress as number;
@@ -377,8 +377,8 @@ export function ColonyOverview({
                     {job.activateAfterBuild != null && (
                       <span className="text-swu-muted">
                         {job.activateAfterBuild
-                          ? 'wird nach dem Bau aktiviert'
-                          : 'wird nach dem Bau deaktiviert'}
+                          ? t('wird nach dem Bau aktiviert')
+                          : t('wird nach dem Bau deaktiviert')}
                       </span>
                     )}
                     <span className="text-swu-muted ml-auto">
@@ -393,7 +393,7 @@ export function ColonyOverview({
           {allTerraformingJobs.length > 0 && (
             <div className="border border-swu-border bg-swu-surface">
               <div className="border-b border-swu-border/50 px-4 py-2 text-xs font-bold uppercase text-swu-muted">
-                Aktuelle Terraformingvorg&auml;nge
+                {t('Aktuelle Terraformingvorgänge')}
               </div>
               <div className="divide-y divide-swu-border/20">
                 {allTerraformingJobs.map((job, i) => (
@@ -403,7 +403,7 @@ export function ColonyOverview({
                   >
                     <span className="text-swu-muted"><BbCodeText text={job.colonyName} as="span" inlineOnly /></span>
                     <span className="text-swu-muted">
-                      Feld {job.fieldIndex}
+                      {t('Feld {{fieldIndex}}', { fieldIndex: job.fieldIndex })}
                     </span>
                     <span className="text-swu-primary font-medium">
                       {job.name}
@@ -428,7 +428,7 @@ export function ColonyOverview({
           {allModuleJobs.length > 0 && (
             <div className="border border-swu-border bg-swu-surface">
               <div className="border-b border-swu-border/50 px-4 py-2 text-xs font-bold uppercase text-swu-muted">
-                Modulproduktion
+                {t('Modulproduktion')}
               </div>
               <div className="divide-y divide-swu-border/20">
                 {allModuleJobs.map((job, i) => (
@@ -442,7 +442,7 @@ export function ColonyOverview({
                     </span>
                     <span className="font-mono">{job.amount}x</span>
                     <span className="text-swu-muted ml-auto">
-                      mit dem nächsten Tick
+                      {t('mit dem nächsten Tick')}
                     </span>
                   </div>
                 ))}
@@ -457,9 +457,9 @@ export function ColonyOverview({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-swu-border/50 text-xs text-swu-muted">
-                    <th className="px-4 py-2 text-left font-normal">Ware</th>
+                    <th className="px-4 py-2 text-left font-normal">{t('Ware')}</th>
                     <th className="px-4 py-2 text-right font-normal">
-                      Gesamtproduktion
+                      {t('Gesamtproduktion')}
                     </th>
                   </tr>
                 </thead>

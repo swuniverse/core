@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 type Torpedo = {
   torpedoTypeId: number;
@@ -49,7 +50,7 @@ export function TorpedoPanel({
       setLoadError(
         err instanceof Error
           ? err.message
-          : 'Torpedos konnten nicht geladen werden',
+          : t('Torpedos konnten nicht geladen werden'),
       );
     }
   }, [shipId]);
@@ -70,7 +71,7 @@ export function TorpedoPanel({
       onTransfer();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Torpedotransfer fehlgeschlagen',
+        err instanceof Error ? err.message : t('Torpedotransfer fehlgeschlagen'),
       );
     }
   }
@@ -82,23 +83,21 @@ export function TorpedoPanel({
     );
   }
   if (!storage)
-    return <p className="text-xs text-swu-muted">Torpedos werden geladen…</p>;
+    return <p className="text-xs text-swu-muted">{t('Torpedos werden geladen…')}</p>;
   return (
     <section className="rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
       <h3 className="mb-2 font-bold text-swu-primary">
-        Torpedos ·{' '}
-        {storage.fireable.reduce((sum, entry) => sum + entry.amount, 0)}/
-        {storage.capacity}
+        {t('Torpedos · {{fireable}}/{{capacity}}', { fireable: storage.fireable.reduce((sum, entry) => sum + entry.amount, 0), capacity: storage.capacity })}
       </h3>
       {storage.compatible.length === 0 ? (
         <p className="text-swu-muted">
-          Diese Schiffsklasse kann keine Torpedos verwenden.
+          {t('Diese Schiffsklasse kann keine Torpedos verwenden.')}
         </p>
       ) : (
         <>
           <div className="grid gap-2 sm:grid-cols-3">
             <select
-              aria-label="Kolonie"
+              aria-label={t('Kolonie')}
               value={colonyId ?? ''}
               onChange={(event) =>
                 setColonyId(Number(event.target.value) || null)
@@ -112,7 +111,7 @@ export function TorpedoPanel({
               ))}
             </select>
             <select
-              aria-label="Torpedotyp"
+              aria-label={t('Torpedotyp')}
               value={torpedoTypeId ?? ''}
               onChange={(event) =>
                 setTorpedoTypeId(Number(event.target.value) || null)
@@ -126,7 +125,7 @@ export function TorpedoPanel({
               ))}
             </select>
             <NumberInput
-              aria-label="Menge"
+              aria-label={t('Menge')}
               min={1}
               value={amount || ''}
               onChange={(event) =>
@@ -141,24 +140,23 @@ export function TorpedoPanel({
               onClick={() => void transfer('load')}
               className="border border-swu-accent px-2 py-1 text-swu-accent"
             >
-              Laden
+              {t('Laden')}
             </button>
             <button
               type="button"
               onClick={() => void transfer('unload')}
               className="border border-swu-border px-2 py-1 text-swu-text"
             >
-              Entladen
+              {t('Entladen')}
             </button>
           </div>
         </>
       )}
       {storage.transport.length > 0 && (
         <p className="mt-2 text-swu-muted">
-          Im Transport:{' '}
-          {storage.transport
+          {t('Im Transport: {{value}}', { value: storage.transport
             .map((entry) => `${entry.name}: ${entry.amount}`)
-            .join(', ')}
+            .join(', ') })}
         </p>
       )}
     </section>

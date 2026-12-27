@@ -68,13 +68,13 @@ describe('database entry detail pages', () => {
     const region: DatabaseRegionDetailDto = {
       regionId: 3, name: 'Anoat', description: 'Gasriesen', layerName: 'Galaxis',
       bounds: { minX: 3, maxX: 4, minY: 4, maxY: 4 },
-      fields: [{ cx: 4, cy: 4, inRegion: true, fieldTypeId: 1, fieldTypeName: 'Leerer Raum', effectTexts: ['Leck am EPS'], starSystemName: 'Bespin' }],
+      fields: [{ cx: 4, cy: 4, inRegion: true, fieldTypeId: 1, fieldTypeName: 'Leerer Raum', effectTexts: ['Leck im Energiesystem'], starSystemName: 'Bespin' }],
     };
     apiMocks.get.mockResolvedValue(region);
     renderAt('/database/regions/3', '/database/regions/:id', <DatabaseRegionPage />);
 
     const known = await screen.findByTestId('region-cell-4-4');
-    expect(known.getAttribute('title')).toBe('4|4 Leerer Raum\nBespin-System\nLeck am EPS');
+    expect(known.getAttribute('title')).toBe('4|4 Leerer Raum\nBespin-System\nLeck im Energiesystem');
     expect(screen.getByTestId('region-cell-3-4').getAttribute('title')).toBe('3|4 unbekannt');
     expect(screen.getByText('Gasriesen')).toBeTruthy();
   });

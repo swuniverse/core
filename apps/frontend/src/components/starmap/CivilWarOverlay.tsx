@@ -5,13 +5,14 @@ import type { CivilWarFrontDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { STARMAP_CELL_SIZE } from '../../lib/starmap-render';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
 
 export const styles = {
-  REBEL: ['▲', 'Rebellenallianz kontrolliert', 'text-red-400'],
-  REBEL_INFLUENCE: ['△', 'Einfluss der Rebellenallianz', 'text-red-400'],
-  CONTESTED: ['◆', 'Umkämpft', 'text-amber-400'],
-  EMPIRE_INFLUENCE: ['▽', 'Imperialer Einfluss', 'text-blue-400'],
-  EMPIRE: ['▼', 'Imperium kontrolliert', 'text-blue-400'],
+  get REBEL() { return ['▲', t('Rebellenallianz kontrolliert'), 'text-red-400'] as const; },
+  get REBEL_INFLUENCE() { return ['△', t('Einfluss der Rebellenallianz'), 'text-red-400'] as const; },
+  get CONTESTED() { return ['◆', t('Umkämpft'), 'text-amber-400'] as const; },
+  get EMPIRE_INFLUENCE() { return ['▽', t('Imperialer Einfluss'), 'text-blue-400'] as const; },
+  get EMPIRE() { return ['▼', t('Imperium kontrolliert'), 'text-blue-400'] as const; },
 } as const;
 
 export function useCivilWarFront(layerId: number | null) {
@@ -78,20 +79,20 @@ export function CivilWarOverlay({
           ))}
         </svg>
       )}
-      {targets.map((t) => {
-        const [symbol, label, color] = styles[t.status];
+      {targets.map((target) => {
+        const [symbol, label, color] = styles[target.status];
         return (
           <span
-            key={t.systemId}
+            key={target.systemId}
             role="img"
-            aria-label={t.name + ' · ' + label}
+            aria-label={target.name + ' · ' + label}
             className={
               'pointer-events-none absolute grid size-4 place-items-center rounded-full border border-current bg-slate-950 text-[11px] leading-none ' +
               color
             }
             style={{
-              left: (t.cx - 0.85) * STARMAP_CELL_SIZE,
-              top: (t.cy - 0.85) * STARMAP_CELL_SIZE,
+              left: (target.cx - 0.85) * STARMAP_CELL_SIZE,
+              top: (target.cy - 0.85) * STARMAP_CELL_SIZE,
               transform:
                 'translate(-50%, -50%) scale(var(--starmap-inverse-scale, 1))',
             }}
@@ -141,28 +142,28 @@ export function FrontDetails({ target }: { target: CivilWarFrontDto }) {
       </div>
       <ControlBar score={target.score} />
       <div className="flex justify-between text-[10px]">
-        <span className="text-blue-300">−100 Imperium</span>
-        <span className="text-red-300">Allianz +100</span>
+        <span className="text-blue-300">{t('−100 Imperium')}</span>
+        <span className="text-red-300">{t('Allianz +100')}</span>
       </div>
       <p className="mt-2">
         {change
-          ? 'Letzte Änderung ' +
+          ? `${t('Letzte Änderung')} ` +
             signed(change.delta) +
             ' · ' +
-            new Date(change.at).toLocaleString('de-DE', {
+            new Date(change.at).toLocaleString(localeTag(), {
               dateStyle: 'short',
               timeStyle: 'short',
             })
-          : 'Noch keine Änderung'}
+          : t('Noch keine Änderung')}
       </p>
       <p className="mt-1 text-swu-muted">
-        Kontrolle ab −61 oder +61. Koloniebesitz bleibt unverändert.
+        {t('Kontrolle ab −61 oder +61. Koloniebesitz bleibt unverändert.')}
       </p>
       <Link
         className="text-swu-primary underline"
         to={'/missions?system=' + target.systemId}
       >
-        Zum Einsatz
+        {t('Zum Einsatz')}
       </Link>
     </section>
   );

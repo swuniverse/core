@@ -3,6 +3,7 @@ import type {
   FrontMissionOrder,
   FrontSupply,
 } from '@swuniverse/shared';
+import { t } from './i18n';
 
 /** All mission kinds in display order. A new kind only needs an entry here and in `missionGoal`. */
 export const MISSION_TEXT: Record<
@@ -10,16 +11,16 @@ export const MISSION_TEXT: Record<
   { name: string; task: string }
 > = {
   SCAN: {
-    name: 'Aufklärung',
-    task: 'Ein gesuchtes Feld finden und scannen',
+    get name() { return t('Aufklärung'); },
+    get task() { return t('Ein gesuchtes Feld finden und scannen'); },
   },
   IDENTIFY: {
-    name: 'Identifizierung',
-    task: 'Ein unbekanntes Schiff finden und scannen',
+    get name() { return t('Identifizierung'); },
+    get task() { return t('Ein unbekanntes Schiff finden und scannen'); },
   },
   SUPPLY: {
-    name: 'Versorgung Schiff',
-    task: 'Fracht an ein Schiff deiner Fraktion übergeben',
+    get name() { return t('Versorgung Schiff'); },
+    get task() { return t('Fracht an ein Schiff deiner Fraktion übergeben'); },
   },
 };
 
@@ -29,7 +30,7 @@ export const missionTask = (
   supply: FrontSupply | null | undefined,
 ) =>
   kind === 'SUPPLY' && supply
-    ? `${supply.amount} ${supply.name} an ein Schiff deiner Fraktion übergeben`
+    ? t('{{amount}} {{name}} an ein Schiff deiner Fraktion übergeben', { amount: supply.amount, name: supply.name })
     : MISSION_TEXT[kind].task;
 
 /** The task of an accepted mission. It never names a position: the player searches with the LSS. */
@@ -38,7 +39,7 @@ export const missionGoal = (
   system: string,
 ) =>
   kind === 'SCAN'
-    ? `Gesuchtes Feld in ${system} finden und scannen`
+    ? t('Gesuchtes Feld in {{system}} finden und scannen', { system })
     : kind === 'IDENTIFY'
-      ? `Unbekanntes Schiff in ${system} finden und scannen`
-      : `${supply?.amount} ${supply?.name} an die ${targetName} in ${system} liefern`;
+      ? t('Unbekanntes Schiff in {{system}} finden und scannen', { system })
+      : t('{{amount}} {{name}} an die {{targetName}} in {{system}} liefern', { amount: String(supply?.amount), name: String(supply?.name), targetName: String(targetName), system });

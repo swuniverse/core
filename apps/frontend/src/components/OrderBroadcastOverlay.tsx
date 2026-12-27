@@ -5,6 +5,7 @@ import { useSocket } from '../hooks/use-socket';
 import { useAuthStore } from '../stores/auth.store';
 import { npcTradeNetworkImage, orderBroadcastImage } from '../lib/assets';
 import { PlayerAvatar } from './PlayerAvatar';
+import { t } from '../lib/i18n';
 
 export type OrderBroadcast = {
   id: number;
@@ -79,21 +80,21 @@ export function OrderBroadcastOverlay() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Nachricht der Spielleitung"
+      aria-label={t('Nachricht der Spielleitung')}
       className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4"
     >
       <section className="w-full min-w-[min(100%,320px)] border border-swu-border bg-swu-bg text-xs md:w-1/3">
         <header className="flex justify-between border-b border-swu-border px-3 py-2">
-          <h3 className="font-bold text-swu-primary">Nachricht</h3>
+          <h3 className="font-bold text-swu-primary">{t('Nachricht')}</h3>
           {queue.length > 1 && (
             <span className="text-swu-muted">
-              {queue.length} ungelesen
+              {t('{{total}} ungelesen', { total: queue.length })}
             </span>
           )}
         </header>
         <div className="flex gap-3 p-3">
           <PlayerAvatar
-            name={current.senderNpcKey === 'HUTT_CARTEL' ? 'Hutten-Kartell' : user.username}
+            name={current.senderNpcKey === 'HUTT_CARTEL' ? t('Hutten-Kartell') : user.username}
             avatar={
               current.senderNpcKey === 'HUTT_CARTEL'
                 ? npcTradeNetworkImage(3)
@@ -114,7 +115,7 @@ export function OrderBroadcastOverlay() {
             onClick={() => void confirm()}
             className="rounded border border-swu-accent bg-swu-accent/10 px-4 py-1.5 font-semibold text-swu-accent transition hover:bg-swu-accent/20 disabled:opacity-50"
           >
-            {isLast ? 'Bestätigen' : 'Weiter'}
+            {isLast ? t('Bestätigen') : t('Weiter')}
           </button>
         </footer>
       </section>

@@ -30,6 +30,7 @@ import { combatReportLines, combatReportsLines, type CombatReport } from './Comb
 import { QuickPmDialog } from '../messaging/QuickPmDialog';
 import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
 
 type SectorScanResult = {
   field: {
@@ -86,20 +87,20 @@ function TerritoryLine({
 }: {
   territory: NonNullable<SpacecraftFieldContextDto['information']['territory']>;
 }) {
-  const kind = territory.administrated ? 'Einflussbereich' : 'Territorium';
+  const kind = territory.administrated ? t('Einflussbereich') : t('Territorium');
   return territory.allianceId != null ? (
     <Link
       to={`/alliances/${territory.allianceId}`}
       className="block text-swu-primary hover:text-swu-accent hover:underline"
     >
-      {kind} der Allianz <BbCodeText as="span" inlineOnly text={territory.allianceName ?? ''} />
+      {t('{{kind}} der Allianz', { kind })}{' '}<BbCodeText as="span" inlineOnly text={territory.allianceName ?? ''} />
     </Link>
   ) : (
     <Link
       to={`/players/${territory.playerId}`}
       className="block text-swu-primary hover:text-swu-accent hover:underline"
     >
-      {kind} des Siedlers <BbCodeText as="span" inlineOnly text={territory.playerName} />
+      {t('{{kind}} des Siedlers', { kind })}{' '}<BbCodeText as="span" inlineOnly text={territory.playerName} />
     </Link>
   );
 }
@@ -215,7 +216,7 @@ export function FieldContextPanel({
   const showsCartography = Boolean(context?.starSystem || context?.region);
   useEffect(() => {
     if (cartographyError && showsCartography)
-      setActionMessage({ title: 'Kartographie', message: cartographyError });
+      setActionMessage({ title: t('Kartographie'), message: cartographyError });
   }, [cartographyError, showsCartography]);
 
   useEffect(() => {
@@ -241,11 +242,11 @@ export function FieldContextPanel({
     } catch (err: unknown) {
       setCartographyDialog(null);
       setActionMessage({
-        title: 'Kartographie',
+        title: t('Kartographie'),
         message:
           err instanceof Error
             ? err.message
-            : 'Kartographieaktion fehlgeschlagen',
+            : t('Kartographieaktion fehlgeschlagen'),
       });
     }
   }
@@ -257,11 +258,11 @@ export function FieldContextPanel({
       const result = mode
         ? await api.post<SpacecraftOrbitOrderResultDto>(`/spacecraft/${shipId}/orbit-order`, { mode })
         : await api.delete<SpacecraftOrbitOrderStopResultDto>(`/spacecraft/${shipId}/orbit-order`);
-      setActionMessage({ title: 'Orbitauftrag', message: result.message });
+      setActionMessage({ title: t('Orbitauftrag'), message: result.message });
     } catch (err: unknown) {
       setActionMessage({
-        title: 'Orbitauftrag',
-        message: err instanceof Error ? err.message : 'Orbitauftrag fehlgeschlagen',
+        title: t('Orbitauftrag'),
+        message: err instanceof Error ? err.message : t('Orbitauftrag fehlgeschlagen'),
       });
     } finally {
       setOrbitBusy(false);
@@ -296,9 +297,9 @@ export function FieldContextPanel({
     } catch (err: unknown) {
       if (currentContextIdentity.current === requestIdentity && scanRequest.current === requestId) {
         setActionMessage({
-          title: 'Sektor-Scan',
+          title: t('Sektor-Scan'),
           message:
-            err instanceof Error ? err.message : 'Sektor-Scan fehlgeschlagen',
+            err instanceof Error ? err.message : t('Sektor-Scan fehlgeschlagen'),
         });
       }
     } finally {
@@ -330,7 +331,7 @@ export function FieldContextPanel({
       }
     } catch (err: unknown) {
       if (currentContextIdentity.current === requestIdentity && analysisRequest.current === requestId) {
-        setAnalysisError(err instanceof Error ? err.message : 'Subraumanalyse fehlgeschlagen');
+        setAnalysisError(err instanceof Error ? err.message : t('Subraumanalyse fehlgeschlagen'));
       }
     } finally {
       if (analysisRequest.current === requestId) {
@@ -362,7 +363,7 @@ export function FieldContextPanel({
       setBuoyText('');
       await Promise.all([reloadBuoys(), onUpdate()]);
     } catch (err: unknown) {
-      setBuoyError(err instanceof Error ? err.message : 'Boje konnte nicht gesetzt werden');
+      setBuoyError(err instanceof Error ? err.message : t('Boje konnte nicht gesetzt werden'));
     } finally {
       setBuoyBusy(false);
     }
@@ -375,8 +376,8 @@ export function FieldContextPanel({
       await Promise.all([reloadBuoys(), onUpdate()]);
     } catch (err: unknown) {
       setActionMessage({
-        title: 'Boje aufbringen',
-        message: err instanceof Error ? err.message : 'Boje konnte nicht aufgebracht werden',
+        title: t('Boje aufbringen'),
+        message: err instanceof Error ? err.message : t('Boje konnte nicht aufgebracht werden'),
       });
     } finally {
       setBuoyBusy(false);
@@ -401,7 +402,7 @@ export function FieldContextPanel({
       onUpdate();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Kolonie-Scan fehlgeschlagen',
+        err instanceof Error ? err.message : t('Kolonie-Scan fehlgeschlagen'),
       );
     }
   }
@@ -417,7 +418,7 @@ export function FieldContextPanel({
       );
       setAttackSelection(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Kolonieoberfläche nicht verfügbar');
+      setError(err instanceof Error ? err.message : t('Kolonieoberfläche nicht verfügbar'));
     }
   }
 
@@ -435,7 +436,7 @@ export function FieldContextPanel({
       setAttackSelection(false);
       await onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Kolonieangriff fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Kolonieangriff fehlgeschlagen'));
     }
   }
 
@@ -450,7 +451,7 @@ export function FieldContextPanel({
       );
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Koloniebotschaft nicht verfügbar',
+        err instanceof Error ? err.message : t('Koloniebotschaft nicht verfügbar'),
       );
     }
   }
@@ -468,7 +469,7 @@ export function FieldContextPanel({
         : api.post(`/colonies/${context.colony.id}/ships/${shipId}/land`, {}));
       onLanded?.(context.colony.id);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Landen fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Landen fehlgeschlagen'));
       setLanding(false);
     }
   }
@@ -484,13 +485,13 @@ export function FieldContextPanel({
       );
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Wurmlochpassage fehlgeschlagen',
+        err instanceof Error ? err.message : t('Wurmlochpassage fehlgeschlagen'),
       );
       setEnteringWormhole(false);
       return;
     }
     for (const left of result.leftFleet ?? [])
-      setWarning(`${left.name} hat die Flotte verlassen: ${left.reason}`);
+      setWarning(t('{{name}} hat die Flotte verlassen: {{reason}}', { name: left.name, reason: left.reason }));
     const fight = combatReportsLines(result.combatReports);
     if (fight.length) {
       // Stay on the ship so the alert fight at the exit can be read.
@@ -514,12 +515,12 @@ export function FieldContextPanel({
         navigate(`/starmap?layer=${layerId}&x=${x}&y=${y}`);
       } else {
         setError(
-          `Passage abgeschlossen (Position ${result.locationId}), Kartenposition konnte nicht ermittelt werden.`,
+          t('Passage abgeschlossen (Position {{locationId}}), Kartenposition konnte nicht ermittelt werden.', { locationId: result.locationId }),
         );
       }
     } catch (err: unknown) {
       setError(
-        `Passage abgeschlossen, aber die bestätigte Schiffsposition konnte nicht geladen werden: ${err instanceof Error ? err.message : 'unbekannter Fehler'}`,
+        t('Passage abgeschlossen, aber die bestätigte Schiffsposition konnte nicht geladen werden: {{value}}', { value: err instanceof Error ? err.message : t('unbekannter Fehler') }),
       );
     } finally {
       setEnteringWormhole(false);
@@ -538,7 +539,7 @@ export function FieldContextPanel({
       setError(
         err instanceof Error
           ? err.message
-          : 'System konnte nicht betreten werden',
+          : t('System konnte nicht betreten werden'),
       );
     } finally {
       setLeaving(false);
@@ -557,7 +558,7 @@ export function FieldContextPanel({
       setError(
         err instanceof Error
           ? err.message
-          : 'System konnte nicht verlassen werden',
+          : t('System konnte nicht verlassen werden'),
       );
     } finally {
       setLeaving(false);
@@ -578,11 +579,11 @@ export function FieldContextPanel({
       <div className="border border-swu-border bg-swu-surface">
         <div className={`grid border-b border-swu-border ${hasSystemColumn ? 'grid-cols-2' : ''}`}>
           <h3 className="px-3 py-1 text-center font-bold text-swu-primary">
-            Informationen
+            {t('Informationen')}
           </h3>
           {hasSystemColumn && (
             <h3 className="border-l border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
-              {context.starSystem || context.information.entrySystem ? 'Sternensystem' : 'Wurmloch'}
+              {context.starSystem || context.information.entrySystem ? t('Sternensystem') : t('Wurmloch')}
             </h3>
           )}
         </div>
@@ -595,7 +596,7 @@ export function FieldContextPanel({
               className="inline-flex items-center gap-1 text-swu-primary hover:text-swu-accent disabled:opacity-40"
             >
               <img src="/assets/buttons/lupe1.png" alt="" className="size-5" />
-              {scanPending ? 'Sektor-Scan läuft …' : `Sektor ${context.coordinates.x}|${context.coordinates.y} scannen`}
+              {scanPending ? t('Sektor-Scan läuft …') : t('Sektor {{x}}|{{y}} scannen', { x: context.coordinates.x, y: context.coordinates.y })}
             </button>
             {canDropBuoy && (
               <button
@@ -606,7 +607,7 @@ export function FieldContextPanel({
                 }}
                 className="block text-swu-primary hover:text-swu-accent"
               >
-                Boje setzen
+                {t('Boje setzen')}
               </button>
             )}
             {(context.starSystem || context.region) && (
@@ -640,7 +641,7 @@ export function FieldContextPanel({
                 key={`${anomaly.type}-${index}`}
                 className="block text-fuchsia-300"
               >
-                Anomalie: {formatAnomaly(anomaly)}
+                {t('Anomalie: {{anomaly}}', { anomaly: formatAnomaly(anomaly) })}
                 <OpenSeasonalAnomalyButton shipId={shipId} anomaly={anomaly} onUpdate={onUpdate} />
               </span>
             ))}
@@ -675,7 +676,7 @@ export function FieldContextPanel({
                     alt=""
                     className="size-5"
                   />
-                  System verlassen
+                  {t('System verlassen')}
                 </button>
                 )}
               </div>
@@ -705,7 +706,7 @@ export function FieldContextPanel({
                     alt=""
                     className="size-5"
                   />
-                  einfliegen
+                  {t('einfliegen')}
                 </button>
                 )}
               </>
@@ -713,7 +714,7 @@ export function FieldContextPanel({
             {context.wormholePassages?.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="wormhole-passage" className="text-swu-muted">
-                  Wurmlochpassage
+                  {t('Wurmlochpassage')}
                 </label>
                 <select
                   id="wormhole-passage"
@@ -726,7 +727,7 @@ export function FieldContextPanel({
                 >
                   {context.wormholePassages.map((passage) => (
                     <option key={passage.id} value={passage.id}>
-                      {passage.name ?? `Wurmloch ${passage.id}`} — {passage.targetLayer.name}
+                      {passage.name ?? t('Wurmloch {{id}}', { id: passage.id })} — {passage.targetLayer.name}
                     </option>
                   ))}
                 </select>
@@ -736,7 +737,7 @@ export function FieldContextPanel({
                   onClick={() => void enterWormhole()}
                   className="text-swu-primary hover:text-swu-accent disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {enteringWormhole ? 'Wurmlochpassage läuft…' : 'Wurmloch betreten'}
+                  {enteringWormhole ? t('Wurmlochpassage läuft…') : t('Wurmloch betreten')}
                 </button>
               </div>
             )}
@@ -759,7 +760,7 @@ export function FieldContextPanel({
           <h3 className="border-b border-swu-border px-3 py-1 text-center font-bold text-swu-primary">
             {context.colony?.planetName ??
               context.information.colonizationTarget?.name ??
-              'Unbekannter Himmelskörper'}
+              t('Unbekannter Himmelskörper')}
           </h3>
           <div className="grid grid-cols-2">
             {context.colony ? (
@@ -788,11 +789,11 @@ export function FieldContextPanel({
                     <button
                       type="button"
                       onClick={() => setColonyPmOpen(true)}
-                      title={`Nachricht an ${context.colony.owner.name} verfassen`}
+                      title={t('Nachricht an {{name}} verfassen', { name: context.colony.owner.name })}
                     >
                       <img
                         src="/assets/buttons/msg1.png"
-                        alt="Nachricht"
+                        alt={t('Nachricht')}
                         className="inline size-4"
                       />
                     </button>
@@ -801,7 +802,7 @@ export function FieldContextPanel({
                 <button
                   type="button"
                   onClick={() => void showMessage()}
-                  title="Koloniebotschaft anzeigen"
+                  title={t('Koloniebotschaft anzeigen')}
                   className="border border-swu-border px-1 text-swu-primary"
                 >
                   ?
@@ -821,7 +822,7 @@ export function FieldContextPanel({
                       />
                     )}
                     {context.information.colonizationTarget.className ??
-                      'Unbekannter Himmelskörper'}
+                      t('Unbekannter Himmelskörper')}
                   </span>
                 )}
               </div>
@@ -833,7 +834,7 @@ export function FieldContextPanel({
                     <button
                       type="button"
                       onClick={() => void scanColony()}
-                      title="Kolonieoberfläche scannen"
+                      title={t('Kolonieoberfläche scannen')}
                       className="inline-flex items-center gap-1 text-swu-muted hover:text-swu-accent"
                     >
                       <img
@@ -841,28 +842,28 @@ export function FieldContextPanel({
                         alt=""
                         className="size-5"
                       />
-                      Scannen
+                      {t('Scannen')}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setTransfer('TO_COLONY')}
-                    title="Fracht zur Kolonie entladen"
+                    title={t('Fracht zur Kolonie entladen')}
                   >
                     <img
                       src="/assets/buttons/b_down1.png"
-                      alt="Entladen"
+                      alt={t('Entladen')}
                       className="size-5"
                     />
                   </button>
                   <button
                     type="button"
                     onClick={() => setTransfer('TO_SHIP')}
-                    title="Fracht von der Kolonie verladen"
+                    title={t('Fracht von der Kolonie verladen')}
                   >
                     <img
                       src="/assets/buttons/b_up1.png"
-                      alt="Verladen"
+                      alt={t('Verladen')}
                       className="size-5"
                     />
                   </button>
@@ -874,7 +875,7 @@ export function FieldContextPanel({
                       onClick={() => void openColonyAttack()}
                       className="px-1 text-red-300 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      Kolonie angreifen
+                      {t('Kolonie angreifen')}
                     </button>
                   )}
                   {canLand && (
@@ -882,10 +883,10 @@ export function FieldContextPanel({
                       type="button"
                       disabled={landing}
                       onClick={() => void landShip()}
-                      title="Schiff auf der Kolonie landen"
+                      title={t('Schiff auf der Kolonie landen')}
                       className="px-1 text-swu-muted hover:text-swu-accent disabled:opacity-40"
                     >
-                      Landen
+                      {t('Landen')}
                     </button>
                   )}
                 </>
@@ -907,22 +908,22 @@ export function FieldContextPanel({
                     />
                   )}
                   {context.information.colonizationTarget.isAbandoned
-                    ? 'Ruinen übernehmen'
-                    : 'Kolonie gründen'}
+                    ? t('Ruinen übernehmen')
+                    : t('Kolonie gründen')}
                 </button>
               )}
               {context.orbitOrder && (
-                <div className="flex gap-1" aria-label="Orbitauftrag">
+                <div className="flex gap-1" aria-label={t('Orbitauftrag')}>
                   {/* STU control_mid: icon buttons only; rejections arrive as the click's message. */}
                   {(context.orbitOrder.order
                     ? [
                         context.orbitOrder.order.mode === 'DEFEND'
-                          ? { label: 'Verteidigung der Kolonie beenden', icon: 'defend1', hover: 'defend2', mode: null }
-                          : { label: 'Blockierung der Kolonie beenden', icon: 'block1', hover: 'block2', mode: null },
+                          ? { label: t('Verteidigung der Kolonie beenden'), icon: 'defend1', hover: 'defend2', mode: null }
+                          : { label: t('Blockierung der Kolonie beenden'), icon: 'block1', hover: 'block2', mode: null },
                       ]
                     : [
-                        { label: 'Kolonie verteidigen', icon: 'defend2', hover: 'defend1', mode: 'DEFEND' as const },
-                        { label: 'Kolonie blockieren', icon: 'block2', hover: 'block1', mode: 'BLOCKADE' as const },
+                        { label: t('Kolonie verteidigen'), icon: 'defend2', hover: 'defend1', mode: 'DEFEND' as const },
+                        { label: t('Kolonie blockieren'), icon: 'block2', hover: 'block1', mode: 'BLOCKADE' as const },
                       ]
                   ).map(({ label, icon, hover, mode }) => (
                     <button
@@ -979,7 +980,7 @@ export function FieldContextPanel({
         />
       )}
       {buoyDropOpen && (
-        <Dialog title="Boje setzen" label="Boje setzen" onClose={() => setBuoyDropOpen(false)}>
+        <Dialog title={t('Boje setzen')} label={t('Boje setzen')} onClose={() => setBuoyDropOpen(false)}>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -988,7 +989,7 @@ export function FieldContextPanel({
             className="space-y-2"
           >
             <label className="grid gap-1">
-              Botschaft (1–60 Zeichen)
+              {t('Botschaft (1–60 Zeichen)')}
               <input
                 value={buoyText}
                 maxLength={60}
@@ -996,17 +997,17 @@ export function FieldContextPanel({
                 className="border border-swu-border bg-swu-bg px-1 py-0.5 text-swu-primary"
               />
             </label>
-            <p className="text-swu-muted">Verbraucht eine Sondenboje und 1 EPS.</p>
+            <p className="text-swu-muted">{t('Verbraucht eine Sondenboje und 1 Energie.')}</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setBuoyDropOpen(false)}>
-                Abbrechen
+                {t('Abbrechen')}
               </button>
               <button
                 type="submit"
                 disabled={buoyBusy || buoyText.trim().length === 0}
                 className="text-swu-primary disabled:opacity-40"
               >
-                Setzen
+                {t('Setzen')}
               </button>
             </div>
           </form>
@@ -1029,10 +1030,10 @@ export function FieldContextPanel({
         </Dialog>
       )}
       {analysedBuoy && (
-        <Dialog title="Bojenanalyse" label="Bojenanalyse" onClose={() => setAnalysedBuoy(null)}>
+        <Dialog title={t('Bojenanalyse')} label={t('Bojenanalyse')} onClose={() => setAnalysedBuoy(null)}>
           <p className="whitespace-pre-wrap">{analysedBuoy.text}</p>
           <p className="mt-2">
-            Besitzer: <span className="text-swu-primary">{analysedBuoy.ownerName}</span>
+            {t('Besitzer:')}{' '}<span className="text-swu-primary">{analysedBuoy.ownerName}</span>
           </p>
         </Dialog>
       )}
@@ -1061,7 +1062,7 @@ export function FieldContextPanel({
       {message && (
         <Dialog
           title={<BbCodeText text={message.colonyName} as="span" inlineOnly />}
-          label="Koloniebotschaft"
+          label={t('Koloniebotschaft')}
           onClose={() => setMessage(null)}
         >
           {message.message ? (
@@ -1072,7 +1073,7 @@ export function FieldContextPanel({
               allowExternalImages
             />
           ) : (
-            <p>Keine Koloniebotschaft hinterlegt.</p>
+            <p>{t('Keine Koloniebotschaft hinterlegt.')}</p>
           )}
         </Dialog>
       )}
@@ -1109,11 +1110,11 @@ function CartographyStatus({
   onFinalize: () => void;
 }) {
   if (loading)
-    return <span className="block text-swu-muted">Kartographie wird geladen…</span>;
+    return <span className="block text-swu-muted">{t('Kartographie wird geladen…')}</span>;
   if (!plan) return null;
   if (plan.status === 'NONE') return null;
   const region = plan.targetType === 'REGION';
-  const type = region ? 'Region' : 'System';
+  const type = region ? t('Region') : t('System');
   const mapLine = (text: string, icon = 'map2.png') => (
     <div className="flex items-start gap-1 text-swu-muted">
       <img src={`/assets/buttons/${icon}`} alt="" className="size-5 shrink-0" />
@@ -1131,29 +1132,29 @@ function CartographyStatus({
     </button>
   );
   if (plan.status === 'PLANNABLE') {
-    if (labActive) return mapAction(`${type} kartographieren`, onPlan, 'map2.png');
-    return region ? null : mapLine('System nicht kartographiert');
+    if (labActive) return mapAction(t('{{type}} kartographieren', { type }), onPlan, 'map2.png');
+    return region ? null : mapLine(t('System nicht kartographiert'));
   }
   if (plan.status === 'PLANNED')
     return labActive
-      ? mapLine(`Verbleibende Messpunkte: ${plan.remainingFieldIds.length}`)
-      : mapLine(`Kartographierung ist geplant (${type})`);
+      ? mapLine(t('Verbleibende Messpunkte: {{total}}', { total: plan.remainingFieldIds.length }))
+      : mapLine(t('Kartographierung ist geplant ({{type}})', { type }));
   if (plan.status === 'MEASURED') {
     if (labActive)
-      return mapAction(`Kartographierung finalisieren (${type})`, onFinalize, 'map1.png');
-    return region ? null : mapLine(`Kartographierung ist geplant (${type})`);
+      return mapAction(t('Kartographierung finalisieren ({{type}})', { type }), onFinalize, 'map1.png');
+    return region ? null : mapLine(t('Kartographierung ist geplant ({{type}})', { type }));
   }
   if (plan.status === 'FINISHING') {
     const turnsLeft = Math.max(1, 3 - (plan.finalizationTick ?? 0));
     return mapLine(
-      `Kartographierung wird finalisiert (noch ${turnsLeft} ${turnsLeft === 1 ? 'Tick' : 'Ticks'})`,
+      t('Kartographierung wird finalisiert (noch {{turnsLeft}} {{value}})', { turnsLeft, value: turnsLeft === 1 ? t('Tick') : t('Ticks') }),
       'map1.png',
     );
   }
   if (plan.status === 'DONE' && plan.completionOutcome === 'INVALIDATED')
-    return mapLine('Kartographie ohne Belohnung beendet');
-  if (plan.status === 'DONE') return mapLine(`${type} ist kartographiert`, 'map1.png');
-  return mapLine('Kartographiestatus unbekannt');
+    return mapLine(t('Kartographie ohne Belohnung beendet'));
+  if (plan.status === 'DONE') return mapLine(t('{{type}} ist kartographiert', { type }), 'map1.png');
+  return mapLine(t('Kartographiestatus unbekannt'));
 }
 
 /** STU control_mid.twig: Tachyon-Scan line in "Informationen" while the tachyon scanner runs. */
@@ -1188,7 +1189,7 @@ function TachyonScanLine({
       await load();
       await onUpdate();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Scan fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Scan fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -1203,7 +1204,7 @@ function TachyonScanLine({
     >
       <img src={`/assets/buttons/${fresh ? 'ascan1.png' : 'ascan.png'}`} alt="" className="size-5 shrink-0" />
       <span className="leading-5">
-        Tachyon-Scan in Sektor {coordinates.x}|{coordinates.y} {fresh ? 'noch aktiv' : 'starten'}
+        {t('Tachyon-Scan in Sektor {{x}}|{{y}} {{value}}', { x: coordinates.x, y: coordinates.y, value: fresh ? t('noch aktiv') : t('starten') })}
       </span>
     </button>
   );
@@ -1223,24 +1224,24 @@ function CartographyDialog({
   const title =
     mode === 'PLAN'
       ? region
-        ? 'Region kartographieren'
-        : 'Kartographie planen'
-      : 'Kartographie finalisieren';
+        ? t('Region kartographieren')
+        : t('Kartographie planen')
+      : t('Kartographie finalisieren');
   return (
     <Dialog title={title} label={title} onClose={onClose}>
       <p>
         {mode === 'PLAN'
           ? region
-            ? 'Kartographie für diese Region planen?'
-            : 'Kartographie für dieses System planen?'
-          : 'Kartographie jetzt für 15 EPS finalisieren?'}
+            ? t('Kartographie für diese Region planen?')
+            : t('Kartographie für dieses System planen?')
+          : t('Kartographie jetzt für 15 Energie finalisieren?')}
       </p>
       <div className="mt-3 flex justify-end gap-2">
         <button type="button" onClick={onClose}>
-          Abbrechen
+          {t('Abbrechen')}
         </button>
         <button type="button" onClick={onConfirm} className="text-swu-primary">
-          Bestätigen
+          {t('Bestätigen')}
         </button>
       </div>
     </Dialog>
@@ -1284,18 +1285,17 @@ function SectorScanDialog({
   const matrixState = runtimeSystems?.MATRIX_SCANNER;
   const canAnalyze = canAnalyzeSubspace(runtimeSystems);
   const analysisBlockedReason = !scannerState || scannerState.integrity <= 0
-    ? 'Subraumfeldsensoren nicht verfügbar oder beschädigt'
+    ? t('Subraumfeldsensoren nicht verfügbar oder beschädigt')
     : scannerState.active !== true
-      ? 'Subraumfeldsensoren sind ausgeschaltet'
+      ? t('Subraumfeldsensoren sind ausgeschaltet')
       : !matrixState || matrixState.integrity <= 0
-        ? 'Intakte Matrixsensoren werden benötigt'
+        ? t('Intakte Matrixsensoren werden benötigt')
         : null;
   return (
-    <Dialog title="Sektor-Scan" label="Sektor-Scan" onClose={onClose}>
+    <Dialog title={t('Sektor-Scan')} label={t('Sektor-Scan')} onClose={onClose}>
       {scan.result.discovery?.discovered && (
         <p className="mb-2 border border-emerald-400/50 bg-emerald-400/10 p-2 text-emerald-200">
-          Neuer Datenbankeintrag: {scan.result.discovery.name} (+
-          {scan.result.discovery.prestigeAwarded} Ansehen)
+          {t('Neuer Datenbankeintrag: {{name}} (+{{prestigeAwarded}} Ansehen)', { name: scan.result.discovery.name, prestigeAwarded: scan.result.discovery.prestigeAwarded })}
         </p>
       )}
       <div className="grid grid-cols-[64px_1fr] gap-3">
@@ -1329,22 +1329,22 @@ function SectorScanDialog({
               field.fieldType.name}
           </h4>
           <div className="mt-2 grid grid-cols-2 gap-y-1">
-            <span className="text-swu-muted">Energiekosten</span>
+            <span className="text-swu-muted">{t('Energiekosten')}</span>
             <span>{field.movementEnergyCost}</span>
-            <span className="text-swu-muted">Schaden</span>
+            <span className="text-swu-muted">{t('Schaden')}</span>
             <span className="inline-flex items-center gap-1">
               {field.specialDamage} ({field.damage})
               <img
                 src="/assets/buttons/info2.png"
-                alt="Direkter Einflugschaden bei Deflektorausfall"
-                title="Direkter Einflugschaden (Schaden bei Deflektorausfall)"
+                alt={t('Direkter Einflugschaden bei Deflektorausfall')}
+                title={t('Direkter Einflugschaden (Schaden bei Deflektorausfall)')}
                 className="size-4"
               />
             </span>
           </div>
           {field.effects.length > 0 && (
             <div className="mt-2 border-t border-swu-border pt-2 text-swu-muted">
-              Effekte: {field.effects.join(', ')}
+              {t('Effekte: {{effects}}', { effects: field.effects.join(', ') })}
             </div>
           )}
         </div>
@@ -1352,15 +1352,15 @@ function SectorScanDialog({
       {signatures.length > 0 && (
         <table className="mt-3 w-full border-collapse text-left text-sm">
           <caption className="border border-swu-border bg-black/30 px-2 py-1 text-left font-bold text-swu-primary">
-            Signaturen
+            {t('Signaturen')}
           </caption>
           <thead>
             <tr className="border border-swu-border text-swu-muted">
-              <th className="px-2 py-1">Klasse</th>
-              <th className="px-2 py-1">Name</th>
-              <th className="px-2 py-1">Richtung</th>
-              <th className="px-2 py-1">Alter</th>
-              <th className="px-2 py-1">Analyse</th>
+              <th className="px-2 py-1">{t('Klasse')}</th>
+              <th className="px-2 py-1">{t('Name')}</th>
+              <th className="px-2 py-1">{t('Richtung')}</th>
+              <th className="px-2 py-1">{t('Alter')}</th>
+              <th className="px-2 py-1">{t('Analyse')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1390,10 +1390,10 @@ function SectorScanDialog({
                     className="text-swu-primary hover:text-swu-accent disabled:opacity-40"
                   >
                     {analysisPendingId === signature.id
-                      ? 'Analysiere …'
+                      ? t('Analysiere …')
                       : analysis?.signatureId === signature.id
-                        ? 'Analysiert'
-                        : 'Analysieren · 100 EPS'}
+                        ? t('Analysiert')
+                        : t('Analysieren · 100 Energie')}
                   </button>
                 </td>
               </tr>
@@ -1402,31 +1402,31 @@ function SectorScanDialog({
         </table>
       )}
       <div className="mt-3 border border-swu-border bg-black/20 p-2 text-sm" aria-live="polite">
-        <div className="font-bold text-swu-primary">Subraumanalyse</div>
+        <div className="font-bold text-swu-primary">{t('Subraumanalyse')}</div>
         {selectedSignatureId === null ? (
-          <p className="text-swu-muted">Keine Signatur ausgewählt.</p>
+          <p className="text-swu-muted">{t('Keine Signatur ausgewählt.')}</p>
         ) : analysisPendingId === selectedSignatureId ? (
-          <p>Signatur {selectedSignatureId} wird analysiert (100 EPS) …</p>
+          <p>{t('Signatur {{selectedSignatureId}} wird analysiert (100 Energie) …', { selectedSignatureId })}</p>
         ) : analysis?.signatureId === selectedSignatureId ? (
           <p>
-            Signatur {analysis.signatureId} analysiert:{' '}
+            {t('Signatur {{signatureId}} analysiert:', { signatureId: analysis.signatureId })}{' '}
             {analysis.spacecraftName == null ? '?' : <ShipName name={analysis.spacecraftName} />}
-            {' '}· {analysis.energy} EPS verbleibend.
+            {' '}{t('· {{energy}} Energie verbleibend.', { energy: analysis.energy })}
           </p>
         ) : analysisError ? (
           <p role="alert" className="text-red-300">{analysisError}</p>
         ) : (
-          <p className="text-swu-muted">Signatur {selectedSignatureId} ausgewählt.</p>
+          <p className="text-swu-muted">{t('Signatur {{selectedSignatureId}} ausgewählt.', { selectedSignatureId })}</p>
         )}
         {!canAnalyze && <p className="mt-1 text-swu-muted">{analysisBlockedReason}</p>}
       </div>
       {(fadedSignatures.uncloaked > 0 || fadedSignatures.cloaked > 0) && (
         <div className="mt-3 border border-swu-border bg-black/20 p-2 text-sm">
           <div className="font-bold text-swu-primary">
-            Verblasste Signaturen
+            {t('Verblasste Signaturen')}
           </div>
-          <div>Ungetarnt: {fadedSignatures.uncloaked}</div>
-          <div>Getarnt: {fadedSignatures.cloaked}</div>
+          <div>{t('Ungetarnt: {{uncloaked}}', { uncloaked: fadedSignatures.uncloaked })}</div>
+          <div>{t('Getarnt: {{cloaked}}', { cloaked: fadedSignatures.cloaked })}</div>
         </div>
       )}
       {(scan.result.buoys?.length ?? 0) > 0 && (
@@ -1457,13 +1457,13 @@ function BuoyTable({
   return (
     <table className="w-full border-collapse border border-swu-border bg-swu-surface text-left">
       <caption className="border border-swu-border bg-black/30 px-2 py-1 text-left font-bold text-swu-primary">
-        Bojen
+        {t('Bojen')}
       </caption>
       <thead>
         <tr className="border border-swu-border text-swu-muted">
-          <th className="px-2 py-1">Eigner</th>
-          <th className="px-2 py-1">Botschaft</th>
-          <th className="px-2 py-1">Datum</th>
+          <th className="px-2 py-1">{t('Eigner')}</th>
+          <th className="px-2 py-1">{t('Botschaft')}</th>
+          <th className="px-2 py-1">{t('Datum')}</th>
           <th className="px-2 py-1" />
         </tr>
       </thead>
@@ -1473,7 +1473,7 @@ function BuoyTable({
             <td className="px-2 py-1">{buoy.ownerName}</td>
             <td className="px-2 py-1 break-words">{buoy.text}</td>
             <td className="px-2 py-1 whitespace-nowrap">
-              {new Date(buoy.createdAt).toLocaleString('de-DE')}
+              {new Date(buoy.createdAt).toLocaleString(localeTag())}
             </td>
             <td className="px-2 py-1 whitespace-nowrap">
               <button
@@ -1482,14 +1482,14 @@ function BuoyTable({
                 onClick={() => onPickUp(buoy.id)}
                 className="text-swu-primary hover:text-swu-accent disabled:opacity-40"
               >
-                Boje aufbringen · 1 EPS
+                {t('Boje aufbringen · 1 Energie')}
               </button>{' '}
               <button
                 type="button"
                 onClick={() => onAnalyse(buoy)}
                 className="text-swu-primary hover:text-swu-accent"
               >
-                Analysieren
+                {t('Analysieren')}
               </button>
             </td>
           </tr>
@@ -1511,13 +1511,13 @@ function formatSignatureDirection(
   signature: SectorScanResult['signatures'][number],
 ): string {
   const labels = {
-    NORTH: 'Nord',
-    EAST: 'Ost',
-    SOUTH: 'Süd',
-    WEST: 'West',
+    NORTH: t('Nord'),
+    EAST: t('Ost'),
+    SOUTH: t('Süd'),
+    WEST: t('West'),
   } as const;
-  if (signature.toDirection) return `nach ${labels[signature.toDirection]}`;
-  if (signature.fromDirection) return `aus ${labels[signature.fromDirection]}`;
+  if (signature.toDirection) return t('nach {{direction}}', { direction: labels[signature.toDirection] });
+  if (signature.fromDirection) return t('aus {{direction}}', { direction: labels[signature.fromDirection] });
   return '?';
 }
 
@@ -1555,18 +1555,18 @@ export function RegionInfoDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog title={region.name} label="Regionsinfo" onClose={onClose}>
+    <Dialog title={region.name} label={t('Regionsinfo')} onClose={onClose}>
       <p className="whitespace-pre-wrap text-swu-muted">
-        {region.description ?? 'Keine Beschreibung vorhanden.'}
+        {region.description ?? t('Keine Beschreibung vorhanden.')}
       </p>
       {adminRegion && (
-        <p className="mt-2">Verwaltungsregion: {adminRegion.name}</p>
+        <p className="mt-2">{t('Verwaltungsregion: {{name}}', { name: adminRegion.name })}</p>
       )}
       <Link
         to="/database?view=regions"
         className="mt-3 inline-block text-swu-primary hover:text-swu-accent hover:underline"
       >
-        Datenbankeintrag öffnen
+        {t('Datenbankeintrag öffnen')}
       </Link>
     </Dialog>
   );
@@ -1594,7 +1594,7 @@ export function Dialog({
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
           <h3 className="font-bold text-swu-primary">{title}</h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {children}

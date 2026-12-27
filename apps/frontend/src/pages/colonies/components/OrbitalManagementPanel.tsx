@@ -5,6 +5,7 @@ import { api } from '../../../services/api';
 import { ShipName } from '../../../components/ShipName';
 import { NumberInput } from '../../../components/NumberInput';
 import { useLiveEffect } from '../../../hooks/use-live-effect';
+import { t } from '../../../lib/i18n';
 
 type ManagementSource = {
   energy: number;
@@ -81,9 +82,9 @@ type OrbitalManagementPanelProps = {
 export function OrbitalManagementPanel({
   colonyId,
   endpoint = `/colonies/${colonyId}/orbital-management`,
-  title = 'Orbitalmanagement',
-  sourceLabel = 'Kolonie-EPS',
-  shuttleDepotLabel = 'Kolonie',
+  title = t('Orbitalmanagement'),
+  sourceLabel = t('Kolonie-Energie'),
+  shuttleDepotLabel = t('Kolonie'),
   onTransferShuttles,
 }: OrbitalManagementPanelProps) {
   const [shuttleShip, setShuttleShip] = useState<ManagedShip | null>(null);
@@ -110,7 +111,7 @@ export function OrbitalManagementPanel({
         !background && setError(
           err instanceof Error
             ? err.message
-            : 'Orbitalmanagement nicht verfügbar',
+            : t('Orbitalmanagement nicht verfügbar'),
         ),
       );
   }, [endpoint]);
@@ -123,7 +124,7 @@ export function OrbitalManagementPanel({
     );
   if (!data)
     return (
-      <p className="text-xs text-swu-muted">Orbitalmanagement wird geladen…</p>
+      <p className="text-xs text-swu-muted">{t('Orbitalmanagement wird geladen…')}</p>
     );
 
   const updateValue = (
@@ -194,7 +195,7 @@ export function OrbitalManagementPanel({
       setValues(initialValues(next.ships));
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Versorgung fehlgeschlagen',
+        err instanceof Error ? err.message : t('Versorgung fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -218,7 +219,7 @@ export function OrbitalManagementPanel({
           className="m-2 border border-swu-border bg-black/30"
         >
           <div className="border-b border-swu-border px-2 py-1 text-center font-bold text-swu-primary">
-            Meldung
+            {t('Meldung')}
           </div>
           {notices.map((notice, index) => (
             <p
@@ -234,14 +235,14 @@ export function OrbitalManagementPanel({
         <table className="w-full min-w-[1080px] table-fixed border-collapse">
           <thead className="text-left text-swu-muted">
             <tr>
-              <th className="w-[18%] border border-swu-border p-1">Schiff</th>
-              <th className="w-[22%] border border-swu-border p-1">Crew</th>
-              <th className="w-[14%] border border-swu-border p-1">Batterie</th>
-              <th className="w-[19%] border border-swu-border p-1">Reaktor</th>
-              <th className="w-[16%] border border-swu-border p-1">Torpedos</th>
+              <th className="w-[18%] border border-swu-border p-1">{t('Schiff')}</th>
+              <th className="w-[22%] border border-swu-border p-1">{t('Crew')}</th>
+              <th className="w-[14%] border border-swu-border p-1">{t('Batterie')}</th>
+              <th className="w-[19%] border border-swu-border p-1">{t('Reaktor')}</th>
+              <th className="w-[16%] border border-swu-border p-1">{t('Torpedos')}</th>
               {onTransferShuttles && (
                 <th className="w-[11%] border border-swu-border p-1">
-                  Shuttle-Transfer
+                  {t('Shuttle-Transfer')}
                 </th>
               )}
             </tr>
@@ -265,7 +266,7 @@ export function OrbitalManagementPanel({
                 <td className="border border-swu-border p-1 font-bold text-swu-primary">
                   <img
                     src={shipImage(ship.shipClassId, ship.shipClassKey)}
-                    alt={`Rumpf ${stripShipNameBbCode(ship.name)}`}
+                    alt={t('Rumpf {{name}}', { name: stripShipNameBbCode(ship.name) })}
                     className="mb-1 h-8 w-14 object-contain"
                   />
                   <a
@@ -276,27 +277,26 @@ export function OrbitalManagementPanel({
                   </a>
                   {ship.cargo && (
                     <div className="text-[10px] font-normal text-swu-muted">
-                      Fracht {ship.cargo.used}/{ship.cargo.max}
+                      {t('Fracht {{used}}/{{max}}', { used: ship.cargo.used, max: ship.cargo.max })}
                     </div>
                   )}
                 </td>
                 <td className="border border-swu-border p-1">
                   {!ownCrew(ship) ? (
                     <span className="text-[10px] text-swu-muted">
-                      Nur bei eigenen Schiffen
+                      {t('Nur bei eigenen Schiffen')}
                     </span>
                   ) : (
                   <>
                   <div className="mb-1 flex justify-between text-[10px] text-swu-muted">
-                    <span>Crew</span>
+                    <span>{t('Crew')}</span>
                     <span className="font-mono">
-                      {values[ship.id]?.targetCrew ?? ship.crew.current} von{' '}
-                      {ship.crew.max} (Min. {ship.crew.minimum})
+                      {t('{{targetCrew}} von {{max}} (Min. {{minimum}})', { targetCrew: values[ship.id]?.targetCrew ?? ship.crew.current, max: ship.crew.max, minimum: ship.crew.minimum })}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     <input
-                      aria-label={`${stripShipNameBbCode(ship.name)} Crew`}
+                      aria-label={t('{{name}} Crew', { name: stripShipNameBbCode(ship.name) })}
                       type="range"
                       min={0}
                       max={ship.crew.max}
@@ -320,7 +320,7 @@ export function OrbitalManagementPanel({
                       }
                       className="border border-swu-border px-1 text-[10px]"
                     >
-                      max
+                      {t('max')}
                     </button>
                   </div>
                   </>
@@ -328,14 +328,14 @@ export function OrbitalManagementPanel({
                 </td>
                 <td className="border border-swu-border p-1">
                   <div className="mb-2 flex justify-between text-[10px] text-swu-muted">
-                    <span>Batterie</span>
+                    <span>{t('Batterie')}</span>
                     <span className="font-mono text-swu-primary">
                       {ship.battery.current ?? '?'}/{ship.battery.max}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     <NumberInput
-                      aria-label={`${stripShipNameBbCode(ship.name)} Batterie`}
+                      aria-label={t('{{name}} Batterie', { name: stripShipNameBbCode(ship.name) })}
                       min={0}
                       value={values[ship.id]?.batteryCharge || ''}
                       onChange={(event) =>
@@ -358,7 +358,7 @@ export function OrbitalManagementPanel({
                       }
                       className="border border-swu-border px-1 text-[10px]"
                     >
-                      max
+                      {t('max')}
                     </button>
                   </div>
                 </td>
@@ -370,7 +370,7 @@ export function OrbitalManagementPanel({
                     {ship.reactor.profile.label} · +
                     {ship.reactor.profile.loadUnits}
                     <NumberInput
-                      aria-label={`${stripShipNameBbCode(ship.name)} Reaktor`}
+                      aria-label={t('{{name}} Reaktor', { name: stripShipNameBbCode(ship.name) })}
                       min={0}
                       value={values[ship.id]?.reactorLoad || ''}
                       onChange={(event) =>
@@ -393,14 +393,14 @@ export function OrbitalManagementPanel({
                       }
                       className="ml-1 border border-swu-border px-1 text-[10px]"
                     >
-                      max
+                      {t('max')}
                     </button>
                   </div>
                   <div className="flex gap-1">
                     {ship.reactor.profile.costs.map((cost) => (
                       <span
                         key={cost.commodityId}
-                        title={`${cost.amount} pro Ladepaket`}
+                        title={t('{{amount}} pro Ladepaket', { amount: cost.amount })}
                       >
                         <img
                           src={commodityImage(cost.commodityId)}
@@ -414,14 +414,13 @@ export function OrbitalManagementPanel({
                 </td>
                 <td className="border border-swu-border p-1 font-mono">
                   <div>
-                    Geladen:{' '}
-                    {ship.torpedoes
+                    {t('Geladen: {{value}}', { value: ship.torpedoes
                       ? `${torpedoName(ship, ship.torpedoes.torpedoTypeId)} ${ship.torpedoes.amount}`
-                      : '0'}
+                      : '0' })}
                   </div>
                   {(ship.possibleTorpedoTypes ?? []).length === 0 ? (
                     <div className="text-[10px] text-swu-muted">
-                      Keine passenden Torpedos im Lager
+                      {t('Keine passenden Torpedos im Lager')}
                     </div>
                   ) : (
                     <>
@@ -435,11 +434,11 @@ export function OrbitalManagementPanel({
                             alt=""
                             className="inline size-4"
                           />
-                          {type.name} ({type.stock} im Lager)
+                          {t('{{name}} ({{stock}} im Lager)', { name: type.name, stock: type.stock })}
                         </div>
                       ))}
                       <select
-                        aria-label={`${stripShipNameBbCode(ship.name)} Torpedotyp`}
+                        aria-label={t('{{name}} Torpedotyp', { name: stripShipNameBbCode(ship.name) })}
                         value={values[ship.id]?.torpedoTypeId ?? 0}
                         // A loaded type must be unloaded before switching (backend rule).
                         disabled={(ship.torpedoes?.amount ?? 0) > 0}
@@ -460,7 +459,7 @@ export function OrbitalManagementPanel({
                       </select>
                       <div className="mt-1 flex items-center">
                         <NumberInput
-                          aria-label={`${stripShipNameBbCode(ship.name)} Torpedomenge`}
+                          aria-label={t('{{name}} Torpedomenge', { name: stripShipNameBbCode(ship.name) })}
                           min={0}
                           value={values[ship.id]?.torpedoLoad || ''}
                           onChange={(event) =>
@@ -477,7 +476,7 @@ export function OrbitalManagementPanel({
                           onClick={() => updateValue(ship.id, 'torpedoLoad', 99)}
                           className="ml-1 border border-swu-border px-1 text-[10px]"
                         >
-                          max
+                          {t('max')}
                         </button>
                       </div>
                     </>
@@ -496,7 +495,7 @@ export function OrbitalManagementPanel({
                           onClick={() => setShuttleShip(ship)}
                           className="border border-swu-border px-1 text-[10px] hover:border-swu-accent"
                         >
-                          Shuttle-Management öffnen
+                          {t('Shuttle-Management öffnen')}
                         </button>
                       ))}
                   </td>
@@ -510,7 +509,7 @@ export function OrbitalManagementPanel({
                   colSpan={columns}
                   className="border border-swu-border p-2 text-swu-muted"
                 >
-                  Keine Schiffe verfügbar.
+                  {t('Keine Schiffe verfügbar.')}
                 </td>
               </tr>
             )}
@@ -524,7 +523,7 @@ export function OrbitalManagementPanel({
           onClick={() => void execute()}
           className="border border-swu-accent px-3 py-1 text-swu-accent disabled:opacity-40"
         >
-          {pending ? 'Versorge…' : 'Ausführen'}
+          {pending ? t('Versorge…') : t('Ausführen')}
         </button>
         {error && (
           <p role="alert" className="text-red-300">
@@ -581,7 +580,7 @@ function ShuttleTransferDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Shuttle-Transfer ${stripShipNameBbCode(ship.name)}`}
+      aria-label={t('Shuttle-Transfer {{name}}', { name: stripShipNameBbCode(ship.name) })}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -590,23 +589,23 @@ function ShuttleTransferDialog({
       <section className="w-full max-w-md border border-swu-border bg-swu-bg text-xs">
         <header className="flex items-center justify-between border-b border-swu-border px-3 py-2">
           <h3 className="font-bold text-swu-primary">
-            Shuttle-Transfer: <ShipName name={ship.name} />
+            {t('Shuttle-Transfer:')}{' '}<ShipName name={ship.name} />
           </h3>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {shuttles.items.length === 0 ? (
           <p className="p-3 text-swu-muted">
-            Keine Shuttles auf Schiff oder {depotLabel}.
+            {t('Keine Shuttles auf Schiff oder {{depotLabel}}.', { depotLabel })}
           </p>
         ) : (
           <table className="w-full border-collapse">
             <thead className="text-left text-swu-muted">
               <tr>
-                <th className="border border-swu-border p-1">Shuttle-Typ</th>
+                <th className="border border-swu-border p-1">{t('Shuttle-Typ')}</th>
                 <th className="border border-swu-border p-1">{depotLabel}</th>
-                <th className="border border-swu-border p-1">Auf dem Schiff</th>
+                <th className="border border-swu-border p-1">{t('Auf dem Schiff')}</th>
               </tr>
             </thead>
             <tbody>
@@ -629,7 +628,7 @@ function ShuttleTransferDialog({
                     </td>
                     <td className="border border-swu-border p-1">
                       <NumberInput
-                        aria-label={`${item.name} auf dem Schiff`}
+                        aria-label={t('{{name}} auf dem Schiff', { name: item.name })}
                         min={min}
                         max={item.ship + item.colony}
                         value={target}
@@ -653,7 +652,7 @@ function ShuttleTransferDialog({
         )}
         <footer className="flex items-center gap-2 border-t border-swu-border p-2">
           <span className={total > shuttles.capacity ? 'text-red-300' : 'text-swu-muted'}>
-            Summe: {total}/{shuttles.capacity}
+            {t('Summe: {{total}}/{{capacity}}', { total, capacity: shuttles.capacity })}
           </span>
           <button
             type="button"
@@ -664,7 +663,7 @@ function ShuttleTransferDialog({
             }}
             className="ml-auto border border-swu-accent px-3 py-1 text-swu-accent disabled:opacity-40"
           >
-            Transfer starten
+            {t('Transfer starten')}
           </button>
         </footer>
       </section>
@@ -699,7 +698,7 @@ function initialValues(ships: ManagedShip[]): Record<number, ShipValues> {
 }
 
 function torpedoName(ship: ManagedShip, typeId: number): string {
-  return ship.possibleTorpedoTypes?.find((type) => type.id === typeId)?.name ?? `Typ ${typeId}`;
+  return ship.possibleTorpedoTypes?.find((type) => type.id === typeId)?.name ?? t('Typ {{typeId}}', { typeId });
 }
 
 function ownCrew(ship: ManagedShip): ship is ManagedShip & { crew: NonNullable<ManagedShip['crew']> } {
@@ -711,12 +710,12 @@ function groupShips(ships: ManagedShip[]): Array<[string, ManagedShip[]]> {
   const groups = new Map<string, ManagedShip[]>();
   for (const ship of ships) {
     const fleet =
-      ship.fleetName ?? (ship.fleetId != null ? `Flotte #${ship.fleetId}` : 'Einzelschiffe');
+      ship.fleetName ?? (ship.fleetId != null ? t('Flotte #{{fleetId}}', { fleetId: ship.fleetId }) : t('Einzelschiffe'));
     const label =
       ship.ownerName === undefined && ship.fleetName === undefined
         ? ''
         : ship.ownerName
-          ? `${fleet} von ${ship.ownerName}`
+          ? t('{{fleet}} von {{owner}}', { fleet, owner: ship.ownerName })
           : fleet;
     groups.set(label, [...(groups.get(label) ?? []), ship]);
   }

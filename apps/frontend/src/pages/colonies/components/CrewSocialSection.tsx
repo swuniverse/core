@@ -6,6 +6,7 @@ import {
 } from '@swuniverse/shared';
 import type { ColonyDetailV2 } from '../types';
 import { NumberInput as NumberField } from '../../../components/NumberInput';
+import { t } from '../../../lib/i18n';
 
 export function CrewSocialSection({
   social,
@@ -52,7 +53,7 @@ export function CrewSocialSection({
     <div className="space-y-2 text-xs">
       <section className="overflow-hidden border border-swu-border bg-swu-surface">
         <div className="px-3 py-1.5 text-center text-[10px] font-bold text-swu-muted uppercase border-b border-swu-border">
-          Crewberechnung dieser Kolonie
+          {t('Crewberechnung dieser Kolonie')}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-swu-border/30">
           <SocialRow
@@ -64,57 +65,57 @@ export function CrewSocialSection({
             value={social.local.secondaryEffect.value}
           />
           <SocialRow
-            label={`${social.local.lifeStandard.name} (Account)`}
+            label={t('{{name}} (Account)', { name: social.local.lifeStandard.name })}
             value={`${social.local.accountLifeStandard.percent}%`}
           />
           <SocialRow
-            label={`${social.local.lifeStandard.name} dieser Kolonie`}
+            label={t('{{name}} dieser Kolonie', { name: social.local.lifeStandard.name })}
             value={social.local.lifeStandard.absolute}
           />
           <SocialRow
-            label="Negativeffekt (Bevölkerung)"
+            label={t('Negativeffekt (Bevölkerung)')}
             value={social.local.populationEffect}
           />
           <SocialRow
             label={
               social.local.miseryActive
-                ? 'Elend'
-                : 'Elend (wirkt noch nicht auf die Crew)'
+                ? t('Elend')
+                : t('Elend (wirkt noch nicht auf die Crew)')
             }
             value={social.local.misery}
-            title={`Arbeit: ${social.local.miseryBreakdown.fromWorkers} (${social.local.miseryBreakdown.workers} Arbeiter / 10), Upgrades: ${social.local.miseryBreakdown.fromUpgrades}, Kuppeln: ${social.local.miseryBreakdown.fromHousing}`}
+            title={t('Arbeit: {{fromWorkers}} ({{workers}} Arbeiter / 10), Upgrades: {{fromUpgrades}}, Kuppeln: {{fromHousing}}', { fromWorkers: social.local.miseryBreakdown.fromWorkers, workers: social.local.miseryBreakdown.workers, fromUpgrades: social.local.miseryBreakdown.fromUpgrades, fromHousing: social.local.miseryBreakdown.fromHousing })}
           />
-          <SocialRow label="Erzeugte Crew" value={social.local.generatedCrew} />
+          <SocialRow label={t('Erzeugte Crew')} value={social.local.generatedCrew} />
         </div>
       </section>
 
       <section className="overflow-hidden border border-swu-border bg-swu-surface">
         <div className="px-3 py-1.5 text-center text-[10px] font-bold text-swu-muted uppercase border-b border-swu-border">
-          Globale Crewübersicht
+          {t('Globale Crewübersicht')}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-swu-border/30">
           <SocialRow
-            label="Globales Crewlimit"
+            label={t('Globales Crewlimit')}
             value={social.global.globalCrewLimit}
           />
           <SocialRow
-            label="Grundversorgung / Bevölkerung (Account)"
+            label={t('Grundversorgung / Bevölkerung (Account)')}
             value={`${social.local.accountLifeStandard.absolute} / ${social.local.accountLifeStandard.population}`}
           />
           <SocialRow
-            label="Crew auf Schiffen"
+            label={t('Crew auf Schiffen')}
             value={social.global.crewOnShips}
           />
           <SocialRow
-            label="Verfügbare Crew auf Kolonie"
+            label={t('Verfügbare Crew auf Kolonie')}
             value={social.global.availableCrewOnColony}
           />
           <SocialRow
-            label="Crew in Ausbildung"
+            label={t('Crew in Ausbildung')}
             value={social.global.inTraining}
           />
           <SocialRow
-            label="Noch ausbildbar"
+            label={t('Noch ausbildbar')}
             value={social.global.trainableRemaining}
           />
         </div>
@@ -122,7 +123,7 @@ export function CrewSocialSection({
 
       <section className="overflow-hidden border border-swu-border bg-swu-surface">
         <div className="px-3 py-1.5 text-center text-[10px] font-bold text-swu-muted uppercase border-b border-swu-border">
-          Lokaler Crewrechner
+          {t('Lokaler Crewrechner')}
         </div>
         <div className="grid grid-cols-1 gap-2 p-2 md:grid-cols-3">
           <NumberInput
@@ -136,24 +137,24 @@ export function CrewSocialSection({
             onChange={setSecondary}
           />
           <NumberInput
-            label="Bevölkerung (Kolonie)"
+            label={t('Bevölkerung (Kolonie)')}
             value={population}
             onChange={setPopulation}
           />
-          <NumberInput label="Arbeiter" value={workers} onChange={setWorkers} />
-          <NumberInput label="Elend" value={misery} onChange={setMisery} />
+          <NumberInput label={t('Arbeiter')} value={workers} onChange={setWorkers} />
+          <NumberInput label={t('Elend')} value={misery} onChange={setMisery} />
           <NumberInput
-            label="Grundversorgung (Account, absolut)"
+            label={t('Grundversorgung (Account, absolut)')}
             value={lifeStandardAbsolute}
             onChange={setLifeStandardAbsolute}
           />
           <NumberInput
-            label="Bevölkerung (Account)"
+            label={t('Bevölkerung (Account)')}
             value={accountPopulation}
             onChange={setAccountPopulation}
           />
           <div className="md:col-span-3 rounded border border-swu-border bg-swu-bg px-3 py-2">
-            Errechnete Crew:{' '}
+            {t('Errechnete Crew:')}{' '}
             <span className="text-swu-primary font-mono font-bold">
               {calculatedCrew}
             </span>

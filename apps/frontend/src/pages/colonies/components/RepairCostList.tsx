@@ -1,5 +1,6 @@
 import { commodityImage } from '../../../lib/assets';
 import type { BuildingRepairPlan, CommodityDef } from '../types';
+import { t } from '../../../lib/i18n';
 
 type RepairCost = BuildingRepairPlan['costs'][number];
 
@@ -24,18 +25,18 @@ export function hasRepairCostShortage({
 
 export function repairErrorMessage(error: unknown): string {
   const message =
-    error instanceof Error ? error.message : 'Reparatur fehlgeschlagen';
+    error instanceof Error ? error.message : t('Reparatur fehlgeschlagen');
   const exactTranslations: Record<string, string> = {
-    'Field not found': 'Feld nicht gefunden',
-    'Colony not found': 'Kolonie nicht gefunden',
+    'Field not found': t('Feld nicht gefunden'),
+    'Colony not found': t('Kolonie nicht gefunden'),
     'No completed building on this field':
-      'Auf diesem Feld steht kein fertiges Gebäude',
-    'Building is not damaged': 'Gebäude ist nicht beschädigt',
-    'Building is not repairable': 'Gebäude ist nicht reparierbar',
+      t('Auf diesem Feld steht kein fertiges Gebäude'),
+    'Building is not damaged': t('Gebäude ist nicht beschädigt'),
+    'Building is not repairable': t('Gebäude ist nicht reparierbar'),
     'Not enough resources in colony storage':
-      'Nicht genügend Waren im Kolonielager',
+      t('Nicht genügend Waren im Kolonielager'),
     'Cannot repair orbital buildings while colony is blockaded':
-      'Orbitalgebäude können während einer Blockade nicht repariert werden',
+      t('Orbitalgebäude können während einer Blockade nicht repariert werden'),
   };
   if (exactTranslations[message]) return exactTranslations[message];
 
@@ -44,9 +45,9 @@ export function repairErrorMessage(error: unknown): string {
   );
   if (shortage) {
     const resource = /^energy$/i.test(shortage[1])
-      ? 'Energie'
-      : shortage[1].replace(/^resource #/i, 'Ware #');
-    return `Nicht genug ${resource}: benötigt ${shortage[2]}, vorhanden ${shortage[3]}`;
+      ? t('Energie')
+      : shortage[1].replace(/^resource #(\d+)$/i, (_, id) => t('Ware #{{id}}', { id }));
+    return t('Nicht genug {{resource}}: benötigt {{need}}, vorhanden {{have}}', { resource, need: shortage[2], have: shortage[3] });
   }
 
   return message;
@@ -66,9 +67,9 @@ export function RepairCostList({
   commodityMap: Record<number, CommodityDef>;
 }) {
   return (
-    <div className="space-y-1" aria-label="Reparaturkosten verfügbar / benötigt">
+    <div className="space-y-1" aria-label={t('Reparaturkosten verfügbar / benötigt')}>
       <CostRow
-        label="Energie"
+        label={t('Energie')}
         image="/assets/buttons/e_trans2.png"
         available={energyAvailable}
         needed={energyCost}
@@ -76,7 +77,7 @@ export function RepairCostList({
       {costs.map((cost) => {
         const commodity = commodityMap[cost.commodityId];
         const name =
-          commodity?.name || commodity?.nameShort || `Ware #${cost.commodityId}`;
+          commodity?.name || commodity?.nameShort || t('Ware #{{commodityId}}', { commodityId: cost.commodityId });
         return (
           <CostRow
             key={cost.commodityId}

@@ -15,7 +15,7 @@ describe('ShipFacts', () => {
     const facts = screen.getByLabelText('Schiffswerte');
     for (const line of [
       'Hüllenstärke: 387', 'Schildstärke: 340', 'Waffenschaden: 75', 'Torpedolevel: 3 (Schaden 210)', 'Sensorreichweite: 4', 'Ausweichchance: 10 %',
-      'Crew: min. 2 / max. 8', 'Frachtkapazität: 1.200', 'Flugkosten: 3 EPS/Feld', 'Hyperantrieb-Kapazität: 80', 'EPS-Kapazität: 182',
+      'Crew: min. 2 / max. 8', 'Frachtkapazität: 1.200', 'Flugkosten: 3 Energie/Feld', 'Hyperantrieb-Kapazität: 80', 'Energiekapazität: 182',
     ]) {
       expect(within(facts).getByText(line)).toBeTruthy();
     }

@@ -234,10 +234,10 @@ describe('ShipOperationsPanel', () => {
       />,
     );
     expect(
-      await screen.findByRole('dialog', { name: 'EPS Verbrauch' }),
+      await screen.findByRole('dialog', { name: 'Energieverbrauch' }),
     ).toBeTruthy();
     expect(screen.getByText('Lebenserhaltung')).toBeTruthy();
-    expect(screen.getByText('1 EPS')).toBeTruthy();
+    expect(screen.getByText('1 Energie')).toBeTruthy();
   });
 
   it('shows the crew count when no individual roster is present', async () => {

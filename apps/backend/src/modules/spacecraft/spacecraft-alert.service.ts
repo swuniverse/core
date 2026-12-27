@@ -59,7 +59,7 @@ export class SpacecraftAlertService {
     if (levelCost > 0) {
       if (ship.energy < levelCost)
         throw new BadRequestException(
-          'Nicht genügend EPS zum Wechsel der Alarmstufe',
+          'Nicht genügend Energie zum Wechsel der Alarmstufe',
         );
       ship.energy -= levelCost;
     }
@@ -126,7 +126,7 @@ export class SpacecraftAlertService {
         !reason &&
         (!systems.EPS || systems.EPS.integrity <= 0 || ship.energy < 1)
       )
-        reason = 'Nicht genügend EPS';
+        reason = 'Nicht genügend Energie';
       if (reason) {
         reject(key, reason);
         continue;

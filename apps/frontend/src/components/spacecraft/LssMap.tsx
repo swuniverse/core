@@ -26,6 +26,7 @@ import { isStarObject } from '../../lib/starmap-render';
 import { terrainAppearance, nebulaEdgeMask, systemFieldBackground, isNebulaTerrain } from '../../lib/map-terrain';
 import { getStarTileConfig, getStarTileIdAt } from '../../lib/star-tiles';
 import { getNebulaCloudDomStyle } from '../../lib/nebula-cloud';
+import { t } from '../../lib/i18n';
 
 const CORONA_HINT = 'Korona: lädt Hyperantrieb und Reaktor um je 10 pro Tick, beschädigt Schilde und Hülle';
 const STAR_CORE_HINT = 'Sternkern: Einflug zerstört das Schiff';
@@ -217,7 +218,7 @@ function fieldEffects(field: {
 
 function anomalyText(field: { anomalies?: AnomalyViewDto[] }): string {
   return field.anomalies?.length
-    ? `, Anomalie: ${field.anomalies.map(formatAnomaly).join(', ')}`
+    ? `, ${t('Anomalie: {{anomaly}}', { anomaly: field.anomalies.map(formatAnomaly).join(', ') })}`
     : '';
 }
 
@@ -226,9 +227,9 @@ function fieldEffectText(field: {
   fieldType?: FieldType;
 }): string {
   const descriptions = fieldEffects(field).map(
-    (effect) => fieldEffectDefinition(effect).description,
+    (effect) => t(fieldEffectDefinition(effect).description),
   );
-  return descriptions.length > 0 ? `, Effekte: ${descriptions.join(', ')}` : '';
+  return descriptions.length > 0 ? `, ${t('Effekte: {{effects}}', { effects: descriptions.join(', ') })}` : '';
 }
 
 const OBJECT_TYPE_EMOJI: Record<number, string> = {
@@ -250,7 +251,7 @@ function SubspaceTraces({ traces }: { traces: SubspaceTraceOverlay[] }) {
       {traces.map((trace) => (
         <span
           key={trace.signatureId}
-          aria-label={`Subraumspur auf Feld ${trace.x},${trace.y}: ${trace.directions.join(', ')}${trace.analyzed ? ', analysiert' : ''}`}
+          aria-label={t('Subraumspur auf Feld {{x}},{{y}}: {{directions}}{{value}}', { x: trace.x, y: trace.y, directions: trace.directions.join(', '), value: trace.analyzed ? t(', analysiert') : '' })}
           className={`pointer-events-none absolute inset-0 z-10 ${trace.analyzed ? 'text-amber-300' : 'text-cyan-300/80'}`}
         >
           {trace.directions.map((direction) => (
@@ -409,7 +410,7 @@ export function LssMap({
                 const signatureCount = signaturesByPosition.get(`${x},${y}`);
                 const subspaceTraces = tracesByPosition.get(`${x},${y}`) ?? [];
                 const signatureLabel = signatureCount
-                  ? `, ${signatureCount} sichtbare ${signatureCount === 1 ? 'Signatur' : 'Signaturen'}`
+                  ? `, ${signatureCount === 1 ? t('1 sichtbare Signatur') : t('{{total}} sichtbare Signaturen', { total: signatureCount })}`
                   : '';
 
                 if (localMap.mode === 'galaxy') {
@@ -429,7 +430,7 @@ export function LssMap({
                     return (
                       <div
                         key={`redacted-${x}-${y}`}
-                        aria-label={`Feld ${x},${y}: Sensordaten blockiert`}
+                        aria-label={t('Feld {{x}},{{y}}: Sensordaten blockiert', { x, y })}
                         className="bg-black border border-slate-900/50"
                         style={{ width: cellSize, height: cellSize }}
                       />
@@ -454,7 +455,7 @@ export function LssMap({
                       type="button"
                       onClick={() => onFieldClick(x, y)}
                       style={{ width: cellSize, height: cellSize }}
-                      aria-label={`Feld ${x},${y}: ${field.fieldType.name}${field.starSystem ? `, ${field.starSystem.name}` : ''}${field.regionName ? `, Region: ${field.regionName}` : ''}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
+                      aria-label={t('Feld {{x}},{{y}}: {{name}}{{value}}{{value2}}{{value3}}{{value4}}{{value5}}{{signatureLabel}}{{field}}{{field2}}', { x, y, name: field.fieldType.name, value: field.starSystem ? `, ${field.starSystem.name}` : '', value2: field.regionName ? t(', Region: {{regionName}}', { regionName: field.regionName }) : '', value3: isShip ? t(', aktuelles Schiff') : '', value4: isTarget ? t(', Ziel') : '', value5: isCartographyPoint ? t(', verbleibender Messpunkt') : '', signatureLabel, field: anomalyText(field), field2: fieldEffectText(field) })}
                       className={[
                         'relative border text-[10px] flex items-center justify-center transition-all',
                         getGalaxyFieldStyle(field.fieldType.key),
@@ -467,7 +468,7 @@ export function LssMap({
                           ? 'shadow-[0_0_8px_rgba(255,220,120,0.3)]'
                           : '',
                       ].join(' ')}
-                      title={`[${x},${y}] ${field.fieldType.name}${field.starSystem ? ` · ${field.starSystem.name}` : ''}${field.regionName ? ` · Region: ${field.regionName}` : ''}${signatureLabel}${anomalyText(field)}`}
+                      title={`[${x},${y}] ${field.fieldType.name}${field.starSystem ? ` · ${field.starSystem.name}` : ''}${field.regionName ? ` ${t('· Region: {{regionName}}', { regionName: field.regionName })}` : ''}${signatureLabel}${anomalyText(field)}`}
                     >
                       {systemAsset ? (
                         <img
@@ -531,7 +532,7 @@ export function LssMap({
                   return (
                     <div
                       key={`redacted-${x}-${y}`}
-                      aria-label={`Feld ${x},${y}: Sensordaten blockiert`}
+                      aria-label={t('Feld {{x}},{{y}}: Sensordaten blockiert', { x, y })}
                       className="bg-black border border-slate-900/50"
                       style={{ width: cellSize, height: cellSize }}
                     />
@@ -600,8 +601,8 @@ export function LssMap({
                     type="button"
                     onClick={() => onFieldClick(x, y)}
                     style={{ width: cellSize, height: cellSize }}
-                    aria-label={`Feld ${x},${y}: ${field.celestialObject?.name ?? field.fieldType.name}${isShip ? ', aktuelles Schiff' : ''}${isTarget ? ', Ziel' : ''}${isCartographyPoint ? ', verbleibender Messpunkt' : ''}${isMissionField ? ', Auftragsziel' : ''}${isCorona ? `, ${CORONA_HINT}` : ''}${isSunCore ? `, ${STAR_CORE_HINT}` : ''}${signatureLabel}${anomalyText(field)}${fieldEffectText(field)}`}
-                    title={[isMissionField && 'Auftragsziel', isCorona ? CORONA_HINT : isSunCore ? STAR_CORE_HINT : null].filter(Boolean).join(' · ') || undefined}
+                    aria-label={t('Feld {{x}},{{y}}: {{name}}{{value}}{{value2}}{{value3}}{{value4}}{{value5}}{{value6}}{{signatureLabel}}{{field}}{{field2}}', { x, y, name: field.celestialObject?.name ?? field.fieldType.name, value: isShip ? t(', aktuelles Schiff') : '', value2: isTarget ? t(', Ziel') : '', value3: isCartographyPoint ? t(', verbleibender Messpunkt') : '', value4: isMissionField ? t(', Auftragsziel') : '', value5: isCorona ? `, ${t(CORONA_HINT)}` : '', value6: isSunCore ? `, ${t(STAR_CORE_HINT)}` : '', signatureLabel, field: anomalyText(field), field2: fieldEffectText(field) })}
+                    title={[isMissionField && t('Auftragsziel'), isCorona ? t(CORONA_HINT) : isSunCore ? t(STAR_CORE_HINT) : null].filter(Boolean).join(' · ') || undefined}
                     className={[
                       showStarTile
                         ? 'relative flex items-center justify-center overflow-hidden border-0 rounded-none'

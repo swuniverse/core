@@ -118,9 +118,14 @@ describe('LandingPage', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('offers the language in the page header', () => {
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    expect(screen.getByRole('combobox', { name: 'Sprache' }).closest('header')).toBeTruthy();
+  });
+
   it('links to login, registration and the legal pages', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
-    expect(screen.getAllByRole('link', { name: 'Login' })[0].getAttribute('href')).toBe('/login');
+    expect(screen.getAllByRole('link', { name: 'Login' })[0].getAttribute('href')).toBe('#login');
     expect(screen.getAllByRole('link', { name: 'Registrieren' })[0].getAttribute('href')).toBe('/register');
     for (const [name, href] of [['Impressum', '/impressum'], ['Datenschutz', '/datenschutz'], ['Hilfe', '/hilfe']]) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
@@ -183,6 +188,11 @@ describe('LandingPage', () => {
     expect(screen.getByLabelText('Login Formular')).toBeTruthy();
     expect(screen.getByLabelText('Login-Name')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Passwort vergessen?' }).getAttribute('href')).toBe('/lost-password');
+  });
+
+  it('confirms the vacation mode after the logout it causes', () => {
+    render(<MemoryRouter initialEntries={['/?vacation=activated']}><LandingPage /></MemoryRouter>);
+    expect(screen.getByText(/Urlaubsmodus aktiviert/)).toBeTruthy();
   });
 
   it('ranks the selectable factions in the galaxy overview from the API', async () => {

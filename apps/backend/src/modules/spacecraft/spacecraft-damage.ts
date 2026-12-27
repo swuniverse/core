@@ -82,7 +82,7 @@ export const SYSTEM_NAMES: Record<SpacecraftRuntimeSystemKey, string> = {
   COLONY_SPHERE: 'Kolonisierungssphäre',
   LIFE_SUPPORT: 'Lebenserhaltung',
   DEFLECTOR: 'Deflektor',
-  BEAM_BLOCKER: 'Beamblocker',
+  BEAM_BLOCKER: 'Transferblocker',
   UPLINK: 'Kooperationsuplink',
 };
 

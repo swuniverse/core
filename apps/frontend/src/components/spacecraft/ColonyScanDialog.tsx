@@ -1,6 +1,7 @@
 import { PlayerName } from '../PlayerName';
 import { BbCodeText } from '../BbCodeText';
 import { Link } from 'react-router-dom';
+import { t } from '../../lib/i18n';
 
 export type ColonyScan = {
   systemReference?: { id: number; href: string };
@@ -50,40 +51,40 @@ export function ColonyScanDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kolonie-Oberflächenscan"
+      aria-label={t('Kolonie-Oberflächenscan')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
     >
       <section className="w-full max-w-xl border border-swu-border bg-swu-bg p-3 text-xs">
         <header className="mb-2 flex justify-between border-b border-swu-border pb-2">
           <div>
             <h3 className="font-bold text-swu-primary">
-              Kolonie-Oberflächenscan: <BbCodeText text={scan.colony.name} as="span" inlineOnly />
+              {t('Kolonie-Oberflächenscan:')}{' '}<BbCodeText text={scan.colony.name} as="span" inlineOnly />
             </h3>
             <p className="text-swu-muted">
-              Besitzer: <PlayerName name={scan.colony.owner.username ?? 'unbekannt'} />
+              {t('Besitzer:')}{' '}<PlayerName name={scan.colony.owner.username ?? 'unbekannt'} />
             </p>
             {scan.systemReference && (
               <Link
                 to={scan.systemReference.href}
-                aria-label="Systemdatenbank öffnen"
+                aria-label={t('Systemdatenbank öffnen')}
                 className="text-swu-accent hover:text-swu-primary"
               >
-                Systemdatenbank öffnen
+                {t('Systemdatenbank öffnen')}
               </Link>
             )}
           </div>
           <button type="button" onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         {scan.surface.deposits.length > 0 && (
           <div className="mb-3 border border-swu-border p-2">
-            <h4 className="mb-1 font-bold text-swu-primary">Ressourcenvorkommen</h4>
+            <h4 className="mb-1 font-bold text-swu-primary">{t('Ressourcenvorkommen')}</h4>
             <div className="grid gap-1 sm:grid-cols-2">
               {scan.surface.deposits.map((deposit) => (
                 <div key={deposit.commodityId} className="flex justify-between text-swu-muted">
                   <span>{deposit.commodityName}</span>
-                  <span>min: {deposit.minAmount}, max: {deposit.maxAmount}</span>
+                  <span>{t('min: {{minAmount}}, max: {{maxAmount}}', { minAmount: deposit.minAmount, maxAmount: deposit.maxAmount })}</span>
                 </div>
               ))}
             </div>
@@ -100,7 +101,7 @@ export function ColonyScanDialog({
               key={field.fieldIndex}
               className="aspect-square rounded border border-swu-border/50 p-1 text-[10px]"
               style={{ backgroundColor: FIELD_COLORS[field.fieldType] ?? '#1f2937' }}
-              title={field.buildingName ?? `Feld ${field.fieldIndex}`}
+              title={field.buildingName ?? t('Feld {{fieldIndex}}', { fieldIndex: field.fieldIndex })}
             >
               <div className="flex justify-between">
                 <span>{field.fieldIndex}</span>
@@ -108,7 +109,7 @@ export function ColonyScanDialog({
               </div>
               {field.hasBuilding && (
                 <div className="truncate">
-                  {field.buildingName ?? 'Gebäude'}
+                  {field.buildingName ?? t('Gebäude')}
                 </div>
               )}
               {field.hasBuilding && field.integrityPercent != null && (
@@ -119,9 +120,9 @@ export function ColonyScanDialog({
                   type="button"
                   onClick={() => onAttack(field.fieldIndex)}
                   className="mt-1 text-red-300 hover:text-red-200"
-                  aria-label={`${field.buildingName ?? `Gebäude auf Feld ${field.fieldIndex}`} angreifen`}
+                  aria-label={t('{{buildingName}} angreifen', { buildingName: field.buildingName ?? t('Gebäude auf Feld {{fieldIndex}}', { fieldIndex: field.fieldIndex }) })}
                 >
-                  Angreifen
+                  {t('Angreifen')}
                 </button>
               )}
             </div>

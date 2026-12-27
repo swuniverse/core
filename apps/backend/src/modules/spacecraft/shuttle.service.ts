@@ -89,7 +89,7 @@ export class ShuttleService {
         blockReason:
           blockReason ??
           (ship.energy < plan.energyCost
-            ? `${plan.energyCost} EPS erforderlich`
+            ? `${plan.energyCost} Energie erforderlich`
             : roster.filter((row) => row.userId === userId).length -
                   ship.crewRequired <
                 plan.crewRequired
@@ -356,7 +356,7 @@ export class ShuttleService {
       if (own.length - carrier.crewRequired < plan.crewRequired)
         throw new BadRequestException('Nicht genug freie Crew');
       if (carrier.energy < plan.energyCost)
-        throw new BadRequestException(`${plan.energyCost} EPS erforderlich`);
+        throw new BadRequestException(`${plan.energyCost} Energie erforderlich`);
       const shuttle = await commissionShip(manager, this.gameData, {
         hull,
         name: hull.name,

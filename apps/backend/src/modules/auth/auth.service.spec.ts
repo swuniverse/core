@@ -67,10 +67,15 @@ function setup(
     createQueryBuilder: jest.fn(() => playerCountQuery),
   };
   const txFactionRepo = { findOne: jest.fn(async () => faction) };
+  const txSettingRepo = { insert: jest.fn(async () => undefined) };
   const manager = {
     query: jest.fn(),
     getRepository: jest.fn((entity: { name: string }) =>
-      entity.name === 'User' ? txUserRepo : txFactionRepo,
+      entity.name === 'User'
+        ? txUserRepo
+        : entity.name === 'UserSetting'
+          ? txSettingRepo
+          : txFactionRepo,
     ),
   };
   const dataSource = {
@@ -124,11 +129,14 @@ function setup(
     gameStatusService as never,
     {} as never,
     config as never,
-    { getSettings: jest.fn(async () => ({ default_view: 'maindesk' })) } as never,
+    {
+      getSettings: jest.fn(async () => ({ default_view: 'maindesk' })),
+      getLocale: jest.fn(async () => 'en'),
+    } as never,
     [new EmailVerificationAccessCheck()],
   );
 
-  return { service, userRepo, txUserRepo, mailService, jwtService };
+  return { service, userRepo, txUserRepo, txSettingRepo, mailService, jwtService };
 }
 
 describe('AuthService email verification', () => {
@@ -205,6 +213,20 @@ describe('AuthService email verification', () => {
         unknown
       >;
       expect(sha256(token)).toBe(created.emailVerificationTokenHash);
+    });
+
+    it('stores the language of the registration page only when one was sent', async () => {
+      const { service, txSettingRepo } = setup();
+
+      await service.register(dto);
+      expect(txSettingRepo.insert).not.toHaveBeenCalled();
+
+      await service.register({ ...dto, language: 'en' });
+      expect(txSettingRepo.insert).toHaveBeenCalledWith({
+        userId: 42,
+        key: 'language',
+        value: 'en',
+      });
     });
 
     it('makes the very first user an admin', async () => {
@@ -343,6 +365,7 @@ describe('AuthService email verification', () => {
       expect(mailService.sendWelcomeMail).toHaveBeenCalledWith(
         user.email,
         user.username,
+        'en',
       );
     });
 

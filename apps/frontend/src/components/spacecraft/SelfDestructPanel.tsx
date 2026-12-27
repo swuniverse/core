@@ -3,6 +3,7 @@ import type { SpacecraftSelfDestructResultDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipSymbol } from './ShipSymbol';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 interface Props {
   shipId: number;
@@ -36,7 +37,7 @@ export function SelfDestructPanel({
       .get<{ code: string }>(`/spacecraft/${shipId}/self-destruct`)
       .then((result) => alive && setCode(result.code))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Selbstzerstörungscode nicht verfügbar'),
+        setError(err instanceof Error ? err.message : t('Selbstzerstörungscode nicht verfügbar')),
       );
     return () => {
       alive = false;
@@ -59,7 +60,7 @@ export function SelfDestructPanel({
       onDestroyed();
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'Selbstzerstörung fehlgeschlagen',
+        err instanceof Error ? err.message : t('Selbstzerstörung fehlgeschlagen'),
       );
     } finally {
       setPending(false);
@@ -73,7 +74,7 @@ export function SelfDestructPanel({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Selbstzerstörung bestätigen"
+      aria-label={t('Selbstzerstörung bestätigen')}
       className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !pending) onClose();
@@ -82,7 +83,7 @@ export function SelfDestructPanel({
       <section className="w-full max-w-md space-y-3 rounded border border-red-700 bg-swu-bg p-4 shadow-xl">
         <h2 className="flex items-center gap-1.5 text-sm font-bold text-red-300">
           <ShipSymbol kind="self-destruct" className="size-4" />
-          Selbstzerstörung
+          {t('Selbstzerstörung')}
         </h2>
         <form
           className="space-y-3"
@@ -92,10 +93,10 @@ export function SelfDestructPanel({
           }}
         >
           <p className="text-xs text-red-200">
-            Die Zerstörung ist sofort und kann nicht abgebrochen werden.
+            {t('Die Zerstörung ist sofort und kann nicht abgebrochen werden.')}
           </p>
           <label className="block text-xs text-swu-muted">
-            Tippe folgenden Code in das Feld um die Selbstzerstörung zu bestätigen.
+            {t('Tippe folgenden Code in das Feld um die Selbstzerstörung zu bestätigen.')}
             <span className="mt-1 flex items-center gap-2">
               <span data-testid="self-destruct-code" className="font-bold text-red-400">
                 {code ?? '…'}
@@ -113,7 +114,7 @@ export function SelfDestructPanel({
             disabled={pending || !code || !typedCode.trim()}
             className="rounded bg-red-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-40"
           >
-            {pending ? 'Zerstörung läuft…' : 'Bestätigen'}
+            {pending ? t('Zerstörung läuft…') : t('Bestätigen')}
           </button>
           <div>
             <button
@@ -122,7 +123,7 @@ export function SelfDestructPanel({
               onClick={onClose}
               className="text-xs text-swu-muted hover:text-swu-primary"
             >
-              Schließen
+              {t('Schließen')}
             </button>
           </div>
         </form>

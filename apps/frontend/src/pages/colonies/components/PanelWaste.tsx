@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { commodityImage } from '../../../lib/assets';
 import type { ColonyDetailV2 } from '../types';
 import { NumberInput } from '../../../components/NumberInput';
+import { t } from '../../../lib/i18n';
 
 type PanelWasteProps = {
   detail: ColonyDetailV2;
@@ -43,7 +44,7 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
       setDiscardError(
         error instanceof Error
           ? error.message
-          : 'Müllverbrennung fehlgeschlagen',
+          : t('Müllverbrennung fehlgeschlagen'),
       );
     } finally {
       setDiscarding(false);
@@ -67,20 +68,20 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
         <div className="flex items-center justify-between gap-2 mb-2">
           <div>
             <div className="text-[10px] font-bold text-swu-muted uppercase">
-              Müllverbrennung
+              {t('Müllverbrennung')}
             </div>
             <div className="text-[10px] text-swu-muted">
-              Müllverbrennung ist nur mit Lagergebäude verfügbar.
+              {t('Müllverbrennung ist nur mit Lagergebäude verfügbar.')}
             </div>
           </div>
           <div className="text-[10px] text-swu-muted">
-            Lagerfunktion #{detail.waste?.requiredFunctionId ?? 23}
+            {t('Lagerfunktion #{{requiredFunctionId}}', { requiredFunctionId: detail.waste?.requiredFunctionId ?? 23 })}
           </div>
         </div>
 
         {inventory.length === 0 ? (
           <div className="text-xs text-swu-muted">
-            Keine Waren im Lager vorhanden.
+            {t('Keine Waren im Lager vorhanden.')}
           </div>
         ) : (
           <div className="space-y-2">
@@ -110,7 +111,7 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
                         {item.name}
                       </span>
                       <span className="block text-[9px] text-swu-muted">
-                        Bestand{' '}
+                        {t('Bestand')}{' '}
                         <span className="font-mono text-swu-muted">
                           {item.amount}
                         </span>
@@ -122,8 +123,7 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
                                 : 'ml-1 text-red-400'
                             }
                           >
-                            {item.delta > 0 ? '+' : ''}
-                            {item.delta}/Tick
+                            {t('{{value}}{{delta}}/Tick', { value: item.delta > 0 ? '+' : '', delta: item.delta })}
                           </span>
                         )}
                       </span>
@@ -158,7 +158,7 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
             <div className="flex flex-wrap items-center gap-2">
               +{' '}
               <div className="text-[10px] text-swu-muted">
-                + Ausgewählt: +{' '}
+                {t('+ Ausgewählt: +')}{' '}
                 <span className="font-mono text-swu-primary">
                   + {selectedTotal}+{' '}
                 </span>
@@ -170,8 +170,8 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
                 className="px-2 py-1 rounded border border-red-500/50 bg-red-900/20 text-[10px] text-red-300 disabled:opacity-40"
               >
                 {discarding
-                  ? 'Müllverbrennung läuft...'
-                  : 'Müllverbrennung starten'}
+                  ? t('Müllverbrennung läuft...')
+                  : t('Müllverbrennung starten')}
               </button>
               <button
                 onClick={() => setDiscardAmounts({})}
@@ -180,7 +180,7 @@ export function PanelWaste({ detail, onDiscardStorage }: PanelWasteProps) {
                 }
                 className="px-2 py-1 rounded border border-swu-border text-[10px] text-swu-muted disabled:opacity-40"
               >
-                Zurücksetzen
+                {t('Zurücksetzen')}
               </button>
             </div>
 

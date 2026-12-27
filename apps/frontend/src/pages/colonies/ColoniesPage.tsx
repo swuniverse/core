@@ -59,14 +59,15 @@ import {
   buildingAllowedOnField,
   formatSignedAmount,
   getEffectiveBuildingForField,
+  terrainName,
 } from './utils';
 import { useSocket } from '../../hooks/use-socket';
 import { useAuthStore } from '../../stores/auth.store';
-import { FIELD_TYPE_NAMES, TILE_TYPE_NAMES } from './constants';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : 'Aktion fehlgeschlagen';
+  error instanceof Error ? error.message : t('Aktion fehlgeschlagen');
 const DAYLIGHT_REFRESH_MS = 60_000;
 
 const getStorageCommodityLabel = (
@@ -79,7 +80,7 @@ const getStorageCommodityLabel = (
   detail?.inventory.find((item) => item.commodityId === commodityId)?.name ||
   detail?.productionDeltas.find((item) => item.commodityId === commodityId)
     ?.name ||
-  `Ware #${commodityId}`;
+  t('Ware #{{commodityId}}', { commodityId });
 
 const buildStorageRows = (
   colony: Colony,
@@ -378,7 +379,7 @@ export function ColoniesPage() {
   };
 
   if (loading)
-    return <div className="p-4 text-swu-muted text-xs">Laden...</div>;
+    return <div className="p-4 text-swu-muted text-xs">{t('Laden...')}</div>;
 
   if (!selected)
     return (
@@ -1096,7 +1097,7 @@ export function ColonyDetail({
         commodityId,
       );
       if (requestSequence !== commodityLocationsRequestSequenceRef.current) {
-        throw new Error('Veraltete Lagerortanfrage');
+        throw new Error(t('Veraltete Lagerortanfrage'));
       }
       return result;
     },
@@ -1259,35 +1260,35 @@ export function ColonyDetail({
     const energy = previewBuilding.epsProc || 0;
 
     if (workerUsage > 0) {
-      effects.push(`👤 Arbeiter -${workerUsage}`);
+      effects.push(`${t('👤 Arbeiter')} -${workerUsage}`);
     }
     if (housing > 0) {
-      effects.push(`🏠 Wohnraum +${housing}`);
+      effects.push(`${t('🏠 Wohnraum')} +${housing}`);
     }
     if (previewBuilding.bonuses.storage !== 0) {
       effects.push(
-        `📦 Lager ${formatSignedAmount(previewBuilding.bonuses.storage)}`,
+        `${t('📦 Lager')} ${formatSignedAmount(previewBuilding.bonuses.storage)}`,
       );
     }
     if (energy !== 0) {
-      effects.push(`⚡ Energie ${formatSignedAmount(energy)}/Tick`);
+      effects.push(`${t('⚡ Energie')} ${formatSignedAmount(energy)}/Tick`);
     }
     for (const production of previewBuilding.production) {
       const commodity = commodityMap[production.commodityId];
       effects.push(
-        `${commodity?.nameShort || commodity?.name || `Ware #${production.commodityId}`} ${formatSignedAmount(production.amount)}/Tick`,
+        `${commodity?.nameShort || commodity?.name || t('Ware #{{commodityId}}', { commodityId: production.commodityId })} ${formatSignedAmount(production.amount)}/Tick`,
       );
     }
 
     return [
-      `Bauen: ${previewBuilding.name}`,
+      t('Bauen: {{name}}', { name: previewBuilding.name }),
       field.buildingId
-        ? `Ersetzt: ${buildingMap[field.buildingId]?.name ?? `Gebäude #${field.buildingId}`}`
+        ? t('Ersetzt: {{name}}', { name: buildingMap[field.buildingId]?.name ?? t('Gebäude #{{buildingId}}', { buildingId: field.buildingId }) })
         : undefined,
       previewBuilding.id !== selectedBuilding.id
-        ? `Bonusfeld-Version von ${selectedBuilding.name}`
+        ? t('Bonusfeld-Version von {{name}}', { name: selectedBuilding.name })
         : undefined,
-      effects.length ? 'Auswirkungen:' : undefined,
+      effects.length ? t('Auswirkungen:') : undefined,
       ...effects.map((effect) => `  ${effect}`),
     ]
       .filter(Boolean)
@@ -1300,10 +1301,10 @@ export function ColonyDetail({
     if (selectedBuilding && highlightedFields.has(field.fieldIndex)) {
       if (field.buildingId) {
         const buildingName =
-          buildingMap[field.buildingId]?.name ?? `Gebäude #${field.buildingId}`;
+          buildingMap[field.buildingId]?.name ?? t('Gebäude #{{buildingId}}', { buildingId: field.buildingId });
         if (
           !window.confirm(
-            `Soll das Gebäude "${buildingName}" auf diesem Feld abgerissen werden?`,
+            t('Soll das Gebäude "{{buildingName}}" auf diesem Feld abgerissen werden?', { buildingName }),
           )
         ) {
           return;
@@ -1354,7 +1355,7 @@ export function ColonyDetail({
     let content: React.ReactNode;
     switch (contextView) {
       case 'orbit-management':
-        title = 'Orbitalmanagement';
+        title = t('Orbitalmanagement');
         content = (
           <PanelOrbit
             colonyId={colony.id}
@@ -1372,7 +1373,7 @@ export function ColonyDetail({
         break;
       case 'hangar':
         if (!detail.hangar) return null;
-        title = 'Hangar';
+        title = t('Hangar');
         content = (
           <PanelHangar
             hangar={detail.hangar}
@@ -1388,7 +1389,7 @@ export function ColonyDetail({
         );
         break;
       case 'shipyard':
-        title = 'Werft';
+        title = t('Werft');
         content = (
           <PanelShipyard
             key={contextFunctionId ?? 'overview'}
@@ -1441,10 +1442,10 @@ export function ColonyDetail({
         const fabKind = getFabricationMenuKind(contextFunctionId);
         title =
           fabKind === 'component'
-            ? 'Komponentenbaumenü'
+            ? t('Komponentenbaumenü')
             : fabKind === 'torpedo'
-              ? 'Torpedobau'
-              : 'Modulbaumenü';
+              ? t('Torpedobau')
+              : t('Modulbaumenü');
         content = (
           <PanelFabrication
             key={contextFunctionId ?? 'all'}
@@ -1471,7 +1472,7 @@ export function ColonyDetail({
       }
       case 'defense':
         if (!detail.defense) return null;
-        title = 'Verteidigung';
+        title = t('Verteidigung');
         content = (
           <PanelDefense
             defense={detail.defense}
@@ -1485,13 +1486,13 @@ export function ColonyDetail({
         );
         break;
       case 'waste':
-        title = 'Müllverbrennung';
+        title = t('Müllverbrennung');
         content = (
           <PanelWaste detail={detail} onDiscardStorage={onDiscardStorage} />
         );
         break;
       case 'telescope':
-        title = 'Hyperraum-Teleskop';
+        title = t('Hyperraum-Teleskop');
         content = <PanelTelescope colonyId={colony.id} />;
         break;
     }
@@ -1506,7 +1507,7 @@ export function ColonyDetail({
   const modeSwitch = sandboxGranted && (
     <div
       role="group"
-      aria-label="Kolonieansicht"
+      aria-label={t('Kolonieansicht')}
       className="flex gap-2 text-xs"
     >
       <button
@@ -1514,14 +1515,14 @@ export function ColonyDetail({
         aria-pressed={!sandboxMode}
         onClick={() => setSandboxMode(false)}
       >
-        Kolonie
+        {t('Kolonie')}
       </button>
       <button
         className="rounded border border-swu-border px-2 py-1"
         aria-pressed={sandboxMode}
         onClick={() => setSandboxMode(true)}
       >
-        Sandbox
+        {t('Sandbox')}
       </button>
     </div>
   );
@@ -1546,7 +1547,7 @@ export function ColonyDetail({
     <div className="space-y-2">
       <PageHeader
         segments={[
-          { label: 'Kolonien', to: '/colonies' },
+          { label: t('Kolonien'), to: '/colonies' },
           { label: colony.name },
         ]}
       />
@@ -1564,7 +1565,7 @@ export function ColonyDetail({
 
       {/* Main: Map-first Leitstand */}
       <div className="grid gap-3 xl:grid-cols-[minmax(560px,720px)_minmax(360px,1fr)]">
-        <div aria-label="Koloniefelder" className="min-w-0 space-y-3">
+        <div aria-label={t('Koloniefelder')} className="min-w-0 space-y-3">
           <ColonyMap
             terrainBaseTypes={fieldCategories.terrainBaseTypes}
             ecosystem={ecosystem}
@@ -1639,13 +1640,7 @@ export function ColonyDetail({
                 buildFieldFilter
                   ? {
                       field: buildFieldFilter,
-                      label:
-                        TILE_TYPE_NAMES[
-                          buildFieldFilter.terrainTileId ??
-                            buildFieldFilter.fieldType
-                        ] ||
-                        FIELD_TYPE_NAMES[buildFieldFilter.fieldType] ||
-                        '?',
+                      label: terrainName(buildFieldFilter),
                     }
                   : null
               }
@@ -1710,7 +1705,7 @@ export function ColonyDetail({
               />
             ) : (
               <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs text-swu-muted">
-                Keine Crewdaten verfügbar. Bitte Backend/Seite neu laden.
+                {t('Keine Crewdaten verfügbar. Bitte Backend/Seite neu laden.')}
               </div>
             ))}
         </div>
@@ -1743,7 +1738,7 @@ export function ColonyDetail({
             enabled: detail?.waste?.canDiscard === true,
             reason:
               detail?.featureAccess?.tabs.waste?.reason ??
-              'Lagerfunktion nicht verfügbar',
+              t('Lagerfunktion nicht verfügbar'),
           }}
           onClose={() => setSelectedField(null)}
           onOpenContext={handleOpenContext}

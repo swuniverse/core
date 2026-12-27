@@ -7,6 +7,7 @@ import { useFrontAccess } from '../starmap/FrontAccess';
 import { frontLayout } from '../starmap/front-borders';
 import { territoryCells } from '../starmap/territory';
 import type { LocalMapResponse } from './LssMap';
+import { t } from '../../lib/i18n';
 
 interface Bounds {
   minX: number;
@@ -74,14 +75,14 @@ export function LssFilterOverlay({
   const { targets } = front;
   const layout = useMemo(() => {
     // One field more on each side, so that the sensor range does not look like a border.
-    const systems = new Map(targets.map((t) => [`${t.cx}:${t.cy}`, t]));
+    const systems = new Map(targets.map((target) => [`${target.cx}:${target.cy}`, target]));
     const field = (cx: number, cy: number) => ({
       cx,
       cy,
       starSystemId: systems.get(`${cx}:${cy}`)?.systemId ?? null,
       fieldType: { key: 'EMPTY_SPACE' },
     });
-    const fields = targets.map((t) => field(t.cx, t.cy));
+    const fields = targets.map((target) => field(target.cx, target.cy));
     for (let y = minY - 1; y <= maxY + 1; y++)
       for (let x = minX - 1; x <= maxX + 1; x++) fields.push(field(x, y));
     return frontLayout(fields, targets);
@@ -161,17 +162,17 @@ export function LssFilterStatus({ localMap }: { localMap: LocalMapResponse }) {
   const front = useLssFront(localMap);
   let text: ReactNode = null;
   if (localMap.mode === 'system' && localMap.context?.lssMode === 'TERRITORY') {
-    text = 'Territorium ist nur außerhalb von Sternensystemen sichtbar.';
+    text = t('Territorium ist nur außerhalb von Sternensystemen sichtbar.');
   } else if (front.active) {
     const target =
       localMap.mode === 'system'
         ? front.targets.find(({ systemId }) => systemId === localMap.systemId)
         : undefined;
-    if (front.loading) text = 'Front wird geladen …';
+    if (front.loading) text = t('Front wird geladen …');
     else if (front.failed)
       text = (
         <button type="button" className="underline" onClick={front.refresh}>
-          Front erneut laden
+          {t('Front erneut laden')}
         </button>
       );
     else if (target) {
@@ -187,7 +188,7 @@ export function LssFilterStatus({ localMap }: { localMap: LocalMapResponse }) {
           <ControlBar score={target.score} />
         </>
       );
-    } else if (localMap.mode === 'system') text = 'Dieses System ist kein Frontsystem.';
+    } else if (localMap.mode === 'system') text = t('Dieses System ist kein Frontsystem.');
   }
   return text ? (
     <div role="status" className="mb-2 max-w-sm border border-swu-border bg-black/30 px-2 py-1 text-xs text-swu-muted">

@@ -17,6 +17,12 @@ describe('RegisterRequestDto (sh-AUD-14)', () => {
     expect(await errorsFor({ ...registration, acceptedTerms: true })).toEqual([]);
   });
 
+  it('accepts only supported languages', async () => {
+    const body = { ...registration, acceptedTerms: true };
+    expect(await errorsFor({ ...body, language: 'en' })).toEqual([]);
+    expect(await errorsFor({ ...body, language: 'fr' })).toEqual(['language']);
+  });
+
   it.each([undefined, false, 'true'])('rejects acceptedTerms = %p like STU', async (acceptedTerms) => {
     expect(await errorsFor({ ...registration, acceptedTerms })).toEqual(['acceptedTerms']);
   });

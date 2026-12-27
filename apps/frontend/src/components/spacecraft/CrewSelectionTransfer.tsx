@@ -15,13 +15,15 @@ import { PlanetImg } from '../PlanetImg';
 import { useToastSetter } from '../Toast';
 import { CrewRankPips } from '../crew/CrewRankPips';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { localeTag, t } from '../../lib/i18n';
+import { serverText } from '../../lib/server-text';
 
 type SideKey = 'source' | 'target';
 type Placement = { side: SideKey; slot: SpacecraftCrewPosition | null };
 type Member = SpacecraftCrewManagementMemberDto;
 
 export const NO_CREW_TRANSFERRED = 'Es konnten keine Crewman transferiert werden';
-const label = (slot: SpacecraftCrewPosition) => SPACECRAFT_CREW_POSITION_LABELS[slot] ?? slot;
+const label = (slot: SpacecraftCrewPosition) => t(SPACECRAFT_CREW_POSITION_LABELS[slot] ?? slot);
 /** Unpositioned crew aboard counts as crewman, like the ship's crew list. */
 const group = (slot: SpacecraftCrewPosition | null) => slot ?? 'CREWMAN';
 
@@ -56,10 +58,10 @@ export function CrewSelectionTransfer({
   }, [source, target]);
 
   useLiveEffect((background) => {
-    void refresh(background).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Transferdaten fehlen'));
+    void refresh(background).catch((err: unknown) => setError(err instanceof Error ? err.message : t('Transferdaten fehlen')));
   }, [refresh, setError]);
 
-  if (!quote) return <p className="p-3 text-xs text-swu-muted">Lade Crewdaten…</p>;
+  if (!quote) return <p className="p-3 text-xs text-swu-muted">{t('Lade Crewdaten…')}</p>;
 
   const origin = new Map<number, Placement>();
   for (const key of ['source', 'target'] as const) {
@@ -71,7 +73,7 @@ export function CrewSelectionTransfer({
   const crewCount = (side: SideKey) => quote[side].crew - quote[side].members.length + on(side).length;
   const changes = members.filter((member) => placement(member.id).side !== origin.get(member.id)!.side);
   // "Nothing transferable" only concerns the count transfer in one direction; real blockers stop the dialog.
-  const blocked = !quote.available && quote.reason && quote.reason !== NO_CREW_TRANSFERRED ? quote.reason : null;
+  const blocked = !quote.available && quote.reason && quote.reason !== serverText(NO_CREW_TRANSFERRED) ? quote.reason : null;
 
   const accepts = (side: SideKey, slot: SpacecraftCrewPosition | null, id: number) => {
     if (blocked) return false;
@@ -113,7 +115,7 @@ export function CrewSelectionTransfer({
       await refresh();
       onTransfer();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Crewtransfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Crewtransfer fehlgeschlagen'));
     } finally {
       setPending(false);
     }
@@ -135,7 +137,7 @@ export function CrewSelectionTransfer({
         <button
           type="button"
           aria-pressed={member.id === selectedId}
-          aria-label={`${member.name} auswählen`}
+          aria-label={t('{{name}} auswählen', { name: member.name })}
           disabled={!!blocked}
           onClick={() => setSelectedId((current) => (current === member.id ? null : member.id))}
           className="min-w-0 flex-1 text-left"
@@ -144,7 +146,7 @@ export function CrewSelectionTransfer({
           <span className="block">{member.rankLabel}</span>
           <CrewRankPips rank={member.rank} />
           <span className="block text-[0.7rem]">
-            {best ? `${label(best.position)}: ${best.amount.toLocaleString('de-DE')} XP` : <i className="text-swu-muted">Noch keine Erfahrung</i>}
+            {best ? `${label(best.position)}: ${best.amount.toLocaleString(localeTag())} XP` : <i className="text-swu-muted">{t('Noch keine Erfahrung')}</i>}
           </span>
         </button>
       </div>
@@ -171,16 +173,16 @@ export function CrewSelectionTransfer({
         <div className="grid gap-1 p-1">
           {crew.map(card)}
           {Array.from({ length: free }, (_, index) => (
-            <div key={index} className="pl-4 italic text-swu-muted">Freier Posten</div>
+            <div key={index} className="pl-4 italic text-swu-muted">{t('Freier Posten')}</div>
           ))}
           <button
             type="button"
             disabled={!selected || !canTake(selected.id)}
             onClick={() => selected && place(side, slot, selected.id)}
-            aria-label={`Crew hier zuweisen: ${title} (${stripShipNameBbCode(quote[side].name)})`}
+            aria-label={t('Crew hier zuweisen: {{title}} ({{name}})', { title, name: stripShipNameBbCode(quote[side].name) })}
             className="border border-dashed border-swu-border p-2 italic text-swu-muted enabled:hover:border-swu-accent enabled:hover:text-swu-accent disabled:opacity-60"
           >
-            Crew hier zuweisen
+            {t('Crew hier zuweisen')}
           </button>
         </div>
       </section>
@@ -190,14 +192,14 @@ export function CrewSelectionTransfer({
   const column = (side: SideKey) => {
     const crew = on(side);
     if (quote[side].type !== 'SHIP')
-      return dropzone(side, null, 'Crewman', `${crew.length} zugewiesen`, crew, 0);
+      return dropzone(side, null, t('Crewman'), t('{{total}} zugewiesen', { total: crew.length }), crew, 0);
     return quote[side].positions.map(({ slot, target: seats }) => {
       const holders = crew.filter((member) => group(placement(member.id).slot) === slot);
       return dropzone(
         side,
         slot,
         label(slot),
-        seats == null ? `${holders.length} zugewiesen` : `${holders.length} / ${seats}`,
+        seats == null ? t('{{total}} zugewiesen', { total: holders.length }) : `${holders.length} / ${seats}`,
         holders,
         seats == null ? 0 : Math.max(0, seats - holders.length),
       );
@@ -215,9 +217,9 @@ export function CrewSelectionTransfer({
           entity.shipClassId != null && <img src={shipImage(entity.shipClassId, entity.shipClassKey)} alt="" className="h-10 object-contain" />
         )}
         <span>
-          Crew: {crewCount(side)} / {entity.capacity}
+          {t('Crew: {{side}} / {{capacity}}', { side: crewCount(side), capacity: entity.capacity })}
         </span>
-        {entity.type === 'SHIP' && <span>Mindestbestand: {entity.minimum}</span>}
+        {entity.type === 'SHIP' && <span>{t('Mindestbestand: {{minimum}}', { minimum: entity.minimum })}</span>}
       </div>
     );
   };
@@ -238,7 +240,7 @@ export function CrewSelectionTransfer({
           onClick={() => void transfer()}
           className="border border-swu-accent px-2 py-0.5 text-swu-primary disabled:opacity-40"
         >
-          Transferieren
+          {t('Transferieren')}
         </button>
         <button
           type="button"
@@ -249,7 +251,7 @@ export function CrewSelectionTransfer({
           }}
           className="border border-swu-border px-2 py-0.5 disabled:opacity-40"
         >
-          Zurücksetzen
+          {t('Zurücksetzen')}
         </button>
       </div>
     </div>

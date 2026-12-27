@@ -75,7 +75,7 @@ export class SpacecraftTrackerService {
         );
       }
       if (source.energy < TRACKER_ACTIVATION_ENERGY) {
-        throw new BadRequestException('Nicht genug EPS');
+        throw new BadRequestException('Nicht genug Energie');
       }
       source.energy -= TRACKER_ACTIVATION_ENERGY;
       systems.TRACKER = {

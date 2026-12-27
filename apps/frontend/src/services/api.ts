@@ -1,3 +1,5 @@
+import { catalogReady } from '../lib/catalog-translations';
+import { serverText, translatePayload } from '../lib/server-text';
 import { useAuthStore } from '../stores/auth.store';
 
 const API_BASE = '/api';
@@ -39,7 +41,7 @@ async function refreshAccessToken(
       return refreshAccessToken(failedAccessToken, true);
     }
     logout();
-    window.location.href = '/login';
+    window.location.href = '/';
     return null;
   }
   const data = await res.json();
@@ -78,6 +80,13 @@ export async function getFreshAccessToken(): Promise<string | null> {
   return (await refreshOnce(accessToken).catch(() => null)) ?? accessToken;
 }
 
+/** Validation errors come as a list, everything else as one text. */
+function errorMessage(message: unknown): string {
+  return (Array.isArray(message) ? message : [message ?? ''])
+    .map((text) => serverText(String(text)))
+    .join('\n');
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -97,7 +106,10 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const [res] = await Promise.all([
+    fetch(`${API_BASE}${path}`, { ...options, headers }),
+    catalogReady(),
+  ]);
 
   if (res.status === 401 && !isRetry && !path.startsWith('/auth/')) {
     const newToken = await refreshOnce(accessToken);
@@ -112,22 +124,22 @@ async function request<T>(
       // Ausloggen, sonst laedt das Dashboard sofort wieder, bekommt erneut
       // 403 und die Seite reloaded endlos.
       useAuthStore.getState().logout();
-      if (window.location.pathname !== '/login') {
-        const params = new URLSearchParams({ maintenance: body.message });
-        window.location.assign(`/login?${params}`);
+      if (window.location.pathname !== '/') {
+        const params = new URLSearchParams({ maintenance: errorMessage(body.message) });
+        window.location.assign(`/?${params}`);
       }
     }
     throw new ApiError(
       res.status,
-      body.message || res.statusText,
+      errorMessage(body.message) || res.statusText,
       body.code,
-      body,
+      translatePayload(body, path),
     );
   }
 
   const text = await res.text();
   // Nest sends an empty body for `null`; `{}` would turn "none" into a truthy object.
-  return text ? JSON.parse(text) : (null as T);
+  return text ? translatePayload(JSON.parse(text) as T, path) : (null as T);
 }
 
 export class ApiError extends Error {

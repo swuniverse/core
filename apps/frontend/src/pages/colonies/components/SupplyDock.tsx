@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { commodityImage } from '../../../lib/assets';
 import type { ColonyDetailV2, ColonyStorageItem, CommodityDef } from '../types';
 import { formatSignedAmount } from '../utils';
+import { t } from '../../../lib/i18n';
 
 function getLabel(
   commodityMap: Record<number, CommodityDef>,
@@ -14,7 +15,7 @@ function getLabel(
     detail?.inventory.find((item) => item.commodityId === commodityId)?.name ||
     detail?.productionDeltas.find((item) => item.commodityId === commodityId)
       ?.name ||
-    `Ware #${commodityId}`
+    t('Ware #{{commodityId}}', { commodityId })
   );
 }
 
@@ -65,7 +66,7 @@ export function SupplyDock({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-wide text-swu-muted">
-            Lagerraum
+            {t('Lagerraum')}
           </div>
           <div className="mt-0.5 text-xs text-swu-primary">
             <span className="font-mono">
@@ -86,7 +87,7 @@ export function SupplyDock({
           </div>
           {detail?.tickForecast?.storageFull && (
             <div className="mt-0.5 text-xs text-red-400">
-              Lager voll: {detail.tickForecast.storageFull.name} passt im nächsten Tick nicht mehr ganz hinein.
+              {t('Lager voll: {{name}} passt im nächsten Tick nicht mehr ganz hinein.', { name: detail.tickForecast.storageFull.name })}
             </div>
           )}
         </div>
@@ -103,7 +104,7 @@ export function SupplyDock({
 
       {rows.length === 0 ? (
         <div className="mt-3 rounded border border-swu-border/40 bg-swu-bg/30 px-3 py-2 text-xs text-swu-muted">
-          Keine Waren in dieser Ansicht.
+          {t('Keine Waren in dieser Ansicht.')}
         </div>
       ) : (
         <div role="list" className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -113,7 +114,7 @@ export function SupplyDock({
               <div
                 key={item.commodityId}
                 role="listitem"
-                aria-label={`${label} Lagerbestand`}
+                aria-label={t('{{label}} Lagerbestand', { label })}
                 className={`grid min-w-0 grid-cols-[2rem_4rem_minmax(0,1fr)_3.5rem] items-center gap-2 rounded border px-2 py-1 ${
                   critical
                     ? 'border-red-500/40 bg-red-950/20'
@@ -123,7 +124,7 @@ export function SupplyDock({
                 <button
                   type="button"
                   title={label}
-                  aria-label={`Lagerorte für ${label} anzeigen`}
+                  aria-label={t('Lagerorte für {{label}} anzeigen', { label })}
                   data-testid="storage-cell"
                   onClick={(event) =>
                     onOpenCommodityLocations(

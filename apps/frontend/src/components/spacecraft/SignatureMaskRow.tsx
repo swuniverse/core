@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SignatureMaskDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { t } from '../../lib/i18n';
 
 /** STU `control_right.twig` "Warp-Signatur fälschen", in SWU terms below the hyperdrive. */
 export function SignatureMaskRow({
@@ -54,7 +55,7 @@ export function SignatureMaskRow({
       setError(
         reason instanceof Error
           ? reason.message
-          : 'Hyperantrieb-Signatur konnte nicht geändert werden',
+          : t('Hyperantrieb-Signatur konnte nicht geändert werden'),
       );
     } finally {
       setBusy(false);
@@ -66,7 +67,7 @@ export function SignatureMaskRow({
     <>
       <div className="flex flex-wrap items-center gap-1 p-2">
         <select
-          aria-label="Signaturrumpf"
+          aria-label={t('Signaturrumpf')}
           value={selected}
           onChange={(event) => setSelected(event.target.value)}
           disabled={busy}
@@ -74,7 +75,7 @@ export function SignatureMaskRow({
         >
           {menu.choices.map((item) => (
             <option key={item.shipClassId} value={item.shipClassId}>
-              {item.name} – {item.epsCost} EPS
+              {t('{{name}} – {{epsCost}} Energie', { name: item.name, epsCost: item.epsCost })}
             </option>
           ))}
         </select>
@@ -84,15 +85,13 @@ export function SignatureMaskRow({
           onClick={() => void change(false)}
           className={button}
         >
-          Hyperantrieb-Signatur fälschen
+          {t('Hyperantrieb-Signatur fälschen')}
         </button>
       </div>
       {menu.active && remaining > 0 && (
         <div className="flex items-center justify-center gap-2 p-2">
           <span role="status">
-            Aktive Hyperantrieb-Signatur: {menu.active.name} (
-            {Math.floor(remaining / 60)}:
-            {String(remaining % 60).padStart(2, '0')})
+            {t('Aktive Hyperantrieb-Signatur: {{name}} ({{minutes}}:{{seconds}})', { name: menu.active.name, minutes: Math.floor(remaining / 60), seconds: String(remaining % 60).padStart(2, '0') })}
           </span>
           <button
             type="button"
@@ -100,7 +99,7 @@ export function SignatureMaskRow({
             onClick={() => void change(true)}
             className={button}
           >
-            beenden
+            {t('beenden')}
           </button>
         </div>
       )}

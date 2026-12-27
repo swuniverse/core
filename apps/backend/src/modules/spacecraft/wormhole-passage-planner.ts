@@ -190,9 +190,9 @@ export async function planWormholePassage(
       throw new BadRequestException('Sublichtantrieb kühlt noch ab');
     const activationEps = drive.active ? 0 : (input.activationEps?.(ship) ?? 0);
     if (!Number.isFinite(activationEps) || activationEps < 0)
-      throw new BadRequestException('Ungültige Aktivierungs-EPS');
+      throw new BadRequestException('Ungültige Aktivierungsenergie');
     if (ship.energy < activationEps)
-      throw new BadRequestException('Nicht genügend EPS');
+      throw new BadRequestException('Nicht genügend Energie');
     return { shipId: ship.id, activateSublight: !drive.active, activationEps };
   };
 

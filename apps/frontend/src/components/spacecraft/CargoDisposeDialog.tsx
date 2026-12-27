@@ -5,6 +5,7 @@ import { commodityImage } from '../../lib/assets';
 import type { CargoItem } from './ShipStoragePanel';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 export function CargoDisposeDialog({
   shipId,
@@ -54,7 +55,7 @@ export function CargoDisposeDialog({
       setError(
         err instanceof Error
           ? err.message
-          : 'Waren konnten nicht entsorgt werden',
+          : t('Waren konnten nicht entsorgt werden'),
       );
     } finally {
       setPending(false);
@@ -66,7 +67,7 @@ export function CargoDisposeDialog({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Waren entsorgen"
+      aria-label={t('Waren entsorgen')}
       className="fixed inset-x-0 bottom-0 top-[58px] md:top-[86px] md:ml-[68px] z-50 grid place-items-center bg-black/70 p-4"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !pending) onClose();
@@ -88,17 +89,17 @@ export function CargoDisposeDialog({
     >
       <section className="max-h-[80vh] w-full max-w-lg overflow-auto border border-swu-border bg-swu-bg p-3 text-xs">
         <header className="mb-3 flex justify-between border-b border-swu-border pb-2">
-          <h2 className="font-bold text-swu-primary">Waren entsorgen</h2>
+          <h2 className="font-bold text-swu-primary">{t('Waren entsorgen')}</h2>
           <button type="button" disabled={pending} onClick={onClose}>
-            Schließen
+            {t('Schließen')}
           </button>
         </header>
         <p className="mb-3">
-          Die ausgewählten Waren werden unwiderruflich vernichtet.
+          {t('Die ausgewählten Waren werden unwiderruflich vernichtet.')}
         </p>
         <div className="space-y-2">
           {inventory.map((item) => {
-            const name = item.commodityName ?? `Ware #${item.commodityId}`;
+            const name = item.commodityName ?? t('Ware #{{commodityId}}', { commodityId: item.commodityId });
             return (
               <div key={item.commodityId} className="flex items-center gap-2">
                 <img
@@ -108,13 +109,13 @@ export function CargoDisposeDialog({
                 />
                 <label className="flex flex-1 items-center justify-between gap-2">
                   <span>
-                    {name} (Bestand: {item.amount})
+                    {t('{{name}} (Bestand: {{amount}})', { name, amount: item.amount })}
                     {item.commodityId === 800000396 && (
-                      <span className="text-red-300"> · −10 Ansehen je Siedler</span>
+                      <span className="text-red-300">{' '}{t('· −10 Ansehen je Siedler')}</span>
                     )}
                   </span>
                   <NumberInput
-                    aria-label={`Menge ${name}`}
+                    aria-label={t('Menge {{name}}', { name })}
                     min={0}
                     max={item.amount}
                     step={1}
@@ -131,7 +132,7 @@ export function CargoDisposeDialog({
                 </label>
                 <button
                   type="button"
-                  aria-label={`Alles ${name}`}
+                  aria-label={t('Alles {{name}}', { name })}
                   disabled={pending}
                   onClick={() =>
                     setAmounts((current) => ({
@@ -140,7 +141,7 @@ export function CargoDisposeDialog({
                     }))
                   }
                 >
-                  alles
+                  {t('alles')}
                 </button>
               </div>
             );
@@ -152,7 +153,7 @@ export function CargoDisposeDialog({
           onClick={() => void dispose()}
           className="mt-3 border border-red-500/50 bg-red-900/20 px-3 py-1 text-red-300 disabled:opacity-40"
         >
-          {pending ? 'Entsorgung läuft…' : 'Ausgewählte Waren entsorgen'}
+          {pending ? t('Entsorgung läuft…') : t('Ausgewählte Waren entsorgen')}
         </button>
       </section>
     </div>

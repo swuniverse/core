@@ -1,5 +1,7 @@
 import { CatalogEditorController } from './catalog-editor.controller';
 import { CatalogEditorService } from './catalog-editor.service';
+import { AdminCatalogTranslationController, CatalogTranslationController } from './catalog-translation.controller';
+import { CatalogTranslationService } from './catalog-translation.service';
 import { FabricationEditorController } from './fabrication-editor.controller';
 import { FabricationEditorService } from './fabrication-editor.service';
 import { ShipEditorController } from './ship-editor.controller';
@@ -14,12 +16,15 @@ import { GameDataService } from './game-data.service';
 @Module({
   controllers: [
     CatalogEditorController,
+    CatalogTranslationController,
+    AdminCatalogTranslationController,
     FabricationEditorController,
     AdminGameDataController,
     ShipEditorController,
   ],
   providers: [
     CatalogEditorService,
+    CatalogTranslationService,
     FabricationEditorService,
     ShipEditorService,
     GameDataService,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../services/api';
+import { t } from '../../lib/i18n';
 export interface UserMessageFolder {
   id: number;
   name: string;
@@ -32,14 +33,14 @@ export function UserMessageFolders({
       await action();
       await onRefresh();
     } catch {
-      setError('Ordneraktion fehlgeschlagen.');
+      setError(t('Ordneraktion fehlgeschlagen.'));
     } finally {
       setBusy(false);
     }
   };
   return (
     <section className="mt-3 rounded-lg border border-swu-border bg-swu-surface p-3 text-xs">
-      <h2 className="font-bold text-swu-primary">Eigene Ordner</h2>
+      <h2 className="font-bold text-swu-primary">{t('Eigene Ordner')}</h2>
       {error && <p role="alert">{error}</p>}
       <ul>
         {folders.map((folder, i) => (
@@ -55,7 +56,7 @@ export function UserMessageFolders({
               <button
                 type="button"
                 disabled={busy || i === 0}
-                aria-label={`${folder.name} nach oben`}
+                aria-label={t('{{name}} nach oben', { name: folder.name })}
                 onClick={() =>
                   void run(() =>
                     api.post(`/messages/user-folders/${folder.id}/sort`, {
@@ -69,7 +70,7 @@ export function UserMessageFolders({
               <button
                 type="button"
                 disabled={busy || i === folders.length - 1}
-                aria-label={`${folder.name} nach unten`}
+                aria-label={t('{{name}} nach unten', { name: folder.name })}
                 onClick={() =>
                   void run(() =>
                     api.post(`/messages/user-folders/${folder.id}/sort`, {
@@ -87,12 +88,12 @@ export function UserMessageFolders({
                   setName(folder.name);
                 }}
               >
-                Umbenennen
+                {t('Umbenennen')}
               </button>
               <button
                 type="button"
                 disabled={busy}
-                aria-label={`${folder.name} löschen (Nachrichten bleiben erhalten)`}
+                aria-label={t('{{name}} löschen (Nachrichten bleiben erhalten)', { name: folder.name })}
                 onClick={() =>
                   void run(async () => {
                     await api.delete(`/messages/user-folders/${folder.id}`);
@@ -100,7 +101,7 @@ export function UserMessageFolders({
                   })
                 }
               >
-                Löschen
+                {t('Löschen')}
               </button>
             </div>
           </li>
@@ -119,7 +120,7 @@ export function UserMessageFolders({
         }}
       >
         <label>
-          Ordnername
+          {t('Ordnername')}
           <input
             className="w-full bg-swu-bg border border-swu-border p-1"
             value={name}
@@ -129,7 +130,7 @@ export function UserMessageFolders({
           />
         </label>
         <button disabled={busy || !name.trim()} type="submit">
-          {editing === null ? 'Ordner anlegen' : 'Name speichern'}
+          {editing === null ? t('Ordner anlegen') : t('Name speichern')}
         </button>
         {editing !== null && (
           <button
@@ -139,7 +140,7 @@ export function UserMessageFolders({
               setName('');
             }}
           >
-            Abbrechen
+            {t('Abbrechen')}
           </button>
         )}
       </form>
@@ -155,19 +156,19 @@ export function UserMessageFolders({
               });
               await onMoved(
                 affected,
-                folders.find((f) => String(f.id) === target)?.name ?? 'Persönlich',
+                folders.find((f) => String(f.id) === target)?.name ?? t('Persönlich'),
               );
             });
           }}
         >
           <label>
-            Verschieben nach
+            {t('Verschieben nach')}
             <select
               className="w-full bg-swu-bg border border-swu-border"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             >
-              <option value="">Persönlich</option>
+              <option value="">{t('Persönlich')}</option>
               {folders.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
@@ -176,7 +177,7 @@ export function UserMessageFolders({
             </select>
           </label>
           <button type="submit" disabled={busy}>
-            {moveIds.length} Nachricht(en) verschieben
+            {t('{{total}} Nachricht(en) verschieben', { total: moveIds.length })}
           </button>
         </form>
       )}

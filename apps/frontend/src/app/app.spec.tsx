@@ -1378,7 +1378,7 @@ describe('ColonyDetail', () => {
 
     expect(await screen.findByText('Icarus')).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Schiff' })).toBeTruthy();
-    expect(screen.getByText('Kolonie-EPS 40/80')).toBeTruthy();
+    expect(screen.getByText('Kolonie-Energie 40/80')).toBeTruthy();
     expect(screen.getByLabelText('Koloniefelder')).toBeTruthy();
     expect(screen.getByText('Lagerraum')).toBeTruthy();
     fireEvent.click(

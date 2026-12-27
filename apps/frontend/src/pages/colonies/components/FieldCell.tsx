@@ -1,4 +1,4 @@
-import { isBonusTerrainTile } from '../utils';
+import { isBonusTerrainTile, terrainName } from '../utils';
 import {
   buildingImage,
   colonyDomeImage,
@@ -13,11 +13,10 @@ import {
 } from '../../../lib/bonus-markers';
 import {
   FIELD_TYPE_COLORS,
-  FIELD_TYPE_NAMES,
-  TILE_TYPE_NAMES,
 } from '../constants';
 import { classifyBuildingArtEnvironment } from '../../../lib/building-art-environment';
 import { buildingArtContextForField } from '../../../lib/terrain-building-art';
+import { t } from '../../../lib/i18n';
 
 // STU `cfc`: gelb-schwarzes Absperrband um Baustellen.
 const CONSTRUCTION_FRAME_CLASS =
@@ -95,10 +94,10 @@ export function FieldCell({
       <button
         disabled={readOnly}
         onClick={onClick}
-        aria-label={`Feld ${field.fieldIndex}: verborgen`}
+        aria-label={t('Feld {{fieldIndex}}: verborgen', { fieldIndex: field.fieldIndex })}
         className={`relative w-full aspect-square overflow-hidden text-xs flex items-center justify-center border border-gray-500 bg-swu-bg/90
           ${isSelected ? 'ring-2 ring-swu-accent z-10' : ''}`}
-        title={`Erfordert Forschung: Untergrund-Wissen (${field.fieldIndex})`}
+        title={t('Erfordert Forschung: Untergrund-Wissen ({{fieldIndex}})', { fieldIndex: field.fieldIndex })}
       >
         <span className="text-swu-muted text-sm opacity-60">🔒</span>
       </button>
@@ -112,7 +111,7 @@ export function FieldCell({
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      aria-label={`Feld ${field.fieldIndex}${buildingName ? ': ' + buildingName : ''}${underConstruction ? ` (im Bau${progress != null ? `, ${progress} %` : ''})` : ''}${terraformLabel}${inactive ? ' (deaktiviert)' : ''}${damaged ? ' (beschädigt)' : ''}${field.locked ? ' (Admin-Vorschau, unerforscht)' : ''}`}
+      aria-label={t('Feld {{fieldIndex}}{{value}}{{value2}}{{terraformLabel}}{{value3}}{{value4}}{{value5}}', { fieldIndex: field.fieldIndex, value: buildingName ? ': ' + buildingName : '', value2: underConstruction ? ` ${t('(im Bau{{value}})', { value: progress != null ? `, ${progress} %` : '' })}` : '', terraformLabel, value3: inactive ? ` ${t('(deaktiviert)')}` : '', value4: damaged ? ` ${t('(beschädigt)')}` : '', value5: field.locked ? ` ${t('(Admin-Vorschau, unerforscht)')}` : '' })}
       className={`relative w-full aspect-square overflow-hidden text-xs flex items-center justify-center border border-gray-500
         ${isSelected ? 'ring-2 ring-swu-accent z-10' : ''}
         ${isHighlighted ? `ring-2 ${isReplacement ? 'ring-orange-400/80' : 'ring-swu-accent/60'} animate-pulse z-10` : ''}
@@ -129,12 +128,12 @@ export function FieldCell({
         ${isHighlighted ? 'cursor-crosshair' : ''}
         ${field.locked ? 'grayscale opacity-60' : ''}`}
       title={[
-        `${TILE_TYPE_NAMES[terrainTileId] || FIELD_TYPE_NAMES[field.fieldType] || '?'}${isBonus ? ' ★' : ''}${buildingName ? ' — ' + buildingName : ''}${underConstruction ? ` (im Bau${progress != null ? `, ${progress} %` : ''})` : ''}${inactive ? ' (deaktiviert)' : ''}${damaged ? ` beschädigt ${field.integrity}/${field.maxIntegrity}` : ''}${field.terraformingId ? ` ⟳ Terraforming${terraformProgress != null ? ` ${terraformProgress} %` : ''}` : ''}${field.hasDome ? ' ◠ Kuppel' : ''}${field.domeFinishesAt && !field.hasDome ? ' ◠ Kuppel im Bau' : ''}${field.locked ? ' — Admin-Vorschau (Spieler: unerforscht)' : ''} (${field.fieldIndex})`,
+        `${terrainName(field)}${isBonus ? ' ★' : ''}${buildingName ? ' — ' + buildingName : ''}${underConstruction ? ` ${t('(im Bau{{value}})', { value: progress != null ? `, ${progress} %` : '' })}` : ''}${inactive ? ` ${t('(deaktiviert)')}` : ''}${damaged ? ` ${t('beschädigt {{integrity}}/{{maxIntegrity}}', { integrity: String(field.integrity), maxIntegrity: String(field.maxIntegrity) })}` : ''}${field.terraformingId ? ` ⟳ Terraforming${terraformProgress != null ? ` ${terraformProgress} %` : ''}` : ''}${field.hasDome ? ` ${t('◠ Kuppel')}` : ''}${field.domeFinishesAt && !field.hasDome ? ` ${t('◠ Kuppel im Bau')}` : ''}${field.locked ? ` ${t('— Admin-Vorschau (Spieler: unerforscht)')}` : ''} (${field.fieldIndex})`,
         marker
           ? `${marker.emoji} ${bonusMarkerDescription(marker, field.bonusMarkerActive !== false)}`
           : undefined,
         isBonus
-          ? '★ Bonusfeld: erlaubt eine verbesserte Bonus-Variante des Gebäudes'
+          ? t('★ Bonusfeld: erlaubt eine verbesserte Bonus-Variante des Gebäudes')
           : undefined,
         buildPreviewTitle,
       ]
@@ -242,7 +241,7 @@ export function FieldCell({
       {field.domeFinishesAt && !field.hasDome && (
         <span
           className="absolute bottom-0.5 left-0.5 z-20 rounded bg-sky-500/90 px-1 text-[8px] font-bold leading-3 text-black"
-          title="Kuppel im Bau"
+          title={t('Kuppel im Bau')}
         >
           ◠
         </span>

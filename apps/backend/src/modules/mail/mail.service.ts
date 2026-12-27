@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DEFAULT_LOCALE, type Locale } from '@swuniverse/shared';
 import nodemailer, { type Transporter } from 'nodemailer';
+import { MAIL_TEXTS, type MailTexts } from './mail-texts';
 
 export interface SendMailInput {
   to: string;
@@ -84,6 +86,7 @@ export class MailService {
     to: string,
     username: string,
     token: string,
+    locale: Locale = DEFAULT_LOCALE,
   ): Promise<boolean> {
     const baseUrl = (
       this.config.get<string>('PUBLIC_URL') ??
@@ -91,99 +94,56 @@ export class MailService {
       'http://localhost:5173'
     ).replace(/\/+$/, '');
     const link = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
-
-    const subject = 'Bestaetige deine E-Mail-Adresse - Star Wars Universe';
-    const text = [
-      `Hallo ${username},`,
-      '',
-      'bitte bestaetige deine E-Mail-Adresse, um deinen Account zu aktivieren:',
-      link,
-      '',
-      'Der Link ist 24 Stunden gueltig.',
-      'Falls du dich nicht registriert hast, kannst du diese Mail ignorieren.',
-      '',
-      'Star Wars Universe',
-    ].join('\n');
-    const html = `
-      <p>Hallo ${this.escapeHtml(username)},</p>
-      <p>bitte bestaetige deine E-Mail-Adresse, um deinen Account bei <strong>Star Wars Universe</strong> zu aktivieren:</p>
-      <p><a href="${this.escapeHtml(link)}">E-Mail-Adresse bestaetigen</a></p>
-      <p>Der Link ist 24 Stunden gueltig. Falls du dich nicht registriert hast, kannst du diese Mail ignorieren.</p>
-      <p>Star Wars Universe</p>
-    `;
-
-    return this.sendMail({ to, subject, text, html });
+    return this.sendTexts(to, username, MAIL_TEXTS[locale].verification, link);
   }
 
-  sendPrivateMessageNotification(to: string, senderName: string, text: string): Promise<boolean> {
-    return this.sendMail({ to, subject: `Neue Privatnachricht von Spieler ${senderName}`, text });
+  sendPrivateMessageNotification(
+    to: string,
+    senderName: string,
+    text: string,
+    locale: Locale = DEFAULT_LOCALE,
+  ): Promise<boolean> {
+    return this.sendMail({ to, subject: MAIL_TEXTS[locale].privateMessageSubject(senderName), text });
   }
 
   sendPasswordResetMail(
     to: string,
     username: string,
     resetUrl: string,
+    locale: Locale = DEFAULT_LOCALE,
   ): Promise<boolean> {
-    const subject = 'Passwort für Star Wars Universe zurücksetzen';
-    const text = [
-      `Hallo ${username},`,
-      '',
-      'über diesen Link kannst du dein Passwort zurücksetzen:',
-      resetUrl,
-      '',
-      'Der Link ist 24 Stunden gültig und kann nur einmal verwendet werden.',
-    ].join('\n');
-    const html = `
-      <p>Hallo ${this.escapeHtml(username)},</p>
-      <p>Über diesen Link kannst du dein Passwort zurücksetzen:</p>
-      <p><a href="${this.escapeHtml(resetUrl)}">Passwort zurücksetzen</a></p>
-      <p>Der Link ist 24 Stunden gültig und kann nur einmal verwendet werden.</p>
-    `;
-    return this.sendMail({ to, subject, text, html });
+    return this.sendTexts(to, username, MAIL_TEXTS[locale].passwordReset, resetUrl);
   }
 
   sendAccountDeletionMail(
     to: string,
     username: string,
     confirmationUrl: string,
+    locale: Locale = DEFAULT_LOCALE,
   ): Promise<boolean> {
-    const subject = 'Kontolöschung für Star Wars Universe bestätigen';
-    const text = [
-      `Hallo ${username},`,
-      '',
-      'über diesen Link bestätigst du die Löschung deines Kontos:',
-      confirmationUrl,
-      '',
-      'Der Link ist 48 Stunden gültig und kann nur einmal verwendet werden.',
-    ].join('\n');
-    const html = `
-      <p>Hallo ${this.escapeHtml(username)},</p>
-      <p>Über diesen Link bestätigst du die Löschung deines Kontos:</p>
-      <p><a href="${this.escapeHtml(confirmationUrl)}">Kontolöschung bestätigen</a></p>
-      <p>Der Link ist 48 Stunden gültig und kann nur einmal verwendet werden.</p>
-    `;
-    return this.sendMail({ to, subject, text, html });
+    return this.sendTexts(to, username, MAIL_TEXTS[locale].accountDeletion, confirmationUrl);
   }
 
-  sendWelcomeMail(to: string, username: string): Promise<boolean> {
-    const subject = 'Willkommen bei Star Wars Universe';
-    const text = [
-      `Hallo ${username},`,
-      '',
-      'dein Account bei Star Wars Universe ist aktiv.',
-      'Beanspruche im Spiel deine Heimatwelt und gruende deine erste Kolonie.',
-      '',
-      'Viel Erfolg im Outer Rim!',
-      'Star Wars Universe',
-    ].join('\n');
-    const html = `
-      <p>Hallo ${this.escapeHtml(username)},</p>
-      <p>dein Account bei <strong>Star Wars Universe</strong> ist aktiv.</p>
-      <p>Beanspruche im Spiel deine Heimatwelt und gruende deine erste Kolonie.</p>
-      <p>Viel Erfolg im Outer Rim!<br />Star Wars Universe</p>
-    `;
+  sendWelcomeMail(to: string, username: string, locale: Locale = DEFAULT_LOCALE): Promise<boolean> {
+    return this.sendTexts(to, username, MAIL_TEXTS[locale].welcome);
+  }
 
-    return this.sendMail({ to, subject, text, html });
+  private sendTexts(to: string, username: string, texts: MailTexts, link?: string): Promise<boolean> {
+    const greeting = texts.greeting(username);
+    const text = [greeting, '', texts.intro, ...(link ? [link] : []), '', ...texts.closing].join('\n');
+    const html = [
+      greeting,
+      texts.intro,
+      ...(link ? [{ href: link, label: texts.linkLabel ?? link }] : []),
+      ...texts.closing.filter(Boolean),
+    ]
+      .map((part) =>
+        typeof part === 'string'
+          ? `<p>${this.escapeHtml(part)}</p>`
+          : `<p><a href="${this.escapeHtml(part.href)}">${this.escapeHtml(part.label)}</a></p>`,
+      )
+      .join('\n');
+    return this.sendMail({ to, subject: texts.subject, text, html });
   }
 
   private escapeHtml(value: string): string {

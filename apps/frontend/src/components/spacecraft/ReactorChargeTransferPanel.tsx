@@ -5,6 +5,7 @@ import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 /** STU `WARPCORE_CHARGE_TRANSFER` settings window: send reactor charge to ships on the field. */
 export function ReactorChargeTransferPanel({
@@ -38,7 +39,7 @@ export function ReactorChargeTransferPanel({
         );
       })
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Transferziele fehlen'),
+        setError(err instanceof Error ? err.message : t('Transferziele fehlen')),
       );
   }, [shipId, setError]);
 
@@ -59,7 +60,7 @@ export function ReactorChargeTransferPanel({
       onUpdate();
       onDone();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('Transfer fehlgeschlagen'));
     } finally {
       setTransferringCharge(false);
     }
@@ -74,7 +75,7 @@ export function ReactorChargeTransferPanel({
             <ShipName name={target.name} /> {target.reactorFuel}/{target.reactorFuelMax}
           </span>
           <NumberInput
-            aria-label={`${stripShipNameBbCode(target.name)} Transfermenge`}
+            aria-label={t('{{name}} Transfermenge', { name: stripShipNameBbCode(target.name) })}
             min={0}
             max={target.reactorFuelMax - target.reactorFuel}
             value={transferAmounts[target.shipId] || ''}
@@ -100,7 +101,7 @@ export function ReactorChargeTransferPanel({
         onClick={() => void transferReactorCharge()}
         className="border border-swu-border bg-swu-surface px-2 py-0.5 text-[10px] hover:bg-white/5 disabled:opacity-40"
       >
-        Transfer ausführen
+        {t('Transfer ausführen')}
       </button>
     </div>
   );

@@ -24,6 +24,7 @@ import type { SwuColonyEcosystem } from '../useSwuColonyEcosystem';
 import { colonyClock, formatSeconds, formatSignedAmount } from '../utils';
 import { PanelOrbit } from './PanelOrbit';
 import { ColonyConversionNotice } from './ColonyConversionDialog';
+import { localeTag, t } from '../../../lib/i18n';
 
 type PanelInfoProps = {
   colony: Colony;
@@ -96,16 +97,16 @@ export function PanelInfo({
       {forecast && (forecast.storageFull || forecast.deactivations.length > 0) && (
         <section
           className="border border-yellow-400/60 bg-swu-surface px-3 py-2 text-xs text-yellow-300"
-          aria-label="Hinweise zum nächsten Tick"
+          aria-label={t('Hinweise zum nächsten Tick')}
         >
-          <h3 className={headingClass}>Nächster Tick</h3>
+          <h3 className={headingClass}>{t('Nächster Tick')}</h3>
           <ul className="space-y-0.5">
             {forecast.storageFull && (
-              <li>Lager voll: {forecast.storageFull.name} wird nicht vollständig eingelagert.</li>
+              <li>{t('Lager voll: {{name}} wird nicht vollständig eingelagert.', { name: forecast.storageFull.name })}</li>
             )}
             {forecast.deactivations.map((entry) => (
               <li key={entry.fieldIndex}>
-                {entry.buildingName} (Feld {entry.fieldIndex}) wird im nächsten Tick abgeschaltet: {entry.reason}
+                {t('{{buildingName}} (Feld {{fieldIndex}}) wird im nächsten Tick abgeschaltet: {{reason}}', { buildingName: entry.buildingName, fieldIndex: entry.fieldIndex, reason: entry.reason })}
               </li>
             ))}
           </ul>
@@ -116,7 +117,7 @@ export function PanelInfo({
       )}
       {station && (
         <section className={sectionClass}>
-          <h3 className={headingClass}>Station im Orbit</h3>
+          <h3 className={headingClass}>{t('Station im Orbit')}</h3>
           <div className="flex items-center gap-2">
             <img
               src={shipImage(station.shipClassId, station.shipClassKey)}
@@ -127,14 +128,14 @@ export function PanelInfo({
               <ShipName name={station.name} className="text-swu-primary" />
               <div className="text-xs text-swu-muted">{station.shipClassName}</div>
               <div className="text-xs text-swu-muted">
-                Besitzer: {station.ownerName ?? 'Unbekannt'}
+                {t('Besitzer: {{ownerName}}', { ownerName: station.ownerName ?? t('Unbekannt') })}
               </div>
             </div>
           </div>
         </section>
       )}
       <section className={sectionClass}>
-        <h3 className={headingClass}>Schiffe im Orbit</h3>
+        <h3 className={headingClass}>{t('Schiffe im Orbit')}</h3>
         <PanelOrbit
           {...orbitProps}
           colonyId={colony.id}
@@ -148,13 +149,13 @@ export function PanelInfo({
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)]">
         <section className={sectionClass}>
-          <h3 className={headingClass}>Planet</h3>
+          <h3 className={headingClass}>{t('Planet')}</h3>
           <button
             type="button"
             onClick={onOpenOrbitManagement}
             className="mb-2 w-full border border-swu-accent/60 px-2 py-1 text-xs text-swu-accent hover:border-swu-accent"
           >
-            Orbitalmanagement
+            {t('Orbitalmanagement')}
           </button>
           {colony.celestialObject && (
             <>
@@ -185,20 +186,20 @@ export function PanelInfo({
                   <div className="flex items-center gap-2">
                     <img
                       src={buttonImage(`t_${DAY_TIME_ICON[clock.dayTime]}`)}
-                      alt={clock.dayTime}
-                      title={clock.dayTime}
+                      alt={t(clock.dayTime)}
+                      title={t(clock.dayTime)}
                     />
-                    <span>{clock.time ? `${clock.time} Uhr` : clock.dayTime}</span>
+                    <span>{clock.time ? t('{{time}} Uhr', { time: clock.time }) : t(clock.dayTime)}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <img
                       src={buttonImage('classm')}
-                      alt="Eigenrotationsdauer"
-                      title="Eigenrotationsdauer"
+                      alt={t('Eigenrotationsdauer')}
+                      title={t('Eigenrotationsdauer')}
                     />
                     <span>
                       {clock.rotationSeconds == null
-                        ? 'Gebundene Rotation'
+                        ? t('Gebundene Rotation')
                         : formatSeconds(clock.rotationSeconds)}
                     </span>
                   </div>
@@ -206,14 +207,14 @@ export function PanelInfo({
               )}
               {ecosystem && (
               <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
-                <span className="text-swu-muted">Ökosystem</span>
+                <span className="text-swu-muted">{t('Ökosystem')}</span>
                 <span className="text-swu-primary">
-                  {ecosystem.primaryBiome ?? 'Unbekannt'}
+                  {ecosystem.primaryBiome ?? t('Unbekannt')}
                   {ecosystem.secondaryBiome ? ` / ${ecosystem.secondaryBiome}` : ''}
                 </span>
                 {ecosystem.temperatureRangeK && (
                   <>
-                    <span className="text-swu-muted">Temperatur</span>
+                    <span className="text-swu-muted">{t('Temperatur')}</span>
                     <span className="text-swu-primary">
                       {Math.round(ecosystem.temperatureRangeK[0])} –{' '}
                       {Math.round(ecosystem.temperatureRangeK[1])} K
@@ -222,15 +223,15 @@ export function PanelInfo({
                 )}
                 {ecosystem.tidalLocked && ecosystem.terminatorShiftHours != null && (
                   <>
-                    <span className="text-swu-muted">Terminator</span>
+                    <span className="text-swu-muted">{t('Terminator')}</span>
                     <span className="text-swu-primary">
-                      pendelt alle {ecosystem.terminatorShiftHours} Stunden
+                      {t('pendelt alle {{terminatorShiftHours}} Stunden', { terminatorShiftHours: ecosystem.terminatorShiftHours })}
                     </span>
                   </>
                 )}
                 {ecosystem.settlement && (
                   <>
-                    <span className="text-swu-muted">Bedingungen</span>
+                    <span className="text-swu-muted">{t('Bedingungen')}</span>
                     <span>
                       <SettlementBadge settlement={ecosystem.settlement} />
                     </span>
@@ -238,9 +239,9 @@ export function PanelInfo({
                 )}
                 {ecosystem.solarOutputTJ != null && (
                   <>
-                    <span className="text-swu-muted" title={SOLAR_OUTPUT_HINT}>Solareintrag</span>
-                    <span className="text-swu-accent" title={SOLAR_OUTPUT_HINT}>
-                      {ecosystem.solarOutputTJ.toLocaleString('de-DE')} TJ
+                    <span className="text-swu-muted" title={t(SOLAR_OUTPUT_HINT)}>{t('Solareintrag')}</span>
+                    <span className="text-swu-accent" title={t(SOLAR_OUTPUT_HINT)}>
+                      {t('{{solarOutputTJ}} TJ', { solarOutputTJ: ecosystem.solarOutputTJ.toLocaleString(localeTag()) })}
                     </span>
                   </>
                 )}
@@ -262,7 +263,7 @@ export function PanelInfo({
         />
 
         <section className={sectionClass}>
-          <h3 className={headingClass}>Sternensystem</h3>
+          <h3 className={headingClass}>{t('Sternensystem')}</h3>
           {colony.starSystem ? (
             <div className="flex items-center gap-2">
               <img
@@ -280,12 +281,12 @@ export function PanelInfo({
                 {colony.starSystem.cx != null &&
                   colony.starSystem.cy != null && (
                     <div className="font-mono text-[10px] text-swu-muted">
-                      Sektor {colony.starSystem.cx}|{colony.starSystem.cy}
+                      {t('Sektor {{cx}}|{{cy}}', { cx: colony.starSystem.cx, cy: colony.starSystem.cy })}
                     </div>
                   )}
                 {colony.starSystem.systemTypeName && (
                   <div className="mt-2 text-sm">
-                    <span className="text-swu-muted">Typ: </span>
+                    <span className="text-swu-muted">{t('Typ:')}{' '}</span>
                     <span className="text-swu-primary">
                       {colony.starSystem.systemTypeName}
                     </span>
@@ -294,30 +295,30 @@ export function PanelInfo({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-swu-muted">Nicht verfügbar.</p>
+            <p className="text-xs text-swu-muted">{t('Nicht verfügbar.')}</p>
           )}
         </section>
       </div>
 
       {detail && (
         <section className={sectionClass}>
-          <h3 className={headingClass}>Bevölkerung</h3>
+          <h3 className={headingClass}>{t('Bevölkerung')}</h3>
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
-            <PopulationValue label="Gesamt" value={detail.population.current} />
+            <PopulationValue label={t('Gesamt')} value={detail.population.current} />
             <PopulationValue
-              label="Arbeiter"
+              label={t('Arbeiter')}
               value={detail.population.workers}
             />
             <PopulationValue
-              label="Verfügbar"
+              label={t('Verfügbar')}
               value={detail.population.available}
             />
             <PopulationValue
-              label="Wohnraum"
+              label={t('Wohnraum')}
               value={`${detail.population.housingFree ?? detail.population.housing} (${detail.population.housingMax ?? detail.population.max})`}
             />
             <PopulationValue
-              label="Entwicklung"
+              label={t('Entwicklung')}
               value={formatSignedAmount(detail.population.growth)}
             />
           </div>
@@ -326,7 +327,7 @@ export function PanelInfo({
 
       {detail?.planetaryDefense && detail.planetaryDefense.length > 0 && (
         <section className={sectionClass}>
-          <h3 className={headingClass}>Planetare Verteidigung</h3>
+          <h3 className={headingClass}>{t('Planetare Verteidigung')}</h3>
           <div className="space-y-1 text-xs">
             {detail.planetaryDefense.map((defense) => (
               <div
@@ -334,7 +335,7 @@ export function PanelInfo({
                 className="flex justify-between"
               >
                 <span className="text-swu-muted">
-                  Feld {defense.fieldIndex}: {defense.buildingName}
+                  {t('Feld {{fieldIndex}}: {{buildingName}}', { fieldIndex: defense.fieldIndex, buildingName: defense.buildingName })}
                 </span>
                 <span className="text-swu-primary">{defense.functionName}</span>
               </div>
@@ -345,15 +346,13 @@ export function PanelInfo({
 
       {detail?.asteroidExhausted && (
         <div className="border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
-          Dieser Asteroid ist für deinen Account vollständig erschöpft. Weitere
-          Abbaugebäude bleiben deaktiviert; eine spätere Neubesiedlung liefert
-          keine Rohstoffe.
+          {t('Dieser Asteroid ist für deinen Account vollständig erschöpft. Weitere Abbaugebäude bleiben deaktiviert; eine spätere Neubesiedlung liefert keine Rohstoffe.')}
         </div>
       )}
 
       {(effects.length > 0 || deposits.length > 0 || social) && (
         <section className={sectionClass}>
-          <h3 className={headingClass}>Effekte</h3>
+          <h3 className={headingClass}>{t('Effekte')}</h3>
           <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
             {effects.map((effect) => (
               <div key={effect.commodityId} className="flex items-center justify-between gap-2">
@@ -373,11 +372,11 @@ export function PanelInfo({
             {social && (
               <div
                 className="flex items-center justify-between gap-2"
-                title="Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew."
+                title={t('Grundversorgung aller Kolonien geteilt durch die Bevölkerung aller Kolonien. Bestimmt Zuzug und Crew.')}
               >
                 <span className="flex items-center gap-1.5 text-swu-muted">
-                  <CommodityIcon commodityId={social.lifeStandard.commodityId} name="Grundversorgung" />
-                  Grundversorgung (Account)
+                  <CommodityIcon commodityId={social.lifeStandard.commodityId} name={t('Grundversorgung')} />
+                  {t('Grundversorgung (Account)')}
                 </span>
                 <span
                   className={
@@ -393,11 +392,11 @@ export function PanelInfo({
             {social && social.misery > 0 && (
               <div
                 className="flex items-center justify-between gap-2"
-                title={`Arbeit: ${social.miseryBreakdown.fromWorkers} (${social.miseryBreakdown.workers} Arbeiter / 10), Upgrades: ${social.miseryBreakdown.fromUpgrades}, Kuppeln: ${social.miseryBreakdown.fromHousing}`}
+                title={t('Arbeit: {{fromWorkers}} ({{workers}} Arbeiter / 10), Upgrades: {{fromUpgrades}}, Kuppeln: {{fromHousing}}', { fromWorkers: social.miseryBreakdown.fromWorkers, workers: social.miseryBreakdown.workers, fromUpgrades: social.miseryBreakdown.fromUpgrades, fromHousing: social.miseryBreakdown.fromHousing })}
               >
                 <span className="flex items-center gap-1.5 text-swu-muted">
                   <span className="h-5 w-5 shrink-0" aria-hidden />
-                  Elend{social.miseryActive ? '' : ' (wirkt noch nicht)'}
+                  {t('Elend{{value}}', { value: social.miseryActive ? '' : ` ${t('(wirkt noch nicht)')}` })}
                 </span>
                 <span className="text-red-400">{formatSignedAmount(-social.misery)}</span>
               </div>
@@ -416,7 +415,7 @@ export function PanelInfo({
                   {deposit.name}
                 </span>
                 <span className="ml-auto text-swu-primary">
-                  {deposit.amountLeft.toLocaleString('de-DE')}
+                  {deposit.amountLeft.toLocaleString(localeTag())}
                 </span>
                 {deposit.delta !== 0 && (
                   <span
@@ -430,7 +429,7 @@ export function PanelInfo({
                 {deposit.delta === 0 && deposit.inflow != null && deposit.inflow > 0 && (
                   <span
                     className="text-swu-muted"
-                    title="Nachschub pro Tick, vollständig abgebaut"
+                    title={t('Nachschub pro Tick, vollständig abgebaut')}
                   >
                     {formatSignedAmount(deposit.inflow)} / {formatSignedAmount(-deposit.inflow)}
                   </span>
@@ -440,7 +439,7 @@ export function PanelInfo({
           </div>
           {deposits.length > 0 && colony.celestialObject?.objectType === 3 && (
             <p className="mt-1.5 text-[10px] text-swu-muted">
-              Asteroidenlagerstätten · accountgebunden
+              {t('Asteroidenlagerstätten · accountgebunden')}
             </p>
           )}
         </section>
@@ -496,7 +495,7 @@ function SystemScan({
 
   return (
     <section className={sectionClass}>
-      <h3 className={headingClass}>Umgebungsscan</h3>
+      <h3 className={headingClass}>{t('Umgebungsscan')}</h3>
       {error ? (
         <p className="text-xs text-red-400">{error}</p>
       ) : environmentScan ? (
@@ -551,7 +550,7 @@ function SystemScan({
           <SectorSignatures scan={environmentScan} />
         </div>
       ) : (
-        <p className="text-xs text-swu-muted">Umgebungsscan nicht verfügbar</p>
+        <p className="text-xs text-swu-muted">{t('Umgebungsscan nicht verfügbar')}</p>
       )}
     </section>
   );
@@ -561,7 +560,7 @@ function SectorSignatures({ scan }: { scan: ColonyEnvironmentScanDto }) {
   const hasFaded =
     scan.fadedSignatures.uncloaked > 0 || scan.fadedSignatures.cloaked > 0;
   if (scan.sectorSignatures.length === 0 && !hasFaded) {
-    return <p className="text-xs text-swu-muted">Keine fremden Signaturen</p>;
+    return <p className="text-xs text-swu-muted">{t('Keine fremden Signaturen')}</p>;
   }
 
   return (
@@ -570,9 +569,9 @@ function SectorSignatures({ scan }: { scan: ColonyEnvironmentScanDto }) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-swu-border text-left text-swu-muted">
-              <th className="py-1 pr-2 font-medium">Rumpf</th>
-              <th className="py-1 pr-2 font-medium">Schiffsname</th>
-              <th className="py-1 font-medium">Alter</th>
+              <th className="py-1 pr-2 font-medium">{t('Rumpf')}</th>
+              <th className="py-1 pr-2 font-medium">{t('Schiffsname')}</th>
+              <th className="py-1 font-medium">{t('Alter')}</th>
             </tr>
           </thead>
           <tbody>
@@ -597,13 +596,13 @@ function SectorSignatures({ scan }: { scan: ColonyEnvironmentScanDto }) {
       )}
       {hasFaded && (
         <div>
-          <div className="font-medium text-swu-muted">Verblasste Signaturen</div>
+          <div className="font-medium text-swu-muted">{t('Verblasste Signaturen')}</div>
           <div className="flex gap-4 text-swu-primary">
             {scan.fadedSignatures.uncloaked > 0 && (
-              <span>Ungetarnt: {scan.fadedSignatures.uncloaked}</span>
+              <span>{t('Ungetarnt: {{uncloaked}}', { uncloaked: scan.fadedSignatures.uncloaked })}</span>
             )}
             {scan.fadedSignatures.cloaked > 0 && (
-              <span>Getarnt: {scan.fadedSignatures.cloaked}</span>
+              <span>{t('Getarnt: {{cloaked}}', { cloaked: scan.fadedSignatures.cloaked })}</span>
             )}
           </div>
         </div>
@@ -647,13 +646,13 @@ function ScanCell({
       ? starTileImage(field.fieldTypeId)
       : null;
   const details = [
-    field?.fieldTypeName ?? 'Nicht verfügbar',
+    field?.fieldTypeName ?? t('Nicht verfügbar'),
     object?.name,
     signatureCount > 0
-      ? `${signatureCount} ${signatureCount === 1 ? 'Signatur' : 'Signaturen'}`
+      ? `${signatureCount} ${signatureCount === 1 ? t('Signatur') : t('Signaturen')}`
       : null,
-    shielded ? 'Kolonieschild' : null,
-    ...(anomalies ?? []).map((anomaly) => `Anomalie: ${formatAnomaly(anomaly)}`),
+    shielded ? t('Kolonieschild') : null,
+    ...(anomalies ?? []).map((anomaly) => t('Anomalie: {{anomaly}}', { anomaly: formatAnomaly(anomaly) })),
   ].filter(Boolean);
   const label = `${x}|${y}: ${details.join(', ')}`;
 

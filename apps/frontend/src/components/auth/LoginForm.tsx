@@ -4,6 +4,7 @@ import { defaultViewPath, type AuthResponse } from '@swuniverse/shared';
 import { api, ApiError } from '../../services/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { markDefaultViewApplied } from '../../hooks/use-default-view-redirect';
+import { t } from '../../lib/i18n';
 
 function getRememberLoginPreference(): boolean {
   try {
@@ -22,16 +23,15 @@ function saveRememberLoginPreference(rememberLogin: boolean): void {
 }
 
 interface LoginFormProps {
-  /** Heading block; the caller picks the level (h1 on /login, h2 on the landing page). */
   heading: ReactNode;
-  /** Status lines shown above errors, e.g. maintenance or vacation notices. */
+  /** Status lines shown above errors, e.g. the vacation notice. */
   notices?: ReactNode;
   /** Links below the submit button. */
   meta?: ReactNode;
   className?: string;
 }
 
-/** Login form shared by the login page and the landing page. */
+/** Login form of the landing page, reachable as `/#login`. */
 export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -63,12 +63,12 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
           ? defaultViewPath(res.defaultView, res.user.id)
           : '/onboarding',
         {
-          state: res.vacationEnded ? { toast: 'Urlaubsmodus beendet' } : undefined,
+          state: res.vacationEnded ? { toast: t('Urlaubsmodus beendet') } : undefined,
         },
       );
     } catch (err) {
       setUnverified(err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED');
-      setError(err instanceof ApiError ? err.message : 'Anmeldung fehlgeschlagen');
+      setError(err instanceof ApiError ? err.message : t('Anmeldung fehlgeschlagen'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +84,7 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
   }
 
   return (
-    <form className={className} onSubmit={handleLogin} aria-label="Login Formular">
+    <form id="login" className={className} onSubmit={handleLogin} aria-label={t('Login Formular')}>
       {heading}
       {notices}
       {error && (
@@ -94,7 +94,7 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
       )}
       {unverified && (
         <div className="mus-field">
-          <label htmlFor="verification-email">E-Mail-Adresse deines Kontos</label>
+          <label htmlFor="verification-email">{t('E-Mail-Adresse deines Kontos')}</label>
           <input
             id="verification-email"
             name="verification-email"
@@ -110,26 +110,26 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
             disabled={!loginEmail || resendState !== 'idle'}
           >
             {resendState === 'sending'
-              ? 'Wird gesendet...'
+              ? t('Wird gesendet...')
               : resendState === 'sent'
-                ? 'Falls ein Konto existiert, wurde eine Mail gesendet'
-                : 'Bestätigungsmail erneut senden'}
+                ? t('Falls ein Konto existiert, wurde eine Mail gesendet')
+                : t('Bestätigungsmail erneut senden')}
           </button>
         </div>
       )}
       <label className="mus-field">
-        Login-Name
+        {t('Login-Name')}
         <input
           name="username"
           autoComplete="username"
-          placeholder="Login-Name oder Spieler-ID"
+          placeholder={t('Login-Name oder Spieler-ID')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
         />
       </label>
       <label className="mus-field">
-        Passwort
+        {t('Passwort')}
         <input
           name="password"
           type="password"
@@ -150,11 +150,11 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
             saveRememberLoginPreference(event.target.checked);
           }}
         />
-        <span>Angemeldet bleiben</span>
+        <span>{t('Angemeldet bleiben')}</span>
       </label>
       <div>
         <button className="mus-btn mus-btn--primary" type="submit" disabled={loading}>
-          {loading ? 'Anmeldung...' : 'Login'}
+          {loading ? t('Anmeldung...') : t('Login')}
         </button>
       </div>
       {meta}

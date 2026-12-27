@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
 import { StarmapView, type StarmapTarget } from '../components/starmap/StarmapView';
+import { t } from '../lib/i18n';
 
 function parseStarmapUrlTarget(searchParams: URLSearchParams): StarmapTarget | null {
   const layerId = Number(searchParams.get('layer'));
@@ -16,7 +17,7 @@ export function StarmapPage() {
   return (
     <div className="flex flex-col p-4 gap-3 max-lg:px-0 lg:h-[calc(100svh-60px)]">
       <div className="shrink-0">
-        <PageHeader segments={[{ label: 'Karte' }]} />
+        <PageHeader segments={[{ label: t('Karte') }]} />
       </div>
       <StarmapView
         target={parseStarmapUrlTarget(searchParams)}

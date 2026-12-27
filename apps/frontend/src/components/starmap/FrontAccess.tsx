@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Navigate } from 'react-router-dom';
 import { api } from '../../services/api';
+import { t } from '../../lib/i18n';
 
 export const FrontAccess = createContext<boolean | null | 'error'>(false);
 const RETRY_MS = 10_000;
@@ -66,7 +67,7 @@ export function FrontAccessProvider({
           role="status"
           className="fixed bottom-[calc(64px+env(safe-area-inset-bottom,0px))] right-3 z-40 rounded border border-amber-400/40 bg-amber-950/95 px-3 py-2 text-xs text-amber-100 md:bottom-3"
         >
-          Einige Bereiche konnten nicht geladen werden. Neuer Versuch läuft …
+          {t('Einige Bereiche konnten nicht geladen werden. Neuer Versuch läuft …')}
         </p>
       )}
     </FrontAccess.Provider>
@@ -78,7 +79,7 @@ export function FrontGate({ children }: { children: ReactNode }) {
   if (access === null) return null;
   if (access === 'error')
     return (
-      <p>Die Verbindung ist fehlgeschlagen. Neuer Versuch läuft …</p>
+      <p>{t('Die Verbindung ist fehlgeschlagen. Neuer Versuch läuft …')}</p>
     );
   return access ? <>{children}</> : <Navigate to="/" replace />;
 }

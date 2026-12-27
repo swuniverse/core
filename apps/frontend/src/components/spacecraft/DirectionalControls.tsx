@@ -1,5 +1,6 @@
 import type { BountyHunterSignal } from './LssMap';
 import { NumberInput } from '../NumberInput';
+import { t } from '../../lib/i18n';
 
 export const HUNTER_SIGNAL_STYLE: Record<
   BountyHunterSignal,
@@ -34,11 +35,11 @@ export function DirectionalControls({
   return (
     <div
       className="flex flex-col items-center gap-1"
-      aria-label="Richtungssteuerung"
+      aria-label={t('Richtungssteuerung')}
     >
       <button
         type="button"
-        aria-label="Nach Norden fliegen"
+        aria-label={t('Nach Norden fliegen')}
         disabled={disabled}
         onClick={() => onMove(0, -1)}
         className={`flex h-10 w-10 items-center justify-center rounded border text-base font-bold transition-all ${btnClass}`}
@@ -48,7 +49,7 @@ export function DirectionalControls({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          aria-label="Nach Westen fliegen"
+          aria-label={t('Nach Westen fliegen')}
           disabled={disabled}
           onClick={() => onMove(-1, 0)}
           className={`flex h-10 w-10 items-center justify-center rounded border text-base font-bold transition-all ${btnClass}`}
@@ -56,11 +57,11 @@ export function DirectionalControls({
           ◄
         </button>
         <label className="sr-only" htmlFor="ship-step-size">
-          Felder pro Schritt
+          {t('Felder pro Schritt')}
         </label>
         <NumberInput
           id="ship-step-size"
-          aria-label="Felder pro Schritt"
+          aria-label={t('Felder pro Schritt')}
           min={1}
           max={9}
           value={stepSize}
@@ -73,7 +74,7 @@ export function DirectionalControls({
         />
         <button
           type="button"
-          aria-label="Nach Osten fliegen"
+          aria-label={t('Nach Osten fliegen')}
           disabled={disabled}
           onClick={() => onMove(1, 0)}
           className={`flex h-10 w-10 items-center justify-center rounded border text-base font-bold transition-all ${btnClass}`}
@@ -83,7 +84,7 @@ export function DirectionalControls({
       </div>
       <button
         type="button"
-        aria-label="Nach Süden fliegen"
+        aria-label={t('Nach Süden fliegen')}
         disabled={disabled}
         onClick={() => onMove(0, 1)}
         className={`flex h-10 w-10 items-center justify-center rounded border text-base font-bold transition-all ${btnClass}`}
@@ -96,7 +97,7 @@ export function DirectionalControls({
           data-testid="hunter-signal"
           className={`mt-1 text-center text-xs font-bold ${signalStyle.text}`}
         >
-          Raumanomalie erkannt
+          {t('Raumanomalie erkannt')}
         </div>
       )}
     </div>

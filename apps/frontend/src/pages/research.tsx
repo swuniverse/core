@@ -9,6 +9,8 @@ import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
 import { commodityImage, researchImage, shipClassPortrait } from '../lib/assets';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { localeTag, t } from '../lib/i18n';
+import { serverText } from '../lib/server-text';
 
 interface TechDependency {
   type: 'REQUIRE' | 'REQUIRE_SOME' | 'EXCLUDE';
@@ -101,7 +103,7 @@ function ResearchCostAmount({
     <>
       <span className={className}>{surcharge > 0 ? base : tech.pointsRequired}</span>
       {surcharge > 0 && (
-        <span className="ml-1 text-swu-warning" title="Aufschlag während des Startboosts">
+        <span className="ml-1 text-swu-warning" title={t('Aufschlag während des Startboosts')}>
           (+{surcharge})
         </span>
       )}
@@ -145,8 +147,8 @@ export function ResearchPage() {
 
   useEffect(() => {
     if (focusTechId && techs.length > 0) {
-      const t = techs.find((tech) => tech.id === focusTechId);
-      if (t) setSelectedTech(t);
+      const tech = techs.find((tech) => tech.id === focusTechId);
+      if (tech) setSelectedTech(tech);
     }
   }, [focusTechId, techs]);
 
@@ -197,26 +199,26 @@ export function ResearchPage() {
   if (loading)
     return (
       <div className="p-4 text-swu-muted text-xs">
-        Forschung wird geladen...
+        {t('Forschung wird geladen...')}
       </div>
     );
 
   const activeResearch = techs.find((tech) => tech.status === 'IN_PROGRESS');
   const queuedResearch = techs.filter((tech) => tech.status === 'QUEUED');
-  const availableTechs = techs.filter((t) => t.status === 'AVAILABLE');
-  const completedTechs = techs.filter((t) => t.status === 'COMPLETED');
+  const availableTechs = techs.filter((tech) => tech.status === 'AVAILABLE');
+  const completedTechs = techs.filter((tech) => tech.status === 'COMPLETED');
 
   return (
     <div className="space-y-3">
       {/* Header + Admin */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <PageHeader segments={[{ label: 'Forschung' }, { label: 'Übersicht' }]} />
+          <PageHeader segments={[{ label: t('Forschung') }, { label: t('Übersicht') }]} />
           <button
             onClick={() => navigate('/research/tree')}
             className="px-2 py-0.5 text-[10px] font-bold border border-swu-border text-swu-muted rounded hover:text-swu-text transition-colors ml-2"
           >
-            Baumansicht
+            {t('Baumansicht')}
           </button>
         </div>
         {user?.isAdmin && (
@@ -224,7 +226,7 @@ export function ResearchPage() {
             onClick={triggerTick}
             className="px-2 py-1 bg-swu-primary/20 border border-swu-primary text-swu-primary text-[10px] font-bold rounded hover:bg-swu-primary/30 transition-colors"
           >
-            Tick ausfuehren
+            {t('Tick ausfuehren')}
           </button>
         )}
       </div>
@@ -240,7 +242,7 @@ export function ResearchPage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-swu-success font-bold uppercase tracking-wider">
-                  Aktiv
+                  {t('Aktiv')}
                 </span>
                 <span className="text-sm font-bold text-swu-primary truncate">
                   {activeResearch.name}
@@ -253,7 +255,7 @@ export function ResearchPage() {
                   aria-valuenow={activeResearch.progress}
                   aria-valuemin={0}
                   aria-valuemax={activeResearch.pointsRequired}
-                  aria-label={`Forschung ${activeResearch.name}`}
+                  aria-label={t('Forschung {{name}}', { name: activeResearch.name })}
                 >
                   {Array.from({ length: 10 }, (_, i) => {
                     const pct =
@@ -278,7 +280,7 @@ export function ResearchPage() {
               </div>
               {activeResearch.blockedReason && (
                 <span className="text-[10px] text-red-400 font-bold mt-1 block">
-                  Blockiert: Keine Produktion
+                  {t('Blockiert: Keine Produktion')}
                 </span>
               )}
             </div>
@@ -289,7 +291,7 @@ export function ResearchPage() {
               }}
               className="px-2 py-1 text-[10px] font-bold border border-red-500/50 text-red-400 rounded hover:bg-red-500/20 transition-colors shrink-0"
             >
-              Abbrechen
+              {t('Abbrechen')}
             </button>
           </div>
         </div>
@@ -300,13 +302,13 @@ export function ResearchPage() {
         <div data-tutorial="research-queue">
           <div className="flex items-center justify-between px-1 py-1.5">
             <span className="text-xs font-bold text-swu-muted uppercase tracking-wider">
-              Warteschlange ({queuedResearch.length})
+              {t('Warteschlange ({{total}})', { total: queuedResearch.length })}
             </span>
             <button
               onClick={clearQueue}
               className="px-2 py-0.5 text-[10px] font-bold border border-red-500/50 text-red-400 rounded hover:bg-red-500/20 transition-colors"
             >
-              Queue leeren
+              {t('Queue leeren')}
             </button>
           </div>
           <div className="space-y-1">
@@ -324,7 +326,7 @@ export function ResearchPage() {
                   {tech.name}
                 </span>
                 <span className="text-[10px] font-mono text-swu-muted shrink-0">
-                  {tech.pointsRequired} FP
+                  {t('{{pointsRequired}} FP', { pointsRequired: tech.pointsRequired })}
                 </span>
                 <button
                   onClick={(e) => {
@@ -346,7 +348,7 @@ export function ResearchPage() {
         <div data-tutorial="research-list">
           <div className="px-1 py-1.5">
             <span className="text-xs font-bold text-swu-muted uppercase tracking-wider">
-              Verfügbare Forschungen
+              {t('Verfügbare Forschungen')}
             </span>
           </div>
           <div className="space-y-1.5">
@@ -366,7 +368,7 @@ export function ResearchPage() {
         <div>
           <div className="px-1 py-1.5">
             <span className="text-xs font-bold text-swu-muted uppercase tracking-wider">
-              Abgeschlossen ({completedTechs.length})
+              {t('Abgeschlossen ({{total}})', { total: completedTechs.length })}
             </span>
           </div>
           <div className="space-y-1">
@@ -382,7 +384,7 @@ export function ResearchPage() {
                   <div className="text-xs text-swu-primary">{tech.name}</div>
                   {tech.completedAt && (
                     <div className="text-[10px] text-swu-muted">
-                      Erforscht am {formatResearchDate(tech.completedAt)}
+                      {t('Erforscht am {{completedAt}}', { completedAt: formatResearchDate(tech.completedAt) })}
                     </div>
                   )}
                 </div>
@@ -407,7 +409,7 @@ export function ResearchPage() {
             queuedCount={queuedResearch.length}
             onStart={() => startResearch(selectedTech.id)}
             onQueueTarget={() => queueTarget(selectedTech.id)}
-            onSelect={(t) => setSelectedTech(t)}
+            onSelect={(tech) => setSelectedTech(tech)}
             onClose={closeTechDetail}
           />
         </div>
@@ -433,7 +435,7 @@ function TechCard({ tech, onClick }: { tech: TechState; onClick: () => void }) {
           )}
           {tech.dependencies.some((dep) => dep.type === 'EXCLUDE') && (
             <div className="text-[10px] text-yellow-400/90 mt-1">
-              Schließt alternative Forschung aus
+              {t('Schließt alternative Forschung aus')}
             </div>
           )}
         </div>
@@ -448,7 +450,7 @@ function TechCard({ tech, onClick }: { tech: TechState; onClick: () => void }) {
               <span className="text-swu-accent font-bold">
                 {tech.pointsRequired}
               </span>{' '}
-              FP
+              {t('FP')}
             </>
           )}
         </div>
@@ -471,7 +473,7 @@ function ResearchArtwork({
     return (
       <div
         className={`${classes} shrink-0 rounded border border-swu-border/40 bg-swu-bg/70 flex items-center justify-center text-swu-muted text-lg`}
-        aria-label="Kein Forschungsbild verfügbar"
+        aria-label={t('Kein Forschungsbild verfügbar')}
       >
         ?
       </div>
@@ -489,7 +491,7 @@ function ResearchArtwork({
 }
 
 function formatResearchDate(value: string): string {
-  return new Intl.DateTimeFormat('de-DE', {
+  return new Intl.DateTimeFormat(localeTag(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(value));
@@ -521,7 +523,7 @@ export function TechDetailModal({
   /** Omit both callbacks for a read-only view. */
   onStart?: () => void;
   onQueueTarget?: () => void;
-  onSelect: (t: TechState) => void;
+  onSelect: (tech: TechState) => void;
   onClose: () => void;
 }) {
   const [queuePreview, setQueuePreview] = useState<TechState[] | null>(null);
@@ -529,15 +531,15 @@ export function TechDetailModal({
   const colonizationLimitIncreases = [tech.colonyLimit ?? []].flat();
   const colonizationLimitDisplayByType = {
         planet: {
-          labels: ['Planet', 'Planeten'],
+          labels: [t('Planet'), t('Planeten')],
           image: '/assets/planets/800800001s.png',
         },
         moon: {
-          labels: ['Mond', 'Monde'],
+          labels: [t('Mond'), t('Monde')],
           image: '/assets/planets/800800029s.png',
         },
         asteroid: {
-          labels: ['Asteroid', 'Asteroiden'],
+          labels: [t('Asteroid'), t('Asteroiden')],
           image: '/assets/planets/800800044s.png',
         },
   } as const;
@@ -615,7 +617,7 @@ export function TechDetailModal({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-swu-border bg-swu-surface/50">
           <span className="text-sm font-bold text-swu-primary">
-            Forschung: {tech.name}
+            {t('Forschung: {{name}}', { name: tech.name })}
           </span>
           <button
             onClick={onClose}
@@ -637,7 +639,7 @@ export function TechDetailModal({
               )}
               {tech.completedAt && (
                 <p className="mt-1 text-[10px] text-green-400">
-                  Erforscht am {formatResearchDate(tech.completedAt)}
+                  {t('Erforscht am {{completedAt}}', { completedAt: formatResearchDate(tech.completedAt) })}
                 </p>
               )}
             </div>
@@ -647,19 +649,19 @@ export function TechDetailModal({
           <div className="border border-swu-border/50 rounded overflow-hidden">
             <div className="grid grid-cols-2 text-[10px] font-bold text-swu-muted uppercase tracking-wider bg-swu-surface/50">
               <div className="px-3 py-1.5 border-r border-swu-border/50">
-                Punkte
+                {t('Punkte')}
               </div>
-              <div className="px-3 py-1.5">Benötigte Ware / Effekt</div>
+              <div className="px-3 py-1.5">{t('Benötigte Ware / Effekt')}</div>
             </div>
             <div className="grid grid-cols-2 text-xs">
               <div className="px-3 py-2 border-r border-swu-border/50 font-mono text-swu-text">
                 <ResearchCostAmount tech={tech} />
               </div>
               <div className="px-3 py-2 text-swu-text">
-                {tech.commodity?.name ?? 'Forschungspunkte'}
+                {tech.commodity?.name ?? t('Forschungspunkte')}
                 {tech.researchMode === 'commodity' && (
                   <span className="text-[9px] text-swu-muted ml-1">
-                    (Produktion)
+                    {t('(Produktion)')}
                   </span>
                 )}
               </div>
@@ -672,7 +674,7 @@ export function TechDetailModal({
               <div key={increase.type} className="flex items-center gap-2 text-xs text-swu-text">
                 <img src={display.image} alt={display.labels[0]} className="size-6 object-contain" />
                 <span>
-                  Kolonielimit: +{increase.amount} {display.labels[increase.amount === 1 ? 0 : 1]}
+                  {t('Kolonielimit: +{{amount}} {{value}}', { amount: increase.amount, value: display.labels[increase.amount === 1 ? 0 : 1] })}
                 </span>
               </div>
             );
@@ -680,17 +682,17 @@ export function TechDetailModal({
 
           {tech.shipReward && (
             <p className="text-xs text-swu-text">
-              Belohnung: {tech.shipReward.name}
+              {t('Belohnung: {{name}}', { name: tech.shipReward.name })}
             </p>
           )}
           {tech.award && (
             <div className="flex items-center gap-2 text-xs text-swu-text">
               <img
                 src={tech.award.image}
-                alt={tech.award.name}
+                alt={serverText(tech.award.name)}
                 className="size-8 object-contain"
               />
-              <span>Auszeichnung: {tech.award.name}</span>
+              <span>{t('Auszeichnung: {{name}}', { name: serverText(tech.award.name) })}</span>
             </div>
           )}
 
@@ -698,7 +700,7 @@ export function TechDetailModal({
           {isInProgress && (
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] text-swu-muted">
-                <span>Fortschritt</span>
+                <span>{t('Fortschritt')}</span>
                 <span className="font-mono">
                   {tech.progress}/{tech.pointsRequired}
                 </span>
@@ -709,7 +711,7 @@ export function TechDetailModal({
                 aria-valuenow={tech.progress}
                 aria-valuemin={0}
                 aria-valuemax={tech.pointsRequired}
-                aria-label={`Forschung ${tech.name}`}
+                aria-label={t('Forschung {{name}}', { name: tech.name })}
               >
                 {Array.from({ length: 10 }, (_, i) => {
                   const filled =
@@ -733,14 +735,14 @@ export function TechDetailModal({
           {isCompleted && (
             <div className="text-center">
               <span className="text-[11px] text-green-400 font-bold">
-                ✓ Erforscht
+                {t('✓ Erforscht')}
               </span>
             </div>
           )}
           {isQueued && (
             <div className="text-center">
               <span className="text-[11px] text-swu-accent font-bold">
-                In Warteschlange
+                {t('In Warteschlange')}
               </span>
             </div>
           )}
@@ -753,7 +755,7 @@ export function TechDetailModal({
                 onClick={onStart}
                 className="px-4 py-1.5 bg-swu-accent/20 border border-swu-accent text-swu-accent text-xs font-bold rounded hover:bg-swu-accent/30 transition-colors"
               >
-                {canQueue ? 'In Warteschlange' : 'Erforschen'}
+                {canQueue ? t('In Warteschlange') : t('Erforschen')}
               </button>
             </div>
           )}
@@ -768,27 +770,27 @@ export function TechDetailModal({
                     disabled={loadingPreview}
                     className="px-4 py-1.5 bg-swu-primary/20 border border-swu-primary text-swu-primary text-xs font-bold rounded hover:bg-swu-primary/30 transition-colors disabled:opacity-50"
                   >
-                    {loadingPreview ? 'Lade...' : 'Als Ziel setzen'}
+                    {loadingPreview ? t('Lade...') : t('Als Ziel setzen')}
                   </button>
                 </div>
               )}
               {queuePreview && (
                 <div className="border border-swu-primary/30 rounded p-2 space-y-1.5">
                   <div className="text-[10px] text-swu-muted font-bold uppercase tracking-wider text-center">
-                    Forschungspfad ({queuePreview.length} Schritte)
+                    {t('Forschungspfad ({{total}} Schritte)', { total: queuePreview.length })}
                   </div>
                   <div className="space-y-0.5 max-h-32 overflow-y-auto">
-                    {queuePreview.map((t, i) => (
+                    {queuePreview.map((tech, i) => (
                       <div
-                        key={t.id}
+                        key={tech.id}
                         className="flex items-center gap-2 text-[11px]"
                       >
                         <span className="font-mono text-swu-accent w-4 shrink-0">
                           {i + 1}
                         </span>
-                        <span className="text-swu-text truncate">{t.name}</span>
+                        <span className="text-swu-text truncate">{tech.name}</span>
                         <span className="font-mono text-swu-muted ml-auto shrink-0">
-                          {t.pointsRequired ?? t.effort} FP
+                          {t('{{pointsRequired}} FP', { pointsRequired: tech.pointsRequired ?? tech.effort })}
                         </span>
                       </div>
                     ))}
@@ -798,7 +800,7 @@ export function TechDetailModal({
                       onClick={onQueueTarget}
                       className="px-4 py-1.5 bg-swu-accent/20 border border-swu-accent text-swu-accent text-xs font-bold rounded hover:bg-swu-accent/30 transition-colors"
                     >
-                      Pfad einreihen
+                      {t('Pfad einreihen')}
                     </button>
                   </div>
                 </div>
@@ -810,8 +812,7 @@ export function TechDetailModal({
           {excludedTechs.length > 0 && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-yellow-400 font-bold uppercase tracking-wider mb-2 text-center">
-                Folgende Forschungen sind nach dieser Forschung nicht mehr
-                möglich
+                {t('Folgende Forschungen sind nach dieser Forschung nicht mehr möglich')}
               </div>
               <div className="flex flex-wrap gap-1.5 justify-center">
                 {excludedTechs.map((excluded) => (
@@ -830,7 +831,7 @@ export function TechDetailModal({
           {blockingExcluders.length > 0 && tech.status === 'LOCKED' && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-red-400 font-bold uppercase tracking-wider mb-2 text-center">
-                Nicht mehr möglich wegen abgeschlossener Alternative
+                {t('Nicht mehr möglich wegen abgeschlossener Alternative')}
               </div>
               <div className="flex flex-wrap gap-1.5 justify-center">
                 {blockingExcluders.map((blocker) => (
@@ -850,7 +851,7 @@ export function TechDetailModal({
           {downstreamTechs.length > 0 && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-swu-muted font-bold uppercase tracking-wider mb-2 text-center">
-                Folgende Forschungen werden ermöglicht
+                {t('Folgende Forschungen werden ermöglicht')}
               </div>
               <div className="flex flex-wrap gap-1.5 justify-center">
                 {downstreamTechs.map(({ tech: downstream, dependency }) => (
@@ -861,7 +862,7 @@ export function TechDetailModal({
                   >
                     {downstream.name}
                     {dependency.type === 'REQUIRE_SOME' && (
-                      <span className="ml-1 text-swu-muted">(eine von)</span>
+                      <span className="ml-1 text-swu-muted">{t('(eine von)')}</span>
                     )}
                   </button>
                 ))}
@@ -873,7 +874,7 @@ export function TechDetailModal({
             tech.unlocks?.modules?.length) && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-swu-muted font-bold uppercase tracking-wider mb-2 text-center">
-                Freigeschaltete Schiffe und Module
+                {t('Freigeschaltete Schiffe und Module')}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {(tech.unlocks?.shipClasses ?? []).map((shipClass) => (
@@ -912,7 +913,7 @@ export function TechDetailModal({
           {unlockBuildings.length > 0 && (
             <div className="border-t border-swu-border/30 pt-3">
               <div className="text-[10px] text-swu-muted font-bold uppercase tracking-wider mb-2 text-center">
-                Schaltet frei
+                {t('Schaltet frei')}
               </div>
               <div className="space-y-2">
                 {unlockBuildings.map((b) => (
@@ -957,7 +958,7 @@ function BuildingCard({ building }: { building: UnlockBuilding }) {
       <div className="grid grid-cols-3 gap-2 text-[10px]">
         {/* Baukosten */}
         <div>
-          <div className="text-swu-muted font-bold mb-0.5">Baukosten</div>
+          <div className="text-swu-muted font-bold mb-0.5">{t('Baukosten')}</div>
           {costs.map((c) => (
             <div key={c.commodityId} className="text-swu-text">
               {c.amount} {c.name}
@@ -971,7 +972,7 @@ function BuildingCard({ building }: { building: UnlockBuilding }) {
         </div>
         {/* Produktion */}
         <div>
-          <div className="text-swu-muted font-bold mb-0.5">Produktion</div>
+          <div className="text-swu-muted font-bold mb-0.5">{t('Produktion')}</div>
           {production.map((p) => (
             <div
               key={p.commodityId}
@@ -985,7 +986,7 @@ function BuildingCard({ building }: { building: UnlockBuilding }) {
         </div>
         {/* Auswirkungen */}
         <div>
-          <div className="text-swu-muted font-bold mb-0.5">Auswirkungen</div>
+          <div className="text-swu-muted font-bold mb-0.5">{t('Auswirkungen')}</div>
           {effects.length > 0 ? (
             effects.map((e, i) => (
               <div key={i} className="text-swu-text">

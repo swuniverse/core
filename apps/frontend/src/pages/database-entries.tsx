@@ -11,6 +11,7 @@ import { colonyFieldTileImage, starTileImage, systemTypeImage } from '../lib/ass
 import { api } from '../services/api';
 import { rarity } from './database';
 import { useLiveEffect } from '../hooks/use-live-effect';
+import { t } from '../lib/i18n';
 
 /** Loads one database entry and renders header, error and loading states around it. */
 function EntryPage<T>({
@@ -35,7 +36,7 @@ function EntryPage<T>({
       .get<T>(url)
       .then(setEntry)
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Eintrag konnte nicht geladen werden'),
+        setError(err instanceof Error ? err.message : t('Eintrag konnte nicht geladen werden')),
       );
   }, [url]);
 
@@ -43,7 +44,7 @@ function EntryPage<T>({
     <div className="space-y-4 p-4 sm:p-6">
       <PageHeader
         segments={[
-          { label: 'Datenbank', to: '/database' },
+          { label: t('Datenbank'), to: '/database' },
           { label: catalog, to: `/database?view=${catalogView}` },
           { label: entry ? title(entry) : '…' },
         ]}
@@ -53,7 +54,7 @@ function EntryPage<T>({
       ) : entry ? (
         <div className="max-w-3xl space-y-3 border border-swu-border bg-black/30 p-3">{children(entry)}</div>
       ) : (
-        <p className="text-swu-muted">Eintrag wird geladen...</p>
+        <p className="text-swu-muted">{t('Eintrag wird geladen...')}</p>
       )}
     </div>
   );
@@ -83,7 +84,7 @@ export function DatabasePlanetTypePage() {
   return (
     <EntryPage<DatabasePlanetTypeDetailDto>
       url={`/database/planet-types/${encodeURIComponent(key)}`}
-      catalog="Planetentypen"
+      catalog={t('Planetentypen')}
       catalogView="planet-types"
       title={(type) => type.name}
     >
@@ -98,8 +99,8 @@ export function DatabasePlanetTypePage() {
           </div>
           {type.description && <p className="text-sm text-swu-muted">{type.description}</p>}
           {type.zones.map((zone) => (
-            <section key={zone.label} aria-label={`Oberfläche ${zone.label}`}>
-              <h2 className="mb-1 text-xs font-bold uppercase text-swu-muted">Oberfläche · {zone.label}</h2>
+            <section key={zone.label} aria-label={t('Oberfläche {{label}}', { label: zone.label })}>
+              <h2 className="mb-1 text-xs font-bold uppercase text-swu-muted">{t('Oberfläche · {{label}}', { label: zone.label })}</h2>
               <div
                 className="grid w-fit gap-px"
                 style={{ gridTemplateColumns: `repeat(${zone.surface[0]?.length ?? 1}, 2.25rem)` }}
@@ -124,7 +125,7 @@ export function DatabaseSystemTypePage() {
   return (
     <EntryPage<DatabaseSystemTypeDetailDto>
       url={`/database/system-types/${id}`}
-      catalog="Sternensystemtypen"
+      catalog={t('Sternensystemtypen')}
       catalogView="system-types"
       title={(type) => type.name}
     >
@@ -136,12 +137,12 @@ export function DatabaseSystemTypePage() {
           </div>
           <ValueTable
             rows={[
-              ['Seltenheit', rarity(type.rarity)],
-              ['Doppelstern', type.isBinary ? 'ja' : 'nein'],
-              ['Systemgröße', span(type.gridSize)],
-              ['Planeten', span(type.planets)],
-              ['Asteroidenfelder', span(type.asteroids)],
-              ['Mondchance', `${Math.round(type.moonChance * 100)} %`],
+              [t('Seltenheit'), rarity(type.rarity)],
+              [t('Doppelstern'), type.isBinary ? t('ja') : t('nein')],
+              [t('Systemgröße'), span(type.gridSize)],
+              [t('Planeten'), span(type.planets)],
+              [t('Asteroidenfelder'), span(type.asteroids)],
+              [t('Mondchance'), `${Math.round(type.moonChance * 100)} %`],
             ]}
           />
         </>
@@ -156,7 +157,7 @@ export function DatabaseRegionPage() {
   return (
     <EntryPage<DatabaseRegionDetailDto>
       url={`/database/regions/${id}`}
-      catalog="Regionen"
+      catalog={t('Regionen')}
       catalogView="regions"
       title={(region) => region.name}
     >
@@ -168,10 +169,10 @@ export function DatabaseRegionPage() {
           for (let cx = region.bounds.minX; cx <= region.bounds.maxX; cx++) {
             const field = byCell.get(`${cx}:${cy}`);
             const tooltip = field
-              ? [`${cx}|${cy} ${field.fieldTypeName}`, field.starSystemName && `${field.starSystemName}-System`, ...field.effectTexts]
+              ? [`${cx}|${cy} ${field.fieldTypeName}`, field.starSystemName && t('{{name}}-System', { name: field.starSystemName }), ...field.effectTexts]
                   .filter(Boolean)
                   .join('\n')
-              : `${cx}|${cy} unbekannt`;
+              : `${cx}|${cy} ${t('unbekannt')}`;
             cells.push(
               <div
                 key={`${cx}:${cy}`}

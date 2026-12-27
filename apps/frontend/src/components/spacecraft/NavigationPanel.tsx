@@ -15,6 +15,7 @@ import { LssMap } from './LssMap';
 import type { LocalMapResponse } from './LssMap';
 import { useToast } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
+import { t } from '../../lib/i18n';
 
 interface Ship {
   id: number;
@@ -51,9 +52,9 @@ interface NavigationPanelProps {
 }
 
 const STOP_MESSAGES: Record<Exclude<MovementStopReason, 'ARRIVED'>, string> = {
-  ALERT_COMBAT: 'Flug durch Reaktion gestoppt',
-  DESTROYED: 'Flug nach Schiffsverlusten abgebrochen',
-  INSUFFICIENT_ENERGY: 'Flug mangels Energie oder Hyperantrieb abgebrochen',
+  get ALERT_COMBAT() { return t('Flug durch Reaktion gestoppt'); },
+  get DESTROYED() { return t('Flug nach Schiffsverlusten abgebrochen'); },
+  get INSUFFICIENT_ENERGY() { return t('Flug mangels Energie oder Hyperantrieb abgebrochen'); },
 };
 
 export function NavigationPanel({
@@ -71,7 +72,7 @@ export function NavigationPanel({
   const setNavMessage = useCallback(
     (message: string | null) => {
       if (!message) return;
-      const failed = ['fehl', 'Fehler', 'gestoppt', 'abgebrochen'].some(
+      const failed = ['fehl', t('Fehler'), 'gestoppt', 'abgebrochen'].some(
         (word) => message.includes(word),
       );
       (failed ? toast.error : toast.info)(message);
@@ -123,7 +124,7 @@ export function NavigationPanel({
       const message =
         err instanceof Error
           ? err.message
-          : 'Sensordaten konnten nicht geladen werden';
+          : t('Sensordaten konnten nicht geladen werden');
       setMapError(message);
       setLocalMap(null);
       onLocalMapChange?.(null);
@@ -190,7 +191,7 @@ export function NavigationPanel({
       await onShipUpdate();
       await fetchLocalMap();
     } catch (err: unknown) {
-      setNavMessage(err instanceof Error ? err.message : 'Fehler beim Fliegen');
+      setNavMessage(err instanceof Error ? err.message : t('Fehler beim Fliegen'));
     } finally {
       setMoving(false);
     }
@@ -206,7 +207,7 @@ export function NavigationPanel({
     if (ship.status !== 'IDLE' || !localMap || changingSystem || moving) return;
     if (x === localMap.shipX && y === localMap.shipY) return;
     if (x !== localMap.shipX && y !== localMap.shipY) {
-      setNavMessage('Nur geradlinige Flugrouten sind möglich');
+      setNavMessage(t('Nur geradlinige Flugrouten sind möglich'));
       return;
     }
     // STU: a click on the LSS flies at once, hints live in the field tooltip.
@@ -215,14 +216,14 @@ export function NavigationPanel({
 
   const handleEnterSystem = async () => {
     setChangingSystem(true);
-    setNavMessage('System wird betreten…');
+    setNavMessage(t('System wird betreten…'));
     setLocalMap(null);
     onLocalMapChange?.(null);
     try {
       await api.post(`/spacecraft/${ship.id}/enter-system`, {});
       await onShipUpdate();
     } catch (err: unknown) {
-      setNavMessage(err instanceof Error ? err.message : 'Fehler');
+      setNavMessage(err instanceof Error ? err.message : t('Fehler'));
       setChangingSystem(false);
     }
   };
@@ -265,7 +266,7 @@ export function NavigationPanel({
       setNavMessage(
         err instanceof Error
           ? err.message
-          : 'Langstreckensensoren konnten nicht umgeschaltet werden',
+          : t('Langstreckensensoren konnten nicht umgeschaltet werden'),
       );
     }
   }
@@ -273,7 +274,7 @@ export function NavigationPanel({
   if (loading) {
     return (
       <div className="rounded-lg border border-swu-border bg-swu-surface p-4">
-        <span className="text-xs text-swu-muted">Lade Sensordaten…</span>
+        <span className="text-xs text-swu-muted">{t('Lade Sensordaten…')}</span>
       </div>
     );
   }
@@ -297,13 +298,13 @@ export function NavigationPanel({
               onClick={() => void toggleLss()}
               title={
                 lssActive
-                  ? 'Langstreckensensoren deaktivieren'
-                  : 'Langstreckensensoren aktivieren'
+                  ? t('Langstreckensensoren deaktivieren')
+                  : t('Langstreckensensoren aktivieren')
               }
               aria-label={
                 lssActive
-                  ? 'Langstreckensensoren deaktivieren'
-                  : 'Langstreckensensoren aktivieren'
+                  ? t('Langstreckensensoren deaktivieren')
+                  : t('Langstreckensensoren aktivieren')
               }
               className="border border-swu-border p-0.5 max-lg:min-w-6"
             >
@@ -315,14 +316,14 @@ export function NavigationPanel({
             </button>
           )}
           {lssActive && localMap
-            ? `LSS · ${localMap.mode === 'system' ? localMap.systemName : 'Galaxie'} · R${localMap.sensorRange}`
+            ? `LSS · ${localMap.mode === 'system' ? localMap.systemName : t('Galaxie')} · R${localMap.sensorRange}`
             : hasLss
-              ? 'Navigation Applet (Langstreckensensoren aktivieren)'
-              : 'Navigation'}
+              ? t('Navigation Applet (Langstreckensensoren aktivieren)')
+              : t('Navigation')}
         </h3>
         <div className="flex items-center gap-2 font-mono text-[11px] text-swu-muted">
           <span>
-            POS [{localMap?.shipX ?? blindX},{localMap?.shipY ?? blindY}]
+            {t('POS [{{shipX}},{{shipY}}]', { shipX: localMap?.shipX ?? blindX, shipY: localMap?.shipY ?? blindY })}
           </span>
           <span>
             E {ship.energy}/{ship.energyMax}
@@ -370,7 +371,7 @@ export function NavigationPanel({
         )
       ) : !localMap ? (
         <div className="rounded border border-red-500/40 bg-red-500/5 p-3">
-          <p className="text-xs text-red-300">Keine Kartendaten verfügbar.</p>
+          <p className="text-xs text-red-300">{t('Keine Kartendaten verfügbar.')}</p>
           {mapError && (
             <p className="mt-1 text-[11px] text-red-200/80">{mapError}</p>
           )}
@@ -432,7 +433,7 @@ function BlindFlightTarget({
       type="button"
       onClick={() => void onFly(x, y)}
       disabled={disabled}
-      aria-label={`Blindflug nach ${x}|${y}`}
+      aria-label={t('Blindflug nach {{x}}|{{y}}', { x, y })}
       className={`border border-swu-border px-3 py-1 text-swu-primary hover:border-swu-accent disabled:opacity-40 ${className}`}
     >
       {disabled ? '-' : `${x}|${y}`}

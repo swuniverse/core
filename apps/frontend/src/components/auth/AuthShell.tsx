@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { StarField } from './StarField';
+import { t } from '../../lib/i18n';
 
 /**
  * Gemeinsame Huelle fuer alle Zugangsseiten (Login, Registrierung,
@@ -24,7 +25,7 @@ export function AuthShell({
 
       <header className="swu-auth__bar">
         <Link className="swu-auth__home" to="/">
-          Zur Startseite
+          {t('Zur Startseite')}
         </Link>
       </header>
 

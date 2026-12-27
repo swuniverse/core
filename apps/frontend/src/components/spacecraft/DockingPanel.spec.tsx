@@ -107,7 +107,7 @@ describe('DockingPanel', () => {
     const selector = screen.getByLabelText('Gewähltes Schiff');
     expect(selector.textContent).toContain('Falke');
     expect(within(selector).getByRole('meter', { name: 'Schilde' }).getAttribute('aria-valuenow')).toBe('3');
-    expect(within(selector).getByRole('meter', { name: 'EPS' }).getAttribute('aria-valuemax')).toBe('9');
+    expect(within(selector).getByRole('meter', { name: 'Energie' }).getAttribute('aria-valuemax')).toBe('9');
     expect(screen.getByRole('button', { name: 'Management' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reparatur' })).toBeTruthy();
   });

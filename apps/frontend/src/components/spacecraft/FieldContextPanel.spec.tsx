@@ -1180,7 +1180,7 @@ describe('FieldContextPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Sektor .* scannen/ }));
     const analyzeButtons = await screen.findAllByRole('button', {
-      name: 'Analysieren · 100 EPS',
+      name: 'Analysieren · 100 Energie',
     });
     expect(analyzeButtons).toHaveLength(2);
     fireEvent.click(analyzeButtons[0]);
@@ -1193,7 +1193,7 @@ describe('FieldContextPanel', () => {
     );
     expect(
       await screen.findByText(
-        'Signatur 51 analysiert: ? · 899 EPS verbleibend.',
+        'Signatur 51 analysiert: ? · 899 Energie verbleibend.',
       ),
     ).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Analysiert' }) as HTMLButtonElement).disabled).toBe(true);
@@ -1249,7 +1249,7 @@ describe('FieldContextPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sektor .* scannen/ }));
 
     const analyze = await screen.findByRole('button', {
-      name: 'Analysieren · 100 EPS',
+      name: 'Analysieren · 100 Energie',
     });
     expect((analyze as HTMLButtonElement).disabled).toBe(true);
     expect(analyze.getAttribute('title')).toBe(
@@ -1310,7 +1310,7 @@ describe('FieldContextPanel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Sektor .* scannen/ }));
     const analyze = await screen.findByRole('button', {
-      name: 'Analysieren · 100 EPS',
+      name: 'Analysieren · 100 Energie',
     });
     fireEvent.click(analyze);
     fireEvent.click(analyze);
@@ -1700,7 +1700,7 @@ describe('FieldContextPanel', () => {
       direction: 'ENTRY',
       shipIds: [7],
       locationId: 901,
-      leftFleet: [{ shipId: 8, name: 'Falke', reason: 'Nicht genügend EPS' }],
+      leftFleet: [{ shipId: 8, name: 'Falke', reason: 'Nicht genügend Energie' }],
     });
     apiMocks.get.mockResolvedValue({
       location: { scope: 'GALAXY', layerId: 8, x: 20, y: 30 },
@@ -1724,7 +1724,7 @@ describe('FieldContextPanel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Wurmloch betreten' }));
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Falke hat die Flotte verlassen: Nicht genügend EPS',
+      'Falke hat die Flotte verlassen: Nicht genügend Energie',
     );
   });
 
@@ -2255,7 +2255,7 @@ describe('Seasonal anomaly opening in the ship field context', () => {
       const scan = await screen.findByRole('dialog', { name: 'Sektor-Scan' });
       const row = within(scan).getByText('Vorsicht Minen').closest('tr')!;
       expect(within(row).getByText('Fremder')).toBeTruthy();
-      fireEvent.click(within(row).getByRole('button', { name: 'Boje aufbringen · 1 EPS' }));
+      fireEvent.click(within(row).getByRole('button', { name: 'Boje aufbringen · 1 Energie' }));
 
       await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/7/buoys/9/pick-up', {}));
       await waitFor(() => expect(screen.queryByText('Vorsicht Minen')).toBeNull());
