@@ -3,11 +3,12 @@ import {
   InfoSection,
   PublicInfoLayout,
 } from '../components/legal/PublicInfoLayout';
+import { t } from '../lib/i18n';
 
 export function ImprintPage() {
   return (
-    <PublicInfoLayout title="Impressum" eyebrow="RECHTLICHE INFORMATIONEN">
-      <InfoSection title="Angaben gemäß § 5 DDG">
+    <PublicInfoLayout title={t('Impressum')} eyebrow={t('RECHTLICHE INFORMATIONEN')}>
+      <InfoSection title={t('Angaben gemäß § 5 DDG')}>
         <address className="not-italic">
           Tobias Mundinger
           <br />
@@ -15,59 +16,48 @@ export function ImprintPage() {
           <br />
           71287 Weissach
           <br />
-          Deutschland
+          {t('Deutschland')}
         </address>
       </InfoSection>
 
-      <InfoSection title="Kontakt">
+      <InfoSection title={t('Kontakt')}>
         <p>
-          E-Mail: <a className="text-swu-primary hover:text-swu-accent" href="mailto:info@swuniverse.net">info@swuniverse.net</a>
+          {t('E-Mail')}: <a className="text-swu-primary hover:text-swu-accent" href="mailto:info@swuniverse.net">info@swuniverse.net</a>
         </p>
       </InfoSection>
 
-      <InfoSection title="Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV">
+      <InfoSection title={t('Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV')}>
         <address className="not-italic">
-          Tobias Mundinger, Anschrift wie oben
+          {t('Tobias Mundinger, Anschrift wie oben')}
         </address>
       </InfoSection>
 
-      <InfoSection title="Hinweis">
+      <InfoSection title={t('Hinweis')}>
         <p>
-          Star Wars Universe ist ein Fan-Projekt und nicht profitorientiert. Das Spiel ist
-          von Star Trek Universe inspiriert, wird aber unabhängig davon betrieben und steht
-          in keiner Verbindung zu dessen Betreibern. Ergänzend gelten die folgenden
-          Copyright- und Markenhinweise.
+          {t('Star Wars Universe ist ein Fan-Projekt und nicht profitorientiert. Das Spiel ist von Star Trek Universe inspiriert, wird aber unabhängig davon betrieben und steht in keiner Verbindung zu dessen Betreibern. Ergänzend gelten die folgenden Copyright- und Markenhinweise.')}
         </p>
       </InfoSection>
 
-      <InfoSection title="Copyright und Markenhinweise">
+      <InfoSection title={t('Copyright und Markenhinweise')}>
         <p>
-          Star Wars sowie die zugehörigen Namen, Figuren und Kennzeichen sind eingetragene
-          Marken beziehungsweise Eigentum von Lucasfilm Ltd. und The Walt Disney Company.
-          Dieses nicht kommerzielle Fan-Projekt steht in keiner Verbindung zu Lucasfilm
-          Ltd. oder The Walt Disney Company und wird von diesen weder betrieben noch
-          unterstützt. Eine Verletzung von Urheber- oder Markenrechten ist nicht
-          beabsichtigt.
+          {t('Star Wars sowie die zugehörigen Namen, Figuren und Kennzeichen sind eingetragene Marken beziehungsweise Eigentum von Lucasfilm Ltd. und The Walt Disney Company. Dieses nicht kommerzielle Fan-Projekt steht in keiner Verbindung zu Lucasfilm Ltd. oder The Walt Disney Company und wird von diesen weder betrieben noch unterstützt. Eine Verletzung von Urheber- oder Markenrechten ist nicht beabsichtigt.')}
         </p>
         <p>
-          © 2026 – heute,
-          SWUniverse-Team
+          {t('© 2026 – heute, SWUniverse-Team')}
         </p>
       </InfoSection>
 
-      <InfoSection title="Haftung für Links">
+      <InfoSection title={t('Haftung für Links')}>
         <p>
-          Für die Inhalte verlinkter externer Seiten sind ausschließlich deren Betreiber
-          verantwortlich. Werden uns Rechtsverstöße bekannt, entfernen wir die
-          betreffenden Links umgehend.
+          {t('Für die Inhalte verlinkter externer Seiten sind ausschließlich deren Betreiber verantwortlich. Werden uns Rechtsverstöße bekannt, entfernen wir die betreffenden Links umgehend.')}
         </p>
       </InfoSection>
 
-      <InfoSection title="Datenschutz">
+      <InfoSection title={t('Datenschutz')}>
         <p>
-          Informationen zur Verarbeitung personenbezogener Daten stehen in der{' '}
+          {t('Informationen zur Verarbeitung personenbezogener Daten stehen in der')}{' '}
           <Link className="text-swu-primary hover:text-swu-accent" to="/datenschutz">
-            Datenschutzerklärung
+            {t('Datenschutzerklärung')}
           </Link>
           .
         </p>

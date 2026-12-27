@@ -4981,4 +4981,58 @@ export const en: Record<string, string> = {
 
   // pages/help.tsx
   'ERSTE SCHRITTE': 'GETTING STARTED',
+
+  // Legal notice and privacy policy
+  'RECHTLICHE INFORMATIONEN': 'LEGAL INFORMATION',
+  'Angaben gemäß § 5 DDG': 'Information pursuant to Section 5 DDG (German Digital Services Act)',
+  'Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV':
+    'Responsible for the content pursuant to Section 18 (2) MStV (German Interstate Media Treaty)',
+  'Hinweis': 'Note',
+  'Copyright und Markenhinweise': 'Copyright and Trademark Notices',
+  'Haftung für Links': 'Liability for Links',
+  'Datenschutzerklärung': 'Privacy Policy',
+  'DATENSCHUTZ': 'PRIVACY',
+  '1. Verantwortlicher': '1. Controller',
+  '2. Verarbeitete Daten': '2. Data Processed',
+  '3. Zwecke und Rechtsgrundlagen': '3. Purposes and Legal Bases',
+  '4. Speicherdauer und Inaktivitätslöschung': '4. Storage Period and Deletion for Inactivity',
+  '5. E-Mail-Versand': '5. Sending Emails',
+  '6. Webanalyse mit Matomo': '6. Web Analytics with Matomo',
+  '7. Empfänger und Übermittlung': '7. Recipients and Disclosure',
+  '8. Rechte betroffener Personen': '8. Rights of Data Subjects',
+  'Statistik ist für diesen Browser deaktiviert.': 'Statistics are disabled for this browser.',
+  'Statistik ist aktiv.': 'Statistics are active.',
+  'Statistik aktivieren': 'Enable statistics',
+  'Statistik deaktivieren': 'Disable statistics',
+  'Deutschland': 'Germany',
+  'Tobias Mundinger, Anschrift wie oben': 'Tobias Mundinger, address as above',
+  'Star Wars Universe ist ein Fan-Projekt und nicht profitorientiert. Das Spiel ist von Star Trek Universe inspiriert, wird aber unabhängig davon betrieben und steht in keiner Verbindung zu dessen Betreibern. Ergänzend gelten die folgenden Copyright- und Markenhinweise.':
+    'Star Wars Universe is a fan project and is not run for profit. The game is inspired by Star Trek Universe, but is operated independently of it and has no connection to its operators. The following copyright and trademark notices also apply.',
+  'Star Wars sowie die zugehörigen Namen, Figuren und Kennzeichen sind eingetragene Marken beziehungsweise Eigentum von Lucasfilm Ltd. und The Walt Disney Company. Dieses nicht kommerzielle Fan-Projekt steht in keiner Verbindung zu Lucasfilm Ltd. oder The Walt Disney Company und wird von diesen weder betrieben noch unterstützt. Eine Verletzung von Urheber- oder Markenrechten ist nicht beabsichtigt.':
+    'Star Wars and the associated names, characters and marks are registered trademarks or property of Lucasfilm Ltd. and The Walt Disney Company. This non-commercial fan project has no connection to Lucasfilm Ltd. or The Walt Disney Company and is neither operated nor endorsed by them. No infringement of copyrights or trademarks is intended.',
+  '© 2026 – heute, SWUniverse-Team': '© 2026 – present, SWUniverse Team',
+  'Für die Inhalte verlinkter externer Seiten sind ausschließlich deren Betreiber verantwortlich. Werden uns Rechtsverstöße bekannt, entfernen wir die betreffenden Links umgehend.':
+    'The operators of linked external sites are solely responsible for their content. If we become aware of any legal violations, we will remove the links concerned immediately.',
+  'Informationen zur Verarbeitung personenbezogener Daten stehen in der':
+    'Information on the processing of personal data can be found in the',
+  'Tobias Mundinger, Buchenstraße 17, 71287 Weissach, Deutschland':
+    'Tobias Mundinger, Buchenstraße 17, 71287 Weissach, Germany',
+  'Kontakt: info@swuniverse.net': 'Contact: info@swuniverse.net',
+  'Wir verarbeiten die bei der Registrierung angegebenen Kontodaten einschließlich Benutzername und E-Mail-Adresse, Authentifizierungs- und Sicherheitshinweise, den im Spiel erzeugten Spielstand, Nachrichten und sonstige freiwillig eingestellte Inhalte sowie die letzte Aktivität. Beim Zugriff können Server-Logs mit IP-Adresse, Zeitpunkt, aufgerufener Ressource, Browserkennung und Fehlerangaben entstehen.':
+    'We process the account data provided during registration, including username and email address, authentication and security information, the game progress created in the game, messages and other content submitted voluntarily, as well as the last activity. When the site is accessed, server logs may be created containing the IP address, time, requested resource, browser identifier and error details.',
+  'Die Datenverarbeitung dient der Einrichtung und Durchführung des Spielkontos, der Bereitstellung der persistenten Spielwelt, der Kommunikation zwischen Spielern, der technischen Sicherheit und Fehleranalyse sowie der Bearbeitung von Supportanfragen. Rechtsgrundlagen sind insbesondere Art. 6 Abs. 1 lit. b DSGVO für die Bereitstellung des Spiels und Art. 6 Abs. 1 lit. f DSGVO für Betriebssicherheit und Missbrauchsprävention. Soweit eine Einwilligung eingeholt wird, beruht die Verarbeitung auf Art. 6 Abs. 1 lit. a DSGVO.':
+    'The data is processed to set up and run the game account, to provide the persistent game world, for communication between players, for technical security and error analysis, and to handle support requests. The legal bases are in particular Art. 6 (1) (b) GDPR for providing the game and Art. 6 (1) (f) GDPR for operational security and the prevention of abuse. Where consent is obtained, processing is based on Art. 6 (1) (a) GDPR.',
+  'Kontodaten und Spielstände werden grundsätzlich für die Dauer des Spielkontos gespeichert. Inaktive und unbestätigte Konten werden nach den geltenden Fristen und vorheriger Ankündigung automatisch gelöscht. Server-Logs werden nur so lange aufbewahrt, wie dies für Sicherheit und Fehleranalyse erforderlich ist. Gesetzliche Aufbewahrungspflichten bleiben unberührt.':
+    'Account data and game progress are generally stored for as long as the game account exists. Inactive and unconfirmed accounts are deleted automatically after the applicable periods and prior notice. Server logs are kept only for as long as necessary for security and error analysis. Statutory retention obligations remain unaffected.',
+  'E-Mails werden für E-Mail-Bestätigung, Passwort-Wiederherstellung sowie Sicherheits- und Kontohinweise versandt. Nachrichtenbenachrichtigungen berücksichtigen die persönlichen Einstellungen. Eine werbliche Nutzung erfolgt nicht ohne gesonderte Einwilligung.':
+    'Emails are sent for email confirmation, password recovery, and security and account notices. Message notifications respect your personal settings. Your data is not used for advertising without separate consent.',
+  'Zur Reichweitenmessung und Verbesserung des Spiels nutzen wir Matomo. Matomo läuft auf unserem eigenen Server; die Daten werden nicht an Dritte weitergegeben. Matomo setzt bei uns keine Cookies. Die IP-Adresse wird vor der Speicherung um zwei Bytes gekürzt, sodass kein Rückschluss auf einzelne Personen möglich ist. Erfasst werden die gekürzte IP-Adresse, aufgerufene Seiten, Zeitpunkt des Aufrufs, die zuvor besuchte Seite, Browser und Betriebssystem, Bildschirmauflösung und Spracheinstellung.':
+    'We use Matomo to measure reach and improve the game. Matomo runs on our own server; the data is not passed on to third parties. Our Matomo installation does not set any cookies. The IP address is shortened by two bytes before it is stored, so that it cannot be traced back to individual persons. The data recorded comprises the shortened IP address, pages accessed, time of access, the previously visited page, browser and operating system, screen resolution and language setting.',
+  'Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse liegt in der Analyse und Verbesserung des Angebots. Die Rohdaten werden nach 180 Tagen gelöscht. Ist im Browser „Do Not Track“ aktiviert, wird nichts erfasst. Darüber hinaus kann der Erfassung hier widersprochen werden; die Entscheidung wird im lokalen Speicher dieses Browsers abgelegt.':
+    'The legal basis is Art. 6 (1) (f) GDPR; our legitimate interest lies in analyzing and improving the service. The raw data is deleted after 180 days. If “Do Not Track” is enabled in the browser, nothing is recorded. You can also object to the recording here; your decision is stored in the local storage of this browser.',
+  'Daten werden nicht verkauft. Technische Dienstleister erhalten Daten nur, soweit dies für Hosting, Mailversand oder Betrieb notwendig und rechtlich abgesichert ist. Die Webanalyse mit Matomo erfolgt auf unserem eigenen Server. Eine Übermittlung an Behörden erfolgt nur bei gesetzlicher Verpflichtung.':
+    'Data is not sold. Technical service providers receive data only where this is necessary for hosting, sending emails or operation and is legally safeguarded. Web analytics with Matomo runs on our own server. Data is disclosed to authorities only where required by law.',
+  'Betroffene Personen haben nach Maßgabe der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kann jederzeit mit Wirkung für die Zukunft widerrufen werden. Außerdem besteht ein Beschwerderecht bei einer zuständigen Datenschutzaufsichtsbehörde. Anfragen können an die oben genannte Kontaktadresse gerichtet werden.':
+    'Under the GDPR, data subjects have the right of access, rectification, erasure, restriction of processing, data portability and objection. Consent can be withdrawn at any time with effect for the future. There is also a right to lodge a complaint with a competent data protection supervisory authority. Requests can be sent to the contact address given above.',
+  'Status:': 'Status:',
 };
