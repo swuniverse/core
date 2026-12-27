@@ -30,19 +30,19 @@ export function HelpPage() {
 
       <InfoSection title={t('3. Kolonie entwickeln')}>
         <p>
-          {t('Baue Energieversorgung, Lager und Produktionsgebäude auf geeigneten Feldern. Behalte Energie, Bevölkerung, Arbeiter und Waren im Blick; der Haupttick führt Bauaufträge und Produktion weiter.')}
+          {t('Baue Energieversorgung, Lager und Produktionsgebäude auf geeigneten Feldern. Behalte Energie, Bevölkerung, Arbeiter und Waren im Blick. Mehrmals am Tag rechnet der Haupttick Produktion und Forschung weiter.')}
         </p>
       </InfoSection>
 
       <InfoSection title={t('4. Forschung planen')}>
         <p>
-          {t('Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Wähle ein Forschungsziel; die Queue plant fehlende Voraussetzungen und arbeitet sie nacheinander ab.')}
+          {t('Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Setze eine gesperrte Forschung als Ziel, dann werden fehlende Voraussetzungen eingeplant und nacheinander erforscht.')}
         </p>
       </InfoSection>
 
       <InfoSection title={t('5. Schiffe einsetzen')}>
         <p>
-          {t('Baue Schiffe in einer aktiven Werft, weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.')}
+          {t('Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.')}
         </p>
       </InfoSection>
 
@@ -55,6 +55,12 @@ export function HelpPage() {
       <InfoSection title={t('7. Allianz finden')}>
         <p>
           {t('Eine Allianz verbindet Spieler derselben Fraktion. Du kannst dich bewerben oder selbst eine Allianz gründen. Präsident, Vize und Diplomat verwalten Mitglieder, Ämter und diplomatische Beziehungen.')}
+        </p>
+      </InfoSection>
+
+      <InfoSection title={t('8. Tutorial im Spiel')}>
+        <p>
+          {t('Neue Spieler werden auf den wichtigsten Seiten durch das Spiel geführt. Die Liste „Erste Schritte“ auf dem Maindesk zeigt, was als Nächstes ansteht. Mit dem Fragezeichen oben im Spiel startest du das Tutorial einer Seite jederzeit neu.')}
         </p>
       </InfoSection>
     </PublicInfoLayout>
