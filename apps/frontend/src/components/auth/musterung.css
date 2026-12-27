@@ -54,7 +54,10 @@
 .mus-status--online .mus-status__state { color: var(--mus-ok); }
 .mus-status--announced .mus-status__state { color: var(--mus-warn); }
 .mus-status--maintenance .mus-status__state { color: var(--mus-danger); }
-.mus-band nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--space-lg); }
+.mus-band nav { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+/* Own arrow: iOS draws its one in black, which vanishes on the dark band. */
+.mus-band select { appearance: none; padding: var(--space-2xs) 1.25em var(--space-2xs) 0; border: 0; background: linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 5px) 55% / 5px 5px no-repeat, linear-gradient(135deg, currentColor 50%, transparent 50%) 100% 55% / 5px 5px no-repeat; color: var(--mus-ink-2); font: inherit; cursor: pointer; }
+.mus-band select option { background: var(--mus-paper-2); color: var(--mus-ink); }
 .mus-band nav a { text-decoration: none; color: var(--mus-ink-2); }
 .mus-band nav a:hover { color: var(--mus-ink); text-decoration: underline; }
 
@@ -200,6 +203,9 @@
   .mus-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mus-poster { height: 70svh; }
   .mus-band nav a:not(.mus-keep) { display: none; }
+  /* The status gets its own row, so the band has the same height in every language. */
+  .mus-band .mus-status { order: 1; flex-basis: 100%; }
+  .mus-band .mus-status + nav a { display: none; }
   .mus-foot { padding-bottom: calc(var(--space-xl) + 76px); }
   .mus-mobile { display: flex; position: fixed; inset: auto 0 0 0; z-index: 200; gap: var(--space-sm); padding: var(--space-sm) var(--mus-gutter); background: var(--mus-paper-2); color: var(--mus-ink); border-top: 1px solid var(--mus-rule); }
   .mus-mobile .mus-btn { flex: 1; }
