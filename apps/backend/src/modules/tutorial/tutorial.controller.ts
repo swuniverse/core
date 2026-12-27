@@ -15,13 +15,28 @@ import {
   type TutorialView,
 } from '@swuniverse/shared';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
+import { FirstStepsService } from './first-steps.service';
 import { TutorialService } from './tutorial.service';
 
 @Controller('tutorial')
 @RequiresGameAccess()
 @UseGuards(AuthGuard('jwt'))
 export class TutorialController {
-  constructor(private readonly tutorials: TutorialService) {}
+  constructor(
+    private readonly tutorials: TutorialService,
+    private readonly firstSteps: FirstStepsService,
+  ) {}
+
+  // Fixed paths come before `:view`.
+  @Get('status')
+  getStatus(@Request() req: { user: { sub: number } }) {
+    return this.tutorials.getStatus(req.user.sub);
+  }
+
+  @Get('first-steps')
+  getFirstSteps(@Request() req: { user: { sub: number } }) {
+    return this.firstSteps.getFirstSteps(req.user.sub);
+  }
 
   @Get(':view')
   getView(
@@ -49,6 +64,14 @@ export class TutorialController {
     @Param('view') view: string,
   ) {
     return this.tutorials.finish(req.user.sub, this.parseView(view));
+  }
+
+  @Post(':view/restart')
+  restart(
+    @Request() req: { user: { sub: number } },
+    @Param('view') view: string,
+  ) {
+    return this.tutorials.restart(req.user.sub, this.parseView(view));
   }
 
   @Post('reset')

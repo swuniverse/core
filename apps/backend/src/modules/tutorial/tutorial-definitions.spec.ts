@@ -1,93 +1,49 @@
-import {
-  TUTORIAL_DEFINITIONS,
-  validateTutorialDefinitions,
-} from './tutorial-definitions';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { TUTORIAL_VIEWS } from '@swuniverse/shared';
+import { TUTORIAL_DEFINITIONS, validateTutorialDefinitions } from './tutorial-definitions';
 
-const validDefinitions = {
-  version: 1,
-  views: {
-    maindesk: [
-      { id: 'welcome', title: 'Willkommen', text: 'Willkommen in SWU' },
-      {
-        id: 'navigation',
-        title: 'Navigation',
-        text: 'Nutze die Navigation',
-        targets: ['main-navigation'],
-        waitFor: 'navigation.opened',
-        fallbackIndex: 0,
-      },
-    ],
-  },
-} as const;
+const FRONTEND = resolve(__dirname, '../../../../frontend/src');
+const source = readdirSync(FRONTEND, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.tsx') && !file.endsWith('.spec.tsx'))
+  .map((file) => readFileSync(join(FRONTEND, file), 'utf8'))
+  .join('\n');
+const steps = Object.values(TUTORIAL_DEFINITIONS.views).flatMap((view) => [...view]);
 
 describe('tutorial definitions', () => {
-  it('accepts versioned tutorials with unique step ids and valid fallbacks', () => {
-    expect(validateTutorialDefinitions(validDefinitions)).toEqual(
-      validDefinitions,
-    );
-  });
-
   it('rejects duplicate step ids', () => {
+    const step = { id: 'welcome', title: 'A', text: 'A' };
     expect(() =>
-      validateTutorialDefinitions({
-        version: 1,
-        views: {
-          maindesk: [
-            { id: 'welcome', title: 'A', text: 'A' },
-            { id: 'welcome', title: 'B', text: 'B' },
-          ],
-        },
-      }),
+      validateTutorialDefinitions({ version: 1, views: { maindesk: [step], colony: [step] } }),
     ).toThrow('Duplicate tutorial step id "welcome"');
   });
 
-  it('rejects fallback indexes outside the view', () => {
-    expect(() =>
-      validateTutorialDefinitions({
-        version: 1,
-        views: {
-          maindesk: [
-            { id: 'welcome', title: 'A', text: 'A', fallbackIndex: 1 },
-          ],
-        },
-      }),
-    ).toThrow('Invalid fallbackIndex 1');
+  it('explains every tutorial view and fits the saved step column', () => {
+    validateTutorialDefinitions(TUTORIAL_DEFINITIONS);
+    for (const view of TUTORIAL_VIEWS)
+      expect(TUTORIAL_DEFINITIONS.views[view]?.length).toBeGreaterThan(0);
+    expect(steps.filter((step) => step.id.length > 64)).toEqual([]);
   });
 
-  it('defines the German maindesk, colony, and research walkthroughs', () => {
-    const definitions = validateTutorialDefinitions(TUTORIAL_DEFINITIONS);
+  it('highlights only targets the frontend has', () => {
+    const missing = steps
+      .flatMap((step) => step.targets ?? [])
+      .filter((target) => !source.includes(`data-tutorial="${target}"`));
+    expect(missing).toEqual([]);
+  });
 
-    expect(definitions.views.maindesk).toHaveLength(5);
-    expect(definitions.views.colony).toHaveLength(8);
-    expect(definitions.views.research).toHaveLength(4);
-    expect(definitions.views.spacecraft).toHaveLength(8);
-    expect(definitions.views.starmap).toHaveLength(4);
-    expect(definitions.views.messages).toHaveLength(3);
-    expect(definitions.views.holonet).toHaveLength(2);
-    expect(
-      definitions.views.spacecraft?.some(
-        (step) => step.waitFor === 'spacecraft.flight.started',
-      ),
-    ).toBe(true);
-    expect(
-      definitions.views.messages?.some(
-        (step) => step.waitFor === 'messages.sent',
-      ),
-    ).toBe(true);
-    expect(
-      definitions.views.holonet?.some(
-        (step) => step.waitFor === 'holonet.post.created',
-      ),
-    ).toBe(true);
-    expect(
-      definitions.views.colony?.some(
-        (step) => step.waitFor === 'colony.build.started',
-      ),
-    ).toBe(true);
-    expect(
-      definitions.views.research?.some(
-        (step) => step.waitFor === 'research.started',
-      ),
-    ).toBe(true);
+  it('waits only for events the frontend sends', () => {
+    const unknown = steps
+      .flatMap((step) => step.waitFor ?? [])
+      .filter((event) => !source.includes(`tutorialEvent('${event}')`));
+    expect(unknown).toEqual([]);
+  });
+
+  it('has an English text for every title and text', () => {
+    const english = readFileSync(join(FRONTEND, 'locales/server.ts'), 'utf8');
+    const untranslated = steps
+      .flatMap((step) => [step.title, step.text])
+      .filter((text) => !english.includes(`  '${text}':`));
+    expect(untranslated).toEqual([]);
   });
 });

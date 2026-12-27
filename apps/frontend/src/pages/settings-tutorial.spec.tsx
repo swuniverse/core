@@ -77,6 +77,16 @@ describe('SettingsPage tutorial controls', () => {
     apiMocks.patch.mockReset().mockResolvedValue({});
   });
 
+  it('shows tutorials as on when the server says so', async () => {
+    apiMocks.get.mockImplementation(async (path: string) =>
+      path === '/tutorial/status' ? { enabled: true } : path.startsWith('/user/crew-') ? [] : {},
+    );
+    render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));
+    const toggle = await screen.findByRole('switch', { name: 'Tutorials anzeigen' });
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+  });
+
   it('resets to enable, disables, and restarts tutorials from Gameplay', async () => {
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Gameplay' }));

@@ -18,6 +18,7 @@ const definitions = {
 const createService = () => {
   const progressRepo = {
     findOneBy: jest.fn(),
+    existsBy: jest.fn(),
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => value),
     upsert: jest.fn(async () => undefined),
@@ -58,6 +59,26 @@ describe('TutorialService', () => {
       steps: definitions.views.maindesk,
       currentStepId: 'welcome',
     });
+  });
+
+  it('starts over when the saved step no longer exists', async () => {
+    const { service, progressRepo } = createService();
+    progressRepo.findOneBy.mockResolvedValue({ currentStepId: 'removed', completed: false });
+    await expect(service.getView(7, 'maindesk')).resolves.toMatchObject({ currentStepId: 'welcome' });
+  });
+
+  it('restarts one view and reports whether tutorials are on', async () => {
+    const { service, progressRepo } = createService();
+    await expect(service.restart(7, 'maindesk')).resolves.toMatchObject({ currentStepId: 'welcome' });
+    expect(progressRepo.upsert).toHaveBeenCalledWith(
+      { userId: 7, view: 'maindesk', currentStepId: 'welcome', completed: false },
+      ['userId', 'view'],
+    );
+    await expect(service.restart(7, 'colony')).rejects.toBeInstanceOf(NotFoundException);
+
+    progressRepo.existsBy.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(service.getStatus(7)).resolves.toEqual({ enabled: true });
+    await expect(service.getStatus(7)).resolves.toEqual({ enabled: false });
   });
 
   it('returns no tutorial for completed, disabled or unknown views', async () => {

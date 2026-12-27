@@ -1,15 +1,23 @@
 import { useFrontTour } from './FrontTour';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TutorialStepDto, TutorialView } from '@swuniverse/shared';
 import { BbCodeText } from '../BbCodeText';
 import { useTutorial } from './useTutorial';
 import { t } from '../../lib/i18n';
 
+/** Pages load after the tutorial; only a target still missing after this time gets the hint. */
+const MISSING_TARGET_DELAY_MS = 1500;
+
 function findTargets(step: TutorialStepDto | null): HTMLElement[] {
   const keys = new Set(step?.targets ?? []);
   return Array.from(
     document.querySelectorAll<HTMLElement>('[data-tutorial]'),
-  ).filter((element) => keys.has(element.dataset.tutorial ?? ''));
+  ).filter(
+    (element) =>
+      keys.has(element.dataset.tutorial ?? '') &&
+      // Phone and desktop layouts share a page; only one of them is shown.
+      (element.checkVisibility?.() ?? true),
+  );
 }
 
 export function TutorialPadd({ view }: { view: TutorialView | null }) {
@@ -28,41 +36,51 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
     : normal;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [targetMissing, setTargetMissing] = useState(false);
+  /** Follow the highlight once the player pages through; opening a page never scrolls it. */
+  const paging = useRef(false);
 
-  const visibleIndex = useMemo(() => {
-    if (!state.tutorial || !state.step) return -1;
-    const targets = findTargets(state.step);
-    if (
-      (state.step.targets?.length ?? 0) > 0 &&
-      targets.length === 0 &&
-      state.step.fallbackIndex != null
-    ) {
-      return state.step.fallbackIndex;
-    }
-    return state.index;
-  }, [state.index, state.step, state.tutorial]);
-  const step =
-    visibleIndex >= 0 ? (state.tutorial?.steps[visibleIndex] ?? null) : null;
+  const step = state.tutorial ? state.step : null;
 
   useEffect(() => {
+    setTargetMissing(false);
     if (!step?.targets?.length) return;
     let targets: HTMLElement[] = [];
+    let pending: number | undefined;
+    let settled = false;
     const update = () => {
+      pending = undefined;
       const current = findTargets(step);
       targets
         .filter((element) => !current.includes(element))
         .forEach((element) => element.classList.remove('tutorial-target'));
-      current.forEach((element) => element.classList.add('tutorial-target'));
-      if (touring && current[0] && current[0] !== targets[0]) {
+      // Adding a class twice would count as a change and wake the observer again.
+      current
+        .filter((element) => !element.classList.contains('tutorial-target'))
+        .forEach((element) => element.classList.add('tutorial-target'));
+      if ((touring || paging.current) && current[0] && current[0] !== targets[0]) {
         current[0].scrollIntoView?.({ block: 'start' });
       }
       targets = current;
+      setTargetMissing(settled && current.length === 0);
     };
     update();
-    const observer = new MutationObserver(update);
-    if (touring)
-      observer.observe(document.body, { childList: true, subtree: true });
+    const hint = window.setTimeout(() => {
+      settled = true;
+      setTargetMissing(targets.length === 0);
+    }, MISSING_TARGET_DELAY_MS);
+    // Tabs, dialogs and loaded data change what is on the page; one check per burst is enough.
+    const observer = new MutationObserver(() => {
+      pending ??= window.setTimeout(update, 50);
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['class'],
+    });
     return () => {
+      window.clearTimeout(hint);
+      window.clearTimeout(pending);
       observer.disconnect();
       targets.forEach((element) => element.classList.remove('tutorial-target'));
     };
@@ -86,6 +104,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
 
   if (!step || !state.tutorial) return null;
   const isFirst = state.index === 0;
+  const isLast = state.index === state.tutorial.steps.length - 1;
   const buttonClass =
     'border border-swu-border bg-swu-bg px-3 py-1 text-xs text-swu-primary disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -93,8 +112,7 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
     <aside
       aria-label={t('Tutorial')}
       data-front-tour={touring || undefined}
-      style={tour ? { top: 'auto', maxHeight: '48svh' } : undefined}
-      className="tutorial-padd fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] top-[58px] z-40 overflow-y-auto border border-swu-border bg-swu-surface text-xs md:inset-x-auto md:bottom-4 md:left-auto md:right-4 md:top-auto md:max-h-[calc(100svh-102px)] md:w-96"
+      className="tutorial-padd fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-40 max-h-[48svh] overflow-y-auto border border-swu-border bg-swu-surface text-xs md:inset-x-auto md:bottom-4 md:left-auto md:right-4 md:z-[55] md:max-h-[calc(100svh-102px)] md:w-96"
     >
       <header className="flex items-center justify-between border-b border-swu-border bg-swu-header px-3 py-2">
         <h2 className="font-bold text-swu-accent">{step.title}</h2>
@@ -150,26 +168,39 @@ export function TutorialPadd({ view }: { view: TutorialView | null }) {
           text={step.text}
           className="text-xs leading-relaxed text-swu-text"
         />
+        {targetMissing && (
+          <p className="text-swu-muted">
+            {t('Dieser Bereich ist gerade nicht zu sehen. Sobald du ihn öffnest, wird er markiert.')}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-3 border-t border-swu-border pt-3">
           <span className="text-swu-muted">
-            {t('Schritt {{visibleIndex}}/{{total}}', { visibleIndex: visibleIndex + 1, total: state.tutorial.steps.length })}
+            {t('Schritt {{visibleIndex}}/{{total}}', { visibleIndex: state.index + 1, total: state.tutorial.steps.length })}
           </span>
           <div className="flex gap-2">
             <button
               className={buttonClass}
               disabled={isFirst || state.busy}
-              onClick={() => void state.back()}
+              onClick={() => {
+                paging.current = true;
+                void state.back();
+              }}
             >
               {t('Zurück')}
             </button>
             <button
               className={buttonClass}
-              disabled={Boolean(step.waitFor) || state.busy}
-              onClick={() => void state.next()}
+              disabled={state.busy}
+              onClick={() => {
+                paging.current = true;
+                void state.next();
+              }}
             >
-              {tour && visibleIndex === tour.steps.length - 1
+              {isLast
                 ? t('Fertig')
-                : t('Weiter')}
+                : step.waitFor
+                  ? t('Überspringen')
+                  : t('Weiter')}
             </button>
           </div>
         </div>

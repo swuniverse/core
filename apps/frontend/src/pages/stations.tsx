@@ -40,7 +40,7 @@ export function StationsPage() {
       <div className="border border-swu-border bg-black/30 px-3 py-1.5">
         <h1 className="text-xs font-bold text-swu-primary">{t('/ Stationen')}</h1>
       </div>
-      <section className="overflow-x-auto border border-swu-border bg-swu-surface/70">
+      <section data-tutorial="station-list" className="overflow-x-auto border border-swu-border bg-swu-surface/70">
         <header className="border-b border-swu-border bg-black/30 px-3 py-2 text-xs">
           <h2 className="font-bold text-swu-primary">{t('Stationen')}</h2>
         </header>

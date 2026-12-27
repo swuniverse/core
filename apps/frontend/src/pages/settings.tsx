@@ -3,7 +3,7 @@ import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
 import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
-import type { CrewRankNameDto, CrewSpeciesSelectionDto, Locale } from '@swuniverse/shared';
+import type { CrewRankNameDto, CrewSpeciesSelectionDto, Locale, TutorialStatusDto } from '@swuniverse/shared';
 import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
 import { useAuthStore } from '../stores/auth.store';
 import { api } from '../services/api';
@@ -438,6 +438,19 @@ function GameplayTab() {
         setLoaded(true);
       });
 
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void api
+      .get<TutorialStatusDto | null>('/tutorial/status')
+      .then((status) => {
+        if (active) setTutorialsEnabled(status?.enabled === true);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };

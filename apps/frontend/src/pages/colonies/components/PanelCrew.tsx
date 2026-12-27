@@ -48,7 +48,7 @@ export function PanelCrew({
   };
 
   return (
-    <section className="space-y-2">
+    <section className="space-y-2" data-tutorial="colony-social">
       <div className="border border-swu-border bg-swu-surface px-2 py-1.5 text-xs space-y-1">
         <div className="text-[10px] font-bold text-swu-muted uppercase">
           {t('Crew-Übersicht')}

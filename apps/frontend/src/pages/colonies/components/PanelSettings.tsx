@@ -72,7 +72,7 @@ export function PanelSettings({
   };
 
   return (
-    <div className="space-y-2 text-xs">
+    <div className="space-y-2 text-xs" data-tutorial="colony-settings">
       <section className="overflow-hidden border border-swu-border bg-swu-surface">
         <div className="px-3 py-1.5 text-center text-[10px] font-bold text-swu-muted uppercase border-b border-swu-border">
           {t('Kolonieoptionen')}

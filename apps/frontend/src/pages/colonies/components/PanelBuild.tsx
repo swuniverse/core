@@ -117,6 +117,7 @@ export function PanelBuild({
 
   return (
     <section
+      data-tutorial="colony-build-menu"
       aria-label={t('Gebäudekatalog')}
       className="w-full max-w-[1100px] rounded border border-swu-border bg-swu-surface p-2"
     >

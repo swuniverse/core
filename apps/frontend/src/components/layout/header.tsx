@@ -1,6 +1,6 @@
 import { PlayerName } from '../PlayerName';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Faction,
   stripShipNameBbCode,
@@ -15,6 +15,8 @@ import { Tooltip } from '../Tooltip';
 import { useSocket } from '../../hooks/use-socket';
 import { formatNumber } from '../../lib/format';
 import { t } from '../../lib/i18n';
+import { tutorialViewForPath } from '../tutorial/tutorial-view';
+import { restartTutorial } from '../tutorial/useTutorial';
 
 type MessageFolderSummary = {
   folder: MessageFolder;
@@ -77,6 +79,7 @@ export function Header() {
   const fallbackUser = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
+  const tutorialView = tutorialViewForPath(useLocation().pathname);
   const [status, setStatus] = useState<GlobalHeaderStatusDto | null>(null);
   const [messageFolders, setMessageFolders] = useState<MessageFolderSummary[]>(
     [],
@@ -385,6 +388,17 @@ export function Header() {
         )}
 
         <div className="ml-auto flex shrink-0 items-stretch gap-1 md:gap-2">
+          {tutorialView && (
+            <button
+              type="button"
+              title={t('Tutorial dieser Seite starten')}
+              aria-label={t('Tutorial dieser Seite starten')}
+              onClick={() => restartTutorial(tutorialView)}
+              className={`flex w-8! md:w-12! ${MENU_BOX} ${BOX}`}
+            >
+              <span aria-hidden className="text-lg font-bold text-swu-accent md:text-2xl">?</span>
+            </button>
+          )}
           <Link
             to="/settings"
             title={t('Einstellungen')}

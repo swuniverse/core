@@ -6,7 +6,7 @@ import { useAccountLocale } from '../../hooks/use-account-locale';
 import { useDefaultViewRedirect } from '../../hooks/use-default-view-redirect';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import type { ColonyTickReportPayload, TutorialView } from '@swuniverse/shared';
+import type { ColonyTickReportPayload } from '@swuniverse/shared';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 import { BottomNav } from './bottom-nav';
@@ -16,6 +16,7 @@ import type { UserProfile } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { TutorialPadd } from '../tutorial/TutorialPadd';
+import { tutorialViewForPath } from '../tutorial/tutorial-view';
 import { t } from '../../lib/i18n';
 
 type GameStatus = {
@@ -25,20 +26,6 @@ type GameStatus = {
   version: string;
   changelogNewsId: number | null;
 };
-
-export function tutorialViewForPath(pathname: string): TutorialView | null {
-  if (pathname === '/') return 'maindesk';
-  const segment = pathname.split('/').filter(Boolean)[0];
-  const views: Record<string, TutorialView> = {
-    colonies: 'colony',
-    research: 'research',
-    spacecraft: 'spacecraft',
-    starmap: 'starmap',
-    messages: 'messages',
-    holonet: 'holonet',
-  };
-  return views[segment] ?? null;
-}
 
 function formatColonyTickReport(payload: ColonyTickReportPayload): string {
   const first = payload.events[0];

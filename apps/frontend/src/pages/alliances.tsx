@@ -331,7 +331,7 @@ export function AllianceListPage() {
     <div className="space-y-4 p-3 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageHeader segments={[{ label: t('Allianzen') }]} />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" data-tutorial="alliance-actions">
           <Link to="/alliances/diplomacy-graph" className={buttonClass}>
             {t('Diplomatische Beziehungen')}
           </Link>
@@ -362,7 +362,7 @@ export function AllianceListPage() {
         </p>
       )}
       {alliances && alliances.length > 0 && (
-        <div className="space-y-4">
+        <div className="space-y-4" data-tutorial="alliance-list">
           <AllianceListSection
             title={t('Offene Allianzen')}
             alliances={alliances.filter(
@@ -2058,7 +2058,7 @@ export function AllianceDetailPage() {
           <section className="space-y-3 border border-swu-border bg-swu-surface p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <PageTitle color={alliance.color}>{alliance.name}</PageTitle>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2" data-tutorial="alliance-actions">
                 {actions.apply && (
                   <button
                     type="button"

@@ -62,7 +62,7 @@ export function SupplyDock({
   }, [commodityMap, detail, storage]);
 
   return (
-    <section className="rounded border border-swu-border bg-swu-surface p-3">
+    <section data-tutorial="colony-storage" className="rounded border border-swu-border bg-swu-surface p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-wide text-swu-muted">

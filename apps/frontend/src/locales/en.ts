@@ -2284,14 +2284,8 @@ export const en: Record<string, string> = {
   'Nach dem ersten Login führt dich die Heimatwelt-Auswahl zu deiner ersten Kolonie. Prüfe Standort und Planetenklasse und beanspruche anschließend die Welt.':
     'After your first login, the homeworld selection leads you to your first colony. Check the location and planet class, then claim the world.',
   '3. Kolonie entwickeln': '3. Develop Your Colony',
-  'Baue Energieversorgung, Lager und Produktionsgebäude auf geeigneten Feldern. Behalte Energie, Bevölkerung, Arbeiter und Waren im Blick; der Haupttick führt Bauaufträge und Produktion weiter.':
-    'Build power supply, storage and production buildings on suitable fields. Keep an eye on energy, population, workers and goods; the main tick advances construction and production.',
   '4. Forschung planen': '4. Plan Research',
-  'Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Wähle ein Forschungsziel; die Queue plant fehlende Voraussetzungen und arbeitet sie nacheinander ab.':
-    'Research unlocks new buildings, ship classes and systems. Choose a research goal; the queue plans missing requirements and works through them one after another.',
   '5. Schiffe einsetzen': '5. Use Ships',
-  'Baue Schiffe in einer aktiven Werft, weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
-    'Build ships in an active shipyard, assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
   '6. HoloNet nutzen': '6. Use the HoloNet',
   'Im HoloNet veröffentlichst du Nachrichten und Diskussionen für die Community. Persönliche Nachrichten eignen sich für direkte Absprachen mit anderen Spielern.':
     'On the HoloNet you publish news and discussions for the community. Private messages are suited to direct arrangements with other players.',
@@ -5032,4 +5026,39 @@ export const en: Record<string, string> = {
   'Betroffene Personen haben nach Maßgabe der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kann jederzeit mit Wirkung für die Zukunft widerrufen werden. Außerdem besteht ein Beschwerderecht bei einer zuständigen Datenschutzaufsichtsbehörde. Anfragen können an die oben genannte Kontaktadresse gerichtet werden.':
     'Under the GDPR, data subjects have the right of access, rectification, erasure, restriction of processing, data portability and objection. Consent can be withdrawn at any time with effect for the future. There is also a right to lodge a complaint with a competent data protection supervisory authority. Requests can be sent to the contact address given above.',
   'Status:': 'Status:',
+  // tutorial: PADD, first steps, help
+  'Baue Energieversorgung, Lager und Produktionsgebäude auf geeigneten Feldern. Behalte Energie, Bevölkerung, Arbeiter und Waren im Blick. Mehrmals am Tag rechnet der Haupttick Produktion und Forschung weiter.':
+    'Build energy supply, storage and production buildings on suitable fields. Keep an eye on energy, population, workers and goods. Several times a day the main tick advances production and research.',
+  'Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Setze eine gesperrte Forschung als Ziel, dann werden fehlende Voraussetzungen eingeplant und nacheinander erforscht.':
+    'Research unlocks new buildings, ship classes and systems. Set a locked research as your goal, and missing requirements are planned and researched one after another.',
+  'Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
+    'You are given a ship with your first colony. You build more on a landing platform or in a shipyard. Assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
+  '8. Tutorial im Spiel': '8. In-Game Tutorial',
+  'Neue Spieler werden auf den wichtigsten Seiten durch das Spiel geführt. Die Liste „Erste Schritte“ auf dem Maindesk zeigt, was als Nächstes ansteht. Mit dem Fragezeichen oben im Spiel startest du das Tutorial einer Seite jederzeit neu.':
+    'New players are guided through the game on the most important pages. The “First Steps” list on the Maindesk shows what comes next. The question mark at the top of the game restarts the tutorial of a page at any time.',
+  'Tutorial dieser Seite starten': 'Start the tutorial of this page',
+  'Dieser Bereich ist gerade nicht zu sehen. Sobald du ihn öffnest, wird er markiert.':
+    'This area is not visible right now. It is highlighted as soon as you open it.',
+  'Erste Schritte': 'First Steps',
+  'Erledigt': 'Done',
+  '{{done}} von {{total}}': '{{done}} of {{total}}',
+  'Baue dein erstes Gebäude': 'Build your first building',
+  'Öffne deine Kolonie und dort das Baumenü. Energie, Wohnraum und Grundversorgung sind ein guter Anfang.':
+    'Open your colony and its build menu. Energy, housing and basic supplies are a good start.',
+  'Erforsche: {{name}}': 'Research: {{name}}',
+  'Damit nutzt du Wasserfelder für mehr Grundversorgung. Sie lässt deine Bevölkerung wachsen.':
+    'This uses water fields for more basic supplies. They let your population grow.',
+  'Damit gewinnst du Energie auf Wasserfeldern. Du brauchst sie für jedes weitere Gebäude.':
+    'This generates energy on water fields. You need it for every further building.',
+  'Fliege mit deinem ersten Schiff': 'Fly your first ship',
+  'Es wartet im Orbit deiner Heimatwelt. Schalte die Langstreckensensoren ein und klicke auf ein Feld.':
+    'It is waiting in orbit of your homeworld. Switch on the long-range sensors and click a field.',
+  'Sie öffnet den Weg zu Kunststoff, Durastahl und Hypermaterie.':
+    'It opens the way to plastics, Durasteel and Hypermatter.',
+  'Baue: {{name}}': 'Build: {{name}}',
+  'Der Weg dorthin ist lang. Setze die Forschung als Ziel, dann werden alle Voraussetzungen eingeplant.':
+    'It is a long way there. Set the research as your goal, and all requirements are planned.',
+  'Baue dein erstes eigenes Schiff': 'Build your first ship of your own',
+  'Kleine Schiffe startest du schon auf einer Landeplattform, größere baust du in der Werft.':
+    'You can launch small ships from a landing platform, larger ones are built in a shipyard.',
 };

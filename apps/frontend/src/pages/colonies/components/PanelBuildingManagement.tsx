@@ -194,7 +194,7 @@ export function PanelBuildingManagement({
   );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-tutorial="colony-building-control">
       <div className="grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
         <div className="border border-swu-border bg-swu-surface px-2 py-1.5">
           {t('Aktiv:')}{' '}

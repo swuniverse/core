@@ -301,7 +301,7 @@ export function PanelInfo({
       </div>
 
       {detail && (
-        <section className={sectionClass}>
+        <section data-tutorial="colony-population" className={sectionClass}>
           <h3 className={headingClass}>{t('Bevölkerung')}</h3>
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
             <PopulationValue label={t('Gesamt')} value={detail.population.current} />

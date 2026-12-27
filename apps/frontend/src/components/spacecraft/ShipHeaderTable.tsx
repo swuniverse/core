@@ -345,6 +345,7 @@ export function ShipHeaderTable({
           <button
             type="button"
             onClick={() => setAlertOpen(true)}
+            data-tutorial="ship-alarm"
             title={t('Alarmstufe ändern')}
             className="flex items-center justify-between gap-3 border-b border-swu-border/30 pb-1 text-left max-lg:min-h-6"
           >
