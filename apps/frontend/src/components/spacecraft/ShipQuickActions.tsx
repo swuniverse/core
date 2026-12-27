@@ -97,6 +97,7 @@ export function ShipQuickActions({
       <div
         className="flex flex-wrap gap-1"
         role="toolbar"
+        data-tutorial="ship-actions"
         aria-label={t('Schiffsaktionen')}
       >
         {ACTIONS.filter(

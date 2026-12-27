@@ -113,7 +113,7 @@ export function BottomNav() {
         </div>
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden bg-swu-surface border-t border-swu-border z-[60] pb-[env(safe-area-inset-bottom,0px)]">
+      <nav data-tutorial="main-navigation" className="fixed bottom-0 left-0 right-0 md:hidden bg-swu-surface border-t border-swu-border z-[60] pb-[env(safe-area-inset-bottom,0px)]">
         <div className="flex items-center justify-around h-[56px]">
           {primaryTabs.map((tab) => (
             <NavLink

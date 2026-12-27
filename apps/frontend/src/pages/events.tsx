@@ -154,6 +154,7 @@ export function EventsPage() {
       </PageHeader>
 
       <section
+        data-tutorial="event-filter"
         aria-label={t('Ereignisfilter')}
         className="flex flex-wrap items-end gap-3 border border-swu-border bg-swu-surface p-3"
       >
@@ -234,7 +235,7 @@ export function EventsPage() {
       )}
 
       {data && (
-        <section className="overflow-hidden border border-swu-border bg-swu-surface">
+        <section data-tutorial="event-list" className="overflow-hidden border border-swu-border bg-swu-surface">
           {data.events.length === 0 ? (
             <p className="p-4 text-sm text-swu-muted">
               {t('Keine Ereignisse entsprechen den aktuellen Filtern.')}

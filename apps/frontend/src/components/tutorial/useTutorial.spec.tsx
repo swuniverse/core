@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { TutorialViewDto } from '@swuniverse/shared';
-import { tutorialEvent, useTutorial } from './useTutorial';
+import { restartTutorial, tutorialEvent, useTutorial } from './useTutorial';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
@@ -51,6 +51,17 @@ describe('useTutorial', () => {
     act(() => second.result.current.dismiss());
     expect(second.result.current.step).toBeNull();
     expect(apiMocks.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('restarts the shown page only, even after it was finished', async () => {
+    apiMocks.get.mockResolvedValue(null);
+    apiMocks.post.mockResolvedValue(tutorial);
+    const { result } = renderHook(() => useTutorial('maindesk'));
+    await act(async () => restartTutorial('colony'));
+    expect(apiMocks.post).not.toHaveBeenCalled();
+    await act(async () => restartTutorial('maindesk'));
+    expect(apiMocks.post).toHaveBeenCalledWith('/tutorial/maindesk/restart', {});
+    expect(result.current.step?.id).toBe('welcome');
   });
 
   it('ignores an incomplete view response without crashing the tutorial host', async () => {

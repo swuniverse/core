@@ -999,7 +999,7 @@ export const serverEn: Record<string, string> = {
   'News nicht gefunden': 'News item not found',
 
   // onboarding
-  'Aquafarm erforschen': 'Research the Aquafarm',
+  'Nahrung erforschen': 'Research food production',
   'Imperiales Oberkommando': 'Imperial High Command',
   'Oberkommando der Rebellenallianz': 'Rebel Alliance High Command',
   'Willkommen in der Galaxis!\n\nDeine Heimatwelt wurde erfolgreich als Kolonie registriert. Sichere zunächst Energie, Bevölkerung und Rohstoffe und baue Deine Infrastruktur schrittweise aus.\n\nNutze die Forschung, um neue Gebäude, Schiffe und Systeme freizuschalten. Im HoloNet findest Du Neuigkeiten und Diskussionen, während die Datenbank Dein Wissen über Waren, Systeme und bekannte Einrichtungen bündelt.\n\nWenn Du gemeinsam mit anderen Siedlern handeln und planen möchtest, kannst Du einer Allianz beitreten oder selbst eine gründen.\n\nViel Erfolg bei Deinen ersten Schritten.\n\n[i]– {{0}}[/i]':
@@ -2499,98 +2499,202 @@ export const serverEn: Record<string, string> = {
 
   // tutorial
   'Dein Kommandozentrum': 'Your Command Center',
-  'Im Header behältst du Kolonien, Forschung und Nachrichten im Blick. Von hier führst du dein Imperium durch die Galaxis.':
-    'The header keeps colonies, research and messages in view. From here you lead your empire through the galaxy.',
+  'Das Maindesk ist deine Startseite. Hier siehst du, was gerade läuft und wo du gebraucht wirst.':
+    'The Maindesk is your start page. It shows what is currently running and where you are needed.',
+  'Erste Schritte': 'First Steps',
+  'Diese Liste führt dich durch den Anfang. Jeder Punkt hakt sich von selbst ab, sobald du ihn im Spiel erledigt hast. Ein Klick bringt dich an die richtige Stelle.':
+    'This list guides you through the beginning. Every item checks itself off as soon as you have done it in the game. A click takes you to the right place.',
   'Deine Kolonien': 'Your Colonies',
-  'Die Kolonieliste zeigt Energie, Lager und den Zustand jeder Kolonie. Wähle eine Kolonie, um ihre Oberfläche zu verwalten.':
-    'The colony list shows energy, storage and the condition of every colony. Choose a colony to manage its surface.',
-  'Deine Grenzen': 'Your Limits',
-  'Kolonie- und Crewlimits bestimmen, wie weit du expandieren kannst. Neue Forschungen erweitern diese Möglichkeiten.':
-    'Colony and crew limits determine how far you can expand. New research extends these possibilities.',
+  'Hier siehst du Energie und Lager jeder Kolonie. Ein Klick öffnet sie.':
+    'Here you see the energy and storage of every colony. A click opens it.',
   'Laufende Prozesse': 'Running Processes',
-  'Bauaufträge, Forschung und Werftarbeiten laufen über mehrere Hauptticks. Hier erkennst du ihren Fortschritt sofort.':
-    'Construction, research and shipyard work run over several main ticks. Here you see their progress at a glance.',
-  'Über die Navigation wechselst du zwischen Kolonien, Forschung, Nachrichten und den weiteren Bereichen deines Imperiums.':
-    'The navigation takes you between colonies, research, messages and the other areas of your empire.',
-  'Kolonieoberfläche': 'Colony Surface',
-  'Die Oberfläche zeigt Orbit, Oberfläche und Untergrund. Jedes Feld kann Gebäude, Bauaufträge oder besondere Eigenschaften enthalten.':
-    'The surface shows orbit, surface and underground. Every field can contain buildings, construction jobs or special properties.',
-  'Ein Feld wählen': 'Choose a Field',
-  'Wähle ein Feld auf der Oberfläche, um seinen Zustand zu prüfen und passende Aktionen zu öffnen.':
-    'Choose a field on the surface to check its condition and open suitable actions.',
+  'Bau, Forschung und Schiffsbau brauchen Zeit. Hier verfolgst du ihren Fortschritt. Du musst nicht online bleiben, alles läuft weiter.':
+    'Construction, research and shipbuilding take time. Here you follow their progress. You do not have to stay online, everything keeps running.',
+  'Der Haupttick': 'The Main Tick',
+  'Mehrmals am Tag rechnet das Spiel einen Haupttick. Dann produzieren deine Kolonien und deine Forschung kommt voran. Am Computer zeigt die Uhr unten links, wann der nächste kommt.':
+    'Several times a day the game calculates a main tick. Your colonies then produce and your research advances. On a computer, the clock at the bottom left shows when the next one is due.',
+  'Deine Grenzen': 'Your Limits',
+  'Diese Limits bestimmen, wie viele Kolonien und wie viel Crew du haben kannst. Forschung und gut versorgte Kolonien erhöhen sie.':
+    'These limits determine how many colonies and how much crew you can have. Research and well-supplied colonies raise them.',
+  'Navigation': 'Navigation',
+  'Von hier erreichst du alle Bereiche. Das Fragezeichen oben startet auf jeder erklärten Seite das passende Tutorial.':
+    'From here you reach every area. The question mark at the top starts the matching tutorial on every page that has one.',
+  'Kolonie öffnen': 'Open a Colony',
+  'Hier stehen alle deine Kolonien. Wähle eine aus, dann geht es auf ihrer Oberfläche weiter.':
+    'All your colonies are listed here. Choose one to continue on its surface.',
+  'Orbit, Oberfläche, Untergrund': 'Orbit, Surface, Underground',
+  'Jedes Kästchen ist ein Feld. Wähle eines, um zu sehen, was dort steht und was du damit tun kannst. Nicht jedes Gebäude passt auf jedes Feld.':
+    'Every box is a field. Choose one to see what is there and what you can do with it. Not every building fits on every field.',
+  'Die Koloniebereiche': 'The Colony Areas',
+  'Über diese Reiter wechselst du zwischen Informationen, Baumenü, Sozialem, Gebäudeschaltung und Einstellungen.':
+    'These tabs switch between information, build menu, social, building control and settings.',
   'Gebäude auswählen': 'Choose a Building',
-  'Im Baumenü wählst du ein baubares Gebäude. Danach markiert die Oberfläche die passenden Felder.':
-    'In the build menu you choose a building. The surface then marks the suitable fields.',
+  'Öffne das Baumenü. Bauen kostet Waren und Energie. Für den Anfang zählen drei Dinge: Energie, Wohnraum und Grundversorgung.':
+    'Open the build menu. Building costs goods and energy. Three things matter at the start: energy, housing and basic supplies.',
   'Ersten Bauauftrag starten': 'Start Your First Construction',
-  'Wähle ein Gebäude und dann ein passendes Feld. Der Bauauftrag läuft über Hauptticks und erscheint in deinen Prozessen.':
-    'Choose a building and then a suitable field. The construction runs over main ticks and appears in your processes.',
+  'Wähle im Baumenü ein Gebäude. Die passenden Felder werden markiert. Ein Klick auf eines davon startet den Bau.':
+    'Choose a building in the build menu. The suitable fields are marked. A click on one of them starts construction.',
   'Energiebilanz': 'Energy Balance',
-  'Energie versorgt deine Gebäude. Achte auf Erzeugung, Verbrauch und die Bilanz pro Haupttick.':
-    'Energy powers your buildings. Keep an eye on generation, consumption and the balance per main tick.',
+  'Links steht dein Vorrat, rechts die Änderung pro Tick. Ist sie rot, verbrauchst du mehr, als du erzeugst. Reicht die Energie nicht, schaltet der Tick Gebäude ab.':
+    'The left value is your reserve, the right one the change per tick. If it is red, you use more than you generate. When energy runs out, the tick shuts buildings down.',
   'Lagerbilanz': 'Storage Balance',
-  'Das Lager hält Ressourcen für Bau und Produktion bereit. Ist es voll, geht weiterer Ertrag verloren.':
-    'The storage holds resources for construction and production. Once it is full, further yield is lost.',
-  'Bevölkerung stellt Arbeiter für Gebäude. Freier Wohnraum und verfügbare Arbeiter sichern den Ausbau deiner Kolonie.':
-    'Population provides workers for buildings. Free housing and available workers secure the expansion of your colony.',
-  'In der Gebäudeschaltung aktivierst oder deaktivierst du Anlagen gezielt, wenn Energie oder Rohstoffe knapp werden.':
-    'In the building controls you activate or deactivate facilities as needed when energy or raw materials run short.',
+  'Hier liegen deine Waren mit ihrer Änderung pro Tick. Ist das Lager voll, geht neuer Ertrag verloren. Dann hilft ein weiteres Lager oder ein Frachtflug.':
+    'Your goods are stored here with their change per tick. Once the storage is full, new yield is lost. Another storage building or a cargo flight helps.',
+  'Bevölkerung': 'Population',
+  'Die meisten Gebäude brauchen Arbeiter. Neue Einwohner kommen, wenn Wohnraum frei ist, die Grundversorgung reicht und die Einwanderung erlaubt ist. Du findest die Werte unter „Informationen“.':
+    'Most buildings need workers. New inhabitants arrive when housing is free, basic supplies are sufficient and immigration is allowed. You find the values under “Information”.',
+  'Soziales und Crew': 'Social and Crew',
+  'Unter „Soziales“ siehst du, wie viel Crew deine Kolonien hervorbringen, und bildest sie aus. Ohne genug Crew fliegt kein Schiff.':
+    'Under “Social” you see how much crew your colonies produce, and you train it. No ship flies without enough crew.',
+  'Gebäudeschaltung': 'Building Control',
+  'Wird Energie oder eine Ware knapp, schaltest du hier einzelne Gebäude ab. So entscheidest du selbst, was weiterläuft, und nicht der Tick. Beschädigte Gebäude reparierst du ebenfalls hier.':
+    'If energy or a good runs short, you switch off individual buildings here. That way you decide what keeps running, not the tick. You also repair damaged buildings here.',
+  'Kolonie einstellen': 'Configure the Colony',
+  'In den Einstellungen gibst du deiner Kolonie einen Namen, begrenzt die Bevölkerung und erlaubst oder sperrst die Einwanderung.':
+    'In the settings you name your colony, limit its population, and allow or block immigration.',
   'Verfügbare Forschung': 'Available Research',
-  'Die Forschungsliste zeigt Technologien, die dein Imperium weiterentwickeln. Wähle eine Forschung für Details und Voraussetzungen.':
-    'The research list shows technologies that develop your empire. Choose a research for details and requirements.',
+  'Forschung schaltet Gebäude, Schiffe und neue Kolonien frei. Wähle einen Eintrag, um mehr zu erfahren.':
+    'Research unlocks buildings, ships and new colonies. Choose an entry to learn more.',
   'Forschungsdetails': 'Research Details',
-  'Im Detail siehst du Forschungspunkte, benötigte Waren und die Auswirkungen einer Technologie.':
-    'The details show research points, required goods and the effects of a technology.',
+  'Hier siehst du Kosten und Voraussetzungen. Frühe Forschung kostet Waren wie Doonium, spätere braucht Forschungspunkte aus einem Forschungszentrum.':
+    'Here you see costs and requirements. Early research costs goods such as Doonium, later research needs research points from a research center.',
   'Forschung starten': 'Start Research',
-  'Starte eine verfügbare Forschung. Sie verbraucht Forschungspunkte über Hauptticks.':
-    'Start an available research. It uses research points over main ticks.',
+  'Starte eine Forschung. Sie kommt mit jedem Haupttick voran. Fehlt die nötige Ware, pausiert sie, bis wieder genug da ist.':
+    'Start a research. It advances with every main tick. If the required good is missing, it pauses until there is enough again.',
+  'Ein Ziel setzen': 'Set a Goal',
+  'Ist etwas noch gesperrt, öffne es und wähle „Als Ziel setzen“. Fehlende Voraussetzungen werden dann automatisch eingeplant.':
+    'If something is still locked, open it and choose “Set as goal”. Missing requirements are then planned automatically.',
   'Forschungswarteschlange': 'Research Queue',
-  'Läuft bereits Forschung, kannst du weitere Technologien einreihen. SWU arbeitet die Warteschlange nacheinander ab.':
-    'If research is already running, you can queue further technologies. SWU works through the queue one after another.',
-  'Deine Flotte': 'Your Fleet',
-  'In der Flottenübersicht findest du Schiffe und Stationen samt Hülle, Schilden, Energie, Crew und Systemstatus. Wähle ein Schiff, um seine Stationen zu öffnen.':
-    'The fleet overview lists ships and stations with hull, shields, energy, crew and system status. Choose a ship to open its stations.',
-  'Der Schiffskopf zeigt Hülle, Schilde, Energie und Crew. Prüfe diese Werte vor jedem Einsatz, bevor dein Schiff den Hangar verlässt.':
-    'The ship header shows hull, shields, energy and crew. Check these values before every mission, before your ship leaves the hangar.',
+  'Hier stehen die laufende und die wartenden Forschungen. Sie starten nacheinander, auch wenn du nicht online bist.':
+    'The running and the waiting research are listed here. They start one after another, even when you are not online.',
+  'Deine Schiffe': 'Your Ships',
+  'Hier stehen alle deine Schiffe. Zu deiner ersten Kolonie hast du eines geschenkt bekommen. Es wartet dort im Orbit.':
+    'All your ships are listed here. You were given one with your first colony. It is waiting there in orbit.',
+  'Schiff öffnen': 'Open a Ship',
+  'Wähle ein Schiff, um es zu steuern. In der Schiffsansicht startet dann ein eigenes Tutorial.':
+    'Choose a ship to control it. The ship view then starts its own tutorial.',
+  'Flotten': 'Fleets',
+  'Schiffe auf demselben Feld kannst du zu einer Flotte zusammenfassen. Der Flottenführer bewegt dann alle gemeinsam.':
+    'You can combine ships on the same field into a fleet. The fleet leader then moves all of them together.',
+  'Zustand des Schiffs': 'Condition of the Ship',
+  'Oben siehst du Hülle, Schilde, Energie und Crew. Sinkt die Hülle auf null, ist das Schiff zerstört.':
+    'At the top you see hull, shields, energy and crew. If the hull drops to zero, the ship is destroyed.',
   'Systeme schalten': 'Switch Systems',
-  'In der Schiffskontrolle aktivierst oder deaktivierst du Systeme. Jedes aktive System beansprucht Energie aus dem Energiespeicher.':
-    'In the ship controls you activate or deactivate systems. Every active system draws energy from the energy storage.',
-  'Energie im Blick': 'Energy in View',
-  'Die Energieanzeige hält Erzeugung und Systemverbrauch fest. Schalte nur Systeme zu, deren Energie dein Reaktor bereitstellen kann.':
-    'The energy display tracks generation and system consumption. Only switch on systems whose energy your reactor can provide.',
-  'Die Alarmstufe bereitet dein Schiff auf die Lage vor. Wähle Grün für Routine, Gelb für erhöhte Bereitschaft oder Rot für Gefecht.':
-    'The alert level prepares your ship for the situation. Choose green for routine, yellow for increased readiness or red for battle.',
-  'Aktiviere die Langstreckensensoren, um die Karte und mögliche Flugfelder zu prüfen. Der Galaxieflug führt feldweise über die Sternenkarte.':
-    'Activate the long-range sensors to check the map and possible flight fields. The galaxy flight moves field by field across the star map.',
-  'Galaxieflug': 'Galaxy Flight',
-  'Wähle ein erreichbares Nachbarfeld und bestätige den Flug. Jeder Schritt deines Schiffs wird auf der Galaxiekarte sichtbar.':
-    'Choose a reachable adjacent field and confirm the flight. Every step of your ship becomes visible on the galaxy map.',
-  'Aktiviere die Nahbereichssensoren, um Schiffe, Stationen und andere Ziele in deiner Nähe zu erfassen.':
-    'Activate the short-range sensors to detect ships, stations and other targets near you.',
+  'Antriebe, Sensoren, Schilde und Waffen schaltest du einzeln. Aktive Systeme verbrauchen Energie. Schalte nur ein, was du gerade brauchst.':
+    'You switch drives, sensors, shields and weapons individually. Active systems use energy. Only switch on what you need right now.',
+  'Reaktor und Antrieb': 'Reactor and Drive',
+  'Der Reaktor braucht Brennstoff. Lade ihn rechtzeitig nach. Die Reaktorverteilung legt fest, wie viel Leistung in die Energie und wie viel in den Hyperantrieb geht.':
+    'The reactor needs fuel. Refill it in good time. The reactor distribution sets how much power goes into energy and how much into the hyperdrive.',
+  'Langstreckensensoren': 'Long-Range Sensors',
+  'Schalte die Langstreckensensoren (LSS) ein, um die Umgebung zu sehen. Ohne sie kannst du nur ein Feld weit blind fliegen.':
+    'Switch on the long-range sensors (LRS) to see your surroundings. Without them you can only fly blind, one field at a time.',
+  'Losfliegen': 'Take Off',
+  'Klicke auf ein Feld in gerader Linie. Das Schiff fliegt sofort los. Im System fliegst du mit dem Sublichtantrieb, zwischen den Systemen mit dem Hyperantrieb.':
+    'Click a field in a straight line. The ship takes off at once. Within a system you use the sublight drive, between systems the hyperdrive.',
+  'Das aktuelle Feld': 'The Current Field',
+  'Hier steht, wo du bist und was du dort tun kannst: in ein System einfliegen, ein Feld scannen, kartographieren oder Waren mit einer Kolonie austauschen.':
+    'This shows where you are and what you can do there: enter a system, scan a field, chart it or exchange goods with a colony.',
+  'Nahbereichssensoren': 'Short-Range Sensors',
+  'Die Nahbereichssensoren (NBS) zeigen, wer auf deinem Feld ist. Von hier scannst du andere Schiffe, übergibst Fracht, dockst an oder greifst an.':
+    'The short-range sensors (SRS) show who is on your field. From here you scan other ships, hand over cargo, dock or attack.',
+  'Frachtraum': 'Cargo Hold',
+  'Das hat dein Schiff geladen. Zum Be- und Entladen muss das Ziel auf demselben Feld sein.':
+    'This is what your ship carries. To load and unload, the target has to be on the same field.',
+  'Andocken': 'Docking',
+  'An Stationen kannst du andocken, wenn ihr Besitzer es erlaubt. Zum Weiterfliegen dockst du wieder ab.':
+    'You can dock at stations if their owner allows it. Undock again to fly on.',
+  'Alarmstufe und Kampf': 'Alert Level and Combat',
+  'Grün: Schilde und Waffen sind aus. Gelb: Schilde und Waffen gehen an, das Schiff reagiert auf Feinde. Rot: Es reagiert auf alle, die keine Freunde sind. Vorsicht, Rot kann einen Kampf auslösen.':
+    'Green: shields and weapons are off. Yellow: shields and weapons come on, the ship reacts to enemies. Red: it reacts to everyone who is not a friend. Careful, red can start a battle.',
+  'Schnellzugriff': 'Quick Access',
+  'Hier findest du Karte, Kommunikation, Reparatur und den Sparmodus. Parkst du ein Schiff länger, spart „Energieverbrauch minimieren“ viel Energie.':
+    'Here you find the map, communication, repairs and the power-saving mode. If you park a ship for longer, “Minimize energy consumption” saves a lot of energy.',
   'Kartenebenen': 'Map Layers',
-  'Mit der Ebenenauswahl wechselst du die Region. In der Galaxis kämpfen das Imperium und die Rebellenallianz um strategisch wichtige Systeme. Kartographiere ein Frontsystem, um „Einsätze“ freizuschalten. Ein Langstreckenscan allein reicht nicht.':
-    'The layer selection switches the region. In the galaxy, the Empire and the Rebel Alliance fight for strategically important systems. Chart a front system to unlock “Missions”. A long-range scan alone is not enough.',
+  'Die Galaxis besteht aus mehreren Ebenen. Hier wechselst du zwischen denen, die du schon kennst.':
+    'The galaxy consists of several layers. Here you switch between those you already know.',
   'Sternenkarte bewegen': 'Move the Star Map',
-  'Zoome hinein oder heraus und passe die Ansicht an, um Felder und Entfernungen zu überblicken.':
-    'Zoom in or out and adjust the view to survey fields and distances.',
-  'Wähle ein bekanntes System, um seine Felder zu sehen. Für die Kartographie brauchst du ein aktives Astrometrie-Labor. Fliege alle Messpunkte an. Wähle „Kartographierung finalisieren (System)“. Nach drei Ticks kennst du das System.':
-    'Choose a known system to see its fields. Cartography requires an active astrometrics laboratory. Fly to all measuring points. Choose “Finalize charting (System)”. After three ticks you know the system.',
+  'Ziehe die Karte, zoome hinein oder heraus und blende Einträge ein oder aus.':
+    'Drag the map, zoom in or out, and show or hide entries.',
+  'Erkunden': 'Explore',
+  'Unbekannte Felder deckst du mit deinen Schiffen auf. Was ihre Langstreckensensoren unterwegs erfassen, erscheint danach auf dieser Karte.':
+    'You uncover unknown fields with your ships. Whatever their long-range sensors pick up on the way appears on this map afterwards.',
+  'Systeme kartographieren': 'Chart Systems',
+  'Wähle ein System, um Einzelheiten zu sehen. Vollständig bekannt wird es erst durch Kartographie. Dafür braucht dein Schiff ein aktives Astrometrie-Labor. Fliege alle Messpunkte an und finalisiere die Kartographie dann im Schiff.':
+    'Choose a system to see details. It only becomes fully known through cartography. Your ship needs an active astrometrics laboratory for that. Fly to all measuring points, then finalize the cartography on board.',
+  'Galaktischer Bürgerkrieg': 'Galactic Civil War',
+  'Imperium und Rebellenallianz kämpfen um wichtige Systeme. Kennst du eines davon, erscheint „Einsätze“ in der Navigation. Dort gibt es einen eigenen Rundgang.':
+    'The Empire and the Rebel Alliance fight for important systems. Once you know one of them, “Missions” appears in the navigation. It has its own tour.',
   'Kartenlegende': 'Map Legend',
-  'Die Legende erklärt die Symbole für Sternensysteme und Schiffe.':
-    'The legend explains the symbols for star systems and ships.',
+  'Die Legende erklärt alle Symbole.': 'The legend explains all symbols.',
   'Deine Nachrichtenordner': 'Your Message Folders',
-  'Persönliche Nachrichten, Schiffs- und Kolonieberichte sowie dein Postausgang sind nach Ordnern geordnet.':
-    'Personal messages, ship and colony reports and your outbox are sorted into folders.',
-  'Wähle einen Siedler, gib Betreff und Nachricht ein und sende deine Botschaft über das Holonet.':
-    'Choose a settler, enter subject and message, and send your message over the HoloNet.',
-  'Nachricht senden': 'Send Message',
-  'Sende eine Nachricht, sobald Empfänger, Betreff und Text bereit sind.':
-    'Send a message once recipient, subject and text are ready.',
+  'Post von Spielern und Berichte deiner Schiffe, Kolonien und deines Handels landen in eigenen Ordnern. Bei einem Angriff findest du den Bericht hier.':
+    'Mail from players and reports from your ships, colonies and trade go into separate folders. After an attack you find the report here.',
+  'Nachricht verfassen': 'Compose message',
+  'Wähle einen Empfänger und schreibe deinen Text. Du kannst andere Spieler auch direkt über ihr Profil oder ihr Schiff anschreiben.':
+    'Choose a recipient and write your text. You can also write to other players directly from their profile or ship.',
+  'Freund oder Feind': 'Friend or Foe',
+  'Als Kontakt kannst du Spieler als Freund oder Feind einstufen. Danach richten sich auch deine Schiffe bei Alarm Gelb und Rot.':
+    'You can mark players as friend or foe in your contacts. Your ships follow this at yellow and red alert as well.',
   'Das HoloNet-Archiv': 'The HoloNet Archive',
-  'Lies die Beiträge aus News, Handel, Rekrutierung und Rollenspiel. Kategorien und Suche helfen dir, wichtige Meldungen zu finden.':
-    'Read the posts from news, trade, recruitment and roleplay. Categories and search help you find important reports.',
+  'Im HoloNet schreiben Spieler öffentlich: Neuigkeiten, Handel, Rekrutierung und Rollenspiel. Mit Kategorien und Suche findest du, was dich interessiert.':
+    'On the HoloNet players write publicly: news, trade, recruitment and roleplay. Categories and search help you find what interests you.',
   'Im HoloNet schreiben': 'Write on the HoloNet',
-  'Veröffentliche einen Beitrag mit Titel, Kategorie und Inhalt. Dein Bericht wird nach dem Senden im HoloNet sichtbar.':
-    'Publish a post with title, category and content. Your report becomes visible on the HoloNet once it is sent.',
+  'Mit Titel, Kategorie und Text veröffentlichst du einen eigenen Beitrag. Alle Spieler können ihn lesen. Du musst nichts schreiben, um weiterzukommen.':
+    'With a title, category and text you publish your own post. All players can read it. You do not have to write anything to continue.',
+  'Rollenspiel-Plots': 'Roleplay Plots',
+  'Mehrere Beiträge einer Geschichte lassen sich zu einem Plot verbinden. So kannst du eine Handlung von Anfang an lesen oder selbst mitspielen.':
+    'Several posts of one story can be linked into a plot. That way you can read a storyline from the beginning or join in yourself.',
+  'Der Handel': 'Trade',
+  'Hier findest du Angebote, deine Warenkonten, die Versorgungsstelle deiner Fraktion und die Geschäfte des Hutten-Kartells.':
+    'Here you find offers, your goods accounts, the supply depot of your faction and the business of the Hutt Cartel.',
+  'Handelslizenz': 'Trade License',
+  'Zum Handeln brauchst du eine Lizenz. Fliege mit einem Schiff zu einem Handelsposten und kaufe sie dort. Sie gilt für begrenzte Zeit.':
+    'You need a license to trade. Fly a ship to a trading post and buy it there. It is valid for a limited time.',
+  'Warenkonten': 'Goods Accounts',
+  'Gehandelt wird mit Waren, die auf deinem Konto am Handelsposten liegen. Bring sie mit einem Schiff dorthin und hole Gekauftes genauso ab.':
+    'You trade with goods in your account at the trading post. Bring them there with a ship and collect purchases the same way.',
+  'Eigene Angebote': 'Your Own Offers',
+  'Du legst fest, was du gibst und was du dafür willst. Die angebotene Ware wird reserviert, bis jemand annimmt oder du das Angebot zurückziehst.':
+    'You set what you give and what you want for it. The offered goods are reserved until someone accepts or you withdraw the offer.',
+  'Das Hutten-Kartell': 'The Hutt Cartel',
+  'Die Hutten bieten Deals, Droiden und eine Runde Sabacc an. Gebote werden sofort abgebucht. Wirst du überboten, bekommst du sie zurück.':
+    'The Hutts offer deals, droids and a round of Sabacc. Bids are charged at once. If you are outbid, you get them back.',
+  'Allianzen': 'Alliances',
+  'Eine Allianz ist ein Bündnis von Spielern derselben Fraktion. Sie helfen sich beim Aufbau, im Handel und im Kampf.':
+    'An alliance is a union of players of the same faction. They help each other with development, trade and combat.',
+  'Beitreten': 'Join',
+  'Öffne eine offene Allianz deiner Fraktion und bewirb dich. Eine kurze Nachricht an die Leitung hilft dabei.':
+    'Open an open alliance of your faction and apply. A short message to its leadership helps.',
+  'Gründen und verwalten': 'Found and Manage',
+  'Du kannst auch selbst eine Allianz gründen. Als Mitglied findest du hier das Forum und alles, was dein Amt dir erlaubt.':
+    'You can also found an alliance yourself. As a member you find the forum here and everything your office allows.',
+  'Diplomatie': 'Diplomacy',
+  'Allianzen schließen Verträge oder erklären Krieg. Das bestimmt mit, auf wen deine Schiffe bei Alarm reagieren.':
+    'Alliances sign treaties or declare war. This also determines who your ships react to on alert.',
+  'Deine Entdeckungen': 'Your Discoveries',
+  'Die Datenbank sammelt, was du entdeckt hast. Hier siehst du, wie weit du schon bist.':
+    'The database collects what you have discovered. Here you see how far you have come.',
+  'Nachschlagen': 'Look Things Up',
+  'Hier findest du Systeme, Schiffe, Planeten und Waren, dazu Siedler und Ranglisten.':
+    'Here you find systems, ships, planets and goods, as well as settlers and rankings.',
+  'Neue Einträge': 'New Entries',
+  'Neue Einträge bekommst du, wenn du fremde Schiffe scannst, Systeme kartographierst und unbekannte Gebiete bereist.':
+    'You gain new entries by scanning other ships, charting systems and travelling to unknown areas.',
+  'Deine Stationen': 'Your Stations',
+  'Hier stehen deine Stationen mit Zustand, Crew und Andockplätzen. Ein Klick öffnet die Steuerung.':
+    'Your stations are listed here with condition, crew and docking spaces. A click opens the controls.',
+  'Aufgaben': 'Roles',
+  'Jede Station hat eine Rolle: Werften bauen und reparieren Schiffe, Sensorphalangen überwachen den Raum, Depots versorgen andere Schiffe.':
+    'Every station has a role: shipyards build and repair ships, sensor phalanxes monitor space, depots supply other ships.',
+  'Stationen versorgen': 'Supply Stations',
+  'Auch eine Station braucht Energie und Crew. Behalte beides im Blick, denn sie kann nicht wegfliegen.':
+    'A station needs energy and crew too. Keep an eye on both, because it cannot fly away.',
+  'Ereignisse': 'Events',
+  'Hier liest du, was in der Galaxis passiert: Kämpfe, neue Kolonien und Diplomatie.':
+    'Here you read what is happening in the galaxy: battles, new colonies and diplomacy.',
+  'Ereignisse filtern': 'Filter Events',
+  'Grenze die Liste nach Art oder Stichwort ein, um etwas Bestimmtes zu finden.':
+    'Narrow the list by type or keyword to find something specific.',
 };
 
 /** German for the texts the server words in English. */

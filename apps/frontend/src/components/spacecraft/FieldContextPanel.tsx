@@ -575,7 +575,7 @@ export function FieldContextPanel({
   const regionInfo =
     regionOpen === 'MAP' ? context.region : regionOpen === 'ADMIN' ? context.adminRegion : null;
   return (
-    <section className="space-y-3 text-xs">
+    <section className="space-y-3 text-xs" data-tutorial="ship-field">
       <div className="border border-swu-border bg-swu-surface">
         <div className={`grid border-b border-swu-border ${hasSystemColumn ? 'grid-cols-2' : ''}`}>
           <h3 className="px-3 py-1 text-center font-bold text-swu-primary">

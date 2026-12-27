@@ -7,12 +7,14 @@ import {
   TUTORIAL_DEFINITIONS_TOKEN,
 } from './tutorial-definitions';
 import { TutorialService } from './tutorial.service';
+import { FirstStepsService } from './first-steps.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([UserTutorialProgress])],
   controllers: [TutorialController],
   providers: [
     TutorialService,
+    FirstStepsService,
     { provide: TUTORIAL_DEFINITIONS_TOKEN, useValue: TUTORIAL_DEFINITIONS },
   ],
   exports: [TutorialService],

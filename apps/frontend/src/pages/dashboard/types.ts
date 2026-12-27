@@ -122,14 +122,6 @@ export interface InboxMessage {
   createdAt: string;
 }
 
-export interface CurrentObjective {
-  id: number;
-  title: string;
-  description?: string;
-  progress?: number;
-  target?: number;
-}
-
 export interface TickStatus {
   nextTickAt: string;
   currentTickIndex: number;
@@ -180,7 +172,6 @@ export interface DashboardData {
   recentEvents: RecentGameEvent[];
   inboxMessages: InboxMessage[];
   tickStatus: TickStatus | null;
-  currentObjective: CurrentObjective | null;
   baustelleAlerts: BaustelleAlert[];
   distressSignals?: DistressSignal[];
   /** Empty for players without an alliance. */

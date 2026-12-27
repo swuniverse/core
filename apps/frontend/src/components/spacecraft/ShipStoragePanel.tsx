@@ -194,6 +194,7 @@ export function ShipStoragePanel({
 
   return (
     <section
+      data-tutorial="ship-storage"
       className="w-full max-w-sm border border-swu-border bg-swu-surface text-xs"
       aria-labelledby="ship-storage-heading"
     >

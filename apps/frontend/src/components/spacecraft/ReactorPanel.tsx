@@ -283,7 +283,7 @@ export function ReactorPanel({
 
   if (!hasReactor && !hasWarpdrive && batteryMax <= 0) return null;
   return (
-    <section aria-labelledby="reactor-panel-heading" className="space-y-2 text-xs">
+    <section data-tutorial="ship-reactor" aria-labelledby="reactor-panel-heading" className="space-y-2 text-xs">
       {(hasReactor || hasWarpdrive) && (
         <div className="overflow-hidden rounded-md border border-swu-border bg-swu-surface divide-y divide-swu-border/60">
           <h3 id="reactor-panel-heading" className={header}>

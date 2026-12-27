@@ -45,6 +45,7 @@ import {
   resolveSwuInstance,
   type SwuZoneSlot,
 } from '../starmap/generator/swu-planet-archetypes.generator';
+import { firstStepTechs } from '../tutorial/first-steps';
 import { TutorialService } from '../tutorial/tutorial.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { LayerKnowledgeService } from '../starmap/layer-knowledge.service';
@@ -523,9 +524,9 @@ export class OnboardingService {
       selectionId: selection.id,
       starterColonyId: colony.id,
       nextObjective: {
-        key: 'RESEARCH_AQUAFARM',
-        label: 'Aquafarm erforschen',
-        href: '/research?focus=220101',
+        key: 'RESEARCH_FOOD',
+        label: 'Nahrung erforschen',
+        href: `/research?focus=${firstStepTechs(faction.startResearchTechId).food}`,
       },
     };
   }

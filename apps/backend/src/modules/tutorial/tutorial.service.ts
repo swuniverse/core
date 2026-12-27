@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import type {
   TutorialDefinitions,
+  TutorialStatusDto,
   TutorialView,
   TutorialViewDto,
 } from '@swuniverse/shared';
@@ -33,12 +34,23 @@ export class TutorialService {
     const progress = await this.progressRepo.findOneBy({ userId, view });
     if (!progress || progress.completed) return null;
 
-    return {
-      version: this.definitions.version,
-      view,
-      steps,
-      currentStepId: progress.currentStepId ?? steps[0].id,
-    };
+    // A step saved before the tutorial was rewritten may be gone: start over then.
+    const current = steps.find((step) => step.id === progress.currentStepId) ?? steps[0];
+    return this.toView(view, steps, current.id);
+  }
+
+  async getStatus(userId: number): Promise<TutorialStatusDto> {
+    return { enabled: await this.progressRepo.existsBy({ userId }) };
+  }
+
+  /** Starts one view from the beginning, also for players who have no progress for it. */
+  async restart(userId: number, view: TutorialView): Promise<TutorialViewDto> {
+    const steps = this.requireView(view);
+    await this.progressRepo.upsert(
+      { userId, view, currentStepId: steps[0].id, completed: false },
+      ['userId', 'view'],
+    );
+    return this.toView(view, steps, steps[0].id);
   }
 
   async setStep(userId: number, view: TutorialView, stepId: string) {
@@ -74,6 +86,14 @@ export class TutorialService {
 
   async activateForNewPlayer(userId: number): Promise<void> {
     await this.writeInitialProgress(userId);
+  }
+
+  private toView(
+    view: TutorialView,
+    steps: TutorialViewDto['steps'],
+    currentStepId: string,
+  ): TutorialViewDto {
+    return { version: this.definitions.version, view, steps, currentStepId };
   }
 
   private requireView(view: TutorialView) {
