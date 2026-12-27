@@ -47,3 +47,12 @@ Das Secret aus /etc/swu-mcp/token über einen sicheren Kanal im Client als Beare
 - faction 1 ist Allianz, 2 Imperium. colony zählt nicht aufgegebene Kolonien, full vollständig erkundete Galaxiefelder und explored persönliche Systementdeckungen. Diese Kennzahlen sind keine aktuellen Sensorrechte.
 - ships zählt reguläre Schiffe außerhalb von Bau, Verschrottung und Zerstörung, ohne deaktivierte, private und RPG-versteckte Einheiten. median_capacity ist der Median der positiven verbauten Maximalwerte. ready schätzt Bereitschaft aus IDLE, aktivem Hyperantrieb, positiver Ladung und Crewzuweisungen, ohne angedockte oder getragene Schiffe. with_sensors zählt darunter aktive Langstreckensensoren. charged_66 und charged_78 zählen innerhalb ready die aktuell geladenen Reichweiten für das M1-Modell.
 - calculate_route liefert bis zu 100 statische Warnfelder. Spezialschaden und Effekte sind getrennt vom bedingten Deflektorschaden zu beurteilen. Weder der Eintritt von Kampfreaktionen noch die Auslösung einzelner Typ-Effekte wird simuliert.
+
+## Kampfdaten ab 0.4.0
+
+Drei Werkzeuge lesen die Kampfwerte direkt aus der Datenbank, einschließlich Änderungen über den Katalog-Editor. Sie enthalten keine Spielerdaten.
+
+- `get_combat_data` liefert Formeln, Faktoren je Schiffskategorie, Modifikatoren zwischen Waffen- und Schildtyp in Prozent sowie alle Torpedos mit erlaubten Kategorien. Nicht jeder gepflegte Wert wirkt im Kampf. Maßgeblich ist `combat.engine.ts`.
+- `get_ship_combat_stats` liefert je Klasse Hülle, Schilde, Ausweichen, Energie und Torpedolager ohne Module, dazu Modulstufen, Slots und Standardbestückung. Filter: category oder key. Standard sind 20 Klassen je Seite, höchstens 100.
+- `get_ship_modules` liefert die Module mit Grundwerten für Stufe 1 und allen baubaren Stufen. Die Kampfberechnung skaliert den Waffenschaden mit `damage_level_scaling` je weiterer Stufe. Filter: category.
+- Werte der Kolonieverteidigung stehen im Code (`colony-defense.service.ts`) und fehlen hier.

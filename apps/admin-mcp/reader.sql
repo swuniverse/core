@@ -24,6 +24,15 @@ GRANT SELECT (id,name) ON public.commodity_defs TO swu_mcp_reader;
 GRANT SELECT (key,name,"factionKey","cargoCapacity","warpdriveBase","sensorRangeBase") ON public.ship_class_defs TO swu_mcp_reader;
 GRANT SELECT ("fieldTypeId",effects) ON public.galaxy_fields TO swu_mcp_reader;
 GRANT SELECT (effects) ON public.galaxy_field_types TO swu_mcp_reader;
+-- Kampf- und Modulkataloge enthalten keine Spielerdaten.
+GRANT SELECT ON public.catalog_combat_root,public.catalog_combat_formulas_ion_effects_systems_priority,
+ public.catalog_combat_formulas_ship_class_modifiers,public.weapon_shield_modifiers,public.torpedo_defs,
+ public."catalog_trade_torpedoes_torpedoes_compatibl_1cae29406c",public.module_defs,public.module_public_values,
+ public.module_secret_values,public.module_stats,public.fabrication_items,public.fabrication_outputs,
+ public.fabrication_item_options,public.ship_rumps,public.ship_rump_module_rules,public.ship_class_slots,
+ public.ship_class_hangar_modules,public.ship_class_station_modules TO swu_mcp_reader;
+GRANT SELECT (id,category,role,"sizeClass","buildMode","isNpc","hullBase","shieldBase","evadeBase","hitChanceBase","epsBase","batteryBase","reactorBase","torpedoStorageBase","shuttleSlots","crewMin","crewMax") ON public.ship_class_defs TO swu_mcp_reader;
+GRANT SELECT (id,"shipClassId","isStandard",variant,"moduleSelections") ON public.admin_ship_buildplans TO swu_mcp_reader;
 
 -- Only the aggregated views are exposed. No account IDs or ship locations.
 CREATE SCHEMA IF NOT EXISTS swu_analytics;
