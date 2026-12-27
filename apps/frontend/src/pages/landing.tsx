@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { formatDate } from '../lib/format';
 import { LegalLinks } from '../components/legal/LegalLinks';
@@ -143,7 +143,18 @@ export function LandingPage() {
   });
   const [searchParams] = useSearchParams();
   const statusMessage = searchParams.get('maintenance') || gameStatus.message;
+  const vacationActivated = searchParams.get('vacation') === 'activated';
   const canRegister = gameStatus.status !== 'MAINTENANCE';
+  const { hash, key } = useLocation();
+  const navigationType = useNavigationType();
+
+  // After a logout or an in-app link the previous page's scroll position would remain.
+  // POP is back/forward, a page load or a language change: there the browser's position stays.
+  useEffect(() => {
+    if (navigationType === 'POP') return;
+    window.scrollTo(0, 0);
+    if (hash === '#login') document.getElementById('login')?.scrollIntoView({ block: 'nearest' });
+  }, [navigationType, hash, key]);
 
   useEffect(() => {
     api.get<GalaxyStats>('/database/overview').then(setStats).catch(() => undefined);
@@ -208,9 +219,9 @@ export function LandingPage() {
             <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
               {t('Discord')}
             </a>
-            <Link className="mus-keep" to="/login">
+            <a className="mus-keep" href="#login">
               {t('Login')}
-            </Link>
+            </a>
             <LocaleSelect onSelect={applyLocale} />
           </nav>
         </div>
@@ -228,6 +239,11 @@ export function LandingPage() {
             <LoginForm
               className="mus-sheet mus-sheet--desk"
               heading={<h2>{t('Zurück zum Dienst')}</h2>}
+              notices={
+                vacationActivated && (
+                  <div role="status">{t('Urlaubsmodus aktiviert. Er wird in 48 Stunden wirksam.')}</div>
+                )
+              }
               meta={
                 <div className="mus-meta mus-meta--row mus-meta--split">
                   <Link to="/lost-password">{t('Passwort vergessen?')}</Link>
@@ -401,9 +417,9 @@ export function LandingPage() {
       </footer>
 
       <div className="mus-mobile">
-        <Link className="mus-btn mus-btn--line" to="/login">
+        <a className="mus-btn mus-btn--line" href="#login">
           {t('Login')}
-        </Link>
+        </a>
         {canRegister && (
           <Link className="mus-btn mus-btn--primary" to="/register">
             {t('Registrieren')}

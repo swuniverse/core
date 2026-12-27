@@ -56,7 +56,7 @@ export function VerifyEmailPage() {
             <p>{t('Melde dich an und fordere dort eine neue Bestätigungsmail an.')}</p>
           </>
         )}
-        <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/login">
+        <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/#login">
           {t('Zum Login')}
         </Link>
       </div>

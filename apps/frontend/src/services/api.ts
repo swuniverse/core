@@ -41,7 +41,7 @@ async function refreshAccessToken(
       return refreshAccessToken(failedAccessToken, true);
     }
     logout();
-    window.location.href = '/login';
+    window.location.href = '/';
     return null;
   }
   const data = await res.json();
@@ -124,9 +124,9 @@ async function request<T>(
       // Ausloggen, sonst laedt das Dashboard sofort wieder, bekommt erneut
       // 403 und die Seite reloaded endlos.
       useAuthStore.getState().logout();
-      if (window.location.pathname !== '/login') {
+      if (window.location.pathname !== '/') {
         const params = new URLSearchParams({ maintenance: errorMessage(body.message) });
-        window.location.assign(`/login?${params}`);
+        window.location.assign(`/?${params}`);
       }
     }
     throw new ApiError(

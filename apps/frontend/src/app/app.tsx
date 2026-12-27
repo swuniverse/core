@@ -8,7 +8,6 @@ import { ToastProvider } from '../components/Toast';
 import { DatabaseNotices } from '../components/database/DatabaseNotices';
 import { useAuthStore } from '../stores/auth.store';
 import { AppShell } from '../components/layout/app-shell';
-import { LoginPage } from '../pages/login';
 import { LandingPage } from '../pages/landing';
 import { RegisterPage } from '../pages/register';
 import { LostPasswordPage, ResetPasswordPage } from '../pages/password-reset';
@@ -83,9 +82,9 @@ import {
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const location = useLocation();
-  // Besucher ohne Anmeldung sehen auf `/` die Landing-Page, sonst geht es zum Login.
+  // Besucher ohne Anmeldung sehen auf `/` die Landing-Page, sonst geht es dorthin: Dort steht das Login-Formular.
   if (!accessToken && location.pathname === '/') return <LandingPage />;
-  if (!accessToken) return <Navigate to="/login" replace />;
+  if (!accessToken) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -128,14 +127,6 @@ export function App() {
           <Route path="/datenschutz" element={<PrivacyPage />} />
           <Route path="/hilfe" element={<HelpPage />} />
           <Route path="/news/:id" element={<NewsPage />} />
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
           <Route
             path="/register"
             element={

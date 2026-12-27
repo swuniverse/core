@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { applyLocale, t } from '../../lib/i18n';
 import { LocaleSelect } from '../i18n/LocaleSelect';
 
-/** Kopfband und Rahmen der Zugangsseiten im Musterungs-Look (Login, Registrierung). */
+/** Kopfband und Rahmen der Zugangsseiten im Musterungs-Look (Registrierung). */
 export function MusterungShell({ children }: { children: ReactNode }) {
   return (
     <main className="mus">

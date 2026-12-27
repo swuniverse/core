@@ -1,7 +1,7 @@
 import { useFrontAccess } from '../starmap/FrontAccess';
 import { PlayerName } from '../PlayerName';
 import { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
 import { useHolonetUnreadStore } from '../../stores/holonet-unread.store';
 import { NavigationIcon } from './navigation-icon';
@@ -29,6 +29,7 @@ const moreItems = [
 export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const front = useFrontAccess();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -98,6 +99,7 @@ export function BottomNav() {
             <button
               onClick={() => {
                 logout();
+                navigate('/');
                 setMoreOpen(false);
               }}
               className="group flex items-center gap-3 px-3 py-2.5 rounded text-sm text-swu-danger w-full text-left"

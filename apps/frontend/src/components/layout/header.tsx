@@ -146,7 +146,7 @@ export function Header() {
       // Client credentials still have to be cleared when the server is unreachable.
     } finally {
       logout();
-      navigate('/login');
+      navigate('/');
     }
   }
 

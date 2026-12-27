@@ -23,16 +23,15 @@ function saveRememberLoginPreference(rememberLogin: boolean): void {
 }
 
 interface LoginFormProps {
-  /** Heading block; the caller picks the level (h1 on /login, h2 on the landing page). */
   heading: ReactNode;
-  /** Status lines shown above errors, e.g. maintenance or vacation notices. */
+  /** Status lines shown above errors, e.g. the vacation notice. */
   notices?: ReactNode;
   /** Links below the submit button. */
   meta?: ReactNode;
   className?: string;
 }
 
-/** Login form shared by the login page and the landing page. */
+/** Login form of the landing page, reachable as `/#login`. */
 export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -85,7 +84,7 @@ export function LoginForm({ heading, notices, meta, className = 'mus-sheet' }: L
   }
 
   return (
-    <form className={className} onSubmit={handleLogin} aria-label={t('Login Formular')}>
+    <form id="login" className={className} onSubmit={handleLogin} aria-label={t('Login Formular')}>
       {heading}
       {notices}
       {error && (

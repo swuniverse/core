@@ -6,7 +6,7 @@ const SUBSTITUTES =
   /Gebaudetypen|Schliessen|geaendert|rueckgaengig|geloescht|bestaetigen|\bfuer\b|abschliessen|ausloesen/;
 
 describe('German UI spelling', () => {
-  it.each(['pages/login.tsx', 'pages/settings.tsx', 'pages/admin.tsx'])(
+  it.each(['components/auth/LoginForm.tsx', 'pages/settings.tsx', 'pages/admin.tsx'])(
     '%s has no umlaut substitutes',
     (file) => {
       const source = readFileSync(resolve(__dirname, '..', file), 'utf8');

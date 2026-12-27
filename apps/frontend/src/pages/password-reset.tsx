@@ -76,7 +76,7 @@ export function LostPasswordPage() {
         </form>
       )}
       <div className="swu-auth__meta">
-        <Link to="/login">{t('Zurück zum Login')}</Link>
+        <Link to="/#login">{t('Zurück zum Login')}</Link>
       </div>
     </AuthShell>
   );
@@ -129,7 +129,7 @@ export function ResetPasswordPage() {
       {complete ? (
         <div className="swu-auth__form" role="status">
           <p className="swu-auth__notice">{t('Dein Passwort wurde geändert.')}</p>
-          <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/login">
+          <Link className="swu-btn swu-btn--primary swu-btn--wide" to="/#login">
             {t('Zum Login')}
           </Link>
         </div>

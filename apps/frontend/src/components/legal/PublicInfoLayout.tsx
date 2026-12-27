@@ -27,7 +27,7 @@ export function PublicInfoLayout({
           </header>
           <div className="space-y-6 text-sm leading-7 text-swu-text">{children}</div>
           <footer className="flex flex-wrap gap-4 border-t border-swu-border pt-4 text-sm">
-            <Link className="text-swu-primary hover:text-swu-accent" to="/login">
+            <Link className="text-swu-primary hover:text-swu-accent" to="/">
               {t('Zur Landing Page')}
             </Link>
             <Link className="text-swu-primary hover:text-swu-accent" to="/impressum">

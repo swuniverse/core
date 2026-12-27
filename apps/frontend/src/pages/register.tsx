@@ -137,7 +137,7 @@ export function RegisterPage() {
                   ? t('Mail wurde erneut gesendet')
                   : t('Mail erneut senden')}
             </button>
-            <Link className="mus-btn mus-btn--line" to="/login">
+            <Link className="mus-btn mus-btn--line" to="/#login">
               {t('Zum Login')}
             </Link>
           </div>
@@ -287,7 +287,7 @@ export function RegisterPage() {
             </button>
           </div>
           <p className="mus-meta">
-            {t('Schon registriert?')}{' '}<Link to="/login">{t('Zum Login')}</Link>
+            {t('Schon registriert?')}{' '}<Link to="/#login">{t('Zum Login')}</Link>
           </p>
         </section>
       </form>

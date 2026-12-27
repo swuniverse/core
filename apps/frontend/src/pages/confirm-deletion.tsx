@@ -30,7 +30,7 @@ export function ConfirmDeletionPage() {
     <main className="mx-auto mt-16 max-w-lg border border-swu-border bg-swu-surface p-6 text-center">
       <h1 className="mb-4 text-xl font-bold text-swu-primary">{t('Kontolöschung')}</h1>
       <p className={error ? 'text-red-400' : 'text-swu-text'}>{message}</p>
-      <Link className="mt-4 inline-block text-swu-accent hover:underline" to="/login">{t('Zur Anmeldung')}</Link>
+      <Link className="mt-4 inline-block text-swu-accent hover:underline" to="/#login">{t('Zur Anmeldung')}</Link>
     </main>
   );
 }

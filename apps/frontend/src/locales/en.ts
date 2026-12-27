@@ -132,15 +132,11 @@ export const en: Record<string, string> = {
   'Hauptnavigation': 'Main navigation',
   'Zur Startseite': 'To the home page',
 
-  // login
-  'Zurück zum Dienst.': 'Back to duty.',
-  'Die Front hat auf dich gewartet.': 'The front has been waiting for you.',
+  // landing
   'Urlaubsmodus aktiviert. Er wird in 48 Stunden wirksam.':
     'Vacation mode activated. It takes effect in 48 hours.',
   'Registrieren': 'Register',
   'Passwort vergessen?': 'Forgot password?',
-
-  // landing
   'Erkunde deine Nachbarschaft': 'Explore your neighborhood',
   'Galaxiekarte mit Sternen und farbigen Nebeln': 'Galaxy map with stars and colored nebulae',
   'Kartiere Sternensysteme': 'Chart star systems',

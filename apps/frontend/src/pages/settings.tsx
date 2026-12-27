@@ -2,7 +2,6 @@ import { Household } from './household';
 import { refreshPlayerNames } from '../stores/player-names.store';
 import { applyInterfaceTheme } from '../hooks/use-interface-theme';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { AccountDeletionMark, DEFAULT_VIEWS, VACATION_DELAY_MS } from '@swuniverse/shared';
 import type { CrewRankNameDto, CrewSpeciesSelectionDto, Locale } from '@swuniverse/shared';
 import { CrewSpeciesSubmissionsSection } from './settings-crew-species-submissions';
@@ -905,7 +904,6 @@ function DangerTab() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const logout = useAuthStore((s) => s.logout);
-  const navigate = useNavigate();
 
   useEffect(() => {
     api.get('/auth/me').then(setProfile);
@@ -921,7 +919,8 @@ function DangerTab() {
       } else {
         await api.post('/user/vacation/activate', {});
         logout();
-        navigate('/login?vacation=activated');
+        // Full load: the redirect of the protected route would drop the query.
+        window.location.assign('/?vacation=activated');
         return;
       }
       const updated = await api.get('/auth/me');

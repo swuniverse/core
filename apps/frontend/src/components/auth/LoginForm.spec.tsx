@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { LoginPage } from './login';
-import { api, ApiError } from '../services/api';
-import { useAuthStore } from '../stores/auth.store';
+import { LoginForm } from './LoginForm';
+import { api, ApiError } from '../../services/api';
+import { useAuthStore } from '../../stores/auth.store';
 
-vi.mock('../services/api', () => ({
+vi.mock('../../services/api', () => ({
   api: { get: vi.fn(), post: vi.fn() },
   ApiError: class ApiError extends Error {
     constructor(public status: number, message: string, public code?: string) {
@@ -14,7 +14,7 @@ vi.mock('../services/api', () => ({
   },
 }));
 
-describe('LoginPage', () => {
+describe('LoginForm', () => {
   const observer = vi.fn();
   const localStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
 
@@ -53,7 +53,7 @@ describe('LoginPage', () => {
   });
 
   it('remembers the remember-me choice locally and defaults to enabled', () => {
-    const { unmount } = render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    const { unmount } = render(<MemoryRouter><LoginForm heading={null} /></MemoryRouter>);
     const rememberMe = screen.getByRole('checkbox', { name: 'Angemeldet bleiben' });
 
     expect((rememberMe as HTMLInputElement).checked).toBe(true);
@@ -61,16 +61,10 @@ describe('LoginPage', () => {
     expect(localStorage.getItem('swu-remember-login')).toBe('false');
 
     unmount();
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    render(<MemoryRouter><LoginForm heading={null} /></MemoryRouter>);
     expect(
       (screen.getByRole('checkbox', { name: 'Angemeldet bleiben' }) as HTMLInputElement).checked,
     ).toBe(false);
-  });
-
-  it('links the imprint below the login form', () => {
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
-
-    expect(screen.getByRole('link', { name: 'Impressum' }).getAttribute('href')).toBe('/impressum');
   });
 
   it('still logs in when local storage is denied', async () => {
@@ -93,7 +87,7 @@ describe('LoginPage', () => {
       },
     });
 
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    render(<MemoryRouter><LoginForm heading={null} /></MemoryRouter>);
     const rememberMe = screen.getByRole('checkbox', { name: 'Angemeldet bleiben' }) as HTMLInputElement;
     expect(rememberMe.checked).toBe(true);
     fireEvent.click(rememberMe);
@@ -130,9 +124,9 @@ describe('LoginPage', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={['/']}>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<LoginForm heading={null} />} />
           <Route path="/research" element={<p>Research destination</p>} />
         </Routes>
       </MemoryRouter>,
@@ -160,9 +154,9 @@ describe('LoginPage', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={['/']}>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<LoginForm heading={null} />} />
           <Route path="/players/7" element={<p>Own profile</p>} />
         </Routes>
       </MemoryRouter>,
@@ -189,7 +183,7 @@ describe('LoginPage', () => {
       defaultView: 'maindesk',
     });
 
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    render(<MemoryRouter><LoginForm heading={null} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Angemeldet bleiben' }));
     fireEvent.change(screen.getByLabelText('Login-Name'), {
       target: { value: 'han' },
@@ -209,45 +203,13 @@ describe('LoginPage', () => {
   it('shows the tick count and reason for a locked account', async () => {
     vi.mocked(api.post).mockRejectedValueOnce(new ApiError(403, 'Dein Spieleraccount ist noch für 3 Ticks gesperrt. Begründung: Regelverstoß', 'ACCOUNT_LOCKED'));
     render(
-      <MemoryRouter initialEntries={['/login']}>
-        <Routes><Route path="/login" element={<LoginPage />} /></Routes>
+      <MemoryRouter initialEntries={['/']}>
+        <Routes><Route path="/" element={<LoginForm heading={null} />} /></Routes>
       </MemoryRouter>,
     );
     fireEvent.change(screen.getByPlaceholderText('Login-Name oder Spieler-ID'), { target: { value: 'Leia' } });
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'secret' } });
     fireEvent.submit(screen.getByRole('form', { name: 'Login Formular' }));
     expect(await screen.findByText('Dein Spieleraccount ist noch für 3 Ticks gesperrt. Begründung: Regelverstoß')).toBeTruthy();
-  });
-
-  it('links to registration and password reset and hides registration during maintenance', async () => {
-    const { unmount } = render(<MemoryRouter><LoginPage /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: 'Passwort vergessen?' }).getAttribute('href')).toBe('/lost-password');
-    expect(screen.getByRole('link', { name: 'Registrieren' }).getAttribute('href')).toBe('/register');
-    unmount();
-
-    vi.mocked(api.get).mockImplementation((path: string) =>
-      Promise.resolve(path === '/game-status' ? { status: 'MAINTENANCE', message: 'Update läuft.' } : null),
-    );
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Registrieren' })).toBeNull());
-    expect(screen.getByRole('link', { name: 'Passwort vergessen?' })).toBeTruthy();
-  });
-
-  it('shows the running round', async () => {
-    vi.mocked(api.get).mockImplementation((path: string) =>
-      Promise.resolve(path === '/game-status' ? { status: 'ONLINE', message: '', round: 1234 } : null),
-    );
-    render(<MemoryRouter><LoginPage /></MemoryRouter>);
-    expect(await screen.findByText('Runde 1234')).toBeTruthy();
-  });
-
-  it('shows the maintenance and vacation notices from the query', () => {
-    render(
-      <MemoryRouter initialEntries={['/login?maintenance=Wartung%20l%C3%A4uft&vacation=activated']}>
-        <Routes><Route path="/login" element={<LoginPage />} /></Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByText('Wartung läuft')).toBeTruthy();
-    expect(screen.getByText(/Urlaubsmodus aktiviert/)).toBeTruthy();
   });
 });
