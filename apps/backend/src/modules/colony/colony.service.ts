@@ -14,7 +14,7 @@ import { CrewTransferService } from '../spacecraft/crew-transfer.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { ColonyTickEvent } from '@swuniverse/shared';
 import { Repository } from 'typeorm';
-import { Research, ResearchStatus } from '../research/entities/research.entity';
+import { Research } from '../research/entities/research.entity';
 import { Colony } from './entities/colony.entity';
 import { resolveColonyLocation } from './colony-location';
 import { ColonyField } from './entities/colony-field.entity';
@@ -118,7 +118,7 @@ export class ColonyService {
     @InjectRepository(CargoItem)
     private readonly cargoRepo: Repository<CargoItem>,
     @InjectRepository(Research)
-    private readonly researchRepo: Repository<Research>,
+    _researchRepo: Repository<Research>,
     @InjectRepository(SpacecraftModule)
     private readonly spacecraftModuleRepo: Repository<SpacecraftModule>,
     @InjectRepository(ColonyCrewTrainingQueue)
@@ -445,169 +445,6 @@ export class ColonyService {
       userId,
     );
     return this.colonyProjectionService.toColonyDetail(colony, userId, isAdmin);
-  }
-
-  async getCurrentObjective(userId: number) {
-    const colonies = await this.colonyRepo.find({
-      where: { userId, isAbandoned: false },
-      relations: ['fields'],
-      order: { id: 'ASC' },
-    });
-    if (colonies.length === 0) {
-      return {
-        key: 'CLAIM_HOMEWORLD',
-        label: 'Heimatwelt waehlen',
-        description: 'Waehle deinen ersten Planeten und gruende deine Kolonie.',
-        href: '/claim-colony',
-        completed: false,
-      };
-    }
-
-    const completedResearch = await this.researchRepo.find({
-      where: { userId, status: ResearchStatus.COMPLETED },
-    });
-    const completedTechIds = new Set(completedResearch.map((r) => r.techId));
-    const activeResearch = await this.researchRepo.findOne({
-      where: { userId, status: ResearchStatus.IN_PROGRESS },
-    });
-    const primaryColony = colonies[0];
-    const hasCompletedShipyard = colonies.some((colony) =>
-      colony.fields?.some((field) => this.isShipyardField(field, false)),
-    );
-    const hasShipyardInProgress = colonies.some((colony) =>
-      colony.fields?.some((field) => this.isShipyardField(field, true)),
-    );
-    const shipCount = await this.shipRepo.count({ where: { userId } });
-
-    const isImperial = completedTechIds.has(800900028);
-    const foodTechId = isImperial ? 800900071 : 800900312;
-    const waterPowerTechId = isImperial ? 800900082 : 800900323;
-    const chemistryTechId = isImperial ? 800900116 : 800900357;
-
-    if (!completedTechIds.has(foodTechId)) {
-      const tech = this.gameData.getTech(foodTechId);
-      return {
-        key: 'RESEARCH_FOOD',
-        label: `${tech?.name ?? 'Nahrungsforschung'} erforschen`,
-        description:
-          activeResearch?.techId === foodTechId
-            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
-            : 'Erweitere deine Nahrungsproduktion auf Wasserfelder. Kostet Doonium pro Tick.',
-        href: `/research?focus=${foodTechId}`,
-        completed: false,
-        colonyId: primaryColony.id,
-      };
-    }
-
-    if (!completedTechIds.has(waterPowerTechId)) {
-      const tech = this.gameData.getTech(waterPowerTechId);
-      return {
-        key: 'RESEARCH_WATER_POWER',
-        label: `${tech?.name ?? 'Wasserenergieanlage'} erforschen`,
-        description:
-          activeResearch?.techId === waterPowerTechId
-            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
-            : 'Schalte eine fruehe Energieoption fuer Wasserfelder frei.',
-        href: `/research?focus=${waterPowerTechId}`,
-        completed: false,
-        colonyId: primaryColony.id,
-      };
-    }
-
-    if (!completedTechIds.has(chemistryTechId)) {
-      const tech = this.gameData.getTech(chemistryTechId);
-      return {
-        key: 'RESEARCH_BASIC_CHEMISTRY',
-        label: `${tech?.name ?? 'Grundstoffchemie'} erforschen`,
-        description:
-          activeResearch?.techId === chemistryTechId
-            ? 'Forschung laeuft. Fehlt Doonium, pausiert der Fortschritt automatisch.'
-            : 'Schalte chemische Komponenten als naechsten Industriezweig frei.',
-        href: `/research?focus=${chemistryTechId}`,
-        completed: false,
-        colonyId: primaryColony.id,
-      };
-    }
-
-    const shipyardUnlocked = await this.unlockResolver.isBuildingUnlocked(
-      userId,
-      11,
-    );
-    if (!shipyardUnlocked) {
-      const nextResearch = this.getNextAvailableResearch(completedTechIds);
-      if (nextResearch) {
-        return {
-          key: `RESEARCH_${nextResearch.id}`,
-          label: `${nextResearch.name} erforschen`,
-          description: nextResearch.mappedCommodityId
-            ? `Kostet ${this.gameData.getCommodity(nextResearch.mappedCommodityId)?.name ?? 'Ressourcen'} pro Tick.`
-            : 'Schaltet den naechsten Entwicklungsschritt frei.',
-          href: `/research?focus=${nextResearch.id}`,
-          completed: false,
-          colonyId: primaryColony.id,
-        };
-      }
-    }
-
-    if (shipyardUnlocked && !hasCompletedShipyard) {
-      return {
-        key: hasShipyardInProgress ? 'SHIPYARD_BUILDING' : 'BUILD_SHIPYARD_HUB',
-        label: hasShipyardInProgress
-          ? 'Werfthub fertigstellen'
-          : 'Werfthub bauen',
-        description: hasShipyardInProgress
-          ? 'Der Werfthub ist im Bau. Nach Fertigstellung beginnt der Schiffbaupfad.'
-          : 'Baue einen Werfthub auf einem passenden Koloniefeld.',
-        href: `/colonies?selected=${primaryColony.id}`,
-        completed: false,
-        colonyId: primaryColony.id,
-      };
-    }
-
-    if (shipCount === 0) {
-      return {
-        key: 'BUILD_FIRST_SHIP',
-        label: 'Erstes Schiff bauen',
-        description:
-          'Deine Werft ist bereit. Plane jetzt dein erstes Schiff mit Kosten und Bauzeit.',
-        href: `/colonies?selected=${primaryColony.id}`,
-        completed: false,
-        colonyId: primaryColony.id,
-      };
-    }
-
-    return {
-      key: 'OPEN_SPACECRAFT',
-      label: 'Erstes Schiff einsetzen',
-      description:
-        'Dein erstes Schiff ist bereit. Jetzt werden Bewegung, Erkundung und Transfer relevant.',
-      href: '/spacecraft',
-      completed: true,
-      colonyId: primaryColony.id,
-    };
-  }
-
-  private getNextAvailableResearch(completedTechIds: Set<number>) {
-    return this.gameData
-      .getTechTree()
-      .filter((tech) => !tech.hidden && !tech.excludeFromNormalProgression)
-      .filter((tech) => {
-        if (tech.id === 800900269 || tech.id === 800900028) return false;
-        return true;
-      })
-      .filter((tech) => !completedTechIds.has(tech.id))
-      .filter((tech) =>
-        tech.dependencies.every((dependency) => {
-          if (dependency.type === 'EXCLUDE') {
-            return !dependency.techIds.some((id) => completedTechIds.has(id));
-          }
-          if (dependency.type === 'REQUIRE_SOME') {
-            return dependency.techIds.some((id) => completedTechIds.has(id));
-          }
-          return dependency.techIds.every((id) => completedTechIds.has(id));
-        }),
-      )
-      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.id - b.id)[0];
   }
 
   async rename(

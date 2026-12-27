@@ -281,11 +281,6 @@ export class ColonyController {
     return this.colonyTelescopeService.scan(id, req.user.sub, dto);
   }
 
-  @Get('objectives/current')
-  getCurrentObjective(@Request() req: { user: { sub: number } }) {
-    return this.colonyService.getCurrentObjective(req.user.sub);
-  }
-
   @Get(':id/environment-scan')
   getEnvironmentScan(
     @Param('id', ParseIntPipe) id: number,
