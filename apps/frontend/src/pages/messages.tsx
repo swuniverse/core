@@ -23,6 +23,7 @@ import { messagePreview } from '../components/messaging/message-preview';
 import { MessageCard, PageNumbers, type FolderMessage } from '../components/messaging/MessageCard';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const messageCount = (count: number) => `${count} ${count === 1 ? 'Nachricht' : 'Nachrichten'}`;
 
@@ -467,8 +468,8 @@ export function MessagesPage() {
     setFolders(response);
   };
 
-  const loadMessages = async (selectedFolder: MessageFolder, p: number) => {
-    setLoading(true);
+  const loadMessages = async (selectedFolder: MessageFolder, p: number, background = false) => {
+    if (!background) setLoading(true);
     try {
       const response = await api.get<InboxResponse>(
         customId !== null ? `/messages/user-folders/${customId}/messages?page=${p}` : `/messages/folders/${selectedFolder.toLowerCase()}?page=${p}`,
@@ -476,7 +477,7 @@ export function MessagesPage() {
       setMessages(response.data);
       setTotal(response.total);
       setLimit(response.limit);
-      setSelectedIds(new Set());
+      if (!background) setSelectedIds(new Set());
       // STU marks displayed messages read on load; refresh rail counters and header badge.
       if (response.data.some((message) => message.isRead === false)) {
         void refreshFolders().catch(() => undefined);
@@ -487,8 +488,8 @@ export function MessagesPage() {
     }
   };
 
-  const loadConversations = async (p: number) => {
-    setLoading(true);
+  const loadConversations = async (p: number, background = false) => {
+    if (!background) setLoading(true);
     try {
       const response = await api.get<InboxResponse & { data: Conversation[] }>(
         `/messages/conversations?page=${p}`,
@@ -501,7 +502,7 @@ export function MessagesPage() {
     }
   };
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void refreshFolders().catch(() => undefined);
     void refreshUserFolders().catch(() => undefined);
     void api
@@ -510,10 +511,10 @@ export function MessagesPage() {
       .catch(() => setMessengerStyle(false));
   }, []);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (tab === 'folders') {
-      if (folder === 'PERSONAL' && customId === null && messengerStyle) void loadConversations(page);
-      else void loadMessages(folder, page);
+      if (folder === 'PERSONAL' && customId === null && messengerStyle) void loadConversations(page, background);
+      else void loadMessages(folder, page, background);
     }
     // Compose offers the own contacts as recipients (STU writePm CONTACT_LIST).
     if (tab === 'compose') {

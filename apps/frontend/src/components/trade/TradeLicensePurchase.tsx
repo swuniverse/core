@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { TradeLicenseMenuDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const headingClass =
   'border-y border-swu-border bg-black/30 px-3 py-1 text-center font-bold text-swu-primary';
@@ -47,7 +48,7 @@ export function TradeLicensePurchase({
     }
   }, [tradePostId, shipId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

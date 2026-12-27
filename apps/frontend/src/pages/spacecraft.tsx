@@ -17,6 +17,7 @@ import { ShipName } from '../components/ShipName';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
 import { useToast } from '../components/Toast';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const ALERT_LABELS = {
   GREEN: 'Grüner Alarm',
@@ -77,7 +78,7 @@ export function SpacecraftPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void loadShips();
     void api.get<SpacecraftOwnBuoyDto[]>('/spacecraft/buoys').then(setBuoys).catch(() => setBuoys([]));
     void api

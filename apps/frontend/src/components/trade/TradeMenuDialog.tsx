@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type {
   TradeAccountTransferResultDto,
   TradeMenuDto,
@@ -9,6 +9,7 @@ import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { TradeLicensePurchase } from './TradeLicensePurchase';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Direction = 'to-account' | 'from-account';
 
@@ -39,7 +40,7 @@ export function TradeMenuDialog({
     }
   }, [shipId, tradePostId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

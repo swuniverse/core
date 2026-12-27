@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { setLiveOffline } from '../../services/live';
 import { NearbySensorPanel } from './NearbySensorPanel';
 
 const apiMocks = vi.hoisted(() => ({
@@ -139,6 +140,8 @@ describe('NearbySensorPanel', () => {
       const view = render(<NearbySensorPanel onActionResult={onActionResult} shipId={2} locationKey="galaxy:1:5:5" systems={{ SHORT_RANGE_SENSORS: { active: true } }} onUpdate={vi.fn()} />);
       await act(async () => { await Promise.resolve(); });
       expect(screen.getByTitle('Getarntes Ziel angreifen')).toBeTruthy();
+      // The regular background reload must not hide the effect of the expiry timer.
+      setLiveOffline(true);
       await act(async () => { vi.advanceTimersByTime(299_999); });
       expect(apiMocks.get).toHaveBeenCalledTimes(1);
       await act(async () => { vi.advanceTimersByTime(1); });
@@ -146,6 +149,7 @@ describe('NearbySensorPanel', () => {
       expect(screen.queryByTitle('Getarntes Ziel angreifen')).toBeNull();
       view.unmount();
     } finally {
+      setLiveOffline(false);
       vi.useRealTimers();
     }
   });

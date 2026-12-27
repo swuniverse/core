@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { BasicTradeItemDto, BasicTradeOverviewDto } from '@swuniverse/shared';
 import { commodityImage, npcTradeNetworkImage } from '../../lib/assets';
 import { useAuthStore } from '../../stores/auth.store';
@@ -7,6 +7,7 @@ import { api } from '../../services/api';
 import { BasicTradeLineChart } from './BasicTradeLineChart';
 import { Location } from './TradeAccountBox';
 import { TradeFactionShop } from './TradeFactionShop';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export const BASIC_TRADE_LIMIT_KEY = 'swu.basicTradeChartLimit';
 const LIMITS = [5, 10, 25, 50, 100];
@@ -56,7 +57,7 @@ export function BasicTradeTab() {
     }
   }, [limit]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

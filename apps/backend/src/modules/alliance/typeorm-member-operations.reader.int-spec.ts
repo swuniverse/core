@@ -125,7 +125,6 @@ describe('member operations reader (Postgres)', () => {
       energyMax: 70,
       population: 11,
       populationMax: 90,
-      storageUsed: 12,
       storageMax: 3500,
       ...overrides,
     });

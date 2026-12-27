@@ -1,5 +1,5 @@
 import { ShipFacts } from './ShipFacts';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type {
   TradeAuctionDto,
@@ -14,6 +14,7 @@ import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { PlayerName } from '../PlayerName';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -130,7 +131,7 @@ export function TradeDealsTab() {
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

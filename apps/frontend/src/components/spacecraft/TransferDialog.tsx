@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import type { SpacecraftTransferQuoteDto, TransferEntityRefDto } from '@swuniverse/shared';
 import { CrewTransferPanel } from './CrewTransferDialog';
@@ -7,6 +7,7 @@ import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Direction = 'TO_SHIP' | 'TO_COLONY' | 'TO_TARGET' | 'FROM_TARGET';
 
@@ -88,7 +89,7 @@ export function TransferDialog({
     setColonyCargo(nextQuote.colonyCargo);
   }, [colonyId, direction, initiator, isShipTransfer, shipId, targetShipId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void refresh().catch((err: unknown) =>
       setError(err instanceof Error ? err.message : 'Transferdaten fehlen'),
     );

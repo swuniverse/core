@@ -1,8 +1,9 @@
 import { BbCodeText } from '../components/BbCodeText';
 import { PlayerName } from '../components/PlayerName';
 import { PageHeader } from '../components/PageHeader';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 interface ColonyScanListItem {
   id: number;
@@ -122,8 +123,13 @@ export function ColonyScansPage() {
     }
   };
 
-  useEffect(() => {
-    void load();
+  useLiveEffect((background) => {
+    if (background)
+      void api
+        .get<ColonyScanListItem[]>('/spacecraft/colony-scans')
+        .then(setScans)
+        .catch(() => undefined);
+    else void load();
   }, []);
 
   const openScan = async (scanId: number) => {

@@ -44,7 +44,16 @@ export function PanelSettings({
       options?.immigrationEnabled ?? population.immigrationEnabled ?? true,
     );
     setMessage(options?.colonyMessage ?? '');
-  }, [colonyName, options, population]);
+    // Only a changed setting resets the form, not every reload of the colony.
+  }, [
+    colonyName,
+    options?.name,
+    options?.populationLimit,
+    options?.immigrationEnabled,
+    options?.colonyMessage,
+    population.populationLimit,
+    population.immigrationEnabled,
+  ]);
 
   const runOptionAction = async (
     label: string,

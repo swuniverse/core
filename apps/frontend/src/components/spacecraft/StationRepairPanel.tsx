@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { Link } from 'react-router-dom';
 import type { SpacecraftDetailDto, StationRepairDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { ShipName } from '../ShipName';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export const REPAIRING_ROLES = ['SHIPYARD', 'BASE'];
 
@@ -29,7 +30,7 @@ export function StationRepairPanel({
     setOverview(await api.get<StationRepairDto>(`/spacecraft/${ship.id}/station-repair`));
   }, [ship.id]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     if (!relevant) return;
     load().catch((reason: unknown) =>
       setLoadError(reason instanceof Error ? reason.message : 'Reparaturdaten nicht ladbar'),

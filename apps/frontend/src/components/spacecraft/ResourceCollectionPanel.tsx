@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ResourceCollectionDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function ResourceCollectionPanel({
   shipId,
@@ -16,15 +17,16 @@ export function ResourceCollectionPanel({
   const [choice, setChoice] = useState('');
   const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
-  useEffect(() => {
+  useLiveEffect((background) => {
     let cancelled = false;
-    setData(null);
+    if (!background) setData(null);
     setError(null);
     void api
       .get<ResourceCollectionDto>(`/spacecraft/${shipId}/resource-collection`)
       .then((result) => {
         if (cancelled) return;
         setData(result);
+        if (background) return;
         setChoice(
           String(
             result.selectedCommodityId ?? result.options[0]?.commodityId ?? '',

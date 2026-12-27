@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage, shipImage } from '../../../lib/assets';
 import { api } from '../../../services/api';
 import { ShipName } from '../../../components/ShipName';
 import { NumberInput } from '../../../components/NumberInput';
+import { useLiveEffect } from '../../../hooks/use-live-effect';
 
 type ManagementSource = {
   energy: number;
@@ -94,15 +95,19 @@ export function OrbitalManagementPanel({
   >([]);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     void api
       .get<ManagementData>(endpoint)
       .then((next) => {
         setData(next);
-        setValues(initialValues(next.ships));
+        // Keep entered amounts, add ships that just arrived.
+        setValues((current) => ({
+          ...initialValues(next.ships),
+          ...(background ? current : {}),
+        }));
       })
       .catch((err: unknown) =>
-        setError(
+        !background && setError(
           err instanceof Error
             ? err.message
             : 'Orbitalmanagement nicht verfügbar',

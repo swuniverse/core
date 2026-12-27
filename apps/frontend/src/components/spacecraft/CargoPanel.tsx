@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { stripShipNameBbCode } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 interface CargoItemData {
   id: number;
@@ -34,8 +35,8 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
   const setMessage = useToastSetter('info');
   const setError = useToastSetter('error');
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
     setError(null);
     try {
       const [cargoResult, colonyResult] = await Promise.all([
@@ -52,8 +53,8 @@ export function CargoPanel({ shipId, cargoMax, onTransfer }: CargoPanelProps) {
     }
   }, [shipId, setError]);
 
-  useEffect(() => {
-    void loadData();
+  useLiveEffect((background) => {
+    void loadData(background);
   }, [loadData]);
 
   const cargoUsed = useMemo(

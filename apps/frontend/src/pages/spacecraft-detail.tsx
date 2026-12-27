@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -49,6 +48,7 @@ import { useToastSetter } from '../components/Toast';
 import { PageHeader } from '../components/PageHeader';
 import { ActionResult, useActionResult } from '../components/ActionResult';
 import { combatReportsLines, type CombatReport } from '../components/spacecraft/CombatReportDialog';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 type Spacecraft = SpacecraftDetailDto;
 
@@ -116,7 +116,7 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
     setLoading(false);
   }, [id]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void fetchShip();
   }, [fetchShip]);
 
@@ -146,10 +146,10 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
       : `galaxy:${ship.location.layerId}:${ship.location.x}:${ship.location.y}`
     : '';
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!ship || !locationKey) return;
     let current = true;
-    setFieldContext(null);
+    if (!background) setFieldContext(null);
     void api
       .get<import('@swuniverse/shared').SpacecraftFieldContextDto>(
         `/spacecraft/${ship.id}/field-context`,
@@ -158,14 +158,14 @@ function SpacecraftDetail({ id }: { id: string | undefined }) {
         if (current) setFieldContext(data);
       })
       .catch(() => {
-        if (current) setFieldContext(null);
+        if (current && !background) setFieldContext(null);
       });
     return () => {
       current = false;
     };
   }, [ship?.id, locationKey]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     // Systems and map regions share the cartography contract (tmw-K8b3).
     if (!ship) {
       setCartography(null);

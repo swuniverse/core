@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { TradeDroidMarketDto, TradeMarketDroidDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
@@ -6,6 +6,7 @@ import { formatDateTime, formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
 import { PlayerName } from '../PlayerName';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const POSITION_LABELS: Record<string, string> = {
   CAPTAIN: 'Captain', COMMAND: 'Kommando', SECURITY: 'Sicherheit', SCIENCE: 'Wissenschaft', TECHNICAL: 'Technik', NAVIGATION: 'Navigation',
@@ -51,7 +52,7 @@ export function TradeDroidMarket() {
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

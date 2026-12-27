@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ELK, { type ElkNode } from 'elkjs/lib/elk.bundled.js';
 import {
@@ -9,6 +9,7 @@ import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { ErrorMessage, relationshipTypeLabel } from './alliances';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 /** STU `AllianceRelationTypeEnum::getColor`. */
 const RELATIONSHIP_COLORS: Record<AllianceRelationshipType, string> = {
@@ -101,7 +102,7 @@ export function AllianceDiplomacyGraphPage() {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     api
       .get<AllianceDiplomacyGraphDto>('/alliances/diplomacy-graph')

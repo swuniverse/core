@@ -5,6 +5,7 @@ import { AllianceRolesEditor } from '../components/alliance/AllianceRolesEditor'
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -45,6 +46,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { factionAvatarImage } from '../lib/assets';
 import { ApiError, api } from '../services/api';
 import { getErrorMessage } from '../lib/errors';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const dateFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -143,7 +145,7 @@ export function AllianceIndexPage() {
   const [mine, setMine] = useState<MyAllianceDto['alliance'] | undefined>();
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     api
       .get<MyAllianceDto>('/alliances/mine')
@@ -301,7 +303,7 @@ export function AllianceListPage() {
   const [canSettlerDiplomacy, setCanSettlerDiplomacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     let cancelled = false;
     Promise.all([
       api.get<AllianceSummaryDto[]>('/alliances'),
@@ -589,7 +591,7 @@ function useAllianceDetail(id: string | undefined) {
     }
   }, [id]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void reload();
   }, [reload]);
 
@@ -773,6 +775,17 @@ function chronicleMeta(
   return entry.metadata ?? {};
 }
 
+/** Adds new entries on top and keeps older pages the reader has already loaded. */
+function withNewEntries<
+  T extends { entries: { id: number }[]; nextCursor: string | null },
+>(current: T | null, latest: T): T {
+  if (!current || current.entries.length <= latest.entries.length)
+    return latest;
+  const known = new Set(current.entries.map((entry) => entry.id));
+  const added = latest.entries.filter((entry) => !known.has(entry.id));
+  return { ...current, entries: [...added, ...current.entries] };
+}
+
 export function AllianceChroniclePage() {
   const { id } = useParams<{ id: string }>();
   // Office names come from the alliance's current titles, not from the entry.
@@ -781,13 +794,16 @@ export function AllianceChroniclePage() {
   const [error, setError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!id) return;
     let cancelled = false;
     api
       .get<AllianceChronicleDto>(`/alliances/${id}/chronicle`)
       .then((response) => {
-        if (!cancelled) setChronicle(response);
+        if (!cancelled)
+          setChronicle((current) =>
+            background ? withNewEntries(current, response) : response,
+          );
       })
       .catch((err) => {
         if (!cancelled) {
@@ -1578,7 +1594,7 @@ export function AllianceDiplomacyPage() {
     );
   }, [id]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void reload().catch((err) =>
       setError(
         getErrorMessage(
@@ -1772,7 +1788,7 @@ export function SettlerDiplomacyPage() {
     );
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void reload().catch((err) =>
       setError(
         getErrorMessage(
@@ -1927,7 +1943,11 @@ export function AllianceDetailPage() {
       const response = await api.get<AllianceDiplomacyChronicleDto>(
         `/alliances/${id}/diplomacy/chronicle`,
       );
-      setChronicle(Array.isArray(response?.entries) ? response : null);
+      setChronicle((current) =>
+        Array.isArray(response?.entries)
+          ? withNewEntries(current, response)
+          : null,
+      );
       setChronicleLoadMoreError(null);
     } catch {
       setChronicle(null);
@@ -2454,8 +2474,11 @@ export function AllianceEditPage() {
   const [busy, setBusy] = useState(false);
   const [promoting, setPromoting] = useState<number | null>(null);
 
+  // Reloads must not overwrite what the player is typing.
+  const formAllianceId = useRef<number | null>(null);
   useEffect(() => {
-    if (!alliance) return;
+    if (!alliance || formAllianceId.current === alliance.id) return;
+    formAllianceId.current = alliance.id;
     setForm({
       name: alliance.name,
       description: alliance.description,
@@ -2913,9 +2936,9 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const base = `/alliances/settlers/${playerId}`;
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     let cancelled = false;
-    setLoading(true);
+    if (!background) setLoading(true);
     Promise.all([
       api.get<SettlerPublicDiplomacyDto>(`${base}/diplomacy`),
       api.get<AllianceDiplomacyChronicleDto>(`${base}/diplomacy/chronicle`),
@@ -2923,7 +2946,9 @@ export function SettlerPublicDiplomacy({ playerId }: { playerId: number }) {
       .then(([diplomacy, history]) => {
         if (cancelled) return;
         setView(diplomacy);
-        setChronicle(history);
+        setChronicle((current) =>
+          background ? withNewEntries(current, history) : history,
+        );
         setError(null);
         setLoading(false);
       })

@@ -1,5 +1,5 @@
 import { PlayerName } from '../components/PlayerName';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PmLink } from '../components/PmLink';
 import type {
@@ -19,6 +19,7 @@ import { api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
 import { getErrorMessage } from '../lib/errors';
 import { formatGameDateTime } from '../lib/format';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const inputClass =
   'w-full border border-swu-border bg-swu-bg px-2 py-1.5 text-sm text-swu-text focus:border-swu-accent focus:outline-none';
@@ -105,7 +106,7 @@ function useLoad<T>(load: () => Promise<T>, fallback: string) {
       setError(getErrorMessage(err, fallback));
     }
   }, [load, fallback]);
-  useEffect(() => {
+  useLiveEffect(() => {
     void reload();
   }, [reload]);
   return { data, error, reload };

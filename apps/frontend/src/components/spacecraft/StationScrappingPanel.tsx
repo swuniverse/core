@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { StationScrappingDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 export function StationScrappingPanel({
   stationId,
@@ -19,11 +20,13 @@ export function StationScrappingPanel({
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const setError = useToastSetter('error');
-  useEffect(() => {
+  useLiveEffect((background) => {
     let current = true;
-    setData(null);
-    setCode('');
-    setConfirmed(false);
+    if (!background) {
+      setData(null);
+      setCode('');
+      setConfirmed(false);
+    }
     setError(null);
     void api
       .get<StationScrappingDto>(`/spacecraft/${stationId}/scrapping`)

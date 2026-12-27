@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { PRISONER_COMMODITY_ID, type TradePrisonerOffersDto } from '@swuniverse/shared';
 import { commodityImage } from '../../lib/assets';
 import { api } from '../../services/api';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const buttonClass =
   'border border-swu-accent px-2 py-0.5 text-swu-accent hover:bg-swu-accent/10 disabled:cursor-not-allowed disabled:opacity-40';
@@ -24,7 +25,7 @@ export function TradePrisonerOffers({ foreign }: { foreign: boolean }) {
     }
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type {
   DatabasePlanetTypeDetailDto,
@@ -10,6 +10,7 @@ import { PlanetImg } from '../components/PlanetImg';
 import { colonyFieldTileImage, starTileImage, systemTypeImage } from '../lib/assets';
 import { api } from '../services/api';
 import { rarity } from './database';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 /** Loads one database entry and renders header, error and loading states around it. */
 function EntryPage<T>({
@@ -27,8 +28,8 @@ function EntryPage<T>({
 }) {
   const [entry, setEntry] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setEntry(null);
+  useLiveEffect((background) => {
+    if (!background) setEntry(null);
     setError(null);
     api
       .get<T>(url)

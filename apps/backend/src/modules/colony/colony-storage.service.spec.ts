@@ -18,19 +18,7 @@ type TestColony = Pick<Colony, 'id' | 'storageUsed'> & {
 
 function createStorageService(total = 0) {
   const rows = new Map<number, StorageRow>();
-  const colonyUpdates: Array<Pick<Colony, 'storageUsed'>> = [];
   const repo = {
-    manager: {
-      getRepository: () => ({
-        update: async (
-          _where: Pick<Colony, 'id'>,
-          value: Pick<Colony, 'storageUsed'>,
-        ) => {
-          colonyUpdates.push(value);
-          return { affected: 1 };
-        },
-      }),
-    },
     findOne: async ({ where }: { where: { commodityId: number } }) =>
       rows.get(where.commodityId) ?? null,
     create: (value: StorageRow) => value,
@@ -61,7 +49,6 @@ function createStorageService(total = 0) {
     ),
     repo,
     rows,
-    colonyUpdates,
   };
 }
 
@@ -75,7 +62,7 @@ describe('ColonyStorageService', () => {
   });
 
   it('partially stores positive production when storage is nearly full', async () => {
-    const { service, rows, colonyUpdates } = createStorageService();
+    const { service, rows } = createStorageService();
     const loadedStorage = { colonyId: 1, commodityId: 800000276, amount: 95 };
     const colonyWithStorage = {
       id: 1,
@@ -95,7 +82,6 @@ describe('ColonyStorageService', () => {
     expect(rows.get(catalogCommodity(2))?.amount).toBe(100);
     expect(loadedStorage.amount).toBe(100);
     expect(colonyWithStorage.storageUsed).toBe(100);
-    expect(colonyUpdates).toContainEqual({ storageUsed: 100 });
   });
 
   it('does not create negative storage', async () => {
@@ -109,7 +95,7 @@ describe('ColonyStorageService', () => {
   });
 
   it('keeps loaded colony storage in sync after deduction', async () => {
-    const { service, rows, colonyUpdates } = createStorageService();
+    const { service, rows } = createStorageService();
     const loadedStorage = { colonyId: 1, commodityId: 800000276, amount: 10 };
     const colonyWithStorage = {
       id: 1,
@@ -122,7 +108,6 @@ describe('ColonyStorageService', () => {
 
     expect(loadedStorage.amount).toBe(5);
     expect(colonyWithStorage.storageUsed).toBe(5);
-    expect(colonyUpdates).toContainEqual({ storageUsed: 5 });
   });
 
   it('adds new loaded colony storage rows after storing new commodity', async () => {

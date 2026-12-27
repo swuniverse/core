@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PublicInfoLayout } from '../components/legal/PublicInfoLayout';
 import { formatDate } from '../lib/format';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 interface PublicNews {
   id: number;
@@ -19,9 +20,11 @@ export function NewsPage() {
   const [news, setNews] = useState<PublicNews | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    setNews(null);
-    setFailed(false);
+  useLiveEffect((background) => {
+    if (!background) {
+      setNews(null);
+      setFailed(false);
+    }
     api
       .get<PublicNews>(`/news/${id}`)
       .then(setNews)

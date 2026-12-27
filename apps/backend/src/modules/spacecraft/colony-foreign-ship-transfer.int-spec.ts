@@ -160,6 +160,23 @@ describe('colony beaming with foreign orbit ships (PostgreSQL)', () => {
     );
   });
 
+  it('keeps the shown storage total equal to the goods after transfers and outdated saves', async () => {
+    const { colonist, colony, ship, transfer } = await setup();
+    const colonies = source.getRepository('Colony');
+    const storageUsed = async () =>
+      (await colonies.findOneByOrFail({ id: colony.id })).storageUsed;
+    const outdated = await colonies.findOneByOrFail({ id: colony.id });
+    expect(outdated.storageUsed).toBe(40);
+
+    await transfer.loadCargo(ship.id, colonist.id, colony.id, COMMODITY, 40, 'COLONY');
+    expect(await storageUsed()).toBe(0);
+    await transfer.unloadCargo(ship.id, colonist.id, colony.id, COMMODITY, 30, 'COLONY');
+    expect(await storageUsed()).toBe(30);
+
+    await colonies.save({ ...outdated, name: 'Neuer Name' });
+    expect(await storageUsed()).toBe(30);
+  });
+
   it('trains the ship crew only when the ship beams, not when the colony does (STU BEAM_COMMODITIES)', async () => {
     const { colonist, captain, colony, ship, transfer, crewEnhancement } = await setup();
 

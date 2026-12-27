@@ -25,6 +25,7 @@ import {
 } from './StarmapShipOverlay';
 import { StarmapContactPanel } from './StarmapContactPanel';
 import { canLoadInlineSystem } from '../../lib/starmap-render';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 type Layer = Pick<
   StarmapLayerDto,
@@ -244,7 +245,7 @@ export function StarmapView({
     setInfluence(loaded.flat());
   }, [overlays.territory, selectedLayer]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void loadInfluence();
   }, [loadInfluence]);
 

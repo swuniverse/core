@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { DatabaseHullDetailDto } from '@swuniverse/shared';
 import { PageHeader } from '../components/PageHeader';
 import { commodityImage, shipImage } from '../lib/assets';
 import { formatNumber } from '../lib/format';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const MODULE_TYPE_LABELS: Record<string, string> = {
   HULL: 'Hülle',
@@ -38,9 +39,9 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
   const [error, setError] = useState<string | null>(null);
   const { path, catalog } = KIND[kind];
 
-  useEffect(() => {
+  useLiveEffect((background) => {
     if (!key) return;
-    setDetail(null);
+    if (!background) setDetail(null);
     setError(null);
     api
       .get<DatabaseHullDetailDto>(`/database/${path}/${encodeURIComponent(key)}`)

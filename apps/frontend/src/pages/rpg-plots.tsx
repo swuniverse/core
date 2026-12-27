@@ -1,7 +1,7 @@
 import { PmLink } from '../components/PmLink';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerName } from '../components/PlayerName';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type {
   RpgPlotDto,
@@ -13,6 +13,7 @@ import { PageHeader } from '../components/PageHeader';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { HolonetPage } from './holonet';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 const panel = 'border border-swu-border bg-black/40';
 const heading =
@@ -39,7 +40,7 @@ export function RpgPlotListPage() {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<RpgPlotListDto | null>(null);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     const path = mine ? '/rpg/plots/mine' : '/rpg/plots';
     void api.get<RpgPlotListDto>(`${path}?page=${page}`).then(setResult);
   }, [mine, page]);
@@ -131,14 +132,15 @@ export function RpgPlotDetailPage() {
   const [postResult, setPostResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [postsVersion, setPostsVersion] = useState(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     const loaded = await api.get<RpgPlotDto>(`/rpg/plots/${id}`);
     setPlot(loaded);
+    if (background) return;
     setTitle(loaded.title);
     setDescription(loaded.description);
   }, [id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useLiveEffect((background) => { void load(background); }, [load]);
 
   if (!plot) return <div className="p-4 text-swu-muted">Lade Plot...</div>;
   const manages = user?.id === plot.creatorId;

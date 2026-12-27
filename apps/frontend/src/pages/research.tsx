@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { useSocket } from '../hooks/use-socket';
 import { PageHeader } from '../components/PageHeader';
 import { commodityImage, researchImage, shipClassPortrait } from '../lib/assets';
+import { useLiveEffect } from '../hooks/use-live-effect';
 
 interface TechDependency {
   type: 'REQUIRE' | 'REQUIRE_SOME' | 'EXCLUDE';
@@ -126,7 +127,7 @@ export function ResearchPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

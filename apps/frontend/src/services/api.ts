@@ -54,6 +54,30 @@ async function refreshWithLock(failedAccessToken: string | null): Promise<string
   return await navigator.locks.request('swu-refresh', run);
 }
 
+function refreshOnce(failedAccessToken: string | null): Promise<string | null> {
+  refreshPromise ??= refreshWithLock(failedAccessToken).finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+/** Milliseconds until the token expires; 0 when unreadable. */
+function tokenLifetime(token: string): number {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)).exp * 1000 - Date.now();
+  } catch {
+    return 0;
+  }
+}
+
+/** The access token, refreshed first when it is about to expire. */
+export async function getFreshAccessToken(): Promise<string | null> {
+  const { accessToken } = useAuthStore.getState();
+  if (accessToken && tokenLifetime(accessToken) > 30_000) return accessToken;
+  return (await refreshOnce(accessToken).catch(() => null)) ?? accessToken;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -76,12 +100,7 @@ async function request<T>(
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
   if (res.status === 401 && !isRetry && !path.startsWith('/auth/')) {
-    if (!refreshPromise) {
-      refreshPromise = refreshWithLock(accessToken).finally(() => {
-        refreshPromise = null;
-      });
-    }
-    const newToken = await refreshPromise;
+    const newToken = await refreshOnce(accessToken);
     if (newToken) {
       return request<T>(path, options, true);
     }

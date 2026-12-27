@@ -1,5 +1,5 @@
 import { PlayerName } from '../PlayerName';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type {
   TakeTradeOfferResultDto,
   TradeOfferListItemDto,
@@ -10,6 +10,7 @@ import { commodityImage } from '../../lib/assets';
 import { formatNumber } from '../../lib/format';
 import { api } from '../../services/api';
 import { NumberInput } from '../NumberInput';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 const MODES: Array<{ value: TradeOfferSearchMode; label: string }> = [
   { value: 'both', label: 'Angebot und Nachfrage' },
@@ -49,7 +50,7 @@ export function TradeMarketTab() {
     }
   }, [commodityId, mode, postId, page]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void load();
   }, [load]);
 

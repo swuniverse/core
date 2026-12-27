@@ -144,7 +144,12 @@ export class Colony {
   @Column({ default: 100 })
   populationMax: number;
 
-  @Column({ default: 0 })
+  /** Always summed from `colony_storage`: a stored copy drifted whenever goods moved without updating it. Read-only. */
+  @VirtualColumn({
+    type: 'int',
+    query: (alias) =>
+      `SELECT COALESCE(SUM("amount"), 0)::int FROM "colony_storage" WHERE "colonyId" = ${alias}."id"`,
+  })
   storageUsed: number;
 
   @Column({ default: 3000 })

@@ -1,6 +1,7 @@
 import { NumberInput } from '../components/NumberInput';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../services/api';
+import { useLiveEffect } from '../hooks/use-live-effect';
 export function Household() {
   const [rows, set] = useState<{ player: number; household: string }[]>([]);
   const [message, show] = useState('');
@@ -10,7 +11,7 @@ export function Household() {
       .then(set)
       .catch(() => show('Anträge konnten nicht geladen werden.'));
   }
-  useEffect(load, []);
+  useLiveEffect(load, []);
   return (
     <section className="space-y-3">
       <h2 className="text-swu-primary">Gemeinsamer Haushalt</h2>

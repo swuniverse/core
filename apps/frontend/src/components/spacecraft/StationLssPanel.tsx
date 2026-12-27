@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ShipName } from '../ShipName';
 import type { SpacecraftLssMode, StationSensorScanDto, StationSystemSensorScanDto } from '@swuniverse/shared';
 import { api } from '../../services/api';
 import { LssMap, type LocalMapResponse, type LocalMapSystem } from './LssMap';
 import { useToastSetter } from '../Toast';
+import { useLiveEffect } from '../../hooks/use-live-effect';
 
 /** STU station view: LSS without flight controls; a sensor array scans the clicked field. */
 export function StationLssPanel({
@@ -39,7 +40,7 @@ export function StationLssPanel({
     }
   }, [stationId]);
 
-  useEffect(() => {
+  useLiveEffect(() => {
     void fetchLocalMap();
   }, [fetchLocalMap, lssActive, lssMode]);
 

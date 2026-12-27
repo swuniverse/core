@@ -293,7 +293,6 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
       { colonyId, commodityId: CHEMIKALIEN, amount: 10 },
     ]);
     const colony = await loadColony();
-    colony.storageUsed = 190;
 
     const result = await processor.processTick(colony, 1);
 
@@ -310,7 +309,6 @@ describe('Koloniebilanz: Tick-Buchung (PostgreSQL)', () => {
     // Entscheidung 2026-12-17: abgeschaltete Gebäude zählen wie inaktive weiter zur Lagergrenze (200).
     await source.getRepository(ColonyStorage).save({ colonyId, commodityId: DOONIUM, amount: 90 });
     const colony = await loadColony();
-    colony.storageUsed = 90;
 
     const result = await processor.processTick(colony, 1);
 
