@@ -118,6 +118,11 @@ describe('LandingPage', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('offers the language in the page header', () => {
+    render(<MemoryRouter><LandingPage /></MemoryRouter>);
+    expect(screen.getByRole('combobox', { name: 'Sprache' }).closest('header')).toBeTruthy();
+  });
+
   it('links to login, registration and the legal pages', () => {
     render(<MemoryRouter><LandingPage /></MemoryRouter>);
     expect(screen.getAllByRole('link', { name: 'Login' })[0].getAttribute('href')).toBe('/login');

@@ -167,9 +167,9 @@
 .mus-sheet__note { color: var(--mus-ink-2); }
 .mus-field { display: grid; gap: var(--space-xs); color: var(--mus-ink-2); font-size: var(--text-sm); }
 .mus-field small { color: var(--mus-muted); font-size: var(--text-sm); }
-.mus-field input { min-height: 48px; padding: 0 var(--space-md); background: var(--mus-paper-2); color: var(--mus-ink); border: 1px solid var(--mus-rule); font-size: var(--text-md); border-radius: 0; }
-.mus-field input:hover { border-color: var(--mus-muted); }
-.mus-field input:focus-visible { outline: 2px solid var(--mus-focus); outline-offset: 1px; }
+.mus-field input, .mus-field select { min-height: 48px; padding: 0 var(--space-md); background: var(--mus-paper-2); color: var(--mus-ink); border: 1px solid var(--mus-rule); font-size: var(--text-md); border-radius: 0; }
+.mus-field input:hover, .mus-field select:hover { border-color: var(--mus-muted); }
+.mus-field input:focus-visible, .mus-field select:focus-visible { outline: 2px solid var(--mus-focus); outline-offset: 1px; }
 .mus-field input:user-invalid { border-color: var(--mus-danger); }
 .mus-pw { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .mus-pw button { border: 1px solid var(--mus-rule); border-left: 0; background: var(--mus-paper-3); color: var(--mus-ink-2); padding: 0 var(--space-md); cursor: pointer; }

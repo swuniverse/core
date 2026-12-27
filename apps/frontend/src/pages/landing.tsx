@@ -211,6 +211,7 @@ export function LandingPage() {
             <Link className="mus-keep" to="/login">
               {t('Login')}
             </Link>
+            <LocaleSelect onSelect={applyLocale} />
           </nav>
         </div>
       </header>
@@ -387,7 +388,6 @@ export function LandingPage() {
         <div className="mus__wrap mus-foot__in">
           <span>{t('Star Wars Universe, Open Source {{value}}', { value: new Date().getFullYear() })}</span>
           <LegalLinks />
-          <LocaleSelect onSelect={applyLocale} />
           <a href="https://github.com/swuniverse" target="_blank" rel="noopener noreferrer">
             {t('GitHub')}
           </a>

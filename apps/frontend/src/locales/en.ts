@@ -239,6 +239,7 @@ export const en: Record<string, string> = {
   'Spielregeln': 'Game Rules',
   'und den': 'and the',
   'Datenschutzhinweis': 'Privacy Notice',
+  'für Spiel und E-Mails, später änderbar': 'for the game and emails, can be changed later',
   'gelesen und bin damit einverstanden.': 'and agree to them.',
   'Wird registriert...': 'Registering...',
   'Commander registrieren': 'Register Commander',

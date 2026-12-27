@@ -6,7 +6,8 @@ import { useAuthStore } from '../stores/auth.store';
 import { factionColor, factionPoster } from '../components/auth/faction-posters';
 import { MusterungShell } from '../components/auth/MusterungShell';
 import type { AuthResponse, RegisterResponse } from '@swuniverse/shared';
-import { currentLocale, t } from '../lib/i18n';
+import { LocaleSelect } from '../components/i18n/LocaleSelect';
+import { applyLocale, currentLocale, onLocaleChange, t } from '../lib/i18n';
 
 interface FactionOption {
   id: number;
@@ -18,6 +19,18 @@ interface FactionOption {
   isSelectable: boolean;
   hasFreePlayerSlots: boolean;
 }
+
+interface Draft {
+  username: string;
+  email: string;
+  password: string;
+  factionId: number | null;
+  acceptedTerms: boolean;
+  registeredEmail: string | null;
+}
+
+/** A language change rebuilds the page; this carries the entries over, in memory only. */
+let draft: Draft | null = null;
 
 function passwordStrength(pw: string): number {
   if (pw.length === 0) return 0;
@@ -32,17 +45,29 @@ function passwordStrength(pw: string): number {
 export function RegisterPage() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(draft?.username ?? '');
+  const [email, setEmail] = useState(draft?.email ?? '');
+  const [password, setPassword] = useState(draft?.password ?? '');
   const [showPassword, setShowPassword] = useState(false);
-  const [factionId, setFactionId] = useState<number | null>(null);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [factionId, setFactionId] = useState<number | null>(draft?.factionId ?? null);
+  const [acceptedTerms, setAcceptedTerms] = useState(draft?.acceptedTerms ?? false);
   const [factions, setFactions] = useState<FactionOption[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(draft?.registeredEmail ?? null);
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
+
+  useEffect(() => {
+    draft = null;
+  }, []);
+
+  useEffect(
+    () =>
+      onLocaleChange(() => {
+        draft = { username, email, password, factionId, acceptedTerms, registeredEmail };
+      }),
+    [username, email, password, factionId, acceptedTerms, registeredEmail],
+  );
 
   useEffect(() => {
     api.get<FactionOption[]>('/factions').then(setFactions);
@@ -228,6 +253,10 @@ export function RegisterPage() {
                 <i />
               </span>
             )}
+          </label>
+          <label className="mus-field">
+            {t('Sprache')}{' '}<small>{t('für Spiel und E-Mails, später änderbar')}</small>
+            <LocaleSelect onSelect={applyLocale} disabled={loading} />
           </label>
           <label className="mus-terms">
             <input

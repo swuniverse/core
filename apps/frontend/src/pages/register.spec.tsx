@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { RegisterPage } from './register';
+import { LocaleRoot } from '../components/i18n/LocaleRoot';
+import { applyLocale } from '../lib/i18n';
 import { api } from '../services/api';
 
 vi.mock('../services/api', () => ({
@@ -145,5 +147,40 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByText('Galaktisches Imperium'));
     expect(submit).toHaveProperty('disabled', false);
     expect(screen.getByText('Du trittst Galaktisches Imperium bei.')).toBeTruthy();
+  });
+
+  it('switches the language without losing the entries and registers with it', async () => {
+    vi.mocked(api.post).mockResolvedValue({ message: 'confirm', email: 'tarkin@galaxy.net' });
+    const page = () => <LocaleRoot><MemoryRouter><RegisterPage /></MemoryRouter></LocaleRoot>;
+    const { container, unmount } = render(page());
+    const field = (name: string) => container.querySelector(`[name=${name}]`) as HTMLInputElement;
+    try {
+      fireEvent.click(await screen.findByText('Galaktisches Imperium'));
+      fireEvent.change(field('commander'), { target: { value: 'Tarkin' } });
+      fireEvent.change(field('email'), { target: { value: 'tarkin@galaxy.net' } });
+      fireEvent.change(field('password'), { target: { value: 'correct-horse' } });
+      fireEvent.click(field('acceptedTerms'));
+      fireEvent.change(container.querySelector('form select') as HTMLSelectElement, { target: { value: 'en' } });
+
+      const submit = await screen.findByRole('button', { name: 'Register Commander' });
+      expect(field('commander').value).toBe('Tarkin');
+      fireEvent.click(submit);
+      await waitFor(() =>
+        expect(api.post).toHaveBeenCalledWith('/auth/register', {
+          username: 'Tarkin',
+          email: 'tarkin@galaxy.net',
+          password: 'correct-horse',
+          factionId: 1,
+          acceptedTerms: true,
+          language: 'en',
+        }),
+      );
+      // Opened anew, the form is empty again.
+      unmount();
+      const again = render(page());
+      expect((again.container.querySelector('[name=commander]') as HTMLInputElement).value).toBe('');
+    } finally {
+      applyLocale('de');
+    }
   });
 });
