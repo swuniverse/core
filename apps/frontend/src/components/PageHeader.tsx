@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 export interface PageHeaderSegment {
@@ -17,7 +17,8 @@ const DEFAULT_TITLE = 'SWU · Star Wars Universe';
 export function PageHeader({ segments, children }: PageHeaderProps) {
   const lastSegment = segments.at(-1);
 
-  useEffect(() => {
+  // Layout effect: the title is set together with the content, not after the paint.
+  useLayoutEffect(() => {
     document.title = lastSegment
       ? `${lastSegment.label} · Star Wars Universe`
       : DEFAULT_TITLE;
