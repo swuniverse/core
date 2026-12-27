@@ -6,13 +6,14 @@ describe('Private message email', () => {
     isEnabled: jest.fn(),
     sendPrivateMessageNotification: jest.fn(),
   };
-  const settings = { getBoolean: jest.fn() };
+  const settings = { getBoolean: jest.fn(), getLocale: jest.fn() };
   const users = { findOneBy: jest.fn() };
   let service: PrivateMessageNotificationService;
   beforeEach(() => {
     jest.resetAllMocks();
     mail.isEnabled.mockReturnValue(true);
     settings.getBoolean.mockResolvedValue(true);
+    settings.getLocale.mockResolvedValue('en');
     users.findOneBy.mockImplementation(async ({ id }) => ({
       id,
       username: 'Leia',
@@ -36,6 +37,7 @@ describe('Private message email', () => {
       'han@example.test',
       'Leia',
       'Ein persönlicher Text',
+      'en',
     );
     settings.getBoolean.mockResolvedValue(false);
     await service.notify(1, 2, 'Ein [b]persönlicher[/b] Text');
@@ -54,7 +56,7 @@ describe('Private message email', () => {
     expect(mail.sendPrivateMessageNotification).not.toHaveBeenCalled();
     users.findOneBy.mockImplementation(async ({ id }) => ({ id, username: 'Leia', displayName: '[b]Leia[/b]', email: 'leia@example.test', isNpc: false }));
     await service.notify(1, 2, 'Text');
-    expect(mail.sendPrivateMessageNotification).toHaveBeenCalledWith('leia@example.test', 'Leia', 'Text');
+    expect(mail.sendPrivateMessageNotification).toHaveBeenCalledWith('leia@example.test', 'Leia', 'Text', 'en');
   });
   it('excludes NPC senders', async () => {
     users.findOneBy.mockResolvedValue({ isNpc: true });

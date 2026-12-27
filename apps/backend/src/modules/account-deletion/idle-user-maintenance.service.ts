@@ -2,9 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AccountDeletionMark } from '@swuniverse/shared';
+import { AccountDeletionMark, type Locale } from '@swuniverse/shared';
 import { User } from '../auth/user.entity';
+import { IDLE_MAIL_TEXTS } from '../mail/mail-texts';
 import { MailService } from '../mail/mail.service';
+import { UserSettingsReader } from '../settings/user-settings-reader';
 import type { MaintenanceHandler } from '../tick/maintenance.service';
 import { PlayerDeletionService } from './player-deletion.service';
 
@@ -31,8 +33,6 @@ export interface IdleWarning {
   unverified: boolean;
 }
 
-const SIGNATURE = ['', 'Möge die Macht mit dir sein!', 'Das Team von Star Wars Universe'];
-
 /**
  * Daily idle-account maintenance (sh-AP-06, STU `IdleUserWarning` and
  * `IdleUserDeletion`): first warnings 48 h and 24 h before a deadline, then
@@ -51,6 +51,7 @@ export class IdleUserMaintenanceService implements MaintenanceHandler {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly deletions: PlayerDeletionService,
+    private readonly settings: UserSettingsReader,
   ) {}
 
   async run(now: Date): Promise<string> {
@@ -66,9 +67,11 @@ export class IdleUserMaintenanceService implements MaintenanceHandler {
     let deleted = 0;
     for (const candidate of candidates) {
       await this.attempt(errors, candidate.user.id, async () => {
+        // The deletion removes the player's settings too.
+        const locale = await this.settings.getLocale(candidate.user.id);
         await this.deletions.delete(candidate.user.id);
         deleted += 1;
-        await this.sendClosingMail(candidate);
+        await this.sendClosingMail(candidate, locale);
       });
     }
     const summary = `${warnings.length} Warnungen, ${deleted} Löschungen`;
@@ -170,48 +173,26 @@ export class IdleUserMaintenanceService implements MaintenanceHandler {
   }
 
   private async sendWarning({ user, hours, unverified }: IdleWarning): Promise<void> {
-    const text = unverified
-      ? [
-          `Hallo ${user.username},`,
-          '',
-          'du hast dich bei Star Wars Universe registriert, deine E-Mail-Adresse aber noch nicht bestätigt.',
-          `Bestätigst du sie nicht innerhalb von ${hours} Stunden, wird dein Konto gelöscht.`,
-          'Gab es Probleme bei der Registrierung, melde dich gern bei uns.',
-        ]
-      : [
-          `Hallo ${user.username},`,
-          '',
-          'du warst längere Zeit nicht mehr in Star Wars Universe unterwegs.',
-          `Meldest du dich nicht innerhalb von ${hours} Stunden wieder an, wird dein Konto gelöscht.`,
-          'Wir würden uns freuen, dich wiederzusehen!',
-        ];
-    await this.send(
-      user.email,
-      unverified
-        ? `Star Wars Universe – Löschung wegen fehlender Bestätigung in ${hours} Stunden`
-        : `Star Wars Universe – Löschung wegen Inaktivität in ${hours} Stunden`,
-      text,
-    );
+    const texts = IDLE_MAIL_TEXTS[await this.settings.getLocale(user.id)];
+    const warning = texts.warning[unverified ? 'unverified' : 'inactive'];
+    await this.send(user, texts, warning.subject(hours), warning.lines(hours));
   }
 
-  private async sendClosingMail({ user, reason }: IdleDeletionCandidate): Promise<void> {
-    const cause = {
-      REQUESTED: ['Löschung deines Kontos', 'dein Konto wurde wie von dir beantragt gelöscht.'],
-      INACTIVE: ['Löschung wegen Inaktivität', 'du warst längere Zeit nicht mehr aktiv, daher wurde dein Konto gelöscht.'],
-      VACATION: ['Löschung wegen Inaktivität', 'du warst sehr lange im Urlaubsmodus und nicht mehr aktiv, daher wurde dein Konto gelöscht.'],
-      UNVERIFIED: ['Löschung wegen fehlender Bestätigung', 'du hast deine E-Mail-Adresse nicht bestätigt, daher wurde dein Konto gelöscht.'],
-    }[reason];
-    await this.send(user.email, `Star Wars Universe – ${cause[0]}`, [
-      `Hallo ${user.username},`,
-      '',
-      cause[1],
-      'Wir würden uns freuen, dich bald wieder bei uns zu sehen!',
-    ]);
+  private async sendClosingMail({ user, reason }: IdleDeletionCandidate, locale: Locale): Promise<void> {
+    const texts = IDLE_MAIL_TEXTS[locale];
+    const { subject, line } = texts.closing[reason];
+    await this.send(user, texts, subject, [line, texts.farewell]);
   }
 
-  private async send(to: string, subject: string, lines: string[]): Promise<void> {
-    const sent = await this.mail.sendMail({ to, subject, text: [...lines, ...SIGNATURE].join('\n') });
-    if (!sent && this.mail.isEnabled()) throw new Error(`Mail an ${to} fehlgeschlagen`);
+  private async send(
+    { email, username }: IdleWarning['user'],
+    { greeting, signature }: (typeof IDLE_MAIL_TEXTS)[Locale],
+    subject: string,
+    lines: string[],
+  ): Promise<void> {
+    const text = [greeting(username), '', ...lines, '', ...signature].join('\n');
+    const sent = await this.mail.sendMail({ to: email, subject, text });
+    if (!sent && this.mail.isEnabled()) throw new Error(`Mail an ${email} fehlgeschlagen`);
   }
 
   private ids(entries: Array<{ user: { id: number } }>): string {

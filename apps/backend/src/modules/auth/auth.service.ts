@@ -159,6 +159,7 @@ export class AuthService {
       user.email,
       user.username,
       `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`,
+      await this.userSettings.getLocale(user.id),
     );
     return { message: LOST_PASSWORD_MESSAGE };
   }
@@ -247,6 +248,7 @@ export class AuthService {
       user.email,
       user.username,
       verification.token,
+      dto.language,
     );
 
     return {
@@ -278,7 +280,11 @@ export class AuthService {
       emailVerificationExpiresAt: null,
     });
 
-    void this.mailService.sendWelcomeMail(user.email, user.username);
+    void this.mailService.sendWelcomeMail(
+      user.email,
+      user.username,
+      await this.userSettings.getLocale(user.id),
+    );
 
     return { message: 'Email address confirmed' };
   }
@@ -316,6 +322,7 @@ export class AuthService {
       user.email,
       user.username,
       verification.token,
+      await this.userSettings.getLocale(user.id),
     );
 
     return response;

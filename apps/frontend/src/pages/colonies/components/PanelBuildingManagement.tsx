@@ -15,6 +15,7 @@ import {
   RepairCostList,
 } from './RepairCostList';
 import { t } from '../../../lib/i18n';
+import { serverText } from '../../../lib/server-text';
 
 export function PanelBuildingManagement({
   management,
@@ -250,7 +251,7 @@ export function PanelBuildingManagement({
         const damagedPlans = repairPreview.preview.fields.filter(
           (plan) =>
             plan.buildingId != null &&
-            plan.reason !== 'Gebäude im Bau' &&
+            plan.reason !== serverText('Gebäude im Bau') &&
             plan.maxIntegrity > 0 &&
             plan.integrity < plan.maxIntegrity,
         );
@@ -260,7 +261,7 @@ export function PanelBuildingManagement({
         const skippedPlans = [
           ...damagedPlans.filter((plan) => !plan.repairable),
           ...repairPreview.preview.fields.filter(
-            (plan) => plan.reason === 'Gebäude im Bau',
+            (plan) => plan.reason === serverText('Gebäude im Bau'),
           ),
         ];
         const aggregateShortage = hasRepairCostShortage({

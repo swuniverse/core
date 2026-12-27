@@ -20,7 +20,7 @@ import {
   EMAIL_BLOCKLIST,
   type EmailBlocklistPort,
 } from './email-blocklist.port';
-import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, isLocale, RpgBehavior } from '@swuniverse/shared';
+import { DEFAULT_VIEWS, parsePlayerName, INTERFACE_COLOR_SCHEMES, DEFAULT_LOCALE, isLocale, RpgBehavior } from '@swuniverse/shared';
 import type { CrewRankNameDto } from '@swuniverse/shared';
 import { CREW_RANKS } from '../spacecraft/crew-expertise';
 import { UserCrewRank } from '../spacecraft/entities/user-crew-rank.entity';
@@ -320,10 +320,12 @@ export class SettingsService {
       /\/$/,
       '',
     );
+    const { language } = await this.getSettings(user.id);
     void this.mailService.sendAccountDeletionMail(
       user.email,
       user.username,
       `${baseUrl}/confirm-deletion?token=${encodeURIComponent(token)}`,
+      isLocale(language) ? language : DEFAULT_LOCALE,
     );
   }
 

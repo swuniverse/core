@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { UserSetting } from './entities/user-setting.entity';
-import { RpgBehavior } from '@swuniverse/shared';
+import { DEFAULT_LOCALE, isLocale, RpgBehavior, type Locale } from '@swuniverse/shared';
 
 export const BOOLEAN_SETTING_DEFAULTS = {
   fleet_fixed_default: false,
@@ -46,6 +46,12 @@ export class UserSettingsReader {
       (settings, row) => ({ ...settings, [row.key]: row.value }),
       { ...SETTING_DEFAULTS },
     );
+  }
+
+  /** Language for texts that reach the player outside the interface, such as mails. */
+  async getLocale(userId: number): Promise<Locale> {
+    const row = await this.settingRepo.findOne({ where: { userId, key: 'language' } });
+    return isLocale(row?.value) ? row.value : DEFAULT_LOCALE;
   }
 
   async getBoolean(userId: number, key: BooleanSettingKey): Promise<boolean> {

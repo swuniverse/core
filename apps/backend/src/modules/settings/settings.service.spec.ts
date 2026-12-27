@@ -20,7 +20,7 @@ const createService = (
     upsert: jest.fn(async () => undefined),
   };
   const settingRepo = {
-    find: jest.fn(async () => []),
+    find: jest.fn<Promise<unknown[]>, unknown[]>(async () => []),
     upsert: jest.fn(async () => undefined),
     manager: {
       find: jest.fn<Promise<any[]>, any[]>(async () => []),
@@ -331,8 +331,9 @@ describe('SettingsService account deletion', () => {
       passwordHash: 'hash',
       deletionMark: AccountDeletionMark.None,
     };
-    const { service, tokenService, mail } = createService(user);
+    const { service, tokenService, mail, settingRepo } = createService(user);
 
+    settingRepo.find.mockResolvedValueOnce([{ key: 'language', value: 'en' }]);
     await service.requestDeletion(user.id, 'secret');
 
     expect(user.deletionMark).toBe(AccountDeletionMark.Requested);
@@ -345,6 +346,7 @@ describe('SettingsService account deletion', () => {
       user.email,
       user.username,
       'https://game.test/confirm-deletion?token=deletion-token',
+      'en',
     );
   });
 

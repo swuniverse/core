@@ -16,6 +16,7 @@ import { useToastSetter } from '../Toast';
 import { CrewRankPips } from '../crew/CrewRankPips';
 import { useLiveEffect } from '../../hooks/use-live-effect';
 import { localeTag, t } from '../../lib/i18n';
+import { serverText } from '../../lib/server-text';
 
 type SideKey = 'source' | 'target';
 type Placement = { side: SideKey; slot: SpacecraftCrewPosition | null };
@@ -72,7 +73,7 @@ export function CrewSelectionTransfer({
   const crewCount = (side: SideKey) => quote[side].crew - quote[side].members.length + on(side).length;
   const changes = members.filter((member) => placement(member.id).side !== origin.get(member.id)!.side);
   // "Nothing transferable" only concerns the count transfer in one direction; real blockers stop the dialog.
-  const blocked = !quote.available && quote.reason && quote.reason !== NO_CREW_TRANSFERRED ? quote.reason : null;
+  const blocked = !quote.available && quote.reason && quote.reason !== serverText(NO_CREW_TRANSFERRED) ? quote.reason : null;
 
   const accepts = (side: SideKey, slot: SpacecraftCrewPosition | null, id: number) => {
     if (blocked) return false;

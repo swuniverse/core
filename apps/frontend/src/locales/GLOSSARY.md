@@ -103,3 +103,10 @@ Diese Wörter stehen nicht mehr in sichtbaren Texten, in beiden Sprachen.
 
 Bewusst behalten: Antimaterie, Plasma, Disruptor, Subraum, Matrixsensoren.
 Ungenutzte Waren wie „Pakled Shuttle“ werden weder umbenannt noch übersetzt.
+
+## Server texts
+
+Messages, events and errors come from the server as finished sentences, mostly in German. `lib/server-text.ts`
+recognises them by the entries in `server.ts` and shows them in the reader's language, stored ones included.
+When you add or reword such a text in the backend, change its entry in `server.ts` too; `server-text.spec.ts`
+lists missing ones. Mails are written in the recipient's language by the backend (`mail/mail-texts.ts`).

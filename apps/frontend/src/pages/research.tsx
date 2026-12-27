@@ -10,6 +10,7 @@ import { PageHeader } from '../components/PageHeader';
 import { commodityImage, researchImage, shipClassPortrait } from '../lib/assets';
 import { useLiveEffect } from '../hooks/use-live-effect';
 import { localeTag, t } from '../lib/i18n';
+import { serverText } from '../lib/server-text';
 
 interface TechDependency {
   type: 'REQUIRE' | 'REQUIRE_SOME' | 'EXCLUDE';
@@ -688,10 +689,10 @@ export function TechDetailModal({
             <div className="flex items-center gap-2 text-xs text-swu-text">
               <img
                 src={tech.award.image}
-                alt={tech.award.name}
+                alt={serverText(tech.award.name)}
                 className="size-8 object-contain"
               />
-              <span>{t('Auszeichnung: {{name}}', { name: tech.award.name })}</span>
+              <span>{t('Auszeichnung: {{name}}', { name: serverText(tech.award.name) })}</span>
             </div>
           )}
 

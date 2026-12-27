@@ -11,6 +11,7 @@ import { useToastSetter } from '../Toast';
 import { NO_CREW_TRANSFERRED } from './CrewSelectionTransfer';
 import { useLiveEffect } from '../../hooks/use-live-effect';
 import { t } from '../../lib/i18n';
+import { serverText } from '../../lib/server-text';
 
 type Props = {
   source: TransferEntityRefDto;
@@ -88,7 +89,7 @@ export function CrewTransferPanel({ source, target, isUnload: initialUnload, onT
         </p>
       )}
       {/* STU shows the slider at 0 when nothing can move; only real blockers are errors. */}
-      {quote.reason && quote.reason !== NO_CREW_TRANSFERRED && quote.maximum < 1 ? (
+      {quote.reason && quote.reason !== serverText(NO_CREW_TRANSFERRED) && quote.maximum < 1 ? (
         <p className="text-red-300">{quote.reason}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">

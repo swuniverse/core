@@ -29,6 +29,7 @@ export class PrivateMessageNotificationService {
         recipient.email,
         mailPlainText(sender.displayName || sender.username).replace(/\s+/g, ' ').trim(),
         mailPlainText(body),
+        await this.settings.getLocale(recipientId),
       );
     } catch (error) {
       this.logger.error(

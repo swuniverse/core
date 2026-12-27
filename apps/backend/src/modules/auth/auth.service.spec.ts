@@ -129,7 +129,10 @@ function setup(
     gameStatusService as never,
     {} as never,
     config as never,
-    { getSettings: jest.fn(async () => ({ default_view: 'maindesk' })) } as never,
+    {
+      getSettings: jest.fn(async () => ({ default_view: 'maindesk' })),
+      getLocale: jest.fn(async () => 'en'),
+    } as never,
     [new EmailVerificationAccessCheck()],
   );
 
@@ -362,6 +365,7 @@ describe('AuthService email verification', () => {
       expect(mailService.sendWelcomeMail).toHaveBeenCalledWith(
         user.email,
         user.username,
+        'en',
       );
     });
 

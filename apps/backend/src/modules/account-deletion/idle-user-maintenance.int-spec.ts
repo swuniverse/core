@@ -3,6 +3,8 @@ import { AccountDeletionMark } from '@swuniverse/shared';
 import { connectIntegrationDatabase, createUser, resetDatabase } from '../../testing/integration/database';
 import { User } from '../auth/user.entity';
 import { IdleUserMaintenanceService } from './idle-user-maintenance.service';
+import { UserSetting } from '../settings/entities/user-setting.entity';
+import { UserSettingsReader } from '../settings/user-settings-reader';
 import { PlayerDeletionService } from './player-deletion.service';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -42,6 +44,7 @@ describe('idle user maintenance (PostgreSQL)', () => {
           await new PlayerDeletionService(source).delete(id);
         },
       }) as never,
+      new UserSettingsReader(source.getRepository(UserSetting)),
     );
   }
 
@@ -113,6 +116,23 @@ describe('idle user maintenance (PostgreSQL)', () => {
 
     await expect(service({ IDLE_DELETION_DAYS: '10' }).run(NOW)).resolves.toBe('0 Warnungen, 1 Löschungen');
     expect(deleted).toEqual([idle.id]);
+  });
+
+  it('writes to each player in their own language, also after the deletion', async () => {
+    const warned = await user('warned', { lastActiveAt: ago(INACTIVE_MS - 12 * HOUR_MS) });
+    const gone = await user('gone', { lastActiveAt: ago(INACTIVE_MS + 1) });
+    const german = await user('german', { lastActiveAt: ago(INACTIVE_MS + 1) });
+    await source.getRepository(UserSetting).insert(
+      [warned, gone].map(({ id }) => ({ userId: id, key: 'language', value: 'en' })),
+    );
+
+    await service().run(NOW);
+
+    const mailTo = ({ email }: { email: string }) => mails.find((mail) => mail.to === email);
+    expect(mailTo(warned)?.subject).toBe('Star Wars Universe – Inactive account will be deleted in 24 hours');
+    expect(mailTo(gone)?.subject).toBe('Star Wars Universe – Account deleted due to inactivity');
+    expect(mailTo(gone)?.text).toContain('May the Force be with you!');
+    expect(mailTo(german)?.subject).toBe('Star Wars Universe – Löschung wegen Inaktivität');
   });
 
   it('only logs in dry-run mode', async () => {

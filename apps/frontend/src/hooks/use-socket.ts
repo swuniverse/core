@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { translatePayload } from '../lib/server-text';
 import { connectSocket, disconnectSocket } from '../services/socket';
 import { useAuthStore } from '../stores/auth.store';
 
@@ -18,7 +19,7 @@ export function useSocket(event?: string, handler?: EventHandler) {
     const socket = connectSocket();
 
     if (event && handlerRef.current) {
-      const cb = (payload: unknown) => handlerRef.current?.(payload);
+      const cb = (payload: unknown) => handlerRef.current?.(translatePayload(payload));
       socket.on(event, cb);
       return () => { socket.off(event, cb); };
     }

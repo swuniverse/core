@@ -57,6 +57,25 @@ describe('Private message mail content', () => {
   });
 });
 
+describe('Mails in English', () => {
+  it('writes every account mail in the given language', async () => {
+    const service = new MailService({ get: () => undefined } as never);
+    const send = jest.spyOn(service, 'sendMail').mockResolvedValue(true);
+    await service.sendVerificationMail('a@example.test', 'Leia', 'token', 'en');
+    await service.sendPasswordResetMail('a@example.test', 'Leia', 'https://game.test/reset', 'en');
+    await service.sendAccountDeletionMail('a@example.test', 'Leia', 'https://game.test/delete', 'en');
+    await service.sendWelcomeMail('a@example.test', 'Leia', 'en');
+    await service.sendPrivateMessageNotification('a@example.test', 'Leia', 'Text', 'en');
+    expect(send.mock.calls.map(([mail]) => mail.subject)).toEqual([
+      'Confirm your email address - Star Wars Universe',
+      'Reset your Star Wars Universe password',
+      'Confirm the deletion of your Star Wars Universe account',
+      'Welcome to Star Wars Universe',
+      'New private message from player Leia',
+    ]);
+    expect(send.mock.calls[1][0].text).toContain('Hello Leia,\n\nuse this link to reset your password:\nhttps://game.test/reset');
+  });
+});
 
 describe('MailService without SMTP', () => {
   afterEach(() => jest.restoreAllMocks());
