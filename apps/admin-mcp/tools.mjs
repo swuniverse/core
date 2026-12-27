@@ -4,7 +4,7 @@ import pg from 'pg';
 import { readFileSync } from 'node:fs';
 import { analyze, gridFor, MapError } from './analysis.mjs';
 const fields = readFileSync(new URL('./map.sql', import.meta.url), 'utf8');
-const version = '0.3.0';
+const version = '0.4.0';
 const id = z.int().positive().max(2147483647);
 const point = z.object({ x: z.int32(), y: z.int32() });
 const page = {
@@ -14,6 +14,11 @@ const page = {
 const layer = { layerId: id };
 const metadata =
   'id,name,width,height,"sectorSize","isDefault","isNoobzone","isHidden","isFinished"';
+// Module eines Bauplans oder einer Standardbestückung zu einer Liste von Waren-IDs auflösen.
+const modulesOf = (source) =>
+  `(SELECT coalesce(json_agg(json_build_object('moduleType',i."moduleType",'level',o."moduleLevel",'slot',o."shipyardType") ORDER BY m.position),'[]'::json)
+    FROM (${source}) m LEFT JOIN fabrication_outputs o ON o."outputCommodityId"=m."commodityId"
+    LEFT JOIN LATERAL (SELECT "moduleType" FROM fabrication_items f WHERE f."outputCommodityId"=m."commodityId" ORDER BY "sortOrder" LIMIT 1) i ON true)`;
 async function loadGrid(query, layerId) {
   const [bounds] = await query(
     'SELECT min(cx) minx,min(cy) miny,max(cx) maxx,max(cy) maxy FROM galaxy_fields WHERE "layerId"=$1',
@@ -277,6 +282,87 @@ export function createServer(database = process.env.SWU_MCP_READER_URL) {
         [systemIds],
       ),
     }),
+  );
+  register(
+    'get_combat_data',
+    'Kampfformeln, Klassenfaktoren, Schildtyp-Modifikatoren (Prozent) und Torpedos mit erlaubten Schiffskategorien.',
+    {},
+    async (q) => {
+      const [root] = await q('SELECT * FROM catalog_combat_root');
+      if (!root) throw new MapError('Kampfkatalog ist leer');
+      return {
+        formulas: Object.fromEntries(
+          Object.entries(root)
+            .filter(([key]) => key.startsWith('formulas_'))
+            .map(([key, value]) => [key.slice('formulas_'.length), value]),
+        ),
+        ionSystemsPriority: (
+          await q(
+            'SELECT _value FROM catalog_combat_formulas_ion_effects_systems_priority ORDER BY _position',
+          )
+        ).map((row) => row._value),
+        shipCategoryFactors: await q(
+          'SELECT "_mapKey" AS category,damage,speed,hull,evasion FROM catalog_combat_formulas_ship_class_modifiers ORDER BY _position',
+        ),
+        weaponShieldModifiers: await q(
+          'SELECT "weaponFamily","shieldFamily",modifier FROM weapon_shield_modifiers ORDER BY _position',
+        ),
+        torpedoes: await q(
+          `SELECT id,"commodityId",name,level,"damageType","baseDamage","criticalChance","hitFactor","hullDamageFactor","shieldDamageFactor",variance,"energyCost","productionAmount",
+          (SELECT coalesce(json_agg(c._value ORDER BY c._position),'[]'::json) FROM "catalog_trade_torpedoes_torpedoes_compatibl_1cae29406c" c WHERE c._parent=t._key) AS "shipCategories"
+          FROM torpedo_defs t ORDER BY _position`,
+        ),
+      };
+    },
+  );
+  register(
+    'get_ship_combat_stats',
+    'Kampfwerte je Schiffs- und Stationsklasse ohne Module, erlaubte Modulstufen, Slots und Standardbestückung. Optional nach Kategorie (z. B. CORVETTE) oder key. Seitenweise.',
+    {
+      ...page,
+      limit: id.max(100).default(20),
+      category: z.string().max(64).optional(),
+      key: z.string().max(64).optional(),
+    },
+    (q, { category, key, limit, offset }) =>
+      q(
+        `SELECT s.key,s.name,s.category,s.role,s."factionKey",s."sizeClass",s."buildMode",s."isNpc",
+        s."hullBase",s."shieldBase",s."evadeBase",s."hitChanceBase",s."epsBase",s."batteryBase",s."reactorBase",
+        s."torpedoStorageBase",s."shuttleSlots",s."crewMin",s."crewMax",r."moduleLevel",
+        (SELECT json_object_agg(m."moduleType",json_build_object('level',m.level,'min',m.min,'max',m.max,'mandatory',m.mandatory) ORDER BY m."moduleType")
+          FROM ship_rump_module_rules m WHERE m."shipClassKey"=s.key) AS "moduleRules",
+        (SELECT json_object_agg(c."moduleCategory",c.slots ORDER BY c."moduleCategory")
+          FROM (SELECT "moduleCategory",count(*)::int slots FROM ship_class_slots WHERE "shipClassKey"=s.key GROUP BY 1) c) AS slots,
+        ${modulesOf('SELECT position,"commodityId" FROM ship_class_hangar_modules WHERE "shipClassKey"=s.key')} AS "hangarModules",
+        ${modulesOf('SELECT position,"commodityId" FROM ship_class_station_modules WHERE "shipClassKey"=s.key')} AS "stationModules",
+        (SELECT coalesce(json_agg(json_build_object('variant',b.variant,'modules',
+          ${modulesOf(`SELECT e.position,(e.value->>'commodityId')::int AS "commodityId" FROM jsonb_array_elements(b."moduleSelections") WITH ORDINALITY e(value,position)`)}) ORDER BY b.id),'[]'::json)
+          FROM admin_ship_buildplans b WHERE b."shipClassId"=s.id AND b."isStandard") AS "standardPlans"
+        FROM ship_class_defs s LEFT JOIN ship_rumps r ON r."shipClassKey"=s.key
+        WHERE ($3::text IS NULL OR s.category=$3) AND ($4::text IS NULL OR s.key=$4)
+        ORDER BY s.key LIMIT $1 OFFSET $2`,
+        [limit, offset, category ?? null, key ?? null],
+      ),
+  );
+  register(
+    'get_ship_modules',
+    'Schiffsmodule mit Grundwerten für Stufe 1 (Waffen, Schilde, Panzerung, Antrieb usw.) und baubaren Stufen. Optional nach Kategorie, z. B. WEAPONS, SHIELDS oder HULL. Seitenweise.',
+    { ...page, category: z.string().max(64).optional() },
+    (q, { category, limit, offset }) =>
+      q(
+        `SELECT d.name,d.category,d."maxLevel",d."specialAbility",
+        json_strip_nulls(to_json(p)) AS public,json_strip_nulls(to_json(v)) AS secret,
+        (SELECT coalesce(json_agg(json_build_object('name',i."displayName",'commodityId',i."outputCommodityId",'level',o."moduleLevel",'slot',o."shipyardType",'faction',f.faction,
+          'crew',t.crew,'energyCost',t."energyCost",'defaultFactor',t."defaultFactor",'upgradeFactor',t."upgradeFactor",'downgradeFactor',t."downgradeFactor") ORDER BY o."moduleLevel",i."sortOrder"),'[]'::json)
+          FROM fabrication_items i LEFT JOIN fabrication_outputs o USING("outputCommodityId") LEFT JOIN module_stats t USING("outputCommodityId")
+          LEFT JOIN fabrication_item_options f USING("itemKey") WHERE i."moduleType"=d.name) AS items
+        FROM module_defs d
+        LEFT JOIN (SELECT * FROM module_public_values) p ON p.name=d.name
+        LEFT JOIN (SELECT * FROM module_secret_values) v ON v.name=d.name
+        WHERE $3::text IS NULL OR d.category=$3
+        ORDER BY d.category,d."sortOrder",d.name LIMIT $1 OFFSET $2`,
+        [limit, offset, category ?? null],
+      ),
   );
   return server;
 }

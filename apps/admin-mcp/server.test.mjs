@@ -36,10 +36,10 @@ async function connect(t, url) {
   t.after(() => c.close());
   return c;
 }
-test('Elf Lesetools, kein impliziter DB-Zugriff', async (t) => {
+test('Vierzehn Lesetools, kein impliziter DB-Zugriff', async (t) => {
   const c = await connect(t, '');
   const { tools } = await c.listTools();
-  assert.equal(tools.length, 11);
+  assert.equal(tools.length, 14);
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   assert.ok(
     (await c.callTool({ name: 'get_map_summary', arguments: { layerId: 1 } }))
@@ -60,7 +60,7 @@ test('Postgres über MCP mit Testkarte', { skip: !url }, async (t) => {
     portFields: 1,
   });
   assert.equal((await call('list_map_layers', {})).length, 3);
-  assert.equal((await call('get_server_version', {})).mcpVersion, '0.3.0');
+  assert.equal((await call('get_server_version', {})).mcpVersion, '0.4.0');
   assert.equal((await call('get_game_data', {})).fieldTypes[0].key, 'TEST');
   assert.equal(
     (await call('get_star_system', { systemId: 4 })).objects[0].name,
@@ -113,4 +113,38 @@ test('Postgres über MCP mit Testkarte', { skip: !url }, async (t) => {
     [4, 2, 6],
   );
   assert.deepEqual(result.rejected, { zone: 2, port: 1, excluded: 1 });
+  const combat = await call('get_combat_data', {});
+  assert.deepEqual(combat.formulas, { damage_level_scaling: 0.2 });
+  assert.equal(combat.shipCategoryFactors[0].damage, 2.5);
+  assert.equal(combat.weaponShieldModifiers[0].modifier, 120);
+  assert.equal(combat.torpedoes[0].baseDamage, 90);
+  assert.deepEqual(combat.torpedoes[0].shipCategories, ['FIGHTER', 'CORVETTE']);
+  const [ship] = await call('get_ship_combat_stats', { category: 'CORVETTE' });
+  assert.equal(ship.hullBase, 464);
+  assert.equal(ship.moduleLevel, 2);
+  assert.equal(ship.moduleRules.ENERGY_WEAPON.max, 3);
+  assert.deepEqual(ship.slots, { ENERGY_WEAPON: 2 });
+  assert.deepEqual(ship.stationModules, []);
+  assert.deepEqual(ship.standardPlans, [
+    {
+      variant: null,
+      modules: [{ moduleType: 'Testlaser', level: 2, slot: 'ENERGY_WEAPON' }],
+    },
+  ]);
+  assert.deepEqual(
+    await call('get_ship_combat_stats', { key: 'UNBEKANNT' }),
+    [],
+  );
+  const modules = await call('get_ship_modules', { category: 'WEAPONS' });
+  assert.equal(modules.length, 1);
+  assert.equal(modules[0].secret.baseDamage, 25);
+  assert.ok(!('baseShieldStrength' in modules[0].secret));
+  assert.deepEqual(
+    modules[0].items.map((item) => [item.level, item.faction]),
+    [
+      [1, 'REBEL_ALLIANCE'],
+      [2, null],
+    ],
+  );
+  assert.equal((await call('get_ship_modules', {})).length, 2);
 });
