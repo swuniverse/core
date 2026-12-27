@@ -110,3 +110,14 @@ Messages, events and errors come from the server as finished sentences, mostly i
 recognises them by the entries in `server.ts` and shows them in the reader's language, stored ones included.
 When you add or reword such a text in the backend, change its entry in `server.ts` too; `server-text.spec.ts`
 lists missing ones. Mails are written in the recipient's language by the backend (`mail/mail-texts.ts`).
+
+## Catalog texts
+
+Names and descriptions of commodities, buildings, research, ships, modules and map fields live in the database in
+German. Their translations are in the table `catalog_translations`, keyed by the German text, and are edited in the
+administration under "Übersetzungen"; a renamed German text shows up there as missing. The first set came with the
+migration `20270117090000-catalog-translations`.
+
+`lib/server-text.ts` puts them into API responses, but only into fields that hold a catalog name (`CATALOG_KEYS`,
+`CATALOG_PARENTS`, `CATALOG_PATHS`). A new field with such a name needs an entry there; a field that players fill in
+must never get one. Code must not compare translated names, use IDs or keys instead.

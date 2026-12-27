@@ -31,6 +31,13 @@ interface Dictionary {
 }
 
 const dictionaries = new Map<Locale, Dictionary>();
+/** Translated catalog texts, such as commodity and building names, maintained in the admin editor. */
+const catalogs = new Map<Locale, Map<string, string>>();
+
+export function setCatalog(locale: Locale, texts: Record<string, string>): void {
+  catalogs.set(locale, new Map(Object.entries(texts)));
+  dictionaries.delete(locale);
+}
 
 function compile(source: string, translation: string): Template {
   const names = [...source.matchAll(PLACEHOLDER)].map(([, name]) => name);
@@ -67,7 +74,11 @@ function dictionary(locale: Locale): Dictionary {
         : [[text.trim(), translation.trim()], [text, translation]],
   );
   const created: Dictionary = {
-    exact: new Map(texts.filter(([text]) => !text.includes('{{')).map(([text, translation]) => [text, translation])),
+    // Messages contain catalog names too; a text of the interface goes first.
+    exact: new Map([
+      ...(catalogs.get(locale) ?? []),
+      ...texts.filter(([text]) => !text.includes('{{')).map(([text, translation]): [string, string] => [text, translation]),
+    ]),
     // Only server texts number their values; templates of the interface never come from there.
     templates: texts
       .filter(([text]) => /\{\{(?:\d+|faction|sector)\}\}/.test(text))
@@ -106,6 +117,10 @@ function lookup(text: string, dict: Dictionary, depth: number, specificOnly = de
   const exact = dict.exact.get(text);
   if (exact !== undefined) return exact;
   if (depth > MAX_DEPTH) return null;
+  // "5 Nahrung" in a list of goods.
+  const goods = depth > 0 ? /^([\d.,]+(?: ?[×x])? )(.+)$/.exec(text) : null;
+  const good = goods && dict.exact.get(goods[2]);
+  if (goods && good !== undefined) return goods[1] + good;
   // Before the templates, or the first value would swallow the following sentences.
   const parts =
     allParts(text, /(?<=[.!?]) +/, ' ', dict, depth) ?? allParts(text, /; /, '; ', dict, depth);
@@ -176,6 +191,33 @@ export function serverText(text: string): string {
   return translated;
 }
 
+/** A name or description from the game catalog; everything else comes back like from `serverText`. */
+export function catalogText(text: string): string {
+  return catalogs.get(currentLocale())?.get(text) ?? serverText(text);
+}
+
+/** Fields that only ever hold a catalog name. Own names of players have other keys. */
+const CATALOG_KEYS =
+  /^(?:(?:commodity|offeredCommodity|wantedCommodity|building|function|shipClass|class|fieldType|systemType|type|region|dominantRegion|layer|faction|buildplan|default|nextQueued)Name|moduleNames)$/;
+/** Lists and objects whose `name` comes from the catalog. */
+const CATALOG_PARENTS =
+  /^(?:commodity|commodities|usableCommodities|tradeableCommodities|ores|region|adminRegion|layer|targetLayer|layers|fieldType|byFieldType|functions|activeFunctions|present|active|research|shipReward|award|buildings|modules|shipClasses|terraformingJobs|moduleJobs|compatible|options|choices|buildplan)$/;
+/** Endpoints that return nothing but catalog entries. */
+const CATALOG_PATHS =
+  /^\/(?:factions|research|starmap\/layers|spacecraft\/classes|colonies\/(?:buildings|commodities|terraforming)|database\/(?:commodities|modules|system-types|planet-types|regions|ship-classes|station-classes))(?:\/(?:all|available|tree|[\w-]+))?(?:\?|$)/;
+const CATALOG_IDS = ['commodityId', 'torpedoTypeId', 'techId'];
+const DISPLAY_NAME_IDS = ['commodityId', 'hangarCommodityId', 'itemKey', 'moduleType', 'shipClassKey', 'podId'];
+
+/** Whether a field holds a catalog name; `parent` is the key of the object or list around it. */
+function isCatalogName(key: string, record: Record<string, unknown>, parent: string, path: string): boolean {
+  if (CATALOG_KEYS.test(key)) return true;
+  if (key === 'displayName') return DISPLAY_NAME_IDS.some((id) => id in record);
+  // What a commodity converter turns into what.
+  if (key === 'sourceName' || key === 'targetName') return 'sourceCommodityId' in record;
+  if (key !== 'name') return false;
+  return CATALOG_PARENTS.test(parent) || CATALOG_PATHS.test(path) || CATALOG_IDS.some((id) => id in record);
+}
+
 /** Fields that hold a text composed by the server on every endpoint. */
 const STATUS_KEYS = /^(?:message|detail|warning|notice|hint|\w*[rR]easons?|shieldBlocked|requirementLabel|locationLabel)$/;
 /** Fields that hold such texts too, except where players write into them. */
@@ -194,17 +236,37 @@ function isServerMessage(value: Record<string, unknown>): boolean {
   );
 }
 
-function translateValue(value: unknown, isText: boolean, keys: (key: string) => boolean): unknown {
-  if (typeof value === 'string') return isText ? serverText(value) : value;
-  if (Array.isArray(value)) return value.map((item) => translateValue(item, isText, keys));
+interface Fields {
+  isText: (key: string) => boolean;
+  path: string;
+}
+
+function translateValue(
+  value: unknown,
+  translate: ((text: string) => string) | null,
+  fields: Fields,
+  parent = '',
+): unknown {
+  if (typeof value === 'string') return translate ? translate(value) : value;
+  if (Array.isArray(value)) return value.map((item) => translateValue(item, translate, fields, parent));
   if (value === null || typeof value !== 'object') return value;
   const record = value as Record<string, unknown>;
   const serverMessage = isServerMessage(record);
   return Object.fromEntries(
-    Object.entries(record).map(([key, item]) => [
-      key,
-      translateValue(item, keys(key) || (key === 'body' && serverMessage), keys),
-    ]),
+    Object.entries(record).map(([key, item]) => {
+      const isText = fields.isText(key) || (key === 'body' && serverMessage);
+      const isName = !isText && isCatalogName(key, record, parent, fields.path);
+      return [
+        key,
+        translateValue(
+          item,
+          isText ? serverText : isName ? catalogText : null,
+          fields,
+          // Entries of a map, keyed by an ID, belong to the map itself.
+          /^\d+$/.test(key) ? parent : key,
+        ),
+      ];
+    }),
   );
 }
 
@@ -212,7 +274,8 @@ function translateValue(value: unknown, isText: boolean, keys: (key: string) => 
 export function translatePayload<T>(payload: T, path = ''): T {
   if (ADMIN.test(path)) return payload;
   const written = WRITTEN_BY_PEOPLE.test(path);
-  return translateValue(payload, false, (key) =>
-    STATUS_KEYS.test(key) || (!written && CONTENT_KEYS.test(key)),
-  ) as T;
+  return translateValue(payload, null, {
+    isText: (key) => STATUS_KEYS.test(key) || (!written && CONTENT_KEYS.test(key)),
+    path,
+  }) as T;
 }

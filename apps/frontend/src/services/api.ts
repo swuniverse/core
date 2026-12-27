@@ -1,3 +1,4 @@
+import { catalogReady } from '../lib/catalog-translations';
 import { serverText, translatePayload } from '../lib/server-text';
 import { useAuthStore } from '../stores/auth.store';
 
@@ -105,7 +106,10 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const [res] = await Promise.all([
+    fetch(`${API_BASE}${path}`, { ...options, headers }),
+    catalogReady(),
+  ]);
 
   if (res.status === 401 && !isRetry && !path.startsWith('/auth/')) {
     const newToken = await refreshOnce(accessToken);

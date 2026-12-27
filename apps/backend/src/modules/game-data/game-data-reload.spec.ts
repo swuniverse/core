@@ -6,6 +6,7 @@ import { Injectable, Module, OnModuleInit } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import { AdminGuard } from '../auth/admin.guard';
+import { CatalogTranslationService } from './catalog-translation.service';
 import { AdminGameDataController } from './admin-game-data.controller';
 import { GameDataChangeLogService } from './game-data-change-log.service';
 import { GameDataModule } from './game-data.module';
@@ -87,6 +88,7 @@ describe('GameDataModule start order', () => {
 
     const moduleRef = await Test.createTestingModule({ imports: [ConsumerModule, GameDataModule] })
       .overrideProvider(CatalogEditorService).useValue({})
+      .overrideProvider(CatalogTranslationService).useValue({})
       .overrideProvider(FabricationEditorService).useValue({})
       .overrideProvider(ShipEditorService).useValue({})
       .overrideProvider(GameDataChangeLogService)

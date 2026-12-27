@@ -1136,6 +1136,46 @@ export const serverEn: Record<string, string> = {
   'Gasplanet B': 'Gas Planet B',
   'Gasplanet C': 'Gas Planet C',
   'Gasplanet D': 'Gas Planet D',
+  '{{0}} (Mond)': '{{0:T}} (Moon)',
+  '{{0}} (Ring)': '{{0:T}} (Ring)',
+  '{{0}} (Gebunden)': '{{0:T}} (Tidally Locked)',
+  '{{0}} (Gebunden, Mond)': '{{0:T}} (Tidally Locked, Moon)',
+  '{{0}} (Gebunden, Ring)': '{{0:T}} (Tidally Locked, Ring)',
+  'Breite Range, da 3 Zonen echte Varianz brauchen': 'Wide range, because 3 zones need real variance',
+  'Der Klassiker (Eyeball Planet): Tagseite geschmolzen/warm, Nachtseite vereist, Terminator = einziger bewohnbarer Ring':
+    'The classic (eyeball planet): day side molten/warm, night side frozen, terminator = only habitable ring',
+  'Meer verhindert Extremwerte (Waermepuffer)': 'The sea prevents extreme values (heat buffer)',
+  'Tagseite offenes Meer, Nachtseite Packeis/Eispanzer, Terminator = Uebergang mit Eisschollen':
+    'Day side open sea, night side pack ice/ice sheet, terminator = transition with ice floes',
+  'Feuchtigkeit begrenzt Extreme nach oben': 'Humidity limits the upper extremes',
+  'Braucht durchgaengig Feuchtigkeit, daher enger unten': 'Needs constant humidity, hence a narrower lower range',
+  'Trockenheit laesst Tagesspitzen hoch': 'Dryness allows high daytime peaks',
+  'Grosse Tag/Nacht-Schwankung typisch fuer duenne Atmo': 'Large day/night variation, typical of a thin atmosphere',
+  'Passt zur ohnehin duennen Atmo - Tagseite Gluthitze, Nachtseite Frostwueste, Terminator = einzige gemaessigte Zone':
+    'Fits the thin atmosphere - day side scorching heat, night side frozen desert, terminator = only temperate zone',
+  'Hoehenlage drueckt Max stark runter': 'The altitude lowers the maximum considerably',
+  'Kaum bis keine tropische Zone': 'Little to no tropical zone',
+  'Riesige Schwankung mangels Atmo-Puffer': 'Huge variation for lack of an atmospheric buffer',
+  'Kaum Atmo = kaum Pufferung, Tagseite mild, Nachtseite extrem kalt, Terminator = schmaler Uebergangsstreifen':
+    'Hardly any atmosphere = hardly any buffering, day side mild, night side extremely cold, terminator = narrow transition strip',
+  'Bleibt durchgehend unter Gefrierpunkt': 'Stays below freezing throughout',
+  'Enge Range, quasi permanent tropisch': 'Narrow range, almost permanently tropical',
+  'Extremste Range im ganzen System (keine Atmo = keine Pufferung)':
+    'Most extreme range in the whole system (no atmosphere = no buffering)',
+  'Keine Atmo = maximaler Kontrast (wie Merkur real).': 'No atmosphere = maximum contrast (like the real Mercury).',
+  'Untere Grenze schon lebensfeindlich, Vulkanzonen weit drueber':
+    'Even the lower limit is hostile to life, volcanic zones far above it',
+  'Sterne-nahe Umlaufbahn oft Voraussetzung fuer gebundene Rotation sowieso':
+    'An orbit close to the star is often a precondition for tidal locking anyway',
+  'Dichte toxische Atmo haelt Hitze, aber kein Erdaehnlich-Level':
+    'Dense toxic atmosphere holds heat, but not at an Earth-like level',
+  'Dichte Atmo haelt Hitze, aber kein Erdaehnlich-Level': 'Dense atmosphere holds heat, but not at an Earth-like level',
+  'Variante B - nur Quelldaten uebernommen': 'Variant B - source data only',
+  'Variante C - nur Quelldaten uebernommen': 'Variant C - source data only',
+  'Variante D - nur Quelldaten uebernommen': 'Variant D - source data only',
+  'Kernregion': 'Core Region',
+  'Zentralregion': 'Central Region',
+  'Peripherieregion': 'Peripheral Region',
 
   // ship-gift
   'Ihre Fortschritte sind beeindruckend! Zum weiteren Aufbau wurde Ihnen ein Schiff abkommandiert.':
@@ -1949,9 +1989,9 @@ export const serverEn: Record<string, string> = {
   'System {{0}}': 'System {{0}}',
   'Nahbereichssensoren sind nicht aktiv': 'Short-range sensors are not active',
   'Aktuelle Galaxieebene nicht gefunden': 'Current galaxy layer not found',
-  'Kartographie der Region {{0}} abgeschlossen': 'Cartography of the region {{0}} completed',
+  'Kartographie der Region {{0}} abgeschlossen': 'Cartography of the region {{0:t}} completed',
   'Die Kartographie der Region {{0}} wurde erfolgreich abgeschlossen.':
-    'The cartography of the region {{0}} was completed successfully.',
+    'The cartography of the region {{0:t}} was completed successfully.',
   '{{0}} wurde fertiggestellt.': '{{0}} was completed.',
   'Der Bau von {{0}} wurde wegen unzureichender angedockter Arbeitsdroiden pausiert.':
     'The construction of {{0}} was paused because not enough Work Droids are docked.',

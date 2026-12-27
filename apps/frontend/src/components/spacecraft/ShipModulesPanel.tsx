@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { shipModuleImage } from '../../lib/assets';
 import { t } from '../../lib/i18n';
+import { catalogText } from '../../lib/server-text';
 
 const MODULE_ASSETS: Record<string, string> = {
   REACTOR: 'modul_screen_1.png',
@@ -132,8 +133,8 @@ export function ShipModulesPanel({
                   ? 'relative inline-flex size-6 shrink-0 items-center justify-center p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swu-accent'
                   : `rounded border px-2 py-1 text-left text-[11px] transition-colors ${moduleFrame(module)}`
               }
-              aria-label={t('{{moduleType}}, Klasse {{level}}, {{integrity}}% Integrität, {{value}}', { moduleType: module.moduleType, level: module.level, integrity: module.integrity, value: module.isActive ? t('aktiv') : t('inaktiv') })}
-              title={t('{{moduleType}} · Klasse {{level}} · {{integrity}}%', { moduleType: module.moduleType, level: module.level, integrity: module.integrity })}
+              aria-label={t('{{moduleType}}, Klasse {{level}}, {{integrity}}% Integrität, {{value}}', { moduleType: catalogText(module.moduleType), level: module.level, integrity: module.integrity, value: module.isActive ? t('aktiv') : t('inaktiv') })}
+              title={t('{{moduleType}} · Klasse {{level}} · {{integrity}}%', { moduleType: catalogText(module.moduleType), level: module.level, integrity: module.integrity })}
             >
               <img
                 src={
@@ -155,7 +156,7 @@ export function ShipModulesPanel({
               {!compact && (
                 <>
                   <span className="ml-1.5 font-medium">
-                    {module.moduleType}
+                    {catalogText(module.moduleType)}
                   </span>
                   <span className="block text-[9px] opacity-75">
                     {t('Klasse {{level}} · {{integrity}}%', { level: module.level, integrity: module.integrity })}
@@ -179,7 +180,7 @@ export function ShipModulesPanel({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h4 className="text-sm font-bold text-swu-primary">
-                {selectedModule.moduleType}
+                {catalogText(selectedModule.moduleType)}
               </h4>
               <p className="text-[11px] text-swu-muted">
                 {t('{{category}} · Klasse {{level}}', { category: selectedModule.category, level: selectedModule.level })}

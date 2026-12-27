@@ -22,6 +22,7 @@ const PRESERVED_TABLES = new Set([
   'galaxy_field_types',
   'border_types',
   'map_regions',
+  'catalog_translations',
 ]);
 
 /**

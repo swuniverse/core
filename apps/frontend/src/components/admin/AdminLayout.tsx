@@ -54,6 +54,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Skripte', path: '/admin/scripts', description: 'Crew und Waren gutschreiben, Spacecraft aufladen, Korrekturen ausführen.' },
       { label: 'Ship Spawn', path: '/admin/ships', description: 'Schiffe für Spieler erzeugen, um Navigation, Kampf und Flotten zu testen.' },
       { label: 'Spieldaten', path: '/admin/game-data', description: 'Rümpfe und Schiffsklassen bearbeiten.' },
+      { label: 'Übersetzungen', path: '/admin/translations', description: 'Englische Namen und Beschreibungen der Spieldaten pflegen.' },
       { label: 'RPG-Szenenschiffe', path: '/admin/rpg-ships', description: 'RPG-Transponder zuordnen und Szenenschiffe ausblenden.' },
       { label: 'Hutten-Deals', path: '/admin/trade-deals', description: 'Sofortangebote des Hutten-Kartells und Sabacc-Gewinnbaupläne verwalten.' },
     ],

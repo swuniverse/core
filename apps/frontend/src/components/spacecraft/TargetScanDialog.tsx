@@ -5,6 +5,7 @@ import { LogbookEntries } from './LogbookEntries';
 import { SYSTEM_ASSETS } from './ShipControlCenter';
 import { SHIP_SYSTEM_PRESENTATION } from './ship-system-presentation';
 import { t } from '../../lib/i18n';
+import { catalogText } from '../../lib/server-text';
 
 const MODULE_ASSETS: Record<string, string> = {
   REACTOR: 'modul_screen_1.png',
@@ -164,8 +165,8 @@ export function TargetScanDialog({
                       <img
                         key={`${module.moduleType}-${index}`}
                         src={`/assets/buttons/${MODULE_ASSETS[module.category] ?? 'modul_screen_1.png'}`}
-                        alt={module.moduleType}
-                        title={`${module.moduleType} · ${module.integrity}%`}
+                        alt={catalogText(module.moduleType)}
+                        title={`${catalogText(module.moduleType)} · ${module.integrity}%`}
                         className={`size-6 border object-contain ${module.integrity >= 75 ? 'border-emerald-400' : module.integrity >= 40 ? 'border-amber-400' : 'border-red-400'} ${module.isActive ? '' : 'opacity-40'}`}
                       />
                     ))}
