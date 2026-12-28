@@ -601,8 +601,10 @@ function Hub({
   return (
     <section className="space-y-4 p-4 sm:p-6">
       <PageHeader segments={[{ label: t('Datenbank') }]} />
-      <DatabaseProgress />
-      <div className="grid max-w-5xl gap-4 md:grid-cols-3">
+      <div data-tutorial="database-progress">
+        <DatabaseProgress />
+      </div>
+      <div data-tutorial="database-topics" className="grid max-w-5xl gap-4 md:grid-cols-3">
         {groups.map((group) => (
           <div
             key={group.title}

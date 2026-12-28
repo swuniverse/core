@@ -87,7 +87,7 @@ export function ColonyOverview({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-tutorial="colony-overview">
       <div className="flex items-center gap-2">
         <span
           className="text-sm font-bold text-swu-primary"

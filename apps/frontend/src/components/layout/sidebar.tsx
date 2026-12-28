@@ -160,6 +160,7 @@ function TickRing({
 
   return (
     <div
+      data-tutorial="tick-clock"
       className="relative w-[52px] h-[52px] flex items-center justify-center"
       title={
         loaded ? t('Nächster Tick: {{nextTickAt}}', { nextTickAt: formatTickTime(nextTickAt) }) : undefined

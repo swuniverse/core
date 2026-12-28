@@ -166,11 +166,11 @@ export function ColonyMap({
 
   return (
     <div
-      data-tutorial="colony-energy"
+      data-tutorial="colony-surface"
       className="rounded border border-swu-border bg-swu-surface p-2 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
     >
       {showEnergy && (
-        <div className="mb-2 border-b border-swu-border/60 pb-2">
+        <div data-tutorial="colony-energy" className="mb-2 border-b border-swu-border/60 pb-2">
           <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
             <span className="font-bold uppercase tracking-wide text-swu-muted">
               {t('Energie')}

@@ -30,7 +30,6 @@ const emptyDashboard: DashboardData = {
   recentEvents: [],
   inboxMessages: [],
   tickStatus: null,
-  currentObjective: null,
   baustelleAlerts: [],
 };
 

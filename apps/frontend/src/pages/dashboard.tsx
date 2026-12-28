@@ -11,6 +11,7 @@ import type {
   ActiveBuildJob,
   BaustelleAlert,
 } from './dashboard/types';
+import { FirstSteps } from './dashboard/FirstSteps';
 import { DashboardAttention } from './dashboard/DashboardAttention';
 import { DashboardFleet } from './dashboard/DashboardFleet';
 import { DashboardColonies } from './dashboard/DashboardColonies';
@@ -228,23 +229,11 @@ export function DashboardPage() {
         }>('/messages/inbox')
         .catch(() => ({ data: [], total: 0 }));
 
-    const fetchObjective = () =>
-      api
-        .get<{
-          id: number;
-          title: string;
-          description?: string;
-          progress?: number;
-          target?: number;
-        }>('/colonies/objectives/current')
-        .catch(() => null);
-
     type ColonyDetails = Awaited<ReturnType<typeof fetchDetails>>;
     type Inbox = Awaited<ReturnType<typeof fetchInbox>>;
     const assemble = (
       details: ColonyDetails,
       inboxRes: Inbox,
-      currentObjective: Awaited<ReturnType<typeof fetchObjective>>,
     ): DashboardData => {
       const buildJobs: Array<
         ActiveBuildJob & { colonyId: number; colonyName: string }
@@ -456,21 +445,19 @@ export function DashboardPage() {
         recentEvents,
         inboxMessages: inboxRes.data,
         tickStatus: tickData,
-        currentObjective,
         baustelleAlerts,
         distressSignals,
         forumTopics,
       };
     };
     // Paint as soon as the first wave is in; colony details (build jobs, crew, energy) arrive afterwards.
-    if (!background) setData(assemble([], { data: [], total: 0 }, null));
+    if (!background) setData(assemble([], { data: [], total: 0 }));
     setLoading(false);
-    const [details, inboxRes, currentObjective] = await Promise.all([
+    const [details, inboxRes] = await Promise.all([
       fetchDetails(),
       fetchInbox(),
-      fetchObjective(),
     ]);
-    setData(assemble(details, inboxRes, currentObjective));
+    setData(assemble(details, inboxRes));
   }, []);
 
   useLiveEffect((background) => {
@@ -498,6 +485,7 @@ export function DashboardPage() {
       </div>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_350px] xl:items-start">
         <div className="space-y-3">
+          <FirstSteps />
           <div data-tutorial="maindesk-colonies">
             <DashboardColonies data={data} />
           </div>

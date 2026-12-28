@@ -118,7 +118,7 @@ export function DockingPanel({ ship, onChanged }: DockingPanelProps) {
   const role = ship.stationRole ?? '';
 
   return (
-    <section className="mt-2 border border-swu-border bg-swu-surface text-xs">
+    <section data-tutorial="ship-docking" className="mt-2 border border-swu-border bg-swu-surface text-xs">
       <header className="border-b border-swu-border bg-black/30 px-3 py-2">
         <h2 className="font-bold text-swu-primary">
           {isStation ? (

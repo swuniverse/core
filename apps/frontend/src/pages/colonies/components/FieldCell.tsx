@@ -107,7 +107,6 @@ export function FieldCell({
   return (
     <button
       disabled={readOnly}
-      data-tutorial="colony-field"
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}

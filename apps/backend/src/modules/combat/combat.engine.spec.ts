@@ -196,6 +196,21 @@ describe('CombatEngine STU matchups', () => {
     expect(shots(result)[0].targetId).toBe(4); // not always the first defender
   });
 
+  it.each([
+    { factor: 2.5, laser: 25, torpedo: 10 },
+    { factor: 0.2, laser: 2, torpedo: 2 },
+  ])('lets class factor $factor amplify energy weapons only, never torpedoes', async ({ factor, laser, torpedo }) => {
+    const damageOf = async (category: string) => {
+      const { engine, formulas } = fixture();
+      formulas.ship_class_modifiers.CORVETTE.damage = factor;
+      const target = member(2, []);
+      await engine.resolveBattle([member(1, [category])], [target]);
+      return 5000 - target.ship.hull;
+    };
+    expect(await damageOf('WEAPONS')).toBe(laser);
+    expect(await damageOf('PROJECTILE')).toBe(torpedo);
+  });
+
   it('can choose the attacker again on the next coin toss', async () => {
     const { engine } = fixture(() => 0.1);
     const result = await engine.resolveBattle(

@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 
 type Listener = (name: string) => Promise<void>;
 const listeners = new Set<Listener>();
+const restartListeners = new Set<(view: TutorialView) => void>();
 
 function isTutorialViewDto(value: unknown): value is TutorialViewDto {
   if (!value || typeof value !== 'object') return false;
@@ -19,6 +20,11 @@ function isTutorialViewDto(value: unknown): value is TutorialViewDto {
 
 export async function tutorialEvent(name: string): Promise<void> {
   await Promise.all([...listeners].map((listener) => listener(name)));
+}
+
+/** Starts a page's tutorial from the beginning, wherever the button for it is. */
+export function restartTutorial(view: TutorialView): void {
+  restartListeners.forEach((listener) => listener(view));
 }
 
 export function useTutorial(view: TutorialView | null) {
@@ -38,6 +44,20 @@ export function useTutorial(view: TutorialView | null) {
       });
     }
     return () => { active = false; };
+  }, [view]);
+
+  useEffect(() => {
+    if (!view) return;
+    const restart = (requested: TutorialView) => {
+      if (requested !== view) return;
+      void api.post<unknown>(`/tutorial/${view}/restart`, {}).then((value) => {
+        if (!restartListeners.has(restart) || !isTutorialViewDto(value)) return;
+        setDismissed(false);
+        setTutorial(value);
+      }).catch(() => undefined);
+    };
+    restartListeners.add(restart);
+    return () => { restartListeners.delete(restart); };
   }, [view]);
 
   const index = useMemo(

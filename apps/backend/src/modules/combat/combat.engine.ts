@@ -388,6 +388,11 @@ export class CombatEngine {
 
       const levelScale = 1 + (weapon.level - 1) * formulas.damage.level_scaling;
       const classModifier = this.getClassModifier(shooter.shipClass, formulas);
+      // Torpedo base damage already rises with torpedo size, so a larger ship
+      // must not amplify it a second time. Fighters keep their reduction.
+      const classDamage = torpedo
+        ? Math.min(1, classModifier.damage)
+        : classModifier.damage;
       const variance = torpedo
         ? 1 -
           Math.max(0, torpedo.variance) / 100 +
@@ -404,7 +409,7 @@ export class CombatEngine {
       let damage = Math.round(
         baseDamage *
           levelScale *
-          classModifier.damage *
+          classDamage *
           variance *
           projectileDamageMultiplier *
           formulas.damage.base_multiplier,
