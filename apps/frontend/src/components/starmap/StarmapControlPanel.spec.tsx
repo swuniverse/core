@@ -17,8 +17,7 @@ function renderPanel(selectedField: StarmapGalaxyFieldDto) {
         showGrid={false} onToggleGrid={vi.fn()} showShips={false} onToggleShips={vi.fn()}
         overlays={{ territory: false, front: false, impassable: false, fieldEffects: false, sensorCoverage: false }}
         onToggleOverlay={vi.fn()} selectedSector={null} onSelectSector={vi.fn()}
-        selectedField={selectedField} selectedSystem={null}
-        onOpenSystem={vi.fn()}
+        selectedField={selectedField}
       />
     </MemoryRouter>,
   );
@@ -45,6 +44,18 @@ describe('StarmapControlPanel field details', () => {
     expect(screen.getByText('Leck im Energiesystem')).toBeTruthy();
     expect(screen.getByText('Unpassierbar', { selector: 'p' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Datenbank' }).getAttribute('href')).toBe('/database/systems/9');
+  });
+
+  it('keeps a discovered system without chart data closed', () => {
+    renderPanel({
+      ...baseField,
+      details: {
+        territoryOwner: null, tradePost: null, region: null, effectTexts: [],
+        isImpassable: false, databaseSystemId: null,
+      },
+    });
+    expect(screen.queryByText('Datenbank')).toBeNull();
+    expect(screen.queryByText('System öffnen')).toBeNull();
   });
 
   it('shows no extra info and no database link for fields without details', () => {

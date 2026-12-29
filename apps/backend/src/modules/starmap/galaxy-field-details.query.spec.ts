@@ -22,7 +22,11 @@ function field(overrides: Partial<GalaxyField>): GalaxyField {
 }
 
 function setup() {
+  const plans = repo([{ starSystemId: 90 }]);
+  const colonies = repo();
   const repos = {
+    plans,
+    colonies,
     influence: repo([
       { id: 1, cx: 1, cy: 1, sourceType: InfluenceSourceType.STATION, sourceId: 50, strength: 0.9 },
       { id: 2, cx: 1, cy: 1, sourceType: InfluenceSourceType.STATION, sourceId: 51, strength: 0.4 },
@@ -53,7 +57,10 @@ function setup() {
     ]),
     regions: repo([{ id: 4, name: 'Kernwelten', description: 'Zentrum', colorKey: 'core' }]),
     regionDiscoveries: repo([{ userId: 7, mapRegionId: 4 }]),
-    systemExplorations: repo([{ starSystemId: 90 }]),
+    systemExplorations: {
+      ...repo([{ starSystemId: 90 }]),
+      manager: { getRepository: (entity: Function) => entity.name === 'Colony' ? colonies : plans },
+    },
   };
   const query = new GalaxyFieldDetailsQuery(
     repos.influence as never,
@@ -137,7 +144,19 @@ describe('GalaxyFieldDetailsQuery', () => {
     expect(details.get(6)?.tradePost).toBeNull();
   });
 
-  it('reveals region and database link only after the viewer discovered them', async () => {
+  it('withholds discovered systems until charted and accepts qualifying colonies', async () => {
+    const { query, repos } = setup();
+    const fields = [field({ starSystemId: 90 })];
+    repos.plans.find.mockResolvedValue([]);
+    expect((await query.load(7, 1, fields)).get(1)?.databaseSystemId).toBeNull();
+    repos.colonies.find.mockResolvedValue([{ starSystemId: 90 }]);
+    expect((await query.load(7, 1, fields)).get(1)?.databaseSystemId).toBe(90);
+    expect(repos.colonies.find).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: 7, isAbandoned: false, activeTicks: expect.anything() }),
+    }));
+  });
+
+  it('reveals discovered regions and charted systems', async () => {
     const { query, repos } = setup();
     repos.regionDiscoveries.find.mockResolvedValueOnce([]);
     repos.systemExplorations.find.mockResolvedValueOnce([]);

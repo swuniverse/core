@@ -144,7 +144,7 @@ export interface StarmapGalaxyFieldDetailsDto {
   region: StarmapRegionInfoDto | null;
   effectTexts: string[];
   isImpassable: boolean;
-  /** Target of `/database/systems/:id`; only when the viewer discovered the system. */
+  /** Target of `/database/systems/:id`; only when the viewer discovered and charted the system. */
   databaseSystemId: number | null;
 }
 
