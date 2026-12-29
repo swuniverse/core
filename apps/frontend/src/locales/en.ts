@@ -727,6 +727,8 @@ export const en: Record<string, string> = {
   '← Werften': '← Shipyards',
   'Rumpfbau': 'Hull Construction',
   'Jäger-Rümpfe aus Rohstoffen bauen.': 'Build fighter hulls from raw materials.',
+  'Serienbau: feste Ausrüstung, bis zu 50 Stück auf einmal.':
+    'Series production: fixed equipment, up to 50 at once.',
   'Schiffbau': 'Shipbuilding',
   'Rümpfe und Baupläne dieser Werftklasse bauen.':
     'Build hulls and build plans of this shipyard class.',

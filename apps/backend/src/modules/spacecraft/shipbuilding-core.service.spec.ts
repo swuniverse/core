@@ -137,6 +137,13 @@ describe('ShipbuildingCoreService', () => {
     expect(build.materialCosts).toEqual([{ commodityId: 800000374, amount: 4 }]);
   });
 
+  it('refuses to design a mass-produced fighter, even with its own fit', async () => {
+    const massProduced = { ...gameData, isMassProduced: () => true };
+    const core = Object.assign(Object.create(ShipbuildingCoreService.prototype), service, { gameData: massProduced });
+    for (const selections of [[], [{ slotId: 'weapon', commodityId: baseModuleId }]])
+      await expect(core.prepare(7, hull, selections, null)).rejects.toThrow('wird als fertiger Rumpf im Jäger-Hangar gebaut');
+  });
+
   it('rejects customization of a fixed hangar design for both origins', async () => {
     gameData.getHangarShipDef.mockReturnValueOnce({
       defaultModuleCommodityIds: [baseModuleId],

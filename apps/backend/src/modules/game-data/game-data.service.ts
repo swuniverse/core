@@ -462,6 +462,8 @@ export interface ShipClassYamlDef {
    * fighter shipyard (spaceport) exists: free level-1 modules, 1 crew.
    */
   fighterYardDesign?: boolean;
+  /** One fixed fit, built as a hull in the fighter hangar: no module choice, no refit. */
+  massProduced?: boolean;
   unlockTechId: number | null;
   /** Build duration in seconds (despite the name). */
   buildTimeTicks: number;
@@ -1327,6 +1329,11 @@ export class GameDataService implements OnModuleInit {
       !!shipClass.key &&
       this.getShipClassDefByKey(shipClass.key)?.fighterYardDesign === true
     );
+  }
+
+  /** TIEs: one fixed fit, see `ShipClassYamlDef.massProduced`. */
+  isMassProduced(shipClass: { key?: string } | null | undefined): boolean {
+    return !!shipClass?.key && this.getShipClassDefByKey(shipClass.key)?.massProduced === true;
   }
 
   isDesignFighter(shipClass: { key?: string; category: string }): boolean {

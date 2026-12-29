@@ -216,7 +216,12 @@ export function PanelHangar({
                   {shipClass && (
                     <div className="text-[10px] text-swu-muted">
                       {t('Typ: {{value}} · Hülle {{hullBase}} · Schilde {{shieldBase}}', { value: HULL_CATEGORY_LABELS[shipClass.category] ??
-                        shipClass.category, hullBase: shipClass.hullBase, shieldBase: shipClass.shieldBase })}
+                        shipClass.category, hullBase: item.hull ?? shipClass.hullBase, shieldBase: item.shields ?? shipClass.shieldBase })}
+                    </div>
+                  )}
+                  {item.massProduced && (
+                    <div className="text-[10px] text-swu-muted">
+                      {t('Serienbau: feste Ausrüstung, bis zu 50 Stück auf einmal.')}
                     </div>
                   )}
                   <div className="mt-2 text-[10px] text-swu-muted">

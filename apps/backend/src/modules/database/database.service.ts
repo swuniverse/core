@@ -979,7 +979,9 @@ export class DatabaseService {
     const yaml = this.gameData.getShipClassDefByKey(definition.key);
     const shipClassKey = yaml?.key;
     const stats = this.gameData.getShipyardRumpStats(shipClassKey);
-    const rules = this.gameData.getShipyardRumpModuleRules(shipClassKey)?.moduleRules ?? {};
+    // Mass-produced fighters have one fixed fit: no module slots, no shield, torpedoes only with a launcher.
+    const massProduced = yaml?.massProduced === true;
+    const rules = massProduced ? {} : (this.gameData.getShipyardRumpModuleRules(shipClassKey)?.moduleRules ?? {});
     const faction = definition.factionId
       ? await this.factionService.findById(definition.factionId)
       : null;
@@ -1003,12 +1005,15 @@ export class DatabaseService {
       flightEnergyCost: definition.flightEnergyCost,
       cargoCapacity: definition.cargoCapacity,
       sensorRange: definition.sensorRangeBase,
-      torpedoCapacity: definition.torpedoStorageBase,
+      torpedoCapacity:
+        massProduced && !this.gameData.getHangarShipDef(definition.key)?.defaultTorpedoAmount
+          ? 0
+          : definition.torpedoStorageBase,
       crewMin: definition.crewMin,
       crewMax: definition.crewMax,
       epsCapacity: definition.epsBase,
       hull: definition.hullBase,
-      shield: definition.shieldBase,
+      shield: massProduced ? 0 : definition.shieldBase,
       requiredWorkbees: kind === 'STATION' ? (yaml?.station?.requiredWorkbees ?? null) : null,
       buildEnergyCost: stats?.epsCost ?? null,
       buildCosts: (yaml?.buildCosts ?? []).map((cost) => ({

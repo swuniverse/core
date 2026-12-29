@@ -88,9 +88,10 @@ import {
 } from './colony-balance';
 import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
-import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
+import { shipFitModules } from '../spacecraft/ship-commissioning';
+import { hangarCrewRequired, hangarFit } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
-import { PERCENT_PER_LEVEL } from '../spacecraft/spacecraft-stats.service';
+import { PERCENT_PER_LEVEL, SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 
@@ -168,6 +169,15 @@ export class ColonyProjectionService {
         name: item?.displayName ?? `Modul #${commodityId}`,
       };
     });
+  }
+
+  /** Hull and shields of the finished ship, with the modules it starts with. */
+  private hangarShipStrength(shipClass: ShipClassDef): { hull: number; shields: number } {
+    const stats = new SpacecraftStatsService(this.gameData).calculateStats(
+      shipClass,
+      shipFitModules(hangarFit(this.gameData, shipClass), undefined),
+    );
+    return { hull: stats.hullMax, shields: stats.shieldsMax };
   }
 
   private getHangarBuildCosts(
@@ -1139,6 +1149,7 @@ export class ColonyProjectionService {
           const canRetrofit =
             canManage &&
             !!shipClass &&
+            !this.gameData.isMassProduced?.(shipClass) &&
             (() => {
               try {
                 this.assertShipyardCompatibility(
@@ -1578,6 +1589,8 @@ export class ColonyProjectionService {
               defaultModules: this.defaultModuleSummaries(hangarDef),
               maxBuildable: this.maxBuildableHangarAmount(colony, hangarDef),
               crewRequired: hangarCrewRequired(this.gameData, shipClass),
+              massProduced: this.gameData.isMassProduced?.(shipClass) ?? false,
+              ...this.hangarShipStrength(shipClass),
             })),
           startable: startableHangarShips.map(
             ({ shipClass, hangarDef, amount }) => ({
@@ -1681,7 +1694,7 @@ export class ColonyProjectionService {
             .filter(
               (shipClass) =>
                 !this.gameData.getShipClassDefByKey(shipClass.key)
-                  ?.hiddenInYard,
+                  ?.hiddenInYard && !this.gameData.isMassProduced?.(shipClass),
             )
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);

@@ -1,3 +1,6 @@
+import { shipFitModules } from '../spacecraft/ship-commissioning';
+import { hangarFit } from '../spacecraft/small-craft-launch';
+import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { catalogDomains, catalogIds } from './testing/real-game-data';
 const researchIds = catalogIds.technology.map;
 import { validateCatalog } from '../../database/migrations/support/catalog-relations-v1';
@@ -687,6 +690,20 @@ describe('GameDataService hangar ship definitions', () => {
         800000010, 800000033, 800000062, 800000072, 800000086, 800000098, 800000200, 800000134, 800000175, 800000122,
       ],
     });
+  });
+
+  it('gives the mass-produced TIEs one fit without shield and hyperdrive, cheaper than an X-Wing', () => {
+    const stats = new SpacecraftStatsService(service);
+    const units = (key: string) => service.getHangarShipDef(key)!.buildCosts.reduce((sum, cost) => sum + cost.amount, 0);
+    const xWing = units('REBEL_FIGHTER_X_WING');
+    const ties = service.getShipClassDefs().filter((def) => service.isMassProduced(def));
+    expect(ties.map(({ key }) => key).sort()).toEqual(['EMPIRE_FIGHTER_TIE_INTERCEPTOR', 'EMPIRE_FIGHTER_TIE_LN', 'EMPIRE_FIGHTER_TIE_SA']);
+    const seen = Object.fromEntries(ties.map((def) => {
+      const { shieldsMax, warpdriveMax, hullMax } = stats.calculateStats(def as never, shipFitModules(hangarFit(service, def as never), undefined));
+      return [def.key.split('_').pop(), [hullMax, shieldsMax, warpdriveMax, Math.round((100 * units(def.key)) / xWing), service.getHangarShipDef(def.key)!.defaultTorpedoAmount]];
+    }));
+    expect(seen).toEqual({ LN: [140, 0, 0, 50, 0], INTERCEPTOR: [100, 0, 0, 55, 0], SA: [175, 0, 0, 86, 10] });
+    expect(service.isMassProduced({ key: 'REBEL_FIGHTER_X_WING' })).toBe(false);
   });
 
   it('loads STU hangar buildplans for colonizers, freighters and workbees', () => {

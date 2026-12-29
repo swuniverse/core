@@ -80,7 +80,7 @@ export class StationShipyardService {
     const options = [];
     for (const hull of classes) {
       const definition = this.gameData.getShipClassDefByKey(hull.key);
-      if (hull.category === 'STATION' || !isPlayerBuildable(hull.buildMode) || definition?.hiddenInYard) continue;
+      if (hull.category === 'STATION' || !isPlayerBuildable(hull.buildMode) || definition?.hiddenInYard || definition?.massProduced) continue;
       if (!(await this.unlocks.isShipClassUnlocked(userId, hull.id))) continue;
       const layout = this.gameData.getShipClassSlotRuleForShipClass(hull);
       if (!layout) continue;

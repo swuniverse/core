@@ -88,6 +88,13 @@ describe('Ship commissioning (PostgreSQL)', () => {
     expect((ship.runtimeSystems as Record<string, unknown>).MATRIX_SCANNER).toEqual({ active: false, cooldown: 0, integrity: 100 });
   });
 
+  it('launches a TIE without shield, hyperdrive and torpedoes', async () => {
+    const tie = await saveHull('EMPIRE_FIGHTER_TIE_LN');
+    const ship = await commission({ hull: tie, fit: hangarFit(gameData, tie) });
+    expect(ship).toMatchObject({ shields: 0, shieldsMax: 0, warpdrive: 0, warpdriveMax: 0, hull: 140, crewRequired: 1 });
+    expect(ship.modules.map(({ category }) => category)).not.toEqual(expect.arrayContaining(['SHIELDS']));
+  });
+
   it('commissions an X-Wing without crew bonuses with room for two', async () => {
     const ship = await commission({ load: 'EMPTY', crew: 'NONE', fit: [] });
     expect(ship).toMatchObject({ crewRequired: 1, crewMax: 2 });

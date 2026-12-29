@@ -465,6 +465,11 @@ export class ShipbuildingCoreService {
       );
     }
 
+    if (this.gameData.isMassProduced?.(shipClass))
+      throw new BadRequestException(
+        `${shipClass.name} hat eine feste Ausrüstung und wird als fertiger Rumpf im Jäger-Hangar gebaut`,
+      );
+
     const fighterLike =
       this.gameData.buildsLikeFighterInYard?.(shipClass) ??
       this.gameData.isDesignFighter?.(shipClass);

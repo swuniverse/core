@@ -73,6 +73,12 @@ export class SpacecraftStatsService {
         enginePercent = (enginePercent ?? 0) + engineEvadePercent(definition.public.baseEvadeChance, module.level, shipClass.sizeClass);
       }
     }
+    // Mass-produced fighters have a shield and a hyperdrive only if one is installed; the class values are for the older ones.
+    if (this.gameData.isMassProduced?.(shipClass)) {
+      const installed = new Set(modules.map((module) => this.findModuleDefinition(module.moduleType)?.category));
+      if (!installed.has('SHIELDS')) stats.shieldsMax = 0;
+      if (!installed.has('HYPERDRIVE')) stats.warpSpeed = stats.warpdriveMax = 0;
+    }
     if (enginePercent !== null) stats.evadeChance = evadeWithEngine(shipClass.evadeBase, enginePercent);
     // Hull classes have fixed modules and a fixed hull: the hull is a class value and never grows with modules.
     if (hasFixedHull(shipClass.buildMode)) stats.hullMax = shipClass.hullBase;

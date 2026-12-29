@@ -180,6 +180,7 @@ function labelFor(field: string): string {
         hiddenInYard: 'In Werft ausblenden',
         factionKey: 'Fraktion',
         fighterYardDesign: 'Jägerentwurf',
+        massProduced: 'Serienbau',
         unlockTechId: 'Forschung',
         buildTimeTicks: 'Bauzeit',
         cargoCapacity: 'Laderaum',
@@ -1598,6 +1599,7 @@ export function EditorFields(props: Props) {
       { key: 'isNpc', label: 'NPC', type: 'boolean' },
       { key: 'hiddenInYard', label: 'In Werft ausblenden', type: 'boolean' },
       { key: 'fighterYardDesign', label: 'Jägerentwurf', type: 'boolean' },
+      { key: 'massProduced', label: 'Serienbau (feste Ausrüstung)', type: 'boolean' },
       {
         key: 'canTransportPopulation',
         label: 'Bevölkerung transportieren',

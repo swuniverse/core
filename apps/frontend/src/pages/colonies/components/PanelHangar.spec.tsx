@@ -62,6 +62,37 @@ describe('PanelHangar STU costs', () => {
     expect(screen.queryByText(/Startet mit/)).toBeNull();
   });
 
+  it('shows the real values of a mass-produced fighter and builds a batch', async () => {
+    const build = vi.fn();
+    render(
+      <PanelHangar
+        initialView="build"
+        yard="fighterYard"
+        shipClasses={[{ id: 1, key: 'EMPIRE_FIGHTER_TIE_LN', name: 'TIE', category: 'FIGHTER', role: 'PULSE', hullBase: 140, shieldBase: 40, cargoCapacity: 5 } as never]}
+        hangar={{
+          hasAirfield: false,
+          hasFighterShipyard: true,
+          inventory: [],
+          buildable: [{
+            shipClassId: 1, shipClassKey: 'EMPIRE_FIGHTER_TIE_LN', shipClassName: 'TIE', hangarCommodityId: 2, displayName: 'TIE Rumpf',
+            buildEnergyCost: 45, startEnergyCost: 10, buildCosts: [], defaultModules: [], maxBuildable: 50, crewRequired: 1,
+            massProduced: true, hull: 140, shields: 0,
+          }],
+          startable: [],
+          landableOrbitShips: [],
+        }}
+        commodityMap={{}}
+        onBuildAirfieldRump={build}
+        onStartHangarShip={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Hülle 140 · Schilde 0/)).toBeTruthy();
+    expect(screen.getByText(/Serienbau: feste Ausrüstung/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bauen' }));
+    await waitFor(() => expect(build).toHaveBeenCalledWith(1, 12));
+  });
+
   it('allows fighter construction with a fighter shipyard and no airfield', () => {
     render(
       <PanelHangar

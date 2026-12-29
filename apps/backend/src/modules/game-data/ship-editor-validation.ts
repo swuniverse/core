@@ -42,7 +42,7 @@ export function validateClass(c: ShipClassYamlDef, data: GameDataService) {
   const stats =
     'buildTimeTicks cargoCapacity crewMin crewMax hullBase shieldBase epsBase batteryBase reactorBase warpdriveBase evadeBase hitChanceBase sensorRangeBase torpedoStorageBase flightEnergyCost';
   const flags =
-    'starterAllowed isNpc isColonizer hiddenInYard fighterYardDesign canTransportPopulation';
+    'starterAllowed isNpc isColonizer hiddenInYard fighterYardDesign massProduced canTransportPopulation';
   fields(
     c,
     stats +

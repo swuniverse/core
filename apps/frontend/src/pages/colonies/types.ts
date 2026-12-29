@@ -614,6 +614,11 @@ export interface ColonyDetailV2 {
       defaultModules: Array<{ commodityId: number; name: string }>;
       maxBuildable: number;
       crewRequired: number;
+      /** One fixed fit instead of a module choice (TIEs). */
+      massProduced?: boolean;
+      /** Values of the finished ship with its modules. */
+      hull?: number;
+      shields?: number;
     }>;
     startable: Array<{
       shipClassId: number;

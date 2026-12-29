@@ -462,6 +462,14 @@ describe('DatabaseService hull catalogue', () => {
     });
   });
 
+  it('shows a mass-produced fighter as it flies: no module choice, no shield, no torpedoes without a launcher', async () => {
+    const service = hullService();
+    const { gameData } = service as unknown as { gameData: Record<string, jest.Mock> };
+    gameData.getShipClassDefByKey = jest.fn(() => ({ massProduced: true, buildCosts: [] }));
+    gameData.getHangarShipDef = jest.fn(() => ({ defaultTorpedoAmount: 0 }));
+    expect(await service.getShipClassDetail(1, 'rebel_corvette')).toMatchObject({ modules: [], shield: 0, torpedoCapacity: 0, hull: 900 });
+  });
+
   it('adds the required workbees for station hulls', async () => {
     const detail = await hullService().getStationClassDetail(1, 'rebel_corvette');
 

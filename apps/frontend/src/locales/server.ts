@@ -1541,6 +1541,8 @@ export const serverEn: Record<string, string> = {
     'The build plan name is too long (at most 255 characters).',
   'Kein Schiffslayout für {{0}} vorhanden': 'No ship layout available for {{0}}',
   'Fester Hangar-Modulslot fehlt': 'Fixed hangar module slot missing',
+  '{{0}} hat eine feste Ausrüstung und wird als fertiger Rumpf im Jäger-Hangar gebaut':
+    '{{0:t}} has fixed equipment and is built as a finished hull in the fighter hangar',
   '{{0}} hat eine feste Modulbelegung und kann nicht angepasst werden':
     '{{0:t}} has a fixed module layout and cannot be adapted',
   'Ungültige Modulauswahl': 'Invalid module selection',

@@ -104,6 +104,9 @@ function withoutLaterBalance<T>(reference: T): T {
   for (const value of Object.values<any>(copy.classes)) {
     value.allowedItems = value.allowedItems.filter((itemKey: string) => !guns.test(itemKey));
     delete value.definition.baseModuleCrew;
+    delete value.definition.massProduced;
+    if (value.definition.key?.startsWith('EMPIRE_FIGHTER_TIE_'))
+      for (const field of ['buildCosts', 'buildEnergyCost', 'defaultTorpedoAmount', 'defaultModuleCommodityIds']) delete value.hangar[field];
     if (value.definition.buildMode === 'MODULE') delete value.definition.crewMin;
   }
   return copy;

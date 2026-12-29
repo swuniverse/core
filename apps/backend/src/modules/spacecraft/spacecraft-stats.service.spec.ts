@@ -91,6 +91,14 @@ describe('SpacecraftStatsService', () => {
     expect(service.calculateStats({ ...shipClass, buildMode: 'MODULE' }, [hullModule]).hullMax).toBeGreaterThan(100);
   });
 
+  it('gives mass-produced fighters shields and a hyperdrive only with the module, broken or not', () => {
+    const service = createService();
+    Object.assign((service as any).gameData, { isMassProduced: () => true });
+    const shield = { moduleType: 'Standard-Deflektorschild', level: 1, integrity: 0, isActive: false } as never;
+    expect(service.calculateStats(shipClass, [])).toMatchObject({ hullMax: 100, shieldsMax: 0, warpdriveMax: 0, warpSpeed: 0 });
+    expect(service.calculateStats(shipClass, [shield])).toMatchObject({ shieldsMax: 50, warpdriveMax: 0 });
+  });
+
   it('adds armour and shields in percent of the class, 3 points per level off the ship size', () => {
     const service = createService();
     const stats = (level: number, sizeClass: number, scale = 1) =>
