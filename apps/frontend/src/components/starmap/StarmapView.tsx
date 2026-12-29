@@ -1,3 +1,4 @@
+import './holo-map.css';
 import { MapFavorites } from './MapFavorites';
 import { MapStrategy, modes, type Mode } from './MapStrategy';
 import { useFrontAccess } from './FrontAccess';
@@ -344,6 +345,27 @@ export function StarmapView({
     }
   }, [markSystemOpened]);
 
+  const focusTarget = useRef<number | null>(null);
+  const [unavailable, setUnavailable] = useState<number | null>(null);
+  useEffect(() => {
+    focusTarget.current = selectedSystem?.id ?? null;
+    setUnavailable(null);
+  }, [selectedSystem, revision]);
+
+  async function focusSystem(system: StarSystem) {
+    const canvas = canvasRef.current;
+    const version = loadVersion.current;
+    setUnavailable(null);
+    const grid = await openSystem(system);
+    if (!canvas || canvasRef.current !== canvas || version !== loadVersion.current || focusTarget.current !== system.id) return;
+    if (grid) {
+      canvas.centerAt(system.cx, system.cy, true);
+      if (window.matchMedia?.('(max-width: 1023px)').matches) setPanel(false);
+    } else {
+      setUnavailable(system.id);
+    }
+  }
+
   async function refreshData() {
     if (showFront) front.refresh();
     if (!selectedLayer) return;
@@ -361,7 +383,7 @@ export function StarmapView({
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2" onKeyDown={event => {
+    <div className="swu-map flex min-h-0 min-w-0 flex-1 flex-col gap-2" onKeyDown={event => {
       if (event.key === 'Escape' && panel && !event.defaultPrevented) {
         event.stopPropagation();
         setPanel(false);
@@ -464,7 +486,7 @@ export function StarmapView({
               worldOverlay={
                 <>
                 {!inlineSystemsVisible && (mode === 'Navigation' || mode === 'Wirtschaft') &&
-                  <MapStrategy key={selectedLayer.id} layerId={selectedLayer.id} mode={mode} fields={fields} revision={revision} />}
+                  <MapStrategy selectedId={selectedField?.starSystem?.id} key={selectedLayer.id} layerId={selectedLayer.id} mode={mode} fields={fields} revision={revision} />}
                 {showFront && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
                 {showShips ? (
                   <StarmapShipOverlay
@@ -485,6 +507,9 @@ export function StarmapView({
 
         {/* Side panel */}
         <aside hidden={!panel} className="w-60 shrink-0 space-y-2 overflow-y-auto overscroll-contain max-lg:max-h-[30svh] max-lg:w-full">
+          {unavailable && selectedSystem?.id === unavailable && (
+            <p role="alert" className="text-xs text-swu-negative">{t('Systemfelder nicht verfügbar.')}</p>
+          )}
           {showShips && selectedContactBundle && (
             <StarmapContactPanel
               bundle={selectedContactBundle}
@@ -527,7 +552,7 @@ export function StarmapView({
               onSelectSector={setSelectedSector}
               selectedField={selectedField}
               selectedSystem={selectedSystem}
-              onOpenSystem={() => selectedSystem && void openSystem(selectedSystem)}
+              onOpenSystem={() => selectedSystem && void focusSystem(selectedSystem)}
             />
           )}
           {showFront && (

@@ -58,7 +58,10 @@ export function drawLabels(
   }
   for (const field of index.systems.values()) {
     const system = field.starSystem!;
-    if (level === 'galaxy' || (level === 'region' && !system.isLandmark))
+    if (
+      level === 'galaxy' ||
+      (level === 'region' && size < 10 && !system.isLandmark)
+    )
       continue;
     label(
       field,
@@ -107,4 +110,28 @@ export function drawAxes(
   }
   ticks(camera.viewX, layer.width, width, true);
   ticks(camera.viewY, layer.height, height, false);
+}
+
+export function drawTarget(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+) {
+  ctx.strokeStyle = '#ffcb73';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, y, size, size);
+  const arm = Math.min(12, size * 0.35);
+  ctx.fillStyle = '#ffe0a2';
+  ctx.shadowColor = '#ffb748';
+  ctx.shadowBlur = 6;
+  for (const dx of [-1, 1]) {
+    for (const dy of [-1, 1]) {
+      const left = dx === 1 ? x - 2 : x + size + 2;
+      const top = dy === 1 ? y - 2 : y + size + 2;
+      ctx.fillRect(left, top, arm * dx, 2 * dy);
+      ctx.fillRect(left, top, 2 * dx, arm * dy);
+    }
+  }
+  ctx.shadowBlur = 0;
 }

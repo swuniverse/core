@@ -102,9 +102,9 @@ export function StarmapControlPanel({
           {selectedSystem && !selectedSystem.isMapOnly && (
             <button
               onClick={onOpenSystem}
-              className="w-full border border-swu-border rounded px-2 py-1 text-xs text-swu-accent hover:bg-swu-accent/10"
+              className="map-enter w-full border border-swu-border rounded px-2 py-2 text-xs text-swu-accent hover:bg-swu-accent/10"
             >
-              {t('Systemfelder laden')}
+              {t('System öffnen')}
             </button>
           )}
           <div className="space-y-0.5" data-tutorial="map-system-details">

@@ -24,11 +24,13 @@ export function MapStrategy({
   fields,
   mode,
   revision,
+  selectedId,
 }: {
   layerId: number;
   fields: Field[];
   mode: Mode;
   revision: number;
+  selectedId?: number;
 }) {
   const [lanes, setLanes] = useState<StarmapLaneDto[]>([]);
   useLiveEffect(() => {
@@ -83,21 +85,36 @@ export function MapStrategy({
       {lanes.map(({ from, to }, i) => {
         const a = systems.get(from);
         const b = systems.get(to);
+        const active = selectedId === from || selectedId === to;
         return (
           a &&
           b && (
-            <line
-              key={i}
-              x1={(a.cx - 0.5) * size}
-              y1={(a.cy - 0.5) * size}
-              x2={(b.cx - 0.5) * size}
-              y2={(b.cy - 0.5) * size}
-              stroke="#67e8f9"
-              strokeWidth="2"
-              opacity=".8"
-              strokeDasharray="6 3"
-              vectorEffect="non-scaling-stroke"
-            />
+            <g key={i}>
+              <line
+                x1={(a.cx - 0.5) * size}
+                y1={(a.cy - 0.5) * size}
+                x2={(b.cx - 0.5) * size}
+                y2={(b.cy - 0.5) * size}
+                stroke="#67e8f9"
+                strokeWidth={active ? 1.8 : 1}
+                opacity={active ? 0.95 : 0.5}
+                vectorEffect="non-scaling-stroke"
+              />
+              {active && (
+                <line
+                  className="map-route-pulse"
+                  x1={(a.cx - 0.5) * size}
+                  y1={(a.cy - 0.5) * size}
+                  x2={(b.cx - 0.5) * size}
+                  y2={(b.cy - 0.5) * size}
+                  pathLength="100"
+                  stroke="#fff"
+                  strokeWidth="2"
+                  strokeDasharray="4 96"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+            </g>
           )
         );
       })}

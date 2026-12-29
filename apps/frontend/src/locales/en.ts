@@ -4380,6 +4380,8 @@ export const en: Record<string, string> = {
   'Allianzschiffe': 'Alliance ships',
   'Partnerschiffe': 'Partner ships',
   'Sektor {{index}}': 'Sector {{index}}',
+  'System öffnen': 'Open system',
+  'Systemfelder nicht verfügbar.': 'System fields unavailable.',
   'Systemfelder laden': 'Load system fields',
   'Feld {{cx}} | {{cy}}': 'Field {{cx}} | {{cy}}',
   'Sektor {{num}} ({{minCx}}|{{minCy}} bis {{maxCx}}|{{maxCy}})':

@@ -313,12 +313,18 @@ describe('StarmapPage URL target', () => {
     expect(screen.getByText('System: Kessel')).toBeTruthy();
   });
 
+  it('fits a selected system in the same map once its grid is available', async () => {
+    renderPage('/starmap?layer=3&x=40&y=41');
+    fireEvent.click(await screen.findByRole('button', { name: 'System öffnen' }));
+    await waitFor(() => expect(canvasMocks.centerAt).toHaveBeenCalledWith(40, 41, true));
+  });
+
   it('does not select an unseen system requested in the URL', async () => {
     renderPage('/starmap?layer=3&x=99&y=99');
 
     await screen.findByTestId('starmap-canvas');
 
-    expect(screen.queryByRole('button', { name: 'Systemfelder laden' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'System öffnen' })).toBeNull();
   });
 
   it('selects a confirmed destination field without requiring a star system', async () => {
