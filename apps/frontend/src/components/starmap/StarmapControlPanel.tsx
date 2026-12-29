@@ -24,8 +24,6 @@ interface StarmapControlPanelProps {
   partnerShips?: { visible: boolean; onToggle: (value: boolean) => void };
   selectedSector: { x: number; y: number } | null;
   onSelectSector: (sector: { x: number; y: number } | null) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
   selectedField: StarmapGalaxyFieldDto | null;
   selectedSystem: StarmapSystemListItemDto | null;
   onOpenSystem: () => void;
@@ -52,8 +50,6 @@ export function StarmapControlPanel({
   partnerShips,
   selectedSector,
   onSelectSector,
-  onZoomIn,
-  onZoomOut,
   selectedField,
   selectedSystem,
   onOpenSystem,
@@ -76,12 +72,9 @@ export function StarmapControlPanel({
 
   const unlocked = useFrontAccess();
   return (
+    <>
     <div className="rounded-lg border border-swu-border bg-swu-surface p-3 space-y-3" data-tutorial="map-view-controls">
       <h4 className="text-xs font-bold text-swu-muted">{t('Ansicht')}</h4>
-      <div className="flex gap-1">
-        <button onClick={onZoomIn} className="flex-1 border border-swu-border rounded px-2 py-1 text-sm text-swu-primary hover:bg-swu-accent/10">+</button>
-        <button onClick={onZoomOut} className="flex-1 border border-swu-border rounded px-2 py-1 text-sm text-swu-primary hover:bg-swu-accent/10">−</button>
-      </div>
       <label className="flex items-center gap-2 text-xs text-swu-muted">
         <input type="checkbox" checked={showGrid} onChange={(event) => onToggleGrid(event.target.checked)} />
         {t('Raster')}
@@ -130,7 +123,7 @@ export function StarmapControlPanel({
       )}
       <div className="flex items-center gap-2">
         <span className="text-xs text-swu-muted">{t('Sektor')}</span>
-        <select
+        <select aria-label={t('Sektor')}
           className="flex-1 bg-swu-bg border border-swu-border text-swu-primary text-xs rounded px-1 py-0.5"
           value={sectorKey}
           onChange={(event) => {
@@ -149,6 +142,8 @@ export function StarmapControlPanel({
           })}
         </select>
       </div>
+    </div>
+    <div className="rounded-lg border border-swu-border bg-swu-surface p-3 space-y-3">
       {selectedSystem && !selectedSystem.isMapOnly && (
         <button onClick={onOpenSystem} className="w-full border border-swu-border rounded px-2 py-1 text-xs text-swu-accent hover:bg-swu-accent/10">
           {t('Systemfelder laden')}
@@ -196,5 +191,6 @@ export function StarmapControlPanel({
         ) : <p className="text-xs text-swu-muted">{t('Feld anklicken')}</p>}
       </div>
     </div>
+    </>
   );
 }

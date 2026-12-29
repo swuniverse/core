@@ -2127,6 +2127,9 @@ export const en: Record<string, string> = {
 
   // components/starmap/StarmapView.tsx
   'Kartenebene': 'Map layer',
+  'Filter & Details': 'Filters & details',
+  'Vergrößern': 'Zoom in',
+  'Verkleinern': 'Zoom out',
 
   // pages/database.tsx
   'Alle bekannten Ebenen': 'All known layers',

@@ -171,6 +171,7 @@ describe('StarmapCanvas arrival focus', () => {
       clearRect: vi.fn(),
       fillRect: vi.fn(),
       strokeRect: vi.fn(),
+      measureText: () => ({width: 40}), fillText: vi.fn(),
       setLineDash: vi.fn(),
     } as never);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({

@@ -1,3 +1,5 @@
+import { drawLabels, indexMap } from './map-labels';
+import { detailLevel, pinch, zoomAt } from './camera';
 import {
   useCallback,
   useEffect,
@@ -46,7 +48,7 @@ import { t } from '../../lib/i18n';
 
 const CELL_SIZE = STARMAP_CELL_SIZE;
 const MIN_SCALE = 0.08;
-const INLINE_SYSTEM_SCALE = 3;
+
 const MAX_SCALE = 30;
 const AXIS_SIZE = 34;
 
@@ -165,7 +167,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       mouseY: 0,
       hoveredField: null as StarmapGalaxyFieldDto | null,
     });
-    const fieldsRef = useRef(fields);
+    const index = useMemo(() => indexMap(fields), [fields]);
+    const indexRef = useRef(index);
     const selectedSystemRef = useRef(selectedSystem);
     const systemGridsRef = useRef(systemGrids);
     const openedSystemIdsRef = useRef(openedSystemIds);
@@ -192,7 +195,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       [fields],
     );
 
-    useEffect(() => { fieldsRef.current = fields; }, [fields]);
+    useEffect(() => { indexRef.current = index; }, [index]);
     useEffect(() => { requestedSystemIdsRef.current = new Set(); }, [layer]);
     useEffect(() => { focusFieldRef.current = focusField; }, [focusField]);
     useEffect(() => { selectedSystemRef.current = selectedSystem; }, [selectedSystem]);
@@ -210,7 +213,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     const getFieldAt = useCallback((worldX: number, worldY: number) => {
       const cx = Math.floor(worldX / CELL_SIZE) + 1;
       const cy = Math.floor(worldY / CELL_SIZE) + 1;
-      return fieldsRef.current.find((field) => field.cx === cx && field.cy === cy) ?? null;
+      return indexRef.current.cells.get(`${cx},${cy}`) ?? null;
     }, []);
 
     const drawOverlay = useCallback(() => {
@@ -227,6 +230,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       context.fillStyle = 'rgba(8, 8, 24, 0.95)';
       context.fillRect(0, 0, width, AXIS_SIZE);
       context.fillRect(0, AXIS_SIZE, AXIS_SIZE, height - AXIS_SIZE);
+      drawLabels(context, indexRef.current, state, AXIS_SIZE, width, height);
       const field = selectedFieldRef.current;
       if (field) {
         context.strokeStyle = '#ffffff';
@@ -280,7 +284,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         worldOverlayElement.style.setProperty('--starmap-inverse-scale', String(1 / state.scale));
       }
       if (gridRef.current) gridRef.current.visible = showGridRef.current && state.scale * CELL_SIZE >= 14;
-      const inlineSystemsVisible = state.scale >= INLINE_SYSTEM_SCALE;
+      const level = detailLevel(state.scale);
+      const inlineSystemsVisible = level === 'system';
       if (inlineSystemsRef.current) {
         inlineSystemsRef.current.visible = inlineSystemsVisible;
       }
@@ -290,7 +295,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         const maxCx = Math.ceil((state.viewX + viewWidth) / CELL_SIZE) + 1;
         const minCy = Math.floor(state.viewY / CELL_SIZE);
         const maxCy = Math.ceil((state.viewY + viewHeight) / CELL_SIZE) + 1;
-        for (const field of fieldsRef.current) {
+        for (const field of indexRef.current.systems.values()) {
           const system = field.starSystem;
           if (
             !system ||
@@ -306,7 +311,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         inlineSystemsVisibleRef.current = inlineSystemsVisible;
         onInlineSystemsVisibleChangeRef.current?.(inlineSystemsVisible);
       }
-      if (sectorRef.current) sectorRef.current.visible = showGridRef.current && state.scale * CELL_SIZE >= 7;
+      if (sectorRef.current) sectorRef.current.visible = showGridRef.current && level !== 'galaxy';
       drawOverlay();
     }, [drawOverlay, layer]);
 
@@ -517,7 +522,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       for (const child of container.removeChildren()) child.destroy({ children: true });
       for (const id of openedSystemIdsRef.current) {
         const grid = systemGridsRef.current.get(id);
-        const anchor = fieldsRef.current.find((field) => field.starSystem?.id === id)?.starSystem;
+        const anchor = indexRef.current.systems.get(id)?.starSystem;
         if (grid && anchor) {
           const view = new Container();
           container.addChild(view);
@@ -719,7 +724,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     useEffect(() => { drawMapOverlays(); }, [drawMapOverlays]);
     useEffect(() => { drawSelection(); }, [drawSelection, selectedSystem]);
     useEffect(() => { renderInlineSystems(); }, [renderInlineSystems, openedSystemIds, systemGrids]);
-    useEffect(() => { updateView(); }, [selectedField, selectedSector, showGrid, updateView]);
+    useEffect(() => { updateView(); }, [index, selectedField, selectedSector, showGrid, updateView]);
 
     useEffect(() => {
       if (!ready) return;
@@ -736,6 +741,16 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           worldY: state.viewY + (event.clientY - rect.top - AXIS_SIZE) / state.scale,
         };
       };
+      canvas.style.touchAction = 'none';
+      const pointers = new Map<number, {x: number; y: number}>();
+      function track(event: PointerEvent) {
+        const { mouseX: x, mouseY: y } = toWorld(event);
+        pointers.set(event.pointerId, { x, y });
+      }
+      canvas.addEventListener('pointercancel', () => {
+        pointers.clear();
+        stateRef.current.dragging = false;
+      }, { signal: abort.signal });
       canvas.addEventListener('wheel', (event) => {
         event.preventDefault();
         const state = stateRef.current;
@@ -744,21 +759,24 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           const field = getFieldAt(point.worldX, point.worldY);
           if (field?.starSystem && canLoadInlineSystem(field.starSystem)) void onOpenSystemRef.current(field.starSystem);
         }
-        state.scale = clamp(state.scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15), state.minScale, MAX_SCALE);
-        state.viewX = point.worldX - point.mouseX / state.scale;
-        state.viewY = point.worldY - point.mouseY / state.scale;
+        zoomAt(state, event.deltaY < 0 ? 1.15 : 1 / 1.15, { x: point.mouseX, y: point.mouseY });
         updateView();
       }, { passive: false, signal: abort.signal });
       canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
         const state = stateRef.current;
+        track(event);
+        canvas.setPointerCapture(event.pointerId);
+        if (pointers.size > 1) {
+          state.dragMoved = true;
+          return;
+        }
         state.dragging = true;
         state.dragMoved = false;
         state.dragStartX = event.clientX;
         state.dragStartY = event.clientY;
         state.dragViewX = state.viewX;
         state.dragViewY = state.viewY;
-        canvas.setPointerCapture(event.pointerId);
       }, { signal: abort.signal });
       canvas.addEventListener('pointermove', (event) => {
         const state = stateRef.current;
@@ -766,6 +784,15 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         state.mouseX = event.clientX - rect.left;
         state.mouseY = event.clientY - rect.top;
         if (state.dragging) {
+          if (!pointers.has(event.pointerId)) return;
+          const previous = pinch(pointers);
+          track(event);
+          const current = pinch(pointers);
+          if (previous && current) {
+            zoomAt(state, current.distance / previous.distance, previous, current);
+            updateView();
+            return;
+          }
           const dx = event.clientX - state.dragStartX;
           const dy = event.clientY - state.dragStartY;
           state.dragMoved ||= Math.abs(dx) > 3 || Math.abs(dy) > 3;
@@ -788,8 +815,18 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       }, { signal: abort.signal });
       canvas.addEventListener('pointerup', (event) => {
         const state = stateRef.current;
-        state.dragging = false;
+        if (!pointers.delete(event.pointerId)) return;
         canvas.releasePointerCapture(event.pointerId);
+        if (pointers.size) {
+          const [remaining] = pointers.values();
+          const rect = canvas.getBoundingClientRect();
+          state.dragStartX = remaining.x + rect.left + AXIS_SIZE;
+          state.dragStartY = remaining.y + rect.top + AXIS_SIZE;
+          state.dragViewX = state.viewX;
+          state.dragViewY = state.viewY;
+          return;
+        }
+        state.dragging = false;
         if (!state.dragMoved) {
           const point = toWorld(event);
           const field = getFieldAt(point.worldX, point.worldY);
@@ -822,22 +859,55 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         drawOverlay();
       };
       resize();
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+        appRef.current?.resize?.();
+        resize();
+        updateView();
+      });
+      if (containerRef.current) observer?.observe(containerRef.current);
       window.addEventListener('resize', resize);
-      return () => window.removeEventListener('resize', resize);
-    }, [drawOverlay]);
+      return () => {
+        observer?.disconnect();
+        window.removeEventListener('resize', resize);
+      };
+    }, [drawOverlay, updateView]);
+
+    const zoom = useCallback((factor: number) => {
+      const screen = appRef.current?.screen;
+      if (!screen) return;
+      zoomAt(stateRef.current, factor, { x: (screen.width - AXIS_SIZE)/2, y: (screen.height - AXIS_SIZE)/2 });
+      updateView();
+    }, [updateView]);
 
     useImperativeHandle(ref, () => ({
-      zoomIn: () => { stateRef.current.scale = clamp(stateRef.current.scale * 1.3, MIN_SCALE, MAX_SCALE); updateView(); },
-      zoomOut: () => { stateRef.current.scale = clamp(stateRef.current.scale / 1.3, MIN_SCALE, MAX_SCALE); updateView(); },
+      zoomIn: () => zoom(1.3),
+      zoomOut: () => zoom(1/1.3),
       fitView,
       openSystem: () => {
         const system = selectedSystemRef.current;
         if (system && canLoadInlineSystem(system)) void onOpenSystemRef.current(system);
       },
-    }), [fitView, updateView]);
+    }), [fitView, zoom]);
 
     return (
-      <div ref={containerRef} className="relative w-full h-[calc(100vh-160px)] min-h-[400px] max-lg:h-full rounded-lg border border-swu-border overflow-hidden bg-black">
+      <div ref={containerRef} tabIndex={0} role="region" aria-label={t('Sternenkarte')}
+        onKeyDown={event => {
+          if (event.target !== event.currentTarget) return;
+          const state = stateRef.current;
+          const step = 60 / state.scale;
+          switch (event.key) {
+            case '+': zoom(1.3); break;
+            case '-': zoom(1/1.3); break;
+            case 'Home': fitView(fields); break;
+            case 'ArrowLeft': state.viewX -= step; break;
+            case 'ArrowRight': state.viewX += step; break;
+            case 'ArrowUp': state.viewY -= step; break;
+            case 'ArrowDown': state.viewY += step; break;
+            default: return;
+          }
+          event.preventDefault();
+          updateView();
+        }} className="relative w-full h-full min-h-[280px] rounded-lg border border-swu-border overflow-hidden bg-black">
         {loadingTerrain && <div role="status" className="pointer-events-none absolute bottom-2 right-2 z-20 rounded bg-black/80 px-2 py-1 text-sm text-swu-muted">{t('Sternenkarte wird geladen …')}</div>}
         <div
           ref={worldOverlayRef}

@@ -73,6 +73,8 @@ export function StarmapView({
   target?: StarmapTarget | null;
   openFront?: boolean;
 }) {
+  const [panel, setPanel] = useState(true);
+  const panelButton = useRef<HTMLButtonElement>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selectedLayer, setSelectedLayer] = useState<Layer | null>(null);
   const [fields, setFields] = useState<GalaxyField[]>([]);
@@ -346,9 +348,15 @@ export function StarmapView({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2" onKeyDown={event => {
+      if (event.key === 'Escape' && panel && !event.defaultPrevented) {
+        event.stopPropagation();
+        setPanel(false);
+        panelButton.current?.focus();
+      }
+    }}>
       {/* Header toolbar */}
-      <div className="flex items-center gap-2 shrink-0" data-tutorial="map-layer">
+      <div className="flex flex-wrap items-center gap-2 shrink-0" data-tutorial="map-layer">
         {layers.length > 1 ? (
           <select
             aria-label={t('Kartenebene')}
@@ -378,6 +386,10 @@ export function StarmapView({
         >
           {t('Einpassen')}
         </button>
+        <button ref={panelButton} aria-expanded={panel} onClick={() => setPanel(!panel)}
+          className="ml-auto rounded border border-swu-border px-3 py-1 text-xs text-swu-primary aria-expanded:border-swu-accent aria-expanded:text-swu-accent">
+          {t('Filter & Details')}
+        </button>
       </div>
 
       {loadError && (
@@ -387,8 +399,8 @@ export function StarmapView({
         </div>
       )}
       {/* Main */}
-      <div className="flex flex-1 min-h-0 gap-3 max-lg:flex-col">
-        <div className="flex-1 min-w-0 max-lg:h-[65svh] max-lg:flex-none">
+      <div className="relative flex flex-1 min-h-0 gap-2 max-lg:flex-col max-lg:min-h-[65svh]">
+        <div className="relative flex-1 min-w-0 min-h-[280px]">
           {selectedLayer && (
             <StarmapCanvas
               ref={canvasRef}
@@ -399,7 +411,12 @@ export function StarmapView({
               systemGrids={systemGrids}
               onSelectSystem={selectSystem}
               onOpenSystem={openSystem}
-              onFieldClick={setSelectedField}
+              onFieldClick={field => {
+                setSelectedField(field);
+                setSelectedSystem(field?.starSystem ?? null);
+                setSelectedContactKey(null);
+                if (field) setPanel(true);
+              }}
               selectedField={selectedField}
               focusField={urlTarget?.layerId === selectedLayer.id ? { cx: urlTarget.x, cy: urlTarget.y } : null}
               selectedSector={selectedSector}
@@ -418,17 +435,28 @@ export function StarmapView({
                   <StarmapShipOverlay
                     bundles={contactBundles}
                     selectedKey={selectedContactKey}
-                    onSelect={(bundle) => setSelectedContactKey(bundle.key)}
+                    onSelect={(bundle) => { setSelectedContactKey(bundle.key); setPanel(true); }}
                   />
                 ) : null}
                 </>
               }
             />
           )}
+          <div className="absolute left-3 top-12 z-20 flex flex-col divide-y divide-swu-border overflow-hidden rounded-lg border border-swu-border bg-swu-bg/95 text-swu-primary shadow-lg">
+            <button aria-label={t('Vergrößern')} onClick={() => canvasRef.current?.zoomIn()} className="size-10 text-lg hover:bg-swu-accent/20">+</button>
+            <button aria-label={t('Verkleinern')} onClick={() => canvasRef.current?.zoomOut()} className="size-10 text-lg hover:bg-swu-accent/20">−</button>
+          </div>
         </div>
 
         {/* Side panel */}
-        <aside className="w-64 shrink-0 space-y-3 lg:overflow-y-auto max-lg:w-full">
+        <aside hidden={!panel} className="w-60 shrink-0 space-y-2 overflow-y-auto overscroll-contain max-lg:max-h-[30svh] max-lg:w-full">
+          {showShips && selectedContactBundle && (
+            <StarmapContactPanel
+              bundle={selectedContactBundle}
+              systemName={systemName}
+              onClose={() => setSelectedContactKey(null)}
+            />
+          )}
           {selectedLayer && (
             <StarmapControlPanel
               layer={selectedLayer}
@@ -457,8 +485,6 @@ export function StarmapView({
               }
               selectedSector={selectedSector}
               onSelectSector={setSelectedSector}
-              onZoomIn={() => canvasRef.current?.zoomIn()}
-              onZoomOut={() => canvasRef.current?.zoomOut()}
               selectedField={selectedField}
               selectedSystem={selectedSystem}
               onOpenSystem={() => selectedSystem && void openSystem(selectedSystem)}
@@ -479,13 +505,6 @@ export function StarmapView({
                   <p className="text-swu-muted">{t('Wähle ein markiertes System für Details.')}</p>
                 </>}
             </section>
-          )}
-          {showShips && selectedContactBundle && (
-            <StarmapContactPanel
-              bundle={selectedContactBundle}
-              systemName={systemName}
-              onClose={() => setSelectedContactKey(null)}
-            />
           )}
           <section data-tutorial="map-legend" className="rounded-lg border border-swu-border bg-swu-surface p-3">
             <h4 className="mb-2 text-xs font-bold text-swu-muted">{t('Legende')}</h4>

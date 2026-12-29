@@ -1,0 +1,50 @@
+import type { StarmapGalaxyFieldDto as Field } from '@swuniverse/shared';
+import { STARMAP_CELL_SIZE } from '../../lib/starmap-render';
+import { detailLevel, type Camera } from './camera';
+
+export function indexMap(fields: Field[]) {
+  const regions = new Map<number, Field>();
+  const systems = new Map<number, Field>();
+  const cells = new Map<string, Field>();
+  const ports: Field[] = [];
+  for (const field of fields) {
+    cells.set(`${field.cx},${field.cy}`, field);
+    if (field.starSystem) systems.set(field.starSystem.id, field);
+    if (field.details?.tradePost) ports.push(field);
+    const region = field.details?.region;
+    if (region && !regions.has(region.id)) regions.set(region.id, field);
+  }
+  return { regions, systems, cells, ports };
+}
+
+export function drawLabels(ctx: CanvasRenderingContext2D, index: ReturnType<typeof indexMap>,
+  camera: Camera, axis: number, width: number, height: number) {
+  const level = detailLevel(camera.scale);
+  if (level === 'system') return;
+  const size = STARMAP_CELL_SIZE * camera.scale;
+  const occupied: {x: number; y: number; width: number}[] = [];
+  function label(field: Field, text: string, color: string) {
+    const x = axis + (field.cx - 0.5) * size - camera.viewX * camera.scale;
+    const y = axis + field.cy * size - camera.viewY * camera.scale + 8;
+    if (x < axis || x > width || y < axis + 9 || y > height - 9) return;
+    const w = Math.min(160, ctx.measureText(text).width + 10);
+    if (x - w/2 < axis || x + w/2 > width ||
+        occupied.some(box => Math.abs(y-box.y) < 18 && Math.abs(x-box.x) < (w+box.width)/2)) return;
+    occupied.push({x,y,width:w});
+    ctx.fillStyle = 'rgba(4,10,24,.85)';
+    ctx.fillRect(x-w/2, y-8, w, 16);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y, w-6);
+  }
+  ctx.font = '11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (level === 'galaxy' || level === 'region') {
+    for (const field of index.regions.values()) label(field, field.details!.region!.name, '#facc75');
+  }
+  for (const field of index.systems.values()) {
+    const system = field.starSystem!;
+    if (level === 'galaxy' || (level === 'region' && !system.isLandmark)) continue;
+    label(field, level === 'local' ? `${system.name} · ${field.cx}|${field.cy}` : system.name, '#dbeafe');
+  }
+}
