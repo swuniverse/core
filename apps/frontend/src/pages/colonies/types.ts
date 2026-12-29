@@ -513,7 +513,7 @@ export interface ColonyDetailV2 {
     crewRequired: number;
     effects: string[];
     /** What the module adds to the ship's figures (see the backend moduleStatDeltas). */
-    statDeltas?: Partial<Record<'hull' | 'shield' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
+    statDeltas?: Partial<Record<'hullPercent' | 'shieldPercent' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
     shipyardModuleStats: {
       level: number;
       upgradeFactor: number;
@@ -771,6 +771,8 @@ export interface ColonyDetailV2 {
         baseCrew: number;
         baseModuleCrew: number;
         fixedCrew: number | null;
+        /** The hull of these classes never grows with armour. */
+        fixedHull?: boolean;
         baseEvadeChance: number;
         baseHull: number;
         baseShield: number;

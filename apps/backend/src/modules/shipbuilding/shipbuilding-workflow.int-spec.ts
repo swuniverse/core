@@ -545,7 +545,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         crew: 0,
         crewRequired: 7,
         crewMax: 10,
-        hullMax: 130,
+        hullMax: 128,
         energy: 0,
         energyMax: 110,
         cargoMax: 100,
@@ -1036,7 +1036,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         userId: user.id,
         buildPlanId: job.buildPlanId,
         crewRequired: 7,
-        hullMax: 130,
+        hullMax: 128,
         energyMax: 110,
         modules: [
           expect.objectContaining({

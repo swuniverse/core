@@ -2,14 +2,21 @@ import { render } from '@testing-library/react';
 import { getSelectedModuleCrew, moduleCrewLabel, getSelectedModuleDeltas, StatDelta } from './PanelShipyard';
 
 describe('designer stat deltas', () => {
-  it('adds up what the chosen modules contribute', () => {
+  it('adds up what the chosen modules contribute, armour and shields in percent of the class', () => {
+    const base = { baseHull: 1000, baseShield: 500, standardLevel: 2 };
     const modules = [
-      { commodityId: 1, statDeltas: { hull: 22, shield: 10 } },
-      { commodityId: 2, statDeltas: { hull: 5 } },
+      { commodityId: 1, moduleLevel: 3, statDeltas: { hullPercent: 10, shieldPercent: 20 } },
+      { commodityId: 2, moduleLevel: 2, statDeltas: { hullPercent: 5 } },
       { commodityId: 3, statDeltas: { eps: 9 } },
     ] as never;
-    const total = getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }, { slotId: 'b', commodityId: 2 }] as never);
-    expect(total).toEqual({ hull: 27, shield: 10 });
+    const total = getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }, { slotId: 'b', commodityId: 2 }] as never, base);
+    // Level 3 on size 2: 10 + 3 % of 1000 and 20 + 3 % of 500, plus the second armour at its standard level.
+    expect(total).toEqual({ hull: 180, shield: 115 });
+  });
+
+  it('shows no armour bonus on classes with a fixed hull', () => {
+    const modules = [{ commodityId: 1, moduleLevel: 1, statDeltas: { hullPercent: 10 } }] as never;
+    expect(getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }] as never, { baseHull: 150, standardLevel: 1, fixedHull: true })).toEqual({});
   });
 
   it('takes the best sensor against the class base, and scales blasters with the class damage factor', () => {

@@ -559,7 +559,7 @@ type StatKey = 'hull' | 'shield' | 'sensorRange' | 'evadeChance' | 'warpdrive' |
 export function getSelectedModuleDeltas(
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
-  base?: { baseSensorRange?: number; damageFactor?: number; baseEvadeChance?: number; standardLevel?: number } | null,
+  base?: { baseHull?: number; fixedHull?: boolean; baseShield?: number; baseSensorRange?: number; damageFactor?: number; baseEvadeChance?: number; standardLevel?: number } | null,
 ) {
   const total: Partial<Record<StatKey, number>> & { weaponDamage?: number } = {};
   let bestSensor: number | null = null;
@@ -574,7 +574,13 @@ export function getSelectedModuleDeltas(
       const change = Math.ceil(((base?.baseEvadeChance ?? 0) * Math.abs(percent)) / 100);
       total.evadeChance = percent < 0 ? -change : change;
     }
+    // Percent of the class value, 3 points more or less per level above or below the hull size (backend percentOfHull).
+    const percentOf = (classValue: number | undefined, percent: number) =>
+      Math.round(((classValue ?? 0) * Math.max(0, percent + 3 * ((module?.moduleLevel ?? 1) - Math.max(1, base?.standardLevel ?? module?.moduleLevel ?? 1)))) / 100);
+    if (deltas.hullPercent && !base?.fixedHull) total.hull = (total.hull ?? 0) + percentOf(base?.baseHull, deltas.hullPercent);
+    if (deltas.shieldPercent) total.shield = (total.shield ?? 0) + percentOf(base?.baseShield, deltas.shieldPercent);
     for (const [key, value] of Object.entries(deltas)) {
+      if (key === 'hullPercent' || key === 'shieldPercent') continue;
       if (key === 'sensorRange') bestSensor = Math.max(bestSensor ?? 0, value ?? 0);
       else if (key === 'weaponDamage') weaponDamage += Math.round((value ?? 0) * (base?.damageFactor ?? 1));
       else if (key !== 'torpedoFactor' && key !== 'evadeBonus') total[key as StatKey] = (total[key as StatKey] ?? 0) + (value ?? 0);

@@ -1,4 +1,5 @@
 import type { GameDataService } from '../game-data/game-data.service';
+import { hasFixedHull } from '../game-data/ship-class-rules';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
 import { fixedShipCrew } from './ship-crew-required';
 
@@ -23,5 +24,7 @@ export function shipyardBaseStats(gameData: GameDataService, shipClass: ShipClas
     baseDamage: 0,
     damageFactor: (formulas.ship_class_modifiers[shipClass.category]?.damage ?? 1) * formulas.damage.base_multiplier,
     standardLevel: shipClass.sizeClass,
+    /** The hull of these classes never grows with armour. */
+    fixedHull: hasFixedHull(shipClass.buildMode),
   };
 }

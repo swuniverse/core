@@ -68,7 +68,7 @@ export class SpacecraftStatsService {
       if (!module.isActive || module.integrity <= 0) continue;
       const definition = this.findModuleDefinition(module.moduleType);
       if (!definition) continue;
-      this.applyModule(stats, definition, module.level);
+      this.applyModule(stats, definition, module.level, shipClass);
       if (definition.category === 'SUBLIGHT_ENGINE') {
         enginePercent = (enginePercent ?? 0) + engineEvadePercent(definition.public.baseEvadeChance, module.level, shipClass.sizeClass);
       }
@@ -127,6 +127,7 @@ export class SpacecraftStatsService {
     stats: CalculatedSpacecraftStats,
     definition: ModuleDef,
     level: number,
+    shipClass: ShipClassDef,
   ): void {
     const publicStats = definition.public as Record<string, unknown>;
     const secretStats = definition.secret as Record<string, unknown>;
@@ -143,12 +144,10 @@ export class SpacecraftStatsService {
 
     switch (definition.category) {
       case 'HULL':
-        stats.hullMax += scaled(publicStats.baseHullPoints);
+        stats.hullMax += percentOfHull(shipClass.hullBase, publicStats.baseHullPoints, level, shipClass.sizeClass);
         break;
       case 'SHIELDS':
-        stats.shieldsMax +=
-          scaled(publicStats.baseShieldPoints) ||
-          scaled(secretStats.baseShieldStrength);
+        stats.shieldsMax += percentOfHull(shipClass.shieldBase, secretStats.baseShieldStrength, level, shipClass.sizeClass);
         break;
       case 'SPECIAL': {
         const epsCapacity = scaled(publicStats.baseEpsCapacity);
@@ -180,6 +179,19 @@ export class SpacecraftStatsService {
         break;
     }
   }
+}
+
+/** Percentage points an armour or shield module gains per level above the size of the hull, and loses per level below. */
+export const PERCENT_PER_LEVEL = 3;
+
+/**
+ * What an armour or shield module adds: its value (`baseHullPoints`, `baseShieldStrength`) is a percentage of the
+ * class value at the standard level (module level = size of the hull), so it counts the same on every ship size.
+ */
+export function percentOfHull(classValue: number, percent: unknown, level: number, sizeClass: number | null | undefined): number {
+  if (typeof percent !== 'number' || percent <= 0) return 0;
+  const standard = Math.max(1, sizeClass ?? level);
+  return Math.round((classValue * Math.max(0, percent + PERCENT_PER_LEVEL * (level - standard))) / 100);
 }
 
 /**

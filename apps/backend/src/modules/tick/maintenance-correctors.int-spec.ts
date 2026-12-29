@@ -139,7 +139,7 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
       const shipClass = await source.getRepository('ShipClassDef').save({
         key: 'PANZER', name: 'Panzer', category: 'SHIP', role: 'SHIP', hullBase: 200, crewMax: 10,
       });
-      const plating = { name: 'Panzerung', category: 'HULL', public: { baseHullPoints: 100 }, secret: {} };
+      const plating = { name: 'Panzerung', category: 'HULL', public: { baseHullPoints: 50 }, secret: {} };
       const stats = new SpacecraftStatsService({ getAllModules: () => [plating] } as never, source);
       const intactModule = { moduleType: 'Panzerung', category: 'HULL', level: 1, integrity: 100, isActive: true };
       const draft = source.getRepository('Spacecraft').create({
@@ -152,6 +152,12 @@ describe('maintenance handlers sh-AUD-11b (PostgreSQL)', () => {
 
       await expect(new SpacecraftCorrectorMaintenanceService(source, stats).run()).resolves.toBe('0 Spacecraft korrigiert');
       expect(await source.getRepository('Spacecraft').findOneByOrFail({ id })).toMatchObject({ hullMax: 300, hull: 300 });
+
+      // New game data raises the maximum: the hull grows with it and keeps its share of damage.
+      await source.getRepository('Spacecraft').update(id, { hull: 150 });
+      plating.public.baseHullPoints = 100;
+      await expect(new SpacecraftCorrectorMaintenanceService(source, stats).run()).resolves.toBe('1 Spacecraft korrigiert');
+      expect(await source.getRepository('Spacecraft').findOneByOrFail({ id })).toMatchObject({ hullMax: 400, hull: 200 });
     });
   });
 

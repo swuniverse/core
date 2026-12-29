@@ -90,6 +90,7 @@ import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
 import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
+import { PERCENT_PER_LEVEL } from '../spacecraft/spacecraft-stats.service';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 
@@ -2016,15 +2017,7 @@ export class ColonyProjectionService {
   ): string | null {
     switch (shipyardType) {
       case 'SHIELDS':
-        return this.describeScaledRuntimeValue(
-          'Schildkapazität',
-          definition,
-          'secret',
-          'baseShieldStrength',
-          level,
-          'Standard-Deflektorschild',
-          'Standard',
-        );
+        return this.describePercentEffect('Schildkapazität', definition.secret.baseShieldStrength);
       case 'ENERGY_WEAPON':
         return this.describeWeaponRuntimeEffect(definition, level);
       case 'SENSORS':
@@ -2070,7 +2063,7 @@ export class ColonyProjectionService {
       case 'EPS':
         return this.describeEpsRuntimeEffect(definition, level);
       case 'HULL':
-        return this.describeHullRuntimeEffect(definition, level);
+        return this.describeHullRuntimeEffect(definition);
       default:
         return null;
     }
@@ -2128,20 +2121,16 @@ export class ColonyProjectionService {
     return effects.length > 0 ? effects.join('; ') : null;
   }
 
-  private describeHullRuntimeEffect(
-    definition: ModuleDef,
-    level: number,
-  ): string | null {
+  /** Armour and shields work in percent of the ship class, see percentOfHull. */
+  private describePercentEffect(label: string, percent: unknown): string | null {
+    return typeof percent === 'number'
+      ? `${label}: ${this.formatSignedPercent(percent)} (±${PERCENT_PER_LEVEL}% je Stufe über/unter der Schiffsgröße)`
+      : null;
+  }
+
+  private describeHullRuntimeEffect(definition: ModuleDef): string | null {
     const effects: string[] = [];
-    const hullEffect = this.describeScaledRuntimeValue(
-      'Hüllenstärke',
-      definition,
-      'public',
-      'baseHullPoints',
-      level,
-      'Durastahl-Panzerung',
-      'Durastahl',
-    );
+    const hullEffect = this.describePercentEffect('Hüllenstärke', definition.public.baseHullPoints);
     if (hullEffect) effects.push(hullEffect);
 
     const projectileResistances = definition.secret.projectileResistances;

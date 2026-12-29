@@ -87,8 +87,8 @@ export const serverEn: Record<string, string> = {
   'Unbekanntes Versandmedium': 'Unknown delivery method',
   'Enterversuch in Sektor {{0}}': 'Boarding attempt in sector {{0}}',
   'Die {{0}} entsendet ein Enterkommando auf die {{1}}': 'The {{0}} sends a boarding party to the {{1}}',
-  'Hüllenstärke: {{0}} ({{1}} ggü. {{2}})': 'Hull strength: {{0}} ({{1}} vs. {{2:t}})',
-  'Schildkapazität: {{0}} ({{1}} ggü. {{2}})': 'Shield capacity: {{0}} ({{1}} vs. {{2:t}})',
+  'Hüllenstärke: {{0}} (±{{1}}% je Stufe über/unter der Schiffsgröße)': 'Hull strength: {{0}} (±{{1}}% per level above/below the ship size)',
+  'Schildkapazität: {{0}} (±{{1}}% je Stufe über/unter der Schiffsgröße)': 'Shield capacity: {{0}} (±{{1}}% per level above/below the ship size)',
   'Transfer von {{0}} {{1}} zur {{2}} nicht möglich - kein freier Lagerplatz vorhanden':
     'Transfer of {{0}} {{1:t}} to the {{2}} not possible - no free storage space available',
   'Transfer von {{0}} {{1}} von der {{2}} nicht möglich - kein freier Lagerplatz auf {{3}} vorhanden':

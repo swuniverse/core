@@ -227,7 +227,7 @@ describe('Colony surface snapshots', () => {
         },
       }),
     ).toEqual([
-      'Schildkapazität: 60 (+150% ggü. Standard)',
+      'Schildkapazität: +50% (±3% je Stufe über/unter der Schiffsgröße)',
       'Crew: +4',
       'Energiekosten: 70',
     ]);
@@ -317,7 +317,7 @@ describe('Colony surface snapshots', () => {
         },
       }),
     ).toEqual([
-      'Hüllenstärke: 32 (-11% ggü. Durastahl); Torpedoschutz: Proton -25%, Quantum -30%, Schweres Quantum -25%, Plasma -15%, Schweres Plasma -10%',
+      'Hüllenstärke: +27% (±3% je Stufe über/unter der Schiffsgröße); Torpedoschutz: Proton -25%, Quantum -30%, Schweres Quantum -25%, Plasma -15%, Schweres Plasma -10%',
       'Energiekosten: 60',
     ]);
   });

@@ -32,6 +32,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       service.shipyardBaseStats({
         key: 'REBEL_FIGHTER_X_WING',
         category: 'FIGHTER',
+        buildMode: 'HULL',
         sizeClass: 1,
         hullBase: 150,
         shieldBase: 60,
@@ -57,6 +58,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       baseDamage: 0,
       damageFactor: 2,
       standardLevel: 1,
+      fixedHull: true,
     });
   });
 

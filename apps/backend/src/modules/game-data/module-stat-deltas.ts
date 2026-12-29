@@ -1,7 +1,8 @@
 /** What a built module adds to the ship's figures; mirrors SpacecraftStatsService.applyModule. */
 export interface ModuleStatDeltas {
-  hull?: number;
-  shield?: number;
+  /** Armour and shield bonus in percent of the class value at the standard level (see percentOfHull). */
+  hullPercent?: number;
+  shieldPercent?: number;
   /** Range this module gives (not additive: the best sensor counts). */
   sensorRange?: number;
   /** Damage of an energy weapon before the damage factor of the ship category (additive over weapons). */
@@ -25,11 +26,12 @@ interface DeltaSource {
 export function moduleStatDeltas(definition: DeltaSource, level: number): ModuleStatDeltas {
   const scale = 1 + (Math.max(1, level) - 1) * 0.2;
   const scaled = (value: unknown) => (typeof value === 'number' ? Math.round(value * scale) : 0);
+  const percent = (value: unknown) => (typeof value === 'number' ? value : 0);
   const out: ModuleStatDeltas = {};
   const pub = definition.public;
   switch (definition.category) {
-    case 'HULL': out.hull = scaled(pub.baseHullPoints); break;
-    case 'SHIELDS': out.shield = scaled(pub.baseShieldPoints) || scaled(definition.secret.baseShieldStrength); break;
+    case 'HULL': out.hullPercent = percent(pub.baseHullPoints); break;
+    case 'SHIELDS': out.shieldPercent = percent(definition.secret.baseShieldStrength); break;
     case 'SUBLIGHT_ENGINE': out.evadeBonus = typeof pub.baseEvadeChance === 'number' ? pub.baseEvadeChance : 0; break;
     case 'HYPERDRIVE': out.warpdrive = scaled(pub.baseWarpdriveCapacity); break;
     case 'CARGO': out.cargo = scaled(pub.baseCargoCapacity); break;
