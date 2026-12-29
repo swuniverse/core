@@ -1,0 +1,8 @@
+.hyperspace-exit {
+  background: radial-gradient(circle, #15447d, #061936 22%, #010512 68%);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .hyperspace-exit { display: none; }
+}

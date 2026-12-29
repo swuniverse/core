@@ -17,7 +17,7 @@ function renderPanel(selectedField: StarmapGalaxyFieldDto) {
         showGrid={false} onToggleGrid={vi.fn()} showShips={false} onToggleShips={vi.fn()}
         overlays={{ territory: false, front: false, impassable: false, fieldEffects: false, sensorCoverage: false }}
         onToggleOverlay={vi.fn()} selectedSector={null} onSelectSector={vi.fn()}
-        onZoomIn={vi.fn()} onZoomOut={vi.fn()} selectedField={selectedField} selectedSystem={null}
+        selectedField={selectedField} selectedSystem={null}
         onOpenSystem={vi.fn()}
       />
     </MemoryRouter>,

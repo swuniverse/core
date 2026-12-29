@@ -1,0 +1,93 @@
+.swu-map {
+  --color-swu-bg: #04111d;
+  --color-swu-surface: #081d2b;
+  --color-swu-border: #245066;
+  --color-swu-primary: #dbf5ff;
+  --color-swu-muted: #a4c6d9;
+  --color-swu-accent: #77ecff;
+  color: var(--color-swu-primary);
+  accent-color: var(--color-swu-accent);
+}
+.swu-map [data-tutorial='map-layer'] :is(button, select) {
+  min-height: 34px;
+}
+.swu-map [data-tutorial='map-layer'] > button {
+  background: #081d2b;
+}
+.swu-map [data-tutorial='map-layer'] > button[aria-expanded='true'],
+.swu-map .map-enter {
+  background: #77ecff;
+  color: #042232;
+  font-weight: 600;
+}
+.swu-map aside > :is(div, section) {
+  background: linear-gradient(110deg, #081f30, #051523);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.swu-map aside > div:has([data-tutorial='map-system-details']) {
+  border-left: 2px solid #ffd48a;
+}
+.swu-map aside h4 {
+  color: #8adcee;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.swu-map [data-tutorial='map-view-controls'] label {
+  cursor: pointer;
+}
+.swu-map .map-screen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(transparent 0 3px, #00213520 3px 4px),
+    radial-gradient(ellipse at 42% 60%, #0b719325, transparent 70%), #00203a40;
+  box-shadow: inset 0 0 40px #00162477;
+}
+.swu-map .map-screen svg[aria-label] {
+  filter: drop-shadow(0 0 2px #4ba9ce);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .swu-map .map-route-pulse {
+    animation: swu-map-route 5s linear infinite;
+  }
+}
+@keyframes swu-map-route {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@media (max-width: 640px) {
+  .swu-map [data-tutorial='map-layer'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .swu-map [data-tutorial='map-layer'] > * {
+    min-width: 0;
+    width: 100%;
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  .swu-map [data-tutorial='map-layer'] > span {
+    padding-block: 8px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .swu-map [data-tutorial='map-layer'] > div select {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 1px;
+    font-size: 11px;
+  }
+  .swu-map [data-tutorial='map-layer'] > div button {
+    padding-inline: 6px;
+    font-size: 16px;
+  }
+  .swu-map [data-tutorial='map-layer'] > button:last-child {
+    white-space: nowrap;
+  }
+}

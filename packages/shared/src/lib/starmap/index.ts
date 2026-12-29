@@ -762,3 +762,13 @@ export interface FrontMissionUpdate {
   result: FrontMissionResult | null;
   error: string | null;
 }
+
+export type StarmapTextureDto = Pick<StarmapGalaxyFieldDto, 'id' | 'fieldTypeId'> & {
+  nebulaTexture: string;
+};
+
+/** Only connected, known endpoints. Never expose route names or hidden stops. */
+export interface StarmapLaneDto {
+  from: number;
+  to: number;
+}

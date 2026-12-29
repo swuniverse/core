@@ -1,3 +1,4 @@
+import type { StarmapLaneDto, StarmapTextureDto } from '@swuniverse/shared';
 import {
   Controller,
   NotFoundException,
@@ -137,6 +138,42 @@ export class StarmapController {
       this.explorationService,
       includeNebulaTextures,
     );
+  }
+
+  @Get('layers/:layerId/textures')
+  getTextures(
+    @Param('layerId', ParseIntPipe) layerId: number,
+    @Req() { user }: { user: LayerReader },
+  ): Promise<StarmapTextureDto[]> {
+    return this.starmapQueryService.layerTextures(
+      user.sub, layerId, this.explorationService, this.bypassFog(user),
+    );
+  }
+
+  @Get('layers/:layerId/influence')
+  async getLayerInfluence(
+    @Param('layerId', ParseIntPipe) layerId: number,
+    @Req() { user }: { user: LayerReader },
+  ): Promise<StarmapInfluenceAreaDto[]> {
+    const layer = await this.starmapService.getLayerById(layerId);
+    const areas = await this.influenceService.getInfluenceInSector(layerId, 1, layer.width, 1, layer.height);
+    if (!areas.length || this.bypassFog(user)) return areas;
+    const known = await this.starmapQueryService.overlayFields(user.sub, layerId, this.explorationService, false);
+    const cells = new Set(known.map(({ cx, cy }) => `${cx}:${cy}`));
+    return areas.filter(({ cx, cy }) => cells.has(`${cx}:${cy}`));
+  }
+
+  @Get('layers/:layerId/navigation')
+  async getNavigation(
+    @Param('layerId', ParseIntPipe) layerId: number,
+    @Req() { user }: { user: LayerReader },
+  ): Promise<StarmapLaneDto[]> {
+    const routes = await this.starmapQueryService.getVisibleHyperspaceRoutes(
+      user.sub, layerId, this.explorationService,
+    );
+    return routes.flatMap(route => route.segments.map(segment => ({
+      from: segment.fromSystem.id, to: segment.toSystem.id,
+    })));
   }
 
   @Get('layers/:layerId/sectors')

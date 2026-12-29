@@ -2126,7 +2126,22 @@ export const en: Record<string, string> = {
   'Datenbank wird geladen...': 'Loading database...',
 
   // components/starmap/StarmapView.tsx
+  'Kartenmodus': 'Map mode',
+  'Eigene Filter': 'Custom filters',
+  'Politik': 'Politics',
+  'Militär': 'Military',
+  'Erkundung': 'Exploration',
+  'Wirtschaft': 'Economy',
+  'Minikarte': 'Minimap',
+  'Favorit': 'Favorite',
+  'Favoriten': 'Favorites',
+  'Keine Favoriten': 'No favorites',
+  'Hyperraumrouten': 'Hyperspace routes',
   'Kartenebene': 'Map layer',
+  'Territorium erneut laden': 'Reload territory',
+  'Filter & Details': 'Filters & details',
+  'Vergrößern': 'Zoom in',
+  'Verkleinern': 'Zoom out',
 
   // pages/database.tsx
   'Alle bekannten Ebenen': 'All known layers',
@@ -4365,6 +4380,9 @@ export const en: Record<string, string> = {
   'Allianzschiffe': 'Alliance ships',
   'Partnerschiffe': 'Partner ships',
   'Sektor {{index}}': 'Sector {{index}}',
+  'System öffnen': 'Open system',
+  'Zur Galaxie': 'Back to galaxy',
+  'Systemfelder nicht verfügbar.': 'System fields unavailable.',
   'Systemfelder laden': 'Load system fields',
   'Feld {{cx}} | {{cy}}': 'Field {{cx}} | {{cy}}',
   'Sektor {{num}} ({{minCx}}|{{minCy}} bis {{maxCx}}|{{maxCy}})':
