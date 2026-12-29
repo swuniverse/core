@@ -59,7 +59,7 @@ function setup() {
     regionDiscoveries: repo([{ userId: 7, mapRegionId: 4 }]),
     systemExplorations: {
       ...repo([{ starSystemId: 90 }]),
-      manager: { getRepository: (entity: Function) => entity.name === 'Colony' ? colonies : plans },
+      manager: { getRepository: (entity: { name: string }) => entity.name === 'Colony' ? colonies : plans },
     },
   };
   const query = new GalaxyFieldDetailsQuery(
