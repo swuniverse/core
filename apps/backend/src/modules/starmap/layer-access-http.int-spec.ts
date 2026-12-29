@@ -100,8 +100,8 @@ describe('Layer access through the authenticated production application (Postgre
   });
 
   async function request(path: string, role: 'player' | 'admin' | 'editor' = 'player') {
-    // JwtStrategy reads permissions from the database, not from the token.
-    await source.getRepository(User).update(userId, { permissions: role === 'editor' ? ['MAP_EDITOR'] : [] });
+    // JwtStrategy checks the database for both admin status and permissions.
+    await source.getRepository(User).update(userId, { isAdmin: role === 'admin', permissions: role === 'editor' ? ['MAP_EDITOR'] : [] });
     return fetch(`${await app.getUrl()}/api/${path}`, {
       headers: { Authorization: `Bearer ${jwt.sign({
         sub: userId, username: 'layer-reader', faction: 'REBEL_ALLIANCE',
