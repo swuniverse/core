@@ -82,6 +82,28 @@ async function observe(source: DataSource) {
   );
 }
 
+/**
+ * Leaves out what later balance migrations changed on purpose (ArmourAndShieldsInPercent, WeaponsByTargetSize):
+ * the values of armour, shields and guns, the ion cannon, and which guns a hull may take. Everything else is compared.
+ */
+function withoutLaterBalance<T>(reference: T): T {
+  const ION = 'Ionenkanone';
+  const copy = structuredClone(reference) as any;
+  const isIon = (row: any) => row.name === ION || row.moduleType === ION || (row.outputCommodityId >= 800000401 && row.outputCommodityId <= 800000406);
+  for (const key of ['modules', 'availableModules', 'fabrication', 'moduleStatistics'])
+    copy[key] = copy[key].filter((row: any) => !isIon(row));
+  for (const module of [...copy.modules, ...copy.availableModules]) {
+    if (module.category === 'HULL') delete module.public?.baseHullPoints;
+    if (module.category === 'SHIELDS') delete module.secret?.baseShieldStrength;
+    if (module.name === 'Schwerer Turbolaser') delete module.secret?.baseDamage;
+    delete module.secret?.fighterHitFactor;
+  }
+  const guns = /^module\.weapons?\.(turbolaser|blasterkanone|schwerer-turbolaser|schwere-blasterkanone|ionenkanone)-/;
+  for (const value of Object.values<any>(copy.classes))
+    value.allowedItems = value.allowedItems.filter((itemKey: string) => !guns.test(itemKey));
+  return copy;
+}
+
 describe('Wave one gameplay reference (PostgreSQL)', () => {
   let source: DataSource;
   let beforeSeed: Awaited<ReturnType<typeof observe>>;
@@ -169,13 +191,13 @@ describe('Wave one gameplay reference (PostgreSQL)', () => {
       stat.shipyardType = item?.shipyardType ?? 'SHIELDS';
       stat.shipyardGroup = item?.shipyardGroup ?? 'DEFENSE_SYSTEMS';
     }
-    const migratedExpected = remapCatalogReferences(remapCommodityJson(expected, completeCommodityMap));
-    expect(beforeSeed).toStrictEqual(migratedExpected);
-    expect(seeded).toStrictEqual(migratedExpected);
+    const migratedExpected = withoutLaterBalance(remapCatalogReferences(remapCommodityJson(expected, completeCommodityMap)));
+    expect(withoutLaterBalance(beforeSeed)).toStrictEqual(migratedExpected);
+    expect(withoutLaterBalance(seeded)).toStrictEqual(migratedExpected);
     expect(Object.keys(seeded.classes)).toHaveLength(76);
-    expect(seeded.modules).toHaveLength(50);
-    expect(seeded.fabrication).toHaveLength(173);
-    expect(seeded.moduleStatistics).toHaveLength(153);
+    expect(seeded.modules).toHaveLength(37);
+    expect(seeded.fabrication).toHaveLength(179);
+    expect(seeded.moduleStatistics).toHaveLength(159);
   });
 
   it('splits shared rumps and leaves escape pods without one', async () => {

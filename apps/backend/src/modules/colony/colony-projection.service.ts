@@ -2090,6 +2090,15 @@ export class ColonyProjectionService {
       const percent = Math.round((multiplier - 1) * 100);
       effects.push(`Torpedoleistung: ${this.formatSignedPercent(percent)}`);
     }
+    // Deviations from the normal 100 %.
+    for (const [key, label] of [
+      ['fighterHitFactor', 'Trefferchance großer Schiffe gegen Jäger'],
+      ['shieldDamageFactor', 'Schaden an Schilden'],
+      ['hullDamageFactor', 'Schaden an der Hülle'],
+    ]) {
+      const factor = definition.secret[key];
+      if (typeof factor === 'number' && factor !== 100) effects.push(`${label}: ${this.formatSignedPercent(factor - 100)}`);
+    }
 
     return effects.length > 0 ? effects.join('; ') : null;
   }

@@ -1,6 +1,6 @@
 import {
   MODULE_PUBLIC_FIELDS,
-  MODULE_SECRET_FIELDS,
+  MODULE_SECRET_FIELDS as MODULE_SECRET_FIELDS_V1,
   MODULE_COST_FIELDS,
   ITEM_OPTION_FIELDS,
   FABRICATION_RELATION_TABLES,
@@ -16,6 +16,9 @@ import type {
 import { upsert } from './game-data-upsert';
 import { writeGameDataYaml } from './game-data-yaml';
 import { isDeepStrictEqual } from 'node:util';
+
+/** The first normalized fields plus those later migrations added; the V1 list belongs to its migration. */
+const MODULE_SECRET_FIELDS = [...MODULE_SECRET_FIELDS_V1, 'fighterHitFactor', 'shieldDamageFactor', 'hullDamageFactor'];
 
 const files = [
   'weapons',

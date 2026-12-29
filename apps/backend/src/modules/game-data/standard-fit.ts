@@ -1,4 +1,4 @@
-import { isHeavyWeapon, weaponAllowedForRole, ROLE_WEAPON_PROFILES } from './ship-class-rules';
+import { weaponInStandardFit } from './ship-class-rules';
 
 export interface FitItem {
   outputCommodityId: number;
@@ -31,7 +31,6 @@ export interface StandardFitInput {
  * a module of the other faction is never taken. Slots without a fitting module stay empty.
  */
 export function generateStandardFit(input: StandardFitInput): Array<{ slotId: string; commodityId: number }> {
-  const hasProfile = input.role in ROLE_WEAPON_PROFILES;
   const selections: Array<{ slotId: string; commodityId: number }> = [];
   let hangarsLeft = input.hangars?.count ?? 0;
   for (const slot of input.slots) {
@@ -50,7 +49,7 @@ export function generateStandardFit(input: StandardFitInput): Array<{ slotId: st
           item.shipyardType === slot.moduleCategory &&
           item.moduleLevel === level &&
           (!item.faction || item.faction === input.factionKey) &&
-          (hasProfile ? weaponAllowedForRole(input.role, item.moduleType) : !isHeavyWeapon(item.moduleType)) &&
+          weaponInStandardFit(input.role, item.moduleType) &&
           (input.allowed?.(item) ?? true),
       )
       .sort((a, b) => Number(Boolean(a.faction)) - Number(Boolean(b.faction)) || a.outputCommodityId - b.outputCommodityId);

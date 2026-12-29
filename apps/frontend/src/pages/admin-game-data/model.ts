@@ -197,6 +197,9 @@ const moduleSecretKeys = [
   'shuttleLaunchCapacity',
   'weaponFamily',
   'projectileDamageMultiplier',
+  'fighterHitFactor',
+  'shieldDamageFactor',
+  'hullDamageFactor',
 ];
 const moduleCostKeys = [
   'credits',

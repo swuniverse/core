@@ -124,6 +124,9 @@ const moduleSecretFields = [
   'shuttleLaunchCapacity',
   'weaponFamily',
   'projectileDamageMultiplier',
+  'fighterHitFactor',
+  'shieldDamageFactor',
+  'hullDamageFactor',
 ];
 const crewPositions = [
   'CAPTAIN',
@@ -271,6 +274,9 @@ function labelFor(field: string): string {
         shuttleLaunchCapacity: 'Shuttlekapazität',
         weaponFamily: 'Waffenfamilie',
         projectileDamageMultiplier: 'Projektilschadensfaktor',
+        fighterHitFactor: 'Trefferchance gegen Jäger in %',
+        shieldDamageFactor: 'Schaden an Schilden in %',
+        hullDamageFactor: 'Schaden an der Hülle in %',
       } as Record<string, string>
     )[field] ?? field
   );
