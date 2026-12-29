@@ -76,7 +76,7 @@ export function StarmapView({
   target?: StarmapTarget | null;
   openFront?: boolean;
 }) {
-  const [panel, setPanel] = useState(true);
+  const [panel, setPanel] = useState(() => !!urlTarget || !window.matchMedia?.('(max-width: 1023px)').matches);
   const panelButton = useRef<HTMLButtonElement>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selectedLayer, setSelectedLayer] = useState<Layer | null>(null);
@@ -98,10 +98,11 @@ export function StarmapView({
     const saved = loadOverlays();
     return openFront ? { ...saved, front: true } : saved;
   });
+  const unlocked = useFrontAccess();
   const overlays = mode === 'Eigene Filter' ? manual : {
     ...DEFAULT_OVERLAYS,
     territory: mode === 'Politik',
-    front: mode === 'Militär',
+    front: mode === 'Militär' && unlocked,
     impassable: mode === 'Navigation',
     fieldEffects: mode === 'Navigation',
     sensorCoverage: mode === 'Erkundung' || mode === 'Militär',
@@ -152,7 +153,7 @@ export function StarmapView({
       setOpenedSystemIds([]);
       setRevision(version);
       setFields(loaded);
-      setSelectedField(current => loaded.find(field => field.id === current?.id) ?? null);
+      setSelectedField(current => current ? loaded.find(field => field.id === current.id) ?? null : null);
       setSelectedSystem(current => current ? loaded.find(field => field.starSystem?.id === current.id)?.starSystem ?? null : null);
       if (target?.layerId === layer.id) {
         const field = loaded.find(({ cx, cy }) => cx === target.x && cy === target.y) ?? null;
@@ -206,7 +207,6 @@ export function StarmapView({
 
   const selectedLayerId = selectedLayer?.id ?? null;
 
-  const unlocked = useFrontAccess();
   const showFront = unlocked && overlays.front;
   const front = useCivilWarFront(showFront ? selectedLayerId : null);
   const { targets: frontTargets, cells: frontCells } = useMemo(
@@ -271,16 +271,19 @@ export function StarmapView({
 
   // While the zoom shows the system grids, ships in an opened system sit at
   // their system position; otherwise they stay bundled at the system cell.
+  const systemsById = useMemo(() => new Map(fields.flatMap(field =>
+    field.starSystem ? [[field.starSystem.id, field.starSystem] as const] : []
+  )), [fields]);
   const openSystemGrids = useMemo(() => {
     const open = new Map<number, StarmapOpenSystemGrid>();
     if (!inlineSystemsVisible) return open;
     for (const systemId of openedSystemIds) {
       const grid = systemGrids.get(systemId);
-      const anchor = fields.find((field) => field.starSystem?.id === systemId)?.starSystem;
+      const anchor = systemsById.get(systemId);
       if (grid && anchor) open.set(systemId, { grid, anchor });
     }
     return open;
-  }, [fields, inlineSystemsVisible, openedSystemIds, systemGrids]);
+  }, [systemsById, inlineSystemsVisible, openedSystemIds, systemGrids]);
   const contactBundles = useMemo(
     () =>
       bundleStarmapContacts(
@@ -298,8 +301,8 @@ export function StarmapView({
     contactBundles.find((bundle) => bundle.key === selectedContactKey) ?? null;
   const systemName = useCallback(
     (systemId: number) =>
-      fields.find((field) => field.starSystem?.id === systemId)?.starSystem?.name ?? null,
-    [fields],
+      systemsById.get(systemId)?.name ?? null,
+    [systemsById],
   );
 
   function selectSystem(system: StarSystem) {
@@ -428,7 +431,7 @@ export function StarmapView({
         </div>
       )}
       {/* Main */}
-      <div className="relative flex flex-1 min-h-0 gap-2 max-lg:flex-col max-lg:min-h-[65svh]">
+      <div className="relative flex flex-1 min-h-0 gap-2 max-lg:flex-col max-lg:h-[clamp(34rem,calc(100svh-15rem),80svh)] max-lg:flex-none">
         <div className="relative flex-1 min-w-0 min-h-[280px]">
           {selectedLayer && (
             <StarmapCanvas
@@ -474,7 +477,7 @@ export function StarmapView({
               }
             />
           )}
-          <div className="absolute left-3 top-12 z-20 flex flex-col divide-y divide-swu-border overflow-hidden rounded-lg border border-swu-border bg-swu-bg/95 text-swu-primary shadow-lg">
+          <div className="absolute left-10 top-10 z-20 flex flex-col divide-y divide-swu-border overflow-hidden rounded-lg border border-swu-border bg-swu-bg/95 text-swu-primary shadow-lg">
             <button aria-label={t('Vergrößern')} onClick={() => canvasRef.current?.zoomIn()} className="size-10 text-lg hover:bg-swu-accent/20">+</button>
             <button aria-label={t('Verkleinern')} onClick={() => canvasRef.current?.zoomOut()} className="size-10 text-lg hover:bg-swu-accent/20">−</button>
           </div>

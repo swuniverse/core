@@ -1,4 +1,4 @@
-import { drawLabels, indexMap } from './map-labels';
+import { drawAxes, drawLabels, indexMap } from './map-labels';
 import { detailLevel, pinch, zoomAt } from './camera';
 import {
   useCallback,
@@ -141,7 +141,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
     const viewport = useRef<SVGRectElement>(null);
-    const [mini, setMini] = useState(true);
+    const [mini, setMini] = useState(() => !window.matchMedia?.('(max-width: 640px)').matches);
     const knownPath = useMemo(() => fields.map(f => `M${f.cx-1} ${f.cy-1}h1v1h-1Z`).join(''), [fields]);
     const overlayRef = useRef<HTMLCanvasElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
@@ -236,6 +236,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       context.fillStyle = 'rgba(8, 8, 24, 0.95)';
       context.fillRect(0, 0, width, AXIS_SIZE);
       context.fillRect(0, AXIS_SIZE, AXIS_SIZE, height - AXIS_SIZE);
+      drawAxes(context, state, AXIS_SIZE, width, height, layer);
       drawLabels(context, indexRef.current, state, AXIS_SIZE, width, height);
       const field = selectedFieldRef.current;
       if (field) {
@@ -352,8 +353,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         MIN_SCALE,
         MAX_SCALE,
       );
-      state.viewX = extent.minX * CELL_SIZE;
-      state.viewY = extent.minY * CELL_SIZE;
+      state.viewX = (extent.minX + extent.maxX) * CELL_SIZE/2 - (app.screen.width - AXIS_SIZE)/(2*state.scale);
+      state.viewY = (extent.minY + extent.maxY) * CELL_SIZE/2 - (app.screen.height - AXIS_SIZE)/(2*state.scale);
       updateView();
     }, [layer, updateView]);
 
@@ -375,7 +376,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         const x = (field.cx - 1) * CELL_SIZE;
         const y = (field.cy - 1) * CELL_SIZE;
         const passable = field.passableOverride ?? field.fieldType.passable;
-        if (showImpassable && !passable) {
+        if (showImpassable && (field.details?.isImpassable ?? (passable === false))) {
           graphics.rect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4).stroke({ color: 0xef4444, width: 2, alpha: 0.9 });
           graphics.moveTo(x + 4, y + 4).lineTo(x + CELL_SIZE - 4, y + CELL_SIZE - 4).stroke({ color: 0xef4444, width: 1.5, alpha: 0.75 });
         }
@@ -610,9 +611,10 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           fallback.rect(x, y, CELL_SIZE, CELL_SIZE).fill({ color: FIELD_TYPE_COLORS[field.fieldType.key] ?? 0x0a0a1a });
           terrain.addChild(fallback);
         }
-        if (signal.aborted || container.destroyed || !field.systemTypeId) return;
+        const type = field.systemTypeId ?? field.starSystem?.systemTypeId;
+        if (signal.aborted || container.destroyed || !type) return;
         try {
-          const texture = await Assets.load(field.starSystem?.isMapOnly ? starWarsMarkerImage(field.starSystem.landmarkKey, field.systemTypeId) : systemTypeImage(field.systemTypeId));
+          const texture = await Assets.load(field.starSystem?.isMapOnly ? starWarsMarkerImage(field.starSystem.landmarkKey, type) : systemTypeImage(type));
           if (signal.aborted || container.destroyed) return;
           const sprite = new Sprite(texture);
           const size = field.starSystem?.isMapOnly ? CELL_SIZE * 0.6 : CELL_SIZE * 1.15;
@@ -620,7 +622,12 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           sprite.width = size;
           sprite.height = size;
           icons.addChild(sprite);
-        } catch { /* optional system asset */ }
+        } catch {
+          if (signal.aborted || container.destroyed) return;
+          const marker = new Graphics();
+          marker.circle(x + CELL_SIZE/2, y + CELL_SIZE/2, 4).fill({ color: 0xffe6a8 });
+          icons.addChild(marker);
+        }
       }));
     }, [fields, layer, nebulaCloudIndex]);
 
@@ -818,6 +825,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         if (field !== state.hoveredField) onFieldHoverRef.current?.(field);
         state.hoveredField = field;
         const tooltip = tooltipRef.current;
+        if (tooltip && !field) tooltip.style.display = 'none';
         if (tooltip && field) {
           tooltip.textContent = fieldTooltipLines(field).join('\n');
           tooltip.style.display = 'block';
@@ -871,7 +879,18 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         drawOverlay();
       };
       resize();
+      let previousWidth = containerRef.current?.clientWidth;
+      let previousHeight = containerRef.current?.clientHeight;
       const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+        const element = containerRef.current;
+        if (!element) return;
+        const state = stateRef.current;
+        if (previousWidth && previousHeight) {
+          state.viewX += (previousWidth - element.clientWidth) / (2 * state.scale);
+          state.viewY += (previousHeight - element.clientHeight) / (2 * state.scale);
+        }
+        previousWidth = element.clientWidth;
+        previousHeight = element.clientHeight;
         appRef.current?.resize?.();
         resize();
         updateView();
@@ -935,7 +954,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
             onClick={() => setMini(!mini)}>{t('Minikarte')} {mini ? '−' : '+'}</button>
           <svg aria-hidden="true" viewBox={`0 0 ${layer.width} ${layer.height}`}
             style={{display: mini ? 'block' : 'none', aspectRatio: layer.width / layer.height}}
-            className="w-24 cursor-crosshair bg-black lg:w-32"
+            className="w-20 max-h-32 cursor-crosshair bg-black lg:w-32" preserveAspectRatio="none"
             onClick={event => {
               const box = event.currentTarget.getBoundingClientRect();
               centerAt((event.clientX-box.left)*layer.width/box.width+.5, (event.clientY-box.top)*layer.height/box.height+.5);
