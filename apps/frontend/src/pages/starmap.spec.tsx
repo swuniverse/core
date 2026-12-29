@@ -247,7 +247,7 @@ describe('StarmapPage known layer choices', () => {
     const select = await screen.findByRole('combobox', { name: 'Kartenebene' });
     expect(Array.from(select.querySelectorAll('option')).map((option) => option.textContent)).toEqual(['Galaxis', 'Known companion']);
     expect(apiMocks.get.mock.calls.some(([path]) => String(path).startsWith('/starmap/layers/4/'))).toBe(false);
-    expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/fields');
+    expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/textures');
   });
 });
 
@@ -458,9 +458,9 @@ describe('StarmapPage ship layer', () => {
 
     await act(async () => Promise.resolve());
     const refreshed = apiMocks.get.mock.calls.slice(before).map(([path]) => path);
-    expect(refreshed).toContain('/starmap/layers/3/fields');
+    expect(refreshed).toContain('/starmap/layers/3/textures');
     expect(refreshed).toContain('/spacecraft/starmap-contacts?layerId=3');
-    expect(refreshed.some((path) => String(path).includes('/influence/'))).toBe(true);
+    expect(refreshed.filter(path => String(path).includes('/influence'))).toEqual(['/starmap/layers/3/influence']);
     expect(mapOverlayRequests()).toEqual([]);
   });
 
@@ -491,7 +491,7 @@ describe('StarmapPage ship layer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
 
     await waitFor(() => expect(map.getAttribute('data-fields')).toBe('40,41;12,14;13,14'));
-    expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/fields');
+    expect(apiMocks.get).toHaveBeenCalledWith('/starmap/layers/3/textures');
     canvas.unmount();
   });
 
@@ -499,7 +499,7 @@ describe('StarmapPage ship layer', () => {
     const get = apiMocks.get.getMockImplementation()!;
     let rejectGraphics!: (error: Error) => void;
     apiMocks.get.mockImplementation((path: string) =>
-      path === '/starmap/layers/3/fields'
+      path === '/starmap/layers/3/textures'
         ? new Promise((_, reject) => { rejectGraphics = reject; })
         : get(path),
     );
@@ -513,7 +513,7 @@ describe('StarmapPage ship layer', () => {
     expect(screen.getByRole('alert').textContent).toContain('Kartengrafiken');
     expect(screen.getByTestId('starmap-canvas')).toBe(map);
     fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
-    expect(apiMocks.get.mock.calls.filter(([path]) => path === '/starmap/layers/3/fields')).toHaveLength(2);
+    expect(apiMocks.get.mock.calls.filter(([path]) => path === '/starmap/layers/3/textures')).toHaveLength(2);
   });
 
   it('loads the contacts of the displayed layer and draws a marker per cell', async () => {

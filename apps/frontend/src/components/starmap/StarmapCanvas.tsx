@@ -66,6 +66,7 @@ export interface ColonizationTargetHint {
 }
 
 interface StarmapCanvasProps {
+  revision?: number;
   layer: Pick<StarmapLayerDto, 'id' | 'name' | 'width' | 'height' | 'sectorSize'>;
   fields: StarmapGalaxyFieldDto[];
   selectedSystem: StarmapSystemListItemDto | null;
@@ -113,6 +114,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
   function StarmapCanvas(
     {
       layer,
+      revision,
       fields,
       selectedSystem,
       systemGrids,
@@ -196,7 +198,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     );
 
     useEffect(() => { indexRef.current = index; }, [index]);
-    useEffect(() => { requestedSystemIdsRef.current = new Set(); }, [layer]);
+    useEffect(() => { requestedSystemIdsRef.current = new Set(); }, [layer, revision]);
     useEffect(() => { focusFieldRef.current = focusField; }, [focusField]);
     useEffect(() => { selectedSystemRef.current = selectedSystem; }, [selectedSystem]);
     useEffect(() => { systemGridsRef.current = systemGrids; }, [systemGrids]);
@@ -724,7 +726,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     useEffect(() => { drawMapOverlays(); }, [drawMapOverlays]);
     useEffect(() => { drawSelection(); }, [drawSelection, selectedSystem]);
     useEffect(() => { renderInlineSystems(); }, [renderInlineSystems, openedSystemIds, systemGrids]);
-    useEffect(() => { updateView(); }, [index, selectedField, selectedSector, showGrid, updateView]);
+    useEffect(() => { updateView(); }, [index, revision, selectedField, selectedSector, showGrid, updateView]);
 
     useEffect(() => {
       if (!ready) return;

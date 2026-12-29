@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   WsEventType,
   type StarmapGalaxyFieldDto,
+  type StarmapTextureDto,
   type StarmapLayerDto,
   type StarmapSystemGridDto,
   type StarmapSystemListItemDto,
@@ -99,9 +100,10 @@ export function StarmapView({
   const contactLayerIdRef = useRef<number | null>(null);
   const canvasRef = useRef<StarmapCanvasHandle>(null);
   const systemGridsRef = useRef<Map<number, SystemGrid>>(new Map());
-  const openingSystemsRef = useRef<Map<number, Promise<SystemGrid>>>(new Map());
+  const openingSystemsRef = useRef<Map<number, Promise<SystemGrid | null>>>(new Map());
   const openedSystemIdsRef = useRef<number[]>([]);
 
+  const [revision, setRevision] = useState(0);
   const loadVersion = useRef(0);
   const [loadError, setLoadError] = useState<{ message: string; retry: () => void } | null>(null);
 
@@ -111,7 +113,7 @@ export function StarmapView({
       if (version !== loadVersion.current) return;
       setLoadError(null);
       try {
-        const fullFields = await api.get<GalaxyField[]>(path);
+        const fullFields = await api.get<StarmapTextureDto[]>(`/starmap/layers/${layer.id}/textures`);
         if (version !== loadVersion.current) return;
         const textures = new Map(fullFields.filter((field) => field.nebulaTexture).map((field) => [field.id, field]));
         if (textures.size === 0) return;
@@ -131,7 +133,15 @@ export function StarmapView({
     try {
       const loaded = await api.get<GalaxyField[]>(`${path}?includeNebulaTextures=false`);
       if (version !== loadVersion.current) return;
+      systemGridsRef.current = new Map();
+      openingSystemsRef.current.clear();
+      setSystemGrids(new Map());
+      openedSystemIdsRef.current = [];
+      setOpenedSystemIds([]);
+      setRevision(version);
       setFields(loaded);
+      setSelectedField(current => loaded.find(field => field.id === current?.id) ?? null);
+      setSelectedSystem(current => current ? loaded.find(field => field.starSystem?.id === current.id)?.starSystem ?? null : null);
       if (target?.layerId === layer.id) {
         const field = loaded.find(({ cx, cy }) => cx === target.x && cy === target.y) ?? null;
         setSelectedField(field);
@@ -178,11 +188,6 @@ export function StarmapView({
     setSelectedField(null);
     setSelectedSector(null);
     setFields([]);
-    systemGridsRef.current = new Map();
-    openingSystemsRef.current.clear();
-    setSystemGrids(new Map());
-    openedSystemIdsRef.current = [];
-    setOpenedSystemIds([]);
     setLoading(true);
     await loadFields(layer, ++loadVersion.current);
   }
@@ -227,29 +232,29 @@ export function StarmapView({
   useSocket(WsEventType.SHIP_MOVED, () => void loadContacts());
   useSocket(WsEventType.SPACECRAFT_EVENT, () => void loadContacts());
 
+  const influenceVersion = useRef(0);
+  const [influenceFailed, setInfluenceFailed] = useState(false);
   const loadInfluence = useCallback(async () => {
-    if (!selectedLayer || !overlays.territory) {
+    const version = ++influenceVersion.current;
+    setInfluenceFailed(false);
+    if (!selectedLayerId || !overlays.territory) {
       setInfluence([]);
       return;
     }
-    const sectorColumns = Math.ceil(selectedLayer.width / selectedLayer.sectorSize);
-    const sectorRows = Math.ceil(selectedLayer.height / selectedLayer.sectorSize);
-    const sectors = Array.from(
-      { length: sectorColumns * sectorRows },
-      (_, index) => ({ x: index % sectorColumns, y: Math.floor(index / sectorColumns) }),
-    );
-    const loaded = await Promise.all(
-      sectors.map(({ x, y }) =>
-        api.get<StarmapInfluenceAreaDto[]>(
-          `/starmap/layers/${selectedLayer.id}/influence/${x}/${y}`,
-        ),
-      ),
-    );
-    setInfluence(loaded.flat());
-  }, [overlays.territory, selectedLayer]);
+    try {
+      const loaded = await api.get<StarmapInfluenceAreaDto[]>(
+        `/starmap/layers/${selectedLayerId}/influence`,
+      );
+      if (influenceVersion.current === version) setInfluence(loaded);
+    } catch {
+      if (influenceVersion.current === version) setInfluenceFailed(true);
+    }
+  }, [overlays.territory, selectedLayerId]);
 
+  useEffect(() => { setInfluence([]); }, [selectedLayerId]);
   useLiveEffect(() => {
     void loadInfluence();
+    return () => { influenceVersion.current++; };
   }, [loadInfluence]);
 
   // While the zoom shows the system grids, ships in an opened system sit at
@@ -304,30 +309,23 @@ export function StarmapView({
     if (options?.select !== false) setSelectedSystem(system);
     const cached = systemGridsRef.current.get(system.id);
     if (cached) {
-      // Alle Systeme werden bereits im Hintergrund vorab geladen (siehe
-      // useEffect unten) - ohne dieses markSystemOpened() blieb ein Klick auf
-      // "Systemfelder laden" wirkungslos, sobald die Grid-Daten schon im
-      // Cache lagen: renderInlineSystems() rendert nur, was in
-      // openedSystemIds steht, das wurde hier aber nie gesetzt.
       markSystemOpened(system.id);
       return cached;
     }
     const pending = openingSystemsRef.current.get(system.id);
     if (pending) return pending;
-    const request = api.get<SystemGrid>(`/starmap/systems/${system.id}/grid`);
+    const request = api.get<SystemGrid>(`/starmap/systems/${system.id}/grid`).catch(() => null);
     openingSystemsRef.current.set(system.id, request);
     try {
       const grid = await request;
+      if (!grid || openingSystemsRef.current.get(system.id) !== request) return null;
       const grids = new Map(systemGridsRef.current).set(system.id, grid);
       systemGridsRef.current = grids;
       setSystemGrids(grids);
       markSystemOpened(system.id);
       return grid;
-    } catch {
-      // Not explored/cartographed: the system cannot be entered.
-      return null;
     } finally {
-      openingSystemsRef.current.delete(system.id);
+      if (openingSystemsRef.current.get(system.id) === request) openingSystemsRef.current.delete(system.id);
     }
   }, [markSystemOpened]);
 
@@ -392,6 +390,9 @@ export function StarmapView({
         </button>
       </div>
 
+      {influenceFailed && <button className="text-xs text-swu-negative" onClick={loadInfluence}>
+        {t('Territorium erneut laden')}
+      </button>}
       {loadError && (
         <div role="alert" className="shrink-0 text-sm text-swu-negative">
           {loadError.message}{' '}
@@ -406,6 +407,7 @@ export function StarmapView({
               ref={canvasRef}
               layer={selectedLayer}
               fields={fields}
+              revision={revision}
               selectedSystem={selectedSystem}
               openedSystemIds={openedSystemIds}
               systemGrids={systemGrids}
