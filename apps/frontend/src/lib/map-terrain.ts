@@ -1,5 +1,15 @@
 import { spaceBackgroundTile, starTileImage } from './assets';
 
+/** Zero-based cell in the 40 × 40 space background atlas. */
+export function spaceAtlasTile(image: string) {
+  const tile = /^(.*\/map\/starmap)\/(\d{2})(\d{2})\.png$/.exec(image);
+  return tile ? {
+    sheet: `${tile[1]}.webp`,
+    column: Number(tile[3]) - 1,
+    row: Number(tile[2]) - 1,
+  } : null;
+}
+
 export type TerrainFieldType = {
   id: number;
   key: string;

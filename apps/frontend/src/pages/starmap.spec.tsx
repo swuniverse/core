@@ -150,6 +150,7 @@ const layerThreeFields = [
     passableOverride: null,
     fieldType: { key: 'EMPTY_SPACE', name: 'Weltraum' },
     starSystem: kessel,
+    details: { databaseSystemId: 7, effectTexts: [] },
   },
   {
     id: 501,
@@ -174,13 +175,6 @@ function mockApi() {
     if (path === '/starmap/layers') return Promise.resolve(layers);
     if (path.startsWith('/starmap/layers/3/fields'))
       return Promise.resolve(layerThreeFields);
-    if (path === '/starmap/systems/7/grid') {
-      return Promise.resolve({
-        system: kessel,
-        fields: [],
-        celestialObjects: [],
-      });
-    }
     const contacts = path.match(
       /^\/spacecraft\/starmap-contacts\?layerId=(\d+)$/,
     );
@@ -292,11 +286,12 @@ describe('StarmapPage URL target', () => {
     expect(screen.getByText('System: Kessel')).toBeTruthy();
   });
 
-  it('fits a selected system in the same map once its grid is available', async () => {
+  it('links a charted system only to the database', async () => {
     renderPage('/starmap?layer=3&x=40&y=41');
-    fireEvent.click(await screen.findByRole('button', { name: 'System öffnen' }));
-    await screen.findByText(/Zur Galaxie/);
-    expect(screen.queryByLabelText('Vergrößern')).toBeNull();
+    const link = await screen.findByRole('link', { name: 'Datenbank' });
+    expect(link.getAttribute('href')).toBe('/database/systems/7');
+    expect(screen.queryByText('System öffnen')).toBeNull();
+    expect(apiMocks.get).not.toHaveBeenCalledWith('/starmap/systems/7/grid');
   });
 
   it('does not select an unseen system requested in the URL', async () => {
@@ -400,12 +395,6 @@ describe('StarmapPage ship layer', () => {
     expect(screen.getByText('+61')).toBeTruthy();
     expect(screen.getByText("Zum Einsatz").getAttribute("href")).toBe("/missions?system=7");
     expect(screen.getByText(/Letzte Änderung \+2/)).toBeTruthy();
-    fireEvent.click(screen.getByText('System öffnen'));
-    await screen.findByText(/Zur Galaxie/);
-    expect(marker()).toBeNull();
-    expect(borders()).toBeNull();
-    fireEvent.click(screen.getByText(/Zur Galaxie/));
-    expect(marker()).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bürgerkrieg' }));
     expect(marker()).toBeNull();
     expect(borders()).toBeNull();
@@ -934,152 +923,6 @@ describe('StarmapPage ship layer', () => {
       expect(within(bundle).getByText('3')).toBeTruthy();
       expect(within(bundle).getByText('◆')).toBeTruthy();
       expect(within(bundle).getByText('+×')).toBeTruthy();
-    });
-  });
-
-  describe('in the opened system grid', () => {
-    const openSystemGrid = async () => {
-      await screen.findByRole('button', { name: '2 Schiffe bei 40|41' });
-      fireEvent.click(
-        screen.getByRole('button', { name: 'System öffnen' }),
-      );
-    };
-    const worldPosition = (marker: HTMLElement) => ({
-      left: parseFloat(marker.style.left),
-      top: parseFloat(marker.style.top),
-    });
-
-    it('places contacts with a system position at their system coordinates', async () => {
-      renderPage('/starmap?layer=3&x=40&y=41');
-      await openSystemGrid();
-
-      const adler = await screen.findByRole('button', {
-        name: 'Schiff Adler bei Kessel 12|13',
-      });
-      const sperber = screen.getByRole('button', {
-        name: 'Schiff Sperber bei Kessel 2|2',
-      });
-      expect(
-        screen.queryByRole('button', { name: '2 Schiffe bei 40|41' }),
-      ).toBeNull();
-      // Both lie inside the system cell 40|41 (cell size 30 px) ...
-      for (const marker of [adler, sperber]) {
-        const { left, top } = worldPosition(marker);
-        expect(left).toBeGreaterThan(39 * 30);
-        expect(left).toBeLessThan(40 * 30);
-        expect(top).toBeGreaterThan(40 * 30);
-        expect(top).toBeLessThan(41 * 30);
-      }
-      // ... and Adler (12|13) lies right of and below Sperber (2|2).
-      expect(worldPosition(adler).left).toBeGreaterThan(
-        worldPosition(sperber).left,
-      );
-      expect(worldPosition(adler).top).toBeGreaterThan(
-        worldPosition(sperber).top,
-      );
-      // Galaxy contacts are hidden inside a system.
-      expect(
-        screen.queryByRole('button', { name: 'Schiff Falke bei 4|5' }),
-      ).toBeNull();
-    });
-
-    it('bundles the same contacts at the system cell again on the galaxy map', async () => {
-      renderPage('/starmap?layer=3&x=40&y=41');
-      await openSystemGrid();
-      await screen.findByRole('button', {
-        name: 'Schiff Adler bei Kessel 12|13',
-      });
-
-      fireEvent.click(
-        screen.getByRole('button', { name: /Zur Galaxie/ }),
-      );
-
-      expect(
-        screen.getByRole('button', { name: '2 Schiffe bei 40|41' }),
-      ).toBeTruthy();
-      expect(
-        screen.queryByRole('button', { name: 'Schiff Adler bei Kessel 12|13' }),
-      ).toBeNull();
-    });
-
-    it('bundles contacts on the same system field with a count', async () => {
-      contactsByLayer[3].push(
-        ownContact({
-          spacecraftId: 13,
-          spacecraftName: 'Habicht',
-          location: {
-            scope: 'SYSTEM',
-            locationId: 1100,
-            systemId: 7,
-            x: 12,
-            y: 13,
-          },
-          galaxyCell: { layerId: 3, x: 40, y: 41 },
-        }),
-      );
-      renderPage('/starmap?layer=3&x=40&y=41');
-      await screen.findByRole('button', { name: '3 Schiffe bei 40|41' });
-      fireEvent.click(
-        screen.getByRole('button', { name: 'System öffnen' }),
-      );
-
-      const bundle = await screen.findByRole('button', {
-        name: '2 Schiffe bei Kessel 12|13',
-      });
-      expect(within(bundle).getByText('2')).toBeTruthy();
-    });
-
-    it('hides contacts in other systems', async () => {
-      contactsByLayer[3] = [
-        ownContact({
-          spacecraftId: 14,
-          spacecraftName: 'Kranich',
-          location: {
-            scope: 'SYSTEM',
-            locationId: 1400,
-            systemId: 8,
-            x: 3,
-            y: 4,
-          },
-          galaxyCell: { layerId: 3, x: 60, y: 61 },
-        }),
-      ];
-      renderPage('/starmap?layer=3&x=40&y=41');
-      await screen.findByRole('button', { name: 'Schiff Kranich bei 60|61' });
-
-      fireEvent.click(
-        screen.getByRole('button', { name: 'System öffnen' }),
-      );
-
-      await screen.findByText(/Zur Galaxie/);
-      expect(screen.queryByRole('button', { name: 'Schiff Kranich bei 60|61' })).toBeNull();
-    });
-
-    it('opens the selection panel for a system marker and closes it on return', async () => {
-      renderPage('/starmap?layer=3&x=40&y=41');
-      await openSystemGrid();
-
-      fireEvent.click(
-        await screen.findByRole('button', {
-          name: 'Schiff Adler bei Kessel 12|13',
-        }),
-      );
-
-      const panel = screen.getByRole('region', {
-        name: 'Schiffe auf Feld Kessel 12|13',
-      });
-      expect(within(panel).getByRole('link', { name: 'Adler' })).toBeTruthy();
-      expect(within(panel).getByText('Kessel · 12|13')).toBeTruthy();
-      expect(within(panel).getByText('Hülle 80/120')).toBeTruthy();
-
-      fireEvent.click(screen.getByText(/Zur Galaxie/));
-
-      expect(
-        screen.queryByRole('button', { name: 'Schiff Adler bei Kessel 12|13' }),
-      ).toBeNull();
-      expect(
-        screen.queryByRole('region', { name: 'Schiffe auf Feld Kessel 12|13' }),
-      ).toBeNull();
     });
   });
 });

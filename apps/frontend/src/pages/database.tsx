@@ -2,7 +2,7 @@ import { PlayerName } from '../components/PlayerName';
 import { BbCodeText } from '../components/BbCodeText';
 import { ShipName } from '../components/ShipName';
 import { useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { PlanetImg } from '../components/PlanetImg';
 import {
   ColonyScans,
@@ -385,6 +385,7 @@ export function DatabasePage() {
 }
 
 export function DatabaseSystemDetailPage() {
+  const { state } = useLocation();
   const { id } = useParams<{ id: string }>();
   const [detail, setDetail] = useState<SystemDetail | null>(null);
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
@@ -448,11 +449,11 @@ export function DatabaseSystemDetailPage() {
     }
   };
   return (
-    <section className="space-y-3 p-4 sm:p-6">
+    <section className="swu-map min-w-0 space-y-3 p-2 sm:p-6">
       <SystemCatalogLink />
       <ActionResult messages={actionResult.messages} onClose={actionResult.clear} />
-      <header className="border border-swu-border bg-black/30 px-3 py-2">
-        <h1 className="font-bold text-swu-primary">{detail.name}</h1>
+      <header className="rounded border border-swu-border bg-swu-surface px-3 py-2">
+        <h1 className="font-bold text-amber-200">{detail.name}</h1>
         <p className="text-sm text-swu-muted">
           {t('{{systemTypeName}} · Koordinaten: {{cx}}:{{cy}}', { systemTypeName: detail.systemTypeName, cx: detail.cx, cy: detail.cy })}
         </p>
@@ -468,6 +469,8 @@ export function DatabaseSystemDetailPage() {
       </p>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
         <SystemRasterMap
+          key={detail.id}
+          fromStarmap={state?.fromStarmap === true}
           detail={detail}
           selectedFieldId={selectedFieldId}
           onSelectField={setSelectedFieldId}

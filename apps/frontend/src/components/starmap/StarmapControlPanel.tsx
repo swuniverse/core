@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import type {
   StarmapGalaxyFieldDto,
   StarmapLayerDto,
-  StarmapSystemListItemDto,
 } from '@swuniverse/shared';
 import {
   territoryOwnerTitle,
@@ -37,8 +36,6 @@ interface StarmapControlPanelProps {
   selectedSector: { x: number; y: number } | null;
   onSelectSector: (sector: { x: number; y: number } | null) => void;
   selectedField: StarmapGalaxyFieldDto | null;
-  selectedSystem: StarmapSystemListItemDto | null;
-  onOpenSystem: () => void;
 }
 
 const FACTION_LABELS: Record<string, string> = {
@@ -73,8 +70,6 @@ export function StarmapControlPanel({
   selectedSector,
   onSelectSector,
   selectedField,
-  selectedSystem,
-  onOpenSystem,
 }: StarmapControlPanelProps) {
   const sectorCols = Math.ceil(layer.width / layer.sectorSize);
   const sectorRows = Math.ceil(layer.height / layer.sectorSize);
@@ -99,13 +94,14 @@ export function StarmapControlPanel({
     <>
       {selectedField && (
         <div className="rounded-lg border border-swu-border bg-swu-surface p-3 space-y-3">
-          {selectedSystem && !selectedSystem.isMapOnly && (
-            <button
-              onClick={onOpenSystem}
-              className="map-enter w-full border border-swu-border rounded px-2 py-2 text-xs text-swu-accent hover:bg-swu-accent/10"
+          {selectedField.details?.databaseSystemId != null && !selectedField.starSystem?.isMapOnly && (
+            <Link
+              to={`/database/systems/${selectedField.details.databaseSystemId}`}
+              state={{ fromStarmap: true }}
+              className="map-enter block w-full rounded border border-swu-border px-2 py-2 text-center text-xs"
             >
-              {t('System öffnen')}
-            </button>
+              {t('Datenbank')}
+            </Link>
           )}
           <div className="space-y-0.5" data-tutorial="map-system-details">
             <p className="text-xs font-bold text-swu-primary">{t('Feld')}</p>
@@ -188,14 +184,6 @@ export function StarmapControlPanel({
                   </p>
                 )}
               </>
-            )}
-            {selectedField.details?.databaseSystemId != null && (
-              <Link
-                to={`/database/systems/${selectedField.details.databaseSystemId}`}
-                className="mt-1 block w-full border border-swu-border rounded px-2 py-1 text-center text-xs text-swu-accent hover:bg-swu-accent/10"
-              >
-                {t('Datenbank')}
-              </Link>
             )}
           </div>
         </div>

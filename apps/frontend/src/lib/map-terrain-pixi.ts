@@ -1,5 +1,5 @@
 import { Assets, Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { isNebulaTerrain, type TerrainFieldType } from './map-terrain';
+import { spaceAtlasTile, isNebulaTerrain, type TerrainFieldType } from './map-terrain';
 
 import { getOrganicNebulaMaskCanvas } from './nebula-contour';
 
@@ -14,16 +14,16 @@ const spaceTiles = new Map<string, Texture>();
  * Pixi loads at most one image per CPU core at a time.
  */
 export async function loadTerrainTexture(image: string): Promise<Texture> {
-  const tile = /^(.*\/map\/starmap)\/(\d{2})(\d{2})\.png$/.exec(image);
+  const tile = spaceAtlasTile(image);
   if (!tile) return Assets.load<Texture>(image);
-  const sheet = await Assets.load<Texture>(`${tile[1]}.webp`);
+  const sheet = await Assets.load<Texture>(tile.sheet);
   let texture = spaceTiles.get(image);
   if (!texture) {
     texture = new Texture({
       source: sheet.source,
       frame: new Rectangle(
-        (Number(tile[3]) - 1) * SPACE_TILE_SIZE,
-        (Number(tile[2]) - 1) * SPACE_TILE_SIZE,
+        tile.column * SPACE_TILE_SIZE,
+        tile.row * SPACE_TILE_SIZE,
         SPACE_TILE_SIZE,
         SPACE_TILE_SIZE,
       ),

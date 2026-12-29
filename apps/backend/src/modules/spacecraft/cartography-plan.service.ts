@@ -74,6 +74,35 @@ export function cartographyPlanTarget(
     : systemTarget(plan.starSystemId as number);
 }
 
+const completedPlan = (userId: number) => ({
+  userId,
+  targetType: CartographyTargetType.SYSTEM,
+  status: CartographyPlanStatus.DONE,
+});
+
+const settledColony = (userId: number) => ({
+  userId,
+  isAbandoned: false,
+  activeTicks: MoreThanOrEqual(COLONY_EXPLORATION_TICKS),
+});
+
+/** Batch equivalent of isSystemCharted for the visible, discovered systems. */
+export async function chartedSystemIds(manager: EntityManager, userId: number, ids: number[]) {
+  if (!ids.length) return new Set<number>();
+  const starSystemId = In(ids);
+  const [plans, colonies] = await Promise.all([
+    manager.getRepository(CartographyPlan).find({
+      where: { ...completedPlan(userId), starSystemId },
+      select: ['starSystemId'],
+    }),
+    manager.getRepository(Colony).find({
+      where: { ...settledColony(userId), starSystemId },
+      select: ['starSystemId'],
+    }),
+  ]);
+  return new Set([...plans, ...colonies].flatMap(row => row.starSystemId == null ? [] : [row.starSystemId]));
+}
+
 /**
  * A system counts as charted once the player finished its cartography (with or
  * without reward) or an own colony there was active for 35 ticks. A database
@@ -85,18 +114,8 @@ export async function isSystemCharted(
   starSystemId: number,
 ): Promise<boolean> {
   const [done, settled] = await Promise.all([
-    manager.getRepository(CartographyPlan).existsBy({
-      userId,
-      targetType: CartographyTargetType.SYSTEM,
-      starSystemId,
-      status: CartographyPlanStatus.DONE,
-    }),
-    manager.getRepository(Colony).existsBy({
-      userId,
-      starSystemId,
-      isAbandoned: false,
-      activeTicks: MoreThanOrEqual(COLONY_EXPLORATION_TICKS),
-    }),
+    manager.getRepository(CartographyPlan).existsBy({ ...completedPlan(userId), starSystemId }),
+    manager.getRepository(Colony).existsBy({ ...settledColony(userId), starSystemId }),
   ]);
   return done || settled;
 }

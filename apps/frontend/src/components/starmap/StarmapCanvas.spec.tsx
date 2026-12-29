@@ -138,7 +138,6 @@ const fields: StarmapGalaxyFieldDto[] = [
     effects: [],
   },
 ];
-const systemGrids = new Map();
 const influence: [] = [];
 const emptyFields: [] = [];
 const contacts: [] = [];
@@ -188,7 +187,6 @@ describe('StarmapCanvas arrival focus', () => {
     const props = {
       layer,
       fields,
-      systemGrids,
       selectedField: null,
       influence,
       contacts,
@@ -224,7 +222,7 @@ describe('StarmapCanvas arrival focus', () => {
     expect(worldOverlay.style.transform).toMatch(/^translate\(-50\.4\d+px, -240\.5px\) scale\(1\.5\)$/);
     unmount();
   });
-  const basicProps = { layer, fields, systemGrids,
+  const basicProps = { layer, fields,
     influence, contacts };
 
   it('marks fields with a trade post, independent of overlays', async () => {
@@ -352,7 +350,6 @@ describe('StarmapCanvas arrival focus', () => {
     const props = {
       layer,
       fields: [knownNebula, knownEmptySpace, unknown],
-      systemGrids,
       selectedField: null,
       influence,
       contacts,
