@@ -4381,6 +4381,7 @@ export const en: Record<string, string> = {
   'Partnerschiffe': 'Partner ships',
   'Sektor {{index}}': 'Sector {{index}}',
   'System öffnen': 'Open system',
+  'Zur Galaxie': 'Back to galaxy',
   'Systemfelder nicht verfügbar.': 'System fields unavailable.',
   'Systemfelder laden': 'Load system fields',
   'Feld {{cx}} | {{cy}}': 'Field {{cx}} | {{cy}}',

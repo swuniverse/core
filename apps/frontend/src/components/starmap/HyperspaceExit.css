@@ -1,0 +1,22 @@
+.hyperspace-exit {
+  background: radial-gradient(circle, #3698be, #082947 17%, #020916 65%);
+  animation: hyperspace-reveal 360ms ease-in forwards;
+}
+
+.hyperspace-exit line {
+  stroke-dasharray: 100;
+  animation: hyperspace-brake 280ms ease-out forwards;
+}
+
+@keyframes hyperspace-brake {
+  to { stroke-dashoffset: -99; }
+}
+
+@keyframes hyperspace-reveal {
+  0%, 30% { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hyperspace-exit { display: none; }
+}

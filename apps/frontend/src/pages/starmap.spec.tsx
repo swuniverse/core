@@ -30,17 +30,15 @@ vi.mock('../components/starmap/StarmapCanvas', async () => {
       unknown,
       {
         worldOverlay?: ReactNode;
-        onInlineSystemsVisibleChange?: (visible: boolean) => void;
         showTerritory?: boolean;
         showImpassable?: boolean;
         showFieldEffects?: boolean;
         showSensorCoverage?: boolean;
         focusField?: { cx: number; cy: number } | null;
         fields: { cx: number; cy: number; starSystem?: unknown }[];
-        onOpenSystem: (system: unknown, options?: { select?: boolean }) => Promise<unknown>;
       }
     >(function StarmapCanvasMock(
-      { worldOverlay, onInlineSystemsVisibleChange, ...props },
+      { worldOverlay, ...props },
       ref,
     ) {
       useImperativeHandle(ref, () => ({
@@ -48,7 +46,6 @@ vi.mock('../components/starmap/StarmapCanvas', async () => {
         zoomOut: vi.fn(),
         fitView: canvasMocks.fitView,
         centerAt: canvasMocks.centerAt,
-        openSystem: vi.fn(),
       }));
       return (
         <div
@@ -62,24 +59,6 @@ vi.mock('../components/starmap/StarmapCanvas', async () => {
           data-sensor-coverage={String(props.showSensorCoverage)}
           data-focus-field={props.focusField ? `${props.focusField.cx},${props.focusField.cy}` : ''}
         >
-          <button
-            type="button"
-            onClick={() => {
-              onInlineSystemsVisibleChange?.(true);
-              // Like the real canvas: zooming in lazy-loads the visible system grids.
-              for (const field of props.fields) {
-                if (field.starSystem) void props.onOpenSystem(field.starSystem, { select: false });
-              }
-            }}
-          >
-            Test: Systemraster zoomen
-          </button>
-          <button
-            type="button"
-            onClick={() => onInlineSystemsVisibleChange?.(false)}
-          >
-            Test: Galaxie zoomen
-          </button>
           {worldOverlay}
         </div>
       );
@@ -316,7 +295,8 @@ describe('StarmapPage URL target', () => {
   it('fits a selected system in the same map once its grid is available', async () => {
     renderPage('/starmap?layer=3&x=40&y=41');
     fireEvent.click(await screen.findByRole('button', { name: 'System öffnen' }));
-    await waitFor(() => expect(canvasMocks.centerAt).toHaveBeenCalledWith(40, 41, true));
+    await screen.findByText(/Zur Galaxie/);
+    expect(screen.queryByLabelText('Vergrößern')).toBeNull();
   });
 
   it('does not select an unseen system requested in the URL', async () => {
@@ -420,12 +400,13 @@ describe('StarmapPage ship layer', () => {
     expect(screen.getByText('+61')).toBeTruthy();
     expect(screen.getByText("Zum Einsatz").getAttribute("href")).toBe("/missions?system=7");
     expect(screen.getByText(/Letzte Änderung \+2/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Test: Systemraster zoomen'));
+    fireEvent.click(screen.getByText('System öffnen'));
+    await screen.findByText(/Zur Galaxie/);
     expect(marker()).toBeNull();
     expect(borders()).toBeNull();
-    fireEvent.click(screen.getByText('Test: Galaxie zoomen'));
+    fireEvent.click(screen.getByText(/Zur Galaxie/));
     expect(marker()).toBeTruthy();
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bürgerkrieg' }));
     expect(marker()).toBeNull();
     expect(borders()).toBeNull();
     expect(screen.queryByText('+61')).toBeNull();
@@ -957,10 +938,10 @@ describe('StarmapPage ship layer', () => {
   });
 
   describe('in the opened system grid', () => {
-    const zoomIntoSystemGrid = async () => {
+    const openSystemGrid = async () => {
       await screen.findByRole('button', { name: '2 Schiffe bei 40|41' });
       fireEvent.click(
-        screen.getByRole('button', { name: 'Test: Systemraster zoomen' }),
+        screen.getByRole('button', { name: 'System öffnen' }),
       );
     };
     const worldPosition = (marker: HTMLElement) => ({
@@ -969,8 +950,8 @@ describe('StarmapPage ship layer', () => {
     });
 
     it('places contacts with a system position at their system coordinates', async () => {
-      renderPage();
-      await zoomIntoSystemGrid();
+      renderPage('/starmap?layer=3&x=40&y=41');
+      await openSystemGrid();
 
       const adler = await screen.findByRole('button', {
         name: 'Schiff Adler bei Kessel 12|13',
@@ -996,21 +977,21 @@ describe('StarmapPage ship layer', () => {
       expect(worldPosition(adler).top).toBeGreaterThan(
         worldPosition(sperber).top,
       );
-      // Galaxy contacts stay on their galaxy cell.
+      // Galaxy contacts are hidden inside a system.
       expect(
-        screen.getByRole('button', { name: 'Schiff Falke bei 4|5' }),
-      ).toBeTruthy();
+        screen.queryByRole('button', { name: 'Schiff Falke bei 4|5' }),
+      ).toBeNull();
     });
 
     it('bundles the same contacts at the system cell again on the galaxy map', async () => {
-      renderPage();
-      await zoomIntoSystemGrid();
+      renderPage('/starmap?layer=3&x=40&y=41');
+      await openSystemGrid();
       await screen.findByRole('button', {
         name: 'Schiff Adler bei Kessel 12|13',
       });
 
       fireEvent.click(
-        screen.getByRole('button', { name: 'Test: Galaxie zoomen' }),
+        screen.getByRole('button', { name: /Zur Galaxie/ }),
       );
 
       expect(
@@ -1036,10 +1017,10 @@ describe('StarmapPage ship layer', () => {
           galaxyCell: { layerId: 3, x: 40, y: 41 },
         }),
       );
-      renderPage();
+      renderPage('/starmap?layer=3&x=40&y=41');
       await screen.findByRole('button', { name: '3 Schiffe bei 40|41' });
       fireEvent.click(
-        screen.getByRole('button', { name: 'Test: Systemraster zoomen' }),
+        screen.getByRole('button', { name: 'System öffnen' }),
       );
 
       const bundle = await screen.findByRole('button', {
@@ -1048,7 +1029,7 @@ describe('StarmapPage ship layer', () => {
       expect(within(bundle).getByText('2')).toBeTruthy();
     });
 
-    it('keeps contacts of a system without a loaded grid at the system cell', async () => {
+    it('hides contacts in other systems', async () => {
       contactsByLayer[3] = [
         ownContact({
           spacecraftId: 14,
@@ -1063,21 +1044,20 @@ describe('StarmapPage ship layer', () => {
           galaxyCell: { layerId: 3, x: 60, y: 61 },
         }),
       ];
-      renderPage();
+      renderPage('/starmap?layer=3&x=40&y=41');
       await screen.findByRole('button', { name: 'Schiff Kranich bei 60|61' });
 
       fireEvent.click(
-        screen.getByRole('button', { name: 'Test: Systemraster zoomen' }),
+        screen.getByRole('button', { name: 'System öffnen' }),
       );
 
-      expect(
-        screen.getByRole('button', { name: 'Schiff Kranich bei 60|61' }),
-      ).toBeTruthy();
+      await screen.findByText(/Zur Galaxie/);
+      expect(screen.queryByRole('button', { name: 'Schiff Kranich bei 60|61' })).toBeNull();
     });
 
-    it('opens the selection panel for a system marker and hides it with the switch', async () => {
-      renderPage();
-      await zoomIntoSystemGrid();
+    it('opens the selection panel for a system marker and closes it on return', async () => {
+      renderPage('/starmap?layer=3&x=40&y=41');
+      await openSystemGrid();
 
       fireEvent.click(
         await screen.findByRole('button', {
@@ -1092,7 +1072,7 @@ describe('StarmapPage ship layer', () => {
       expect(within(panel).getByText('Kessel · 12|13')).toBeTruthy();
       expect(within(panel).getByText('Hülle 80/120')).toBeTruthy();
 
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Schiffe' }));
+      fireEvent.click(screen.getByText(/Zur Galaxie/));
 
       expect(
         screen.queryByRole('button', { name: 'Schiff Adler bei Kessel 12|13' }),

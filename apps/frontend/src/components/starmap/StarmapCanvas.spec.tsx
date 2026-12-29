@@ -188,11 +188,7 @@ describe('StarmapCanvas arrival focus', () => {
     const props = {
       layer,
       fields,
-      selectedSystem: null,
-      openedSystemIds: [] as number[],
       systemGrids,
-      onSelectSystem: vi.fn(),
-      onOpenSystem: vi.fn(),
       selectedField: null,
       influence,
       contacts,
@@ -228,8 +224,8 @@ describe('StarmapCanvas arrival focus', () => {
     expect(worldOverlay.style.transform).toMatch(/^translate\(-50\.4\d+px, -240\.5px\) scale\(1\.5\)$/);
     unmount();
   });
-  const basicProps = { layer, fields, selectedSystem: null, openedSystemIds: [], systemGrids,
-    onSelectSystem: vi.fn(), onOpenSystem: vi.fn(), influence, contacts };
+  const basicProps = { layer, fields, systemGrids,
+    influence, contacts };
 
   it('marks fields with a trade post, independent of overlays', async () => {
     const post = { ...fields[0], details: {
@@ -356,11 +352,7 @@ describe('StarmapCanvas arrival focus', () => {
     const props = {
       layer,
       fields: [knownNebula, knownEmptySpace, unknown],
-      selectedSystem: null,
-      openedSystemIds: [] as number[],
       systemGrids,
-      onSelectSystem: vi.fn(),
-      onOpenSystem: vi.fn(),
       selectedField: null,
       influence,
       contacts,

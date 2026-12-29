@@ -4,7 +4,7 @@ import { MapStrategy, modes, type Mode } from './MapStrategy';
 import { useFrontAccess } from './FrontAccess';
 import { frontLayout } from './front-borders';
 import { CivilWarOverlay, useCivilWarFront } from './CivilWarOverlay';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   WsEventType,
   type StarmapGalaxyFieldDto,
@@ -84,7 +84,7 @@ export function StarmapView({
   const [fields, setFields] = useState<GalaxyField[]>([]);
   const [selectedSystem, setSelectedSystem] = useState<StarSystem | null>(null);
   const [systemGrids, setSystemGrids] = useState<Map<number, SystemGrid>>(() => new Map());
-  const [openedSystemIds, setOpenedSystemIds] = useState<number[]>([]);
+  const [activeSystem, setActiveSystem] = useState<StarSystem | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedField, setSelectedField] = useState<GalaxyField | null>(null);
   const [selectedSector, setSelectedSector] = useState<{ x: number; y: number } | null>(null);
@@ -110,12 +110,10 @@ export function StarmapView({
   };
   const [influence, setInfluence] = useState<StarmapInfluenceAreaDto[]>([]);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(null);
-  const [inlineSystemsVisible, setInlineSystemsVisible] = useState(false);
   const contactLayerIdRef = useRef<number | null>(null);
   const canvasRef = useRef<StarmapCanvasHandle>(null);
   const systemGridsRef = useRef<Map<number, SystemGrid>>(new Map());
   const openingSystemsRef = useRef<Map<number, Promise<SystemGrid | null>>>(new Map());
-  const openedSystemIdsRef = useRef<number[]>([]);
 
   const [revision, setRevision] = useState(0);
   const loadVersion = useRef(0);
@@ -150,8 +148,7 @@ export function StarmapView({
       systemGridsRef.current = new Map();
       openingSystemsRef.current.clear();
       setSystemGrids(new Map());
-      openedSystemIdsRef.current = [];
-      setOpenedSystemIds([]);
+      setActiveSystem(null);
       setRevision(version);
       setFields(loaded);
       setSelectedField(current => current ? loaded.find(field => field.id === current.id) ?? null : null);
@@ -277,25 +274,24 @@ export function StarmapView({
   )), [fields]);
   const openSystemGrids = useMemo(() => {
     const open = new Map<number, StarmapOpenSystemGrid>();
-    if (!inlineSystemsVisible) return open;
-    for (const systemId of openedSystemIds) {
-      const grid = systemGrids.get(systemId);
-      const anchor = systemsById.get(systemId);
-      if (grid && anchor) open.set(systemId, { grid, anchor });
+    if (activeSystem) {
+      const grid = systemGrids.get(activeSystem.id);
+      if (grid) open.set(activeSystem.id, { grid, anchor: activeSystem });
     }
     return open;
-  }, [systemsById, inlineSystemsVisible, openedSystemIds, systemGrids]);
+  }, [activeSystem, systemGrids]);
   const contactBundles = useMemo(
     () =>
       bundleStarmapContacts(
         (contacts?.contacts ?? []).filter(
           (contact) =>
+            (!activeSystem || (contact.location.scope === 'SYSTEM' && contact.location.systemId === activeSystem.id)) &&
             (contact.reason !== 'ALLIANCE' || showAllianceShips) &&
             (contact.reason !== 'SHARED_LIVE_POSITION' || showPartnerShips),
         ),
         openSystemGrids,
       ),
-    [contacts, openSystemGrids, showAllianceShips, showPartnerShips],
+    [contacts, activeSystem, openSystemGrids, showAllianceShips, showPartnerShips],
   );
   const isAllianceMember = contacts?.viewerAlliance != null;
   const selectedContactBundle =
@@ -306,26 +302,11 @@ export function StarmapView({
     [systemsById],
   );
 
-  function selectSystem(system: StarSystem) {
-    setSelectedSystem(system);
-  }
 
-  const markSystemOpened = useCallback((systemId: number) => {
-    if (openedSystemIdsRef.current.includes(systemId)) return;
-    const openedIds = [...openedSystemIdsRef.current, systemId];
-    openedSystemIdsRef.current = openedIds;
-    setOpenedSystemIds(openedIds);
-  }, []);
-
-  const openSystem = useCallback(async (
-    system: StarSystem,
-    options?: { select?: boolean },
-  ): Promise<SystemGrid | null> => {
+  const openSystem = useCallback(async (system: StarSystem): Promise<SystemGrid | null> => {
     if (!canLoadInlineSystem(system)) return null;
-    if (options?.select !== false) setSelectedSystem(system);
     const cached = systemGridsRef.current.get(system.id);
     if (cached) {
-      markSystemOpened(system.id);
       return cached;
     }
     const pending = openingSystemsRef.current.get(system.id);
@@ -338,32 +319,35 @@ export function StarmapView({
       const grids = new Map(systemGridsRef.current).set(system.id, grid);
       systemGridsRef.current = grids;
       setSystemGrids(grids);
-      markSystemOpened(system.id);
       return grid;
     } finally {
       if (openingSystemsRef.current.get(system.id) === request) openingSystemsRef.current.delete(system.id);
     }
-  }, [markSystemOpened]);
+  }, []);
 
   const focusTarget = useRef<number | null>(null);
   const [unavailable, setUnavailable] = useState<number | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     focusTarget.current = selectedSystem?.id ?? null;
     setUnavailable(null);
   }, [selectedSystem, revision]);
 
   async function focusSystem(system: StarSystem) {
-    const canvas = canvasRef.current;
     const version = loadVersion.current;
     setUnavailable(null);
     const grid = await openSystem(system);
-    if (!canvas || canvasRef.current !== canvas || version !== loadVersion.current || focusTarget.current !== system.id) return;
+    if (!canvasRef.current || version !== loadVersion.current || focusTarget.current !== system.id) return;
     if (grid) {
-      canvas.centerAt(system.cx, system.cy, true);
-      if (window.matchMedia?.('(max-width: 1023px)').matches) setPanel(false);
+      setActiveSystem(system);
+      setSelectedContactKey(null);
     } else {
       setUnavailable(system.id);
     }
+  }
+
+  function leaveSystem() {
+    setActiveSystem(null);
+    setSelectedContactKey(null);
   }
 
   async function refreshData() {
@@ -384,14 +368,21 @@ export function StarmapView({
 
   return (
     <div className="swu-map flex min-h-0 min-w-0 flex-1 flex-col gap-2" onKeyDown={event => {
-      if (event.key === 'Escape' && panel && !event.defaultPrevented) {
+      if (event.key === 'Escape' && (activeSystem || panel) && !event.defaultPrevented) {
         event.stopPropagation();
+        if (activeSystem) return leaveSystem();
         setPanel(false);
         panelButton.current?.focus();
       }
     }}>
       {/* Header toolbar */}
       <div className="flex flex-wrap items-center gap-2 shrink-0" data-tutorial="map-layer">
+        {activeSystem ? <>
+          <button autoFocus className="rounded border border-swu-border px-3 py-2 text-sm text-swu-primary" onClick={leaveSystem}>
+            ← {t('Zur Galaxie')}
+          </button>
+          <strong className="text-sm text-amber-200">{activeSystem.name} · {activeSystem.cx}|{activeSystem.cy}</strong>
+        </> : <>
         {layers.length > 1 ? (
           <select
             aria-label={t('Kartenebene')}
@@ -441,6 +432,7 @@ export function StarmapView({
           className="ml-auto rounded border border-swu-border px-3 py-1 text-xs text-swu-primary aria-expanded:border-swu-accent aria-expanded:text-swu-accent">
           {t('Filter & Details')}
         </button>
+        </>}
       </div>
 
       {influenceFailed && <button className="text-xs text-swu-negative" onClick={loadInfluence}>
@@ -461,11 +453,8 @@ export function StarmapView({
               layer={selectedLayer}
               fields={fields}
               revision={revision}
-              selectedSystem={selectedSystem}
-              openedSystemIds={openedSystemIds}
+              activeSystem={activeSystem}
               systemGrids={systemGrids}
-              onSelectSystem={selectSystem}
-              onOpenSystem={openSystem}
               onFieldClick={field => {
                 setSelectedField(field);
                 setSelectedSystem(field?.starSystem ?? null);
@@ -482,12 +471,11 @@ export function StarmapView({
               showImpassable={overlays.impassable}
               showFieldEffects={overlays.fieldEffects}
               showSensorCoverage={overlays.sensorCoverage}
-              onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
                 <>
-                {!inlineSystemsVisible && (mode === 'Navigation' || mode === 'Wirtschaft') &&
+                {!activeSystem && (mode === 'Navigation' || mode === 'Wirtschaft') &&
                   <MapStrategy selectedId={selectedField?.starSystem?.id} key={selectedLayer.id} layerId={selectedLayer.id} mode={mode} fields={fields} revision={revision} />}
-                {showFront && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
+                {showFront && !activeSystem && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
                 {showShips ? (
                   <StarmapShipOverlay
                     bundles={contactBundles}
@@ -499,14 +487,14 @@ export function StarmapView({
               }
             />
           )}
-          <div className="absolute left-10 top-10 z-20 flex flex-col divide-y divide-swu-border overflow-hidden rounded-lg border border-swu-border bg-swu-bg/95 text-swu-primary shadow-lg">
+          {!activeSystem && <div className="absolute left-10 top-10 z-20 flex flex-col divide-y divide-swu-border overflow-hidden rounded-lg border border-swu-border bg-swu-bg/95 text-swu-primary shadow-lg">
             <button aria-label={t('Vergrößern')} onClick={() => canvasRef.current?.zoomIn()} className="size-10 text-lg hover:bg-swu-accent/20">+</button>
             <button aria-label={t('Verkleinern')} onClick={() => canvasRef.current?.zoomOut()} className="size-10 text-lg hover:bg-swu-accent/20">−</button>
-          </div>
+          </div>}
         </div>
 
         {/* Side panel */}
-        <aside hidden={!panel} className="w-60 shrink-0 space-y-2 overflow-y-auto overscroll-contain max-lg:max-h-[30svh] max-lg:w-full">
+        <aside hidden={activeSystem ? !selectedContactBundle : !panel} className="w-60 shrink-0 space-y-2 overflow-y-auto overscroll-contain max-lg:max-h-[30svh] max-lg:w-full">
           {unavailable && selectedSystem?.id === unavailable && (
             <p role="alert" className="text-xs text-swu-negative">{t('Systemfelder nicht verfügbar.')}</p>
           )}
@@ -517,6 +505,7 @@ export function StarmapView({
               onClose={() => setSelectedContactKey(null)}
             />
           )}
+          {!activeSystem && <>
           {selectedLayer && (
             <StarmapControlPanel
               layer={selectedLayer}
@@ -580,6 +569,7 @@ export function StarmapView({
             </ul>
           </section>
 
+          </>}
         </aside>
       </div>
 

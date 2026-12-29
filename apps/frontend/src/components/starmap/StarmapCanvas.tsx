@@ -1,3 +1,4 @@
+import { HyperspaceExit } from './HyperspaceExit';
 import { drawTarget, drawAxes, drawLabels, indexMap } from './map-labels';
 import { detailLevel, pinch, zoomAt } from './camera';
 import {
@@ -34,7 +35,6 @@ import {
 import { fitScale } from '../../lib/map-zoom';
 import {
   buildStarTileLayers,
-  canLoadInlineSystem,
   getInlineSystemPlacement,
   getStarTileIdAt,
   STARMAP_CELL_SIZE,
@@ -53,11 +53,11 @@ const MAX_SCALE = 30;
 const AXIS_SIZE = 34;
 
 export interface StarmapCanvasHandle {
-  centerAt: (cx: number, cy: number, fitSystem?: boolean) => void;
+  centerAt: (cx: number, cy: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   fitView: (fields?: StarmapGalaxyFieldDto[]) => void;
-  openSystem: () => void;
+
 }
 
 export interface ColonizationTargetHint {
@@ -70,14 +70,9 @@ interface StarmapCanvasProps {
   revision?: number;
   layer: Pick<StarmapLayerDto, 'id' | 'name' | 'width' | 'height' | 'sectorSize'>;
   fields: StarmapGalaxyFieldDto[];
-  selectedSystem: StarmapSystemListItemDto | null;
-  openedSystemIds: number[];
+  activeSystem?: StarmapSystemListItemDto | null;
   systemGrids: Map<number, StarmapSystemGridDto>;
-  onSelectSystem: (system: StarmapSystemListItemDto) => void;
-  onOpenSystem: (
-    system: StarmapSystemListItemDto,
-    options?: { select?: boolean },
-  ) => Promise<StarmapSystemGridDto | null>;
+
   onFieldHover?: (field: StarmapGalaxyFieldDto | null) => void;
   onFieldClick?: (field: StarmapGalaxyFieldDto | null) => void;
   selectedField?: StarmapGalaxyFieldDto | null;
@@ -96,8 +91,6 @@ interface StarmapCanvasProps {
    * It follows pan and zoom; `--starmap-inverse-scale` keeps markers readable.
    */
   worldOverlay?: ReactNode;
-  /** Reports whether the zoom level currently shows the opened system grids. */
-  onInlineSystemsVisibleChange?: (visible: boolean) => void;
 }
 
 const FIELD_TYPE_COLORS: Record<string, number> = {
@@ -117,11 +110,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       layer,
       revision,
       fields,
-      selectedSystem,
+      activeSystem,
       systemGrids,
-      openedSystemIds,
-      onSelectSystem,
-      onOpenSystem,
       onFieldHover,
       onFieldClick,
       selectedField,
@@ -135,7 +125,6 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       showFieldEffects = false,
       showSensorCoverage = false,
       worldOverlay,
-      onInlineSystemsVisibleChange,
     },
     ref,
   ) {
@@ -143,6 +132,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     const viewport = useRef<SVGRectElement>(null);
     const [mini, setMini] = useState(() => !window.matchMedia?.('(max-width: 640px)').matches);
     const knownPath = useMemo(() => fields.map(f => `M${f.cx-1} ${f.cy-1}h1v1h-1Z`).join(''), [fields]);
+    const [renderedSystem, setRenderedSystem] = useState<number | null>(null);
     const [cell, setCell] = useState<{systemId: number; sx: number; sy: number} | null>(null);
     const cellRef = useRef(cell);
     const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -151,7 +141,6 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     const appRef = useRef<Application | null>(null);
     const fieldLayerRef = useRef<Container | null>(null);
     const galaxyRef = useRef<Container | null>(null);
-    const localGrids = useRef(new Set<Graphics>());
     const gridRef = useRef<Graphics | null>(null);
     const sectorRef = useRef<Graphics | null>(null);
     const mapOverlaysRef = useRef<Graphics | null>(null);
@@ -177,20 +166,15 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     });
     const index = useMemo(() => indexMap(fields), [fields]);
     const indexRef = useRef(index);
-    const selectedSystemRef = useRef(selectedSystem);
+    const activeRef = useRef(activeSystem);
+    const systemCamera = useRef<{ viewX: number; viewY: number; scale: number } | null>(null);
+    useEffect(() => { activeRef.current = activeSystem; }, [activeSystem]);
     const systemGridsRef = useRef(systemGrids);
-    const openedSystemIdsRef = useRef(openedSystemIds);
-    const onOpenSystemRef = useRef(onOpenSystem);
-    const onSelectSystemRef = useRef(onSelectSystem);
     const onFieldHoverRef = useRef(onFieldHover);
     const onFieldClickRef = useRef(onFieldClick);
     const selectedFieldRef = useRef(selectedField);
     const selectedSectorRef = useRef(selectedSector);
     const showGridRef = useRef(showGrid);
-    const onInlineSystemsVisibleChangeRef = useRef(onInlineSystemsVisibleChange);
-    const inlineSystemsVisibleRef = useRef<boolean | null>(null);
-    // Systems whose grid was already requested while zoomed in (also failed ones: unexplored systems answer 404).
-    const requestedSystemIdsRef = useRef<Set<number>>(new Set());
 
     const nebulaCloudIndex = useMemo(
       () => buildNebulaCloudIndex(fields.flatMap((field) => (
@@ -204,22 +188,15 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     );
 
     useEffect(() => { indexRef.current = index; }, [index]);
-    useEffect(() => { requestedSystemIdsRef.current = new Set(); }, [layer, revision]);
     useEffect(() => { focusFieldRef.current = focusField; }, [focusField]);
-    useEffect(() => { selectedSystemRef.current = selectedSystem; }, [selectedSystem]);
     useEffect(() => { systemGridsRef.current = systemGrids; }, [systemGrids]);
-    useEffect(() => { openedSystemIdsRef.current = openedSystemIds; }, [openedSystemIds]);
-    useEffect(() => { onOpenSystemRef.current = onOpenSystem; }, [onOpenSystem]);
-    useEffect(() => { onSelectSystemRef.current = onSelectSystem; }, [onSelectSystem]);
     useEffect(() => { onFieldHoverRef.current = onFieldHover; }, [onFieldHover]);
     useEffect(() => { onFieldClickRef.current = onFieldClick; }, [onFieldClick]);
     useEffect(() => { selectedFieldRef.current = selectedField; }, [selectedField]);
     useEffect(() => { selectedSectorRef.current = selectedSector; }, [selectedSector]);
     useEffect(() => {
       showGridRef.current = showGrid;
-      for (const grid of localGrids.current) grid.visible = showGrid;
     }, [showGrid]);
-    useEffect(() => { onInlineSystemsVisibleChangeRef.current = onInlineSystemsVisibleChange; }, [onInlineSystemsVisibleChange]);
 
     const getFieldAt = useCallback((worldX: number, worldY: number) => {
       const cx = Math.floor(worldX / CELL_SIZE) + 1;
@@ -232,17 +209,19 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       if (!canvas) return;
       const context = canvas.getContext('2d');
       if (!context) return;
-      const state = stateRef.current;
+      const state = systemCamera.current ?? stateRef.current;
       const dpr = window.devicePixelRatio || 1;
       const width = canvas.width / dpr;
       const height = canvas.height / dpr;
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
-      context.fillStyle = 'rgba(4, 17, 29, 0.97)';
-      context.fillRect(0, 0, width, AXIS_SIZE);
-      context.fillRect(0, AXIS_SIZE, AXIS_SIZE, height - AXIS_SIZE);
-      drawAxes(context, state, AXIS_SIZE, width, height, layer);
-      drawLabels(context, indexRef.current, state, AXIS_SIZE, width, height);
+      if (!activeRef.current) {
+        context.fillStyle = 'rgba(4, 17, 29, 0.97)';
+        context.fillRect(0, 0, width, AXIS_SIZE);
+        context.fillRect(0, AXIS_SIZE, AXIS_SIZE, height - AXIS_SIZE);
+        drawAxes(context, stateRef.current, AXIS_SIZE, width, height, layer);
+        drawLabels(context, indexRef.current, stateRef.current, AXIS_SIZE, width, height);
+      }
       const field = selectedFieldRef.current;
       if (field) {
         const left = AXIS_SIZE + ((field.cx - 1) * CELL_SIZE - state.viewX) * state.scale;
@@ -250,7 +229,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         const system = field.starSystem;
         const data = system && systemGridsRef.current.get(system.id);
         const local = cellRef.current;
-        if (system && data && detailLevel(state.scale) === 'system') {
+        if (system && data && activeRef.current) {
           const placement = getInlineSystemPlacement(data, system);
           const d = placement.fieldPixelSize * state.scale;
           const x = left + (placement.grid.x - placement.frame.x) * state.scale;
@@ -267,7 +246,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         } else drawTarget(context, left, top, CELL_SIZE * state.scale);
       }
       const sector = selectedSectorRef.current;
-      if (sector) {
+      if (sector && !activeRef.current) {
         const size = layer.sectorSize * CELL_SIZE * state.scale;
         context.strokeStyle = '#6b8ba4';
         context.setLineDash([8, 4]);
@@ -285,27 +264,44 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       const app = appRef.current;
       const container = galaxyRef.current;
       if (!app || !container || container.destroyed) return;
-      const state = stateRef.current;
-      state.minScale = Math.min(
+      const active = activeRef.current;
+      for (const layer of [fieldLayerRef.current, mapOverlaysRef.current]) {
+        if (layer) layer.visible = !active;
+      }
+      if (inlineSystemsRef.current) inlineSystemsRef.current.visible = !!active;
+      const galaxy = stateRef.current;
+      // Preserve the galaxy camera. The system frame includes its own coordinate margins.
+      if (active) {
+        const scale = Math.max(1, Math.min(app.screen.width, app.screen.height) - 8) / CELL_SIZE;
+        systemCamera.current = {
+          scale,
+          viewX: (active.cx - .5) * CELL_SIZE - (app.screen.width / 2 - AXIS_SIZE) / scale,
+          viewY: (active.cy - .5) * CELL_SIZE - (app.screen.height / 2 - AXIS_SIZE) / scale,
+        };
+      } else {
+        systemCamera.current = null;
+      }
+      galaxy.minScale = Math.min(
         MAX_SCALE,
         fitScale(
           { width: app.screen.width - AXIS_SIZE, height: app.screen.height - AXIS_SIZE },
           { width: layer.width * CELL_SIZE, height: layer.height * CELL_SIZE },
         ) ?? MIN_SCALE,
       );
-      state.scale = Math.max(state.scale, state.minScale);
-      const viewWidth = (app.screen.width - AXIS_SIZE) / state.scale;
-      const viewHeight = (app.screen.height - AXIS_SIZE) / state.scale;
+      galaxy.scale = Math.max(galaxy.scale, galaxy.minScale);
+      const viewWidth = (app.screen.width - AXIS_SIZE) / galaxy.scale;
+      const viewHeight = (app.screen.height - AXIS_SIZE) / galaxy.scale;
       const mapWidth = layer.width * CELL_SIZE;
       const mapHeight = layer.height * CELL_SIZE;
-      state.viewX = mapWidth <= viewWidth ? -(viewWidth - mapWidth) / 2 : clamp(state.viewX, 0, mapWidth - viewWidth);
-      state.viewY = mapHeight <= viewHeight ? -(viewHeight - mapHeight) / 2 : clamp(state.viewY, 0, mapHeight - viewHeight);
+      galaxy.viewX = mapWidth <= viewWidth ? -(viewWidth - mapWidth) / 2 : clamp(galaxy.viewX, 0, mapWidth - viewWidth);
+      galaxy.viewY = mapHeight <= viewHeight ? -(viewHeight - mapHeight) / 2 : clamp(galaxy.viewY, 0, mapHeight - viewHeight);
       if (viewport.current) {
-        viewport.current.setAttribute('x', String(Math.max(0, state.viewX / CELL_SIZE)));
-        viewport.current.setAttribute('y', String(Math.max(0, state.viewY / CELL_SIZE)));
+        viewport.current.setAttribute('x', String(Math.max(0, galaxy.viewX / CELL_SIZE)));
+        viewport.current.setAttribute('y', String(Math.max(0, galaxy.viewY / CELL_SIZE)));
         viewport.current.setAttribute('width', String(Math.min(viewWidth / CELL_SIZE, layer.width)));
         viewport.current.setAttribute('height', String(Math.min(viewHeight / CELL_SIZE, layer.height)));
       }
+      const state = systemCamera.current ?? galaxy;
       container.position.set(AXIS_SIZE - state.viewX * state.scale, AXIS_SIZE - state.viewY * state.scale);
       container.scale.set(state.scale);
       const worldOverlayElement = worldOverlayRef.current;
@@ -314,39 +310,12 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         worldOverlayElement.style.setProperty('--starmap-inverse-scale', String(1 / state.scale));
       }
       if (gridRef.current) {
-        gridRef.current.visible = showGridRef.current && state.scale * CELL_SIZE >= 7;
+        gridRef.current.visible = !active && showGridRef.current && state.scale * CELL_SIZE >= 7;
         gridRef.current.alpha = Math.min(1, 2 / state.scale);
       }
       const level = detailLevel(state.scale);
-      const inlineSystemsVisible = level === 'system';
-      if (inlineSystemsRef.current) {
-        inlineSystemsRef.current.visible = inlineSystemsVisible;
-      }
-      if (inlineSystemsVisible) {
-        // Load system grids lazily, only for systems in the viewport.
-        const minCx = Math.floor(state.viewX / CELL_SIZE);
-        const maxCx = Math.ceil((state.viewX + viewWidth) / CELL_SIZE) + 1;
-        const minCy = Math.floor(state.viewY / CELL_SIZE);
-        const maxCy = Math.ceil((state.viewY + viewHeight) / CELL_SIZE) + 1;
-        for (const field of indexRef.current.systems.values()) {
-          const system = field.starSystem;
-          if (
-            !system ||
-            field.cx < minCx || field.cx > maxCx || field.cy < minCy || field.cy > maxCy ||
-            requestedSystemIdsRef.current.has(system.id) ||
-            !canLoadInlineSystem(system)
-          ) continue;
-          requestedSystemIdsRef.current.add(system.id);
-          void onOpenSystemRef.current(system, { select: false });
-        }
-      }
-      if (inlineSystemsVisibleRef.current !== inlineSystemsVisible) {
-        if (!inlineSystemsVisible) setCell(null);
-        inlineSystemsVisibleRef.current = inlineSystemsVisible;
-        onInlineSystemsVisibleChangeRef.current?.(inlineSystemsVisible);
-      }
       if (sectorRef.current) {
-        sectorRef.current.visible = showGridRef.current && level !== 'galaxy';
+        sectorRef.current.visible = !active && showGridRef.current && level !== 'galaxy';
         sectorRef.current.alpha = Math.min(1, 1.5 / state.scale);
       }
       drawOverlay();
@@ -433,15 +402,6 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       const terrainFields = new Map(systemFields.map((field) => [`${field.sx},${field.sy}`, field.fieldType]));
       const objects = new Map((celestialObjects ?? []).map((object) => [object.id, object]));
       const stars = buildStarTileLayers(grid);
-      const label = `${anchor.name} · ${anchor.cx}|${anchor.cy}`;
-      if (label.length * placement.fieldPixelSize * 0.75 <= placement.frame.width) {
-        const nameplate = new Text({
-          text: label,
-          style: { fill: 0xfbbf24, fontSize: placement.fieldPixelSize * 0.75 },
-        });
-        nameplate.position.set(placement.frame.x + placement.fieldPixelSize, placement.frame.y + placement.fieldPixelSize * 0.25);
-        container.addChild(nameplate);
-      }
       const frame = new Graphics();
       frame.rect(placement.frame.x, placement.frame.y, placement.frame.width, placement.frame.height).fill({ color: 0x000000, alpha: 0.95 });
       frame.rect(placement.frame.x, placement.frame.y, placement.frame.width, placement.frame.height).stroke({ color: 0x6adfff, width: 0.12, alpha: 0.8 });
@@ -537,27 +497,25 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         icons.addChild(graphic);
       }
       const localGrid = new Graphics();
-      localGrid.visible = showGridRef.current;
       for (let x = 0; x <= system.maxX; x++) localGrid.moveTo(placement.grid.x + x * placement.fieldPixelSize, placement.grid.y).lineTo(placement.grid.x + x * placement.fieldPixelSize, placement.grid.y + placement.grid.height);
       for (let y = 0; y <= system.maxY; y++) localGrid.moveTo(placement.grid.x, placement.grid.y + y * placement.fieldPixelSize).lineTo(placement.grid.x + placement.grid.width, placement.grid.y + y * placement.fieldPixelSize);
       localGrid.stroke({ color: 0x71d8f9, width: 0.065, alpha: 0.38 });
       container.addChild(localGrid);
-      localGrids.current.add(localGrid);
     }, []);
 
     const renderInlineSystems = useCallback(() => {
       const container = inlineSystemsRef.current;
       if (!container) return;
-      localGrids.current.clear();
       for (const child of container.removeChildren()) child.destroy({ children: true });
-      for (const id of openedSystemIdsRef.current) {
-        const grid = systemGridsRef.current.get(id);
-        const anchor = indexRef.current.systems.get(id)?.starSystem;
-        if (grid && anchor) {
-          const view = new Container();
-          container.addChild(view);
-          void loadInlineSystem(view, grid, anchor);
-        }
+      setRenderedSystem(null);
+      const anchor = activeRef.current;
+      const grid = anchor && systemGridsRef.current.get(anchor.id);
+      if (anchor && grid) {
+        const view = new Container();
+        container.addChild(view);
+        void loadInlineSystem(view, grid, anchor).then(() => {
+          if (!view.destroyed) setRenderedSystem(anchor.id);
+        });
       }
     }, [loadInlineSystem]);
 
@@ -713,8 +671,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         mapOverlaysRef.current = null;
         inlineSystemsRef.current = null;
         sectorRef.current = null;
-        localGrids.current.clear();
-        gridRef.current = null;
+          gridRef.current = null;
         setReady(false);
         void initPromise.then(() => app.destroy(true, { children: true }));
       };
@@ -739,13 +696,11 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       };
     }, [ready, renderGalaxy]);
 
-    const centerAt = useCallback((cx: number, cy: number, fitSystem = false) => {
+    const centerAt = useCallback((cx: number, cy: number) => {
       const app = appRef.current;
       if (!app) return;
       const state = stateRef.current;
-      const scale = fitSystem
-        ? Math.max(3, (Math.min(app.screen.width, app.screen.height) - AXIS_SIZE - 14) / CELL_SIZE)
-        : Math.max(state.scale, 1.5);
+      const scale = Math.max(state.scale, 1.5);
       state.scale = clamp(scale, MIN_SCALE, MAX_SCALE);
       state.viewX = (cx - 0.5) * CELL_SIZE - (app.screen.width - AXIS_SIZE) / (2 * state.scale);
       state.viewY = (cy - 0.5) * CELL_SIZE - (app.screen.height - AXIS_SIZE) / (2 * state.scale);
@@ -757,12 +712,12 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     }, [focusField?.cx, focusField?.cy, ready, centerAt]);
 
     useEffect(() => { drawMapOverlays(); }, [drawMapOverlays]);
-    useEffect(() => { renderInlineSystems(); }, [renderInlineSystems, openedSystemIds, systemGrids]);
+    useEffect(() => { renderInlineSystems(); }, [renderInlineSystems, activeSystem, systemGrids]);
     useEffect(() => {
       cellRef.current = cell;
       updateView();
-    }, [cell, index, revision, systemGrids, selectedField, selectedSector, showGrid, updateView]);
-    useEffect(() => { setCell(null); }, [revision, selectedField?.id]);
+    }, [activeSystem, cell, index, revision, systemGrids, selectedField, selectedSector, showGrid, updateView]);
+    useEffect(() => { setCell(null); }, [activeSystem, revision, selectedField?.id]);
 
     useEffect(() => {
       if (!ready) return;
@@ -771,7 +726,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       const abort = new AbortController();
       const toWorld = (event: PointerEvent | WheelEvent) => {
         const rect = canvas.getBoundingClientRect();
-        const state = stateRef.current;
+        const state = systemCamera.current ?? stateRef.current;
         return {
           mouseX: event.clientX - rect.left - AXIS_SIZE,
           mouseY: event.clientY - rect.top - AXIS_SIZE,
@@ -791,12 +746,9 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       }, { signal: abort.signal });
       canvas.addEventListener('wheel', (event) => {
         event.preventDefault();
+        if (activeRef.current) return;
         const state = stateRef.current;
         const point = toWorld(event);
-        if (event.deltaY < 0 && state.scale >= 2.4) {
-          const field = getFieldAt(point.worldX, point.worldY);
-          if (field?.starSystem && canLoadInlineSystem(field.starSystem)) void onOpenSystemRef.current(field.starSystem, {select:false});
-        }
         zoomAt(state, event.deltaY < 0 ? 1.15 : 1 / 1.15, { x: point.mouseX, y: point.mouseY });
         updateView();
       }, { passive: false, signal: abort.signal });
@@ -817,6 +769,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         state.dragViewY = state.viewY;
       }, { signal: abort.signal });
       canvas.addEventListener('pointermove', (event) => {
+        if (activeRef.current) return;
         const state = stateRef.current;
         const rect = canvas.getBoundingClientRect();
         state.mouseX = event.clientX - rect.left;
@@ -871,7 +824,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           const field = getFieldAt(point.worldX, point.worldY);
           const anchor = field?.starSystem;
           const data = anchor && systemGridsRef.current.get(anchor.id);
-          if (anchor && data && detailLevel(state.scale) === 'system' &&
+          if (anchor && data && activeRef.current &&
               selectedFieldRef.current?.id === field?.id) {
             const {grid, fieldPixelSize} = getInlineSystemPlacement(data, anchor);
             const sx = Math.floor((point.worldX-grid.x)/fieldPixelSize)+1;
@@ -882,11 +835,8 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
             }
           }
           setCell(null);
+          if (activeRef.current) return;
           onFieldClickRef.current?.(field);
-          if (field?.starSystem && canLoadInlineSystem(field.starSystem)) {
-            if (field.starSystem.id === selectedSystemRef.current?.id && state.scale >= 3) void onOpenSystemRef.current(field.starSystem);
-            else onSelectSystemRef.current(field.starSystem);
-          }
         }
       }, { signal: abort.signal });
       canvas.addEventListener('pointerleave', () => {
@@ -947,10 +897,6 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       zoomIn: () => zoom(1.3),
       zoomOut: () => zoom(1/1.3),
       fitView,
-      openSystem: () => {
-        const system = selectedSystemRef.current;
-        if (system && canLoadInlineSystem(system)) void onOpenSystemRef.current(system);
-      },
     }), [centerAt, fitView, zoom]);
 
     const selectedGrid = cell && systemGrids.get(cell.systemId);
@@ -958,7 +904,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     return (
       <div ref={containerRef} tabIndex={0} role="region" aria-label={t('Sternenkarte')}
         onKeyDown={event => {
-          if (event.target !== event.currentTarget) return;
+          if (activeSystem || event.target !== event.currentTarget) return;
           const state = stateRef.current;
           const step = 60 / state.scale;
           switch (event.key) {
@@ -983,7 +929,10 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           {worldOverlay}
         </div>
         <canvas ref={overlayRef} className="absolute inset-0 pointer-events-none z-10" />
-        <div className="absolute bottom-3 right-3 z-20 rounded-md border border-swu-border bg-swu-bg/95 p-1 shadow-lg">
+        {activeSystem ? (renderedSystem === activeSystem.id
+          ? <HyperspaceExit key={activeSystem.id} />
+          : <div role="status" className="absolute inset-0 z-30 grid place-items-center bg-swu-bg text-swu-muted">{t('Sternenkarte wird geladen …')}</div>
+        ) : <div className="absolute bottom-3 right-3 z-20 rounded-md border border-swu-border bg-swu-bg/95 p-1 shadow-lg">
           <button className="block w-full px-2 py-1 text-[11px] text-swu-muted" aria-expanded={mini}
             onClick={() => setMini(!mini)}>{t('Minikarte')} {mini ? '−' : '+'}</button>
           <svg aria-hidden="true" viewBox={`0 0 ${layer.width} ${layer.height}`}
@@ -998,7 +947,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
               <circle key={f.id} cx={f.cx-.5} cy={f.cy-.5} r={.55} fill="#a5d6ff" />)}
             <rect ref={viewport} fill="#eab308" fillOpacity=".08" stroke="#fde68a" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           </svg>
-        </div>
+        </div>}
         {cell && selectedGrid && cell.systemId === selectedField?.starSystem?.id && (
           <div className="map-coordinate pointer-events-none absolute bottom-3 left-3 z-20 max-w-[55%] rounded border border-swu-border bg-swu-bg/95 px-2 py-1 text-xs text-amber-200" aria-live="polite">
             {localObject?.name ?? selectedGrid.system.name} · {cell.sx}|{cell.sy}

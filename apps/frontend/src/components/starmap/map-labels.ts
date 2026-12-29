@@ -26,7 +26,6 @@ export function drawLabels(
   height: number,
 ) {
   const level = detailLevel(camera.scale);
-  if (level === 'system') return;
   const size = STARMAP_CELL_SIZE * camera.scale;
   const occupied: { x: number; y: number; width: number }[] = [];
   function label(field: Field, text: string, color: string) {

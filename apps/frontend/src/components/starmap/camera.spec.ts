@@ -11,12 +11,12 @@ it('keeps the pinched world position at the moving midpoint, including at the sc
   zoomAt(camera, 0.1, anchor, { x: 40, y: 50 });
   expect(camera).toMatchObject({ scale: 1, viewX: -10, viewY: -25 });
 });
-it('changes detail levels at the grid and system thresholds', () => {
+it('keeps galaxy labels at high zoom', () => {
   expect([0.1, 0.3, 0.5, 1.2, 3].map(detailLevel)).toEqual([
     'galaxy',
     'region',
     'sector',
     'local',
-    'system',
+    'local',
   ]);
 });

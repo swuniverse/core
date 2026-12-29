@@ -22,7 +22,6 @@ export function zoomAt(
 
 export function detailLevel(scale: number) {
   const size = scale * STARMAP_CELL_SIZE;
-  if (scale >= 3) return 'system';
   if (size >= 36) return 'local';
   if (size >= 14) return 'sector';
   if (size >= 7) return 'region';
