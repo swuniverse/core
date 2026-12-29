@@ -10,7 +10,7 @@ import {
 import { StarmapPage } from './starmap';
 
 const apiMocks = vi.hoisted(() => ({ get: vi.fn() }));
-const canvasMocks = vi.hoisted(() => ({ fitView: vi.fn() }));
+const canvasMocks = vi.hoisted(() => ({ fitView: vi.fn(), centerAt: vi.fn() }));
 vi.mock('../services/api', () => ({ api: apiMocks }));
 
 const socketHandlers = vi.hoisted(
@@ -47,6 +47,7 @@ vi.mock('../components/starmap/StarmapCanvas', async () => {
         zoomIn: vi.fn(),
         zoomOut: vi.fn(),
         fitView: canvasMocks.fitView,
+        centerAt: canvasMocks.centerAt,
         openSystem: vi.fn(),
       }));
       return (
@@ -281,6 +282,36 @@ describe('StarmapPage URL target', () => {
     contactsByLayer = {};
     viewerAlliance = null;
     mockApi();
+  });
+
+  it('searches only known destinations and centers the camera on a match', async () => {
+    renderPage();
+    const search = await screen.findByLabelText('Kartensuche');
+    fireEvent.change(search, { target: { value: '99|99' } });
+    expect(screen.getByText('Keine bekannten Ziele')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'kess' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(canvasMocks.centerAt).toHaveBeenCalledWith(40, 41);
+    expect(screen.getByText('System: Kessel')).toBeTruthy();
+    fireEvent.change(search, { target: { value: '12, 14' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(canvasMocks.centerAt).toHaveBeenCalledWith(12, 14);
+    expect(screen.queryByText('System: Kessel')).toBeNull();
+  });
+
+  it('loads connections only for navigation and preserves custom filters', async () => {
+    renderPage();
+    const mode = await screen.findByLabelText('Kartenmodus');
+    const route = '/starmap/layers/3/navigation';
+    expect(apiMocks.get).not.toHaveBeenCalledWith(route);
+    const blocked = screen.getByLabelText('Unpassierbar') as HTMLInputElement;
+    const saved = blocked.checked;
+    fireEvent.change(mode, { target: { value: 'Navigation' } });
+    expect(blocked.checked).toBe(true);
+    await waitFor(() => expect(apiMocks.get).toHaveBeenCalledWith(route));
+    fireEvent.change(mode, { target: { value: 'Eigene Filter' } });
+    expect(blocked.checked).toBe(saved);
+    expect(screen.queryByLabelText('Hyperraumrouten')).toBeNull();
   });
 
   it('selects a visible system at the requested galaxy coordinate', async () => {

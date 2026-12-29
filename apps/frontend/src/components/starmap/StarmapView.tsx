@@ -1,3 +1,5 @@
+import { MapSearch } from './MapSearch';
+import { MapStrategy, modes, type Mode } from './MapStrategy';
 import { useFrontAccess } from './FrontAccess';
 import { frontLayout } from './front-borders';
 import { CivilWarOverlay, useCivilWarFront } from './CivilWarOverlay';
@@ -87,13 +89,23 @@ export function StarmapView({
   const [selectedSector, setSelectedSector] = useState<{ x: number; y: number } | null>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [contacts, setContacts] = useState<StarmapContactsDto | null>(null);
-  const [showShips, setShowShips] = useState(true);
+  const [manualShips, setShowShips] = useState(true);
+  const [mode, setMode] = useState<Mode>('Eigene Filter');
+  const showShips = mode === 'Eigene Filter' ? manualShips : ['Standard', 'Militär', 'Navigation'].includes(mode);
   const [showAllianceShips, setShowAllianceShips] = useState(true);
   const [showPartnerShips, setShowPartnerShips] = useState(true);
-  const [overlays, setOverlays] = useState<StarmapOverlays>(() => {
+  const [manual, setOverlays] = useState<StarmapOverlays>(() => {
     const saved = loadOverlays();
     return openFront ? { ...saved, front: true } : saved;
   });
+  const overlays = mode === 'Eigene Filter' ? manual : {
+    ...DEFAULT_OVERLAYS,
+    territory: mode === 'Politik',
+    front: mode === 'Militär',
+    impassable: mode === 'Navigation',
+    fieldEffects: mode === 'Navigation',
+    sensorCoverage: mode === 'Erkundung' || mode === 'Militär',
+  };
   const [influence, setInfluence] = useState<StarmapInfluenceAreaDto[]>([]);
   const [selectedContactKey, setSelectedContactKey] = useState<string | null>(null);
   const [inlineSystemsVisible, setInlineSystemsVisible] = useState(false);
@@ -372,6 +384,22 @@ export function StarmapView({
         ) : selectedLayer ? (
           <span className="text-xs text-swu-muted border border-swu-border rounded px-2 py-1">{selectedLayer.name}</span>
         ) : null}
+        {selectedLayer && <MapSearch layerId={selectedLayer.id} fields={fields} selected={selectedField}
+          onChoose={field => {
+            setSelectedField(field);
+            setSelectedSystem(field.starSystem ?? null);
+            setSelectedContactKey(null);
+            setPanel(true);
+            canvasRef.current?.centerAt(field.cx, field.cy);
+          }} />}
+        <select aria-label={t('Kartenmodus')} value={mode}
+          className="rounded border border-swu-border bg-swu-bg px-2 py-1 text-xs text-swu-primary"
+          onChange={event => {
+            setMode(event.target.value as Mode);
+            setSelectedContactKey(null);
+          }}>
+          {modes.map(name => <option key={name} value={name}>{t(name)}</option>)}
+        </select>
         <button
           className="text-xs text-swu-primary border border-swu-border rounded px-2 py-1 hover:bg-swu-accent/10"
           onClick={() => void refreshData()}
@@ -432,6 +460,8 @@ export function StarmapView({
               onInlineSystemsVisibleChange={setInlineSystemsVisible}
               worldOverlay={
                 <>
+                {!inlineSystemsVisible && (mode === 'Navigation' || mode === 'Wirtschaft') &&
+                  <MapStrategy key={selectedLayer.id} layerId={selectedLayer.id} mode={mode} fields={fields} revision={revision} />}
                 {showFront && !inlineSystemsVisible && <CivilWarOverlay targets={frontTargets} cells={frontCells} />}
                 {showShips ? (
                   <StarmapShipOverlay
@@ -466,17 +496,22 @@ export function StarmapView({
               onToggleGrid={setShowGrid}
               showShips={showShips}
               onToggleShips={(value) => {
+                if (mode !== 'Eigene Filter') {
+                  setMode('Eigene Filter');
+                  setOverlays(overlays);
+                }
                 setShowShips(value);
                 if (!value) setSelectedContactKey(null);
               }}
               frontTarget={frontTargets.find(target => target.systemId === selectedField?.starSystemId)}
               overlays={overlays}
               onToggleOverlay={(overlay, value) => {
-                setOverlays((current) => {
-                  const next = { ...current, [overlay]: value };
-                  localStorage.setItem(OVERLAY_STORAGE_KEY, JSON.stringify(next));
-                  return next;
-                });
+                setMode('Eigene Filter');
+                setShowShips(showShips);
+                const next = { ...overlays, [overlay]: value };
+                setOverlays(next);
+                try { localStorage.setItem(OVERLAY_STORAGE_KEY, JSON.stringify(next)); }
+                catch { /* The current session can still use the filters. */ }
               }}
               // Alliance and partner ships only exist for alliance members.
               allianceShips={

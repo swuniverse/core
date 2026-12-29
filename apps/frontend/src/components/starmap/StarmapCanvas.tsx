@@ -53,6 +53,7 @@ const MAX_SCALE = 30;
 const AXIS_SIZE = 34;
 
 export interface StarmapCanvasHandle {
+  centerAt: (cx: number, cy: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   fitView: (fields?: StarmapGalaxyFieldDto[]) => void;
@@ -139,6 +140,9 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     ref,
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const viewport = useRef<SVGRectElement>(null);
+    const [mini, setMini] = useState(true);
+    const knownPath = useMemo(() => fields.map(f => `M${f.cx-1} ${f.cy-1}h1v1h-1Z`).join(''), [fields]);
     const overlayRef = useRef<HTMLCanvasElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
     const worldOverlayRef = useRef<HTMLDivElement>(null);
@@ -278,6 +282,12 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       const mapHeight = layer.height * CELL_SIZE;
       state.viewX = mapWidth <= viewWidth ? -(viewWidth - mapWidth) / 2 : clamp(state.viewX, 0, mapWidth - viewWidth);
       state.viewY = mapHeight <= viewHeight ? -(viewHeight - mapHeight) / 2 : clamp(state.viewY, 0, mapHeight - viewHeight);
+      if (viewport.current) {
+        viewport.current.setAttribute('x', String(Math.max(0, state.viewX / CELL_SIZE)));
+        viewport.current.setAttribute('y', String(Math.max(0, state.viewY / CELL_SIZE)));
+        viewport.current.setAttribute('width', String(Math.min(viewWidth / CELL_SIZE, layer.width)));
+        viewport.current.setAttribute('height', String(Math.min(viewHeight / CELL_SIZE, layer.height)));
+      }
       container.position.set(AXIS_SIZE - state.viewX * state.scale, AXIS_SIZE - state.viewY * state.scale);
       container.scale.set(state.scale);
       const worldOverlayElement = worldOverlayRef.current;
@@ -709,19 +719,19 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
       };
     }, [ready, renderGalaxy]);
 
-    useEffect(() => {
+    const centerAt = useCallback((cx: number, cy: number) => {
       const app = appRef.current;
-      if (!ready || !app || !focusField) return;
+      if (!app) return;
       const state = stateRef.current;
       state.scale = clamp(Math.max(state.scale, 1.5), MIN_SCALE, MAX_SCALE);
-      state.viewX =
-        (focusField.cx - 0.5) * CELL_SIZE -
-        (app.screen.width - AXIS_SIZE) / (2 * state.scale);
-      state.viewY =
-        (focusField.cy - 0.5) * CELL_SIZE -
-        (app.screen.height - AXIS_SIZE) / (2 * state.scale);
+      state.viewX = (cx - 0.5) * CELL_SIZE - (app.screen.width - AXIS_SIZE) / (2 * state.scale);
+      state.viewY = (cy - 0.5) * CELL_SIZE - (app.screen.height - AXIS_SIZE) / (2 * state.scale);
       updateView();
-    }, [focusField?.cx, focusField?.cy, ready, updateView]);
+    }, [updateView]);
+
+    useEffect(() => {
+      if (ready && focusField) centerAt(focusField.cx, focusField.cy);
+    }, [focusField?.cx, focusField?.cy, ready, centerAt]);
 
     useEffect(() => { drawMapOverlays(); }, [drawMapOverlays]);
     useEffect(() => { drawSelection(); }, [drawSelection, selectedSystem]);
@@ -882,6 +892,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
     }, [updateView]);
 
     useImperativeHandle(ref, () => ({
+      centerAt,
       zoomIn: () => zoom(1.3),
       zoomOut: () => zoom(1/1.3),
       fitView,
@@ -889,7 +900,7 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
         const system = selectedSystemRef.current;
         if (system && canLoadInlineSystem(system)) void onOpenSystemRef.current(system);
       },
-    }), [fitView, zoom]);
+    }), [centerAt, fitView, zoom]);
 
     return (
       <div ref={containerRef} tabIndex={0} role="region" aria-label={t('Sternenkarte')}
@@ -919,6 +930,22 @@ export const StarmapCanvas = forwardRef<StarmapCanvasHandle, StarmapCanvasProps>
           {worldOverlay}
         </div>
         <canvas ref={overlayRef} className="absolute inset-0 pointer-events-none z-10" />
+        <div className="absolute bottom-3 right-3 z-20 rounded-md border border-swu-border bg-swu-bg/95 p-1 shadow-lg">
+          <button className="block w-full px-2 py-1 text-[11px] text-swu-muted" aria-expanded={mini}
+            onClick={() => setMini(!mini)}>{t('Minikarte')} {mini ? '−' : '+'}</button>
+          <svg aria-hidden="true" viewBox={`0 0 ${layer.width} ${layer.height}`}
+            style={{display: mini ? 'block' : 'none', aspectRatio: layer.width / layer.height}}
+            className="w-24 cursor-crosshair bg-black lg:w-32"
+            onClick={event => {
+              const box = event.currentTarget.getBoundingClientRect();
+              centerAt((event.clientX-box.left)*layer.width/box.width+.5, (event.clientY-box.top)*layer.height/box.height+.5);
+            }}>
+            <path d={knownPath} fill="#243653" />
+            {Array.from(index.systems.values(), f =>
+              <circle key={f.id} cx={f.cx-.5} cy={f.cy-.5} r={.55} fill="#a5d6ff" />)}
+            <rect ref={viewport} fill="#eab308" fillOpacity=".08" stroke="#fde68a" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
         <div ref={tooltipRef} className="absolute z-20 pointer-events-none hidden rounded bg-black/90 border border-swu-border px-2 py-1 text-[11px] text-swu-primary whitespace-pre-line max-w-72" />
       </div>
     );
