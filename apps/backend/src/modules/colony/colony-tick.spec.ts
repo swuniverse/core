@@ -761,8 +761,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       { commodityId: 800000224, minAmount: 12, maxAmount: 12 },
     ]),
     getAllModules: jest.fn(() => [
-      { name: 'Laser Cannon', category: 'WEAPONS' },
-      { name: 'Shield Generator', category: 'SHIELDS' },
+      { name: 'Laser Cannon', category: 'WEAPONS', public: {} },
+      { name: 'Shield Generator', category: 'SHIELDS', public: {} },
     ]),
     getFabricationItem: jest.fn((itemKey: string) => {
       const items: Record<string, any> = {
@@ -5243,7 +5243,7 @@ describe('ship building compatibility', () => {
     );
   });
 
-  it('rejects crew requirements above the hull maximum for builds, buildplans, and retrofits', async () => {
+  it('rejects a load above the reactor output for builds, buildplans, and retrofits', async () => {
     const {
       service,
       colonyRepo,
@@ -5290,7 +5290,7 @@ describe('ship building compatibility', () => {
       amount: 1,
     });
     gameData.getFabricationItemByOutputCommodity.mockReturnValue({
-      itemKey: 'module.weapon.crew-heavy',
+      itemKey: 'module.weapon.overload',
       queueType: 'MODULE',
       outputCommodityId: 800000104,
       moduleType: 'Laser Cannon',
@@ -5298,9 +5298,10 @@ describe('ship building compatibility', () => {
       shipyardType: 'ENERGY_WEAPON',
       shipyardModuleStats: { crew: 1 },
     });
+    gameData.getAllModules.mockReturnValue([{ name: 'Laser Cannon', category: 'WEAPONS', public: { reactorLoad: 101 }, secret: {} }]);
     gameData.getAllFabricationItems.mockReturnValue([
       {
-        itemKey: 'module.weapon.crew-heavy',
+        itemKey: 'module.weapon.overload',
         queueType: 'MODULE',
         outputCommodityId: 800000104,
         moduleType: 'Laser Cannon',
@@ -5311,14 +5312,14 @@ describe('ship building compatibility', () => {
     ]);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Overcrewed', [weaponSelection], undefined, undefined, catalogFunction(6)),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+      service.buildShip(1, 1, 1, 'Overloaded', [weaponSelection], undefined, undefined, catalogFunction(6)),
+    ).rejects.toThrow('Reaktor überlastet');
     await expect(
-      service.createShipBuildplan(1, 1, 1, 'Overcrewed', [weaponSelection]),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+      service.createShipBuildplan(1, 1, 1, 'Overloaded', [weaponSelection]),
+    ).rejects.toThrow('Reaktor überlastet');
     await expect(
       service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, catalogFunction(6)),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+    ).rejects.toThrow('Reaktor überlastet');
   });
 
   it('rejects special modules beyond the hull slot limit for builds, buildplans, and retrofits', async () => {

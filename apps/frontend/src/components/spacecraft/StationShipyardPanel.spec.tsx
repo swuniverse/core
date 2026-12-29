@@ -63,7 +63,7 @@ function overview() {
         researchRequired: null,
         faction: null,
         displayName: 'Laserkanone',
-        crewRequired: 1,
+        reactorLoad: 5,
         effects: ['Schaden +1'],
         shipyardModuleStats: null,
         compatibleShipClassIds: [3],

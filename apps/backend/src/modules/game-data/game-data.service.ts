@@ -466,11 +466,9 @@ export interface ShipClassYamlDef {
   /** Build duration in seconds (despite the name). */
   buildTimeTicks: number;
   cargoCapacity: number;
+  /** Crew the ship needs, whatever modules it carries. */
   crewMin: number;
   crewMax: number;
-  /** Keep crewMin/crewMax from the class instead of the STU rump (e.g. droid fighters). */
-  /** Crew of the standard modules, already part of crewMin: only modules above it add crew. */
-  baseModuleCrew?: number;
   hullBase: number;
   shieldBase: number;
   epsBase: number;

@@ -470,7 +470,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         status: ColonyShipBuildQueueStatus.QUEUED,
         buildSnapshot: {
           version: 1,
-          crewRequired: 7,
+          crewRequired: 4,
           modules: [
             {
               slotId: 'a',
@@ -543,7 +543,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         status: SpacecraftStatus.IDLE,
         buildPlanId: job.buildPlanId,
         crew: 0,
-        crewRequired: 7,
+        crewRequired: 4,
         crewMax: 10,
         hullMax: 128,
         energy: 0,
@@ -1035,7 +1035,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         name: 'Snapshot frigate',
         userId: user.id,
         buildPlanId: job.buildPlanId,
-        crewRequired: 7,
+        crewRequired: 4,
         hullMax: 128,
         energyMax: 110,
         modules: [
@@ -1061,7 +1061,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       status: ColonyShipBuildQueueStatus.COMPLETED,
       buildPlanName: 'Integration frigate Buildplan',
       buildPlanSignature: signature,
-      buildSnapshot: { version: 1, crewRequired: 7 },
+      buildSnapshot: { version: 1, crewRequired: 4 },
     });
     expect(await cargoAmounts()).toEqual([
       [101, 2],
@@ -1097,7 +1097,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
       buildPlanName: 'Shared blueprint',
       buildPlanSignature: signature,
       moduleSelections: selections,
-      crewRequired: 7,
+      crewRequired: 4,
     });
     expect(await colonyShipyard.listUserBuildplans(user.id)).toEqual([
       expect.objectContaining({
@@ -1140,7 +1140,7 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
         dockedAtId: null,
         userId: user.id,
         buildPlanId: stationJob.buildPlanId,
-        crewRequired: 7,
+        crewRequired: 4,
         modules: [
           expect.objectContaining({ slotId: 'a', level: 2 }),
           expect.objectContaining({ slotId: 'b', level: 1 }),

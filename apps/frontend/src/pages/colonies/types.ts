@@ -510,7 +510,8 @@ export interface ColonyDetailV2 {
     researchRequired: string | null;
     faction: 'REBEL_ALLIANCE' | 'GALACTIC_EMPIRE' | null;
     displayName: string;
-    crewRequired: number;
+    /** Load at the standard level in percent of the reactor output (see moduleReactorLoad). */
+    reactorLoad?: number;
     effects: string[];
     /** What the module adds to the ship's figures (see the backend moduleStatDeltas). */
     statDeltas?: Partial<Record<'hullPercent' | 'shieldPercent' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
@@ -769,8 +770,8 @@ export interface ColonyDetailV2 {
       baseStats: {
         moduleLevel: number;
         baseCrew: number;
-        baseModuleCrew: number;
-        fixedCrew: number | null;
+        /** What the modules may draw together in percent; null: no limit. */
+        reactorLimit?: number | null;
         /** The hull of these classes never grows with armour. */
         fixedHull?: boolean;
         baseEvadeChance: number;

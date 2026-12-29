@@ -80,7 +80,7 @@ describe('shipyard buildplan list DTO', () => {
     expect(rows[0]).toMatchObject({
       shipCount: 2,
       buildSeconds: 1200,
-      crewRequired: 15,
+      crewRequired: 10,
       moduleNames: ['Modul 800000354'],
       canDelete: false,
     });

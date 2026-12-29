@@ -8,6 +8,7 @@ import type {
 import { api } from '../../services/api';
 import {
   ShipHullDesigner,
+  getReactorLoad,
   type ShipModuleOption,
 } from '../../pages/colonies/components/PanelShipyard';
 import { useLiveEffect } from '../../hooks/use-live-effect';
@@ -240,6 +241,7 @@ export function StationShipyardPanel({
           !selectedOption ||
           queues.length > 0 ||
           hasShortage ||
+          getReactorLoad(selectedOption.layout, availableModules, moduleSelections).overloaded ||
           loading ||
           submitting
         }

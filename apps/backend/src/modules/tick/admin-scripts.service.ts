@@ -18,7 +18,6 @@ import { User } from '../auth/user.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyField } from '../colony/entities/colony-field.entity';
 import { ColonyCrewService } from '../colony/colony-crew.service';
-import { ColonyShipyardService } from '../colony/colony-shipyard.service';
 import { ColonyStatsService } from '../colony/colony-stats.service';
 import { ColonyStorageService } from '../colony/colony-storage.service';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
@@ -27,7 +26,6 @@ import { basicSystemsOn } from '../spacecraft/spacecraft-crew-systems';
 import { Fleet } from '../spacecraft/entities/fleet.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
-import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import { ColonyCorrectorMaintenanceService } from './colony-corrector-maintenance.service';
 import { MissingAwardsMaintenanceService } from './missing-awards-maintenance.service';
 import { holdUsed, putInHold } from '../spacecraft/ship-hold';
@@ -78,7 +76,6 @@ export class AdminScriptsService {
     private readonly colonyCrew: ColonyCrewService,
     private readonly colonyStats: ColonyStatsService,
     private readonly colonyStorage: ColonyStorageService,
-    private readonly shipyard: ColonyShipyardService,
   ) {}
 
   /** STU `DoColonyCorrection`: the maintenance handler, run on demand. */
@@ -263,8 +260,7 @@ export class AdminScriptsService {
           shipClass = await manager.findOneByOrFail(ShipClassDef, { id: row.shipClassId });
           classes.set(row.shipClassId, shipClass);
         }
-        const modules = await manager.findBy(SpacecraftModule, { spacecraftId: row.id });
-        const after = this.shipyard.installedCrewRequired(shipClass, modules);
+        const after = shipClass.crewMin;
         if (after !== row.crewRequired)
           findings.push({ spacecraftId: row.id, name: row.name, userId: row.userId, before: row.crewRequired, after });
       }

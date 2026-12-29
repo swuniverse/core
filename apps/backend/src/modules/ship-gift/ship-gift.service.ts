@@ -12,7 +12,6 @@ import { hangarFit } from '../spacecraft/small-craft-launch';
 import { commissionShip, createShipCrew, resolveShipFit } from '../spacecraft/ship-commissioning';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { ShipGift } from './entities/ship-gift.entity';
-import { calculateShipCrewRequired } from '../spacecraft/shipbuilding-core.service';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
 import {
   SCOUT_SABOTAGE_MESSAGE,
@@ -144,10 +143,7 @@ export class ShipGiftService implements OnApplicationBootstrap {
           await manager.getRepository(SpacecraftModule).save(added);
           ship.modules = [...ship.modules, ...added];
           // Never below the hull's minimum crew: raise the requirement, then man the gap.
-          ship.crewRequired = Math.max(
-            ship.crewRequired,
-            calculateShipCrewRequired(this.gameData, ship.shipClass, [...outfit]),
-          );
+          ship.crewRequired = Math.max(ship.crewRequired, ship.shipClass.crewMin);
           ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
           ship.reactorFuel = ship.reactorFuelMax;
           ship.runtimeSystems = initializeSpacecraftRuntimeSystems(ship);

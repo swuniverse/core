@@ -397,52 +397,6 @@ export class ColonyShipyardService {
     return user?.faction ?? null;
   }
 
-  /** Crew of a built spacecraft from its hull and installed modules, as on build and retrofit. */
-  installedCrewRequired(
-    shipClass: ShipClassDef,
-    modules: SpacecraftModule[],
-  ): number {
-    return this.calculateCrewRequired(
-      shipClass,
-      this.normalizeInstalledModuleSelections(shipClass, modules),
-    );
-  }
-
-  private calculateCrewRequired(
-    shipClass: ShipClassDef,
-    moduleSelections: ShipModuleSelection[],
-  ): number {
-    // Hangar hulls designed in the fighter yard (Hawk, Zeta) always need one crew member.
-    if (this.gameData.buildsLikeFighterInYard?.(shipClass)) return 1;
-    const modules = moduleSelections.flatMap((selection) => {
-      const item = this.gameData.getFabricationItemByOutputCommodity(
-        selection.commodityId,
-      );
-      return item?.moduleType
-        ? [
-            {
-              moduleType: item.moduleType,
-              level: item.moduleLevel ?? 1,
-            } as SpacecraftModule,
-          ]
-        : [];
-    });
-    return Math.max(
-      0,
-      shipClass.crewMin +
-        modules.reduce((sum, module) => {
-          const item = this.gameData
-            .getAllFabricationItems()
-            .find(
-              (candidate) =>
-                candidate.moduleType === module.moduleType &&
-                candidate.moduleLevel === module.level,
-            );
-          return sum + (item?.shipyardModuleStats?.crew ?? 0);
-        }, 0),
-    );
-  }
-
   private normalizeInstalledModuleSelections(
     shipClass: ShipClassDef,
     modules: SpacecraftModule[],
@@ -1709,10 +1663,7 @@ export class ColonyShipyardService {
       finalModules,
       await this.spacecraftStatsService.warpdriveFactor(ship.userId),
     );
-    ship.crewRequired = this.calculateCrewRequired(
-      shipClass,
-      desiredSelections,
-    );
+    ship.crewRequired = shipClass.crewMin;
     ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
     ship.modules = finalModules;
     // A replacement in the same system category must not inherit the old

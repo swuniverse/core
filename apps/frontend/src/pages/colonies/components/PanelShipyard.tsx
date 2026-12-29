@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { stripShipNameBbCode } from '@swuniverse/shared';
+import { moduleReactorLoad, shipReactorLoad, stripShipNameBbCode } from '@swuniverse/shared';
 import { shipClassPortrait, shipModuleImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
@@ -483,63 +483,18 @@ function sortModuleOptions(options: ShipModuleOption[]) {
   });
 }
 
-/** The computer is the automation: 2 crew more per level below the standard level (the size), 2 less per level above. */
-export function computerAutomation(moduleLevel: number, standardLevel?: number) {
-  return standardLevel == null ? 0 : 2 * (standardLevel - moduleLevel);
-}
-
-/** What the module shows as its crew: the automation for a computer (its own crew does not change with the level). */
-export function moduleCrewLabel(module: Pick<ShipModuleOption, 'shipyardType' | 'moduleLevel' | 'crewRequired'>, standardLevel?: number) {
-  if (module.shipyardType !== 'COMPUTER') return t('Crew {{crewRequired}}', { crewRequired: module.crewRequired ?? 0 });
-  const change = computerAutomation(module.moduleLevel, standardLevel);
-  if (change === 0) return t('Automatisierung: regulär');
-  return t('Automatisierung: {{value}}{{change}} Crew', { value: change > 0 ? '+' : '−', change: Math.abs(change) });
-}
-
-function getSelectedModuleBaseCrew(
+/** Load of the chosen modules and what the reactor of this hull delivers (null: no limit). */
+export function getReactorLoad(
+  layout: Pick<ShipLayout, 'baseStats'> | null | undefined,
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
 ) {
-  return moduleSelections.reduce((sum, selection) => {
-    const module = availableModules.find(
-      (entry) => entry.commodityId === selection.commodityId,
-    );
-    if (module?.shipyardType === 'COMPUTER') {
-      // The crew of the computer itself is that of its standard level; the level only changes the automation.
-      const standard = availableModules.find(
-        (entry) => entry.moduleType === module.moduleType && entry.moduleLevel === standardLevel,
-      );
-      return sum + (standard?.crewRequired ?? module.crewRequired ?? 0);
-    }
-    return sum + (module?.crewRequired ?? 0);
-  }, 0);
-}
-
-function getSelectedComputerAutomation(
-  availableModules: ShipModuleOption[],
-  moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
-) {
-  return moduleSelections.reduce((sum, selection) => {
-    const module = availableModules.find(
-      (entry) => entry.commodityId === selection.commodityId,
-    );
-    return module?.shipyardType === 'COMPUTER'
-      ? sum + computerAutomation(module.moduleLevel, standardLevel)
-      : sum;
-  }, 0);
-}
-
-export function getSelectedModuleCrew(
-  availableModules: ShipModuleOption[],
-  moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
-) {
-  return (
-    getSelectedModuleBaseCrew(availableModules, moduleSelections, standardLevel) +
-    getSelectedComputerAutomation(availableModules, moduleSelections, standardLevel)
+  const load = shipReactorLoad(
+    moduleSelections.flatMap((selection) => availableModules.find((entry) => entry.commodityId === selection.commodityId) ?? []),
+    layout?.baseStats?.standardLevel,
   );
+  const limit = layout?.baseStats?.reactorLimit ?? null;
+  return { load, limit, overloaded: limit !== null && load > limit };
 }
 
 function getSelectedModuleEffects(
@@ -676,28 +631,9 @@ export function ShipHullDesigner({
   const activeSelectedModule = classModules.find(
     (module) => module.commodityId === activeSelection?.commodityId,
   );
-  const baseCrew = layout.baseStats?.baseCrew ?? 0;
+  const requiredCrew = layout.baseStats?.baseCrew ?? 0;
   const standardLevel = layout.baseStats?.standardLevel;
-  const selectedModuleBaseCrew = getSelectedModuleBaseCrew(
-    classModules,
-    moduleSelections,
-    standardLevel,
-  );
-  const selectedComputerAutomation = getSelectedComputerAutomation(
-    classModules,
-    moduleSelections,
-    standardLevel,
-  );
-  const moduleCrewDelta = Math.max(
-    0,
-    selectedModuleBaseCrew - (layout.baseStats?.baseModuleCrew ?? 0),
-  );
-  const dynamicRequiredCrew = Math.max(
-    baseCrew === 0 ? 0 : 1,
-    baseCrew + moduleCrewDelta + selectedComputerAutomation,
-  );
-  const fixedCrew = layout.baseStats?.fixedCrew ?? null;
-  const requiredCrew = fixedCrew ?? dynamicRequiredCrew;
+  const reactor = getReactorLoad(layout, classModules, moduleSelections);
   const selectedEffects = getSelectedModuleEffects(
     classModules,
     moduleSelections,
@@ -854,14 +790,13 @@ export function ShipHullDesigner({
                               {module.displayName}
                             </div>
                             <div className="text-[10px] text-swu-muted mt-0.5">
-                              {t('{{module}} · Lager', { module: moduleCrewLabel(module, layout.baseStats?.standardLevel) })}{' '}
+                              {t('Reaktorlast {{load}} % · Lager', { load: moduleReactorLoad(module, standardLevel) })}{' '}
                               {remaining <= 0 ? (
                                 <span className="text-amber-400">0</span>
                               ) : (
                                 remaining
                               )}
-                              {(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).length > 0 &&
-                                ` · ${(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).join(', ')}`}
+                              {(module.effects ?? []).length > 0 && ` · ${(module.effects ?? []).join(', ')}`}
                             </div>
                           </button>
                         );
@@ -889,10 +824,37 @@ export function ShipHullDesigner({
           <div className="mt-1 text-swu-primary">
             {t('benötigt {{requiredCrew}} / maximal {{maxCrew}}', { requiredCrew, maxCrew })}
           </div>
-          <div className="text-[10px] text-swu-muted">
-            {t('Basis {{baseCrew}} · Modulbasis {{selectedModuleBaseCrew}} · Automatisierung {{value}}{{selectedComputerAutomation}}', { baseCrew, selectedModuleBaseCrew, value: selectedComputerAutomation > 0 ? '+' : '', selectedComputerAutomation })}
-          </div>
         </div>
+
+        {reactor.limit !== null && (
+          <div>
+            <div className="text-[10px] font-bold uppercase text-swu-muted">
+              {t('Reaktorlast')}
+            </div>
+            <div className={`mt-1 ${reactor.overloaded ? 'text-red-400' : 'text-swu-primary'}`}>
+              {t('{{load}} von {{limit}} %', { load: reactor.load, limit: reactor.limit })}
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t('Reaktorlast')}
+              aria-valuemin={0}
+              aria-valuemax={reactor.limit}
+              aria-valuenow={Math.min(reactor.load, reactor.limit)}
+              aria-valuetext={t('{{load}} von {{limit}} %', { load: reactor.load, limit: reactor.limit })}
+              className="mt-1 h-1.5 overflow-hidden rounded bg-swu-bg"
+            >
+              <div
+                className={`h-full ${reactor.overloaded ? 'bg-red-400' : 'bg-swu-accent'}`}
+                style={{ width: `${Math.min(100, (reactor.load / reactor.limit) * 100)}%` }}
+              />
+            </div>
+            {reactor.overloaded && (
+              <div role="alert" className="mt-1 text-[10px] text-red-400">
+                {t('Der Reaktor ist überlastet. Entferne ein Modul oder wähle ein sparsameres.')}
+              </div>
+            )}
+          </div>
+        )}
 
         {baseStats && (
           <div>
@@ -1078,6 +1040,7 @@ export function PanelShipyard({
   const designerModuleSelections = isFixedLayout
     ? fixedModuleSelections
     : moduleSelections;
+  const designerOverloaded = !isFixedLayout && getReactorLoad(selectedLayout, availableModules, designerModuleSelections).overloaded;
 
   const activeShipyardIds = [
     ...(shipyard?.fighterActiveFunctionIds ?? []),
@@ -2084,6 +2047,7 @@ export function PanelShipyard({
                   onClick={handleCreateBuildplan}
                   disabled={
                     !buildPlanName.trim() ||
+                    designerOverloaded ||
                     busyShipyardAction === 'create-buildplan'
                   }
                   className="rounded border border-swu-primary/40 bg-swu-primary/10 px-3 py-1.5 text-xs font-semibold text-swu-primary disabled:opacity-40"
@@ -2094,7 +2058,7 @@ export function PanelShipyard({
               {designerMode === 'build' ? (
                 <button
                   onClick={handleBuild}
-                  disabled={!shipName.trim() || building}
+                  disabled={!shipName.trim() || designerOverloaded || building}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
                   {building ? t('Baut…') : t('Schiff bauen')}
@@ -2102,7 +2066,7 @@ export function PanelShipyard({
               ) : (
                 <button
                   onClick={handleRetrofit}
-                  disabled={busyShipyardAction === `retrofit-${retrofitShipId}`}
+                  disabled={designerOverloaded || busyShipyardAction === `retrofit-${retrofitShipId}`}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
                   {t('Umrüstung starten')}

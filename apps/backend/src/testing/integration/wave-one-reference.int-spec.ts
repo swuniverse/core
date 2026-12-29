@@ -83,8 +83,9 @@ async function observe(source: DataSource) {
 }
 
 /**
- * Leaves out what later balance migrations changed on purpose (ArmourAndShieldsInPercent, WeaponsByTargetSize):
- * the values of armour, shields and guns, the ion cannon, and which guns a hull may take. Everything else is compared.
+ * Leaves out what later balance migrations changed on purpose (ArmourAndShieldsInPercent, WeaponsByTargetSize,
+ * ReactorLoadAndClassCrew): the values of armour, shields and guns, the ion cannon, which guns a hull may take, the
+ * reactor load and the crew of the classes. Everything else is compared.
  */
 function withoutLaterBalance<T>(reference: T): T {
   const ION = 'Ionenkanone';
@@ -97,10 +98,14 @@ function withoutLaterBalance<T>(reference: T): T {
     if (module.category === 'SHIELDS') delete module.secret?.baseShieldStrength;
     if (module.name === 'Schwerer Turbolaser') delete module.secret?.baseDamage;
     delete module.secret?.fighterHitFactor;
+    delete module.public?.reactorLoad;
   }
   const guns = /^module\.weapons?\.(turbolaser|blasterkanone|schwerer-turbolaser|schwere-blasterkanone|ionenkanone)-/;
-  for (const value of Object.values<any>(copy.classes))
+  for (const value of Object.values<any>(copy.classes)) {
     value.allowedItems = value.allowedItems.filter((itemKey: string) => !guns.test(itemKey));
+    delete value.definition.baseModuleCrew;
+    if (value.definition.buildMode === 'MODULE') delete value.definition.crewMin;
+  }
   return copy;
 }
 

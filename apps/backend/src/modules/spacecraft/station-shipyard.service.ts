@@ -34,6 +34,7 @@ import {
 } from './shipbuilding-core.service';
 import { takeFromHold } from './ship-hold';
 import { shipyardBaseStats } from './shipyard-base-stats';
+import { baseReactorLoad } from './ship-reactor-load';
 import { isPlayerBuildable, moduleCount } from '../game-data/ship-class-rules';
 
 export type StationShipBuildRequest = StationShipBuildRequestDto;
@@ -267,7 +268,7 @@ export class StationShipyardService {
       researchRequired: item.researchRequired ?? null,
       faction: item.faction ?? null,
       displayName: item.displayName,
-      crewRequired: stats?.crew ?? 0,
+      reactorLoad: baseReactorLoad(this.gameData, item.moduleType),
       effects: [],
       shipyardModuleStats: stats
         ? {

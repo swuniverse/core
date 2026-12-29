@@ -228,7 +228,6 @@ describe('Colony surface snapshots', () => {
       }),
     ).toEqual([
       'Schildkapazität: +50% (±3% je Stufe über/unter der Schiffsgröße)',
-      'Crew: +4',
       'Energiekosten: 70',
     ]);
   });
@@ -269,7 +268,6 @@ describe('Colony surface snapshots', () => {
       }),
     ).toEqual([
       'Waffenschaden: 35 (+67% ggü. Leicht)',
-      'Crew: +3',
       'Energiekosten: 70',
     ]);
   });

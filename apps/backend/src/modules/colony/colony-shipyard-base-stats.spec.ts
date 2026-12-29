@@ -46,8 +46,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
     ).toEqual({
       ...rump,
       baseCrew: 1,
-      baseModuleCrew: 0,
-      fixedCrew: 1,
+      reactorLimit: 100,
       baseHull: 150,
       baseShield: 60,
       baseEps: 70,

@@ -11,7 +11,6 @@ import { GameDataService } from '../game-data/game-data.service';
 import { plannedSensorRange, plannedTorpedo, plannedWeaponDamage, type PlanFactsModule } from '../game-data/plan-facts';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
-import { calculateShipCrewRequired } from '../spacecraft/ship-crew-required';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeDeal } from './entities/trade-deal.entity';
@@ -289,8 +288,8 @@ export class TradeDealService {
         shipClassId: plan.shipClassId,
         shipClassKey: shipClass?.key ?? null,
         shipClassName: shipClass?.name ?? `Rumpf #${plan.shipClassId}`,
-        crew: shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0,
-        crewMax: Math.max(shipClass?.crewMax ?? 0, shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0),
+        crew: shipClass?.crewMin ?? 0,
+        crewMax: shipClass?.crewMax ?? 0,
         cargo: stats?.cargoMax ?? 0,
         flightCost: shipClass?.flightEnergyCost ?? 1,
         warpdrive: stats?.warpdriveMax ?? 0,

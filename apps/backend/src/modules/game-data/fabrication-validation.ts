@@ -64,7 +64,7 @@ export function validateModule(m: ModuleDef, old?: ModuleDef) {
   }
   fields(
     m.public,
-    'baseHullPoints baseSensorRange baseCargoCapacity baseCrewCapacity baseSpeed canSurfaceScan hyperdriveRating baseEvadeChance baseWarpdriveCapacity baseEpsCapacity baseBatteryCapacity baseReactorOutput',
+    'baseHullPoints baseSensorRange baseCargoCapacity baseCrewCapacity baseSpeed canSurfaceScan hyperdriveRating baseEvadeChance baseWarpdriveCapacity baseEpsCapacity baseBatteryCapacity baseReactorOutput reactorLoad',
   );
   for (const [k, v] of Object.entries(m.public)) {
     if (k === 'canSurfaceScan') check(typeof v === 'boolean', k);

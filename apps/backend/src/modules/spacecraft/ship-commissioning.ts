@@ -15,7 +15,6 @@ import {
   SpacecraftOperatingMode,
   SpacecraftStatus,
 } from './entities/spacecraft.entity';
-import { calculateShipCrewRequired } from './ship-crew-required';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import {
   initializeSpacecraftRuntimeSystems,
@@ -77,10 +76,6 @@ export function resolveShipFit(
   });
 }
 
-/** Crew a hull needs with this fit. */
-export const shipFitCrew = (gameData: GameDataService, hull: ShipClassDef, fit: ShipFit[]): number =>
-  calculateShipCrewRequired(gameData, hull, fit.map((module) => module.commodityId));
-
 export const shipFitModules = (fit: ShipFit[], state: ShipCommission['moduleState']): SpacecraftModule[] =>
   fit.map(({ slotId, moduleType, category, level }) =>
     Object.assign(new SpacecraftModule(), {
@@ -118,7 +113,7 @@ export async function commissionShip(
   });
   const stats = new SpacecraftStatsService(gameData);
   stats.applyStats(ship, hull, modules, await stats.warpdriveFactor(order.userId, manager));
-  ship.crewRequired = crewRequired ?? shipFitCrew(gameData, hull, fit);
+  ship.crewRequired = crewRequired ?? hull.crewMin;
   ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
   fillShip(ship, load);
   ship.hull = ship.hullMax;

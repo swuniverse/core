@@ -57,7 +57,7 @@ describe('Explicit ship class values in consumers (PostgreSQL)', () => {
       {} as never,{isShipClassUnlocked:async()=>true,hasTech:async()=>true,hasResearchRequirement:async()=>true} as never,source.getRepository(User),data);
     const overview = await yards.overview(station.id,admin.id);
     const option = overview.options.find(o=>o.key===xWing)!;
-    expect(option).toMatchObject({crewMin:1,crewMax:5,layout:{slots:[],baseStats:{baseCrew:1,fixedCrew:1,baseSensorRange:7,baseEps:0}}});
+    expect(option).toMatchObject({crewMin:1,crewMax:5,layout:{slots:[],baseStats:{baseCrew:1,reactorLimit:100,baseSensorRange:7,baseEps:0}}});
     const projection = Object.assign(Object.create(ColonyProjectionService.prototype),{gameData:data}) as {
       shipyardBaseStats(hull:ShipClassDef):ReturnType<typeof shipyardBaseStats>;
     };

@@ -33,7 +33,7 @@ describe('StationShipyardService', () => {
   withHold(manager, () => state.cargo);
   const gameData: any = {
     getCombatFormulas: jest.fn(() => ({ ship_class_modifiers: {}, damage: { base_multiplier: 1 } })),
-    getAllModules: () => [],
+    getAllModules: () => [{ name: 'M1', public: { reactorLoad: 15 } }],
     isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: jest.fn(() => ({
       imageKey: 'corvette',
@@ -91,7 +91,7 @@ describe('StationShipyardService', () => {
         commodityId: 800000001,
         amount: 1,
         displayName: 'Laserkanone',
-        crewRequired: 2,
+        reactorLoad: 15,
         compatibleShipClassIds: [4],
       }),
     ]);
@@ -109,14 +109,14 @@ describe('StationShipyardService', () => {
 
     await service.processTick(10);
 
-    expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ buildPlanId: undefined, crewRequired: 4 }));
+    expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ buildPlanId: undefined, crewRequired: 2 }));
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.arrayContaining([
       expect.objectContaining({ moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }),
     ]));
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       id: 50,
       dockedAtId: 10,
-      crewRequired: 4,
+      crewRequired: 2,
       hull: 100,
       hullMax: 100,
       cargoMax: 20,

@@ -48,7 +48,7 @@ export function validateClass(c: ShipClassYamlDef, data: GameDataService) {
     stats +
       ' ' +
       flags +
-      ' key name category role buildMode sizeClass factionKey allowedBuildingFunctionIds unlockTechId baseModuleCrew shuttleSlots colonizerTier colonizationBuildingId prestige buildCosts station',
+      ' key name category role buildMode sizeClass factionKey allowedBuildingFunctionIds unlockTechId shuttleSlots colonizerTier colonizationBuildingId prestige buildCosts station',
   );
   numbers(c, stats);
   check(name(c.key, 64) && /^[A-Z0-9_]+$/.test(c.key), 'key');
@@ -73,7 +73,7 @@ export function validateClass(c: ShipClassYamlDef, data: GameDataService) {
   }
   check(c.prestige == null || integer(c.prestige, -2147483648), 'prestige');
   check(c.factionKey == null || name(c.factionKey, 64), 'factionKey');
-  for (const n of [c.shuttleSlots, c.baseModuleCrew, c.colonizerTier])
+  for (const n of [c.shuttleSlots, c.colonizerTier])
     check(n == null || integer(n), 'Klassenwerte');
   check(
     c.unlockTechId == null ||

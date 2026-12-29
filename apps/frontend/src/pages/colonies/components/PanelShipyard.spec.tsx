@@ -85,8 +85,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
-          baseModuleCrew: 0,
-          fixedCrew: null,
+          reactorLimit: 100,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,
@@ -284,15 +283,13 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       crewMin: 1,
       crewMax: 2,
     };
-    const layout = (shipClassId: number, fixedCrew: number) => ({
+    const layout = (shipClassId: number, baseCrew: number) => ({
       ...shipyard.shipClassLayouts[0],
       shipClassId,
       slots: [],
       baseStats: {
         ...shipyard.shipClassLayouts[0].baseStats,
-        baseCrew: 1,
-        baseModuleCrew: 0,
-        fixedCrew,
+        baseCrew,
       },
     });
     renderPanel(
@@ -345,8 +342,6 @@ describe('PanelShipyard EPS cost and function occupation', () => {
             baseStats: {
               ...shipyard.shipClassLayouts[0].baseStats,
               baseCrew: 0,
-              baseModuleCrew: 0,
-              fixedCrew: 0,
             },
           },
         ],
@@ -380,7 +375,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Astromechdroide II',
-        crewRequired: 2,
+        reactorLoad: 5,
         effects: [],
         shipyardModuleStats: null,
         compatibleShipClassIds: [1],
@@ -397,7 +392,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Astromechdroide I',
-        crewRequired: 99,
+        reactorLoad: 98,
         effects: [],
         shipyardModuleStats: null,
         compatibleShipClassIds: [1],
@@ -428,8 +423,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
             baseStats: {
               ...shipyard.shipClassLayouts[0].baseStats,
               baseCrew: 1,
-              baseModuleCrew: 3,
-              fixedCrew: null,
+              reactorLimit: 100,
               standardLevel: 2,
             },
           },
@@ -443,15 +437,17 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     fireEvent.click(screen.getByRole('button', { name: /Computer/ }));
     fireEvent.click(
       screen.getByRole('button', {
-        name: /^Astromechdroide I Automatisierung: \+2 Crew/,
+        name: /^Astromechdroide I Reaktorlast 101 %/,
       }),
     );
 
     expect(
-      screen.getByText((_, element) => element?.textContent === 'Crew: 3/5'),
+      screen.getByText((_, element) => element?.textContent === 'Crew: 1/5'),
     ).toBeTruthy();
-    expect(screen.getByText('benötigt 3 / maximal 5')).toBeTruthy();
-    expect(screen.getByText(/Automatisierung \+2/)).toBeTruthy();
+    expect(screen.getByText('benötigt 1 / maximal 5')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Reaktorlast' }).getAttribute('aria-valuetext')).toBe('101 von 100 %');
+    expect(screen.getByRole('alert').textContent).toContain('Der Reaktor ist überlastet');
+    expect((screen.getByRole('button', { name: 'Schiff bauen' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows type, counters and labels without a broken portrait for an unmapped hull', () => {
@@ -527,8 +523,7 @@ describe('PanelShipyard buildplan list and rename', () => {
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
-          baseModuleCrew: 0,
-          fixedCrew: null,
+          reactorLimit: 100,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,

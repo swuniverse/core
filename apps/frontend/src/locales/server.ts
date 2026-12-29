@@ -557,7 +557,6 @@ export const serverEn: Record<string, string> = {
   'Trefferchance großer Schiffe gegen Jäger: {{0}}': 'Hit chance of large ships against fighters: {{0}}',
   'Schaden an Schilden: {{0}}': 'Damage to shields: {{0}}',
   'Schaden an der Hülle: {{0}}': 'Damage to the hull: {{0}}',
-  'Crew: +{{0}}': 'Crew: +{{0}}',
   'Energiekosten: {{0}}': 'Energy costs: {{0}}',
   'Standard-Deflektorschild': 'Standard Deflector Shield',
   'Sublicht-Ionenantrieb': 'Sublight Ion Drive',
@@ -1556,8 +1555,8 @@ export const serverEn: Record<string, string> = {
     'Without sensors the ship is blind: a sensor module is mandatory',
   'Ohne Astromechdroiden keine Waffen: der Astromechdroide ist Pflicht':
     'No weapons without astromech droids: the astromech droid is mandatory',
-  'Crew-Maximum überschritten: der Bau benötigt {{0}}, die Hülle erlaubt {{1}}':
-    'Crew maximum exceeded: the construction requires {{0}}, the hull allows {{1}}',
+  'Reaktor überlastet: die Module brauchen {{0}} %, der Reaktor liefert {{1}} %':
+    'Reactor overloaded: the modules need {{0}}%, the reactor delivers {{1}}%',
   'Schiff aufgenommen': 'Ship taken aboard',
   'Shuttle aufgenommen': 'Shuttle taken aboard',
   'Shuttle gelandet': 'Shuttle landed',

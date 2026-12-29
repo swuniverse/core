@@ -1,5 +1,6 @@
 import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
 import { shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
+import { baseReactorLoad } from '../spacecraft/ship-reactor-load';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,7 +8,6 @@ import { In, IsNull, Not, Repository } from 'typeorm';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import {
   COLONIZER_LIMIT_MESSAGE,
-  calculateShipCrewRequired,
   ownsOperationalColonizer,
   shipBuildSeconds,
 } from '../spacecraft/shipbuilding-core.service';
@@ -323,13 +323,7 @@ export class ColonyProjectionService {
             ? null
             : (this.timing?.scaleBuildTimeSeconds(buildSeconds) ??
               buildSeconds),
-        crewRequired: hull
-          ? calculateShipCrewRequired(
-              this.gameData,
-              hull,
-              (plan.moduleSelections ?? []).map((m) => m.commodityId),
-            )
-          : null,
+        crewRequired: hull?.crewMin ?? null,
         canDelete: Number(row?.total ?? 0) === 0 && !queued.get(plan.id),
       };
     });
@@ -860,7 +854,7 @@ export class ColonyProjectionService {
           researchRequired: item.researchRequired ?? null,
           faction: item.faction ?? null,
           displayName: item.displayName,
-          crewRequired: stats?.crew ?? 0,
+          reactorLoad: baseReactorLoad(this.gameData, item.moduleType),
           effects: this.describeShipyardModuleEffects(item, undefined),
           statDeltas: this.moduleDeltas(
             item.moduleType,
@@ -2002,9 +1996,6 @@ export class ColonyProjectionService {
       }
     }
 
-    // The computer's crew effect is its automation, which depends on the hull: the designer shows it.
-    if ((stats.crew ?? 0) > 0 && item.shipyardType !== 'COMPUTER')
-      effects.push(`Crew: +${stats.crew}`);
     if (stats.energyCost > 0)
       effects.push(`Energiekosten: ${stats.energyCost}`);
     return effects;

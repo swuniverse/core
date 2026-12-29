@@ -324,7 +324,7 @@ describe('source-neutral shipbuilding workflow', () => {
       category: 'ENERGY_WEAPON',
       level: 3,
     });
-    expect(f.rows().Spacecraft[0]).toMatchObject({ crewRequired: 4, crew: 0 });
+    expect(f.rows().Spacecraft[0]).toMatchObject({ crewRequired: 2, crew: 0 });
     expect(f.rows().Spacecraft[0].runtimeSystems.WEAPONS).toMatchObject({ active: false, integrity: 100 });
     // Nobody aboard yet, so nothing runs.
     expect(f.rows().Spacecraft[0].runtimeSystems.LIFE_SUPPORT.active).toBe(false);

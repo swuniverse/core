@@ -60,7 +60,6 @@ const topFields: Record<GameDataKind, readonly string[]> = {
     'cargoCapacity',
     'crewMin',
     'crewMax',
-    'baseModuleCrew',
     'hullBase',
     'shieldBase',
     'epsBase',
@@ -186,6 +185,7 @@ const modulePublicKeys = [
   'baseEpsCapacity',
   'baseBatteryCapacity',
   'baseReactorOutput',
+  'reactorLoad',
 ];
 const moduleSecretKeys = [
   'baseDamage',
@@ -379,7 +379,6 @@ export function newEntry(kind: GameDataKind): Entry {
         colonizerTier: null,
         colonizationBuildingId: null,
         prestige: null,
-        baseModuleCrew: null,
         shuttleSlots: 0,
       };
     case 'layout':

@@ -682,20 +682,19 @@ export const en: Record<string, string> = {
   'Modul #{{commodityId}}': 'Module #{{commodityId}}',
   'wird entfernt': 'will be removed',
   'Keine Module': 'No modules',
-  'Crew {{crewRequired}}': 'Crew {{crewRequired}}',
-  'Automatisierung: regulär': 'Automation: regular',
-  'Automatisierung: {{value}}{{change}} Crew': 'Automation: {{value}}{{change}} crew',
   'Trockendock': 'Dry Dock',
   'Crew:': 'Crew:',
   'Module:': 'Modules:',
   '— leer —': '— empty —',
   'Leer lassen': 'Leave empty',
   'Kein Modul': 'No module',
-  '{{module}} · Lager': '{{module}} · Storage',
+  'Reaktorlast {{load}} % · Lager': 'Reactor load {{load}}% · Storage',
+  'Reaktorlast': 'Reactor load',
+  '{{load}} von {{limit}} %': '{{load}} of {{limit}}%',
+  'Der Reaktor ist überlastet. Entferne ein Modul oder wähle ein sparsameres.':
+    'The reactor is overloaded. Remove a module or choose one that needs less.',
   'benötigt {{requiredCrew}} / maximal {{maxCrew}}':
     'requires {{requiredCrew}} / maximum {{maxCrew}}',
-  'Basis {{baseCrew}} · Modulbasis {{selectedModuleBaseCrew}} · Automatisierung {{value}}{{selectedComputerAutomation}}':
-    'Base {{baseCrew}} · Module base {{selectedModuleBaseCrew}} · Automation {{value}}{{selectedComputerAutomation}}',
   'Basiswerte': 'Base Values',
   'Hüllenstärke': 'Hull Strength',
   'Schildkapazität': 'Shield Capacity',
@@ -5031,8 +5030,8 @@ export const en: Record<string, string> = {
     'Build energy supply, storage and production buildings on suitable fields. Keep an eye on energy, population, workers and goods. Several times a day the main tick advances production and research.',
   'Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Setze eine gesperrte Forschung als Ziel, dann werden fehlende Voraussetzungen eingeplant und nacheinander erforscht.':
     'Research unlocks new buildings, ship classes and systems. Set a locked research as your goal, and missing requirements are planned and researched one after another.',
-  'Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
-    'You are given a ship with your first colony. You build more on a landing platform or in a shipyard. Assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
+  'Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Jedes Modul belastet den Reaktor, zusammen sind höchstens 100 % möglich. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
+    'You are given a ship with your first colony. You build more on a landing platform or in a shipyard. Every module loads the reactor, together at most 100% is possible. Assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
   '8. Tutorial im Spiel': '8. In-Game Tutorial',
   'Neue Spieler werden auf den wichtigsten Seiten durch das Spiel geführt. Die Liste „Erste Schritte“ auf dem Maindesk zeigt, was als Nächstes ansteht. Mit dem Fragezeichen oben im Spiel startest du das Tutorial einer Seite jederzeit neu.':
     'New players are guided through the game on the most important pages. The “First Steps” list on the Maindesk shows what comes next. The question mark at the top of the game restarts the tutorial of a page at any time.',
