@@ -1,4 +1,4 @@
-import { MapSearch } from './MapSearch';
+import { MapFavorites } from './MapFavorites';
 import { MapStrategy, modes, type Mode } from './MapStrategy';
 import { useFrontAccess } from './FrontAccess';
 import { frontLayout } from './front-borders';
@@ -387,7 +387,7 @@ export function StarmapView({
         ) : selectedLayer ? (
           <span className="text-xs text-swu-muted border border-swu-border rounded px-2 py-1">{selectedLayer.name}</span>
         ) : null}
-        {selectedLayer && <MapSearch layerId={selectedLayer.id} fields={fields} selected={selectedField}
+        {selectedLayer && <MapFavorites layerId={selectedLayer.id} fields={fields} selected={selectedField}
           onChoose={field => {
             setSelectedField(field);
             setSelectedSystem(field.starSystem ?? null);

@@ -284,19 +284,10 @@ describe('StarmapPage URL target', () => {
     mockApi();
   });
 
-  it('searches only known destinations and centers the camera on a match', async () => {
+  it('keeps the toolbar free of a search input', async () => {
     renderPage();
-    const search = await screen.findByLabelText('Kartensuche');
-    fireEvent.change(search, { target: { value: '99|99' } });
-    expect(screen.getByText('Keine bekannten Ziele')).toBeTruthy();
-    fireEvent.change(search, { target: { value: 'kess' } });
-    fireEvent.keyDown(search, { key: 'Enter' });
-    expect(canvasMocks.centerAt).toHaveBeenCalledWith(40, 41);
-    expect(screen.getByText('System: Kessel')).toBeTruthy();
-    fireEvent.change(search, { target: { value: '12, 14' } });
-    fireEvent.keyDown(search, { key: 'Enter' });
-    expect(canvasMocks.centerAt).toHaveBeenCalledWith(12, 14);
-    expect(screen.queryByText('System: Kessel')).toBeNull();
+    await screen.findByLabelText('Kartenmodus');
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('loads connections only for navigation and preserves custom filters', async () => {

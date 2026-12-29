@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { StarmapGalaxyFieldDto } from '@swuniverse/shared';
-import { MapSearch } from './MapSearch';
+import { MapFavorites } from './MapFavorites';
 
 let account = 10;
 vi.mock('../../stores/auth.store', () => ({
@@ -21,18 +21,21 @@ it('isolates favorites by account and layer and drops unavailable fields from th
     fields: [field],
     onChoose: vi.fn(),
   };
-  const view = render(<MapSearch {...props} />);
+  const view = render(<MapFavorites {...props} />);
   fireEvent.click(screen.getByLabelText('Favorit'));
-  fireEvent.focus(screen.getByLabelText('Kartensuche'));
-  expect(screen.getByText('Sirius')).toBeTruthy();
-  view.rerender(<MapSearch {...props} fields={[]} selected={null} />);
-  expect(screen.queryByText('Sirius')).toBeNull();
-  view.rerender(<MapSearch {...props} layerId={2} />);
+  fireEvent.change(screen.getByLabelText('Favoriten'), {
+    target: { value: '42' },
+  });
+  expect(props.onChoose).toHaveBeenCalledWith(field);
+  expect(screen.getByText(/Sirius/)).toBeTruthy();
+  view.rerender(<MapFavorites {...props} fields={[]} selected={null} />);
+  expect(screen.queryByText(/Sirius/)).toBeNull();
+  view.rerender(<MapFavorites {...props} layerId={2} />);
   expect(screen.getByLabelText('Favorit').getAttribute('aria-pressed')).toBe(
     'false',
   );
   account = 11;
-  view.rerender(<MapSearch {...props} />);
+  view.rerender(<MapFavorites {...props} />);
   expect(screen.getByLabelText('Favorit').getAttribute('aria-pressed')).toBe(
     'false',
   );
