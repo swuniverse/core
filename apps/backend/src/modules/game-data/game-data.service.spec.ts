@@ -1,5 +1,5 @@
 import { shipFitModules } from '../spacecraft/ship-commissioning';
-import { hangarFit } from '../spacecraft/small-craft-launch';
+import { hangarFit, landingLosesModules } from '../spacecraft/small-craft-launch';
 import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { catalogDomains, catalogIds } from './testing/real-game-data';
 const researchIds = catalogIds.technology.map;
@@ -704,6 +704,16 @@ describe('GameDataService hangar ship definitions', () => {
     }));
     expect(seen).toEqual({ LN: [140, 0, 0, 50, 0], INTERCEPTOR: [100, 0, 0, 55, 0], SA: [175, 0, 0, 86, 10] });
     expect(service.isMassProduced({ key: 'REBEL_FIGHTER_X_WING' })).toBe(false);
+  });
+
+  it('knows when landing costs a ship its own modules', () => {
+    const xWing = service.getShipClassDefByKey('REBEL_FIGHTER_X_WING') as never;
+    const standard = hangarFit(service, xWing);
+    expect(landingLosesModules(service, xWing, standard)).toBe(false);
+    expect(landingLosesModules(service, xWing, standard.slice(1))).toBe(false);
+    expect(landingLosesModules(service, xWing, [...standard, { moduleType: 'Matrixsensoren', level: 1 }])).toBe(true);
+    // A TIE built before the series fit still has a shield.
+    expect(landingLosesModules(service, service.getShipClassDefByKey('EMPIRE_FIGHTER_TIE_LN') as never, standard)).toBe(true);
   });
 
   it('loads STU hangar buildplans for colonizers, freighters and workbees', () => {

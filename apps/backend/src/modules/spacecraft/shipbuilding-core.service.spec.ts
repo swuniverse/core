@@ -18,6 +18,7 @@ describe('ShipbuildingCoreService', () => {
       ],
     })),
     getFabricationItemByOutputCommodity: jest.fn((id: number) => {
+      if (id === 800000374) return undefined;
       const moduleNumber = id === specialModuleId ? 2 : 1;
       return {
         queueType: 'MODULE',
@@ -119,6 +120,18 @@ describe('ShipbuildingCoreService', () => {
       'Reaktor überlastet: die Module brauchen 103 %, der Reaktor liefert 100 %',
     );
     await expect(service.prepare(7, { ...(hull as object), sizeClass: 1, category: 'STATION' } as never, both, null)).resolves.toBeTruthy();
+  });
+
+  it('does not charge the standard modules of the hull on top of the chosen ones', async () => {
+    gameData.getShipClassDefByKey.mockReturnValueOnce({
+      buildCosts: [
+        { commodityId: baseModuleId, amount: 1 },
+        { commodityId: 800000374, amount: 4 },
+      ],
+    });
+    const build = await service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null);
+    expect(build.materialCosts).toEqual([{ commodityId: 800000374, amount: 4 }]);
+    expect(build.moduleCommodityIds).toEqual([specialModuleId]);
   });
 
   it('charges selected modules once when hull costs already contain their commodities', async () => {

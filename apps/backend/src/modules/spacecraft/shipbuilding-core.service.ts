@@ -627,7 +627,8 @@ export class ShipbuildingCoreService {
       ).filter(
         (cost) =>
           cost.amount > 0 &&
-          !modules.some((module) => module.commodityId === cost.commodityId),
+          // Fighter hulls list their standard modules as costs; the chosen modules are paid above, not these on top.
+          !this.gameData.getFabricationItemByOutputCommodity(cost.commodityId)?.moduleType,
       ),
       crewRequired: shipClass.crewMin,
     };

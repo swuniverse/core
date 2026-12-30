@@ -10,6 +10,16 @@ export const hangarFit = (gameData: GameDataService, hull: ShipClassDef) =>
     (gameData.getHangarShipDef(hull.key)?.defaultModuleCommodityIds ?? []).map((commodityId) => ({ commodityId })),
   );
 
+/** Landing turns a ship into its plain hangar hull: does it carry modules that hull will not start with again? */
+export const landingLosesModules = (
+  gameData: GameDataService,
+  hull: ShipClassDef,
+  modules: ReadonlyArray<{ moduleType: string; level: number }>,
+): boolean => {
+  const standard = new Set(hangarFit(gameData, hull).map((module) => `${module.moduleType}:${module.level}`));
+  return modules.some((module) => !standard.has(`${module.moduleType}:${module.level}`));
+};
+
 /** What launching a shuttle or Workbee costs its carrier: its own crew and a full EPS charge. */
 export function prepareSmallCraft(hull: ShipClassDef, gameData: GameDataService) {
   const fit = hangarFit(gameData, hull);

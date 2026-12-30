@@ -95,7 +95,8 @@ function fixture() {
       buildCosts: [{ commodityId: 800000374, amount: 4 }],
     }),
     getHangarShipDef: () => null,
-    getFabricationItemByOutputCommodity: () => ({
+    // The raw material of the hull is no module.
+    getFabricationItemByOutputCommodity: (id: number) => id === 800000374 ? undefined : ({
       queueType: 'MODULE',
       moduleType: 'Laser',
       shipyardType: 'ENERGY_WEAPON',

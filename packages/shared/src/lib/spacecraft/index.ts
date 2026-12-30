@@ -1212,6 +1212,8 @@ export interface SpacecraftFieldContextDto {
     /** Quick PM recipient; null for an ownerless colony. */
     owner?: { id: number; name: string } | null;
     canLand: boolean;
+    /** The ship carries modules its hangar hull will not start with again. */
+    landingLosesModules?: boolean;
     canSurfaceScan: boolean;
     canAttack?: boolean;
     attackReason?: string | null;

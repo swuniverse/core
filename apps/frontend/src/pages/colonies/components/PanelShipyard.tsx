@@ -99,8 +99,10 @@ const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
 };
 
 const SHIPYARD_FUNCTION_ORDER = [800400026, 800400027, 800400028, 800400029, 800400013];
-/** The fighter yard: build and launch go through the hangar. */
+/** The fighter yard: hulls and launches go through the hangar, combat fighters also through the designer. */
 const FIGHTER_YARD_FUNCTION_ID = 800400026;
+const isCombatFighter = (shipClass: ShipClassDef) =>
+  shipClass.category === 'FIGHTER' && ['PULSE', 'STANDARD', 'TORPEDO'].includes(shipClass.role ?? '');
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
 /**
  * Workbees are built from resources only. The start freighters (Hawk 901,
@@ -1233,6 +1235,18 @@ export function PanelShipyard({
   };
 
   const isFighterYard = selectedShipyardFunctionId === FIGHTER_YARD_FUNCTION_ID;
+  // Shuttles, colony ships and series fighters (they have no layout) are only built as hulls in the fighter yard.
+  const isDesignableInSelectedShipyard = (
+    shipClass: ShipClassDef | null | undefined,
+  ): shipClass is ShipClassDef =>
+    !!shipClass &&
+    isShipClassCompatibleWithSelectedShipyard(shipClass) &&
+    (!isFighterYard ||
+      (isCombatFighter(shipClass) &&
+        shipLayouts.some((layout) => layout.shipClassId === shipClass.id)));
+  const designableClasses = shipClasses.filter(
+    (sc) => sc.unlocked !== false && sc.role !== 'WORKBEE' && isDesignableInSelectedShipyard(sc),
+  );
   const selectedShipyardLabel = selectedShipyardFunctionId
     ? (SHIPYARD_FUNCTION_LABELS[selectedShipyardFunctionId] ??
       t('Werft #{{selectedShipyardFunctionId}}', { selectedShipyardFunctionId }))
@@ -1249,12 +1263,15 @@ export function PanelShipyard({
   const repairableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canRepair);
   const retrofitShipsForSelectedShipyard = orbitShipsForSelectedShipyard.filter(
-    (ship) => ship.canRetrofit,
+    (ship) =>
+      ship.canRetrofit &&
+      (!isFighterYard ||
+        isDesignableInSelectedShipyard(shipClasses.find((entry) => entry.id === ship.shipClassId))),
   );
   const disassemblableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canDisassemble);
   const buildplansForSelectedShipyard = buildplans.filter((plan) =>
-    isShipClassCompatibleWithSelectedShipyard(
+    isDesignableInSelectedShipyard(
       shipClasses.find((entry) => entry.id === plan.shipClassId),
     ),
   );
@@ -1352,7 +1369,7 @@ export function PanelShipyard({
           </div>
 
           <div className="grid gap-2 md:grid-cols-2">
-            {isFighterYard ? (
+            {isFighterYard && (
               <button
                 type="button"
                 onClick={() => hangar?.onOpen('build', 'fighterYard')}
@@ -1361,10 +1378,11 @@ export function PanelShipyard({
               >
                 {t('Rumpfbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {t('Jäger-Rümpfe aus Rohstoffen bauen.')}
+                  {t('Fertige Rümpfe mit Standardausrüstung direkt aus Rohstoffen bauen.')}
                 </div>
               </button>
-            ) : (
+            )}
+            {(!isFighterYard || designableClasses.length > 0) && (
               <button
                 type="button"
                 onClick={() => {
@@ -1377,7 +1395,7 @@ export function PanelShipyard({
               >
                 {t('Schiffbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {t('Rümpfe und Baupläne dieser Werftklasse bauen.')}
+                  {isFighterYard ? t('Jäger mit eigenen Modulen bauen.') : t('Rümpfe und Baupläne dieser Werftklasse bauen.')}
                 </div>
               </button>
             )}
@@ -1393,7 +1411,7 @@ export function PanelShipyard({
                   : t('{{total}} passende Schiffe verfügbar.', { total: disassemblableShipsForSelectedShipyard.length })}
               </div>
             </button>
-            {isFighterYard ? (
+            {isFighterYard && (
               <button
                 type="button"
                 onClick={() => hangar?.onOpen('start', 'fighterYard')}
@@ -1405,7 +1423,8 @@ export function PanelShipyard({
                   {t('{{startableCount}} startbare Rümpfe im Hangar. Reparatur erfolgt automatisch bei der Landung.', { startableCount: hangar?.startableCount ?? 0 })}
                 </div>
               </button>
-            ) : (
+            )}
+            {(!isFighterYard || repairableShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('repairSelection')}
@@ -1421,7 +1440,7 @@ export function PanelShipyard({
                 </div>
               </button>
             )}
-            {!isFighterYard && (
+            {(!isFighterYard || retrofitShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('retrofitSelection')}
@@ -1872,15 +1891,7 @@ export function PanelShipyard({
           )}
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {shipClasses
-              .filter((sc) => sc.unlocked !== false)
-              .filter((sc) => sc.role !== 'WORKBEE')
-              .filter((sc) => {
-                if (!selectedShipyardFunctionId) return true;
-                return getAllowedBuildingFunctionIds(sc).includes(
-                  selectedShipyardFunctionId,
-                );
-              })
+            {designableClasses
               .map((shipClass) => (
                 <button
                   key={shipClass.id}

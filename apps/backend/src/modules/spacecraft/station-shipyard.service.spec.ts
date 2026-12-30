@@ -43,7 +43,7 @@ describe('StationShipyardService', () => {
     })),
     getShipClassDefByKey: jest.fn(() => ({ stuRumpId: 4, buildCosts: [{ commodityId: 800000374, amount: 4 }] })),
     getShipyardRumpStats: jest.fn(() => ({ moduleLevel: 1, specialSlots: 0 })),
-    getFabricationItemByOutputCommodity: jest.fn(() => ({ queueType: 'MODULE', moduleType: 'M1', shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, shipyardModuleStats: { crew: 2 } })),
+    getFabricationItemByOutputCommodity: jest.fn((id: number) => id === 800000374 ? undefined : ({ queueType: 'MODULE', moduleType: 'M1', shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, shipyardModuleStats: { crew: 2 } })),
     getAllFabricationItems: jest.fn(() => [{
       outputCommodityId: 800000001,
       displayName: 'Laserkanone',

@@ -461,6 +461,11 @@ export function FieldContextPanel({
     (isShuttle && context?.colony?.isOwn === true);
   async function landShip() {
     if (!context?.colony || !canLand || landing) return;
+    if (
+      context.colony.landingLosesModules &&
+      !window.confirm(t('Beim Landen gehen die eigenen Module verloren. Das Schiff startet danach mit der Standardausrüstung. Trotzdem landen?'))
+    )
+      return;
     setLanding(true);
     setError(null);
     try {

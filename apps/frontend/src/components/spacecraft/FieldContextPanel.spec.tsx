@@ -1553,6 +1553,34 @@ describe('FieldContextPanel', () => {
     expect(onLanded).toHaveBeenCalledWith(3);
   });
 
+  it('asks before landing a ship that would lose its own modules', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    apiMocks.post.mockClear();
+    render(
+      <MemoryRouter>
+        <FieldContextPanel onActionResult={onActionResult}
+          shipId={7}
+          context={{
+            wormholePassages: [],
+            coordinates: { x: 1, y: 4 },
+            starSystem: null,
+            colony: { id: 3, name: 'Alpha', planetName: 'Alpha', isOwn: true, canLand: true, landingLosesModules: true, canSurfaceScan: false },
+            information: { canSectorScan: false, cartographyKnown: true },
+          }}
+          onUpdate={vi.fn()}
+          onLanded={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Landen' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('gehen die eigenen Module verloren'));
+    expect(apiMocks.post).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Landen' }));
+    await waitFor(() => expect(apiMocks.post).toHaveBeenCalledWith('/colonies/3/ships/7/land', {}));
+    confirm.mockRestore();
+  });
+
   it('hides landing when the current ship cannot land', () => {
     render(
       <MemoryRouter>

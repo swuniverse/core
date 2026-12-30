@@ -159,6 +159,41 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     );
   };
 
+  describe('fighter yard', () => {
+    const fighterYard = 800400026;
+    const fighter = (id: number, name: string, role: string, extra = {}) => ({
+      ...shipClass, id, key: name, name, category: 'FIGHTER', role, allowedBuildingFunctionIds: [fighterYard], ...extra,
+    });
+    const classes = [fighter(1, 'X-Wing', 'PULSE'), fighter(2, 'U-Wing', 'SHUTTLE'), fighter(3, 'TIE', 'PULSE')];
+    // The TIE has no layout: it is built in series.
+    const yard = {
+      ...shipyard,
+      presentFunctionIds: [fighterYard],
+      activeFunctionIds: [fighterYard],
+      shipClassLayouts: [1, 2].map((shipClassId) => ({ ...shipyard.shipClassLayouts[0], shipClassId })),
+    };
+    const orbit = (canRepair: boolean) =>
+      [1, 2, 3].map((shipClassId) => ({ id: shipClassId, name: `Schiff ${shipClassId}`, shipClassId, canRetrofit: true, canRepair, crew: 1 }));
+
+    it('designs, refits and repairs combat fighters besides building hulls', () => {
+      renderPanel([], vi.fn(), 50, orbit(true), noop, yard, classes);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Rumpfbau/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsreparatur/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*1 passendes Schiff/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
+      expect(screen.getByRole('button', { name: /X-Wing/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /U-Wing|TIE/ })).toBeNull();
+    });
+
+    it('offers only hulls when no fighter can be designed', () => {
+      renderPanel([], vi.fn(), 50, [], noop, yard, [classes[1], classes[2]]);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Rumpfbau/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Schiffbau|Schiffsumrüstung|Schiffsreparatur/ })).toBeNull();
+    });
+  });
+
   it('previews recovered supplies and confirms before disassembly', () => {
     const disassemble = vi.fn();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);

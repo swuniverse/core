@@ -726,7 +726,11 @@ export const en: Record<string, string> = {
   'Frei: ein Bau- oder Umrüstauftrag möglich.': 'Free: one construction or refit order possible.',
   '← Werften': '← Shipyards',
   'Rumpfbau': 'Hull Construction',
-  'Jäger-Rümpfe aus Rohstoffen bauen.': 'Build fighter hulls from raw materials.',
+  'Fertige Rümpfe mit Standardausrüstung direkt aus Rohstoffen bauen.':
+    'Build finished hulls with standard equipment directly from raw materials.',
+  'Jäger mit eigenen Modulen bauen.': 'Build fighters with your own modules.',
+  'Beim Landen gehen die eigenen Module verloren. Das Schiff startet danach mit der Standardausrüstung. Trotzdem landen?':
+    'Landing loses the custom modules. The ship will then launch with standard equipment. Land anyway?',
   'Serienbau: feste Ausrüstung, bis zu 50 Stück auf einmal.':
     'Series production: fixed equipment, up to 50 at once.',
   'Schiffbau': 'Shipbuilding',

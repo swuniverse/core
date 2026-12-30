@@ -66,6 +66,7 @@ import { CLOAK_ACTIVATION_EPS, CLOAK_EXCLUSIVE_SYSTEMS, mayUseCloak } from './sp
 import { GameDataService } from '../game-data/game-data.service';
 import { COLONY_SPHERE_MODULE_NAME, MULTI_ROLE, fleetPoints, validateFit } from '../game-data/ship-class-rules';
 import { commissionShip, resolveShipFit, type ShipFit } from './ship-commissioning';
+import { landingLosesModules } from './small-craft-launch';
 import { allSystemsOff, isCrewlessShip } from './spacecraft-crew-systems';
 import { ShipClassService } from './ship-class.service';
 import { ExplorationService } from '../starmap/exploration.service';
@@ -2951,6 +2952,7 @@ export class SpacecraftService {
             isOwn: colony.userId === userId,
             owner: colony.user ? { id: colony.user.id, name: colony.user.username } : null,
             canLand,
+            landingLosesModules: canLand && landingLosesModules(this.gameData, shipClass!, ship.modules ?? []),
             canSurfaceScan,
             canAttack,
             attackReason,
