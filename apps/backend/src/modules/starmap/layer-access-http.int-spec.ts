@@ -1,3 +1,6 @@
+import { HyperspaceRoute } from './entities/hyperspace-route.entity';
+import { HyperspaceRouteSegment } from './entities/hyperspace-route-segment.entity';
+import { InfluenceArea, InfluenceSourceType } from './entities/influence-area.entity';
 import 'reflect-metadata';
 import { INestApplication, ValidationPipe, type DynamicModule } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
@@ -97,8 +100,8 @@ describe('Layer access through the authenticated production application (Postgre
   });
 
   async function request(path: string, role: 'player' | 'admin' | 'editor' = 'player') {
-    // JwtStrategy reads permissions from the database, not from the token.
-    await source.getRepository(User).update(userId, { permissions: role === 'editor' ? ['MAP_EDITOR'] : [] });
+    // JwtStrategy checks the database for both admin status and permissions.
+    await source.getRepository(User).update(userId, { isAdmin: role === 'admin', permissions: role === 'editor' ? ['MAP_EDITOR'] : [] });
     return fetch(`${await app.getUrl()}/api/${path}`, {
       headers: { Authorization: `Bearer ${jwt.sign({
         sub: userId, username: 'layer-reader', faction: 'REBEL_ALLIANCE',
@@ -108,7 +111,7 @@ describe('Layer access through the authenticated production application (Postgre
   }
 
   const layerEndpoints = [
-    'fields', 'sectors', 'sectors/0/0', 'systems',
+    'fields', 'textures', 'influence', 'navigation', 'sectors', 'sectors/0/0', 'systems',
     'wormholes', 'exploration', 'explored-sector/0/0', 'influence/0/0',
   ];
 
@@ -204,6 +207,30 @@ describe('Layer access through the authenticated production application (Postgre
     expect(rejected.status).toBe(403);
     expect(await rejected.json()).toMatchObject({ message: 'Layer not known' });
     expect((await request(`database/${endpoint}?layerId=${hidden.id}`)).status).toBe(403);
+  });
+
+  it('limits navigation and influence to known cells without disclosing route metadata', async () => {
+    const layerId = known.id;
+    const systems = await source.getRepository(StarSystem).save([1, 2, 3].map(cx => ({
+      layerId, cx, cy: 1, name: 'Test ' + cx, systemTypeId: 1049,
+    })));
+    await source.getRepository(GalaxyField).save(systems.map(({ id, cx }) => ({
+      layerId, cx, cy: 1, fieldTypeId: 1, starSystemId: id,
+    })));
+    await source.getRepository(ExplorationState).save([1, 2].map(cx => ({
+      userId, layerId, cx, cy: 1, explorationLevel: ExplorationLevel.FULL,
+    })));
+    const route = await source.getRepository(HyperspaceRoute).save({ layerId, name: 'Secret', key: 'secret' });
+    await source.getRepository(HyperspaceRouteSegment).save([0, 1].map(i => ({
+      routeId: route.id, fromSystemId: systems[i].id, toSystemId: systems[i+1].id,
+    })));
+    await source.getRepository(InfluenceArea).save([2, 3].map(cx => ({
+      layerId, cx, cy: 1, sourceType: InfluenceSourceType.PLAYER, sourceId: userId,
+    })));
+    const base = 'starmap/layers/' + layerId;
+    expect(await (await request(base + '/navigation')).json()).toEqual([{ from: systems[0].id, to: systems[1].id }]);
+    expect(await (await request(base + '/influence')).json()).toMatchObject([{ cx: 2, cy: 1 }]);
+    expect(await (await request(base + '/textures')).json()).toEqual([]);
   });
 
   it('returns real KNOWN layer data while excluding unknown and hidden database objects', async () => {

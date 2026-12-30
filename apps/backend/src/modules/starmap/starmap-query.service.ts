@@ -280,6 +280,7 @@ export class StarmapQueryService {
     });
     const segmentsByRoute = new Map<number, HyperspaceRouteSegment[]>();
     for (const segment of segments) {
+      if (segment.fromSystem.layerId !== layerId || segment.toSystem.layerId !== layerId) continue;
       const list = segmentsByRoute.get(segment.routeId) ?? [];
       list.push(segment);
       segmentsByRoute.set(segment.routeId, list);
@@ -353,12 +354,9 @@ export class StarmapQueryService {
       }));
   }
 
-  async getExploredLayerFields(
-    userId: number,
-    layerId: number,
-    explorationService: ExplorationService,
-    includeNebulaTextures = true,
-  ): Promise<StarmapGalaxyFieldDto[]> {
+  private async knownLayerFields(
+    userId: number, layerId: number, explorationService: ExplorationService,
+  ) {
     const [allFields, exploredStates, fullyExplored, systemExplorations] =
       await Promise.all([
         this.galaxyFieldRepo.find({
@@ -385,6 +383,34 @@ export class StarmapQueryService {
     };
 
     const knownFields = allFields.filter((field) => levelOf(field));
+    return { knownFields, levelOf };
+  }
+
+  async overlayFields(
+    userId: number, layerId: number, exploration: ExplorationService, bypass: boolean,
+  ) {
+    if (bypass) return this.galaxyFieldRepo.find({ where: { layerId }, relations: ['fieldType'] });
+    return (await this.knownLayerFields(userId, layerId, exploration)).knownFields;
+  }
+
+  async layerTextures(
+    userId: number, layerId: number, exploration: ExplorationService, bypass: boolean,
+  ) {
+    const fields = await this.overlayFields(userId, layerId, exploration, bypass);
+    const context = buildNebulaTextureContext(fields);
+    return fields.flatMap((field) => {
+      const { nebulaTexture } = nebulaTextureProp(field, context);
+      return nebulaTexture ? [{ id: field.id, fieldTypeId: field.fieldTypeId, nebulaTexture }] : [];
+    });
+  }
+
+  async getExploredLayerFields(
+    userId: number,
+    layerId: number,
+    explorationService: ExplorationService,
+    includeNebulaTextures = true,
+  ): Promise<StarmapGalaxyFieldDto[]> {
+    const { knownFields, levelOf } = await this.knownLayerFields(userId, layerId, explorationService);
     const nebulaTextures = includeNebulaTextures ? buildNebulaTextureContext(knownFields) : null;
     const details = await this.loadFieldDetails(
       userId,

@@ -784,10 +784,10 @@ describe('DatabasePage', () => {
     const emptyCell = screen.getByRole('button', {
       name: 'Feld 2:1: Unkartographiertes Rasterfeld',
     });
-    expect(emptyCell.getAttribute('style')).toContain('width: 40px');
-    expect(emptyCell.getAttribute('style')).toContain('height: 40px');
+    expect(emptyCell.hasAttribute('disabled')).toBe(true);
+    expect(emptyCell.className).toContain('aspect-square');
     expect(raster.firstElementChild?.getAttribute('style')).toContain(
-      'grid-template-columns: 40px repeat(3, 40px)',
+      'grid-template-columns: repeat(4, minmax(0, 1fr))',
     );
     expect(
       screen.getByRole('button', { name: /Feld 1:2: Bespin II/ }),
@@ -798,7 +798,8 @@ describe('DatabasePage', () => {
     // STU lays the space background under every system field, the asteroid sits on top.
     expect(
       Array.from(asteroidField.querySelectorAll('img')).map((img) => img.getAttribute('src')),
-    ).toEqual(['/assets/map/starmap/0204.png', '/assets/planets/800800044s.png']);
+    ).toEqual(['/assets/planets/800800044s.png']);
+    expect(asteroidField.querySelector('span')?.style.backgroundImage).toContain('/assets/map/starmap.webp');
     expect(asteroidField.textContent).toBe('');
 
     fireEvent.click(

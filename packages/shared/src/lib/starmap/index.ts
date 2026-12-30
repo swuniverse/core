@@ -144,7 +144,7 @@ export interface StarmapGalaxyFieldDetailsDto {
   region: StarmapRegionInfoDto | null;
   effectTexts: string[];
   isImpassable: boolean;
-  /** Target of `/database/systems/:id`; only when the viewer discovered the system. */
+  /** Target of `/database/systems/:id`; only when the viewer discovered and charted the system. */
   databaseSystemId: number | null;
 }
 
@@ -761,4 +761,14 @@ export interface FrontMissionResult {
 export interface FrontMissionUpdate {
   result: FrontMissionResult | null;
   error: string | null;
+}
+
+export type StarmapTextureDto = Pick<StarmapGalaxyFieldDto, 'id' | 'fieldTypeId'> & {
+  nebulaTexture: string;
+};
+
+/** Only connected, known endpoints. Never expose route names or hidden stops. */
+export interface StarmapLaneDto {
+  from: number;
+  to: number;
 }
