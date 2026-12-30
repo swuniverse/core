@@ -2378,6 +2378,7 @@ export const serverEn: Record<string, string> = {
   'Dieses Schiff ist derzeit nicht verfügbar': 'This ship is currently not available',
   '-{{0}} Ansehen: {{1}} am Handelsposten {{2}} gekauft':
     '-{{0}} prestige: {{1:t}} bought at the trading post {{2}}',
+  '{{0}} liegt als Rumpf in deinem Warenkonto am Handelsposten': '{{0:t}} is stored as a hull in your goods account at the trading post',
   '{{0}} wurde am Handelsposten bereitgestellt': '{{0:t}} was delivered to the trading post',
   'Deine Lizenz am Handelsposten {{0}} ist abgelaufen.{{1}}':
     'Your license at the trading post {{0}} has expired.{{1:t}}',

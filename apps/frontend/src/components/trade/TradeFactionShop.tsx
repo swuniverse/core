@@ -129,7 +129,12 @@ export function TradeFactionShop({
                         onClick={() => setOpen(open === key ? null : key)}
                       >
                         {plan && <img src={shipImage(plan.shipClassId, plan.shipClassKey)} alt="" className="h-10 w-14 object-contain" />}
-                        {ship.shipClassName}
+                        <span>
+                          {ship.shipClassName}
+                          {ship.delivery === 'HULL' && (
+                            <span className="block text-swu-muted">{t('Rumpf ins Warenkonto: per Frachter zur Kolonie bringen und dort starten')}</span>
+                          )}
+                        </span>
                       </button>
                     </td>
                     <td>{ship.category}</td>

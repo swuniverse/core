@@ -557,6 +557,8 @@ export interface TradeFactionShipDto {
   price: number;
   /** False while the category is listed but not for sale yet: the buy button is greyed out and the server refuses. */
   available: boolean;
+  /** `HULL`: goes as a good into the account at the post, to be carried to a colony; otherwise a ship at the post. */
+  delivery: 'SHIP' | 'HULL';
   buildplanName: string | null;
   /** The standard configuration: modules and required crew. */
   buildplan: TradeDealBuildplanDto | null;

@@ -4607,6 +4607,8 @@ export const en: Record<string, string> = {
   'Dein Ansehen:': 'Your prestige:',
   '. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.':
     '. Purchased ships are delivered to the trading post in standard configuration.',
+  'Rumpf ins Warenkonto: per Frachter zur Kolonie bringen und dort starten':
+    'Hull into your goods account: carry it to a colony by freighter and launch it there',
   'Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.':
     'Buying requires a trade license for this post.',
   'Klicken, um die Währung zu wechseln (1 Credit = 10 Ansehen, aufgerundet)':
