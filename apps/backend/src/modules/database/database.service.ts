@@ -982,6 +982,7 @@ export class DatabaseService {
     // Mass-produced fighters have one fixed fit: no module slots, no shield, torpedoes only with a launcher.
     const massProduced = yaml?.massProduced === true;
     const rules = massProduced ? {} : (this.gameData.getShipyardRumpModuleRules(shipClassKey)?.moduleRules ?? {});
+    const hangar = massProduced ? this.gameData.getHangarShipDef(definition.key) : undefined;
     const faction = definition.factionId
       ? await this.factionService.findById(definition.factionId)
       : null;
@@ -1006,7 +1007,7 @@ export class DatabaseService {
       cargoCapacity: definition.cargoCapacity,
       sensorRange: definition.sensorRangeBase,
       torpedoCapacity:
-        massProduced && !this.gameData.getHangarShipDef(definition.key)?.defaultTorpedoAmount
+        massProduced && !hangar?.defaultTorpedoAmount
           ? 0
           : definition.torpedoStorageBase,
       crewMin: definition.crewMin,
@@ -1015,14 +1016,15 @@ export class DatabaseService {
       hull: definition.hullBase,
       shield: massProduced ? 0 : definition.shieldBase,
       requiredWorkbees: kind === 'STATION' ? (yaml?.station?.requiredWorkbees ?? null) : null,
-      buildEnergyCost: stats?.epsCost ?? null,
-      buildCosts: (yaml?.buildCosts ?? []).map((cost) => ({
+      // The hangar builds mass-produced fighters at once from raw goods, not from modules.
+      buildEnergyCost: hangar?.buildEnergyCost ?? stats?.epsCost ?? null,
+      buildCosts: (hangar?.buildCosts ?? yaml?.buildCosts ?? []).map((cost) => ({
         commodityId: cost.commodityId,
         commodityName:
           this.gameData.getCommodity(cost.commodityId)?.name ?? `Ware #${cost.commodityId}`,
         amount: cost.amount,
       })),
-      buildTimeSeconds: definition.buildTimeTicks,
+      buildTimeSeconds: hangar ? 0 : definition.buildTimeTicks,
     };
   }
 

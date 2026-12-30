@@ -1559,6 +1559,8 @@ export const serverEn: Record<string, string> = {
     'No weapons without astromech droids: the astromech droid is mandatory',
   'Reaktor überlastet: die Module brauchen {{0}} %, der Reaktor liefert {{1}} %':
     'Reactor overloaded: the modules need {{0}}%, the reactor delivers {{1}}%',
+  '{{0}} braucht ein Modul in jedem Platz: {{1}} ist leer':
+    '{{0:t}} needs a module in every slot: {{1:t}} is empty',
   'Schiff aufgenommen': 'Ship taken aboard',
   'Shuttle aufgenommen': 'Shuttle taken aboard',
   'Shuttle gelandet': 'Shuttle landed',

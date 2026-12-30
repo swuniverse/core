@@ -33,7 +33,7 @@ import {
   type ShipbuildingCompletionHandler,
 } from './shipbuilding-core.service';
 import { takeFromHold } from './ship-hold';
-import { shipyardBaseStats } from './shipyard-base-stats';
+import { hullMaterialCosts, shipyardBaseStats } from './shipyard-base-stats';
 import { baseReactorLoad } from './ship-reactor-load';
 import { isPlayerBuildable, moduleCount } from '../game-data/ship-class-rules';
 
@@ -84,8 +84,7 @@ export class StationShipyardService {
       if (!(await this.unlocks.isShipClassUnlocked(userId, hull.id))) continue;
       const layout = this.gameData.getShipClassSlotRuleForShipClass(hull);
       if (!layout) continue;
-      const buildCosts = (definition?.buildCosts ?? []).filter(cost =>
-        cost.amount > 0 && !this.gameData.getFabricationItemByOutputCommodity(cost.commodityId)?.moduleType);
+      const buildCosts = hullMaterialCosts(this.gameData, hull.key);
       options.push({
         ...hull,
         buildCosts: buildCosts.map((cost) => ({

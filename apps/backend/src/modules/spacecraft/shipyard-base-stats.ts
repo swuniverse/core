@@ -26,3 +26,13 @@ export function shipyardBaseStats(gameData: GameDataService, shipClass: ShipClas
     fixedHull: hasFixedHull(shipClass.buildMode),
   };
 }
+
+/**
+ * Raw goods a hull costs besides its modules. Fighter hulls list their standard modules as costs; the player pays the
+ * chosen modules instead, not these on top.
+ */
+export function hullMaterialCosts(gameData: GameDataService, shipClassKey: string) {
+  return (gameData.getShipClassDefByKey(shipClassKey)?.buildCosts ?? []).filter(
+    (cost) => cost.amount > 0 && !gameData.getFabricationItemByOutputCommodity(cost.commodityId)?.moduleType,
+  );
+}

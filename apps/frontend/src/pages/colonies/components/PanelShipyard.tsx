@@ -665,7 +665,7 @@ export function ShipHullDesigner({
 
   const drydockImage = shipyardDrydockImage(shipClassKey);
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
+    <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="space-y-3">
         {drydockImage && (
           <div className="relative overflow-hidden rounded border border-swu-border">

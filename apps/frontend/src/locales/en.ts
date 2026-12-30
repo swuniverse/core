@@ -2084,6 +2084,7 @@ export const en: Record<string, string> = {
   'Benötigte Arbeitsdroiden': 'Work Droids required',
   'Energie {{buildEnergyCost}}': 'Energy {{buildEnergyCost}}',
   'Bauzeit': 'Build time',
+  'sofort': 'immediate',
   'Rumpfdetails': 'Hull Details',
   'Modul': 'Module',
   'Level': 'Level',

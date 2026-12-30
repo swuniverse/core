@@ -134,6 +134,18 @@ describe('ShipbuildingCoreService', () => {
     expect(build.moduleCommodityIds).toEqual([specialModuleId]);
   });
 
+  it('refuses a fighter with an empty base slot, because its modules are its price', async () => {
+    gameData.isDesignFighter.mockReturnValue(true);
+    try {
+      await expect(service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null))
+        .rejects.toThrow('Corvette braucht ein Modul in jedem Platz: Weapon ist leer');
+      await expect(service.prepare(7, hull, [{ slotId: 'weapon', commodityId: baseModuleId }], null))
+        .resolves.toMatchObject({ moduleSelections: [{ slotId: 'weapon', commodityId: baseModuleId }] });
+    } finally {
+      gameData.isDesignFighter.mockReturnValue(false);
+    }
+  });
+
   it('charges selected modules once when hull costs already contain their commodities', async () => {
     gameData.getShipClassDefByKey.mockReturnValueOnce({
       buildCosts: [

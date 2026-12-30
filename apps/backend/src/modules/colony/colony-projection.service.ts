@@ -1,5 +1,5 @@
 import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
-import { shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
+import { hullMaterialCosts, shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
 import { baseReactorLoad } from '../spacecraft/ship-reactor-load';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
@@ -1739,16 +1739,7 @@ export class ColonyProjectionService {
                       hangarDef && !isDesignFighter
                         ? this.getHangarBuildCosts(hangarDef, 1)
                         : null,
-                    // Raw resources the hull needs besides its modules (the client drops the module commodities).
-                    hullBuildCosts: (
-                      this.gameData.getShipClassDefByKey(shipClass.key)
-                        ?.buildCosts ?? []
-                    )
-                      .filter((cost) => cost.amount > 0)
-                      .map((cost) => ({
-                        commodityId: cost.commodityId,
-                        amount: cost.amount,
-                      })),
+                    hullBuildCosts: hullMaterialCosts(this.gameData, shipClass.key).map(({ commodityId, amount }) => ({ commodityId, amount })),
                     resourceOnly: this.gameData.getShipyardRumpStats?.(shipClass.key)?.resourceOnly ?? false,
                     baseStats: this.shipyardBaseStats(shipClass),
                   }

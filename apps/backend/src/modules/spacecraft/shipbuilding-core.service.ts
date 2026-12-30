@@ -27,6 +27,7 @@ import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { fitReactorLoad, reactorLimit } from './ship-reactor-load';
 import { commissionShip } from './ship-commissioning';
+import { hullMaterialCosts } from './shipyard-base-stats';
 
 /** Unscaled build seconds of a hull (STU: finish_date = time() + buildtime). */
 export function shipBuildSeconds(hull: Pick<ShipClassDef, 'buildTimeTicks'>) {
@@ -600,6 +601,13 @@ export class ShipbuildingCoreService {
           throw new BadRequestException(message);
         }
       }
+      // A fighter hull has no price of its own, its modules are the price: only the special slot may stay empty.
+      const empty = this.gameData.isDesignFighter?.(shipClass)
+        ? layout.slots.find((slot) => slot.moduleCategory !== 'SPECIAL' && !seenSlots.has(slot.slotId))
+        : undefined;
+      if (empty) {
+        throw new BadRequestException(`${shipClass.name} braucht ein Modul in jedem Platz: ${empty.label} ist leer`);
+      }
     }
 
     // Hulls with a fixed fit cannot be changed, so there is nothing the player could take out.
@@ -622,14 +630,7 @@ export class ShipbuildingCoreService {
         Array<string>(moduleCount(shipClass.sizeClass, module.category)).fill(module.moduleType),
       ),
       modules,
-      materialCosts: (
-        this.gameData.getShipClassDefByKey(shipClass.key)?.buildCosts ?? []
-      ).filter(
-        (cost) =>
-          cost.amount > 0 &&
-          // Fighter hulls list their standard modules as costs; the chosen modules are paid above, not these on top.
-          !this.gameData.getFabricationItemByOutputCommodity(cost.commodityId)?.moduleType,
-      ),
+      materialCosts: hullMaterialCosts(this.gameData, shipClass.key),
       crewRequired: shipClass.crewMin,
     };
   }
