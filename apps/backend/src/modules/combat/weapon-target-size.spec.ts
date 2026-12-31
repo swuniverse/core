@@ -1,8 +1,6 @@
 import { loadRealGameData } from '../game-data/testing/real-game-data';
 import { CombatAction, CombatEngine } from './combat.engine';
 
-type Engine = CombatEngine & { random: { next(): number } };
-
 const system = () => ({ active: true, integrity: 100, cooldown: 0 });
 const ship = (id: number, key: string, category: string, extra = {}) => ({
   id, shipClassId: id, shipClass: { key, category }, hull: 10000, hullMax: 10000, shields: 0, shieldsMax: 10000,
@@ -16,8 +14,11 @@ const gun = (moduleType: string) => ({
 
 /** One round of a single gun against an unarmed target, with a fixed random value. */
 async function shoot(moduleType: string, shooterCategory: string, targetCategory: string, roll: number, target = {}) {
-  const engine = new CombatEngine(loadRealGameData() as never, { consumeForAttack: async () => null } as never) as Engine;
-  engine.random = { next: () => roll } as never;
+  const engine = new CombatEngine(
+    loadRealGameData(),
+    { consumeForAttack: async () => null } as never,
+    { next: () => roll },
+  );
   const defender = ship(2, 'B', targetCategory, target);
   const { rounds } = await engine.resolveCombat(
     ship(1, 'A', shooterCategory) as never, defender as never, [gun(moduleType)] as never,
