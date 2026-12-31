@@ -57,7 +57,11 @@ export class ReactorLoadAndClassCrew1800518400000 implements MigrationInterface 
         `UPDATE ship_class_defs SET "crewMin" = $1, "crewMax" = GREATEST("crewMax", $1) WHERE "buildMode" = 'MODULE' AND ${condition}`,
         [crew],
       );
+    // A fresh install runs all migrations in one transaction. Flush deferred
+    // catalog checks before changing the table, then restore deferred checks.
+    await q.query(`SET CONSTRAINTS ALL IMMEDIATE`);
     await q.query(`ALTER TABLE ship_class_defs DROP COLUMN "baseModuleCrew"`);
+    await q.query(`SET CONSTRAINTS ALL DEFERRED`);
   }
 
   async down(q: QueryRunner): Promise<void> {
