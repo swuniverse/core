@@ -107,4 +107,31 @@ describe('AdminShipsPage', () => {
     expect(await screen.findByText('/ Admin / Ship Spawn')).toBeTruthy();
     expect(document.title).toBe('Ship Spawn · Star Wars Universe');
   });
+
+  it('keeps the modules of an edited plan when its class differs from the selected one', async () => {
+    const base = apiMocks.get.getMockImplementation()!;
+    const slot = (slotId: string, commodityId: number) => ({
+      slotId, label: slotId, category: 'SHIELDS', options: [{ commodityId, name: `Modul ${commodityId}`, level: 1 }],
+    });
+    apiMocks.get.mockImplementation(async (path: string) => {
+      if (path === '/spacecraft/classes')
+        return [...(await base(path)), { id: 4, key: 'tie', name: 'TIE', category: 'FIGHTER', role: 'PULSE', factionId: null }];
+      if (path === '/spacecraft/admin/buildplans')
+        return [...(await base(path)), { id: 10, name: 'TIE ohne Schild', shipClassId: 4, moduleSelections: [{ slotId: 'gun', commodityId: 8 }] }];
+      if (path === '/spacecraft/admin/spawn-options/4')
+        return { torpedoes: { capacity: 0, compatible: [] }, slots: [slot('gun', 8), slot('shield', 9)] };
+      return base(path);
+    });
+    apiMocks.patch.mockResolvedValue({});
+    render(<MemoryRouter><AdminShipsPage /></MemoryRouter>);
+    await screen.findByText('Kern (REACTOR)');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bearbeiten' })[1]);
+    expect(((await screen.findByLabelText('shield (SHIELDS)')) as HTMLSelectElement).value).toBe('0');
+    fireEvent.click(screen.getByRole('button', { name: 'Bauplan aktualisieren' }));
+    await waitFor(() =>
+      expect(apiMocks.patch).toHaveBeenCalledWith('/spacecraft/admin/buildplans/10', {
+        shipClassId: 4, name: 'TIE ohne Schild', moduleSelections: [{ slotId: 'gun', commodityId: 8 }],
+      }),
+    );
+  });
 });

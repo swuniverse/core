@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../services/api';
 import { PageHeader } from '../components/PageHeader';
@@ -66,6 +66,10 @@ interface SpawnOptions {
 
 type SpawnPreset = 'operational' | 'damaged' | 'critical' | 'offline';
 
+function planModules(plan: AdminBuildplan): Record<string, number> {
+  return Object.fromEntries(plan.moduleSelections.map(({ slotId, commodityId }) => [slotId, commodityId]));
+}
+
 export function AdminShipsPage() {
   const [users, setUsers] = useState<AdminUserOption[]>([]);
   const [shipClasses, setShipClasses] = useState<ShipClassOption[]>([]);
@@ -96,6 +100,9 @@ export function AdminShipsPage() {
   const [editingBuildplanId, setEditingBuildplanId] = useState<number | null>(
     null,
   );
+
+  /** The plan being edited: its modules win over the defaults loaded for its class. */
+  const editedPlan = useRef<AdminBuildplan | null>(null);
 
   useEffect(() => {
     void loadData();
@@ -149,14 +156,20 @@ export function AdminShipsPage() {
 
   useEffect(() => {
     if (!shipClassId) return;
+    let outdated = false;
     api
       .get<SpawnOptions>(`/spacecraft/admin/spawn-options/${shipClassId}`)
       .then((options) => {
+        if (outdated) return;
         setSpawnOptions(options);
         setTorpedoTypeId(options.torpedoes.compatible[0]?.id ?? null);
         setFillTorpedoes(
           (current) => current && options.torpedoes.capacity > 0,
         );
+        if (editedPlan.current?.shipClassId === shipClassId) {
+          setModuleSelections(planModules(editedPlan.current));
+          return;
+        }
         setModuleSelections(
           Object.fromEntries(
             options.slots.map((slot) => [
@@ -170,6 +183,9 @@ export function AdminShipsPage() {
       .catch((err) =>
         setError(readError(err, 'Moduloptionen konnten nicht geladen werden.')),
       );
+    return () => {
+      outdated = true;
+    };
   }, [shipClassId]);
 
   useEffect(() => {
@@ -206,6 +222,7 @@ export function AdminShipsPage() {
     } else {
       await api.post('/spacecraft/admin/buildplans', body);
     }
+    editedPlan.current = null;
     setEditingBuildplanId(null);
     setBuildplanName('');
     await refreshBuildplans();
@@ -214,6 +231,7 @@ export function AdminShipsPage() {
   async function deleteBuildplan(id: number) {
     await api.delete(`/spacecraft/admin/buildplans/${id}`);
     if (editingBuildplanId === id) {
+      editedPlan.current = null;
       setEditingBuildplanId(null);
       setBuildplanName('');
     }
@@ -221,17 +239,11 @@ export function AdminShipsPage() {
   }
 
   function editBuildplan(plan: AdminBuildplan) {
+    editedPlan.current = plan;
     setEditingBuildplanId(plan.id);
     setBuildplanName(plan.name);
     setShipClassId(plan.shipClassId);
-    setModuleSelections(
-      Object.fromEntries(
-        plan.moduleSelections.map((selection) => [
-          selection.slotId,
-          selection.commodityId,
-        ]),
-      ),
-    );
+    setModuleSelections(planModules(plan));
   }
 
   const selectedLayer = useMemo(
