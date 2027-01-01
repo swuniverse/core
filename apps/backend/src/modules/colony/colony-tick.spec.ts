@@ -9362,6 +9362,36 @@ describe('airfield hangar loop', () => {
     expect(storageRepo.create).not.toHaveBeenCalled();
   });
 
+  it('refuses finished hulls of fighters that are designed module by module', async () => {
+    const { service, colonyRepo, shipClassRepo, storageRepo, gameData } = createColonyService();
+    colonyRepo.findOne.mockResolvedValue(airfieldColony());
+    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
+    Object.assign(gameData, { isDesignerOnlyFighter: () => true });
+
+    await expect(service.buildAirfieldRump(1, 1, 1, 1)).rejects.toThrow('unter „Schiffbau“ mit eigenen Modulen');
+    expect(storageRepo.create).not.toHaveBeenCalled();
+  });
+
+  it.each([[false, 1], [true, 0]])(
+    'lists hulls of designed fighters for starting only (designer only: %s)',
+    async (designerOnly, buildable) => {
+      const { service, colonyRepo, shipClassRepo, storageRepo, gameData } = createColonyService();
+      colonyRepo.findOne.mockResolvedValue(airfieldColony());
+      Object.assign(shipClassRepo, { findOne: jest.fn(async () => hangarShipClass) });
+      storageRepo.findOne.mockResolvedValue({ colonyId: 1, commodityId: 800000314, amount: 2 });
+      Object.assign(gameData, { isDesignerOnlyFighter: () => designerOnly });
+      const strength = jest.spyOn(ColonyProjectionService.prototype as any, 'hangarShipStrength').mockReturnValue({});
+
+      const { detailV2 } = (await service.findOne(1, 1)) as any;
+      const { hangar } = detailV2;
+
+      expect(hangar.buildable).toHaveLength(buildable);
+      expect(JSON.stringify(detailV2)).toContain(`"buildableCount":${buildable},`);
+      expect(hangar.startable).toEqual([expect.objectContaining({ shipClassKey: 'REBEL_SHUTTLE_LAAT', amount: 2 })]);
+      strength.mockRestore();
+    },
+  );
+
   it('rejects hangar rump construction without an active production facility', async () => {
     const { service, colonyRepo } = createColonyService();
     colonyRepo.findOne.mockResolvedValue({ ...airfieldColony(), fields: [] });

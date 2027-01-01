@@ -706,6 +706,14 @@ describe('GameDataService hangar ship definitions', () => {
     expect(service.isMassProduced({ key: 'REBEL_FIGHTER_X_WING' })).toBe(false);
   });
 
+  it('leaves only X-, Y- and B-Wing to the designer; every other hangar hull is still built as a hull', () => {
+    const buildable = service.getAllHangarShipDefs().filter((def) => !def.salvageOnly)
+      .map((def) => service.getShipClassDefByKey(def.shipClassKey)!);
+    const designerOnly = buildable.filter((def) => service.isDesignerOnlyFighter(def)).map(({ key }) => key).sort();
+    expect(designerOnly).toEqual(['REBEL_FIGHTER_B_WING', 'REBEL_FIGHTER_X_WING', 'REBEL_FIGHTER_Y_WING']);
+    for (const key of designerOnly) expect(service.getShipClassSlotRuleForShipClass({ key } as never)).toBeTruthy();
+  });
+
   it('loads STU hangar buildplans for colonizers, freighters and workbees', () => {
     expect(service.getHangarShipDef('REBEL_COLONIZER_ICARUS')).toMatchObject({
       startEnergyCost: 20,

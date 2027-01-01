@@ -1568,6 +1568,7 @@ export class ColonyProjectionService {
               ({ shipClass, hangarDef, unlocked }) =>
                 unlocked &&
                 !hangarDef.salvageOnly &&
+                !this.gameData.isDesignerOnlyFighter?.(shipClass) &&
                 this.unlockResolver.isShipClassBuildableForFaction(
                   shipClass.key,
                   userFaction,
@@ -1676,7 +1677,10 @@ export class ColonyProjectionService {
             active:
               featureAccess.functions.groups.airfield.activeFunctionIds.length >
               0,
-            buildableCount: startableHangarShips.filter(({ unlocked }) => unlocked).length,
+            buildableCount: startableHangarShips.filter(
+              ({ shipClass, unlocked }) =>
+                unlocked && !this.gameData.isDesignerOnlyFighter?.(shipClass),
+            ).length,
             startableCount: startableHangarShips.filter(
               ({ amount }) => amount > 0,
             ).length,

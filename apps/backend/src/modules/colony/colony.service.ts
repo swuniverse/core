@@ -1001,6 +1001,11 @@ export class ColonyService {
     if (hangarDef.salvageOnly) {
       throw new BadRequestException('Ship class can only be salvaged');
     }
+    if (this.gameData.isDesignerOnlyFighter?.(shipClass)) {
+      throw new BadRequestException(
+        `${shipClass.name} wird in der Jägerwerft unter „Schiffbau“ mit eigenen Modulen gebaut`,
+      );
+    }
     if (this.isFighterYardHull(shipClass)) {
       if (!this.hasActiveFighterShipyard(colony))
         throw new BadRequestException(

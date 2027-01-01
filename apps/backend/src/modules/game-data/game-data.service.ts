@@ -1342,6 +1342,11 @@ export class GameDataService implements OnModuleInit {
     return role === 'PULSE' || role === 'STANDARD' || role === 'TORPEDO';
   }
 
+  /** X-, Y- and B-Wing: built module by module in the designer only, never as a finished hull. */
+  isDesignerOnlyFighter(shipClass: { key?: string; category: string }): boolean {
+    return this.isDesignFighter(shipClass) && !this.isMassProduced(shipClass);
+  }
+
   getAllHangarShipDefs(): HangarShipDef[] {
     return Array.from(this.hangarShipDefsByClassKey.values());
   }

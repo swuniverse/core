@@ -1544,6 +1544,8 @@ export const serverEn: Record<string, string> = {
   'Fester Hangar-Modulslot fehlt': 'Fixed hangar module slot missing',
   '{{0}} hat eine feste Ausrüstung und wird als fertiger Rumpf im Jäger-Hangar gebaut':
     '{{0:t}} has fixed equipment and is built as a finished hull in the fighter hangar',
+  '{{0}} wird in der Jägerwerft unter „Schiffbau“ mit eigenen Modulen gebaut':
+    '{{0:t}} is built with your own modules under “Shipbuilding” in the fighter shipyard',
   '{{0}} hat eine feste Modulbelegung und kann nicht angepasst werden':
     '{{0:t}} has a fixed module layout and cannot be adapted',
   'Ungültige Modulauswahl': 'Invalid module selection',
