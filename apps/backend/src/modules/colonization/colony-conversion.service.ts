@@ -25,6 +25,7 @@ import {
 } from '../colony/colony-stats.service';
 import { ColonyStorageService } from '../colony/colony-storage.service';
 import { COLONY_BUILDING_ID_SETS } from '../colony/colony.constants';
+import { isWreckColonyField } from '../colony/wreck-repair';
 import { BuildingDef, GameDataService } from '../game-data/game-data.service';
 import { ColonyEventService } from '../messaging/colony-event.service';
 import {
@@ -46,7 +47,8 @@ import {
 } from '../starmap/generator/swu-planet-archetypes.generator';
 import { solarOutputTJ } from '../starmap/generator/swu-solar';
 import { convertObjectToSwu } from '../starmap/generator/swu-stu-class-mapping';
-import { planBuildingPlacement } from './colony-conversion.planner';
+import { planBuildingPlacement, planSurfacePlacement } from './colony-conversion.planner';
+import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ColonizationService } from './colonization.service';
 
 const MOON_ORBIT_WIDTH = 7;
@@ -71,6 +73,7 @@ export class ColonyConversionService {
     private readonly storage: ColonyStorageService,
     private readonly lifecycle: BuildingLifecycleService,
     private readonly events: ColonyEventService,
+    private readonly unlocks: UnlockResolverService,
   ) {}
 
   async describe(
@@ -291,20 +294,33 @@ export class ColonyConversionService {
     const built = colony.fields.filter((field) => field.buildingId != null);
     const catalog = this.catalogLookups();
     const definitions = built.map((field) => catalog.standing(field.buildingId!));
+    const buildings = built.map((field, index) => ({
+      buildingId: index,
+      layer: field.layer,
+      isHeadquarters: COLONY_BUILDING_ID_SETS.HEADQUARTERS.has(definitions[index].id),
+    }));
+    const fits = (index: number, field: ColonyField) =>
+      this.fits(converted, catalog, definitions[index], field, built[index].hasDome);
+    // Ohne Untergrund-Wissen ist der Untergrund gesperrt, dort waeren die Gebaeude unerreichbar.
+    const underground = await this.unlocks.hasTechByName(userId, 'Untergrund-Wissen');
     const placement = planBuildingPlacement(
-      built.map((field, index) => ({
-        buildingId: index,
-        layer: field.layer,
-        isHeadquarters: COLONY_BUILDING_ID_SETS.HEADQUARTERS.has(definitions[index].id),
-      })),
-      fields as Array<ColonyField & { layer: string }>,
-      (index, field) => this.fits(converted, catalog, definitions[index], field, built[index].hasDome),
+      buildings,
+      (fields as Array<ColonyField & { layer: string }>).filter((field) => underground || field.layer !== 'UNDERGROUND'),
+      fits,
       (index, field) => {
         const definition = definitions[index];
         const boosted = applyBonusMarkerYield(definition, field.bonusMarker);
         return JSON.stringify(boosted) !== JSON.stringify(definition);
       },
     );
+
+    // Was oben keinen Platz hat, bekommt ein geebnetes Feld, statt abgerissen zu werden.
+    const unplaced = buildings.filter((_, index) => placement[index] == null);
+    this.surfaceSpots(unplaced, fields.filter((field) => !placement.includes(field.fieldIndex)), fits).forEach((spot, at) => {
+      if (!spot) return;
+      placement[unplaced[at].buildingId] = spot.fieldIndex;
+      if (spot.terrainTileId) fields.find((field) => field.fieldIndex === spot.fieldIndex)!.terrainTileId = spot.terrainTileId;
+    });
 
     const removed: Array<{ field: ColonyField; definition: BuildingDef }> = [];
     const kept: BuildingDef[] = [];
@@ -362,6 +378,100 @@ export class ColonyConversionService {
       },
     };
     return { preview, fields, removed, solar, converted };
+  }
+
+  private surfaceSpots(
+    buildings: Parameters<typeof planSurfacePlacement>[0],
+    freeFields: ColonyField[],
+    fits: (index: number, field: ColonyField) => boolean,
+  ) {
+    return planSurfacePlacement(buildings, freeFields as Array<ColonyField & { layer: string }>, fits, {
+      next: (tile) =>
+        this.gameData
+          .getTerraformingForFieldType(tile)
+          .filter((rule) => !rule.condition && rule.autoAfterTicks == null)
+          .map((rule) => rule.toFieldType),
+      categories: (tile) => this.gameData.getCategoriesForTerrainTile(tile),
+    });
+  }
+
+  /**
+   * Earlier conversions put buildings underground, also for players who have that layer still locked. Moves them to the
+   * surface; terrain is levelled for free where needed. A building without any possible field stays and keeps working.
+   */
+  async raiseUndergroundBuildings(): Promise<{ raised: number; left: number }> {
+    const colonies: Array<{ id: number; userId: number }> = await this.dataSource.query(
+      `SELECT c.id, c."userId" FROM colonies c
+        WHERE c."swuZoneSlot" IS NOT NULL AND c."userId" IS NOT NULL AND c."isAbandoned" = false
+          AND EXISTS (SELECT 1 FROM colony_fields f
+                       WHERE f."colonyId" = c.id AND f.layer = 'UNDERGROUND' AND f."buildingId" IS NOT NULL)
+        ORDER BY c.id`);
+    const total = { raised: 0, left: 0 };
+    for (const { id, userId } of colonies) {
+      if (await this.unlocks.hasTechByName(userId, 'Untergrund-Wissen')) continue;
+      try {
+        const names = await this.dataSource.transaction((manager) => this.raiseColony(manager, userId, id, total));
+        if (names.length)
+          await this.events.createActionEvent({
+            colonyId: id,
+            userId,
+            type: ColonyEventType.COLONY_FOUNDED,
+            severity: ColonyEventSeverity.INFO,
+            message: `Aus dem gesperrten Untergrund an die Oberfläche verlegt: ${names.join(', ')}`,
+            payload: { raised: names.length },
+          });
+      } catch (error) {
+        this.logger.error(`Gebäude aus dem Untergrund holen, Kolonie ${id}: ${String(error)}`);
+      }
+    }
+    return total;
+  }
+
+  private async raiseColony(
+    manager: EntityManager,
+    userId: number,
+    colonyId: number,
+    total: { raised: number; left: number },
+  ): Promise<string[]> {
+    const lock = { mode: 'pessimistic_write' as const };
+    await manager.findOne(Colony, { where: { id: colonyId }, lock });
+    await manager.findOne(ColonyChangeable, { where: { colonyId }, lock });
+    const colony = await this.load(manager, userId, colonyId);
+    const catalog = this.catalogLookups();
+    const sources = colony.fields.filter(
+      (field) => field.layer === 'UNDERGROUND' && field.buildingId != null && !field.isBuilding,
+    );
+    const free = colony.fields.filter(
+      (field) =>
+        field.buildingId == null &&
+        !field.isBuilding &&
+        field.terraformingId == null &&
+        field.domeFinishesAt == null &&
+        !isWreckColonyField(this.gameData, field),
+    );
+    const definitions = sources.map((field) => catalog.definition(field.buildingId!));
+    const spots = this.surfaceSpots(
+      sources.map((_, index) => ({ buildingId: index, layer: 'SURFACE', isHeadquarters: false })),
+      free,
+      (index, field) => this.fits(colony, catalog, definitions[index], field, field.hasDome),
+    );
+    const names: string[] = [];
+    for (const [index, spot] of spots.entries()) {
+      if (!spot) continue;
+      const { id: sourceId, buildingId, isActive, integrity, maxIntegrity, buildProgress, activateAfterBuild } = sources[index];
+      const target = free.find((field) => field.fieldIndex === spot.fieldIndex)!;
+      await manager.update(ColonyField, target.id, {
+        buildingId, isActive, integrity, maxIntegrity, buildProgress, activateAfterBuild,
+        ...(spot.terrainTileId ? { terrainTileId: spot.terrainTileId } : {}),
+      });
+      await manager.update(ColonyField, sourceId, {
+        buildingId: null, isActive: true, integrity: 0, maxIntegrity: 0, buildProgress: 0,
+      });
+      names.push(definitions[index].name);
+    }
+    total.raised += names.length;
+    total.left += sources.length - names.length;
+    return names;
   }
 
   private fits(
@@ -431,7 +541,7 @@ export class ColonyConversionService {
       }
       return [...costs, ...(definition(current).resourceCosts ?? [])];
     };
-    return { allowedFieldTypes, standing, totalCosts };
+    return { definition, allowedFieldTypes, standing, totalCosts };
   }
 
   private countByName(definitions: BuildingDef[]): ColonyConversionBuildingDto[] {

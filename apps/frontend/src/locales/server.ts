@@ -424,6 +424,7 @@ export const serverEn: Record<string, string> = {
   'Kolonielimit in dieser Noobzone erreicht ({{0}}/{{1}})':
     'Colony limit in this beginner zone reached ({{0}}/{{1}})',
   'In dieser Zone findet die Kommandozentrale kein Feld': 'The Command Center finds no field in this zone',
+  'Aus dem gesperrten Untergrund an die Oberfläche verlegt: {{0}}': 'Moved from the locked underground to the surface: {{0:t}}',
   '{{0}} wurde in eine SWU-Kolonie umgewandelt.': '{{0}} was converted into an SWU colony.',
   'Die Kolonie ist bereits eine SWU-Kolonie': 'The colony is already an SWU colony',
   'Nur Planeten- und Mondkolonien können umgewandelt werden':

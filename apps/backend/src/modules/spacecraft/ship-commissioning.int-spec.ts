@@ -230,7 +230,8 @@ describe('Ship commissioning (PostgreSQL)', () => {
       const land = (shipId: number) =>
         (Object.assign(Object.create(ColonyService.prototype), {
           gameData,
-          findOne: async () => ({ ...(await db.getRepository(Colony).findOneByOrFail({ id: colonyId })), storage: undefined }),
+          findOne: async () => null,
+          colonyOwnershipService: new ColonyOwnershipService(db.getRepository(Colony)),
           hasActiveAirfield: () => true,
           canManageOrbitShip: () => true,
           shipRepo: db.getRepository(Spacecraft),

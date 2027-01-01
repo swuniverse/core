@@ -436,6 +436,7 @@ export class ColonyService {
     });
   }
 
+  /** For display only: fields the player may not see are blanked, so saving this colony would erase them. */
   async findOne(
     colonyId: number,
     userId: number,
@@ -677,7 +678,7 @@ export class ColonyService {
     userId: number,
     frequency: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
     if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
@@ -686,7 +687,7 @@ export class ColonyService {
     this.colonyDefenseService.syncShieldCapacity(colony, maxShields);
     changeable.shieldFrequency = frequency;
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   async setDefenseTorpedoType(
@@ -694,7 +695,7 @@ export class ColonyService {
     userId: number,
     torpedoTypeId: number | null,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveBuildingFunction(colony, 800400019)) {
       throw new BadRequestException('Active particle phalanx required');
     }
@@ -709,7 +710,7 @@ export class ColonyService {
     }
     this.colonyDefenseService.setTorpedoType(colony, torpedoTypeId);
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   async loadShields(
@@ -717,7 +718,7 @@ export class ColonyService {
     userId: number,
     amount: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
     if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
@@ -741,7 +742,7 @@ export class ColonyService {
       },
     });
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   private getActiveBuildingFunctionIds(colony: Colony): number[] {
@@ -793,7 +794,7 @@ export class ColonyService {
     userId: number,
     amount: number,
   ): Promise<ColonyCrewTrainingQueue> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const trainingFacility =
       this.colonyEconomyService.getCrewTrainingFacility(colony);
     if (!trainingFacility.present) {
@@ -893,7 +894,7 @@ export class ColonyService {
     userId: number,
     shipId: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveAirfield(colony)) {
       throw new BadRequestException('Active airfield required');
     }
@@ -983,7 +984,7 @@ export class ColonyService {
     shipClassId: number,
     amount = 1,
   ): Promise<Colony & { message: string }> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveHangarRumpFacility(colony)) {
       throw new BadRequestException('Active airfield required');
     }
@@ -1137,7 +1138,7 @@ export class ColonyService {
     userId: number,
     shipId: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const ship = await this.shipRepo.findOne({
       where: { id: shipId, userId },
       relations: ['location', 'location.systemField'],
