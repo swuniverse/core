@@ -750,12 +750,14 @@ export class ColonyController {
     @Request() req: { user: { sub: number } },
     @Body('shipClassId') shipClassId: number,
     @Body('name') name?: string,
+    @Body('landedKey') landedKey?: string,
   ) {
     return this.colonyService.startHangarShip(
       id,
       req.user.sub,
       shipClassId,
       name,
+      landedKey,
     );
   }
 

@@ -3,6 +3,7 @@ import { shipImage } from '../../../lib/assets';
 import type { ColonyDetailV2, CommodityDef, ShipClassDef } from '../types';
 import { NumberInput } from '../../../components/NumberInput';
 import { t } from '../../../lib/i18n';
+import { catalogText } from '../../../lib/server-text';
 
 const HULL_CATEGORY_LABELS: Record<string, string> = {
   get FIGHTER() { return t('Jäger'); },
@@ -37,6 +38,7 @@ export function PanelHangar({
   onStartHangarShip: (
     shipClassId: number,
     name?: string,
+    landedKey?: string,
   ) => Promise<void> | void;
 }) {
   const isFighterYardHull = (shipClassId: number) => {
@@ -77,6 +79,24 @@ export function PanelHangar({
       setBusy(null);
     }
   };
+
+  /** One row per landed ship, then one for the new hulls of its class. */
+  const startRows = startable.flatMap((item) => {
+    const landed = item.landedShips ?? [];
+    const fresh = item.amount - landed.length;
+    return [
+      ...landed.map((ship) => ({
+        item, landed: ship, id: ship.key, title: `${ship.name} (${item.shipClassName})`,
+        crewRequired: ship.crewRequired, lockReason: ship.startLockReason,
+      })),
+      ...(fresh > 0
+        ? [{
+            item, landed: null, id: String(item.shipClassId), title: `${item.shipClassName} ×${fresh}`,
+            crewRequired: item.crewRequired, lockReason: item.startLockReason,
+          }]
+        : []),
+    ];
+  });
 
   const startableCount = startable.reduce(
     (sum, item) => sum + Math.max(0, item.amount),
@@ -290,34 +310,37 @@ export function PanelHangar({
           <div className="text-[10px] font-bold text-swu-muted uppercase">
             {t('Startbereit')}
           </div>
-          {startable.filter((item) => item.amount > 0).length === 0 ? (
+          {startRows.length === 0 ? (
             <div className="text-swu-muted">{t('Keine startbaren Rümpfe.')}</div>
           ) : (
-            startable
-              .filter((item) => item.amount > 0)
-              .map((item) => (
-                <div
-                  key={item.shipClassId}
-                  className="flex items-center gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
-                >
-                  <div className="flex-1">
-                    <div className="font-bold text-swu-primary">
-                      {item.shipClassName} ×{item.amount}
-                    </div>
-                    <div className="text-[10px] text-swu-muted">
-                      {t('Startenergie {{startEnergyCost}}{{value}} · Crew {{crewRequired}}', { startEnergyCost: item.startEnergyCost, value: (item.startCosts ?? [])
-                        .map(
-                          (cost) =>
-                            ` + ${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
-                        )
-                        .join(''), crewRequired: item.crewRequired })}
-                    </div>
-                    {item.startLockReason && (
-                      <div className="text-[10px] text-red-400">
-                        {item.startLockReason}
-                      </div>
-                    )}
+            startRows.map(({ item, landed, id, title, crewRequired, lockReason }) => (
+              <div
+                key={id}
+                className="flex items-center gap-2 border-b border-swu-border/20 pb-2 last:border-0 last:pb-0"
+              >
+                <div className="flex-1">
+                  <div className="font-bold text-swu-primary">{title}</div>
+                  <div className="text-[10px] text-swu-muted">
+                    {landed ? t('Gelandetes Schiff, startet unverändert') : t('Neuer Rumpf mit Standardausrüstung')}
                   </div>
+                  {landed && (
+                    <div className="text-[10px] text-swu-muted">
+                      {t('Module: {{modules}}', { modules: landed.modules.map((module) => `${catalogText(module.name)} ${module.level}`).join(', ') })}
+                    </div>
+                  )}
+                  <div className="text-[10px] text-swu-muted">
+                    {t('Startenergie {{startEnergyCost}}{{value}} · Crew {{crewRequired}}', { startEnergyCost: item.startEnergyCost, value: (item.startCosts ?? [])
+                      .map(
+                        (cost) =>
+                          ` + ${cost.amount} ${commodityMap[cost.commodityId]?.name ?? `#${cost.commodityId}`}`,
+                      )
+                      .join(''), crewRequired })}
+                  </div>
+                  {lockReason && (
+                    <div className="text-[10px] text-red-400">{lockReason}</div>
+                  )}
+                </div>
+                {!landed && (
                   <input
                     type="text"
                     placeholder={t('Name optional')}
@@ -330,25 +353,22 @@ export function PanelHangar({
                     }
                     className="w-36 px-2 py-1 bg-swu-bg border border-swu-border rounded text-[10px] text-swu-primary"
                   />
-                  <button
-                    onClick={() =>
-                      run(`start-${item.shipClassId}`, () =>
-                        onStartHangarShip(
-                          item.shipClassId,
-                          nameByClass[item.shipClassId],
-                        ),
-                      )
-                    }
-                    disabled={
-                      !!item.startLockReason ||
-                      busy === `start-${item.shipClassId}`
-                    }
-                    className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
-                  >
-                    {t('Starten')}
-                  </button>
-                </div>
-              ))
+                )}
+                <button
+                  onClick={() =>
+                    run(`start-${id}`, () =>
+                      landed
+                        ? onStartHangarShip(item.shipClassId, undefined, landed.key)
+                        : onStartHangarShip(item.shipClassId, nameByClass[item.shipClassId]),
+                    )
+                  }
+                  disabled={!!lockReason || busy === `start-${id}`}
+                  className="px-2 py-1 bg-swu-accent/20 border border-swu-accent text-swu-accent text-[10px] rounded disabled:opacity-40"
+                >
+                  {t('Starten')}
+                </button>
+              </div>
+            ))
           )}
         </div>
       )}

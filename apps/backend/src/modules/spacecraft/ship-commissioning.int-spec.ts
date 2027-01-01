@@ -9,12 +9,16 @@ import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import { Colony } from '../colony/entities/colony.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
 import { Crew } from '../colony/entities/crew.entity';
+import { ColonyService } from '../colony/colony.service';
+import { ColonyShipBuildplan } from '../colony/entities/colony-ship-buildplan.entity';
 import { HangarStartService } from '../colony/hangar-start.service';
 import { GameDataService } from '../game-data/game-data.service';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
 import { Layer } from '../starmap/entities/layer.entity';
 import { StarSystem } from '../starmap/entities/star-system.entity';
 import { SystemField } from '../starmap/entities/system-field.entity';
+import { CargoItem } from './entities/cargo-item.entity';
+import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { Spacecraft } from './entities/spacecraft.entity';
@@ -219,6 +223,99 @@ describe('Ship commissioning (PostgreSQL)', () => {
       await attempt('Nicht genug');
       await db.getRepository(CrewAssignment).delete({ colonyId });
       await attempt('Nicht genug ausgebildete Crew');
+    });
+
+    describe('landing', () => {
+      let storageMax: number;
+      const land = (shipId: number) =>
+        (Object.assign(Object.create(ColonyService.prototype), {
+          gameData,
+          findOne: async () => ({ ...(await db.getRepository(Colony).findOneByOrFail({ id: colonyId })), storage: undefined }),
+          hasActiveAirfield: () => true,
+          canManageOrbitShip: () => true,
+          shipRepo: db.getRepository(Spacecraft),
+          shipClassRepo: db.getRepository(ShipClassDef),
+          cargoRepo: db.getRepository(CargoItem),
+          colonyStatsService: { calculateSummary: () => ({ effectiveStorageMax: storageMax }) },
+          colonyStorageService: storage,
+          colonyCrewService: {
+            getFreeAssignmentCount: async () => 5,
+            getAssignedToShipCount: async () => 1,
+            landCrewWithShip: async () => {
+              await db.getRepository(CrewAssignment).update({ spacecraftId: shipId }, { spacecraftId: null as never, colonyId });
+            },
+          },
+          colonyEventService: { createActionEvent: async () => undefined },
+        }) as ColonyService).landShip(colonyId, userId, shipId);
+      const hulls = () => db.getRepository(ColonyStorage).findOneByOrFail({ colonyId, commodityId: gameData.getHangarShipDef(X_WING)!.hangarCommodityId });
+      const fitOf = async (spacecraftId: number) =>
+        (await db.getRepository(SpacecraftModule).find({ where: { spacecraftId }, order: { id: 'ASC' } }))
+          .map(({ slotId, moduleType, category, level }) => ({ slotId, moduleType, category, level }));
+      const torpedo = () => gameData.getTorpedoTypeByCommodity(gameData.getHangarShipDef(X_WING)!.defaultTorpedoCommodityId!)!;
+      const startLanded = (key?: string) => hangar().start(colonyId, userId, hull.id, undefined, key);
+
+      beforeEach(async () => {
+        storageMax = 1000;
+        await db.getRepository(ColonyChangeable).update({ colonyId }, { energy: 1000 });
+      });
+
+      /** A started X-Wing with its own shield, an extra special module from before, torpedoes and a buildplan. */
+      async function ownShip() {
+        const { ship } = await start();
+        const modules = db.getRepository(SpacecraftModule);
+        await modules.update({ spacecraftId: ship.id, category: 'SHIELDS' }, { moduleType: 'Militärschild', level: 2, slotId: 'fighter-shields-1', integrity: 40 });
+        await modules.save({ spacecraftId: ship.id, moduleType: 'Matrixsensoren', category: 'SPECIAL', level: 3, slotId: 'fighter-cargo-1' });
+        await db.getRepository(SpacecraftTorpedoStorage).save({ spacecraftId: ship.id, torpedoTypeId: torpedo().id, commodityId: torpedo().commodityId, amount: 3, isActive: true });
+        const plan = await db.getRepository(ColonyShipBuildplan).save({ userId, shipClassId: hull.id, name: 'Eigener', signature: 'x' });
+        await db.getRepository(Spacecraft).update(ship.id, { buildPlanId: plan.id });
+        return { id: ship.id, planId: plan.id, fit: await fitOf(ship.id) };
+      }
+
+      it('keeps name, modules, torpedoes and buildplan until the next start', async () => {
+        const own = await ownShip();
+        await land(own.id);
+        const row = await hulls();
+        expect(row).toMatchObject({ amount: 1, landedShips: [{ name: 'Rot 5' }] });
+        // Nothing is taken out of the ship.
+        expect((await state()).storage.filter(({ amount }) => amount > 0).map(({ commodityId }) => commodityId)).not.toContain(800000266);
+
+        const { ship } = await startLanded(row.landedShips[0].key);
+        expect(await fitOf(ship.id)).toEqual(own.fit);
+        expect(await db.getRepository(Spacecraft).findOneByOrFail({ id: ship.id })).toMatchObject({ name: 'Rot 5', buildPlanId: own.planId });
+        expect(await db.getRepository(SpacecraftTorpedoStorage).findBy({ spacecraftId: ship.id })).toMatchObject([{ torpedoTypeId: torpedo().id, amount: 3, isActive: true }]);
+        expect(await hulls()).toMatchObject({ amount: 0, landedShips: [] });
+      });
+
+      it('starts new hulls beside it and refuses to ship it as freight', async () => {
+        await land((await ownShip()).id);
+        const row = await hulls();
+        await db.getRepository(ColonyStorage).update(row.id, { amount: 2 });
+        const fresh = (await startLanded()).ship;
+        expect(await db.getRepository(SpacecraftModule).countBy({ spacecraftId: fresh.id })).toBe(hangarFit(gameData, hull).length);
+        expect(await hulls()).toMatchObject({ amount: 1, landedShips: [{ name: 'Rot 5' }] });
+        await expect(storage.lowerStorage({ id: colonyId } as Colony, row.commodityId, 1)).rejects.toThrow('Rot 5 ist ein gelandetes Schiff');
+        await expect(startLanded('weg')).rejects.toThrow('steht nicht mehr im Hangar');
+      });
+
+      it('lands an unchanged ship as a plain new hull', async () => {
+        const { ship } = await hangar().start(colonyId, userId, hull.id);
+        await land(ship.id);
+        expect(await hulls()).toMatchObject({ amount: 1, landedShips: [] });
+      });
+
+      it('keeps the ship in orbit when the storage is full', async () => {
+        const own = await ownShip();
+        storageMax = 0;
+        await expect(land(own.id)).rejects.toThrow('Not enough colony storage capacity');
+        expect(await fitOf(own.id)).toEqual(own.fit);
+      });
+
+      it('lands once when pressed twice at the same time', async () => {
+        const own = await ownShip();
+        const results = await Promise.allSettled([land(own.id), land(own.id)]);
+        expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+        expect(await hulls()).toMatchObject({ amount: 1, landedShips: [{ name: 'Rot 5' }] });
+      });
     });
 
     it('allows one colony ship per player, and it starts without crew', async () => {

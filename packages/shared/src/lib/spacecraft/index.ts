@@ -1212,8 +1212,6 @@ export interface SpacecraftFieldContextDto {
     /** Quick PM recipient; null for an ownerless colony. */
     owner?: { id: number; name: string } | null;
     canLand: boolean;
-    /** The ship carries modules its hangar hull will not start with again. */
-    landingLosesModules?: boolean;
     canSurfaceScan: boolean;
     canAttack?: boolean;
     attackReason?: string | null;
@@ -1592,6 +1590,8 @@ export interface ShuttleManagementDto {
   blockReason: string | null;
   stored: Array<{
     commodityId: number;
+    /** A particular shuttle that was taken in, instead of new ones from the yard. */
+    landedKey?: string;
     name: string;
     amount: number;
     energyCost: number;

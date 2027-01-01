@@ -9,12 +9,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { IsInt, Min, Max } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { RequiresGameAccess } from '../game-status/game-status.guard';
 import { ShuttleService } from './shuttle.service';
 import { ShipHangarService } from './ship-hangar.service';
 export class ShuttleLaunchRequest {
   @IsInt() @Min(1) @Max(2147483647) commodityId: number;
+  /** A shuttle taken in earlier instead of a new one. */
+  @IsOptional() @IsUUID() landedKey?: string;
 }
 export class ShuttleStoreRequest {
   @IsInt() @Min(1) @Max(2147483647) targetId: number;
@@ -62,7 +64,7 @@ export class ShuttleController {
     @Request() req: { user: { sub: number } },
     @Body() body: ShuttleLaunchRequest,
   ) {
-    return this.shuttles.launch(id, req.user.sub, body.commodityId);
+    return this.shuttles.launch(id, req.user.sub, body.commodityId, body.landedKey);
   }
   @Post(':id/shuttles/store') async store(
     @Param('id', ParseIntPipe) id: number,

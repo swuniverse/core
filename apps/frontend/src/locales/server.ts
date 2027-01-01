@@ -1576,6 +1576,9 @@ export const serverEn: Record<string, string> = {
   ' auf {{0}}': ' on {{0:t}}',
   'Diese Ware ist kein startbares Shuttle': 'This good is not a launchable shuttle',
   'Kein Shuttle im Lager': 'No shuttle in storage',
+  'Dieses Schiff steht nicht mehr im Hangar': 'This ship is no longer in the hangar',
+  '{{0}} ist ein gelandetes Schiff und keine Fracht. Starte es zuerst':
+    '{{0}} is a landed ship, not freight. Launch it first',
   '{{0}} wurde gestartet.': '{{0}} was launched.',
   'Ein Shuttle kann sich nicht selbst aufnehmen': 'A shuttle cannot take itself aboard',
   '{{0}} wurde aufgenommen.': '{{0}} was taken aboard.',

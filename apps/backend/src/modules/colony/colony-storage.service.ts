@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
+import { assertNoLandedShipTaken, type LandedShip } from '../spacecraft/landed-ship';
 import { Colony } from './entities/colony.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 
@@ -87,9 +88,30 @@ export class ColonyStorageService {
       throw new BadRequestException('Not enough resources in colony storage');
     }
     storage.amount -= amount;
+    assertNoLandedShipTaken(storage);
     await repository.save(storage);
     await this.syncColonyStorageState(colony, storage, manager);
     return amount;
+  }
+
+  /** Ships whose hull goods have just been stored. */
+  async addLandedShips(colony: Colony, commodityId: number, ships: LandedShip[], manager: EntityManager): Promise<void> {
+    if (!ships.length) return;
+    const repository = manager.getRepository(ColonyStorage);
+    const row = await repository.findOneByOrFail({ colonyId: colony.id, commodityId });
+    row.landedShips = [...(row.landedShips ?? []), ...ships];
+    await repository.save(row);
+  }
+
+  /** Takes one hull out of the hangar for a start; `landed` null takes a new one. */
+  async takeHull(colony: Colony, commodityId: number, landed: LandedShip | null, manager: EntityManager): Promise<void> {
+    if (landed) {
+      const repository = manager.getRepository(ColonyStorage);
+      const row = await repository.findOneByOrFail({ colonyId: colony.id, commodityId });
+      row.landedShips = row.landedShips.filter((ship) => ship.key !== landed.key);
+      await repository.save(row);
+    }
+    await this.lowerStorage(colony, commodityId, 1, manager);
   }
 
   private async syncColonyStorageState(

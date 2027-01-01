@@ -627,6 +627,14 @@ export interface ColonyDetailV2 {
       hangarCommodityId: number;
       displayName: string;
       amount: number;
+      /** Ships that landed here, part of `amount`; they start as they were. */
+      landedShips?: Array<{
+        key: string;
+        name: string;
+        modules: Array<{ name: string; level: number }>;
+        crewRequired: number;
+        startLockReason?: string | null;
+      }>;
       startLockReason?: string | null;
       startEnergyCost: number;
       startCosts?: Array<{ commodityId: number; amount: number }>;

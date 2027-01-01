@@ -196,6 +196,27 @@ describe('PanelHangar STU costs', () => {
         .disabled,
     ).toBe(true);
   });
+  it('lists landed ships apart from new hulls and starts the chosen one', async () => {
+    const start = vi.fn();
+    const landed = { key: 'k1', name: 'Rot 5', modules: [{ name: 'Matrixsensoren', level: 3 }], crewRequired: 1, startLockReason: null };
+    render(
+      <PanelHangar
+        initialView="start"
+        hangar={{
+          hasAirfield: true, hasFighterShipyard: false, inventory: [], buildable: [], landableOrbitShips: [],
+          startable: [{ ...colonizer(null), amount: 3, landedShips: [landed] }],
+        }}
+        commodityMap={{}}
+        onBuildAirfieldRump={vi.fn()}
+        onStartHangarShip={start}
+      />,
+    );
+    expect(screen.getByText(/^Rot 5 \(/)).toBeTruthy();
+    expect(screen.getByText('Module: Matrixsensoren 3')).toBeTruthy();
+    expect(screen.getByText(/×2$/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Starten' })[0]);
+    await waitFor(() => expect(start).toHaveBeenCalledWith(1, undefined, 'k1'));
+  });
   it('starts every stored hull at the Landefeld but only fighters and shuttles at the Jägerwerft (STU StartAirfieldShip)', () => {
     const shuttle = { ...colonizer(null), shipClassId: 2, shipClassKey: 'EMPIRE_SHUTTLE_LAMBDA', shipClassName: 'T-4a Lambda-Klasse Personenfähre' };
     const freighter = { ...colonizer(null), shipClassId: 3, shipClassKey: 'REBEL_FREIGHTER_HAWK', shipClassName: 'HWK-260 Hawk Frachtfähre' };

@@ -30,7 +30,10 @@ describe('ShuttleLaunchRow', () => {
     apiMocks.get.mockResolvedValue({
       ...base,
       storedCount: 1,
-      stored: [{ commodityId: 7, name: 'Lambda', amount: 1, energyCost: 2, crewRequired: 1, blockReason: null }],
+      stored: [
+        { commodityId: 7, landedKey: 'k1', name: 'Falke', amount: 1, energyCost: 2, crewRequired: 1, blockReason: null },
+        { commodityId: 7, name: 'Lambda', amount: 3, energyCost: 2, crewRequired: 1, blockReason: null },
+      ],
     });
     apiMocks.post.mockResolvedValue({});
     const onUpdate = vi.fn();
@@ -39,8 +42,9 @@ describe('ShuttleLaunchRow', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Shuttle starten' }));
 
     expect(screen.getByText('1 / 2 geladen')).toBeTruthy();
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Falke', 'Lambda (3)']);
     await waitFor(() =>
-      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/1/shuttles/launch', { commodityId: 7 }),
+      expect(apiMocks.post).toHaveBeenCalledWith('/spacecraft/1/shuttles/launch', { commodityId: 7, landedKey: 'k1' }),
     );
     await waitFor(() => expect(onUpdate).toHaveBeenCalled());
   });

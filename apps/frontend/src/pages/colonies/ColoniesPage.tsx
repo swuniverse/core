@@ -638,11 +638,12 @@ export function ColoniesPage() {
         loadColonyDetail(selected.id);
         return result?.message;
       }}
-      onStartHangarShip={(shipClassId, name) =>
+      onStartHangarShip={(shipClassId, name, landedKey) =>
         act(async () => {
           await api.post(`/colonies/${selected.id}/hangar/start-ship`, {
             shipClassId,
             name,
+            landedKey,
           });
           loadColonyDetail(selected.id);
         })
@@ -905,6 +906,7 @@ export function ColonyDetail({
   onStartHangarShip: (
     shipClassId: number,
     name?: string,
+    landedKey?: string,
   ) => Promise<void> | void;
   onLoadColonyShields: (amount: number) => Promise<void> | void;
   onSetShieldFrequency: (frequency: number) => Promise<void> | void;

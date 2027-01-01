@@ -41,6 +41,7 @@ import { sameSpacecraftLocation } from './spacecraft-field';
 import type { SpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 import { CrewEnhancementService } from './crew-enhancement.service';
 import { CrewEnhancementEvent } from './crew-expertise';
+import { assertNoLandedShipTaken } from './landed-ship';
 import { holdUsed, putInHold, stockInHold, takeFromHold } from './ship-hold';
 
 type ShipTransferDirection = 'TO_TARGET' | 'FROM_TARGET';
@@ -152,6 +153,7 @@ export class TransferService {
         throw new BadRequestException('Nicht genügend Lagerraum');
       }
       storage.amount -= amount;
+      assertNoLandedShipTaken(storage);
       await manager.save(storage);
       const cargoItem = (await putInHold(manager, shipId, commodityId, amount))!;
       await manager.save(ship);

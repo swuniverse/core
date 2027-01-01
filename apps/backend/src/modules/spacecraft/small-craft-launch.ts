@@ -1,6 +1,6 @@
 import type { GameDataService } from '../game-data/game-data.service';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
-import { resolveShipFit, shipFitModules } from './ship-commissioning';
+import { type ModuleFit, resolveShipFit, shipFitModules } from './ship-commissioning';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 
 /** The standard modules of a hangar hull. */
@@ -10,22 +10,16 @@ export const hangarFit = (gameData: GameDataService, hull: ShipClassDef) =>
     (gameData.getHangarShipDef(hull.key)?.defaultModuleCommodityIds ?? []).map((commodityId) => ({ commodityId })),
   );
 
-/** Landing turns a ship into its plain hangar hull: does it carry modules that hull will not start with again? */
-export const landingLosesModules = (
-  gameData: GameDataService,
-  hull: ShipClassDef,
-  modules: ReadonlyArray<{ moduleType: string; level: number }>,
-): boolean => {
-  const standard = new Set(hangarFit(gameData, hull).map((module) => `${module.moduleType}:${module.level}`));
-  return modules.some((module) => !standard.has(`${module.moduleType}:${module.level}`));
-};
-
 /** What launching a shuttle or Workbee costs its carrier: its own crew and a full EPS charge. */
-export function prepareSmallCraft(hull: ShipClassDef, gameData: GameDataService) {
-  const fit = hangarFit(gameData, hull);
+export function prepareSmallCraft(
+  hull: ShipClassDef,
+  gameData: GameDataService,
+  landed?: { fit: ModuleFit[]; crewRequired: number } | null,
+) {
+  const fit: ModuleFit[] = landed?.fit ?? hangarFit(gameData, hull);
   return {
     fit,
-    crewRequired: hull.crewMin,
+    crewRequired: landed?.crewRequired ?? hull.crewMin,
     energyCost: new SpacecraftStatsService(gameData).calculateStats(hull, shipFitModules(fit, undefined)).epsMax,
   };
 }

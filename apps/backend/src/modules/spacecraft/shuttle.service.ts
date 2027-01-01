@@ -39,7 +39,8 @@ import {
 import { commissionShip } from './ship-commissioning';
 import { prepareSmallCraft } from './small-craft-launch';
 import { spacecraftMessageTarget } from './spacecraft-status.util';
-import { putInHold, takeFromHold } from './ship-hold';
+import { type LandedShip, landedBuildPlan, newHulls, pickLandedShip, restoreTorpedoes, takeSurplusShips, toLandedShip } from './landed-ship';
+import { putInHold, takeShuttles } from './ship-hold';
 
 const readLock = {
   mode: 'pessimistic_read' as const,
@@ -79,23 +80,26 @@ export class ShuttleService {
         userId,
       );
       if (!hull) continue;
-      const plan = prepareSmallCraft(hull, this.gameData);
-      stored.push({
-        commodityId: row.commodityId,
-        name: this.gameData.getCommodity(row.commodityId)?.name ?? hull.name,
-        amount: row.amount,
-        energyCost: plan.energyCost,
-        crewRequired: plan.crewRequired,
-        blockReason:
-          blockReason ??
-          (ship.energy < plan.energyCost
-            ? `${plan.energyCost} Energie erforderlich`
-            : roster.filter((row) => row.userId === userId).length -
-                  ship.crewRequired <
-                plan.crewRequired
-              ? 'Nicht genug freie Crew'
-              : null),
-      });
+      const entry = (landed: LandedShip | null, amount: number) => {
+        const plan = prepareSmallCraft(hull, this.gameData, landed);
+        return {
+          commodityId: row.commodityId,
+          landedKey: landed?.key,
+          name: landed?.name ?? this.gameData.getCommodity(row.commodityId)?.name ?? hull.name,
+          amount,
+          energyCost: plan.energyCost,
+          crewRequired: plan.crewRequired,
+          blockReason:
+            blockReason ??
+            (ship.energy < plan.energyCost
+              ? `${plan.energyCost} Energie erforderlich`
+              : roster.filter((member) => member.userId === userId).length - ship.crewRequired < plan.crewRequired
+                ? 'Nicht genug freie Crew'
+                : null),
+        };
+      };
+      stored.push(...(row.landedShips ?? []).map((landed) => entry(landed, 1)));
+      if (newHulls(row) > 0) stored.push(entry(null, newHulls(row)));
     }
     const nearby: ShuttleManagementDto['nearby'] = [];
     if (!this.rampReason(ship)) {
@@ -270,7 +274,7 @@ export class ShuttleService {
    * `ManageShuttles`, slots and source stock reject the request, while missing
    * storage space shortens each transfer in order; returns one line per type.
    */
-  private async moveStored<T extends { commodityId: number; amount: number }>(
+  private async moveStored<T extends { commodityId: number; amount: number; landedShips?: LandedShip[] }>(
     manager: EntityManager,
     ship: Spacecraft,
     cargo: CargoItem[],
@@ -325,8 +329,11 @@ export class ShuttleService {
         depot.rows.push(depotRow);
       }
       depotRow.amount -= amount;
-      if (amount > 0) await putInHold(manager, ship.id, commodityId, amount);
-      else await takeFromHold(manager, ship.id, commodityId, -amount);
+      if (amount > 0) await putInHold(manager, ship.id, commodityId, amount, undefined, takeSurplusShips(depotRow));
+      else {
+        const landed = await takeShuttles(manager, ship.id, commodityId, -amount);
+        if (landed.length) depotRow.landedShips = [...(depotRow.landedShips ?? []), ...landed];
+      }
     }
     await manager.save(depot.rows);
     return lines;
@@ -336,6 +343,7 @@ export class ShuttleService {
     id: number,
     userId: number,
     commodityId: number,
+    landedKey?: string,
   ): Promise<{ shipId: number }> {
     return this.transaction(async (transaction) => {
       const manager = transaction.manager;
@@ -351,7 +359,8 @@ export class ShuttleService {
       const row = cargo.find((row) => row.commodityId === commodityId);
       if (!row || row.amount < 1)
         throw new BadRequestException('Kein Shuttle im Lager');
-      const plan = prepareSmallCraft(hull, this.gameData);
+      const landed = pickLandedShip(row, landedKey);
+      const plan = prepareSmallCraft(hull, this.gameData, landed);
       const own = roster.filter((row) => row.userId === userId);
       if (own.length - carrier.crewRequired < plan.crewRequired)
         throw new BadRequestException('Nicht genug freie Crew');
@@ -359,9 +368,11 @@ export class ShuttleService {
         throw new BadRequestException(`${plan.energyCost} Energie erforderlich`);
       const shuttle = await commissionShip(manager, this.gameData, {
         hull,
-        name: hull.name,
+        name: landed?.name ?? hull.name,
         userId,
         locationId: carrier.locationId,
+        buildPlanId: landed ? await landedBuildPlan(manager, landed, userId) : null,
+        crewRequired: plan.crewRequired,
         shuttleCommodityId: commodityId,
         fit: plan.fit,
         load: 'LAUNCH',
@@ -370,7 +381,8 @@ export class ShuttleService {
       carrier.energy -= plan.energyCost;
       carrier.crew = roster.length - plan.crewRequired;
       initializeSpacecraftRuntimeSystems(carrier);
-      await takeFromHold(manager, id, commodityId, 1);
+      if (landed) await restoreTorpedoes(manager, shuttle, landed);
+      await takeShuttles(manager, id, commodityId, 1, landed?.key);
       await manager.save(carrier);
       await this.notify(
         carrier,
@@ -410,8 +422,9 @@ export class ShuttleService {
       const targetCargo = await this.cargo(manager, targetId, true);
       const targetCrew = await this.crew(manager, targetId, true);
       const commodityId = this.commodityForShip(target)!;
-      for (const row of [...targetCargo, { commodityId, amount: 1 }])
-        await putInHold(manager, id, row.commodityId, Math.max(0, row.amount));
+      const landed = await toLandedShip(manager, this.gameData, target.shipClass, target, target.modules);
+      for (const row of [...targetCargo, { commodityId, amount: 1, landedShips: landed ? [landed] : [] }])
+        await putInHold(manager, id, row.commodityId, Math.max(0, row.amount), undefined, row.landedShips);
       for (const assignment of targetCrew) {
         assignment.spacecraftId = id;
         assignment.slot = null;
@@ -450,12 +463,10 @@ export class ShuttleService {
         order: { id: 'ASC' },
         lock: writeLock,
       });
+      const landed = await toLandedShip(manager, this.gameData, shuttle.shipClass, shuttle, shuttle.modules);
       const items = [
-        ...cargo.map((row) => ({
-          commodityId: row.commodityId,
-          amount: row.amount,
-        })),
-        { commodityId: this.commodityForShip(shuttle)!, amount: 1 },
+        ...cargo,
+        { commodityId: this.commodityForShip(shuttle)!, amount: 1, landedShips: landed ? [landed] : [] },
       ];
       for (const item of items) {
         let row = storage.find((row) => row.commodityId === item.commodityId);
@@ -468,6 +479,7 @@ export class ShuttleService {
           storage.push(row);
         }
         row.amount += item.amount;
+        if (item.landedShips?.length) row.landedShips = [...(row.landedShips ?? []), ...item.landedShips];
       }
       await manager.save(storage);
       for (const assignment of roster) {

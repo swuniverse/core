@@ -89,6 +89,7 @@ import {
 import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
 import { shipFitModules } from '../spacecraft/ship-commissioning';
+import type { LandedShip } from '../spacecraft/landed-ship';
 import { hangarCrewRequired, hangarFit } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { PERCENT_PER_LEVEL, SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
@@ -1593,7 +1594,7 @@ export class ColonyProjectionService {
               ...this.hangarShipStrength(shipClass),
             })),
           startable: startableHangarShips.map(
-            ({ shipClass, hangarDef, amount }) => ({
+            ({ shipClass, hangarDef, amount, landedShips }) => ({
               shipClassId: shipClass.id,
               shipClassKey: shipClass.key,
               shipClassName: shipClass.name,
@@ -1608,6 +1609,18 @@ export class ColonyProjectionService {
                 crewAvailable: assignedToColony,
                 crewRequired: hangarCrewRequired(this.gameData, shipClass),
               }),
+              // Ships that landed here, part of `amount`; they start as they were.
+              landedShips: landedShips.map((ship) => ({
+                key: ship.key,
+                name: ship.name,
+                modules: ship.fit.map(({ moduleType, level }) => ({ name: moduleType, level })),
+                crewRequired: ship.crewRequired,
+                startLockReason: hangarStartLockReason({
+                  colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
+                  crewAvailable: assignedToColony,
+                  crewRequired: ship.crewRequired,
+                }),
+              })),
               startEnergyCost: hangarDef.startEnergyCost,
               startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),
@@ -1896,6 +1909,7 @@ export class ColonyProjectionService {
       shipClass: ShipClassDef;
       hangarDef: HangarShipDef;
       amount: number;
+      landedShips: LandedShip[];
       unlocked: boolean;
     }>
   > {
@@ -1915,7 +1929,7 @@ export class ColonyProjectionService {
       });
       const amount = storage?.amount ?? 0;
       if (!unlocked && amount <= 0) continue;
-      result.push({ shipClass, hangarDef: def, amount, unlocked });
+      result.push({ shipClass, hangarDef: def, amount, landedShips: storage?.landedShips ?? [], unlocked });
     }
     return result;
   }

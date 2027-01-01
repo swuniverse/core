@@ -113,6 +113,15 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => value),
     remove: jest.fn(async (value) => value),
+    manager: {
+      transaction: async (work: (manager: unknown) => unknown): Promise<unknown> =>
+        work({
+          ...orbitTransactionManager,
+          find: async () => [],
+          findOne: async (entity: { name?: string }) => (entity.name === 'Spacecraft' ? shipRepo.findOne() : null),
+          remove: async (_entity: unknown, value: unknown) => shipRepo.remove(value),
+        }),
+    },
     createQueryBuilder: jest.fn(() => {
       const qb: any = {};
       for (const m of ['select', 'addSelect', 'where', 'andWhere', 'groupBy']) qb[m] = () => qb;
@@ -191,6 +200,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           return orbitAssignmentRepo;
         case 'Spacecraft':
           return shipRepo;
+        case 'ColonyStorage':
+          return storageRepo;
         default:
           return statsRepo;
       }
@@ -231,6 +242,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const storageRepo = {
     find: jest.fn(async (): Promise<unknown[]> => []),
     findOne: jest.fn(),
+    findOneByOrFail: async (where: object): Promise<object> => (await storageRepo.findOne({ where })) ?? {},
     save: jest.fn(async (value) => value),
     create: jest.fn((value) => value),
     createQueryBuilder: jest.fn(() => ({
@@ -6561,7 +6573,7 @@ describe('orbit ship operations', () => {
 
     expect(colony.energy).toBe(30);
     expect(crewTransfer.transferInManager).toHaveBeenCalledWith(
-      undefined,
+      shipRepo.manager,
       1,
       expect.objectContaining({ isUnload: false, source: expect.objectContaining({ type: 'COLONY' }) }),
     );

@@ -313,6 +313,70 @@ describe('Shuttles (PostgreSQL)', () => {
     ).toBe(4);
     expect(await holdUsed(db.manager, carrier.id)).toBe(5);
   });
+  describe('a shuttle that is taken in stays the ship it was', () => {
+    const SHUTTLE = 800000314;
+    const fitOf = async (spacecraftId: number) =>
+      (await db.getRepository(SpacecraftModule).find({ where: { spacecraftId }, order: { id: 'ASC' } })).map(({ moduleType, level, slotId }) => ({ moduleType, level, slotId }));
+    let fit: Awaited<ReturnType<typeof fitOf>>;
+    const landed = async (repo: typeof CargoItem | typeof ColonyStorage, where: object) =>
+      ((await db.getRepository<CargoItem | ColonyStorage>(repo).findOneBy({ commodityId: SHUTTLE, ...where }))?.landedShips ?? []).map(({ name }) => name);
+
+    /** One refitted, renamed shuttle and a new one aboard. */
+    beforeEach(async () => {
+      const id = await launch();
+      await db.getRepository(Spacecraft).update(id, { name: 'Falke' });
+      await db.getRepository(SpacecraftModule).update({ spacecraftId: id, moduleType: 'Sensoren' }, { moduleType: 'Langstreckensensoren', level: 2, slotId: 's1' });
+      fit = await fitOf(id);
+      await service.store(carrier.id, carrier.userId, id);
+      await db.getRepository(CargoItem).increment({ spacecraftId: carrier.id, commodityId: SHUTTLE }, 'amount', 1);
+    });
+    const start = async () => {
+      const { stored } = await service.get(carrier.id, carrier.userId);
+      const falke = stored.find(({ name }) => name === 'Falke')!;
+      const { shipId } = await service.launch(carrier.id, carrier.userId, SHUTTLE, falke.landedKey);
+      expect(await fitOf(shipId)).toEqual(fit);
+      expect(await db.getRepository(Spacecraft).findOneByOrFail({ id: shipId })).toMatchObject({ name: 'Falke' });
+    };
+
+    it('starts from the ramp by choice, the new one stays', async () => {
+      expect((await service.get(carrier.id, carrier.userId)).stored).toMatchObject([{ name: 'Falke', amount: 1 }, { name: 'Test-Shuttle', amount: 1 }]);
+      await start();
+      expect((await service.get(carrier.id, carrier.userId)).stored).toMatchObject([{ name: 'Test-Shuttle', amount: 1 }]);
+    });
+
+    it('goes to a colony and back, after the new one', async () => {
+      const move = (amount: number) => service.transferStored(colony.id, carrier.userId, carrier.id, [{ commodityId: SHUTTLE, amount }]);
+      const places = async () => [await landed(CargoItem, { spacecraftId: carrier.id }), await landed(ColonyStorage, { colonyId: colony.id })];
+      await move(-1);
+      expect(await places()).toEqual([['Falke'], []]);
+      await move(-1);
+      expect(await places()).toEqual([[], ['Falke']]);
+      await move(2);
+      expect(await places()).toEqual([['Falke'], []]);
+      await start();
+    });
+
+    it('goes to a station and back', async () => {
+      const station = await db.getRepository(Spacecraft).save({
+        name: 'Station', shipClassId: carrier.shipClassId, userId: carrier.userId, locationId: carrier.locationId,
+        kind: SpacecraftKind.STATION, stationRole: StationRole.BASE, status: 'IDLE', cargoMax: 50, crew: 1, crewRequired: 0,
+      } as object) as Spacecraft;
+      await db.getRepository(Spacecraft).update(carrier.id, { dockedAtId: station.id });
+      const move = (amount: number) => service.transferStationStored(station.id, carrier.userId, carrier.id, [{ commodityId: SHUTTLE, amount }]);
+      await move(-2);
+      expect(await landed(CargoItem, { spacecraftId: station.id })).toEqual(['Falke']);
+      await move(2);
+      await start();
+    });
+
+    it('lands on a colony unchanged', async () => {
+      const { stored } = await service.get(carrier.id, carrier.userId);
+      const { shipId } = await service.launch(carrier.id, carrier.userId, SHUTTLE, stored[0].landedKey);
+      await service.land(shipId, carrier.userId, colony.id);
+      const row = await db.getRepository(ColonyStorage).findOneByOrFail({ colonyId: colony.id, commodityId: SHUTTLE });
+      expect(row.landedShips).toMatchObject([{ name: 'Falke', fit }]);
+    });
+  });
   it('lands in an owned colony at the actual orbit and returns hull, cargo and crew atomically', async () => {
     const id = await launch();
     await db

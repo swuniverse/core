@@ -238,8 +238,8 @@ export const colonyApi = {
       shipClassId,
       amount,
     }),
-  startHangarShip: (colonyId: number, shipClassId: number, name?: string) =>
-    api.post(`/colonies/${colonyId}/hangar/start-ship`, { shipClassId, name }),
+  startHangarShip: (colonyId: number, shipClassId: number, name?: string, landedKey?: string) =>
+    api.post(`/colonies/${colonyId}/hangar/start-ship`, { shipClassId, name, landedKey }),
 
   loadShields: (colonyId: number, amount: number) =>
     api.post(`/colonies/${colonyId}/shields/load`, { amount }),

@@ -33,6 +33,7 @@ import {
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
+import { toLandedShip } from '../spacecraft/landed-ship';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { hangarBuildCosts } from './hangar-build-costs';
@@ -928,31 +929,32 @@ export class ColonyService {
       where: { spacecraftId: ship.id },
     });
     const cargoAmount = cargo.reduce((sum, item) => sum + item.amount, 0);
-    const freeStorage = await this.colonyStorageService.getFreeStorage(
-      colony,
-      maxStorage,
-    );
-    if (freeStorage < cargoAmount + 1) {
+    if ((await this.colonyStorageService.getFreeStorage(colony, maxStorage)) < cargoAmount + 1) {
       throw new BadRequestException('Not enough colony storage capacity');
     }
 
-    await Promise.all(
-      // The cargo rows go with the ship.
-      cargo.map((item) =>
-        this.colonyStorageService.upperStorage(
-          colony,
-          item.commodityId,
-          item.amount,
-          maxStorage,
-        ),
-      ),
-    );
-    await this.colonyStorageService.upperStorage(
-      colony,
-      hangarDef.hangarCommodityId,
-      1,
-      maxStorage,
-    );
+    await this.colonyCrewService.landCrewWithShip(colony, ship);
+    // The ship and what it turns into change hands together; a second landing finds no ship.
+    await this.shipRepo.manager.transaction(async (manager) => {
+      await manager.findOne(Colony, { where: { id: colony.id }, lock: { mode: 'pessimistic_write' } });
+      const locked = await manager.findOne(Spacecraft, { where: { id: ship.id, userId }, lock: { mode: 'pessimistic_write' } });
+      if (!locked) throw new NotFoundException('Spacecraft not found');
+      if ((await this.colonyStorageService.getFreeStorage(colony, maxStorage, manager)) < cargoAmount + 1) {
+        throw new BadRequestException('Not enough colony storage capacity');
+      }
+      const modules = await manager.find(SpacecraftModule, { where: { spacecraftId: ship.id }, order: { id: 'ASC' } });
+      const landed = await toLandedShip(manager, this.gameData, shipClass, locked, modules);
+      const goods = [
+        ...cargo,
+        { commodityId: hangarDef.hangarCommodityId, amount: 1, landedShips: landed ? [landed] : [] },
+      ];
+      for (const item of goods) {
+        await this.colonyStorageService.upperStorage(colony, item.commodityId, item.amount, maxStorage, manager);
+        await this.colonyStorageService.addLandedShips(colony, item.commodityId, item.landedShips ?? [], manager);
+      }
+      // The cargo and module rows go with the ship.
+      await manager.remove(Spacecraft, locked);
+    });
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,
@@ -965,8 +967,6 @@ export class ColonyService {
         hangarCommodityId: hangarDef.hangarCommodityId,
       },
     });
-    await this.colonyCrewService.landCrewWithShip(colony, ship);
-    await this.shipRepo.remove(ship);
     return this.findOne(colonyId, userId);
   }
 
@@ -1075,8 +1075,9 @@ export class ColonyService {
     userId: number,
     shipClassId: number,
     name?: string,
+    landedKey?: string,
   ): Promise<Colony> {
-    const { colony, ship } = await this.hangarStart.start(colonyId, userId, shipClassId, name);
+    const { colony, ship } = await this.hangarStart.start(colonyId, userId, shipClassId, name, landedKey);
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,

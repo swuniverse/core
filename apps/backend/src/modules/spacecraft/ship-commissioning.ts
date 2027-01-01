@@ -23,13 +23,17 @@ import {
 } from './spacecraft-runtime-state.service';
 import { SpacecraftStatsService } from './spacecraft-stats.service';
 
-/** One module of a new ship. */
-export interface ShipFit {
+/** What a new ship needs to know about one of its modules. */
+export interface ModuleFit {
   slotId?: string | null;
-  commodityId: number;
   moduleType: string;
   category: string;
   level: number;
+}
+
+/** One module of a new ship, with its good. */
+export interface ShipFit extends ModuleFit {
+  commodityId: number;
 }
 
 /** How full a new ship's stores are, as a share of its own maximum. The hull is always whole. */
@@ -47,7 +51,7 @@ export interface ShipCommission
   extends Pick<Spacecraft, 'name' | 'userId' | 'locationId'>,
     Partial<Pick<Spacecraft, 'location' | 'dockedAtId' | 'buildPlanId' | 'shuttleCommodityId'>> {
   hull: ShipClassDef;
-  fit: ShipFit[];
+  fit: ModuleFit[];
   load: keyof typeof SHIP_LOADS;
   /** Nobody, newly created crew up to the requirement, or people moving over from somewhere else. */
   crew: 'NONE' | 'CREATE' | CrewAssignment[];
@@ -76,7 +80,7 @@ export function resolveShipFit(
   });
 }
 
-export const shipFitModules = (fit: ShipFit[], state: ShipCommission['moduleState']): SpacecraftModule[] =>
+export const shipFitModules = (fit: ModuleFit[], state: ShipCommission['moduleState']): SpacecraftModule[] =>
   fit.map(({ slotId, moduleType, category, level }) =>
     Object.assign(new SpacecraftModule(), {
       slotId: slotId ?? null,
