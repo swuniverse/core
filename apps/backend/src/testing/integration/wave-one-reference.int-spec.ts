@@ -84,7 +84,7 @@ async function observe(source: DataSource) {
 
 /**
  * Leaves out what later balance migrations changed on purpose (ArmourAndShieldsInPercent, WeaponsByTargetSize,
- * ReactorLoadAndClassCrew): the values of armour, shields and guns, the ion cannon, which guns a hull may take, the
+ * ReactorLoadAndClassCrew, NoSpecialSlotOnFighters): the special slot of fighters and shuttles, the values of armour, shields and guns, the ion cannon, which guns a hull may take, the
  * reactor load and the crew of the classes. Everything else is compared.
  */
 function withoutLaterBalance<T>(reference: T): T {
@@ -101,8 +101,13 @@ function withoutLaterBalance<T>(reference: T): T {
     delete module.public?.reactorLoad;
   }
   const guns = /^module\.weapons?\.(turbolaser|blasterkanone|schwerer-turbolaser|schwere-blasterkanone|ionenkanone)-/;
+  const special = new Set(copy.fabrication.filter((item: any) => item.shipyardType === 'SPECIAL').map((item: any) => item.itemKey));
   for (const value of Object.values<any>(copy.classes)) {
     value.allowedItems = value.allowedItems.filter((itemKey: string) => !guns.test(itemKey));
+    if (value.slots?.slots.some((slot: any) => slot.slotId === 'fighter-cargo-1')) {
+      value.slots.slots = value.slots.slots.filter((slot: any) => slot.slotId !== 'fighter-cargo-1');
+      value.allowedItems = value.allowedItems.filter((itemKey: string) => !special.has(itemKey));
+    }
     delete value.definition.baseModuleCrew;
     delete value.definition.massProduced;
     if (value.definition.key?.startsWith('EMPIRE_FIGHTER_TIE_'))

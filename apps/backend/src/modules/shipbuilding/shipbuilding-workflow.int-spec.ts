@@ -1371,6 +1371,34 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
     expect(await database.getRepository(Message).count()).toBe(1);
   });
 
+  it('minute shipyard: a retrofit hands back a module whose slot the class no longer has', async () => {
+    const build = await stationShipyard.build(station.id, user.id, {
+      shipClassId: hull.id, name: 'Old special', moduleSelections: selections,
+    });
+    await makeDue(build.id);
+    await stationShipyard.processTick(station.id);
+    const ship = (await builtShips())[0];
+    const colony = await createColony();
+    const modules = database.getRepository(SpacecraftModule);
+    const installed = await modules.findOneByOrFail({ spacecraftId: ship.id, slotId: 'b' });
+    await modules.save(modules.create({ ...installed, id: undefined, slotId: 'removed-slot' }));
+    const upgraded = { ...gameData.modules[1], outputCommodityId: 103, moduleType: 'Energieverteiler II', moduleLevel: 2 };
+    gameData.modules.push(upgraded);
+    const desired = [selections[0], { slotId: 'b', commodityId: 103 }];
+    await database.getRepository(ColonyShipBuildQueue).save({
+      source: ShipBuildSource.COLONY, colonyId: colony.id, userId: user.id,
+      shipClassId: hull.id, spacecraftId: ship.id, name: 'Umrüstung', mode: ColonyShipBuildQueueMode.RETROFIT,
+      moduleSelections: desired, finishesAt: new Date(Date.now() - 1000),
+      retrofitSnapshot: { oldModuleSelections: selections, newModuleSelections: desired, newModuleTypes: [upgraded.moduleType], returnedModuleCommodityIds: [], consumedModuleCommodityIds: [103] },
+    });
+    const before = (await database.getRepository(ColonyStorage).findOneBy({ colonyId: colony.id, commodityId: 102 }))?.amount ?? 0;
+
+    await minuteRunner().runner.checkBuildingCompletions();
+
+    expect((await modules.findBy({ spacecraftId: ship.id })).map((module) => module.slotId).sort()).toEqual(['a', 'b']);
+    expect(await database.getRepository(ColonyStorage).findOneByOrFail({ colonyId: colony.id, commodityId: 102 })).toMatchObject({ amount: before + 2 });
+  });
+
   it('minute shipyard: a cancellation after discovery prevents completion', async () => {
     const stationJob = await stationShipyard.build(station.id, user.id, {
       shipClassId: hull.id, name: 'Blueprint', moduleSelections: selections,

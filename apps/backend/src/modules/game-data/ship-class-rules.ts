@@ -83,7 +83,7 @@ export const isPlayerBuildable = (buildMode: string | null | undefined): boolean
 /** Size 0 flies with the stats of size 1. */
 export const statsSize = (sizeClass: number): number => Math.max(1, sizeClass);
 
-/** One special slot per size step, one more on scouts and on multi ships. */
+/** One special slot per size step, one more on scouts and on multi ships. Fighters and shuttles have none. */
 export const specialSlotCount = (sizeClass: number, role: string): number =>
   sizeClass + (role === 'SCOUT' || role === 'MULTI' ? 1 : 0);
 

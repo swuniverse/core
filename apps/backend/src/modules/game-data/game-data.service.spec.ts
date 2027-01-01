@@ -777,6 +777,20 @@ describe('GameDataService ship class slot rules', () => {
     expect(service.getAllShipClassSlotRules().length).toBeGreaterThanOrEqual(6);
   });
 
+  it('gives fighters and shuttles no special slot and no special module, but keeps them on gunboats', () => {
+    const specialItems = service.getAllFabricationItems().filter((item) => item.shipyardType === 'SPECIAL');
+    const specialSlots = (hull: { key: string; category: string }) =>
+      service.getShipClassSlotRuleForShipClass(hull)?.slots.filter((slot) => slot.moduleCategory === 'SPECIAL').length;
+    const hulls = service.getShipClassDefs().filter((hull) => /_(FIGHTER|SHUTTLE)_/.test(hull.key));
+    expect(hulls).toHaveLength(15);
+    for (const hull of hulls) {
+      expect([hull.key, specialSlots(hull)]).toEqual([hull.key, 0]);
+      expect(specialItems.filter((item) => service.isShipyardModuleAllowedForShipClass(item, hull))).toEqual([]);
+    }
+    expect(['SALVAGE_CORVETTE_LAAT_I', 'SALVAGE_CORVETTE_ST_70', 'NEUTRAL_CORVETTE_K52']
+      .map((key) => specialSlots(service.getShipClassDefByKey(key)!))).not.toContain(0);
+  });
+
   it('uses documented shipyard overrides for Rebel freight hulls', () => {
     expect(service.getShipClassDefByKey('REBEL_FREIGHTER_HAWK')).toMatchObject({
       allowedBuildingFunctionIds: [800400025, 800400026],
