@@ -576,7 +576,7 @@ describe('ColonyDetail', () => {
       const detail = createDetail();
       detail.featureAccess!.functions.present = [
         {
-          id: 24,
+          id: 800400016,
           key: 'SHIELD_GENERATOR',
           name: 'Schildgenerator',
           buildingIds: [1],

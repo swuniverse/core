@@ -53,7 +53,12 @@ import { CommodityLocationsDialog } from './components/CommodityLocationsDialog'
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
 import { BuildInspector } from './components/BuildInspector';
 import type { FloatingPanelPosition } from './components/FloatingPanel';
-import { getFabricationMenuKind } from './colony-navigation';
+import {
+  FIGHTER_YARD_FUNCTION_ID,
+  getFabricationMenuKind,
+  SHIELD_BATTERY_FUNCTION_ID,
+  SHIELD_GENERATOR_FUNCTION_ID,
+} from './colony-navigation';
 import type { ColonyContextView, ColonyMainView } from './colony-navigation';
 import {
   buildingAllowedOnField,
@@ -1024,7 +1029,7 @@ export function ColonyDetail({
   const detail = colony.detailV2;
   const shieldGenerators = (detail?.buildingManagement?.fields ?? [])
     .filter((field) =>
-      field.functions?.some((buildingFunction) => buildingFunction.id === 24),
+      field.functions?.some((buildingFunction) => buildingFunction.id === SHIELD_GENERATOR_FUNCTION_ID),
     )
     .map((field) => ({
       fieldIndex: field.fieldIndex,
@@ -1036,7 +1041,7 @@ export function ColonyDetail({
     detail?.defense?.shields.max != null &&
     detail.defense.shields.max > 0 &&
     detail.featureAccess?.functions.present.some((fn) =>
-      [24, 25].includes(fn.id),
+      [SHIELD_GENERATOR_FUNCTION_ID, SHIELD_BATTERY_FUNCTION_ID].includes(fn.id),
     )
       ? detail.defense.shields
       : undefined;
@@ -1383,7 +1388,10 @@ export function ColonyDetail({
             initialView={hangarInitialView}
             yard={hangarYard}
             shipClasses={shipClasses}
-            onBack={() => handleOpenContext('shipyard', 5)}
+            // Hull building and launching belong to the fighter yard; the hangar itself leads to all yards.
+            onBack={() =>
+              handleOpenContext('shipyard', hangarInitialView === 'actions' ? undefined : FIGHTER_YARD_FUNCTION_ID)
+            }
             commodityMap={commodityMap}
             onBuildAirfieldRump={onBuildAirfieldRump}
             onStartHangarShip={onStartHangarShip}
@@ -1743,7 +1751,11 @@ export function ColonyDetail({
               t('Lagerfunktion nicht verfügbar'),
           }}
           onClose={() => setSelectedField(null)}
-          onOpenContext={handleOpenContext}
+          onOpenContext={(view, functionId) => {
+            setHangarInitialView('actions');
+            setHangarYard('airfield');
+            handleOpenContext(view, functionId);
+          }}
           onOpenBuildMenu={() => {
             setBuildFieldFilter(selectedField);
             setSelectedField(null);

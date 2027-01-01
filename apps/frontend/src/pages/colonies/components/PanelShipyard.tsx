@@ -3,6 +3,7 @@ import { moduleReactorLoad, shipReactorLoad, stripShipNameBbCode } from '@swuniv
 import { shipClassPortrait, shipModuleImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
+import { FIGHTER_YARD_FUNCTION_ID } from '../colony-navigation';
 import { formatBuildTime } from '../utils';
 import type {
   ColonyDetailV2,
@@ -99,8 +100,7 @@ const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
 };
 
 const SHIPYARD_FUNCTION_ORDER = [800400026, 800400027, 800400028, 800400029, 800400013];
-/** The fighter yard: hulls and launches go through the hangar, combat fighters also through the designer. */
-const FIGHTER_YARD_FUNCTION_ID = 800400026;
+// The fighter yard: hulls and launches go through the hangar, combat fighters also through the designer.
 const isCombatFighter = (shipClass: ShipClassDef) =>
   shipClass.category === 'FIGHTER' && ['PULSE', 'STANDARD', 'TORPEDO'].includes(shipClass.role ?? '');
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
@@ -1721,10 +1721,7 @@ export function PanelShipyard({
               </div>
             </div>
             <button
-              onClick={() => {
-                setView('shipyardSelect');
-                setSelectedShipyardFunctionId(null);
-              }}
+              onClick={() => setView(selectedShipyardFunctionId ? 'yardActions' : 'shipyardSelect')}
               className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
             >
               {t('Zurück')}

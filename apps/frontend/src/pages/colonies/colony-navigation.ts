@@ -30,6 +30,9 @@ export type BuildingContextAction = {
   reason?: string;
 };
 
+export const FIGHTER_YARD_FUNCTION_ID = 800400026;
+export const SHIELD_GENERATOR_FUNCTION_ID = 800400016;
+export const SHIELD_BATTERY_FUNCTION_ID = 800400017;
 export const TORPEDO_FAB_FUNCTION_ID = 800400030;
 export const MODULE_FAB_FUNCTION_IDS = [800400002, 800400003, 800400004, 800400005, 800400006, 800400007, 800400008, 800400009, 800400010];
 export const COMPONENT_FAB_FUNCTION_IDS = [800400021, 800400022];
@@ -109,8 +112,8 @@ export function getBuildingContextActions(
       definition.functionIds.some((functionId) =>
         functionIds.includes(functionId),
       ) &&
-      // The fighter yard (5) is the hangar's front door: no separate hangar entry.
-      !(definition.view === 'hangar' && functionIds.includes(5)),
+      // The fighter yard is the hangar's front door: no separate hangar entry.
+      !(definition.view === 'hangar' && functionIds.includes(FIGHTER_YARD_FUNCTION_ID)),
   ).map(
     ({
       view,

@@ -50,9 +50,10 @@ export function PanelHangar({
   const inYard = (shipClassId: number) =>
     yard === 'fighterYard' || !isFighterYardHull(shipClassId);
   const buildable = hangar.buildable.filter((item) => inYard(item.shipClassId));
-  // Starting follows the server: the Landefeld starts every hull, the Jägerwerft only fighters and shuttles.
+  // Starting follows the server: an active Landefeld (also part of a spaceport) starts every hull, a Jägerwerft alone
+  // only fighters and shuttles.
   const startable = hangar.startable.filter(
-    (item) => yard === 'airfield' || isFighterYardHull(item.shipClassId),
+    (item) => yard === 'airfield' || hangar.hasAirfield || isFighterYardHull(item.shipClassId),
   );
   const [view, setView] = useState<'actions' | 'build' | 'start'>(initialView);
   const [amountByClass, setAmountByClass] = useState<Record<number, number>>(

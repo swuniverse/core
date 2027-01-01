@@ -808,6 +808,74 @@ describe('ColoniesPage socket refresh', () => {
     expect(screen.getByRole('heading', { name: 'Planet' })).toBeTruthy();
   });
 
+  it('leads from a spaceport through hull building and launching back to the same yard overview', async () => {
+    const AIRFIELD = 800400025;
+    const FIGHTER_YARD = 800400026;
+    const CORVETTE_YARD = 800400027;
+    const colony = createAirfieldColony(true);
+    const detail = colony.detailV2!;
+    const group = (ids: number[]) => ({ presentFunctionIds: ids, activeFunctionIds: ids });
+    Object.assign(detail.featureAccess!.functions.groups, {
+      airfield: group([AIRFIELD]), fighterShipyards: group([FIGHTER_YARD]), shipyards: group([CORVETTE_YARD]),
+    });
+    detail.shipyard = {
+      ...detail.shipyard, ...group([CORVETTE_YARD]),
+      fighterPresentFunctionIds: [FIGHTER_YARD], fighterActiveFunctionIds: [FIGHTER_YARD],
+    } as typeof detail.shipyard;
+    colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+    colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+    const functions = airfieldBuilding.functions;
+    airfieldBuilding.functions = [AIRFIELD, FIGHTER_YARD];
+    try {
+      render(
+        <MemoryRouter initialEntries={['/colonies?selected=1']}>
+          <Routes>
+            <Route path="/colonies" element={<ColoniesPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+      const inFighterYard = () => {
+        expect(screen.getByText('Jäger-Hangar')).toBeTruthy();
+        expect(screen.getByRole('button', { name: /^Schiffdemontage/ })).toBeTruthy();
+      };
+      fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Raumhafen' }));
+      expect(screen.queryByRole('button', { name: 'Hangar öffnen' })).toBeNull();
+      click('Werft öffnen');
+      inFighterYard();
+      for (const action of [/^Rumpfbau/, /^Starten/]) {
+        click(action);
+        click('← Jäger-Hangar');
+        inFighterYard();
+      }
+      click('← Werften');
+      expect(screen.getByText('Jäger-Hangar')).toBeTruthy();
+      expect(screen.getByText('Korvetten-Werft')).toBeTruthy();
+      expect(screen.queryByText(/Werft #/)).toBeNull();
+    } finally {
+      airfieldBuilding.functions = functions;
+    }
+  });
+
+  it('leads from a landing pad hangar to the yard overview and back', async () => {
+    const colony = createAirfieldColony(true);
+    colonyApiMocks.fetchColonies.mockResolvedValue([colony]);
+    colonyApiMocks.fetchColonyDetail.mockResolvedValue(colony);
+    render(
+      <MemoryRouter initialEntries={['/colonies?selected=1']}>
+        <Routes>
+          <Route path="/colonies" element={<ColoniesPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Feld 1: Raumhafen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hangar öffnen' }));
+    fireEvent.click(screen.getByRole('button', { name: '← Werften' }));
+    expect(screen.queryByText(/Werft #/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hangar öffnen' }));
+    expect(screen.getByRole('button', { name: /^Starten/ })).toBeTruthy();
+  });
+
   it('shows zero-stock production resources but not effects', async () => {
     const colony = createColony(1, 'Alpha', 5, 10);
     colony.detailV2!.productionDeltas = [
@@ -908,7 +976,7 @@ describe('ColoniesPage socket refresh', () => {
     };
     shielded.detailV2!.featureAccess!.functions.present = [
       {
-        id: 24,
+        id: 800400016,
         key: 'SHIELD_GENERATOR',
         name: 'Schildgenerator',
         buildingIds: [1],
