@@ -186,6 +186,13 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       expect(screen.queryByRole('button', { name: /U-Wing|TIE/ })).toBeNull();
     });
 
+    it('says why nothing can be refitted when only shuttles are in orbit', () => {
+      renderPanel([], vi.fn(), 50, [orbit(false)[1]], noop, yard, classes);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*Kein umrüstbarer Jäger im Orbit/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsreparatur.*0 beschädigte/ })).toBeTruthy();
+    });
+
     it('offers only hulls when no fighter can be designed', () => {
       renderPanel([], vi.fn(), 50, [], noop, yard, [classes[1], classes[2]]);
       fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));

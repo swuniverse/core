@@ -1424,7 +1424,7 @@ export function PanelShipyard({
                 </div>
               </button>
             )}
-            {(!isFighterYard || repairableShipsForSelectedShipyard.length > 0) && (
+            {(!isFighterYard || designableClasses.length > 0 || repairableShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('repairSelection')}
@@ -1440,7 +1440,7 @@ export function PanelShipyard({
                 </div>
               </button>
             )}
-            {(!isFighterYard || retrofitShipsForSelectedShipyard.length > 0) && (
+            {(!isFighterYard || designableClasses.length > 0 || retrofitShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('retrofitSelection')}
@@ -1450,7 +1450,9 @@ export function PanelShipyard({
               >
                 {t('Schiffsumrüstung')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {retrofitShipsForSelectedShipyard.length === 1
+                  {isFighterYard && retrofitShipsForSelectedShipyard.length === 0
+                  ? t('Kein umrüstbarer Jäger im Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.')
+                  : retrofitShipsForSelectedShipyard.length === 1
                   ? t('1 passendes Schiff umrüstbar.')
                   : t('{{total}} passende Schiffe umrüstbar.', { total: retrofitShipsForSelectedShipyard.length })}
                 </div>

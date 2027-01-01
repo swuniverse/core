@@ -1374,6 +1374,8 @@ export const en: Record<string, string> = {
   '1 beschädigtes passendes Schiff.': '1 damaged suitable ship.',
   '{{total}} beschädigte passende Schiffe.': '{{total}} damaged suitable ships.',
   '1 passendes Schiff umrüstbar.': '1 suitable ship can be refitted.',
+  'Kein umrüstbarer Jäger im Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.':
+    'No fighter to refit in the orbit of this colony. Shuttles and freighters cannot be refitted.',
   '{{total}} passende Schiffe umrüstbar.': '{{total}} suitable ships can be refitted.',
   'Nicht genug {{resource}}: benötigt {{need}}, vorhanden {{have}}':
     'Not enough {{resource}}: {{need}} required, {{have}} available',
