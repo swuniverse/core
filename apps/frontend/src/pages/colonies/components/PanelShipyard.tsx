@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { stripShipNameBbCode } from '@swuniverse/shared';
+import { moduleReactorLoad, shipReactorLoad, stripShipNameBbCode } from '@swuniverse/shared';
 import { shipClassPortrait, shipModuleImage } from '../../../lib/assets';
 import { shipyardDrydockImage } from '../../../lib/shipyard-assets';
 import { Tooltip } from '../../../components/Tooltip';
+import { FIGHTER_YARD_FUNCTION_ID } from '../colony-navigation';
 import { formatBuildTime } from '../utils';
 import type {
   ColonyDetailV2,
   CommodityDef,
+  HangarRefitShip,
   ShipClassDef,
   ShipModuleSelection,
   ShipyardQueueMode,
@@ -48,6 +50,15 @@ function hullCategoryLabel(category: string): string {
 }
 
 type DesignerMode = 'build' | 'retrofit';
+/** A ship the yard can refit, in orbit or standing in the hangar. */
+interface RetrofitTarget {
+  id: number | string;
+  name: string;
+  shipClassId: number;
+  info: string;
+  modules: ReadonlyArray<{ slotId?: string | null; commodityId?: number | null }>;
+  hangarShip?: HangarRefitShip;
+}
 
 type LayoutSlot = NonNullable<
   NonNullable<ColonyDetailV2['shipyard']['shipClassLayouts']>
@@ -99,8 +110,9 @@ const SHIPYARD_FUNCTION_LABELS: Record<number, string> = {
 };
 
 const SHIPYARD_FUNCTION_ORDER = [800400026, 800400027, 800400028, 800400029, 800400013];
-/** The fighter yard: build and launch go through the hangar. */
-const FIGHTER_YARD_FUNCTION_ID = 800400026;
+// The fighter yard: hulls and launches go through the hangar, combat fighters also through the designer.
+const isCombatFighter = (shipClass: ShipClassDef) =>
+  shipClass.category === 'FIGHTER' && ['PULSE', 'STANDARD', 'TORPEDO'].includes(shipClass.role ?? '');
 const SHIPYARD_FUNCTION_IDS = new Set(SHIPYARD_FUNCTION_ORDER);
 /**
  * Workbees are built from resources only. The start freighters (Hawk 901,
@@ -277,6 +289,14 @@ type PanelShipyardProps = {
   onQueueShipRepair: (shipId: number) => Promise<void> | void;
   onQueueShipRetrofit: (
     shipId: number,
+    moduleSelections: ShipModuleSelection[],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ) => Promise<void> | void;
+  /** Ships standing in the hangar, and how to refit one of them. */
+  hangarShips?: HangarRefitShip[];
+  onQueueLandedRetrofit?: (
+    ship: HangarRefitShip,
     moduleSelections: ShipModuleSelection[],
     buildPlanName?: string,
     buildingFunctionId?: number,
@@ -483,63 +503,18 @@ function sortModuleOptions(options: ShipModuleOption[]) {
   });
 }
 
-/** The computer is the automation: 2 crew more per level below the standard level (the size), 2 less per level above. */
-export function computerAutomation(moduleLevel: number, standardLevel?: number) {
-  return standardLevel == null ? 0 : 2 * (standardLevel - moduleLevel);
-}
-
-/** What the module shows as its crew: the automation for a computer (its own crew does not change with the level). */
-export function moduleCrewLabel(module: Pick<ShipModuleOption, 'shipyardType' | 'moduleLevel' | 'crewRequired'>, standardLevel?: number) {
-  if (module.shipyardType !== 'COMPUTER') return t('Crew {{crewRequired}}', { crewRequired: module.crewRequired ?? 0 });
-  const change = computerAutomation(module.moduleLevel, standardLevel);
-  if (change === 0) return t('Automatisierung: regulär');
-  return t('Automatisierung: {{value}}{{change}} Crew', { value: change > 0 ? '+' : '−', change: Math.abs(change) });
-}
-
-function getSelectedModuleBaseCrew(
+/** Load of the chosen modules and what the reactor of this hull delivers (null: no limit). */
+export function getReactorLoad(
+  layout: Pick<ShipLayout, 'baseStats'> | null | undefined,
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
 ) {
-  return moduleSelections.reduce((sum, selection) => {
-    const module = availableModules.find(
-      (entry) => entry.commodityId === selection.commodityId,
-    );
-    if (module?.shipyardType === 'COMPUTER') {
-      // The crew of the computer itself is that of its standard level; the level only changes the automation.
-      const standard = availableModules.find(
-        (entry) => entry.moduleType === module.moduleType && entry.moduleLevel === standardLevel,
-      );
-      return sum + (standard?.crewRequired ?? module.crewRequired ?? 0);
-    }
-    return sum + (module?.crewRequired ?? 0);
-  }, 0);
-}
-
-function getSelectedComputerAutomation(
-  availableModules: ShipModuleOption[],
-  moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
-) {
-  return moduleSelections.reduce((sum, selection) => {
-    const module = availableModules.find(
-      (entry) => entry.commodityId === selection.commodityId,
-    );
-    return module?.shipyardType === 'COMPUTER'
-      ? sum + computerAutomation(module.moduleLevel, standardLevel)
-      : sum;
-  }, 0);
-}
-
-export function getSelectedModuleCrew(
-  availableModules: ShipModuleOption[],
-  moduleSelections: ShipModuleSelection[],
-  standardLevel?: number,
-) {
-  return (
-    getSelectedModuleBaseCrew(availableModules, moduleSelections, standardLevel) +
-    getSelectedComputerAutomation(availableModules, moduleSelections, standardLevel)
+  const load = shipReactorLoad(
+    moduleSelections.flatMap((selection) => availableModules.find((entry) => entry.commodityId === selection.commodityId) ?? []),
+    layout?.baseStats?.standardLevel,
   );
+  const limit = layout?.baseStats?.reactorLimit ?? null;
+  return { load, limit, overloaded: limit !== null && load > limit };
 }
 
 function getSelectedModuleEffects(
@@ -559,7 +534,7 @@ type StatKey = 'hull' | 'shield' | 'sensorRange' | 'evadeChance' | 'warpdrive' |
 export function getSelectedModuleDeltas(
   availableModules: ShipModuleOption[],
   moduleSelections: ShipModuleSelection[],
-  base?: { baseSensorRange?: number; damageFactor?: number; baseEvadeChance?: number; standardLevel?: number } | null,
+  base?: { baseHull?: number; fixedHull?: boolean; baseShield?: number; baseSensorRange?: number; damageFactor?: number; baseEvadeChance?: number; standardLevel?: number } | null,
 ) {
   const total: Partial<Record<StatKey, number>> & { weaponDamage?: number } = {};
   let bestSensor: number | null = null;
@@ -574,7 +549,13 @@ export function getSelectedModuleDeltas(
       const change = Math.ceil(((base?.baseEvadeChance ?? 0) * Math.abs(percent)) / 100);
       total.evadeChance = percent < 0 ? -change : change;
     }
+    // Percent of the class value, 3 points more or less per level above or below the hull size (backend percentOfHull).
+    const percentOf = (classValue: number | undefined, percent: number) =>
+      Math.round(((classValue ?? 0) * Math.max(0, percent + 3 * ((module?.moduleLevel ?? 1) - Math.max(1, base?.standardLevel ?? module?.moduleLevel ?? 1)))) / 100);
+    if (deltas.hullPercent && !base?.fixedHull) total.hull = (total.hull ?? 0) + percentOf(base?.baseHull, deltas.hullPercent);
+    if (deltas.shieldPercent) total.shield = (total.shield ?? 0) + percentOf(base?.baseShield, deltas.shieldPercent);
     for (const [key, value] of Object.entries(deltas)) {
+      if (key === 'hullPercent' || key === 'shieldPercent') continue;
       if (key === 'sensorRange') bestSensor = Math.max(bestSensor ?? 0, value ?? 0);
       else if (key === 'weaponDamage') weaponDamage += Math.round((value ?? 0) * (base?.damageFactor ?? 1));
       else if (key !== 'torpedoFactor' && key !== 'evadeBonus') total[key as StatKey] = (total[key as StatKey] ?? 0) + (value ?? 0);
@@ -670,28 +651,9 @@ export function ShipHullDesigner({
   const activeSelectedModule = classModules.find(
     (module) => module.commodityId === activeSelection?.commodityId,
   );
-  const baseCrew = layout.baseStats?.baseCrew ?? 0;
+  const requiredCrew = layout.baseStats?.baseCrew ?? 0;
   const standardLevel = layout.baseStats?.standardLevel;
-  const selectedModuleBaseCrew = getSelectedModuleBaseCrew(
-    classModules,
-    moduleSelections,
-    standardLevel,
-  );
-  const selectedComputerAutomation = getSelectedComputerAutomation(
-    classModules,
-    moduleSelections,
-    standardLevel,
-  );
-  const moduleCrewDelta = Math.max(
-    0,
-    selectedModuleBaseCrew - (layout.baseStats?.baseModuleCrew ?? 0),
-  );
-  const dynamicRequiredCrew = Math.max(
-    baseCrew === 0 ? 0 : 1,
-    baseCrew + moduleCrewDelta + selectedComputerAutomation,
-  );
-  const fixedCrew = layout.baseStats?.fixedCrew ?? null;
-  const requiredCrew = fixedCrew ?? dynamicRequiredCrew;
+  const reactor = getReactorLoad(layout, classModules, moduleSelections);
   const selectedEffects = getSelectedModuleEffects(
     classModules,
     moduleSelections,
@@ -721,7 +683,7 @@ export function ShipHullDesigner({
 
   const drydockImage = shipyardDrydockImage(shipClassKey);
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
+    <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="space-y-3">
         {drydockImage && (
           <div className="relative overflow-hidden rounded border border-swu-border">
@@ -848,14 +810,13 @@ export function ShipHullDesigner({
                               {module.displayName}
                             </div>
                             <div className="text-[10px] text-swu-muted mt-0.5">
-                              {t('{{module}} · Lager', { module: moduleCrewLabel(module, layout.baseStats?.standardLevel) })}{' '}
+                              {t('Reaktorlast {{load}} % · Lager', { load: moduleReactorLoad(module, standardLevel) })}{' '}
                               {remaining <= 0 ? (
                                 <span className="text-amber-400">0</span>
                               ) : (
                                 remaining
                               )}
-                              {(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).length > 0 &&
-                                ` · ${(module.effects ?? []).filter((effect) => module.shipyardType !== 'COMPUTER' || !effect.startsWith('Crew:')).join(', ')}`}
+                              {(module.effects ?? []).length > 0 && ` · ${(module.effects ?? []).join(', ')}`}
                             </div>
                           </button>
                         );
@@ -883,10 +844,37 @@ export function ShipHullDesigner({
           <div className="mt-1 text-swu-primary">
             {t('benötigt {{requiredCrew}} / maximal {{maxCrew}}', { requiredCrew, maxCrew })}
           </div>
-          <div className="text-[10px] text-swu-muted">
-            {t('Basis {{baseCrew}} · Modulbasis {{selectedModuleBaseCrew}} · Automatisierung {{value}}{{selectedComputerAutomation}}', { baseCrew, selectedModuleBaseCrew, value: selectedComputerAutomation > 0 ? '+' : '', selectedComputerAutomation })}
-          </div>
         </div>
+
+        {reactor.limit !== null && (
+          <div>
+            <div className="text-[10px] font-bold uppercase text-swu-muted">
+              {t('Reaktorlast')}
+            </div>
+            <div className={`mt-1 ${reactor.overloaded ? 'text-red-400' : 'text-swu-primary'}`}>
+              {t('{{load}} von {{limit}} %', { load: reactor.load, limit: reactor.limit })}
+            </div>
+            <div
+              role="progressbar"
+              aria-label={t('Reaktorlast')}
+              aria-valuemin={0}
+              aria-valuemax={reactor.limit}
+              aria-valuenow={Math.min(reactor.load, reactor.limit)}
+              aria-valuetext={t('{{load}} von {{limit}} %', { load: reactor.load, limit: reactor.limit })}
+              className="mt-1 h-1.5 overflow-hidden rounded bg-swu-bg"
+            >
+              <div
+                className={`h-full ${reactor.overloaded ? 'bg-red-400' : 'bg-swu-accent'}`}
+                style={{ width: `${Math.min(100, (reactor.load / reactor.limit) * 100)}%` }}
+              />
+            </div>
+            {reactor.overloaded && (
+              <div role="alert" className="mt-1 text-[10px] text-red-400">
+                {t('Der Reaktor ist überlastet. Entferne ein Modul oder wähle ein sparsameres.')}
+              </div>
+            )}
+          </div>
+        )}
 
         {baseStats && (
           <div>
@@ -1001,6 +989,8 @@ export function PanelShipyard({
   onDisassembleShip,
   onQueueShipRepair,
   onQueueShipRetrofit,
+  hangarShips = [],
+  onQueueLandedRetrofit,
   onCancelShipyardQueue,
   onReactivateShipyardQueue,
   onCreateBuildplan,
@@ -1023,7 +1013,7 @@ export function PanelShipyard({
   const [moduleSelections, setModuleSelections] = useState<
     ShipModuleSelection[]
   >([]);
-  const [retrofitShipId, setRetrofitShipId] = useState<number | null>(null);
+  const [retrofitShipId, setRetrofitShipId] = useState<number | string | null>(null);
   const [building, setBuilding] = useState(false);
   const [busyShipyardAction, setBusyShipyardAction] = useState<string | null>(
     null,
@@ -1043,8 +1033,27 @@ export function PanelShipyard({
   const selectedLayout = selectedClass
     ? shipLayouts.find((layout) => layout.shipClassId === selectedClass.id)
     : undefined;
+  const retrofitTargets: RetrofitTarget[] = [
+    ...orbitShips.filter((ship) => ship.canRetrofit).map((ship) => ({
+      id: ship.id,
+      name: ship.name,
+      shipClassId: ship.shipClassId,
+      info: t('{{shipClassName}} · Hülle {{hull}}/{{hullMax}}', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), hull: ship.hull, hullMax: ship.hullMax }),
+      modules: ship.modules ?? [],
+    })),
+    ...hangarShips.map((ship) => ({
+      id: ship.key ?? `new-${ship.shipClassId}`,
+      name: ship.name,
+      shipClassId: ship.shipClassId,
+      info: ship.key
+        ? t('{{shipClassName}} · gelandet', { shipClassName: ship.shipClassName })
+        : t('Neuer Rumpf mit Standardausrüstung ×{{amount}}', { amount: ship.amount }),
+      modules: ship.modules,
+      hangarShip: ship,
+    })),
+  ];
   const selectedShip =
-    orbitShips.find((ship) => ship.id === retrofitShipId) ?? null;
+    retrofitTargets.find((ship) => ship.id === retrofitShipId) ?? null;
   const fixedModuleSelections = useMemo(() => {
     if (!selectedLayout?.fixedModuleCommodityIds?.length) return [];
     const freeSlotsByType = new Map<ShipyardTypeKey, LayoutSlot[]>();
@@ -1072,6 +1081,7 @@ export function PanelShipyard({
   const designerModuleSelections = isFixedLayout
     ? fixedModuleSelections
     : moduleSelections;
+  const designerOverloaded = !isFixedLayout && getReactorLoad(selectedLayout, availableModules, designerModuleSelections).overloaded;
 
   const activeShipyardIds = [
     ...(shipyard?.fighterActiveFunctionIds ?? []),
@@ -1141,12 +1151,12 @@ export function PanelShipyard({
     setView('moduleDesign');
   };
 
-  const startRetrofitFlow = (shipId: number) => {
-    const ship = orbitShips.find((entry) => entry.id === shipId);
+  const startRetrofitFlow = (shipId: number | string) => {
+    const ship = retrofitTargets.find((entry) => entry.id === shipId);
     if (!ship) return;
     const shipClass =
       shipClasses.find((entry) => entry.id === ship.shipClassId) ?? null;
-    const selections = (ship.modules ?? [])
+    const selections = ship.modules
       .filter((module) => module.slotId && module.commodityId != null)
       .map((module) => ({
         slotId: module.slotId as string,
@@ -1194,14 +1204,15 @@ export function PanelShipyard({
   };
 
   const handleRetrofit = async () => {
-    if (!retrofitShipId) return;
+    if (!selectedShip) return;
     await runShipyardAction(`retrofit-${retrofitShipId}`, async () => {
-      await onQueueShipRetrofit(
-        retrofitShipId,
+      const order = [
         designerModuleSelections,
         buildPlanName.trim() || undefined,
         selectedShipyardFunctionId ?? undefined,
-      );
+      ] as const;
+      if (selectedShip.hangarShip) await onQueueLandedRetrofit?.(selectedShip.hangarShip, ...order);
+      else await onQueueShipRetrofit(Number(selectedShip.id), ...order);
       resetDesigner();
     });
   };
@@ -1264,6 +1275,18 @@ export function PanelShipyard({
   };
 
   const isFighterYard = selectedShipyardFunctionId === FIGHTER_YARD_FUNCTION_ID;
+  // Shuttles, colony ships and series fighters (they have no layout) are only built as hulls in the fighter yard.
+  const isDesignableInSelectedShipyard = (
+    shipClass: ShipClassDef | null | undefined,
+  ): shipClass is ShipClassDef =>
+    !!shipClass &&
+    isShipClassCompatibleWithSelectedShipyard(shipClass) &&
+    (!isFighterYard ||
+      (isCombatFighter(shipClass) &&
+        shipLayouts.some((layout) => layout.shipClassId === shipClass.id)));
+  const designableClasses = shipClasses.filter(
+    (sc) => sc.unlocked !== false && sc.role !== 'WORKBEE' && isDesignableInSelectedShipyard(sc),
+  );
   const selectedShipyardLabel = selectedShipyardFunctionId
     ? (SHIPYARD_FUNCTION_LABELS[selectedShipyardFunctionId] ??
       t('Werft #{{selectedShipyardFunctionId}}', { selectedShipyardFunctionId }))
@@ -1279,13 +1302,15 @@ export function PanelShipyard({
     : orbitShips;
   const repairableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canRepair);
-  const retrofitShipsForSelectedShipyard = orbitShipsForSelectedShipyard.filter(
-    (ship) => ship.canRetrofit,
-  );
+  const retrofitShipsForSelectedShipyard = retrofitTargets.filter((ship) => {
+    const shipClass = shipClasses.find((entry) => entry.id === ship.shipClassId);
+    return isShipClassCompatibleWithSelectedShipyard(shipClass) &&
+      (!isFighterYard || isDesignableInSelectedShipyard(shipClass));
+  });
   const disassemblableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canDisassemble);
   const buildplansForSelectedShipyard = buildplans.filter((plan) =>
-    isShipClassCompatibleWithSelectedShipyard(
+    isDesignableInSelectedShipyard(
       shipClasses.find((entry) => entry.id === plan.shipClassId),
     ),
   );
@@ -1383,7 +1408,7 @@ export function PanelShipyard({
           </div>
 
           <div className="grid gap-2 md:grid-cols-2">
-            {isFighterYard ? (
+            {isFighterYard && (
               <button
                 type="button"
                 onClick={() => hangar?.onOpen('build', 'fighterYard')}
@@ -1392,10 +1417,11 @@ export function PanelShipyard({
               >
                 {t('Rumpfbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {t('Jäger-Rümpfe aus Rohstoffen bauen.')}
+                  {t('Fertige Rümpfe mit Standardausrüstung direkt aus Rohstoffen bauen.')}
                 </div>
               </button>
-            ) : (
+            )}
+            {(!isFighterYard || designableClasses.length > 0) && (
               <button
                 type="button"
                 onClick={() => {
@@ -1408,7 +1434,7 @@ export function PanelShipyard({
               >
                 {t('Schiffbau')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {t('Rümpfe und Baupläne dieser Werftklasse bauen.')}
+                  {isFighterYard ? t('Jäger mit eigenen Modulen bauen.') : t('Rümpfe und Baupläne dieser Werftklasse bauen.')}
                 </div>
               </button>
             )}
@@ -1424,7 +1450,7 @@ export function PanelShipyard({
                   : t('{{total}} passende Schiffe verfügbar.', { total: disassemblableShipsForSelectedShipyard.length })}
               </div>
             </button>
-            {isFighterYard ? (
+            {isFighterYard && (
               <button
                 type="button"
                 onClick={() => hangar?.onOpen('start', 'fighterYard')}
@@ -1436,7 +1462,8 @@ export function PanelShipyard({
                   {t('{{startableCount}} startbare Rümpfe im Hangar. Reparatur erfolgt automatisch bei der Landung.', { startableCount: hangar?.startableCount ?? 0 })}
                 </div>
               </button>
-            ) : (
+            )}
+            {(!isFighterYard || designableClasses.length > 0 || repairableShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('repairSelection')}
@@ -1452,7 +1479,7 @@ export function PanelShipyard({
                 </div>
               </button>
             )}
-            {!isFighterYard && (
+            {(!isFighterYard || designableClasses.length > 0 || retrofitShipsForSelectedShipyard.length > 0) && (
               <button
                 type="button"
                 onClick={() => setView('retrofitSelection')}
@@ -1462,7 +1489,9 @@ export function PanelShipyard({
               >
                 {t('Schiffsumrüstung')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
-                  {retrofitShipsForSelectedShipyard.length === 1
+                  {isFighterYard && retrofitShipsForSelectedShipyard.length === 0
+                  ? t('Kein umrüstbarer Jäger im Hangar oder Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.')
+                  : retrofitShipsForSelectedShipyard.length === 1
                   ? t('1 passendes Schiff umrüstbar.')
                   : t('{{total}} passende Schiffe umrüstbar.', { total: retrofitShipsForSelectedShipyard.length })}
                 </div>
@@ -1685,7 +1714,7 @@ export function PanelShipyard({
           <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
             {retrofitShipsForSelectedShipyard.length === 0 && (
               <div className="text-swu-muted">
-                {t('Keine passenden umrüstbaren Schiffe im Orbit.')}
+                {t('Keine passenden umrüstbaren Schiffe im Hangar oder Orbit.')}
               </div>
             )}
             {retrofitShipsForSelectedShipyard.map((ship) => (
@@ -1698,7 +1727,7 @@ export function PanelShipyard({
                     <ShipName name={ship.name} />
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    {t('{{shipClassName}} · Hülle {{hull}}/{{hullMax}}', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), hull: ship.hull, hullMax: ship.hullMax })}
+                    {ship.info}
                   </div>
                 </div>
                 <button
@@ -1731,10 +1760,7 @@ export function PanelShipyard({
               </div>
             </div>
             <button
-              onClick={() => {
-                setView('shipyardSelect');
-                setSelectedShipyardFunctionId(null);
-              }}
+              onClick={() => setView(selectedShipyardFunctionId ? 'yardActions' : 'shipyardSelect')}
               className="rounded border border-swu-border px-2 py-1 text-[10px] text-swu-muted"
             >
               {t('Zurück')}
@@ -1903,15 +1929,7 @@ export function PanelShipyard({
           )}
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {shipClasses
-              .filter((sc) => sc.unlocked !== false)
-              .filter((sc) => sc.role !== 'WORKBEE')
-              .filter((sc) => {
-                if (!selectedShipyardFunctionId) return true;
-                return getAllowedBuildingFunctionIds(sc).includes(
-                  selectedShipyardFunctionId,
-                );
-              })
+            {designableClasses
               .map((shipClass) => (
                 <button
                   key={shipClass.id}
@@ -2078,6 +2096,7 @@ export function PanelShipyard({
                   onClick={handleCreateBuildplan}
                   disabled={
                     !buildPlanName.trim() ||
+                    designerOverloaded ||
                     busyShipyardAction === 'create-buildplan'
                   }
                   className="rounded border border-swu-primary/40 bg-swu-primary/10 px-3 py-1.5 text-xs font-semibold text-swu-primary disabled:opacity-40"
@@ -2088,7 +2107,7 @@ export function PanelShipyard({
               {designerMode === 'build' ? (
                 <button
                   onClick={handleBuild}
-                  disabled={!shipName.trim() || building}
+                  disabled={!shipName.trim() || designerOverloaded || building}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
                   {building ? t('Baut…') : t('Schiff bauen')}
@@ -2096,7 +2115,7 @@ export function PanelShipyard({
               ) : (
                 <button
                   onClick={handleRetrofit}
-                  disabled={busyShipyardAction === `retrofit-${retrofitShipId}`}
+                  disabled={designerOverloaded || busyShipyardAction === `retrofit-${retrofitShipId}`}
                   className="rounded border border-swu-accent bg-swu-accent/15 px-3 py-1.5 text-xs font-semibold text-swu-accent disabled:opacity-40"
                 >
                   {t('Umrüstung starten')}
@@ -2127,7 +2146,7 @@ export function PanelShipyard({
                   {t('Umrüstungs-Delta')}
                 </div>
                 {selectedLayout.slots.map((slot) => {
-                  const previousCommodityId = (selectedShip.modules ?? []).find(
+                  const previousCommodityId = selectedShip.modules.find(
                     (module) => module.slotId === slot.slotId,
                   )?.commodityId;
                   const nextCommodityId = designerModuleSelections.find(

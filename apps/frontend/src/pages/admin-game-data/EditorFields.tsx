@@ -113,6 +113,7 @@ const modulePublicFields = [
   'baseEpsCapacity',
   'baseBatteryCapacity',
   'baseReactorOutput',
+  'reactorLoad',
 ];
 const moduleSecretFields = [
   'baseDamage',
@@ -124,6 +125,9 @@ const moduleSecretFields = [
   'shuttleLaunchCapacity',
   'weaponFamily',
   'projectileDamageMultiplier',
+  'fighterHitFactor',
+  'shieldDamageFactor',
+  'hullDamageFactor',
 ];
 const crewPositions = [
   'CAPTAIN',
@@ -176,12 +180,12 @@ function labelFor(field: string): string {
         hiddenInYard: 'In Werft ausblenden',
         factionKey: 'Fraktion',
         fighterYardDesign: 'Jägerentwurf',
+        massProduced: 'Serienbau',
         unlockTechId: 'Forschung',
         buildTimeTicks: 'Bauzeit',
         cargoCapacity: 'Laderaum',
         crewMin: 'Mindestcrew',
         crewMax: 'Maximalcrew',
-        baseModuleCrew: 'Crew der Standardmodule',
         hullBase: 'Basishülle',
         shieldBase: 'Basisschild',
         epsBase: 'Basis-EPS',
@@ -236,7 +240,7 @@ function labelFor(field: string): string {
         level: 'Stufe',
         upgradeFactor: 'Aufwertungsfaktor',
         downgradeFactor: 'Abwertungsfaktor',
-        crew: 'Crewbedarf',
+        crew: 'Crewbedarf (ohne Wirkung)',
         defaultFactor: 'Standardfaktor',
         factionId: 'Fraktion',
         systemType: 'Systemtyp',
@@ -250,7 +254,7 @@ function labelFor(field: string): string {
         kristallinesSilizium: 'Kristallines Silizium',
         energiemodule: 'Energiemodule',
         buildTime: 'Bauzeit',
-        baseHullPoints: 'Basishülle',
+        baseHullPoints: 'Hülle in % der Schiffsklasse',
         baseSensorRange: 'Sensorsystem',
         baseCargoCapacity: 'Basisfrachtraum',
         baseCrewCapacity: 'Basismannschaft',
@@ -262,8 +266,9 @@ function labelFor(field: string): string {
         baseEpsCapacity: 'Basis-Energiekapazität',
         baseBatteryCapacity: 'Batteriekapazität',
         baseReactorOutput: 'Reaktorleistung',
+        reactorLoad: 'Reaktorlast in %',
         baseDamage: 'Basisschaden',
-        baseShieldStrength: 'Schildstärke',
+        baseShieldStrength: 'Schild in % der Schiffsklasse',
         tibannaConsumption: 'Tibannaverbrauch',
         projectileResistances: 'Projektilresistenzen (JSON)',
         shieldFamily: 'Schildfamilie',
@@ -271,6 +276,9 @@ function labelFor(field: string): string {
         shuttleLaunchCapacity: 'Shuttlekapazität',
         weaponFamily: 'Waffenfamilie',
         projectileDamageMultiplier: 'Projektilschadensfaktor',
+        fighterHitFactor: 'Trefferchance gegen Jäger in %',
+        shieldDamageFactor: 'Schaden an Schilden in %',
+        hullDamageFactor: 'Schaden an der Hülle in %',
       } as Record<string, string>
     )[field] ?? field
   );
@@ -1561,12 +1569,6 @@ export function EditorFields(props: Props) {
       },
       { key: 'crewMin', label: 'Mindestcrew', type: 'number', required: true },
       { key: 'crewMax', label: 'Maximalcrew', type: 'number', required: true },
-      {
-        key: 'baseModuleCrew',
-        label: 'Crew der Standardmodule',
-        type: 'number',
-        clearMode: 'null',
-      },
       ...[
         ['hullBase', 'Basishülle'],
         ['shieldBase', 'Basisschild'],
@@ -1597,6 +1599,7 @@ export function EditorFields(props: Props) {
       { key: 'isNpc', label: 'NPC', type: 'boolean' },
       { key: 'hiddenInYard', label: 'In Werft ausblenden', type: 'boolean' },
       { key: 'fighterYardDesign', label: 'Jägerentwurf', type: 'boolean' },
+      { key: 'massProduced', label: 'Serienbau (feste Ausrüstung)', type: 'boolean' },
       {
         key: 'canTransportPopulation',
         label: 'Bevölkerung transportieren',
@@ -1904,7 +1907,7 @@ export function EditorFields(props: Props) {
         type: 'number',
         required: true,
       },
-      { key: 'crew', label: 'Crewbedarf', type: 'number', required: true },
+      { key: 'crew', label: 'Crewbedarf (ohne Wirkung)', type: 'number', required: true },
       {
         key: 'energyCost',
         label: 'Energiekosten',

@@ -33,9 +33,9 @@ describe('Database catalog snapshots (PostgreSQL)', () => {
     expect(snapshot.domains.ship_building.shipClasses).toHaveLength(76);
     expect(
       Object.values(snapshot.domains.fabrication.modules).flat(),
-    ).toHaveLength(50);
-    expect(snapshot.domains.fabrication.fabricationItems).toHaveLength(173);
-    expect(snapshot.domains.fabrication.moduleStats).toHaveLength(153);
+    ).toHaveLength(37);
+    expect(snapshot.domains.fabrication.fabricationItems).toHaveLength(179);
+    expect(snapshot.domains.fabrication.moduleStats).toHaveLength(159);
     expect(parseGameDataSnapshot(JSON.parse(JSON.stringify(snapshot)))).toEqual(
       snapshot,
     );

@@ -46,7 +46,7 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
   const cargo = { id: 3, spacecraftId: 2, commodityId: 800000353, amount: cargoAmount };
   const reactor = {
     spacecraftId: 2,
-    moduleType: 'Leichter Hypermaterie-Reaktor',
+    moduleType: 'Hypermaterie-Reaktor',
     isActive: true,
     integrity: 100,
   };
@@ -81,12 +81,16 @@ function setup(shipOverrides = {}, cargoAmount = 5) {
 }
 
 describe('SpacecraftEngineeringService', () => {
-  it('loads MAX reactor fuel from deuterium cargo within capacity', async () => {
-    const { service, ship, cargo, manager } = setup({}, 10);
+  it('loads MAX reactor fuel in whole packages within capacity', async () => {
+    const { service, ship, manager, hold } = setup({ reactorFuel: 2, reactorFuelMax: 65 });
+    const cargo = [800000353, 800000363, 800000381].map((commodityId, index) => (
+      { id: index + 1, spacecraftId: 2, commodityId, amount: 10 }));
+    hold.splice(0, 1, ...cargo);
+    manager.find.mockImplementation(async (entity) => (String(entity.name).includes('SpacecraftModule') ? [] : cargo) as any);
     const result = await service.loadReactor(2, 1, 'MAX');
-    expect(result.transferred).toBe(6);
-    expect(ship.reactorFuel).toBe(8);
-    expect(cargo.amount).toBe(7);
+    expect(result.transferred).toBe(60);
+    expect(ship.reactorFuel).toBe(62);
+    expect(cargo.map((item) => item.amount)).toEqual([6, 6, 8]);
     expect(manager.save).toHaveBeenCalledWith(ship);
   });
 

@@ -83,7 +83,7 @@ export const isPlayerBuildable = (buildMode: string | null | undefined): boolean
 /** Size 0 flies with the stats of size 1. */
 export const statsSize = (sizeClass: number): number => Math.max(1, sizeClass);
 
-/** One special slot per size step, one more on scouts and on multi ships. */
+/** One special slot per size step, one more on scouts and on multi ships. Fighters and shuttles have none. */
 export const specialSlotCount = (sizeClass: number, role: string): number =>
   sizeClass + (role === 'SCOUT' || role === 'MULTI' ? 1 : 0);
 
@@ -149,6 +149,8 @@ export const FLEET_POINTS_SQL = `GREATEST(s."crewRequired", CASE WHEN c."buildMo
 /** Torpedo hulls carry the multi launcher (heavy torpedo launcher) in their standard fit. */
 export const MULTI_TORPEDO_MODULE = 'Mehrfach-Torpedorampe';
 
+export const ION_CANNON = 'Ionenkanone';
+
 type WeaponWeight = 'LIGHT' | 'HEAVY';
 
 /** Blasters by module type: the "Schwerer ..." turbolasers are heavy, the light ones are not. */
@@ -170,15 +172,21 @@ export const isHeavyWeapon = (moduleType: string | null | undefined): boolean =>
   !!moduleType && (BLASTER_TYPES.has(moduleType) ? moduleType.startsWith('Schwer') : moduleType === MULTI_TORPEDO_MODULE);
 
 /**
- * Whether a module may be fitted to a hull of this role. Roles with a weapon profile take exactly its
- * blasters and launchers and nothing else; all other modules and all other roles are not restricted.
+ * Whether a module may be fitted to a hull of this role. Roles with a weapon profile take only its launchers;
+ * the guns are the player's choice (heavy ones for large targets, light ones for fighters, ion cannons for shields).
  */
 export function weaponAllowedForRole(role: string, moduleType: string | null | undefined): boolean {
   const profile = ROLE_WEAPON_PROFILES[role];
   if (!profile || !moduleType) return true;
-  if (BLASTER_TYPES.has(moduleType)) return (moduleType.startsWith('Schwer') ? 'HEAVY' : 'LIGHT') === profile.blaster;
   if (LAUNCHER_TYPES.has(moduleType)) return (moduleType === MULTI_TORPEDO_MODULE ? 'HEAVY' : 'LIGHT') === profile.launcher;
   return true;
+}
+
+/** Whether the standard fit of a role takes this gun or launcher; ion cannons are never standard. */
+export function weaponInStandardFit(role: string, moduleType: string | null | undefined): boolean {
+  if (moduleType === ION_CANNON) return false;
+  if (!moduleType || !BLASTER_TYPES.has(moduleType)) return weaponAllowedForRole(role, moduleType) && (role in ROLE_WEAPON_PROFILES || !isHeavyWeapon(moduleType));
+  return isHeavyWeapon(moduleType) === (ROLE_WEAPON_PROFILES[role]?.blaster === 'HEAVY');
 }
 
 const PLAYER_FACTIONS: ReadonlySet<string> = new Set(['REBEL_ALLIANCE', 'GALACTIC_EMPIRE']);

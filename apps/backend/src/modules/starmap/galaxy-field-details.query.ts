@@ -12,6 +12,7 @@ import { In, Repository } from 'typeorm';
 import { AllianceMembership } from '../alliance/entities/alliance-membership.entity';
 import { User } from '../auth/user.entity';
 import { GameDataService } from '../game-data/game-data.service';
+import { chartedSystemIds } from '../spacecraft/cartography-plan.service';
 import { Spacecraft, SpacecraftKind } from '../spacecraft/entities/spacecraft.entity';
 import { TradeLicenseCondition } from '../trade/entities/trade-license-condition.entity';
 import { TradePost } from '../trade/entities/trade-post.entity';
@@ -234,6 +235,6 @@ export class GalaxyFieldDetailsQuery {
       where: { userId: viewerId, starSystemId: In(systemIds) },
       select: ['starSystemId'],
     });
-    return new Set(explorations.map((exploration) => exploration.starSystemId));
+    return chartedSystemIds(this.systemExplorationRepo.manager, viewerId, explorations.map(row => row.starSystemId));
   }
 }

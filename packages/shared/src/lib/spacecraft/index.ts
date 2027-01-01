@@ -50,8 +50,8 @@ export interface ShipDesignerLayoutDto {
   baseStats: {
     moduleLevel: number;
     baseCrew: number;
-    baseModuleCrew: number;
-    fixedCrew: number | null;
+    /** What the modules may draw together in percent; null: no limit. */
+    reactorLimit: number | null;
     baseEvadeChance: number;
     baseHull: number;
     baseShield: number;
@@ -89,7 +89,8 @@ export interface ShipDesignerModuleDto {
   researchRequired: string | null;
   faction: 'REBEL_ALLIANCE' | 'GALACTIC_EMPIRE' | null;
   displayName: string;
-  crewRequired: number;
+  /** Load at the standard level in percent of the reactor output (see moduleReactorLoad). */
+  reactorLoad: number;
   effects: string[];
   shipyardModuleStats: {
     level: number;
@@ -1589,6 +1590,8 @@ export interface ShuttleManagementDto {
   blockReason: string | null;
   stored: Array<{
     commodityId: number;
+    /** A particular shuttle that was taken in, instead of new ones from the yard. */
+    landedKey?: string;
     name: string;
     amount: number;
     energyCost: number;

@@ -682,20 +682,19 @@ export const en: Record<string, string> = {
   'Modul #{{commodityId}}': 'Module #{{commodityId}}',
   'wird entfernt': 'will be removed',
   'Keine Module': 'No modules',
-  'Crew {{crewRequired}}': 'Crew {{crewRequired}}',
-  'Automatisierung: regulär': 'Automation: regular',
-  'Automatisierung: {{value}}{{change}} Crew': 'Automation: {{value}}{{change}} crew',
   'Trockendock': 'Dry Dock',
   'Crew:': 'Crew:',
   'Module:': 'Modules:',
   '— leer —': '— empty —',
   'Leer lassen': 'Leave empty',
   'Kein Modul': 'No module',
-  '{{module}} · Lager': '{{module}} · Storage',
+  'Reaktorlast {{load}} % · Lager': 'Reactor load {{load}}% · Storage',
+  'Reaktorlast': 'Reactor load',
+  '{{load}} von {{limit}} %': '{{load}} of {{limit}}%',
+  'Der Reaktor ist überlastet. Entferne ein Modul oder wähle ein sparsameres.':
+    'The reactor is overloaded. Remove a module or choose one that needs less.',
   'benötigt {{requiredCrew}} / maximal {{maxCrew}}':
     'requires {{requiredCrew}} / maximum {{maxCrew}}',
-  'Basis {{baseCrew}} · Modulbasis {{selectedModuleBaseCrew}} · Automatisierung {{value}}{{selectedComputerAutomation}}':
-    'Base {{baseCrew}} · Module base {{selectedModuleBaseCrew}} · Automation {{value}}{{selectedComputerAutomation}}',
   'Basiswerte': 'Base Values',
   'Hüllenstärke': 'Hull Strength',
   'Schildkapazität': 'Shield Capacity',
@@ -727,7 +726,14 @@ export const en: Record<string, string> = {
   'Frei: ein Bau- oder Umrüstauftrag möglich.': 'Free: one construction or refit order possible.',
   '← Werften': '← Shipyards',
   'Rumpfbau': 'Hull Construction',
-  'Jäger-Rümpfe aus Rohstoffen bauen.': 'Build fighter hulls from raw materials.',
+  'Fertige Rümpfe mit Standardausrüstung direkt aus Rohstoffen bauen.':
+    'Build finished hulls with standard equipment directly from raw materials.',
+  'Jäger mit eigenen Modulen bauen.': 'Build fighters with your own modules.',
+  'Gelandetes Schiff, startet unverändert': 'Landed ship, launches unchanged',
+  'Neuer Rumpf mit Standardausrüstung': 'New hull with standard equipment',
+  'Module: {{modules}}': 'Modules: {{modules}}',
+  'Serienbau: feste Ausrüstung, bis zu 50 Stück auf einmal.':
+    'Series production: fixed equipment, up to 50 at once.',
   'Schiffbau': 'Shipbuilding',
   'Rümpfe und Baupläne dieser Werftklasse bauen.':
     'Build hulls and build plans of this shipyard class.',
@@ -760,7 +766,10 @@ export const en: Record<string, string> = {
   'Keine beschädigten passenden Schiffe im Orbit.': 'No damaged suitable ships in orbit.',
   'Hülle {{hull}}/{{hullMax}} · Schaden {{hullDamage}} · Module beschädigt {{damagedModules}}':
     'Hull {{hull}}/{{hullMax}} · Damage {{hullDamage}} · Modules damaged {{damagedModules}}',
-  'Keine passenden umrüstbaren Schiffe im Orbit.': 'No suitable ships to refit in orbit.',
+  'Keine passenden umrüstbaren Schiffe im Hangar oder Orbit.': 'No suitable ships to refit in the hangar or in orbit.',
+  'Schiffe im Hangar': 'Ships in the hangar',
+  '{{shipClassName}} · gelandet': '{{shipClassName}} · landed',
+  'Neuer Rumpf mit Standardausrüstung ×{{amount}}': 'New hull with standard equipment ×{{amount}}',
   '{{shipClassName}} · Hülle {{hull}}/{{hullMax}}': '{{shipClassName}} · Hull {{hull}}/{{hullMax}}',
   'Umrüsten': 'Refit',
   'Rumpf auswählen': 'Select hull',
@@ -1369,6 +1378,8 @@ export const en: Record<string, string> = {
   '1 beschädigtes passendes Schiff.': '1 damaged suitable ship.',
   '{{total}} beschädigte passende Schiffe.': '{{total}} damaged suitable ships.',
   '1 passendes Schiff umrüstbar.': '1 suitable ship can be refitted.',
+  'Kein umrüstbarer Jäger im Hangar oder Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.':
+    'No fighter to refit in the hangar or orbit of this colony. Shuttles and freighters cannot be refitted.',
   '{{total}} passende Schiffe umrüstbar.': '{{total}} suitable ships can be refitted.',
   'Nicht genug {{resource}}: benötigt {{need}}, vorhanden {{have}}':
     'Not enough {{resource}}: {{need}} required, {{have}} available',
@@ -2079,6 +2090,7 @@ export const en: Record<string, string> = {
   'Benötigte Arbeitsdroiden': 'Work Droids required',
   'Energie {{buildEnergyCost}}': 'Energy {{buildEnergyCost}}',
   'Bauzeit': 'Build time',
+  'sofort': 'immediate',
   'Rumpfdetails': 'Hull Details',
   'Modul': 'Module',
   'Level': 'Level',
@@ -2126,7 +2138,22 @@ export const en: Record<string, string> = {
   'Datenbank wird geladen...': 'Loading database...',
 
   // components/starmap/StarmapView.tsx
+  'Kartenmodus': 'Map mode',
+  'Eigene Filter': 'Custom filters',
+  'Politik': 'Politics',
+  'Militär': 'Military',
+  'Erkundung': 'Exploration',
+  'Wirtschaft': 'Economy',
+  'Minikarte': 'Minimap',
+  'Favorit': 'Favorite',
+  'Favoriten': 'Favorites',
+  'Keine Favoriten': 'No favorites',
+  'Hyperraumrouten': 'Hyperspace routes',
   'Kartenebene': 'Map layer',
+  'Territorium erneut laden': 'Reload territory',
+  'Filter & Details': 'Filters & details',
+  'Vergrößern': 'Zoom in',
+  'Verkleinern': 'Zoom out',
 
   // pages/database.tsx
   'Alle bekannten Ebenen': 'All known layers',
@@ -4365,6 +4392,9 @@ export const en: Record<string, string> = {
   'Allianzschiffe': 'Alliance ships',
   'Partnerschiffe': 'Partner ships',
   'Sektor {{index}}': 'Sector {{index}}',
+  'System öffnen': 'Open system',
+  'Zur Galaxie': 'Back to galaxy',
+  'Systemfelder nicht verfügbar.': 'System fields unavailable.',
   'Systemfelder laden': 'Load system fields',
   'Feld {{cx}} | {{cy}}': 'Field {{cx}} | {{cy}}',
   'Sektor {{num}} ({{minCx}}|{{minCy}} bis {{maxCx}}|{{maxCy}})':
@@ -4602,6 +4632,8 @@ export const en: Record<string, string> = {
   'Dein Ansehen:': 'Your prestige:',
   '. Gekaufte Schiffe werden in Standardkonfiguration am Handelsposten bereitgestellt.':
     '. Purchased ships are delivered to the trading post in standard configuration.',
+  'Rumpf ins Warenkonto: per Frachter zur Kolonie bringen und dort starten':
+    'Hull into your goods account: carry it to a colony by freighter and launch it there',
   'Für den Kauf ist eine Handelslizenz für diesen Posten erforderlich.':
     'Buying requires a trade license for this post.',
   'Klicken, um die Währung zu wechseln (1 Credit = 10 Ansehen, aufgerundet)':
@@ -5031,8 +5063,8 @@ export const en: Record<string, string> = {
     'Build energy supply, storage and production buildings on suitable fields. Keep an eye on energy, population, workers and goods. Several times a day the main tick advances production and research.',
   'Forschung schaltet neue Gebäude, Schiffsklassen und Systeme frei. Setze eine gesperrte Forschung als Ziel, dann werden fehlende Voraussetzungen eingeplant und nacheinander erforscht.':
     'Research unlocks new buildings, ship classes and systems. Set a locked research as your goal, and missing requirements are planned and researched one after another.',
-  'Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
-    'You are given a ship with your first colony. You build more on a landing platform or in a shipyard. Assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
+  'Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Jedes Modul belastet den Reaktor, zusammen sind höchstens 100 % möglich. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.':
+    'You are given a ship with your first colony. You build more on a landing platform or in a shipyard. Every module loads the reactor, together at most 100% is possible. Assign crew and check energy, hull, shields and systems. Use sensors and the map before you navigate or start a battle.',
   '8. Tutorial im Spiel': '8. In-Game Tutorial',
   'Neue Spieler werden auf den wichtigsten Seiten durch das Spiel geführt. Die Liste „Erste Schritte“ auf dem Maindesk zeigt, was als Nächstes ansteht. Mit dem Fragezeichen oben im Spiel startest du das Tutorial einer Seite jederzeit neu.':
     'New players are guided through the game on the most important pages. The “First Steps” list on the Maindesk shows what comes next. The question mark at the top of the game restarts the tutorial of a page at any time.',

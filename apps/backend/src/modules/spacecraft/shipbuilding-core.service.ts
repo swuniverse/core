@@ -21,14 +21,13 @@ import {
 import type { ShipModuleSelection } from '@swuniverse/shared';
 import type { User } from '../auth/user.entity';
 import { ColonyFabricationQueueType } from '../colony/entities/colony-fabrication-queue.entity';
-import { GameDataService } from '../game-data/game-data.service';
+import { GameDataService, type FabricationItemDef } from '../game-data/game-data.service';
 import { HANGAR_MODULE_NAMES, maxHangarModules, moduleCount } from '../game-data/ship-class-rules';
 import { UnlockResolverService } from '../research/unlock-resolver.service';
 import { ShipClassDef } from './entities/ship-class-def.entity';
-import { calculateShipCrewRequired } from './ship-crew-required';
+import { fitReactorLoad, reactorLimit } from './ship-reactor-load';
 import { commissionShip } from './ship-commissioning';
-
-export { calculateShipCrewRequired };
+import { hullMaterialCosts } from './shipyard-base-stats';
 
 /** Unscaled build seconds of a hull (STU: finish_date = time() + buildtime). */
 export function shipBuildSeconds(hull: Pick<ShipClassDef, 'buildTimeTicks'>) {
@@ -467,6 +466,11 @@ export class ShipbuildingCoreService {
       );
     }
 
+    if (this.gameData.isMassProduced?.(shipClass))
+      throw new BadRequestException(
+        `${shipClass.name} hat eine feste Ausrüstung und wird als fertiger Rumpf im Jäger-Hangar gebaut`,
+      );
+
     const fighterLike =
       this.gameData.buildsLikeFighterInYard?.(shipClass) ??
       this.gameData.isDesignFighter?.(shipClass);
@@ -506,6 +510,7 @@ export class ShipbuildingCoreService {
     const seenSlots = new Set<string>();
     const specialTypes = new Set<string>();
     const modules: PreparedShipModule[] = [];
+    const items: FabricationItemDef[] = [];
 
     for (const selection of selections ?? []) {
       const slotId = String(selection?.slotId ?? '').trim();
@@ -566,6 +571,7 @@ export class ShipbuildingCoreService {
 
       seen.add(slot.moduleCategory);
       seenSlots.add(slotId);
+      items.push(item);
       modules.push({
         slotId,
         commodityId,
@@ -595,17 +601,20 @@ export class ShipbuildingCoreService {
           throw new BadRequestException(message);
         }
       }
+      // A fighter hull has no price of its own, its modules are the price: only the special slot may stay empty.
+      const empty = this.gameData.isDesignFighter?.(shipClass)
+        ? layout.slots.find((slot) => slot.moduleCategory !== 'SPECIAL' && !seenSlots.has(slot.slotId))
+        : undefined;
+      if (empty) {
+        throw new BadRequestException(`${shipClass.name} braucht ein Modul in jedem Platz: ${empty.label} ist leer`);
+      }
     }
 
-    const crewRequired = calculateShipCrewRequired(
-      this.gameData,
-      shipClass,
-      modules.map((module) => module.commodityId),
-    );
-    if (crewRequired > shipClass.crewMax) {
-      throw new BadRequestException(
-        `Crew-Maximum überschritten: der Bau benötigt ${crewRequired}, die Hülle erlaubt ${shipClass.crewMax}`,
-      );
+    // Hulls with a fixed fit cannot be changed, so there is nothing the player could take out.
+    const limit = fixed ? null : reactorLimit(shipClass);
+    const load = limit === null ? 0 : fitReactorLoad(this.gameData, shipClass, items);
+    if (limit !== null && load > limit) {
+      throw new BadRequestException(`Reaktor überlastet: die Module brauchen ${load} %, der Reaktor liefert ${limit} %`);
     }
 
     return {
@@ -621,14 +630,8 @@ export class ShipbuildingCoreService {
         Array<string>(moduleCount(shipClass.sizeClass, module.category)).fill(module.moduleType),
       ),
       modules,
-      materialCosts: (
-        this.gameData.getShipClassDefByKey(shipClass.key)?.buildCosts ?? []
-      ).filter(
-        (cost) =>
-          cost.amount > 0 &&
-          !modules.some((module) => module.commodityId === cost.commodityId),
-      ),
-      crewRequired,
+      materialCosts: hullMaterialCosts(this.gameData, shipClass.key),
+      crewRequired: shipClass.crewMin,
     };
   }
 }

@@ -227,8 +227,7 @@ describe('Colony surface snapshots', () => {
         },
       }),
     ).toEqual([
-      'Schildkapazität: 60 (+150% ggü. Standard)',
-      'Crew: +4',
+      'Schildkapazität: +50% (±3% je Stufe über/unter der Schiffsgröße)',
       'Energiekosten: 70',
     ]);
   });
@@ -245,12 +244,6 @@ describe('Colony surface snapshots', () => {
           category: 'WEAPONS',
           public: { baseCrewCapacity: 1 },
           secret: { baseDamage: 15 },
-        },
-        {
-          name: 'Ionenkanone',
-          category: 'WEAPONS',
-          public: { baseCrewCapacity: 1 },
-          secret: { baseDamage: 10 },
         },
         {
           name: 'Schwerer Turbolaser',
@@ -275,26 +268,7 @@ describe('Colony surface snapshots', () => {
       }),
     ).toEqual([
       'Waffenschaden: 35 (+67% ggü. Leicht)',
-      'Crew: +3',
       'Energiekosten: 70',
-    ]);
-    expect(
-      projection.describeShipyardModuleEffects({
-        moduleType: 'Ionenkanone',
-        moduleLevel: 3,
-        shipyardType: 'ENERGY_WEAPON',
-        shipyardModuleStats: {
-          level: 3,
-          crew: 1,
-          defaultFactor: 0,
-          energyCost: 60,
-        },
-      }),
-    ).toEqual([
-      'Waffenschaden: 14 (-33% ggü. Leicht)',
-      'Ioneneffekt',
-      'Crew: +1',
-      'Energiekosten: 60',
     ]);
   });
 
@@ -341,7 +315,7 @@ describe('Colony surface snapshots', () => {
         },
       }),
     ).toEqual([
-      'Hüllenstärke: 32 (-11% ggü. Durastahl); Torpedoschutz: Proton -25%, Quantum -30%, Schweres Quantum -25%, Plasma -15%, Schweres Plasma -10%',
+      'Hüllenstärke: +27% (±3% je Stufe über/unter der Schiffsgröße); Torpedoschutz: Proton -25%, Quantum -30%, Schweres Quantum -25%, Plasma -15%, Schweres Plasma -10%',
       'Energiekosten: 60',
     ]);
   });

@@ -68,10 +68,16 @@ export class SpacecraftStatsService {
       if (!module.isActive || module.integrity <= 0) continue;
       const definition = this.findModuleDefinition(module.moduleType);
       if (!definition) continue;
-      this.applyModule(stats, definition, module.level);
+      this.applyModule(stats, definition, module.level, shipClass);
       if (definition.category === 'SUBLIGHT_ENGINE') {
         enginePercent = (enginePercent ?? 0) + engineEvadePercent(definition.public.baseEvadeChance, module.level, shipClass.sizeClass);
       }
+    }
+    // Mass-produced fighters have a shield and a hyperdrive only if one is installed; the class values are for the older ones.
+    if (this.gameData.isMassProduced?.(shipClass)) {
+      const installed = new Set(modules.map((module) => this.findModuleDefinition(module.moduleType)?.category));
+      if (!installed.has('SHIELDS')) stats.shieldsMax = 0;
+      if (!installed.has('HYPERDRIVE')) stats.warpSpeed = stats.warpdriveMax = 0;
     }
     if (enginePercent !== null) stats.evadeChance = evadeWithEngine(shipClass.evadeBase, enginePercent);
     // Hull classes have fixed modules and a fixed hull: the hull is a class value and never grows with modules.
@@ -127,6 +133,7 @@ export class SpacecraftStatsService {
     stats: CalculatedSpacecraftStats,
     definition: ModuleDef,
     level: number,
+    shipClass: ShipClassDef,
   ): void {
     const publicStats = definition.public as Record<string, unknown>;
     const secretStats = definition.secret as Record<string, unknown>;
@@ -143,12 +150,10 @@ export class SpacecraftStatsService {
 
     switch (definition.category) {
       case 'HULL':
-        stats.hullMax += scaled(publicStats.baseHullPoints);
+        stats.hullMax += percentOfHull(shipClass.hullBase, publicStats.baseHullPoints, level, shipClass.sizeClass);
         break;
       case 'SHIELDS':
-        stats.shieldsMax +=
-          scaled(publicStats.baseShieldPoints) ||
-          scaled(secretStats.baseShieldStrength);
+        stats.shieldsMax += percentOfHull(shipClass.shieldBase, secretStats.baseShieldStrength, level, shipClass.sizeClass);
         break;
       case 'SPECIAL': {
         const epsCapacity = scaled(publicStats.baseEpsCapacity);
@@ -180,6 +185,19 @@ export class SpacecraftStatsService {
         break;
     }
   }
+}
+
+/** Percentage points an armour or shield module gains per level above the size of the hull, and loses per level below. */
+export const PERCENT_PER_LEVEL = 3;
+
+/**
+ * What an armour or shield module adds: its value (`baseHullPoints`, `baseShieldStrength`) is a percentage of the
+ * class value at the standard level (module level = size of the hull), so it counts the same on every ship size.
+ */
+export function percentOfHull(classValue: number, percent: unknown, level: number, sizeClass: number | null | undefined): number {
+  if (typeof percent !== 'number' || percent <= 0) return 0;
+  const standard = Math.max(1, sizeClass ?? level);
+  return Math.round((classValue * Math.max(0, percent + PERCENT_PER_LEVEL * (level - standard))) / 100);
 }
 
 /**

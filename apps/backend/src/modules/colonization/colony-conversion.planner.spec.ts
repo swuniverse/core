@@ -1,4 +1,4 @@
-import { planBuildingPlacement } from './colony-conversion.planner';
+import { planBuildingPlacement, planSurfacePlacement } from './colony-conversion.planner';
 
 const target = (fieldIndex: number, layer = 'SURFACE') => ({ fieldIndex, layer });
 const building = (buildingId: number, isHeadquarters = false) => ({
@@ -36,5 +36,24 @@ describe('planBuildingPlacement', () => {
       (_, field) => field.fieldIndex === 2,
     );
     expect(result).toEqual([2]);
+  });
+});
+
+describe('planSurfacePlacement', () => {
+  const field = (fieldIndex: number, terrainTileId: string, layer = 'SURFACE') => ({ fieldIndex, terrainTileId, layer });
+  const terrain = {
+    next: (tile: string) => ({ forest: ['shrub'], shrub: ['plain', 'forest'], mine: ['plain'] })[tile] ?? [],
+    categories: (tile: string) => (tile === 'mine' ? ['bergbau'] : []),
+  };
+  const onPlain = (_id: number, target: { terrainTileId: string }) => target.terrainTileId === 'plain';
+
+  it('uses fitting fields first, then levels plain wilderness, mines last', () => {
+    const fields = [field(0, 'mine'), field(1, 'forest'), field(2, 'plain'), field(3, 'plain', 'UNDERGROUND')];
+    expect(planSurfacePlacement([building(0), building(1), building(2), building(3)], fields, onPlain, terrain)).toEqual([
+      { fieldIndex: 2, terrainTileId: null },
+      { fieldIndex: 1, terrainTileId: 'plain' },
+      { fieldIndex: 0, terrainTileId: 'plain' },
+      null,
+    ]);
   });
 });

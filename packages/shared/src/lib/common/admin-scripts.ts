@@ -14,7 +14,7 @@ export interface AdminBbCodeFindingDto {
   after: string | null;
 }
 
-/** A spacecraft whose stored crew requirement differs from its hull and modules. */
+/** A spacecraft whose stored crew requirement differs from that of its class. */
 export interface AdminCrewUsageFindingDto {
   spacecraftId: number;
   name: string;

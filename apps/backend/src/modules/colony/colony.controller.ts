@@ -744,18 +744,35 @@ export class ColonyController {
     );
   }
 
+  @Post(':id/hangar/retrofit-queue')
+  queueLandedRetrofit(
+    @Param('id', ParseIntPipe) id: number,
+    @Request() req: { user: { sub: number } },
+    @Body('shipClassId') shipClassId: number,
+    @Body('landedKey') landedKey?: string,
+    @Body('moduleSelections') moduleSelections?: ShipModuleSelection[],
+    @Body('buildPlanName') buildPlanName?: string,
+    @Body('buildingFunctionId') buildingFunctionId?: number,
+  ) {
+    return this.colonyService.queueLandedRetrofit(
+      id, req.user.sub, shipClassId, landedKey, moduleSelections ?? [], buildPlanName, buildingFunctionId,
+    );
+  }
+
   @Post(':id/hangar/start-ship')
   startHangarShip(
     @Param('id', ParseIntPipe) id: number,
     @Request() req: { user: { sub: number } },
     @Body('shipClassId') shipClassId: number,
     @Body('name') name?: string,
+    @Body('landedKey') landedKey?: string,
   ) {
     return this.colonyService.startHangarShip(
       id,
       req.user.sub,
       shipClassId,
       name,
+      landedKey,
     );
   }
 

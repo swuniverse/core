@@ -1,7 +1,6 @@
 jest.mock('../starmap/entities/space-location.entity', () => ({
   SpaceLocation: class SpaceLocation {},
 }));
-import { BadRequestException } from '@nestjs/common';
 import { Faction } from '@swuniverse/shared';
 import { ShipbuildingCoreService } from './shipbuilding-core.service';
 
@@ -19,6 +18,7 @@ describe('ShipbuildingCoreService', () => {
       ],
     })),
     getFabricationItemByOutputCommodity: jest.fn((id: number) => {
+      if (id === 800000374) return undefined;
       const moduleNumber = id === specialModuleId ? 2 : 1;
       return {
         queueType: 'MODULE',
@@ -31,6 +31,10 @@ describe('ShipbuildingCoreService', () => {
         shipyardModuleStats: { crew: moduleNumber },
       };
     }),
+    getAllModules: jest.fn(() => [
+      { name: 'M1', public: { reactorLoad: 60 } },
+      { name: 'M2', public: { reactorLoad: 40 } },
+    ]),
     isShipyardModuleAllowedForShipClass: jest.fn(() => true),
     getShipClassDefByKey: jest.fn(() => ({
       buildCosts: [{ commodityId: 800000374, amount: 4 }],
@@ -51,6 +55,7 @@ describe('ShipbuildingCoreService', () => {
     key: 'CORVETTE',
     name: 'Corvette',
     category: 'CORVETTE',
+    sizeClass: 2,
     crewMin: 2,
     crewMax: 4,
   } as never;
@@ -100,8 +105,45 @@ describe('ShipbuildingCoreService', () => {
         },
       ],
       materialCosts: [{ commodityId: 800000374, amount: 4 }],
-      crewRequired: 3,
+      crewRequired: 2,
     });
+  });
+
+  it('takes the crew from the class and refuses a fit above the reactor output', async () => {
+    const both = [
+      { slotId: 'weapon', commodityId: baseModuleId },
+      { slotId: 'special', commodityId: specialModuleId },
+    ];
+    await expect(service.prepare(7, hull, both, null)).resolves.toMatchObject({ crewRequired: 2 });
+    // On a hull of size 1 the same level 2 weapon is one level above the ship: 63 + 40.
+    await expect(service.prepare(7, { ...(hull as object), sizeClass: 1 } as never, both, null)).rejects.toThrow(
+      'Reaktor überlastet: die Module brauchen 103 %, der Reaktor liefert 100 %',
+    );
+    await expect(service.prepare(7, { ...(hull as object), sizeClass: 1, category: 'STATION' } as never, both, null)).resolves.toBeTruthy();
+  });
+
+  it('does not charge the standard modules of the hull on top of the chosen ones', async () => {
+    gameData.getShipClassDefByKey.mockReturnValueOnce({
+      buildCosts: [
+        { commodityId: baseModuleId, amount: 1 },
+        { commodityId: 800000374, amount: 4 },
+      ],
+    });
+    const build = await service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null);
+    expect(build.materialCosts).toEqual([{ commodityId: 800000374, amount: 4 }]);
+    expect(build.moduleCommodityIds).toEqual([specialModuleId]);
+  });
+
+  it('refuses a fighter with an empty base slot, because its modules are its price', async () => {
+    gameData.isDesignFighter.mockReturnValue(true);
+    try {
+      await expect(service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null))
+        .rejects.toThrow('Corvette braucht ein Modul in jedem Platz: Weapon ist leer');
+      await expect(service.prepare(7, hull, [{ slotId: 'weapon', commodityId: baseModuleId }], null))
+        .resolves.toMatchObject({ moduleSelections: [{ slotId: 'weapon', commodityId: baseModuleId }] });
+    } finally {
+      gameData.isDesignFighter.mockReturnValue(false);
+    }
   });
 
   it('charges selected modules once when hull costs already contain their commodities', async () => {
@@ -118,6 +160,13 @@ describe('ShipbuildingCoreService', () => {
       null,
     );
     expect(build.materialCosts).toEqual([{ commodityId: 800000374, amount: 4 }]);
+  });
+
+  it('refuses to design a mass-produced fighter, even with its own fit', async () => {
+    const massProduced = { ...gameData, isMassProduced: () => true };
+    const core = Object.assign(Object.create(ShipbuildingCoreService.prototype), service, { gameData: massProduced });
+    for (const selections of [[], [{ slotId: 'weapon', commodityId: baseModuleId }]])
+      await expect(core.prepare(7, hull, selections, null)).rejects.toThrow('wird als fertiger Rumpf im Jäger-Hangar gebaut');
   });
 
   it('rejects customization of a fixed hangar design for both origins', async () => {
@@ -155,20 +204,6 @@ describe('ShipbuildingCoreService', () => {
     await expect(
       service.prepare(7, hull, [{ slotId: 'special', commodityId: specialModuleId }], null),
     ).rejects.toThrow('Forschung erforderlich');
-  });
-
-  it('enforces crew and special-module rules for every source adapter', async () => {
-    await expect(
-      service.prepare(
-        7,
-        hull,
-        [
-          { slotId: 'weapon', commodityId: baseModuleId },
-          { slotId: 'special', commodityId: specialModuleId },
-        ],
-        null,
-      ),
-    ).rejects.toThrow(BadRequestException);
   });
 
   // sc-AUD-30: the Gravitationswellenscanner is rebel-only in shipyard selection, not only in fabrication.

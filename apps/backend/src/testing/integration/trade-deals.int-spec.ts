@@ -216,14 +216,14 @@ describe('Hutt Cartel deals (PostgreSQL)', () => {
     expect((await deals.take(id, player.id, 5, now)).amount).toBe(1);
 
     expect(await source.getRepository('Spacecraft').find()).toMatchObject([
-      { userId: player.id, locationId, shipClassId, name: 'Hutten-Frachter', energy: 25, reactorFuel: 15, warpdrive: 5, battery: 0, shields: 0, crew: 0, crewRequired: 5 },
+      { userId: player.id, locationId, shipClassId, name: 'Hutten-Frachter', energy: 25, reactorFuel: 15, warpdrive: 5, battery: 0, shields: 0, crew: 0, crewRequired: 3 },
     ]);
     expect(await stock(player, AURODIUM)).toBe(60);
     expect((await deals.list(player.id, now)).deals[0]).toMatchObject({
       kind: 'SHIP', give: null,
       buildplan: {
         id: buildplanId, name: 'Kartellfrachter', shipClassId, shipClassKey: 'HUTT_FREIGHTER', shipClassName: 'Hutten-Frachter',
-        crew: 5, modules: [{ commodityId: 901, name: 'Durastahlhülle', type: 'HULL' }],
+        crew: 3, modules: [{ commodityId: 901, name: 'Durastahlhülle', type: 'HULL' }],
       },
     });
   });

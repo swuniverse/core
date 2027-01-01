@@ -1,5 +1,6 @@
 import { isSwuBonusMarkerUsable } from '../starmap/generator/swu-bonus-markers';
-import { shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
+import { hullMaterialCosts, shipyardBaseStats } from '../spacecraft/shipyard-base-stats';
+import { baseReactorLoad } from '../spacecraft/ship-reactor-load';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { ColonyTimingService } from './colony-timing.service';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,7 +8,6 @@ import { In, IsNull, Not, Repository } from 'typeorm';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import {
   COLONIZER_LIMIT_MESSAGE,
-  calculateShipCrewRequired,
   ownsOperationalColonizer,
   shipBuildSeconds,
 } from '../spacecraft/shipbuilding-core.service';
@@ -88,8 +88,11 @@ import {
 } from './colony-balance';
 import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
-import { hangarCrewRequired } from '../spacecraft/small-craft-launch';
+import { shipFitModules } from '../spacecraft/ship-commissioning';
+import { landedModules, type LandedShip, newHullAsShip, newHulls } from '../spacecraft/landed-ship';
+import { hangarCrewRequired, hangarFit } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
+import { PERCENT_PER_LEVEL, SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { moduleStatDeltas } from '../game-data/module-stat-deltas';
 import { isHiddenFromViewer } from '../spacecraft/ship-visibility';
 
@@ -167,6 +170,15 @@ export class ColonyProjectionService {
         name: item?.displayName ?? `Modul #${commodityId}`,
       };
     });
+  }
+
+  /** Hull and shields of the finished ship, with the modules it starts with. */
+  private hangarShipStrength(shipClass: ShipClassDef): { hull: number; shields: number } {
+    const stats = new SpacecraftStatsService(this.gameData).calculateStats(
+      shipClass,
+      shipFitModules(hangarFit(this.gameData, shipClass), undefined),
+    );
+    return { hull: stats.hullMax, shields: stats.shieldsMax };
   }
 
   private getHangarBuildCosts(
@@ -322,13 +334,7 @@ export class ColonyProjectionService {
             ? null
             : (this.timing?.scaleBuildTimeSeconds(buildSeconds) ??
               buildSeconds),
-        crewRequired: hull
-          ? calculateShipCrewRequired(
-              this.gameData,
-              hull,
-              (plan.moduleSelections ?? []).map((m) => m.commodityId),
-            )
-          : null,
+        crewRequired: hull?.crewMin ?? null,
         canDelete: Number(row?.total ?? 0) === 0 && !queued.get(plan.id),
       };
     });
@@ -859,7 +865,7 @@ export class ColonyProjectionService {
           researchRequired: item.researchRequired ?? null,
           faction: item.faction ?? null,
           displayName: item.displayName,
-          crewRequired: stats?.crew ?? 0,
+          reactorLoad: baseReactorLoad(this.gameData, item.moduleType),
           effects: this.describeShipyardModuleEffects(item, undefined),
           statDeltas: this.moduleDeltas(
             item.moduleType,
@@ -1144,6 +1150,7 @@ export class ColonyProjectionService {
           const canRetrofit =
             canManage &&
             !!shipClass &&
+            !this.gameData.isMassProduced?.(shipClass) &&
             (() => {
               try {
                 this.assertShipyardCompatibility(
@@ -1561,6 +1568,7 @@ export class ColonyProjectionService {
               ({ shipClass, hangarDef, unlocked }) =>
                 unlocked &&
                 !hangarDef.salvageOnly &&
+                !this.gameData.isDesignerOnlyFighter?.(shipClass) &&
                 this.unlockResolver.isShipClassBuildableForFaction(
                   shipClass.key,
                   userFaction,
@@ -1583,9 +1591,11 @@ export class ColonyProjectionService {
               defaultModules: this.defaultModuleSummaries(hangarDef),
               maxBuildable: this.maxBuildableHangarAmount(colony, hangarDef),
               crewRequired: hangarCrewRequired(this.gameData, shipClass),
+              massProduced: this.gameData.isMassProduced?.(shipClass) ?? false,
+              ...this.hangarShipStrength(shipClass),
             })),
           startable: startableHangarShips.map(
-            ({ shipClass, hangarDef, amount }) => ({
+            ({ shipClass, hangarDef, amount, landedShips }) => ({
               shipClassId: shipClass.id,
               shipClassKey: shipClass.key,
               shipClassName: shipClass.name,
@@ -1600,11 +1610,28 @@ export class ColonyProjectionService {
                 crewAvailable: assignedToColony,
                 crewRequired: hangarCrewRequired(this.gameData, shipClass),
               }),
+              // Ships that landed here, part of `amount`; they start as they were.
+              landedShips: landedShips.map((ship) => ({
+                key: ship.key,
+                name: ship.name,
+                modules: ship.fit.map(({ moduleType, level }) => ({ name: moduleType, level })),
+                crewRequired: ship.crewRequired,
+                startLockReason: ship.refitting
+                  ? 'Wird gerade umgerüstet'
+                  : hangarStartLockReason({
+                      colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
+                      crewAvailable: assignedToColony,
+                      crewRequired: ship.crewRequired,
+                    }),
+              })),
               startEnergyCost: hangarDef.startEnergyCost,
               startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),
               crewRequired: hangarCrewRequired(this.gameData, shipClass),
             }),
+          ),
+          refittable: startableHangarShips.flatMap(({ shipClass, amount, landedShips }) =>
+            this.refittableHangarShips(shipClass, amount, landedShips, activeShipyardFunctionIds),
           ),
           landableOrbitShips: orbitShips
             .filter((ship) => {
@@ -1655,7 +1682,10 @@ export class ColonyProjectionService {
             active:
               featureAccess.functions.groups.airfield.activeFunctionIds.length >
               0,
-            buildableCount: startableHangarShips.filter(({ unlocked }) => unlocked).length,
+            buildableCount: startableHangarShips.filter(
+              ({ shipClass, unlocked }) =>
+                unlocked && !this.gameData.isDesignerOnlyFighter?.(shipClass),
+            ).length,
             startableCount: startableHangarShips.filter(
               ({ amount }) => amount > 0,
             ).length,
@@ -1686,7 +1716,7 @@ export class ColonyProjectionService {
             .filter(
               (shipClass) =>
                 !this.gameData.getShipClassDefByKey(shipClass.key)
-                  ?.hiddenInYard,
+                  ?.hiddenInYard && !this.gameData.isMassProduced?.(shipClass),
             )
             .map((shipClass) => {
               const hangarDef = this.getHangarDefForShipClass(shipClass);
@@ -1731,16 +1761,7 @@ export class ColonyProjectionService {
                       hangarDef && !isDesignFighter
                         ? this.getHangarBuildCosts(hangarDef, 1)
                         : null,
-                    // Raw resources the hull needs besides its modules (the client drops the module commodities).
-                    hullBuildCosts: (
-                      this.gameData.getShipClassDefByKey(shipClass.key)
-                        ?.buildCosts ?? []
-                    )
-                      .filter((cost) => cost.amount > 0)
-                      .map((cost) => ({
-                        commodityId: cost.commodityId,
-                        amount: cost.amount,
-                      })),
+                    hullBuildCosts: hullMaterialCosts(this.gameData, shipClass.key).map(({ commodityId, amount }) => ({ commodityId, amount })),
                     resourceOnly: this.gameData.getShipyardRumpStats?.(shipClass.key)?.resourceOnly ?? false,
                     baseStats: this.shipyardBaseStats(shipClass),
                   }
@@ -1889,6 +1910,34 @@ export class ColonyProjectionService {
     return inventory;
   }
 
+  /** Ships in the hangar a yard here can refit: every landed one, and one entry for the new hulls. */
+  private refittableHangarShips(
+    shipClass: ShipClassDef,
+    amount: number,
+    landedShips: LandedShip[],
+    activeShipyardFunctionIds: number[],
+  ) {
+    // Every other hangar hull has a fixed fit, like in `ShipbuildingCoreService.prepare`.
+    if (amount <= 0 || this.gameData.isMassProduced?.(shipClass) || !this.gameData.buildsLikeFighterInYard?.(shipClass)) return [];
+    try {
+      this.assertShipyardCompatibility(shipClass, activeShipyardFunctionIds);
+    } catch {
+      return [];
+    }
+    const fresh = newHulls({ amount, landedShips });
+    return [
+      ...landedShips.filter(({ refitting }) => !refitting),
+      ...(fresh > 0 ? [{ ...newHullAsShip(this.gameData, shipClass), key: null }] : []),
+    ].map((ship) => ({
+      key: ship.key,
+      name: ship.name,
+      amount: ship.key ? 1 : fresh,
+      shipClassId: shipClass.id,
+      shipClassName: shipClass.name,
+      modules: this.normalizeInstalledModuleSelections(shipClass, landedModules(ship)),
+    }));
+  }
+
   private async getStartableHangarShips(
     userId: number,
     colony: Colony,
@@ -1897,6 +1946,7 @@ export class ColonyProjectionService {
       shipClass: ShipClassDef;
       hangarDef: HangarShipDef;
       amount: number;
+      landedShips: LandedShip[];
       unlocked: boolean;
     }>
   > {
@@ -1916,7 +1966,7 @@ export class ColonyProjectionService {
       });
       const amount = storage?.amount ?? 0;
       if (!unlocked && amount <= 0) continue;
-      result.push({ shipClass, hangarDef: def, amount, unlocked });
+      result.push({ shipClass, hangarDef: def, amount, landedShips: storage?.landedShips ?? [], unlocked });
     }
     return result;
   }
@@ -1959,7 +2009,6 @@ export class ColonyProjectionService {
         level,
       );
       if (runtimeEffect) effects.push(runtimeEffect);
-      if (definition.name === 'Ionenkanone') effects.push('Ioneneffekt');
     }
 
     if (effects.length === 0) {
@@ -2002,9 +2051,6 @@ export class ColonyProjectionService {
       }
     }
 
-    // The computer's crew effect is its automation, which depends on the hull: the designer shows it.
-    if ((stats.crew ?? 0) > 0 && item.shipyardType !== 'COMPUTER')
-      effects.push(`Crew: +${stats.crew}`);
     if (stats.energyCost > 0)
       effects.push(`Energiekosten: ${stats.energyCost}`);
     return effects;
@@ -2017,15 +2063,7 @@ export class ColonyProjectionService {
   ): string | null {
     switch (shipyardType) {
       case 'SHIELDS':
-        return this.describeScaledRuntimeValue(
-          'Schildkapazität',
-          definition,
-          'secret',
-          'baseShieldStrength',
-          level,
-          'Standard-Deflektorschild',
-          'Standard',
-        );
+        return this.describePercentEffect('Schildkapazität', definition.secret.baseShieldStrength);
       case 'ENERGY_WEAPON':
         return this.describeWeaponRuntimeEffect(definition, level);
       case 'SENSORS':
@@ -2035,7 +2073,7 @@ export class ColonyProjectionService {
           'public',
           'baseSensorRange',
           level,
-          'Standard-Scanner',
+          'Sensorphalanx',
           'Standard',
         );
       case 'SUBLIGHT_DRIVE':
@@ -2071,7 +2109,7 @@ export class ColonyProjectionService {
       case 'EPS':
         return this.describeEpsRuntimeEffect(definition, level);
       case 'HULL':
-        return this.describeHullRuntimeEffect(definition, level);
+        return this.describeHullRuntimeEffect(definition);
       default:
         return null;
     }
@@ -2097,6 +2135,15 @@ export class ColonyProjectionService {
     if (typeof multiplier === 'number' && Number.isFinite(multiplier)) {
       const percent = Math.round((multiplier - 1) * 100);
       effects.push(`Torpedoleistung: ${this.formatSignedPercent(percent)}`);
+    }
+    // Deviations from the normal 100 %.
+    for (const [key, label] of [
+      ['fighterHitFactor', 'Trefferchance großer Schiffe gegen Jäger'],
+      ['shieldDamageFactor', 'Schaden an Schilden'],
+      ['hullDamageFactor', 'Schaden an der Hülle'],
+    ]) {
+      const factor = definition.secret[key];
+      if (typeof factor === 'number' && factor !== 100) effects.push(`${label}: ${this.formatSignedPercent(factor - 100)}`);
     }
 
     return effects.length > 0 ? effects.join('; ') : null;
@@ -2129,20 +2176,16 @@ export class ColonyProjectionService {
     return effects.length > 0 ? effects.join('; ') : null;
   }
 
-  private describeHullRuntimeEffect(
-    definition: ModuleDef,
-    level: number,
-  ): string | null {
+  /** Armour and shields work in percent of the ship class, see percentOfHull. */
+  private describePercentEffect(label: string, percent: unknown): string | null {
+    return typeof percent === 'number'
+      ? `${label}: ${this.formatSignedPercent(percent)} (±${PERCENT_PER_LEVEL}% je Stufe über/unter der Schiffsgröße)`
+      : null;
+  }
+
+  private describeHullRuntimeEffect(definition: ModuleDef): string | null {
     const effects: string[] = [];
-    const hullEffect = this.describeScaledRuntimeValue(
-      'Hüllenstärke',
-      definition,
-      'public',
-      'baseHullPoints',
-      level,
-      'Durastahl-Panzerung',
-      'Durastahl',
-    );
+    const hullEffect = this.describePercentEffect('Hüllenstärke', definition.public.baseHullPoints);
     if (hullEffect) effects.push(hullEffect);
 
     const projectileResistances = definition.secret.projectileResistances;

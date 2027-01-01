@@ -38,7 +38,16 @@ export const isShopEntryAvailable = (entry: { category: string }): boolean => !S
 export const CARTOGRAPHER_VARIANT = 'KARTOGRAF';
 export const CARTOGRAPHER_SURCHARGE = 50;
 
-export type FactionShopEntry = { key: string; category: string; variant?: typeof CARTOGRAPHER_VARIANT };
+export type FactionShopEntry = {
+  key: string;
+  category: string;
+  variant?: typeof CARTOGRAPHER_VARIANT;
+  /**
+   * Price of a mass-produced fighter, half to 86 % of the fighter price like its build costs. It has no hyperdrive, so
+   * the post puts the hull into the player's account instead of a ship into space: a freighter takes it to a colony.
+   */
+  hullPrice?: number;
+};
 
 /** Offer id used in the buy route: the class key, with `:KARTOGRAF` for the cartographer variant. */
 export const factionShopOfferId = (entry: FactionShopEntry): string => (entry.variant ? `${entry.key}:${entry.variant}` : entry.key);
@@ -67,9 +76,9 @@ export const FACTION_SHOP_CATALOG: Record<FactionShopFaction, FactionShopEntry[]
     { key: 'EMPIRE_FREIGHTER_ZETA', category: 'FREIGHTER' },
     { key: 'EMPIRE_FREIGHTER_ETA', category: 'FREIGHTER' },
     { key: 'EMPIRE_FREIGHTER_MOSE', category: 'FREIGHTER' },
-    { key: 'EMPIRE_FIGHTER_TIE_LN', category: 'FIGHTER' },
-    { key: 'EMPIRE_FIGHTER_TIE_INTERCEPTOR', category: 'FIGHTER' },
-    { key: 'EMPIRE_FIGHTER_TIE_SA', category: 'FIGHTER' },
+    { key: 'EMPIRE_FIGHTER_TIE_LN', category: 'FIGHTER', hullPrice: 110 },
+    { key: 'EMPIRE_FIGHTER_TIE_INTERCEPTOR', category: 'FIGHTER', hullPrice: 120 },
+    { key: 'EMPIRE_FIGHTER_TIE_SA', category: 'FIGHTER', hullPrice: 190 },
     { key: 'EMPIRE_CORVETTE_LISTENER', category: 'CORVETTE' },
     { key: 'EMPIRE_CORVETTE_LISTENER', category: 'CORVETTE', variant: CARTOGRAPHER_VARIANT },
     { key: 'EMPIRE_CORVETTE_RENDILI', category: 'CORVETTE' },

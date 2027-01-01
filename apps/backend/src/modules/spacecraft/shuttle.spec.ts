@@ -50,7 +50,7 @@ describe('Shuttle API and system', () => {
     await controller.store(9, req, { targetId: 10 });
     await controller.land(9, req, { colonyId: 11 });
     expect(service.get).toHaveBeenCalledWith(9, 7);
-    expect(service.launch).toHaveBeenCalledWith(9, 7, commodityId(21401));
+    expect(service.launch).toHaveBeenCalledWith(9, 7, commodityId(21401), undefined);
     expect(service.store).toHaveBeenCalledWith(9, 7, 10);
     expect(service.land).toHaveBeenCalledWith(9, 7, 11);
   });

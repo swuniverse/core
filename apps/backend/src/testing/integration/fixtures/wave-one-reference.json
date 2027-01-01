@@ -22898,34 +22898,6 @@
       "description": "Mächtige Energiewaffe für Großkampfschiffe"
     },
     {
-      "name": "Ionenkanone",
-      "costs": {
-        "beskar": 0,
-        "credits": 5000,
-        "buildTime": 60,
-        "durastahl": 220,
-        "tibannaGas": 80,
-        "energiemodule": 60,
-        "kyberKristalle": 40,
-        "kristallinesSilizium": 180
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "secret": {
-        "baseDamage": 10,
-        "weaponFamily": "DISRUPTOR",
-        "tibannaConsumption": 10
-      },
-      "category": "WEAPONS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Ionentechnologie",
-        "level": 1
-      },
-      "description": "Spezialisierte Waffe zur Deaktivierung feindlicher Systeme"
-    },
-    {
       "name": "Protonentorpedo-Werfer",
       "costs": {
         "beskar": 50,
@@ -23011,35 +22983,6 @@
         "level": 2
       },
       "description": "Militärischer Torpedowerfer mit verstärkten Abschussröhren"
-    },
-    {
-      "name": "Protonenraketen-System",
-      "costs": {
-        "beskar": 50,
-        "credits": 12000,
-        "buildTime": 120,
-        "durastahl": 500,
-        "tibannaGas": 200,
-        "energiemodule": 150,
-        "kyberKristalle": 100,
-        "kristallinesSilizium": 300
-      },
-      "public": {
-        "baseCrewCapacity": 2
-      },
-      "secret": {
-        "baseDamage": 30,
-        "weaponFamily": "TORPEDO",
-        "tibannaConsumption": 20,
-        "projectileDamageMultiplier": 1
-      },
-      "category": "WEAPONS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Raketentechnik",
-        "level": 2
-      },
-      "description": "Kompatibilitätsalias für ältere installierte Torpedowerfer"
     },
     {
       "name": "Standard-Deflektorschild",
@@ -23360,84 +23303,6 @@
       "description": "Ablative Beskar-Panzerung mit maximalem Projektilschutz"
     },
     {
-      "name": "Standard-Scanner",
-      "costs": {
-        "beskar": 0,
-        "credits": 1500,
-        "buildTime": 25,
-        "durastahl": 80,
-        "tibannaGas": 20,
-        "energiemodule": 40,
-        "kyberKristalle": 10,
-        "kristallinesSilizium": 120
-      },
-      "public": {
-        "baseSensorRange": 2,
-        "baseCrewCapacity": 1
-      },
-      "secret": {
-        "tibannaConsumption": 2
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegendes Sensorsystem für Navigation und Zielerfassung"
-    },
-    {
-      "name": "Militär-Scanner",
-      "costs": {
-        "beskar": 0,
-        "credits": 4000,
-        "buildTime": 50,
-        "durastahl": 180,
-        "tibannaGas": 50,
-        "energiemodule": 100,
-        "kyberKristalle": 30,
-        "kristallinesSilizium": 250
-      },
-      "public": {
-        "baseSensorRange": 4,
-        "baseCrewCapacity": 2
-      },
-      "secret": {
-        "tibannaConsumption": 4
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Sensortechnik",
-        "level": 1
-      },
-      "description": "Verbessertes Sensorsystem für erweiterte Reichweite"
-    },
-    {
-      "name": "Elite-Aufklärer",
-      "costs": {
-        "beskar": 20,
-        "credits": 9000,
-        "buildTime": 90,
-        "durastahl": 350,
-        "tibannaGas": 120,
-        "energiemodule": 200,
-        "kyberKristalle": 80,
-        "kristallinesSilizium": 500
-      },
-      "public": {
-        "baseSensorRange": 6,
-        "baseCrewCapacity": 3
-      },
-      "secret": {
-        "tibannaConsumption": 6
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Erweiterte Sensortechnik",
-        "level": 2
-      },
-      "description": "Hochpräzise Sensoren für strategische Aufklärung"
-    },
-    {
       "name": "Matrixsensoren",
       "costs": {
         "beskar": 0,
@@ -23514,133 +23379,6 @@
       "description": "Astromechdroiden halten dein Schiff am Laufen. Vom Feuerleitsystem und Waffenkoordination zur Navigation und Reparatur - Ohne Droiden wird es nahezu unmöglich geradeaus zu fliegen"
     },
     {
-      "name": "Standard-Frachtraum",
-      "costs": {
-        "beskar": 0,
-        "credits": 2000,
-        "buildTime": 40,
-        "durastahl": 300,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 0
-      },
-      "public": {
-        "baseCrewCapacity": 0,
-        "baseCargoCapacity": 50
-      },
-      "secret": {
-        "tibannaConsumption": 0
-      },
-      "category": "CARGO",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegender Lagerraum für Güter und Ressourcen"
-    },
-    {
-      "name": "Verstärkter Frachtraum",
-      "costs": {
-        "beskar": 0,
-        "credits": 5000,
-        "buildTime": 80,
-        "durastahl": 600,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 50
-      },
-      "public": {
-        "baseCrewCapacity": 1,
-        "baseCargoCapacity": 100
-      },
-      "secret": {
-        "tibannaConsumption": 0
-      },
-      "category": "CARGO",
-      "maxLevel": 10,
-      "research": {
-        "name": "Lagertechnik",
-        "level": 1
-      },
-      "description": "Erweiterter Lagerraum mit verbesserter Effizienz"
-    },
-    {
-      "name": "Standard-Lebenserhaltung",
-      "costs": {
-        "beskar": 0,
-        "credits": 2500,
-        "buildTime": 60,
-        "durastahl": 150,
-        "tibannaGas": 30,
-        "energiemodule": 50,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 100
-      },
-      "public": {
-        "baseCrewCapacity": 5
-      },
-      "secret": {
-        "tibannaConsumption": 3
-      },
-      "category": "LIFE_SUPPORT",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegende Atmosphärenregulierung und Crew-Unterstützung"
-    },
-    {
-      "name": "Erweiterte Lebenserhaltung",
-      "costs": {
-        "beskar": 0,
-        "credits": 6000,
-        "buildTime": 120,
-        "durastahl": 300,
-        "tibannaGas": 80,
-        "energiemodule": 120,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 200
-      },
-      "public": {
-        "baseCrewCapacity": 10
-      },
-      "secret": {
-        "tibannaConsumption": 5
-      },
-      "category": "LIFE_SUPPORT",
-      "maxLevel": 10,
-      "research": {
-        "name": "Lebenserhaltungssysteme",
-        "level": 1
-      },
-      "description": "Verbessertes System für größere Besatzungen"
-    },
-    {
-      "name": "Standard-Traktorstrahl",
-      "costs": {
-        "beskar": 0,
-        "credits": 8000,
-        "buildTime": 100,
-        "durastahl": 300,
-        "tibannaGas": 100,
-        "energiemodule": 200,
-        "kyberKristalle": 50,
-        "kristallinesSilizium": 400
-      },
-      "public": {
-        "baseSensorRange": 1,
-        "baseCrewCapacity": 2
-      },
-      "secret": {
-        "tibannaConsumption": 10
-      },
-      "category": "TRACTOR_BEAM",
-      "maxLevel": 10,
-      "research": {
-        "name": "Gravitationstechnik",
-        "level": 2
-      },
-      "description": "Gravitationsprojektor zum Erfassen von Objekten"
-    },
-    {
       "name": "Standard-Hyperantrieb",
       "costs": {
         "beskar": 0,
@@ -23694,34 +23432,6 @@
       "description": "Verbesserter Hyperantrieb der Rebellenallianz"
     },
     {
-      "name": "Militär-Hyperantrieb",
-      "costs": {
-        "beskar": 50,
-        "credits": 25000,
-        "buildTime": 240,
-        "durastahl": 800,
-        "tibannaGas": 400,
-        "energiemodule": 200,
-        "kyberKristalle": 150,
-        "kristallinesSilizium": 600
-      },
-      "public": {
-        "baseCrewCapacity": 3,
-        "hyperdriveRating": 1,
-        "baseWarpdriveCapacity": 40
-      },
-      "secret": {
-        "tibannaConsumption": 12
-      },
-      "category": "HYPERDRIVE",
-      "maxLevel": 10,
-      "research": {
-        "name": "Erweiterte Antriebstechnik",
-        "level": 2
-      },
-      "description": "Hochmoderner Hyperantrieb für militärische Schiffe"
-    },
-    {
       "name": "Energieverteiler",
       "costs": {
         "beskar": 0,
@@ -23745,30 +23455,6 @@
       "maxLevel": 10,
       "research": null,
       "description": "EPS-Verteilermodul zur stabileren Energieversorgung kleiner Schiffe"
-    },
-    {
-      "name": "Leichter Hypermaterie-Reaktor",
-      "costs": {
-        "beskar": 0,
-        "credits": 0,
-        "buildTime": 0,
-        "durastahl": 0,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 0
-      },
-      "public": {
-        "baseCrewCapacity": 0,
-        "baseReactorOutput": 10
-      },
-      "secret": {
-        "tibannaConsumption": 0
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": null,
-      "description": "Einfacher Einstiegsreaktor für kleine Schiffe"
     },
     {
       "name": "Hypermaterie-Reaktor",
@@ -23956,32 +23642,6 @@
       "description": "Ein Schiffshangar bringt 5 Landeplätze für Kleinschiffe. Hangars können mehrfach eingebaut werden, um Platz für Schiffe bis hin zu Fregatten zu schaffen."
     },
     {
-      "name": "Hypermaterie-Transferkoppler",
-      "costs": {
-        "beskar": 10,
-        "credits": 12000,
-        "buildTime": 120,
-        "durastahl": 350,
-        "tibannaGas": 120,
-        "energiemodule": 140,
-        "kyberKristalle": 80,
-        "kristallinesSilizium": 260
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "secret": {
-        "tibannaConsumption": 0
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": {
-        "name": "Reaktortechnik",
-        "level": 1
-      },
-      "description": "Überträgt Reaktorladung an andere Schiffe am selben Feld"
-    },
-    {
       "name": "Hyperantriebs-Notladegerät",
       "costs": {
         "beskar": 20,
@@ -24033,32 +23693,6 @@
         "level": 3
       },
       "description": "Hochleistungsscanner zur Erkennung von Hyperraum-Signaturen"
-    },
-    {
-      "name": "Peilsender",
-      "costs": {
-        "beskar": 20,
-        "credits": 20000,
-        "buildTime": 200,
-        "durastahl": 400,
-        "tibannaGas": 150,
-        "energiemodule": 200,
-        "kyberKristalle": 100,
-        "kristallinesSilizium": 300
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "secret": {
-        "tibannaConsumption": 7
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": {
-        "name": "Erweiterte Sensorik",
-        "level": 2
-      },
-      "description": "Markiert ein fremdes Schiff und übermittelt dessen Position für eine begrenzte Zeit"
     },
     {
       "name": "Gravitationswellenscanner",
@@ -24230,29 +23864,6 @@
       "description": "Mächtige Energiewaffe für Großkampfschiffe"
     },
     {
-      "name": "Ionenkanone",
-      "costs": {
-        "beskar": 0,
-        "credits": 5000,
-        "buildTime": 60,
-        "durastahl": 220,
-        "tibannaGas": 80,
-        "energiemodule": 60,
-        "kyberKristalle": 40,
-        "kristallinesSilizium": 180
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "category": "WEAPONS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Ionentechnologie",
-        "level": 1
-      },
-      "description": "Spezialisierte Waffe zur Deaktivierung feindlicher Systeme"
-    },
-    {
       "name": "Protonentorpedo-Werfer",
       "costs": {
         "beskar": 50,
@@ -24320,29 +23931,6 @@
         "level": 2
       },
       "description": "Militärischer Torpedowerfer mit verstärkten Abschussröhren"
-    },
-    {
-      "name": "Protonenraketen-System",
-      "costs": {
-        "beskar": 50,
-        "credits": 12000,
-        "buildTime": 120,
-        "durastahl": 500,
-        "tibannaGas": 200,
-        "energiemodule": 150,
-        "kyberKristalle": 100,
-        "kristallinesSilizium": 300
-      },
-      "public": {
-        "baseCrewCapacity": 2
-      },
-      "category": "WEAPONS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Raketentechnik",
-        "level": 2
-      },
-      "description": "Kompatibilitätsalias für ältere installierte Torpedowerfer"
     },
     {
       "name": "Standard-Deflektorschild",
@@ -24582,75 +24170,6 @@
       "description": "Ablative Beskar-Panzerung mit maximalem Projektilschutz"
     },
     {
-      "name": "Standard-Scanner",
-      "costs": {
-        "beskar": 0,
-        "credits": 1500,
-        "buildTime": 25,
-        "durastahl": 80,
-        "tibannaGas": 20,
-        "energiemodule": 40,
-        "kyberKristalle": 10,
-        "kristallinesSilizium": 120
-      },
-      "public": {
-        "baseSensorRange": 2,
-        "baseCrewCapacity": 1
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegendes Sensorsystem für Navigation und Zielerfassung"
-    },
-    {
-      "name": "Militär-Scanner",
-      "costs": {
-        "beskar": 0,
-        "credits": 4000,
-        "buildTime": 50,
-        "durastahl": 180,
-        "tibannaGas": 50,
-        "energiemodule": 100,
-        "kyberKristalle": 30,
-        "kristallinesSilizium": 250
-      },
-      "public": {
-        "baseSensorRange": 4,
-        "baseCrewCapacity": 2
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Sensortechnik",
-        "level": 1
-      },
-      "description": "Verbessertes Sensorsystem für erweiterte Reichweite"
-    },
-    {
-      "name": "Elite-Aufklärer",
-      "costs": {
-        "beskar": 20,
-        "credits": 9000,
-        "buildTime": 90,
-        "durastahl": 350,
-        "tibannaGas": 120,
-        "energiemodule": 200,
-        "kyberKristalle": 80,
-        "kristallinesSilizium": 500
-      },
-      "public": {
-        "baseSensorRange": 6,
-        "baseCrewCapacity": 3
-      },
-      "category": "SENSORS",
-      "maxLevel": 10,
-      "research": {
-        "name": "Erweiterte Sensortechnik",
-        "level": 2
-      },
-      "description": "Hochpräzise Sensoren für strategische Aufklärung"
-    },
-    {
       "name": "Matrixsensoren",
       "costs": {
         "beskar": 0,
@@ -24718,118 +24237,6 @@
       "description": "Astromechdroiden halten dein Schiff am Laufen. Vom Feuerleitsystem und Waffenkoordination zur Navigation und Reparatur - Ohne Droiden wird es nahezu unmöglich geradeaus zu fliegen"
     },
     {
-      "name": "Standard-Frachtraum",
-      "costs": {
-        "beskar": 0,
-        "credits": 2000,
-        "buildTime": 40,
-        "durastahl": 300,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 0
-      },
-      "public": {
-        "baseCrewCapacity": 0,
-        "baseCargoCapacity": 50
-      },
-      "category": "CARGO",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegender Lagerraum für Güter und Ressourcen"
-    },
-    {
-      "name": "Verstärkter Frachtraum",
-      "costs": {
-        "beskar": 0,
-        "credits": 5000,
-        "buildTime": 80,
-        "durastahl": 600,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 50
-      },
-      "public": {
-        "baseCrewCapacity": 1,
-        "baseCargoCapacity": 100
-      },
-      "category": "CARGO",
-      "maxLevel": 10,
-      "research": {
-        "name": "Lagertechnik",
-        "level": 1
-      },
-      "description": "Erweiterter Lagerraum mit verbesserter Effizienz"
-    },
-    {
-      "name": "Standard-Lebenserhaltung",
-      "costs": {
-        "beskar": 0,
-        "credits": 2500,
-        "buildTime": 60,
-        "durastahl": 150,
-        "tibannaGas": 30,
-        "energiemodule": 50,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 100
-      },
-      "public": {
-        "baseCrewCapacity": 5
-      },
-      "category": "LIFE_SUPPORT",
-      "maxLevel": 10,
-      "research": null,
-      "description": "Grundlegende Atmosphärenregulierung und Crew-Unterstützung"
-    },
-    {
-      "name": "Erweiterte Lebenserhaltung",
-      "costs": {
-        "beskar": 0,
-        "credits": 6000,
-        "buildTime": 120,
-        "durastahl": 300,
-        "tibannaGas": 80,
-        "energiemodule": 120,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 200
-      },
-      "public": {
-        "baseCrewCapacity": 10
-      },
-      "category": "LIFE_SUPPORT",
-      "maxLevel": 10,
-      "research": {
-        "name": "Lebenserhaltungssysteme",
-        "level": 1
-      },
-      "description": "Verbessertes System für größere Besatzungen"
-    },
-    {
-      "name": "Standard-Traktorstrahl",
-      "costs": {
-        "beskar": 0,
-        "credits": 8000,
-        "buildTime": 100,
-        "durastahl": 300,
-        "tibannaGas": 100,
-        "energiemodule": 200,
-        "kyberKristalle": 50,
-        "kristallinesSilizium": 400
-      },
-      "public": {
-        "baseSensorRange": 1,
-        "baseCrewCapacity": 2
-      },
-      "category": "TRACTOR_BEAM",
-      "maxLevel": 10,
-      "research": {
-        "name": "Gravitationstechnik",
-        "level": 2
-      },
-      "description": "Gravitationsprojektor zum Erfassen von Objekten"
-    },
-    {
       "name": "Standard-Hyperantrieb",
       "costs": {
         "beskar": 0,
@@ -24877,31 +24284,6 @@
       "description": "Verbesserter Hyperantrieb der Rebellenallianz"
     },
     {
-      "name": "Militär-Hyperantrieb",
-      "costs": {
-        "beskar": 50,
-        "credits": 25000,
-        "buildTime": 240,
-        "durastahl": 800,
-        "tibannaGas": 400,
-        "energiemodule": 200,
-        "kyberKristalle": 150,
-        "kristallinesSilizium": 600
-      },
-      "public": {
-        "baseCrewCapacity": 3,
-        "hyperdriveRating": 1,
-        "baseWarpdriveCapacity": 40
-      },
-      "category": "HYPERDRIVE",
-      "maxLevel": 10,
-      "research": {
-        "name": "Erweiterte Antriebstechnik",
-        "level": 2
-      },
-      "description": "Hochmoderner Hyperantrieb für militärische Schiffe"
-    },
-    {
       "name": "Energieverteiler",
       "costs": {
         "beskar": 0,
@@ -24922,27 +24304,6 @@
       "maxLevel": 10,
       "research": null,
       "description": "EPS-Verteilermodul zur stabileren Energieversorgung kleiner Schiffe"
-    },
-    {
-      "name": "Leichter Hypermaterie-Reaktor",
-      "costs": {
-        "beskar": 0,
-        "credits": 0,
-        "buildTime": 0,
-        "durastahl": 0,
-        "tibannaGas": 0,
-        "energiemodule": 0,
-        "kyberKristalle": 0,
-        "kristallinesSilizium": 0
-      },
-      "public": {
-        "baseCrewCapacity": 0,
-        "baseReactorOutput": 10
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": null,
-      "description": "Einfacher Einstiegsreaktor für kleine Schiffe"
     },
     {
       "name": "Hypermaterie-Reaktor",
@@ -25107,29 +24468,6 @@
       "description": "Ein Schiffshangar bringt 5 Landeplätze für Kleinschiffe. Hangars können mehrfach eingebaut werden, um Platz für Schiffe bis hin zu Fregatten zu schaffen."
     },
     {
-      "name": "Hypermaterie-Transferkoppler",
-      "costs": {
-        "beskar": 10,
-        "credits": 12000,
-        "buildTime": 120,
-        "durastahl": 350,
-        "tibannaGas": 120,
-        "energiemodule": 140,
-        "kyberKristalle": 80,
-        "kristallinesSilizium": 260
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": {
-        "name": "Reaktortechnik",
-        "level": 1
-      },
-      "description": "Überträgt Reaktorladung an andere Schiffe am selben Feld"
-    },
-    {
       "name": "Hyperantriebs-Notladegerät",
       "costs": {
         "beskar": 20,
@@ -25175,29 +24513,6 @@
         "level": 3
       },
       "description": "Hochleistungsscanner zur Erkennung von Hyperraum-Signaturen"
-    },
-    {
-      "name": "Peilsender",
-      "costs": {
-        "beskar": 20,
-        "credits": 20000,
-        "buildTime": 200,
-        "durastahl": 400,
-        "tibannaGas": 150,
-        "energiemodule": 200,
-        "kyberKristalle": 100,
-        "kristallinesSilizium": 300
-      },
-      "public": {
-        "baseCrewCapacity": 1
-      },
-      "category": "SPECIAL",
-      "maxLevel": 1,
-      "research": {
-        "name": "Erweiterte Sensorik",
-        "level": 2
-      },
-      "description": "Markiert ein fremdes Schiff und übermittelt dessen Position für eine begrenzte Zeit"
     },
     {
       "name": "Gravitationswellenscanner",

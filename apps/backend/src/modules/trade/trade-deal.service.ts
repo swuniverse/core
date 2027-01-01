@@ -11,7 +11,6 @@ import { GameDataService } from '../game-data/game-data.service';
 import { plannedSensorRange, plannedTorpedo, plannedWeaponDamage, type PlanFactsModule } from '../game-data/plan-facts';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
-import { calculateShipCrewRequired } from '../spacecraft/ship-crew-required';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradeDeal } from './entities/trade-deal.entity';
@@ -248,66 +247,71 @@ export class TradeDealService {
     const plans = await manager.find(AdminShipBuildplan, { where: { id: In(ids) } });
     const classes = await manager.find(ShipClassDef, { where: { id: In(plans.map((plan) => plan.shipClassId)) } });
     const classById = new Map(classes.map((shipClass) => [shipClass.id, shipClass]));
-    return new Map(plans.map((plan) => {
-      const shipClass = classById.get(plan.shipClassId);
-      const modules = (plan.moduleSelections ?? []).map((selection) => {
-        const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
-        return {
-          commodityId: selection.commodityId,
-          name: item?.displayName ?? this.commodityName(selection.commodityId),
-          type: item?.shipyardType ?? null,
-          crew: item?.shipyardModuleStats?.crew ?? 0,
-        };
-      });
-      const stats = shipClass
-        ? new SpacecraftStatsService(this.gameData).calculateStats(
-            shipClass,
-            (plan.moduleSelections ?? []).flatMap((selection) => {
-              const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
-              return item?.moduleType
-                ? [Object.assign(new SpacecraftModule(), { moduleType: item.moduleType, level: item.moduleLevel ?? 1, integrity: 100, isActive: true })]
-                : [];
-            }),
-          )
-        : null;
-      const formulas = this.gameData.getCombatFormulas();
-      const factsModules: PlanFactsModule[] = (plan.moduleSelections ?? []).flatMap((selection) => {
-        const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
-        if (!item?.moduleType) return [];
-        const definition = this.gameData.getAllModules().find((candidate) => candidate.name === item.moduleType);
-        return [{
-          shipyardType: item.shipyardType,
-          level: item.moduleLevel ?? 1,
-          baseDamage: (definition?.secret as Record<string, number> | undefined)?.baseDamage,
-          baseSensorRange: (definition?.public as Record<string, number> | undefined)?.baseSensorRange,
-          torpedoFactor: (definition?.secret as Record<string, number> | undefined)?.projectileDamageMultiplier,
-        }];
-      });
-      return [plan.id, {
-        id: plan.id,
-        name: plan.name,
-        shipClassId: plan.shipClassId,
-        shipClassKey: shipClass?.key ?? null,
-        shipClassName: shipClass?.name ?? `Rumpf #${plan.shipClassId}`,
-        crew: shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0,
-        crewMax: Math.max(shipClass?.crewMax ?? 0, shipClass ? calculateShipCrewRequired(this.gameData, shipClass, plan.moduleSelections.map((selection) => selection.commodityId)) : 0),
-        cargo: stats?.cargoMax ?? 0,
-        flightCost: shipClass?.flightEnergyCost ?? 1,
-        warpdrive: stats?.warpdriveMax ?? 0,
-        eps: stats?.epsMax ?? 0,
-        hull: stats?.hullMax ?? 0,
-        shield: stats?.shieldsMax ?? 0,
-        weaponDamage: plannedWeaponDamage(factsModules, {
-          levelScaling: formulas.damage.level_scaling,
-          categoryDamage: formulas.ship_class_modifiers[shipClass?.category ?? '']?.damage ?? 1,
-          baseMultiplier: formulas.damage.base_multiplier,
-        }),
-        sensorRange: plannedSensorRange(factsModules),
-        torpedo: plannedTorpedo(factsModules, shipClass?.category ?? '', this.gameData.getAllTorpedoTypes()),
-        evadeChance: stats?.evadeChance ?? 0,
-        modules: modules.map(({ crew: _crew, ...module }) => module),
+    return new Map(plans.map((plan) => [plan.id, this.describePlan(plan, classById.get(plan.shipClassId))]));
+  }
+
+  /** Hull, modules and values of a fit, saved as a buildplan or not. */
+  describePlan(
+    plan: Pick<AdminShipBuildplan, 'id' | 'name' | 'shipClassId' | 'moduleSelections'>,
+    shipClass: ShipClassDef | undefined,
+  ): TradeDealBuildplanDto {
+    const modules = (plan.moduleSelections ?? []).map((selection) => {
+      const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+      return {
+        commodityId: selection.commodityId,
+        name: item?.displayName ?? this.commodityName(selection.commodityId),
+        type: item?.shipyardType ?? null,
+        crew: item?.shipyardModuleStats?.crew ?? 0,
+      };
+    });
+    const stats = shipClass
+      ? new SpacecraftStatsService(this.gameData).calculateStats(
+          shipClass,
+          (plan.moduleSelections ?? []).flatMap((selection) => {
+            const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+            return item?.moduleType
+              ? [Object.assign(new SpacecraftModule(), { moduleType: item.moduleType, level: item.moduleLevel ?? 1, integrity: 100, isActive: true })]
+              : [];
+          }),
+        )
+      : null;
+    const formulas = this.gameData.getCombatFormulas();
+    const factsModules: PlanFactsModule[] = (plan.moduleSelections ?? []).flatMap((selection) => {
+      const item = this.gameData.getFabricationItemByOutputCommodity(selection.commodityId);
+      if (!item?.moduleType) return [];
+      const definition = this.gameData.getAllModules().find((candidate) => candidate.name === item.moduleType);
+      return [{
+        shipyardType: item.shipyardType,
+        level: item.moduleLevel ?? 1,
+        baseDamage: (definition?.secret as Record<string, number> | undefined)?.baseDamage,
+        baseSensorRange: (definition?.public as Record<string, number> | undefined)?.baseSensorRange,
+        torpedoFactor: (definition?.secret as Record<string, number> | undefined)?.projectileDamageMultiplier,
       }];
-    }));
+    });
+    return {
+      id: plan.id,
+      name: plan.name,
+      shipClassId: plan.shipClassId,
+      shipClassKey: shipClass?.key ?? null,
+      shipClassName: shipClass?.name ?? `Rumpf #${plan.shipClassId}`,
+      crew: shipClass?.crewMin ?? 0,
+      crewMax: shipClass?.crewMax ?? 0,
+      cargo: stats?.cargoMax ?? 0,
+      flightCost: shipClass?.flightEnergyCost ?? 1,
+      warpdrive: stats?.warpdriveMax ?? 0,
+      eps: stats?.epsMax ?? 0,
+      hull: stats?.hullMax ?? 0,
+      shield: stats?.shieldsMax ?? 0,
+      weaponDamage: plannedWeaponDamage(factsModules, {
+        levelScaling: formulas.damage.level_scaling,
+        categoryDamage: formulas.ship_class_modifiers[shipClass?.category ?? '']?.damage ?? 1,
+        baseMultiplier: formulas.damage.base_multiplier,
+      }),
+      sensorRange: plannedSensorRange(factsModules),
+      torpedo: plannedTorpedo(factsModules, shipClass?.category ?? '', this.gameData.getAllTorpedoTypes()),
+      evadeChance: stats?.evadeChance ?? 0,
+      modules: modules.map(({ crew: _crew, ...module }) => module),
+    };
   }
 
   private toDto(
@@ -375,7 +379,7 @@ export async function highestBids(manager: EntityManager, deals: TradeDeal[]): P
   return new Map(bids.map((bid) => [bid.dealId, bid]));
 }
 
-async function addToAccount(manager: EntityManager, tradePostId: number, userId: number, commodityId: number, amount: number) {
+export async function addToAccount(manager: EntityManager, tradePostId: number, userId: number, commodityId: number, amount: number) {
   const row =
     (await manager.findOne(TradeAccountStorage, {
       where: { tradePostId, userId, commodityId },

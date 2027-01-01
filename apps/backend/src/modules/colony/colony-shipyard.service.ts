@@ -56,12 +56,17 @@ import {
   ColonyShipBuildQueue,
   ColonyShipBuildQueueMode,
   ColonyShipBuildQueueStatus,
+  type ColonyShipRetrofitSnapshot,
   ShipBuildSource,
 } from './entities/colony-ship-build-queue.entity';
 import { ColonyStorage } from './entities/colony-storage.entity';
 import { Colony } from './entities/colony.entity';
 import { resolveColonyLocation } from './colony-location';
 import { spacecraftMessageTarget } from '../spacecraft/spacecraft-status.util';
+import { landedModules, type LandedShip, newHullAsShip, newHulls, pickLandedShip } from '../spacecraft/landed-ship';
+
+/** Runs in the completing transaction with the name of the refitted ship, which stays in the hangar. */
+export type LandedRefitHandler = (manager: EntityManager, shipName: string) => Promise<void>;
 
 @Injectable()
 export class ColonyShipyardService {
@@ -397,52 +402,6 @@ export class ColonyShipyardService {
     return user?.faction ?? null;
   }
 
-  /** Crew of a built spacecraft from its hull and installed modules, as on build and retrofit. */
-  installedCrewRequired(
-    shipClass: ShipClassDef,
-    modules: SpacecraftModule[],
-  ): number {
-    return this.calculateCrewRequired(
-      shipClass,
-      this.normalizeInstalledModuleSelections(shipClass, modules),
-    );
-  }
-
-  private calculateCrewRequired(
-    shipClass: ShipClassDef,
-    moduleSelections: ShipModuleSelection[],
-  ): number {
-    // Hangar hulls designed in the fighter yard (Hawk, Zeta) always need one crew member.
-    if (this.gameData.buildsLikeFighterInYard?.(shipClass)) return 1;
-    const modules = moduleSelections.flatMap((selection) => {
-      const item = this.gameData.getFabricationItemByOutputCommodity(
-        selection.commodityId,
-      );
-      return item?.moduleType
-        ? [
-            {
-              moduleType: item.moduleType,
-              level: item.moduleLevel ?? 1,
-            } as SpacecraftModule,
-          ]
-        : [];
-    });
-    return Math.max(
-      0,
-      shipClass.crewMin +
-        modules.reduce((sum, module) => {
-          const item = this.gameData
-            .getAllFabricationItems()
-            .find(
-              (candidate) =>
-                candidate.moduleType === module.moduleType &&
-                candidate.moduleLevel === module.level,
-            );
-          return sum + (item?.shipyardModuleStats?.crew ?? 0);
-        }, 0),
-    );
-  }
-
   private normalizeInstalledModuleSelections(
     shipClass: ShipClassDef,
     modules: SpacecraftModule[],
@@ -633,8 +592,74 @@ export class ColonyShipyardService {
       throw new BadRequestException('Ship already has an active shipyard job');
     }
 
+    return this.queueRetrofit(colony, userId, ship.shipClassId, moduleSelections, buildPlanName, buildingFunctionId, {
+      name: ship.name,
+      spacecraftId: ship.id,
+      modules: () => this.spacecraftModuleRepo.find({ where: { spacecraftId: ship.id }, order: { id: 'ASC' } }),
+    });
+  }
+
+  /** Refit of a ship standing in the hangar: a landed one by its key, or a new hull without one. */
+  async queueLandedRetrofit(
+    colonyId: number,
+    userId: number,
+    shipClassId: number,
+    landedKey: string | undefined,
+    moduleSelections: ShipModuleSelection[] = [],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ): Promise<ColonyShipBuildQueue> {
+    const colony = await this.findOne(colonyId, userId);
+    if (getColonyChangeable(colony).isBlockaded) {
+      throw new BadRequestException(
+        'Ship retrofit is not possible while the colony is blockaded',
+      );
+    }
+    const shipClass = await this.shipClassRepo.findOneBy({ id: shipClassId });
+    const commodityId = shipClass && this.gameData.getHangarShipDef(shipClass.key)?.hangarCommodityId;
+    if (!shipClass || !commodityId) throw new BadRequestException('Unknown ship class');
+    const choose = (row: ColonyStorage | null | undefined): LandedShip => {
+      if (landedKey) return pickLandedShip(row, landedKey)!;
+      if (newHulls(row) < 1) throw new BadRequestException('Dieses Schiff steht nicht mehr im Hangar');
+      return newHullAsShip(this.gameData, shipClass);
+    };
+    const ship = choose(await this.storageRepo.findOne({ where: { colonyId: colony.id, commodityId } }));
+    return this.queueRetrofit(colony, userId, shipClassId, moduleSelections, buildPlanName, buildingFunctionId, {
+      name: ship.name,
+      spacecraftId: null,
+      modules: async () => landedModules(ship),
+      snapshot: { landedKey: ship.key, newHull: !landedKey },
+      reserve: async (manager) => {
+        const rows = manager.getRepository(ColonyStorage);
+        const row = await rows.findOne({ where: { colonyId: colony.id, commodityId }, lock: { mode: 'pessimistic_write' } });
+        choose(row);
+        if (!row) return;
+        row.landedShips = [
+          ...(row.landedShips ?? []).filter(({ key }) => key !== ship.key),
+          { ...ship, refitting: true },
+        ];
+        await rows.save(row);
+      },
+    });
+  }
+
+  private async queueRetrofit(
+    colony: Colony,
+    userId: number,
+    shipClassId: number,
+    moduleSelections: ShipModuleSelection[],
+    buildPlanName: string | undefined,
+    buildingFunctionId: number | undefined,
+    target: {
+      name: string;
+      spacecraftId: number | null;
+      modules: () => Promise<SpacecraftModule[]>;
+      snapshot?: Pick<ColonyShipRetrofitSnapshot, 'landedKey' | 'newHull'>;
+      reserve?: (manager: EntityManager) => Promise<void>;
+    },
+  ): Promise<ColonyShipBuildQueue> {
     const shipClass = await this.shipClassRepo.findOneBy({
-      id: ship.shipClassId,
+      id: shipClassId,
     });
     if (!shipClass || shipClass.isNpc) {
       throw new BadRequestException('Unknown ship class');
@@ -659,17 +684,14 @@ export class ColonyShipyardService {
     const selectedModuleTypes = prepared.moduleTypes;
     const epsCost = this.getRumpEpsCost(shipClass);
 
-    const installedModules = await this.spacecraftModuleRepo.find({
-      where: { spacecraftId: ship.id },
-      order: { id: 'ASC' },
-    });
+    const installedModules = await target.modules();
     const oldModuleSelections = this.normalizeInstalledModuleSelections(
       shipClass,
       installedModules,
     );
     if (
-      this.createBuildplanSignature(ship.shipClassId, oldModuleSelections) ===
-      this.createBuildplanSignature(ship.shipClassId, selectedModuleSelections)
+      this.createBuildplanSignature(shipClassId, oldModuleSelections) ===
+      this.createBuildplanSignature(shipClassId, selectedModuleSelections)
     ) {
       throw new BadRequestException('No retrofit changes selected');
     }
@@ -685,13 +707,13 @@ export class ColonyShipyardService {
     );
 
     const buildPlanSignature = this.createBuildplanSignature(
-      ship.shipClassId,
+      shipClassId,
       selectedModuleSelections,
     );
     const buildPlan = await this.core.createBuildplan(
       {
         userId,
-        shipClassId: ship.shipClassId,
+        shipClassId,
         name: buildPlanName?.trim() || `${shipClass.name} Retrofit`,
         moduleSelections: selectedModuleSelections,
       },
@@ -702,11 +724,11 @@ export class ColonyShipyardService {
     const queue = this.shipBuildQueueRepo.create({
       colonyId: colony.id,
       userId,
-      shipClassId: ship.shipClassId,
+      shipClassId,
       mode: ColonyShipBuildQueueMode.RETROFIT,
       buildingFunctionId: selectedFunctionId,
-      spacecraftId: ship.id,
-      name: `Umrüstung: ${ship.name}`,
+      spacecraftId: target.spacecraftId,
+      name: `Umrüstung: ${target.name}`,
       buildPlanName: buildPlan.name,
       buildPlanId: buildPlan.id,
       buildPlanSignature,
@@ -720,6 +742,7 @@ export class ColonyShipyardService {
         newModuleTypes: selectedModuleTypes,
         returnedModuleCommodityIds: [],
         consumedModuleCommodityIds,
+        ...target.snapshot,
       },
       finishesAt: await this.timing.dateAfterShipWorkSeconds(userId, buildSeconds),
       status: ColonyShipBuildQueueStatus.QUEUED,
@@ -731,6 +754,7 @@ export class ColonyShipyardService {
       epsCost,
       'Not enough energy for retrofit',
       async (manager) => {
+        await target.reserve?.(manager);
         for (const commodityId of consumedModuleCommodityIds) {
           await this.colonyStorageService.lowerStorage(
             colony,
@@ -779,6 +803,12 @@ export class ColonyShipyardService {
               manager,
             );
           }
+          // The ship is free again; a new hull becomes one again.
+          await this.changeLandedShip(manager, queue, (ship) => {
+            if (queue.retrofitSnapshot?.newHull) return null;
+            const { refitting: _, ...rest } = ship;
+            return rest;
+          });
         }
         queue.status = ColonyShipBuildQueueStatus.CANCELLED;
         return manager.save(ColonyShipBuildQueue, queue);
@@ -1421,6 +1451,7 @@ export class ColonyShipyardService {
   async completeJob(
     job: ColonyShipBuildQueue,
     onCompleted?: ShipbuildingCompletionHandler,
+    onLandedRefit?: LandedRefitHandler,
   ): Promise<Spacecraft | null> {
     if (job.source !== ShipBuildSource.COLONY || job.colonyId == null)
       return null;
@@ -1437,7 +1468,7 @@ export class ColonyShipyardService {
       );
     }
     if (job.mode === ColonyShipBuildQueueMode.RETROFIT) {
-      return this.finishShipRetrofitQueue(colony, job, onCompleted);
+      return this.finishShipRetrofitQueue(colony, job, onCompleted, onLandedRefit);
     }
     return null;
   }
@@ -1572,6 +1603,7 @@ export class ColonyShipyardService {
     colony: Colony,
     job: ColonyShipBuildQueue,
     onCompleted?: ShipbuildingCompletionHandler,
+    onLandedRefit?: LandedRefitHandler,
   ): Promise<Spacecraft | null> {
     return this.withLockedShipyardJob(
       colony,
@@ -1583,11 +1615,78 @@ export class ColonyShipyardService {
           locked.finishesAt > new Date()
         )
           return null;
+        if (locked.retrofitSnapshot?.landedKey) {
+          const name = await this.applyLandedRetrofit(manager, source, locked);
+          if (name) await onLandedRefit?.(manager, name);
+          return null;
+        }
         const ship = await this.applyShipRetrofit(manager, source, locked);
         if (ship) await onCompleted?.(manager, ship);
         return ship;
       },
     );
+  }
+
+  /** Replaces the hangar ship of a refit job by what `change` returns, null for a new hull; returns the ship found. */
+  private async changeLandedShip(
+    manager: EntityManager,
+    job: ColonyShipBuildQueue,
+    change: (ship: LandedShip, shipClass: ShipClassDef) => LandedShip | null,
+  ): Promise<LandedShip | null> {
+    const key = job.retrofitSnapshot?.landedKey;
+    if (!key || job.colonyId == null) return null;
+    const shipClass = await manager.findOneBy(ShipClassDef, { id: job.shipClassId });
+    const commodityId = shipClass && this.gameData.getHangarShipDef(shipClass.key)?.hangarCommodityId;
+    if (!shipClass || !commodityId) return null;
+    const rows = manager.getRepository(ColonyStorage);
+    const row = await rows.findOne({ where: { colonyId: job.colonyId, commodityId }, lock: { mode: 'pessimistic_write' } });
+    const ship = row?.landedShips?.find((entry) => entry.key === key);
+    if (!row || !ship) return null;
+    row.landedShips = row.landedShips.flatMap((entry) => (entry.key === key ? (change(entry, shipClass) ?? []) : [entry]));
+    await rows.save(row);
+    return ship;
+  }
+
+  /** Same exchange as in orbit: changed modules go back to the storage, hull plating is lost. Returns the ship's name. */
+  private async applyLandedRetrofit(
+    manager: EntityManager,
+    colony: Colony,
+    job: ColonyShipBuildQueue,
+  ): Promise<string | null> {
+    const snapshot = job.retrofitSnapshot!;
+    const desired = snapshot.newModuleSelections;
+    const returned: number[] = [];
+    const ship = await this.changeLandedShip(manager, job, ({ refitting: _, ...landed }, shipClass) => {
+      const modules = landedModules(landed);
+      const kept = this.normalizeInstalledModuleSelections(shipClass, modules)
+        .filter(({ slotId, commodityId }) => desired.some((next) => next.slotId === slotId && next.commodityId === commodityId))
+        .map(({ commodityId }) => commodityId);
+      for (const module of modules) {
+        const commodityId = this.resolveModuleCommodityId(module);
+        if (commodityId == null) continue;
+        const index = kept.indexOf(commodityId);
+        if (index >= 0) kept.splice(index, 1);
+        else if (module.category !== 'HULL')
+          returned.push(...Array<number>(moduleCount(shipClass.sizeClass, module.category)).fill(commodityId));
+      }
+      const fit = desired.flatMap(({ slotId, commodityId }) => {
+        const item = this.gameData.getFabricationItemByOutputCommodity(commodityId);
+        return item?.moduleType
+          ? [{ slotId, moduleType: item.moduleType, category: item.shipyardType ?? 'UNKNOWN', level: item.moduleLevel ?? 1 }]
+          : [];
+      });
+      return { ...landed, fit, crewRequired: shipClass.crewMin };
+    });
+    if (ship) {
+      const maxStorage = this.colonyStatsService.calculateSummary(colony).effectiveStorageMax;
+      const stored: number[] = [];
+      for (const commodityId of returned)
+        if (await this.colonyStorageService.upperStorage(colony, commodityId, 1, maxStorage, manager)) stored.push(commodityId);
+      job.retrofitSnapshot = { ...snapshot, returnedModuleCommodityIds: stored };
+    }
+    job.status = ship ? ColonyShipBuildQueueStatus.COMPLETED : ColonyShipBuildQueueStatus.CANCELLED;
+    await manager.save(ColonyShipBuildQueue, job);
+    return ship?.name ?? null;
   }
 
   private async applyShipRetrofit(
@@ -1709,10 +1808,7 @@ export class ColonyShipyardService {
       finalModules,
       await this.spacecraftStatsService.warpdriveFactor(ship.userId),
     );
-    ship.crewRequired = this.calculateCrewRequired(
-      shipClass,
-      desiredSelections,
-    );
+    ship.crewRequired = shipClass.crewMin;
     ship.crewMax = Math.max(ship.crewMax, ship.crewRequired);
     ship.modules = finalModules;
     // A replacement in the same system category must not inherit the old

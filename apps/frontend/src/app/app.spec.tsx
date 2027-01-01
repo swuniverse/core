@@ -167,8 +167,7 @@ function createShipyardLayout(): NonNullable<
     baseStats: {
       moduleLevel: 2,
       baseCrew: 4,
-      baseModuleCrew: 0,
-      fixedCrew: null,
+      reactorLimit: 100,
       baseEvadeChance: 0,
       baseHull: 410,
       baseShield: 410,
@@ -577,7 +576,7 @@ describe('ColonyDetail', () => {
       const detail = createDetail();
       detail.featureAccess!.functions.present = [
         {
-          id: 24,
+          id: 800400016,
           key: 'SHIELD_GENERATOR',
           name: 'Schildgenerator',
           buildingIds: [1],
@@ -1406,7 +1405,7 @@ describe('ColonyDetail', () => {
         researchRequired: 'Waffenmodule Stufe II',
         faction: null,
         displayName: 'Turbolaser Mk III',
-        crewRequired: 2,
+        reactorLoad: 2,
         effects: ['Energiewaffenschaden: +10%'],
         shipyardModuleStats: {
           level: 3,
@@ -1430,7 +1429,7 @@ describe('ColonyDetail', () => {
         researchRequired: 'Schildmodule Stufe I',
         faction: null,
         displayName: 'Particle Shield Mk II',
-        crewRequired: 1,
+        reactorLoad: 1,
         effects: ['Schildkapazität: +10%'],
         shipyardModuleStats: {
           level: 2,
@@ -1454,7 +1453,7 @@ describe('ColonyDetail', () => {
         researchRequired: 'Waffenmodule Stufe I',
         faction: null,
         displayName: 'Torpedobank Mk I',
-        crewRequired: 0,
+        reactorLoad: 0,
         effects: ['Torpedoleistung: +0%'],
         shipyardModuleStats: {
           level: 1,
@@ -1478,7 +1477,7 @@ describe('ColonyDetail', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Spezialmodul Alpha',
-        crewRequired: 0,
+        reactorLoad: 0,
         effects: ['Alpha-Effekt'],
         shipyardModuleStats: null,
       },
@@ -1495,7 +1494,7 @@ describe('ColonyDetail', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Spezialmodul Beta',
-        crewRequired: 0,
+        reactorLoad: 0,
         effects: ['Beta-Effekt'],
         shipyardModuleStats: null,
       },
@@ -1552,7 +1551,7 @@ describe('ColonyDetail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Energiewaffe/ }));
     expect(screen.getByText(/Turbolaser Mk III/)).toBeTruthy();
-    expect(screen.getByText(/Crew 2 · Lager/)).toBeTruthy();
+    expect(screen.getByText(/Reaktorlast \d+ % · Lager/)).toBeTruthy();
     expect(screen.getByText(/Energiewaffenschaden/)).toBeTruthy();
     expect(screen.queryByText(/Torpedobank Mk I/)).toBeNull();
     fireEvent.click(screen.getByText(/Turbolaser Mk III/));
@@ -1565,7 +1564,7 @@ describe('ColonyDetail', () => {
     expect(screen.getByText(/Particle Shield Mk II/)).toBeTruthy();
     expect(screen.getByText(/Schildkapazität: \+10%/)).toBeTruthy();
     fireEvent.click(screen.getByText(/Particle Shield Mk II/));
-    expect(screen.getByText(/benötigt 7 \/ maximal 8/)).toBeTruthy();
+    expect(screen.getByText(/benötigt 4 \/ maximal 8/)).toBeTruthy();
 
     fireEvent.click(screen.getByText('Spezialslot I'));
     expect(screen.getByText(/Spezialmodul Alpha/)).toBeTruthy();

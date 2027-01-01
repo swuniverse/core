@@ -64,7 +64,7 @@ export function validateModule(m: ModuleDef, old?: ModuleDef) {
   }
   fields(
     m.public,
-    'baseHullPoints baseSensorRange baseCargoCapacity baseCrewCapacity baseSpeed canSurfaceScan hyperdriveRating baseEvadeChance baseWarpdriveCapacity baseEpsCapacity baseBatteryCapacity baseReactorOutput',
+    'baseHullPoints baseSensorRange baseCargoCapacity baseCrewCapacity baseSpeed canSurfaceScan hyperdriveRating baseEvadeChance baseWarpdriveCapacity baseEpsCapacity baseBatteryCapacity baseReactorOutput reactorLoad',
   );
   for (const [k, v] of Object.entries(m.public)) {
     if (k === 'canSurfaceScan') check(typeof v === 'boolean', k);
@@ -74,7 +74,7 @@ export function validateModule(m: ModuleDef, old?: ModuleDef) {
   }
   fields(
     m.secret,
-    'baseDamage baseShieldStrength tibannaConsumption projectileResistances shieldFamily torpedoStorageBonus shuttleLaunchCapacity weaponFamily projectileDamageMultiplier',
+    'baseDamage baseShieldStrength tibannaConsumption projectileResistances shieldFamily torpedoStorageBonus shuttleLaunchCapacity weaponFamily projectileDamageMultiplier fighterHitFactor shieldDamageFactor hullDamageFactor',
   );
   check(integer(m.secret.tibannaConsumption), 'tibannaConsumption');
   for (const [k, v] of Object.entries(m.secret)) {

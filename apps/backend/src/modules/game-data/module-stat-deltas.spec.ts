@@ -1,9 +1,9 @@
 import { moduleStatDeltas } from './module-stat-deltas';
 
 describe('moduleStatDeltas', () => {
-  it('scales hull and shield points with the level like the stats service', () => {
-    expect(moduleStatDeltas({ category: 'HULL', public: { baseHullPoints: 100 }, secret: {} }, 3)).toEqual({ hull: 140 });
-    expect(moduleStatDeltas({ category: 'SHIELDS', public: {}, secret: { baseShieldStrength: 50 } }, 1)).toEqual({ shield: 50 });
+  it('gives armour and shields as percent of the class value, whatever the level', () => {
+    expect(moduleStatDeltas({ category: 'HULL', public: { baseHullPoints: 100 }, secret: {} }, 3)).toEqual({ hullPercent: 100 });
+    expect(moduleStatDeltas({ category: 'SHIELDS', public: {}, secret: { baseShieldStrength: 50 } }, 1)).toEqual({ shieldPercent: 50 });
   });
 
   it('separates EPS from reactor output and ignores modules without figures', () => {

@@ -87,8 +87,8 @@ export const serverEn: Record<string, string> = {
   'Unbekanntes Versandmedium': 'Unknown delivery method',
   'Enterversuch in Sektor {{0}}': 'Boarding attempt in sector {{0}}',
   'Die {{0}} entsendet ein Enterkommando auf die {{1}}': 'The {{0}} sends a boarding party to the {{1}}',
-  'Hüllenstärke: {{0}} ({{1}} ggü. {{2}})': 'Hull strength: {{0}} ({{1}} vs. {{2:t}})',
-  'Schildkapazität: {{0}} ({{1}} ggü. {{2}})': 'Shield capacity: {{0}} ({{1}} vs. {{2:t}})',
+  'Hüllenstärke: {{0}} (±{{1}}% je Stufe über/unter der Schiffsgröße)': 'Hull strength: {{0}} (±{{1}}% per level above/below the ship size)',
+  'Schildkapazität: {{0}} (±{{1}}% je Stufe über/unter der Schiffsgröße)': 'Shield capacity: {{0}} (±{{1}}% per level above/below the ship size)',
   'Transfer von {{0}} {{1}} zur {{2}} nicht möglich - kein freier Lagerplatz vorhanden':
     'Transfer of {{0}} {{1:t}} to the {{2}} not possible - no free storage space available',
   'Transfer von {{0}} {{1}} von der {{2}} nicht möglich - kein freier Lagerplatz auf {{3}} vorhanden':
@@ -424,6 +424,7 @@ export const serverEn: Record<string, string> = {
   'Kolonielimit in dieser Noobzone erreicht ({{0}}/{{1}})':
     'Colony limit in this beginner zone reached ({{0}}/{{1}})',
   'In dieser Zone findet die Kommandozentrale kein Feld': 'The Command Center finds no field in this zone',
+  'Aus dem gesperrten Untergrund an die Oberfläche verlegt: {{0}}': 'Moved from the locked underground to the surface: {{0:t}}',
   '{{0}} wurde in eine SWU-Kolonie umgewandelt.': '{{0}} was converted into an SWU colony.',
   'Die Kolonie ist bereits eine SWU-Kolonie': 'The colony is already an SWU colony',
   'Nur Planeten- und Mondkolonien können umgewandelt werden':
@@ -545,7 +546,6 @@ export const serverEn: Record<string, string> = {
   'Bevoelkerung': 'Population',
   'Basis-Forschung': 'Basic Research',
   'Ionenkanone': 'Ion Cannon',
-  'Ioneneffekt': 'Ion Effect',
   'Ausweichchance: {{0}}%': 'Evade chance: {{0}}%',
   'Hüllenstärke: {{0}}': 'Hull strength: {{0}}',
   'Schildkapazität: {{0}}': 'Shield capacity: {{0}}',
@@ -555,10 +555,11 @@ export const serverEn: Record<string, string> = {
   'Energieleistung: {{0}}': 'Energy output: {{0}}',
   'Energiewaffenschaden: {{0}}': 'Energy weapon damage: {{0}}',
   'Torpedoleistung: {{0}}': 'Torpedo output: {{0}}',
-  'Crew: +{{0}}': 'Crew: +{{0}}',
+  'Trefferchance großer Schiffe gegen Jäger: {{0}}': 'Hit chance of large ships against fighters: {{0}}',
+  'Schaden an Schilden: {{0}}': 'Damage to shields: {{0}}',
+  'Schaden an der Hülle: {{0}}': 'Damage to the hull: {{0}}',
   'Energiekosten: {{0}}': 'Energy costs: {{0}}',
   'Standard-Deflektorschild': 'Standard Deflector Shield',
-  'Standard-Scanner': 'Standard Scanner',
   'Sublicht-Ionenantrieb': 'Sublight Ion Drive',
   'Basis': 'Base',
   'Warpdrive': 'Hyperdrive',
@@ -1428,7 +1429,6 @@ export const serverEn: Record<string, string> = {
   'Schiff ist bereits am Ziel': 'Ship is already at the destination',
   'Navicomputer-Sprung nach {{0}} {{1}}|{{2}}': 'Navicomputer jump to {{0:t}} {{1}}|{{2}}',
   'Sprungzustand ist gesperrt; bitte erneut versuchen': 'Jump state is locked; please try again',
-  'Leichter Hypermaterie-Reaktor': 'Light Hypermatter Reactor',
   'Nur ein alternatives Reaktormodul darf eingebaut sein':
     'Only one alternative reactor module may be installed',
   'Kein intakter Ressourcen-Kollektor': 'No intact resource collector',
@@ -1542,6 +1542,10 @@ export const serverEn: Record<string, string> = {
     'The build plan name is too long (at most 255 characters).',
   'Kein Schiffslayout für {{0}} vorhanden': 'No ship layout available for {{0}}',
   'Fester Hangar-Modulslot fehlt': 'Fixed hangar module slot missing',
+  '{{0}} hat eine feste Ausrüstung und wird als fertiger Rumpf im Jäger-Hangar gebaut':
+    '{{0:t}} has fixed equipment and is built as a finished hull in the fighter hangar',
+  '{{0}} wird in der Jägerwerft unter „Schiffbau“ mit eigenen Modulen gebaut':
+    '{{0:t}} is built with your own modules under “Shipbuilding” in the fighter shipyard',
   '{{0}} hat eine feste Modulbelegung und kann nicht angepasst werden':
     '{{0:t}} has a fixed module layout and cannot be adapted',
   'Ungültige Modulauswahl': 'Invalid module selection',
@@ -1556,8 +1560,10 @@ export const serverEn: Record<string, string> = {
     'Without sensors the ship is blind: a sensor module is mandatory',
   'Ohne Astromechdroiden keine Waffen: der Astromechdroide ist Pflicht':
     'No weapons without astromech droids: the astromech droid is mandatory',
-  'Crew-Maximum überschritten: der Bau benötigt {{0}}, die Hülle erlaubt {{1}}':
-    'Crew maximum exceeded: the construction requires {{0}}, the hull allows {{1}}',
+  'Reaktor überlastet: die Module brauchen {{0}} %, der Reaktor liefert {{1}} %':
+    'Reactor overloaded: the modules need {{0}}%, the reactor delivers {{1}}%',
+  '{{0}} braucht ein Modul in jedem Platz: {{1}} ist leer':
+    '{{0:t}} needs a module in every slot: {{1:t}} is empty',
   'Schiff aufgenommen': 'Ship taken aboard',
   'Shuttle aufgenommen': 'Shuttle taken aboard',
   'Shuttle gelandet': 'Shuttle landed',
@@ -1573,6 +1579,11 @@ export const serverEn: Record<string, string> = {
   ' auf {{0}}': ' on {{0:t}}',
   'Diese Ware ist kein startbares Shuttle': 'This good is not a launchable shuttle',
   'Kein Shuttle im Lager': 'No shuttle in storage',
+  'Wird gerade umgerüstet': 'Is being refitted right now',
+  '{{0}} wird gerade umgerüstet': '{{0:t}} is being refitted right now',
+  'Dieses Schiff steht nicht mehr im Hangar': 'This ship is no longer in the hangar',
+  '{{0}} ist ein gelandetes Schiff und keine Fracht. Starte es zuerst':
+    '{{0}} is a landed ship, not freight. Launch it first',
   '{{0}} wurde gestartet.': '{{0}} was launched.',
   'Ein Shuttle kann sich nicht selbst aufnehmen': 'A shuttle cannot take itself aboard',
   '{{0}} wurde aufgenommen.': '{{0}} was taken aboard.',
@@ -2377,6 +2388,7 @@ export const serverEn: Record<string, string> = {
   'Dieses Schiff ist derzeit nicht verfügbar': 'This ship is currently not available',
   '-{{0}} Ansehen: {{1}} am Handelsposten {{2}} gekauft':
     '-{{0}} prestige: {{1:t}} bought at the trading post {{2}}',
+  '{{0}} liegt als Rumpf in deinem Warenkonto am Handelsposten': '{{0:t}} is stored as a hull in your goods account at the trading post',
   '{{0}} wurde am Handelsposten bereitgestellt': '{{0:t}} was delivered to the trading post',
   'Deine Lizenz am Handelsposten {{0}} ist abgelaufen.{{1}}':
     'Your license at the trading post {{0}} has expired.{{1:t}}',

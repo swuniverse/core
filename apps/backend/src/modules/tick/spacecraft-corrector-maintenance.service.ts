@@ -19,7 +19,8 @@ const DERIVED_FIELDS = [
 /**
  * STU `SpacecraftCorrector`: re-applies hull and module values to every
  * finished player spacecraft built from a buildplan. `applyStats` only caps
- * running values (hull, EPS, shields, ...) at the new maxima.
+ * running values (hull, EPS, shields, ...) at the new maxima. When the hull maximum
+ * grows (changed game data), the hull grows with it, so an intact ship stays intact.
  */
 @Injectable()
 export class SpacecraftCorrectorMaintenanceService implements MaintenanceHandler {
@@ -75,7 +76,9 @@ export class SpacecraftCorrectorMaintenanceService implements MaintenanceHandler
       const before = Object.fromEntries(DERIVED_FIELDS.map((field) => [field, ship[field]]));
       // STU applies the buildplan modules; damage or disabling never lowers the maxima.
       const asBuilt = modules.map((module) => ({ ...module, isActive: true, integrity: 100 }));
+      const { hull, hullMax } = ship;
       this.stats.applyStats(ship, shipClass, asBuilt, warpdriveFactor);
+      if (hullMax > 0 && ship.hullMax > hullMax) ship.hull = Math.floor((hull * ship.hullMax) / hullMax);
       const changed = DERIVED_FIELDS.filter((field) => ship[field] !== before[field]);
       if (changed.length === 0) return false;
       await manager.update(

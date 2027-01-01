@@ -462,15 +462,15 @@ export interface ShipClassYamlDef {
    * fighter shipyard (spaceport) exists: free level-1 modules, 1 crew.
    */
   fighterYardDesign?: boolean;
+  /** One fixed fit, built as a hull in the fighter hangar: no module choice, no refit. */
+  massProduced?: boolean;
   unlockTechId: number | null;
   /** Build duration in seconds (despite the name). */
   buildTimeTicks: number;
   cargoCapacity: number;
+  /** Crew the ship needs, whatever modules it carries. */
   crewMin: number;
   crewMax: number;
-  /** Keep crewMin/crewMax from the class instead of the STU rump (e.g. droid fighters). */
-  /** Crew of the standard modules, already part of crewMin: only modules above it add crew. */
-  baseModuleCrew?: number;
   hullBase: number;
   shieldBase: number;
   epsBase: number;
@@ -1331,10 +1331,20 @@ export class GameDataService implements OnModuleInit {
     );
   }
 
+  /** TIEs: one fixed fit, see `ShipClassYamlDef.massProduced`. */
+  isMassProduced(shipClass: { key?: string } | null | undefined): boolean {
+    return !!shipClass?.key && this.getShipClassDefByKey(shipClass.key)?.massProduced === true;
+  }
+
   isDesignFighter(shipClass: { key?: string; category: string }): boolean {
     if (shipClass.category !== 'FIGHTER' || !shipClass.key) return false;
     const role = this.getShipClassDefByKey(shipClass.key)?.role;
     return role === 'PULSE' || role === 'STANDARD' || role === 'TORPEDO';
+  }
+
+  /** X-, Y- and B-Wing: built module by module in the designer only, never as a finished hull. */
+  isDesignerOnlyFighter(shipClass: { key?: string; category: string }): boolean {
+    return this.isDesignFighter(shipClass) && !this.isMassProduced(shipClass);
   }
 
   getAllHangarShipDefs(): HangarShipDef[] {

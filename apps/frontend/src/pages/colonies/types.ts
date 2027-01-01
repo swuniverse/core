@@ -72,6 +72,15 @@ export interface ColonyStorageItem {
   amount: number;
 }
 
+export interface HangarRefitShip {
+  key: string | null;
+  name: string;
+  amount: number;
+  shipClassId: number;
+  shipClassName: string;
+  modules: ShipModuleSelection[];
+}
+
 export type ShipyardQueueMode = 'BUILD' | 'REPAIR' | 'RETROFIT';
 export type ShipyardQueueEntry = {
   id: number;
@@ -510,10 +519,11 @@ export interface ColonyDetailV2 {
     researchRequired: string | null;
     faction: 'REBEL_ALLIANCE' | 'GALACTIC_EMPIRE' | null;
     displayName: string;
-    crewRequired: number;
+    /** Load at the standard level in percent of the reactor output (see moduleReactorLoad). */
+    reactorLoad?: number;
     effects: string[];
     /** What the module adds to the ship's figures (see the backend moduleStatDeltas). */
-    statDeltas?: Partial<Record<'hull' | 'shield' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
+    statDeltas?: Partial<Record<'hullPercent' | 'shieldPercent' | 'sensorRange' | 'weaponDamage' | 'torpedoFactor' | 'evadeBonus' | 'warpdrive' | 'eps' | 'reactor' | 'cargo', number>>;
     shipyardModuleStats: {
       level: number;
       upgradeFactor: number;
@@ -613,7 +623,14 @@ export interface ColonyDetailV2 {
       defaultModules: Array<{ commodityId: number; name: string }>;
       maxBuildable: number;
       crewRequired: number;
+      /** One fixed fit instead of a module choice (TIEs). */
+      massProduced?: boolean;
+      /** Values of the finished ship with its modules. */
+      hull?: number;
+      shields?: number;
     }>;
+    /** Ships in the hangar that a yard here can refit; `key` null stands for the new hulls of the class. */
+    refittable?: HangarRefitShip[];
     startable: Array<{
       shipClassId: number;
       shipClassKey: string;
@@ -621,6 +638,14 @@ export interface ColonyDetailV2 {
       hangarCommodityId: number;
       displayName: string;
       amount: number;
+      /** Ships that landed here, part of `amount`; they start as they were. */
+      landedShips?: Array<{
+        key: string;
+        name: string;
+        modules: Array<{ name: string; level: number }>;
+        crewRequired: number;
+        startLockReason?: string | null;
+      }>;
       startLockReason?: string | null;
       startEnergyCost: number;
       startCosts?: Array<{ commodityId: number; amount: number }>;
@@ -769,8 +794,10 @@ export interface ColonyDetailV2 {
       baseStats: {
         moduleLevel: number;
         baseCrew: number;
-        baseModuleCrew: number;
-        fixedCrew: number | null;
+        /** What the modules may draw together in percent; null: no limit. */
+        reactorLimit?: number | null;
+        /** The hull of these classes never grows with armour. */
+        fixedHull?: boolean;
         baseEvadeChance: number;
         baseHull: number;
         baseShield: number;

@@ -142,8 +142,8 @@ describe('ShipyardCompletionService', () => {
     await f.service.completeJobs([colonyBuild, colonyRetrofit, stationBuild]);
 
     expect(f.colonyShipyard.completeJob.mock.calls).toEqual([
-      [colonyBuild, expect.any(Function)],
-      [colonyRetrofit, expect.any(Function)],
+      [colonyBuild, expect.any(Function), expect.any(Function)],
+      [colonyRetrofit, expect.any(Function), expect.any(Function)],
     ]);
     expect(f.stationShipyard.completeJob).toHaveBeenCalledWith(
       stationBuild,
@@ -249,6 +249,7 @@ describe('ShipyardCompletionService', () => {
 
     expect(f.colonyShipyard.completeJob).toHaveBeenCalledWith(
       colonyJob,
+      expect.any(Function),
       expect.any(Function),
     );
     expect(f.stationShipyard.completeJob).toHaveBeenCalledWith(

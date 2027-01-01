@@ -143,6 +143,12 @@ describe('colony navigation', () => {
     ]);
   });
 
+  it('opens a spaceport through its fighter yard only, a landing pad through the hangar', () => {
+    const views = (functionIds: number[]) => getBuildingContextActions(functionIds, true).map(({ view }) => view);
+    expect(views([800400025, 800400026, 800400024])).toEqual(['shipyard']);
+    expect(views([800400025])).toEqual(['hangar']);
+  });
+
   it('deduplicates functions belonging to the same context view', () => {
     expect(
       getBuildingContextActions([800400026, 800400027, 800400002, 800400003, 800400016, 800400017], true).map(

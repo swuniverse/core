@@ -40,6 +40,7 @@ describe('Colony conversion STU -> SWU (PostgreSQL)', () => {
   let conversion: ColonyConversionService;
   let userId: number;
   let colonyId: number;
+  let undergroundKnowledge = false;
 
   beforeAll(async () => {
     source = await connectIntegrationDatabase();
@@ -76,6 +77,7 @@ describe('Colony conversion STU -> SWU (PostgreSQL)', () => {
     );
     conversion = new ColonyConversionService(
       source, gameData, colonization, seed, construction, stats, storage, lifecycle, events,
+      { hasTechByName: async () => undergroundKnowledge } as never,
     );
   });
 
@@ -84,6 +86,7 @@ describe('Colony conversion STU -> SWU (PostgreSQL)', () => {
   });
 
   beforeEach(async () => {
+    undergroundKnowledge = false;
     await resetDatabase(source);
     const user = await createUser(source);
     userId = user.id;
@@ -192,5 +195,77 @@ describe('Colony conversion STU -> SWU (PostgreSQL)', () => {
     });
     expect(planet.classId).toBe(STU_CLASS_ID);
     expect(await source.query('SELECT 1 FROM colony_conversion_backups')).toHaveLength(0);
+  });
+
+  const SPACEPORT = 800300511;
+  const underground = async () =>
+    (await builtFields()).filter((field) => field.layer === 'UNDERGROUND' && field.buildingId != null);
+  const fillSurface = async () => {
+    const free = (await builtFields()).filter((field) => field.layer === 'SURFACE' && field.buildingId == null);
+    for (const field of free)
+      await source.getRepository(ColonyField).update(field.id, { buildingId: SUPPLY_DEPOT, integrity: 50, maxIntegrity: 100 });
+    return free.length;
+  };
+
+  it('never converts into the locked underground and levels terrain instead', async () => {
+    const depots = (await fillSurface()) + 1;
+    const zoneSlot = await firstZone();
+    const result = await conversion.convert(userId, colonyId, zoneSlot);
+    expect(await underground()).toEqual([]);
+    const count = (list: Array<{ name: string; count: number }>) => list.find(({ name }) => name === 'Versorgungslager')?.count ?? 0;
+    expect(count(result.kept) + count(result.refunded)).toBe(depots);
+    expect(count(result.kept)).toBeGreaterThan(40);
+  });
+
+  describe('buildings an earlier conversion put underground', () => {
+    /** A converted colony with a damaged spaceport and a switched-off depot underground. */
+    beforeEach(async () => {
+      await conversion.convert(userId, colonyId, await firstZone());
+      const fields = (await builtFields()).filter((field) => field.layer === 'UNDERGROUND');
+      await source.getRepository(ColonyField).update(fields[3].id, { buildingId: SPACEPORT, integrity: 900, maxIntegrity: 1500 });
+      await source.getRepository(ColonyField).update(fields[4].id, { buildingId: SUPPLY_DEPOT, integrity: 50, maxIntegrity: 100, isActive: false });
+    });
+    const spaceport = async () => (await builtFields()).filter((field) => field.buildingId === SPACEPORT);
+
+    it('come up unchanged, once, and the owner is told', async () => {
+      const before = await builtFields();
+      expect(await conversion.raiseUndergroundBuildings()).toEqual({ raised: 2, left: 0 });
+      expect(await underground()).toEqual([]);
+      expect(await spaceport()).toMatchObject([{ layer: 'SURFACE', integrity: 900, maxIntegrity: 1500, isActive: true }]);
+      const after = await builtFields();
+      const buildings = (fields: ColonyField[]) => fields.map(({ buildingId }) => buildingId).filter(Boolean).sort();
+      expect(buildings(after)).toEqual(buildings(before));
+      // Underground terrain survives, and whatever stood on the surface still stands there.
+      for (const [index, field] of before.entries()) {
+        if (field.layer === 'UNDERGROUND') expect(after[index].terrainTileId).toBe(field.terrainTileId);
+        else if (field.buildingId != null) expect(after[index]).toEqual(field);
+      }
+      const messages = await source.getRepository(Message).find();
+      expect(messages.some(({ body }) => body.includes('an die Oberfläche verlegt: Raumhafen, Versorgungslager'))).toBe(true);
+      expect(await conversion.raiseUndergroundBuildings()).toEqual({ raised: 0, left: 0 });
+    });
+
+    it('get a levelled field when no fitting one is free', async () => {
+      const gameData = loadRealGameData();
+      const standard = (field: ColonyField) => gameData.getCategoriesForTerrainTile(field.terrainTileId!).includes('standard');
+      for (const field of (await builtFields()).filter((f) => f.layer === 'SURFACE' && f.buildingId == null && standard(f)))
+        await source.getRepository(ColonyField).update(field.id, { buildingId: SUPPLY_DEPOT });
+      const before = await builtFields();
+      expect(await conversion.raiseUndergroundBuildings()).toEqual({ raised: 2, left: 0 });
+      const [field] = await spaceport();
+      const old = before.find(({ fieldIndex }) => fieldIndex === field.fieldIndex)!;
+      expect([standard(old), standard(field), old.buildingId]).toEqual([false, true, null]);
+    });
+
+    it('stay when the surface is full, and for players with underground knowledge', async () => {
+      const before = await underground();
+      undergroundKnowledge = true;
+      expect(await conversion.raiseUndergroundBuildings()).toEqual({ raised: 0, left: 0 });
+      expect(await underground()).toEqual(before);
+      undergroundKnowledge = false;
+      await fillSurface();
+      expect(await conversion.raiseUndergroundBuildings()).toEqual({ raised: 0, left: 2 });
+      expect(await underground()).toEqual(before);
+    });
   });
 });

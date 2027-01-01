@@ -55,12 +55,12 @@ const topFields: Record<GameDataKind, readonly string[]> = {
     'factionKey',
     'allowedBuildingFunctionIds',
     'fighterYardDesign',
+    'massProduced',
     'unlockTechId',
     'buildTimeTicks',
     'cargoCapacity',
     'crewMin',
     'crewMax',
-    'baseModuleCrew',
     'hullBase',
     'shieldBase',
     'epsBase',
@@ -186,6 +186,7 @@ const modulePublicKeys = [
   'baseEpsCapacity',
   'baseBatteryCapacity',
   'baseReactorOutput',
+  'reactorLoad',
 ];
 const moduleSecretKeys = [
   'baseDamage',
@@ -197,6 +198,9 @@ const moduleSecretKeys = [
   'shuttleLaunchCapacity',
   'weaponFamily',
   'projectileDamageMultiplier',
+  'fighterHitFactor',
+  'shieldDamageFactor',
+  'hullDamageFactor',
 ];
 const moduleCostKeys = [
   'credits',
@@ -370,13 +374,13 @@ export function newEntry(kind: GameDataKind): Entry {
         isNpc: false,
         hiddenInYard: false,
         fighterYardDesign: false,
+        massProduced: false,
         canTransportPopulation: false,
         buildCosts: [],
         isColonizer: false,
         colonizerTier: null,
         colonizationBuildingId: null,
         prestige: null,
-        baseModuleCrew: null,
         shuttleSlots: 0,
       };
     case 'layout':

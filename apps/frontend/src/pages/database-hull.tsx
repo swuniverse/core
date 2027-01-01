@@ -96,7 +96,7 @@ export function DatabaseHullDetailPage({ kind }: { kind: DatabaseHullDetailDto['
         {detail.buildEnergyCost == null && detail.buildCosts.length === 0 && '—'}
       </div>,
     ],
-    [t('Bauzeit'), formatDuration(detail.buildTimeSeconds)],
+    [t('Bauzeit'), detail.buildTimeSeconds ? formatDuration(detail.buildTimeSeconds) : t('sofort')],
   ];
 
   return (

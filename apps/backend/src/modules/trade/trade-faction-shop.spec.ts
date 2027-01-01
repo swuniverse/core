@@ -1,3 +1,4 @@
+import { loadRealGameData } from '../game-data/testing/real-game-data';
 import { FACTION_SHOP_CATALOG, factionShopPrice, isShopEntryAvailable, NEUTRAL_SHOP_CATALOG } from './trade-faction-shop';
 
 describe('faction shop prices', () => {
@@ -11,6 +12,19 @@ describe('faction shop prices', () => {
     ['CRUISER', 8000],
   ])('%s costs %i', (category, price) => {
     expect(factionShopPrice(category)).toBe(price);
+  });
+
+  it('sells exactly the mass-produced fighters as hulls, priced like their build costs', () => {
+    const gameData = loadRealGameData();
+    const units = (key: string) => gameData.getHangarShipDef(key)!.buildCosts.reduce((sum, cost) => sum + cost.amount, 0);
+    for (const entry of Object.values(FACTION_SHOP_CATALOG).flat()) {
+      expect([entry.key, entry.hullPrice !== undefined]).toEqual([entry.key, gameData.isMassProduced(entry)]);
+      if (entry.hullPrice === undefined) continue;
+      const share = units(entry.key) / units('REBEL_FIGHTER_X_WING');
+      expect(Math.abs(entry.hullPrice / factionShopPrice('FIGHTER') - share)).toBeLessThan(0.02);
+      const hull = gameData.getCommodity(gameData.getHangarShipDef(entry.key)!.hangarCommodityId);
+      expect(hull).toMatchObject({ isBeamable: true, visible: true, bound: true, isTradeable: false });
+    }
   });
 
   it('charges 50 extra for the cartographer variant', () => {

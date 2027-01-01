@@ -1,3 +1,6 @@
+import { shipFitModules } from '../spacecraft/ship-commissioning';
+import { hangarFit } from '../spacecraft/small-craft-launch';
+import { SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
 import { catalogDomains, catalogIds } from './testing/real-game-data';
 const researchIds = catalogIds.technology.map;
 import { validateCatalog } from '../../database/migrations/support/catalog-relations-v1';
@@ -689,6 +692,28 @@ describe('GameDataService hangar ship definitions', () => {
     });
   });
 
+  it('gives the mass-produced TIEs one fit without shield and hyperdrive, cheaper than an X-Wing', () => {
+    const stats = new SpacecraftStatsService(service);
+    const units = (key: string) => service.getHangarShipDef(key)!.buildCosts.reduce((sum, cost) => sum + cost.amount, 0);
+    const xWing = units('REBEL_FIGHTER_X_WING');
+    const ties = service.getShipClassDefs().filter((def) => service.isMassProduced(def));
+    expect(ties.map(({ key }) => key).sort()).toEqual(['EMPIRE_FIGHTER_TIE_INTERCEPTOR', 'EMPIRE_FIGHTER_TIE_LN', 'EMPIRE_FIGHTER_TIE_SA']);
+    const seen = Object.fromEntries(ties.map((def) => {
+      const { shieldsMax, warpdriveMax, hullMax } = stats.calculateStats(def as never, shipFitModules(hangarFit(service, def as never), undefined));
+      return [def.key.split('_').pop(), [hullMax, shieldsMax, warpdriveMax, Math.round((100 * units(def.key)) / xWing), service.getHangarShipDef(def.key)!.defaultTorpedoAmount]];
+    }));
+    expect(seen).toEqual({ LN: [140, 0, 0, 50, 0], INTERCEPTOR: [100, 0, 0, 55, 0], SA: [175, 0, 0, 86, 10] });
+    expect(service.isMassProduced({ key: 'REBEL_FIGHTER_X_WING' })).toBe(false);
+  });
+
+  it('leaves only X-, Y- and B-Wing to the designer; every other hangar hull is still built as a hull', () => {
+    const buildable = service.getAllHangarShipDefs().filter((def) => !def.salvageOnly)
+      .map((def) => service.getShipClassDefByKey(def.shipClassKey)!);
+    const designerOnly = buildable.filter((def) => service.isDesignerOnlyFighter(def)).map(({ key }) => key).sort();
+    expect(designerOnly).toEqual(['REBEL_FIGHTER_B_WING', 'REBEL_FIGHTER_X_WING', 'REBEL_FIGHTER_Y_WING']);
+    for (const key of designerOnly) expect(service.getShipClassSlotRuleForShipClass({ key } as never)).toBeTruthy();
+  });
+
   it('loads STU hangar buildplans for colonizers, freighters and workbees', () => {
     expect(service.getHangarShipDef('REBEL_COLONIZER_ICARUS')).toMatchObject({
       startEnergyCost: 20,
@@ -750,6 +775,20 @@ describe('GameDataService ship class slot rules', () => {
     expect(service.getAllShipClassSlotRules().length).toBeGreaterThanOrEqual(6);
   });
 
+  it('gives fighters and shuttles no special slot and no special module, but keeps them on gunboats', () => {
+    const specialItems = service.getAllFabricationItems().filter((item) => item.shipyardType === 'SPECIAL');
+    const specialSlots = (hull: { key: string; category: string }) =>
+      service.getShipClassSlotRuleForShipClass(hull)?.slots.filter((slot) => slot.moduleCategory === 'SPECIAL').length;
+    const hulls = service.getShipClassDefs().filter((hull) => /_(FIGHTER|SHUTTLE)_/.test(hull.key));
+    expect(hulls).toHaveLength(15);
+    for (const hull of hulls) {
+      expect([hull.key, specialSlots(hull)]).toEqual([hull.key, 0]);
+      expect(specialItems.filter((item) => service.isShipyardModuleAllowedForShipClass(item, hull))).toEqual([]);
+    }
+    expect(['SALVAGE_CORVETTE_LAAT_I', 'SALVAGE_CORVETTE_ST_70', 'NEUTRAL_CORVETTE_K52']
+      .map((key) => specialSlots(service.getShipClassDefByKey(key)!))).not.toContain(0);
+  });
+
   it('uses documented shipyard overrides for Rebel freight hulls', () => {
     expect(service.getShipClassDefByKey('REBEL_FREIGHTER_HAWK')).toMatchObject({
       allowedBuildingFunctionIds: [800400025, 800400026],
@@ -805,6 +844,22 @@ describe('GameDataService building function mapping', () => {
     expect(service.getBuilding(800300535)?.functions).toContain(
       FUNCTIONS.COLONY_CENTRAL,
     );
+  });
+
+  it('gives buildings on other terrain the functions of their building', () => {
+    const buildings = service.getAllBuildings();
+    const reachable = new Set([
+      ...buildings.flatMap((building) => (building.fieldAlternatives ?? []).map((variant) => variant.alternateBuildingId)),
+      ...buildings.flatMap((building) => service.getBuildingUpgradesForBuilding(building.id)).map((upgrade) => upgrade.toBuildingId),
+    ]);
+    const variants = buildings.filter((building) => !building.visible && reachable.has(building.id));
+    const differing = variants.filter((variant) => {
+      const base = service.getBuilding(variant.id - 1);
+      return base?.name === variant.name && String(service.getBuildingFunctions(variant.id)) !== String(service.getBuildingFunctions(base.id));
+    });
+    expect(variants.length).toBeGreaterThan(36);
+    expect(differing.map(({ id, name }) => `${id} ${name}`)).toEqual([]);
+    expect(service.buildingHasFunction(800300512, FUNCTIONS.AIRFIELD)).toBe(true);
   });
 
   it('maps airfields and shipyards by function instead of hardcoded building ids', () => {

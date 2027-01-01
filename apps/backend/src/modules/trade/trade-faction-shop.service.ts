@@ -4,13 +4,14 @@ import { DataSource, In, type EntityManager } from 'typeorm';
 import { AURODIUM_COMMODITY_ID, type TradeFactionShopDto } from '@swuniverse/shared';
 import { NpcKey } from '../auth/npc-account.service';
 import { User } from '../auth/user.entity';
+import { GameDataService } from '../game-data/game-data.service';
 import { PrestigeService } from '../prestige/prestige.service';
 import { AdminShipBuildplan } from '../spacecraft/entities/admin-ship-buildplan.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { TradeAccountStorage } from './entities/trade-account-storage.entity';
 import { TradePost } from './entities/trade-post.entity';
 import type { TradeDealFulfillment } from './trade-deal-fulfillment.port';
-import { hasLicense, PRESTIGE_PER_CREDIT, TradeDealService } from './trade-deal.service';
+import { addToAccount, hasLicense, PRESTIGE_PER_CREDIT, TradeDealService } from './trade-deal.service';
 import {
   FACTION_SHOP_CATALOG,
   NEUTRAL_SHOP_CATALOG,
@@ -48,6 +49,7 @@ export class TradeFactionShopService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly prestige: PrestigeService,
     private readonly deals: TradeDealService,
+    private readonly gameData: GameDataService,
   ) {}
 
   registerFulfillment(fulfillment: TradeDealFulfillment): void {
@@ -78,14 +80,16 @@ export class TradeFactionShopService {
           const shipClass = classByKey.get(entry.key);
           if (!shipClass) return [];
           const plan = planOf(shipClass, entry);
+          const asHull = entry.hullPrice !== undefined;
           return [{
             shipClassKey: factionShopOfferId(entry),
             shipClassName: entry.variant ? `${shipClass.name} „Kartograf“` : shipClass.name,
             category: FACTION_SHOP_CATEGORY_LABEL[entry.category],
             price,
             available: isShopEntryAvailable(entry),
-            buildplanName: plan?.name ?? null,
-            buildplan: details.get(plan?.id ?? -1) ?? null,
+            delivery: asHull ? 'HULL' : 'SHIP',
+            buildplanName: asHull ? shipClass.name : (plan?.name ?? null),
+            buildplan: asHull ? this.deals.describePlan(this.hangarPlan(shipClass), shipClass) : (details.get(plan?.id ?? -1) ?? null),
           }];
         }),
       });
@@ -96,7 +100,7 @@ export class TradeFactionShopService {
   async buy(userId: number, tradePostId: number, shipClassKey: string, now = new Date(), payWith: 'PRESTIGE' | 'CREDITS' = 'PRESTIGE'): Promise<{ message: string }> {
     if (!this.fulfillment) throw new Error('Trade deal fulfillment is not registered');
     const fulfillment = this.fulfillment;
-    const name = await this.dataSource.transaction(async (manager) => {
+    const message = await this.dataSource.transaction(async (manager) => {
       const post = await manager.findOne(TradePost, { where: { id: tradePostId, isActive: true }, lock: { mode: 'pessimistic_write' } });
       const user = await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
       if (!user || user.isNpc) throw new ForbiddenException('NPCs können keine Schiffe kaufen');
@@ -128,9 +132,17 @@ export class TradeFactionShopService {
         throw new BadRequestException('Du hast nicht genügend Ansehen');
       }
       const shipClass = await manager.findOneBy(ShipClassDef, { key: item.key });
-      const plan = shipClass && (await this.plans(manager, [shipClass])).get(planKey(shipClass.id, item.variant));
-      if (!shipClass || !plan) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
-      await fulfillment.createShip(manager, { userId, buildplanId: plan.id, locationId: post.locationId, ignoreFactionLock: entry.foreign });
+      if (!shipClass) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
+      const asHull = item.hullPrice !== undefined;
+      if (asHull) {
+        const hangar = this.gameData.getHangarShipDef(shipClass.key);
+        if (!hangar) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
+        await addToAccount(manager, post.id, userId, hangar.hangarCommodityId, 1);
+      } else {
+        const plan = (await this.plans(manager, [shipClass])).get(planKey(shipClass.id, item.variant));
+        if (!plan) throw new BadRequestException('Dieses Schiff ist derzeit nicht verfügbar');
+        await fulfillment.createShip(manager, { userId, buildplanId: plan.id, locationId: post.locationId, ignoreFactionLock: entry.foreign });
+      }
       if (credits) {
         credits.amount -= creditPrice;
         if (credits.amount === 0) await manager.remove(credits);
@@ -138,15 +150,17 @@ export class TradeFactionShopService {
       } else {
         await this.prestige.change(userId, -price, `-${price} Ansehen: ${shipClass.name} am Handelsposten ${post.name} gekauft`, manager);
       }
-      return item.variant ? `${shipClass.name} „Kartograf“` : shipClass.name;
+      return asHull
+        ? `${shipClass.name} liegt als Rumpf in deinem Warenkonto am Handelsposten`
+        : `${item.variant ? `${shipClass.name} „Kartograf“` : shipClass.name} wurde am Handelsposten bereitgestellt`;
     });
-    return { message: `${name} wurde am Handelsposten bereitgestellt` };
+    return { message };
   }
 
   /** Posts the user may shop at: the own faction's supply posts, and the Hutt post with foreign and neutral hulls. */
   private async shopPosts(manager: EntityManager, user: Pick<User, 'faction'>): Promise<ShopPost[]> {
     const faction = (user.faction ?? null) as FactionShopFaction | null;
-    const offer = (entry: FactionShopEntry, factor = 1): ShopOffer => ({ entry, price: Math.round(factionShopPrice(entry.category, entry.variant) * factor) });
+    const offer = (entry: FactionShopEntry, factor = 1): ShopOffer => ({ entry, price: Math.round((entry.hullPrice ?? factionShopPrice(entry.category, entry.variant)) * factor) });
     return (await this.allPosts(manager)).flatMap((entry): ShopPost[] => {
       if (entry.hutt) {
         // Neutral hulls are cheap for neutral players only; factions pay the surcharge for them like for foreign hulls.
@@ -158,6 +172,16 @@ export class TradeFactionShopService {
         ? [{ post: entry.post, factionName: FACTION_NAME[faction], foreign: false, offers: FACTION_SHOP_CATALOG[faction].map((item) => offer(item)) }]
         : [];
     });
+  }
+
+  /** The fit a hull starts with from the hangar. */
+  private hangarPlan(shipClass: ShipClassDef) {
+    return {
+      id: 0,
+      name: shipClass.name,
+      shipClassId: shipClass.id,
+      moduleSelections: (this.gameData.getHangarShipDef(shipClass.key)?.defaultModuleCommodityIds ?? []).map((commodityId) => ({ slotId: '', commodityId })),
+    };
   }
 
   private async allPosts(manager: EntityManager): Promise<Array<{ post: TradePost; supplyFaction: FactionShopFaction | null; hutt: boolean }>> {

@@ -6,6 +6,8 @@ import { useToastSetter } from '../Toast';
 import { useLiveEffect } from '../../hooks/use-live-effect';
 import { t } from '../../lib/i18n';
 
+const entryId = (item: ShuttleManagementDto['stored'][number]) => item.landedKey ?? String(item.commodityId);
+
 /** STU control_mid.twig shuttle row: only with stored shuttles on a shuttle ramp. */
 export function ShuttleLaunchRow({
   shipId,
@@ -17,7 +19,7 @@ export function ShuttleLaunchRow({
   onUpdate: () => void;
 }) {
   const [data, setData] = useState<ShuttleManagementDto | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const setError = useToastSetter('error');
   const [pending, setPending] = useState(false);
 
@@ -40,7 +42,7 @@ export function ShuttleLaunchRow({
   const stored = data?.stored ?? [];
   if (!stored.length) return null;
   const selected =
-    stored.find((item) => item.commodityId === selectedId) ?? stored[0];
+    stored.find((item) => entryId(item) === selectedId) ?? stored[0];
 
   async function launch() {
     setPending(true);
@@ -48,6 +50,7 @@ export function ShuttleLaunchRow({
     try {
       await api.post(`/spacecraft/${shipId}/shuttles/launch`, {
         commodityId: selected.commodityId,
+        landedKey: selected.landedKey,
       });
       setData(await api.get<ShuttleManagementDto>(`/spacecraft/${shipId}/shuttles`));
       onUpdate();
@@ -63,13 +66,13 @@ export function ShuttleLaunchRow({
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={t('Shuttle')}
-          value={selected.commodityId}
-          onChange={(event) => setSelectedId(Number(event.target.value))}
+          value={entryId(selected)}
+          onChange={(event) => setSelectedId(event.target.value)}
           className="border border-swu-border bg-swu-bg px-1 py-0.5"
         >
           {stored.map((item) => (
-            <option key={item.commodityId} value={item.commodityId}>
-              {item.name} ({item.amount})
+            <option key={entryId(item)} value={entryId(item)}>
+              {item.landedKey ? item.name : `${item.name} (${item.amount})`}
             </option>
           ))}
         </select>

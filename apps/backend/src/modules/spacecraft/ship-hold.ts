@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { CargoItem } from './entities/cargo-item.entity';
+import { assertNoLandedShipTaken, type LandedShip, takeSurplusShips } from './landed-ship';
 
 /** Refuse a locked row instead of waiting for it. */
 interface HoldLock {
@@ -19,6 +20,8 @@ export async function putInHold(
   commodityId: number,
   amount: number,
   lock?: HoldLock,
+  /** Shuttles among the goods that are more than a new hull. */
+  landedShips: LandedShip[] = [],
 ): Promise<CargoItem | null> {
   assertAmount(amount);
   if (amount === 0) return null;
@@ -26,6 +29,7 @@ export async function putInHold(
     (await lockedRow(manager, spacecraftId, commodityId, lock)) ??
     manager.create(CargoItem, { spacecraftId, commodityId, amount: 0 });
   row.amount += amount;
+  if (landedShips.length) row.landedShips = [...(row.landedShips ?? []), ...landedShips];
   return manager.save(CargoItem, row);
 }
 
@@ -43,6 +47,30 @@ export async function takeFromHold(
   const row = await lockedRow(manager, spacecraftId, commodityId, lock);
   if (!row || row.amount < amount) throw new BadRequestException(refusal);
   row.amount -= amount;
+  assertNoLandedShipTaken(row);
+  await saveOrRemove(manager, row);
+}
+
+/** Takes shuttles off a ramp, new ones first, and returns the landed ones among them. */
+export async function takeShuttles(
+  manager: EntityManager,
+  spacecraftId: number,
+  commodityId: number,
+  amount: number,
+  /** One particular landed shuttle. */
+  key?: string,
+): Promise<LandedShip[]> {
+  const row = await lockedRow(manager, spacecraftId, commodityId);
+  if (!row || row.amount < amount) throw new BadRequestException('Kein Shuttle im Lager');
+  row.amount -= amount;
+  const chosen = key ? (row.landedShips ?? []).filter((ship) => ship.key === key) : [];
+  if (key) row.landedShips = row.landedShips.filter((ship) => ship.key !== key);
+  const taken = [...chosen, ...takeSurplusShips(row)];
+  await saveOrRemove(manager, row);
+  return taken;
+}
+
+async function saveOrRemove(manager: EntityManager, row: CargoItem): Promise<void> {
   if (row.amount === 0) await manager.remove(CargoItem, row);
   else await manager.save(CargoItem, row);
 }

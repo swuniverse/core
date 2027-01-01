@@ -113,6 +113,15 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => value),
     remove: jest.fn(async (value) => value),
+    manager: {
+      transaction: async (work: (manager: unknown) => unknown): Promise<unknown> =>
+        work({
+          ...orbitTransactionManager,
+          find: async () => [],
+          findOne: async (entity: { name?: string }) => (entity.name === 'Spacecraft' ? shipRepo.findOne() : null),
+          remove: async (_entity: unknown, value: unknown) => shipRepo.remove(value),
+        }),
+    },
     createQueryBuilder: jest.fn(() => {
       const qb: any = {};
       for (const m of ['select', 'addSelect', 'where', 'andWhere', 'groupBy']) qb[m] = () => qb;
@@ -191,6 +200,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
           return orbitAssignmentRepo;
         case 'Spacecraft':
           return shipRepo;
+        case 'ColonyStorage':
+          return storageRepo;
         default:
           return statsRepo;
       }
@@ -231,6 +242,7 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
   const storageRepo = {
     find: jest.fn(async (): Promise<unknown[]> => []),
     findOne: jest.fn(),
+    findOneByOrFail: async (where: object): Promise<object> => (await storageRepo.findOne({ where })) ?? {},
     save: jest.fn(async (value) => value),
     create: jest.fn((value) => value),
     createQueryBuilder: jest.fn(() => ({
@@ -761,8 +773,8 @@ function createColonyService(overrides: Partial<Record<string, unknown>> = {}) {
       { commodityId: 800000224, minAmount: 12, maxAmount: 12 },
     ]),
     getAllModules: jest.fn(() => [
-      { name: 'Laser Cannon', category: 'WEAPONS' },
-      { name: 'Shield Generator', category: 'SHIELDS' },
+      { name: 'Laser Cannon', category: 'WEAPONS', public: {} },
+      { name: 'Shield Generator', category: 'SHIELDS', public: {} },
     ]),
     getFabricationItem: jest.fn((itemKey: string) => {
       const items: Record<string, any> = {
@@ -5243,7 +5255,7 @@ describe('ship building compatibility', () => {
     );
   });
 
-  it('rejects crew requirements above the hull maximum for builds, buildplans, and retrofits', async () => {
+  it('rejects a load above the reactor output for builds, buildplans, and retrofits', async () => {
     const {
       service,
       colonyRepo,
@@ -5290,7 +5302,7 @@ describe('ship building compatibility', () => {
       amount: 1,
     });
     gameData.getFabricationItemByOutputCommodity.mockReturnValue({
-      itemKey: 'module.weapon.crew-heavy',
+      itemKey: 'module.weapon.overload',
       queueType: 'MODULE',
       outputCommodityId: 800000104,
       moduleType: 'Laser Cannon',
@@ -5298,9 +5310,10 @@ describe('ship building compatibility', () => {
       shipyardType: 'ENERGY_WEAPON',
       shipyardModuleStats: { crew: 1 },
     });
+    gameData.getAllModules.mockReturnValue([{ name: 'Laser Cannon', category: 'WEAPONS', public: { reactorLoad: 101 }, secret: {} }]);
     gameData.getAllFabricationItems.mockReturnValue([
       {
-        itemKey: 'module.weapon.crew-heavy',
+        itemKey: 'module.weapon.overload',
         queueType: 'MODULE',
         outputCommodityId: 800000104,
         moduleType: 'Laser Cannon',
@@ -5311,14 +5324,14 @@ describe('ship building compatibility', () => {
     ]);
 
     await expect(
-      service.buildShip(1, 1, 1, 'Overcrewed', [weaponSelection], undefined, undefined, catalogFunction(6)),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+      service.buildShip(1, 1, 1, 'Overloaded', [weaponSelection], undefined, undefined, catalogFunction(6)),
+    ).rejects.toThrow('Reaktor überlastet');
     await expect(
-      service.createShipBuildplan(1, 1, 1, 'Overcrewed', [weaponSelection]),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+      service.createShipBuildplan(1, 1, 1, 'Overloaded', [weaponSelection]),
+    ).rejects.toThrow('Reaktor überlastet');
     await expect(
       service.queueShipRetrofit(1, 1, 7, [weaponSelection], undefined, catalogFunction(6)),
-    ).rejects.toThrow('Crew-Maximum überschritten');
+    ).rejects.toThrow('Reaktor überlastet');
   });
 
   it('rejects special modules beyond the hull slot limit for builds, buildplans, and retrofits', async () => {
@@ -6466,7 +6479,7 @@ describe('orbit ship operations', () => {
       ]);
     });
 
-    it('returns only whole light reactor loads and allows every module roll to fail', async () => {
+    it('returns only whole reactor loads and allows every module roll to fail', async () => {
       const { service, shipRepo, spacecraftModuleRepo, stored } = setup();
       shipRepo.findOne.mockResolvedValue({
         id: 8,
@@ -6474,18 +6487,18 @@ describe('orbit ship operations', () => {
         shipClassId: 1,
         ...orbitShipLocation,
         crew: 0,
-        reactorFuel: 5,
+        reactorFuel: 65,
       });
       spacecraftModuleRepo.find.mockResolvedValue([
         {
-          moduleType: 'Leichter Hypermaterie-Reaktor',
+          moduleType: 'Hypermaterie-Reaktor',
           isActive: true,
           integrity: 100,
         },
       ]);
       jest.spyOn(Math, 'random').mockReturnValue(0.99);
       await service.disassembleShip(1, 1, 8);
-      expect(stored.get(catalogCommodity(5))).toBe(2);
+      expect(stored.get(catalogCommodity(5))).toBe(4);
       expect(stored.has(100)).toBe(false);
     });
 
@@ -6560,7 +6573,7 @@ describe('orbit ship operations', () => {
 
     expect(colony.energy).toBe(30);
     expect(crewTransfer.transferInManager).toHaveBeenCalledWith(
-      undefined,
+      shipRepo.manager,
       1,
       expect.objectContaining({ isUnload: false, source: expect.objectContaining({ type: 'COLONY' }) }),
     );
@@ -9348,6 +9361,36 @@ describe('airfield hangar loop', () => {
     );
     expect(storageRepo.create).not.toHaveBeenCalled();
   });
+
+  it('refuses finished hulls of fighters that are designed module by module', async () => {
+    const { service, colonyRepo, shipClassRepo, storageRepo, gameData } = createColonyService();
+    colonyRepo.findOne.mockResolvedValue(airfieldColony());
+    shipClassRepo.findOneBy.mockResolvedValue(hangarShipClass);
+    Object.assign(gameData, { isDesignerOnlyFighter: () => true });
+
+    await expect(service.buildAirfieldRump(1, 1, 1, 1)).rejects.toThrow('unter „Schiffbau“ mit eigenen Modulen');
+    expect(storageRepo.create).not.toHaveBeenCalled();
+  });
+
+  it.each([[false, 1], [true, 0]])(
+    'lists hulls of designed fighters for starting only (designer only: %s)',
+    async (designerOnly, buildable) => {
+      const { service, colonyRepo, shipClassRepo, storageRepo, gameData } = createColonyService();
+      colonyRepo.findOne.mockResolvedValue(airfieldColony());
+      Object.assign(shipClassRepo, { findOne: jest.fn(async () => hangarShipClass) });
+      storageRepo.findOne.mockResolvedValue({ colonyId: 1, commodityId: 800000314, amount: 2 });
+      Object.assign(gameData, { isDesignerOnlyFighter: () => designerOnly });
+      const strength = jest.spyOn(ColonyProjectionService.prototype as any, 'hangarShipStrength').mockReturnValue({});
+
+      const { detailV2 } = (await service.findOne(1, 1)) as any;
+      const { hangar } = detailV2;
+
+      expect(hangar.buildable).toHaveLength(buildable);
+      expect(JSON.stringify(detailV2)).toContain(`"buildableCount":${buildable},`);
+      expect(hangar.startable).toEqual([expect.objectContaining({ shipClassKey: 'REBEL_SHUTTLE_LAAT', amount: 2 })]);
+      strength.mockRestore();
+    },
+  );
 
   it('rejects hangar rump construction without an active production facility', async () => {
     const { service, colonyRepo } = createColonyService();

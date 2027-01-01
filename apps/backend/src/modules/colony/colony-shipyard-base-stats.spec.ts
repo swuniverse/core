@@ -32,6 +32,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       service.shipyardBaseStats({
         key: 'REBEL_FIGHTER_X_WING',
         category: 'FIGHTER',
+        buildMode: 'HULL',
         sizeClass: 1,
         hullBase: 150,
         shieldBase: 60,
@@ -45,8 +46,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
     ).toEqual({
       ...rump,
       baseCrew: 1,
-      baseModuleCrew: 0,
-      fixedCrew: 1,
+      reactorLimit: 100,
       baseHull: 150,
       baseShield: 60,
       baseEps: 70,
@@ -57,6 +57,7 @@ describe('ColonyProjectionService shipyard designer base stats', () => {
       baseDamage: 0,
       damageFactor: 2,
       standardLevel: 1,
+      fixedHull: true,
     });
   });
 

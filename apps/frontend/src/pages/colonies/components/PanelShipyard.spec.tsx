@@ -85,8 +85,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
-          baseModuleCrew: 0,
-          fixedCrew: null,
+          reactorLimit: 100,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,
@@ -159,6 +158,75 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       screen.getByRole('button', { name: new RegExp(shipClassName) }),
     );
   };
+
+  describe('fighter yard', () => {
+    const fighterYard = 800400026;
+    const fighter = (id: number, name: string, role: string, extra = {}) => ({
+      ...shipClass, id, key: name, name, category: 'FIGHTER', role, allowedBuildingFunctionIds: [fighterYard], ...extra,
+    });
+    const classes = [fighter(1, 'X-Wing', 'PULSE'), fighter(2, 'U-Wing', 'SHUTTLE'), fighter(3, 'TIE', 'PULSE')];
+    // The TIE has no layout: it is built in series.
+    const yard = {
+      ...shipyard,
+      presentFunctionIds: [fighterYard],
+      activeFunctionIds: [fighterYard],
+      shipClassLayouts: [1, 2].map((shipClassId) => ({ ...shipyard.shipClassLayouts[0], shipClassId })),
+    };
+    const orbit = (canRepair: boolean) =>
+      [1, 2, 3].map((shipClassId) => ({ id: shipClassId, name: `Schiff ${shipClassId}`, shipClassId, canRetrofit: true, canRepair, crew: 1 }));
+
+    it('designs, refits and repairs combat fighters besides building hulls', () => {
+      renderPanel([], vi.fn(), 50, orbit(true), noop, yard, classes);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Rumpfbau/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsreparatur/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*1 passendes Schiff/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Schiffbau/ }));
+      expect(screen.getByRole('button', { name: /X-Wing/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /U-Wing|TIE/ })).toBeNull();
+    });
+
+    it('says why nothing can be refitted when only shuttles are in orbit', () => {
+      renderPanel([], vi.fn(), 50, [orbit(false)[1]], noop, yard, classes);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*Kein umrüstbarer Jäger im Hangar oder Orbit/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsreparatur.*0 beschädigte/ })).toBeTruthy();
+    });
+
+    it('refits landed fighters and new hulls like ships in orbit', async () => {
+      const refit = vi.fn();
+      const modules = [{ slotId: 'weapon', commodityId: 1 }];
+      const hangarShips = [
+        { key: 'a', name: 'Rot 5', amount: 1, shipClassId: 1, shipClassName: 'X-Wing', modules },
+        { key: null, name: 'X-Wing', amount: 2, shipClassId: 1, shipClassName: 'X-Wing', modules },
+        { key: 'b', name: 'Fähre', amount: 1, shipClassId: 2, shipClassName: 'U-Wing', modules },
+      ];
+      const { rerender } = renderPanel([], vi.fn(), 50, [], noop, yard, classes);
+      rerender(
+        <PanelShipyard
+          shipyard={yard as never} shipClasses={classes as never} queue={[]} availableModules={[]} availableCrew={0}
+          commodityMap={{}} orbitShips={[]} buildplans={[]} hangarShips={hangarShips} onQueueLandedRetrofit={refit}
+          onBuildShip={noop} onDisassembleShip={noop} onQueueShipRepair={noop} onQueueShipRetrofit={noop}
+          onCancelShipyardQueue={noop} onReactivateShipyardQueue={noop} onCreateBuildplan={noop}
+          onRenameBuildplan={noop} onDeleteBuildplan={noop} onBuildFromBuildplan={noop}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: /Schiffsumrüstung.*2 passende Schiffe/ }));
+      expect(screen.getByText('X-Wing · gelandet')).toBeTruthy();
+      expect(screen.getByText('Neuer Rumpf mit Standardausrüstung ×2')).toBeTruthy();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Umrüsten' })[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Umrüstung starten' }));
+      await vi.waitFor(() => expect(refit).toHaveBeenCalledWith(hangarShips[0], modules, 'Rot 5 Umrüstung', fighterYard));
+    });
+
+    it('offers only hulls when no fighter can be designed', () => {
+      renderPanel([], vi.fn(), 50, [], noop, yard, [classes[1], classes[2]]);
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      expect(screen.getByRole('button', { name: /Rumpfbau/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Schiffbau|Schiffsumrüstung|Schiffsreparatur/ })).toBeNull();
+    });
+  });
 
   it('previews recovered supplies and confirms before disassembly', () => {
     const disassemble = vi.fn();
@@ -284,15 +352,13 @@ describe('PanelShipyard EPS cost and function occupation', () => {
       crewMin: 1,
       crewMax: 2,
     };
-    const layout = (shipClassId: number, fixedCrew: number) => ({
+    const layout = (shipClassId: number, baseCrew: number) => ({
       ...shipyard.shipClassLayouts[0],
       shipClassId,
       slots: [],
       baseStats: {
         ...shipyard.shipClassLayouts[0].baseStats,
-        baseCrew: 1,
-        baseModuleCrew: 0,
-        fixedCrew,
+        baseCrew,
       },
     });
     renderPanel(
@@ -345,8 +411,6 @@ describe('PanelShipyard EPS cost and function occupation', () => {
             baseStats: {
               ...shipyard.shipClassLayouts[0].baseStats,
               baseCrew: 0,
-              baseModuleCrew: 0,
-              fixedCrew: 0,
             },
           },
         ],
@@ -380,7 +444,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Astromechdroide II',
-        crewRequired: 2,
+        reactorLoad: 5,
         effects: [],
         shipyardModuleStats: null,
         compatibleShipClassIds: [1],
@@ -397,7 +461,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
         researchRequired: null,
         faction: null,
         displayName: 'Astromechdroide I',
-        crewRequired: 99,
+        reactorLoad: 98,
         effects: [],
         shipyardModuleStats: null,
         compatibleShipClassIds: [1],
@@ -428,8 +492,7 @@ describe('PanelShipyard EPS cost and function occupation', () => {
             baseStats: {
               ...shipyard.shipClassLayouts[0].baseStats,
               baseCrew: 1,
-              baseModuleCrew: 3,
-              fixedCrew: null,
+              reactorLimit: 100,
               standardLevel: 2,
             },
           },
@@ -443,15 +506,17 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     fireEvent.click(screen.getByRole('button', { name: /Computer/ }));
     fireEvent.click(
       screen.getByRole('button', {
-        name: /^Astromechdroide I Automatisierung: \+2 Crew/,
+        name: /^Astromechdroide I Reaktorlast 101 %/,
       }),
     );
 
     expect(
-      screen.getByText((_, element) => element?.textContent === 'Crew: 3/5'),
+      screen.getByText((_, element) => element?.textContent === 'Crew: 1/5'),
     ).toBeTruthy();
-    expect(screen.getByText('benötigt 3 / maximal 5')).toBeTruthy();
-    expect(screen.getByText(/Automatisierung \+2/)).toBeTruthy();
+    expect(screen.getByText('benötigt 1 / maximal 5')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Reaktorlast' }).getAttribute('aria-valuetext')).toBe('101 von 100 %');
+    expect(screen.getByRole('alert').textContent).toContain('Der Reaktor ist überlastet');
+    expect((screen.getByRole('button', { name: 'Schiff bauen' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows type, counters and labels without a broken portrait for an unmapped hull', () => {
@@ -527,8 +592,7 @@ describe('PanelShipyard buildplan list and rename', () => {
         baseStats: {
           moduleLevel: 3,
           baseCrew: 1,
-          baseModuleCrew: 0,
-          fixedCrew: null,
+          reactorLimit: 100,
           baseEvadeChance: 0,
           baseHull: 10,
           baseShield: 0,

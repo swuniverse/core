@@ -1,15 +1,22 @@
 import { render } from '@testing-library/react';
-import { getSelectedModuleCrew, moduleCrewLabel, getSelectedModuleDeltas, StatDelta } from './PanelShipyard';
+import { getReactorLoad, getSelectedModuleDeltas, StatDelta } from './PanelShipyard';
 
 describe('designer stat deltas', () => {
-  it('adds up what the chosen modules contribute', () => {
+  it('adds up what the chosen modules contribute, armour and shields in percent of the class', () => {
+    const base = { baseHull: 1000, baseShield: 500, standardLevel: 2 };
     const modules = [
-      { commodityId: 1, statDeltas: { hull: 22, shield: 10 } },
-      { commodityId: 2, statDeltas: { hull: 5 } },
+      { commodityId: 1, moduleLevel: 3, statDeltas: { hullPercent: 10, shieldPercent: 20 } },
+      { commodityId: 2, moduleLevel: 2, statDeltas: { hullPercent: 5 } },
       { commodityId: 3, statDeltas: { eps: 9 } },
     ] as never;
-    const total = getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }, { slotId: 'b', commodityId: 2 }] as never);
-    expect(total).toEqual({ hull: 27, shield: 10 });
+    const total = getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }, { slotId: 'b', commodityId: 2 }] as never, base);
+    // Level 3 on size 2: 10 + 3 % of 1000 and 20 + 3 % of 500, plus the second armour at its standard level.
+    expect(total).toEqual({ hull: 180, shield: 115 });
+  });
+
+  it('shows no armour bonus on classes with a fixed hull', () => {
+    const modules = [{ commodityId: 1, moduleLevel: 1, statDeltas: { hullPercent: 10 } }] as never;
+    expect(getSelectedModuleDeltas(modules, [{ slotId: 'a', commodityId: 1 }] as never, { baseHull: 150, standardLevel: 1, fixedHull: true })).toEqual({});
   });
 
   it('takes the best sensor against the class base, and scales blasters with the class damage factor', () => {
@@ -38,21 +45,16 @@ describe('designer stat deltas', () => {
     expect(getSelectedModuleDeltas(drive(3), pick, { baseEvadeChance: 1, standardLevel: 2 }).evadeChance).toBe(1);
   });
 
-  it('adds 2 crew per computer level below the standard and takes 2 per level above, on top of the standard computer crew', () => {
-    const computers = [1, 2, 3].map((moduleLevel) => ({ commodityId: moduleLevel, moduleType: 'Astromechdroide', shipyardType: 'COMPUTER', moduleLevel, crewRequired: moduleLevel - 1 })) as never;
-    const pick = (commodityId: number) => [{ slotId: 'a', commodityId }] as never;
-    // The standard computer (level 2) needs 1 crew; the level 1 and 3 modules carry other crew in the data, which is not used.
-    expect(getSelectedModuleCrew(computers, pick(2), 2)).toBe(1);
-    expect(getSelectedModuleCrew(computers, pick(1), 2)).toBe(3);
-    expect(getSelectedModuleCrew(computers, pick(3), 2)).toBe(-1);
-  });
-
-  it('labels a computer with its automation instead of a crew number', () => {
-    const computer = (moduleLevel: number) => ({ shipyardType: 'COMPUTER', moduleLevel, crewRequired: 1 }) as never;
-    expect(moduleCrewLabel(computer(2), 2)).toBe('Automatisierung: regulär');
-    expect(moduleCrewLabel(computer(1), 2)).toBe('Automatisierung: +2 Crew');
-    expect(moduleCrewLabel(computer(3), 2)).toBe('Automatisierung: −2 Crew');
-    expect(moduleCrewLabel({ shipyardType: 'SENSORS', moduleLevel: 1, crewRequired: 1 } as never, 2)).toBe('Crew 1');
+  it('adds up the reactor load at the size of the hull and reports an overload', () => {
+    const modules = [
+      { commodityId: 1, shipyardType: 'SHIELDS', moduleLevel: 2, reactorLoad: 60 },
+      { commodityId: 2, shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, reactorLoad: 38 },
+    ] as never;
+    const layout = (reactorLimit: number | null) => ({ baseStats: { standardLevel: 2, reactorLimit } }) as never;
+    const both = [{ slotId: 'a', commodityId: 1 }, { slotId: 'b', commodityId: 2 }];
+    expect(getReactorLoad(layout(100), modules, both.slice(0, 1))).toEqual({ load: 60, limit: 100, overloaded: false });
+    expect(getReactorLoad(layout(100), modules, both)).toEqual({ load: 101, limit: 100, overloaded: true });
+    expect(getReactorLoad(layout(null), modules, both).overloaded).toBe(false);
   });
 
   it('shows a rise green with plus and a drop red with minus, and nothing for no change', () => {

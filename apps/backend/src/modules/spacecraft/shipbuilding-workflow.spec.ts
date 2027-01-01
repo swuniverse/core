@@ -95,7 +95,8 @@ function fixture() {
       buildCosts: [{ commodityId: 800000374, amount: 4 }],
     }),
     getHangarShipDef: () => null,
-    getFabricationItemByOutputCommodity: () => ({
+    // The raw material of the hull is no module.
+    getFabricationItemByOutputCommodity: (id: number) => id === 800000374 ? undefined : ({
       queueType: 'MODULE',
       moduleType: 'Laser',
       shipyardType: 'ENERGY_WEAPON',
@@ -324,7 +325,7 @@ describe('source-neutral shipbuilding workflow', () => {
       category: 'ENERGY_WEAPON',
       level: 3,
     });
-    expect(f.rows().Spacecraft[0]).toMatchObject({ crewRequired: 4, crew: 0 });
+    expect(f.rows().Spacecraft[0]).toMatchObject({ crewRequired: 2, crew: 0 });
     expect(f.rows().Spacecraft[0].runtimeSystems.WEAPONS).toMatchObject({ active: false, integrity: 100 });
     // Nobody aboard yet, so nothing runs.
     expect(f.rows().Spacecraft[0].runtimeSystems.LIFE_SUPPORT.active).toBe(false);

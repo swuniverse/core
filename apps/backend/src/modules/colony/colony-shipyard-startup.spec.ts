@@ -24,7 +24,6 @@ describe('colony retrofit system startup', () => {
       colonyStatsService: { calculateSummary: () => ({ effectiveStorageMax: 100 }) },
       colonyStorageService: { upperStorage: jest.fn(async () => 1) },
       spacecraftStatsService: { applyStats: jest.fn(), warpdriveFactor: async () => 1 },
-      calculateCrewRequired: () => 1,
       gameData: {
         getFabricationItemByOutputCommodity: () => ({ moduleType: newModuleType, shipyardType: 'SPECIAL', moduleLevel: 2 }),
         getAllModules: () => [

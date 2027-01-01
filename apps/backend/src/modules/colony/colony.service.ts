@@ -33,6 +33,7 @@ import {
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { SpacecraftModule } from '../spacecraft/entities/spacecraft-module.entity';
+import { toLandedShip } from '../spacecraft/landed-ship';
 import { CargoItem } from '../spacecraft/entities/cargo-item.entity';
 import { matchesColonyOrbit } from '../spacecraft/spacecraft-field';
 import { hangarBuildCosts } from './hangar-build-costs';
@@ -435,6 +436,7 @@ export class ColonyService {
     });
   }
 
+  /** For display only: fields the player may not see are blanked, so saving this colony would erase them. */
   async findOne(
     colonyId: number,
     userId: number,
@@ -676,7 +678,7 @@ export class ColonyService {
     userId: number,
     frequency: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
     if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
@@ -685,7 +687,7 @@ export class ColonyService {
     this.colonyDefenseService.syncShieldCapacity(colony, maxShields);
     changeable.shieldFrequency = frequency;
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   async setDefenseTorpedoType(
@@ -693,7 +695,7 @@ export class ColonyService {
     userId: number,
     torpedoTypeId: number | null,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveBuildingFunction(colony, 800400019)) {
       throw new BadRequestException('Active particle phalanx required');
     }
@@ -708,7 +710,7 @@ export class ColonyService {
     }
     this.colonyDefenseService.setTorpedoType(colony, torpedoTypeId);
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   async loadShields(
@@ -716,7 +718,7 @@ export class ColonyService {
     userId: number,
     amount: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const changeable = getColonyChangeable(colony);
     const maxShields = this.getMaxShields(colony);
     if (maxShields <= 0 || !this.hasActiveBuildingFunction(colony, 800400016)) {
@@ -740,7 +742,7 @@ export class ColonyService {
       },
     });
     await this.colonyRepo.save(colony);
-    return colony;
+    return this.findOne(colonyId, userId);
   }
 
   private getActiveBuildingFunctionIds(colony: Colony): number[] {
@@ -792,7 +794,7 @@ export class ColonyService {
     userId: number,
     amount: number,
   ): Promise<ColonyCrewTrainingQueue> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const trainingFacility =
       this.colonyEconomyService.getCrewTrainingFacility(colony);
     if (!trainingFacility.present) {
@@ -892,7 +894,7 @@ export class ColonyService {
     userId: number,
     shipId: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveAirfield(colony)) {
       throw new BadRequestException('Active airfield required');
     }
@@ -928,31 +930,32 @@ export class ColonyService {
       where: { spacecraftId: ship.id },
     });
     const cargoAmount = cargo.reduce((sum, item) => sum + item.amount, 0);
-    const freeStorage = await this.colonyStorageService.getFreeStorage(
-      colony,
-      maxStorage,
-    );
-    if (freeStorage < cargoAmount + 1) {
+    if ((await this.colonyStorageService.getFreeStorage(colony, maxStorage)) < cargoAmount + 1) {
       throw new BadRequestException('Not enough colony storage capacity');
     }
 
-    await Promise.all(
-      // The cargo rows go with the ship.
-      cargo.map((item) =>
-        this.colonyStorageService.upperStorage(
-          colony,
-          item.commodityId,
-          item.amount,
-          maxStorage,
-        ),
-      ),
-    );
-    await this.colonyStorageService.upperStorage(
-      colony,
-      hangarDef.hangarCommodityId,
-      1,
-      maxStorage,
-    );
+    await this.colonyCrewService.landCrewWithShip(colony, ship);
+    // The ship and what it turns into change hands together; a second landing finds no ship.
+    await this.shipRepo.manager.transaction(async (manager) => {
+      await manager.findOne(Colony, { where: { id: colony.id }, lock: { mode: 'pessimistic_write' } });
+      const locked = await manager.findOne(Spacecraft, { where: { id: ship.id, userId }, lock: { mode: 'pessimistic_write' } });
+      if (!locked) throw new NotFoundException('Spacecraft not found');
+      if ((await this.colonyStorageService.getFreeStorage(colony, maxStorage, manager)) < cargoAmount + 1) {
+        throw new BadRequestException('Not enough colony storage capacity');
+      }
+      const modules = await manager.find(SpacecraftModule, { where: { spacecraftId: ship.id }, order: { id: 'ASC' } });
+      const landed = await toLandedShip(manager, this.gameData, shipClass, locked, modules);
+      const goods = [
+        ...cargo,
+        { commodityId: hangarDef.hangarCommodityId, amount: 1, landedShips: landed ? [landed] : [] },
+      ];
+      for (const item of goods) {
+        await this.colonyStorageService.upperStorage(colony, item.commodityId, item.amount, maxStorage, manager);
+        await this.colonyStorageService.addLandedShips(colony, item.commodityId, item.landedShips ?? [], manager);
+      }
+      // The cargo and module rows go with the ship.
+      await manager.remove(Spacecraft, locked);
+    });
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,
@@ -965,8 +968,6 @@ export class ColonyService {
         hangarCommodityId: hangarDef.hangarCommodityId,
       },
     });
-    await this.colonyCrewService.landCrewWithShip(colony, ship);
-    await this.shipRepo.remove(ship);
     return this.findOne(colonyId, userId);
   }
 
@@ -983,7 +984,7 @@ export class ColonyService {
     shipClassId: number,
     amount = 1,
   ): Promise<Colony & { message: string }> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     if (!this.hasActiveHangarRumpFacility(colony)) {
       throw new BadRequestException('Active airfield required');
     }
@@ -999,6 +1000,11 @@ export class ColonyService {
       throw new BadRequestException('Ship class is not hangar-buildable');
     if (hangarDef.salvageOnly) {
       throw new BadRequestException('Ship class can only be salvaged');
+    }
+    if (this.gameData.isDesignerOnlyFighter?.(shipClass)) {
+      throw new BadRequestException(
+        `${shipClass.name} wird in der Jägerwerft unter „Schiffbau“ mit eigenen Modulen gebaut`,
+      );
     }
     if (this.isFighterYardHull(shipClass)) {
       if (!this.hasActiveFighterShipyard(colony))
@@ -1075,8 +1081,9 @@ export class ColonyService {
     userId: number,
     shipClassId: number,
     name?: string,
+    landedKey?: string,
   ): Promise<Colony> {
-    const { colony, ship } = await this.hangarStart.start(colonyId, userId, shipClassId, name);
+    const { colony, ship } = await this.hangarStart.start(colonyId, userId, shipClassId, name, landedKey);
     await this.colonyEventService.createActionEvent({
       colonyId: colony.id,
       userId,
@@ -1136,7 +1143,7 @@ export class ColonyService {
     userId: number,
     shipId: number,
   ): Promise<Colony> {
-    const colony = await this.findOne(colonyId, userId);
+    const colony = await this.colonyOwnershipService.findOwnedColony(colonyId, userId);
     const ship = await this.shipRepo.findOne({
       where: { id: shipId, userId },
       relations: ['location', 'location.systemField'],
@@ -1325,6 +1332,20 @@ export class ColonyService {
       moduleSelections,
       buildPlanName,
       buildingFunctionId,
+    );
+  }
+
+  async queueLandedRetrofit(
+    colonyId: number,
+    userId: number,
+    shipClassId: number,
+    landedKey: string | undefined,
+    moduleSelections: ShipModuleSelection[] = [],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ): Promise<ColonyShipBuildQueue> {
+    return this.colonyShipyardService.queueLandedRetrofit(
+      colonyId, userId, shipClassId, landedKey, moduleSelections, buildPlanName, buildingFunctionId,
     );
   }
 

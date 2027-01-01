@@ -42,7 +42,7 @@ export function HelpPage() {
 
       <InfoSection title={t('5. Schiffe einsetzen')}>
         <p>
-          {t('Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.')}
+          {t('Zu deiner ersten Kolonie bekommst du ein Schiff geschenkt. Weitere baust du auf einer Landeplattform oder in einer Werft. Jedes Modul belastet den Reaktor, zusammen sind höchstens 100 % möglich. Weise Crew zu und prüfe Energie, Hülle, Schilde und Systeme. Nutze Sensoren und die Karte, bevor du navigierst oder einen Kampf beginnst.')}
         </p>
       </InfoSection>
 

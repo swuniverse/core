@@ -5,6 +5,7 @@ import { GameDataService } from '../game-data/game-data.service';
 import { isFighterYardClass } from '../game-data/ship-class-rules';
 import { ShipClassDef } from '../spacecraft/entities/ship-class-def.entity';
 import { Spacecraft } from '../spacecraft/entities/spacecraft.entity';
+import { landedBuildPlan, pickLandedShip, restoreTorpedoes } from '../spacecraft/landed-ship';
 import { commissionShip } from '../spacecraft/ship-commissioning';
 import { COLONIZER_LIMIT_MESSAGE, ownsOperationalColonizer } from '../spacecraft/shipbuilding-core.service';
 import { hangarCrewRequired, hangarFit } from '../spacecraft/small-craft-launch';
@@ -33,8 +34,8 @@ export class HangarStartService {
     private readonly torpedoes: SpacecraftTorpedoService,
   ) {}
 
-  /** Either the ship exists and everything is paid, or nothing happened at all. */
-  async start(colonyId: number, userId: number, shipClassId: number, name?: string): Promise<{ colony: Colony; ship: Spacecraft }> {
+  /** Either the ship exists and everything is paid, or nothing happened at all. `landedKey` picks a landed ship. */
+  async start(colonyId: number, userId: number, shipClassId: number, name?: string, landedKey?: string): Promise<{ colony: Colony; ship: Spacecraft }> {
     const started = await this.dataSource.transaction(async (manager) => {
       // Lock order of the shipyard: player, colony, changeable. It also serialises the colony ship limit.
       await manager.findOne(User, { where: { id: userId }, lock: writeLock });
@@ -51,20 +52,23 @@ export class HangarStartService {
         throw new BadRequestException(COLONIZER_LIMIT_MESSAGE);
       }
 
-      const crewRequired = hangarCrewRequired(this.gameData, hull);
+      const hullGoods = hangarDef.hangarCommodityId;
+      const landed = pickLandedShip(colony.storage?.find((row) => row.commodityId === hullGoods), landedKey);
+      const crewRequired = landed?.crewRequired ?? hangarCrewRequired(this.gameData, hull);
       const crew = await manager.find(CrewAssignment, { where: { colonyId }, order: { crewId: 'ASC' }, lock: writeLock });
       if (crew.length < crewRequired) {
         throw new BadRequestException(`Nicht genug ausgebildete Crew: benötigt ${crewRequired}, vorhanden ${crew.length}`);
       }
       const { energy } = getColonyChangeable(colony);
       deductColonyEnergy(colony, hangarDef.startEnergyCost, `Nicht genug Energie: benötigt ${hangarDef.startEnergyCost}, vorhanden ${energy}`);
-      for (const cost of [{ commodityId: hangarDef.hangarCommodityId, amount: 1 }, ...(hangarDef.startCosts ?? [])]) {
+      for (const cost of [{ commodityId: hullGoods, amount: 1 }, ...(hangarDef.startCosts ?? [])]) {
         const have = colony.storage?.find((row) => row.commodityId === cost.commodityId)?.amount ?? 0;
         if (have < cost.amount) {
           const goods = this.gameData.getCommodity(cost.commodityId)?.name ?? `Ware #${cost.commodityId}`;
           throw new BadRequestException(`Nicht genug ${goods}: benötigt ${cost.amount}, vorhanden ${have}`);
         }
-        await this.storage.lowerStorage(colony, cost.commodityId, cost.amount, manager);
+        if (cost.commodityId === hullGoods) await this.storage.takeHull(colony, hullGoods, landed, manager);
+        else await this.storage.lowerStorage(colony, cost.commodityId, cost.amount, manager);
       }
 
       const location = colony.systemFieldId
@@ -73,23 +77,26 @@ export class HangarStartService {
       if (!location) throw new NotFoundException('Colony star system not found');
       const ship = await commissionShip(manager, this.gameData, {
         hull,
-        name: name?.trim() || hull.name,
+        name: name?.trim() || landed?.name || hull.name,
         userId,
         locationId: location.id,
-        fit: hangarFit(this.gameData, hull),
+        buildPlanId: landed ? await landedBuildPlan(manager, landed, userId) : null,
+        fit: landed?.fit ?? hangarFit(this.gameData, hull),
         load: 'FULL',
         crew: crew.slice(0, crewRequired),
         crewRequired,
       });
+      if (landed) await restoreTorpedoes(manager, ship, landed);
       const changeable = getColonyChangeable(colony);
       changeable.trainedCrew = crew.length - crewRequired;
       await manager.save(ColonyChangeable, changeable);
       await manager.update(Colony, { id: colonyId }, { energy: colony.energy });
-      return { colony, ship, hangarDef };
+      return { colony, ship, hangarDef, landed };
     });
 
-    const { colony, ship, hangarDef } = started;
-    const torpedoType = hangarDef.defaultTorpedoCommodityId && hangarDef.defaultTorpedoAmount > 0
+    const { colony, ship, hangarDef, landed } = started;
+    // A landed ship keeps the torpedoes it had, a new hull gets the standard load.
+    const torpedoType = !landed && hangarDef.defaultTorpedoCommodityId && hangarDef.defaultTorpedoAmount > 0
       ? this.gameData.getTorpedoTypeByCommodity(hangarDef.defaultTorpedoCommodityId)
       : undefined;
     if (torpedoType) {

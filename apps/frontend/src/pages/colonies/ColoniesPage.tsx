@@ -22,6 +22,7 @@ import type {
   ColonyStorageItem,
   CommodityDef,
   FieldCategoriesSummary,
+  HangarRefitShip,
   ShipClassDef,
   ShipModuleSelection,
   TerraformingDef,
@@ -48,12 +49,18 @@ import { ColonyContextPanel } from './components/ColonyContextPanel';
 import { ColonyCommandBar } from './components/ColonyCommandBar';
 import { ColonySandboxPanel } from './components/ColonySandboxPanel';
 import { ColonyMap, colonyFieldTimeState } from './components/ColonyMap';
+import { HangarDock } from './components/HangarDock';
 import { SupplyDock } from './components/SupplyDock';
 import { CommodityLocationsDialog } from './components/CommodityLocationsDialog';
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
 import { BuildInspector } from './components/BuildInspector';
 import type { FloatingPanelPosition } from './components/FloatingPanel';
-import { getFabricationMenuKind } from './colony-navigation';
+import {
+  FIGHTER_YARD_FUNCTION_ID,
+  getFabricationMenuKind,
+  SHIELD_BATTERY_FUNCTION_ID,
+  SHIELD_GENERATOR_FUNCTION_ID,
+} from './colony-navigation';
 import type { ColonyContextView, ColonyMainView } from './colony-navigation';
 import {
   buildingAllowedOnField,
@@ -580,6 +587,14 @@ export function ColoniesPage() {
           loadColonyDetail(selected.id);
         })
       }
+      onQueueLandedRetrofit={(ship, moduleSelections, buildPlanName, buildingFunctionId) =>
+        act(async () => {
+          await api.post(`/colonies/${selected.id}/hangar/retrofit-queue`, {
+            shipClassId: ship.shipClassId, landedKey: ship.key ?? undefined, moduleSelections, buildPlanName, buildingFunctionId,
+          });
+          loadColonyDetail(selected.id);
+        })
+      }
       onCancelShipyardQueue={(queueId) =>
         act(async () => {
           await api.delete(
@@ -638,11 +653,12 @@ export function ColoniesPage() {
         loadColonyDetail(selected.id);
         return result?.message;
       }}
-      onStartHangarShip={(shipClassId, name) =>
+      onStartHangarShip={(shipClassId, name, landedKey) =>
         act(async () => {
           await api.post(`/colonies/${selected.id}/hangar/start-ship`, {
             shipClassId,
             name,
+            landedKey,
           });
           loadColonyDetail(selected.id);
         })
@@ -803,6 +819,7 @@ export function ColonyDetail({
   onTransferOrbitShipShuttles,
   onQueueShipRepair,
   onQueueShipRetrofit,
+  onQueueLandedRetrofit,
   onCancelShipyardQueue,
   onReactivateShipyardQueue,
   onCreateBuildplan,
@@ -878,6 +895,12 @@ export function ColonyDetail({
     items: Array<{ commodityId: number; amount: number }>,
   ) => Promise<void> | void;
   onQueueShipRepair: (shipId: number) => Promise<void> | void;
+  onQueueLandedRetrofit: (
+    ship: HangarRefitShip,
+    moduleSelections: ShipModuleSelection[],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ) => Promise<void> | void;
   onQueueShipRetrofit: (
     shipId: number,
     moduleSelections: ShipModuleSelection[],
@@ -905,6 +928,7 @@ export function ColonyDetail({
   onStartHangarShip: (
     shipClassId: number,
     name?: string,
+    landedKey?: string,
   ) => Promise<void> | void;
   onLoadColonyShields: (amount: number) => Promise<void> | void;
   onSetShieldFrequency: (frequency: number) => Promise<void> | void;
@@ -1022,7 +1046,7 @@ export function ColonyDetail({
   const detail = colony.detailV2;
   const shieldGenerators = (detail?.buildingManagement?.fields ?? [])
     .filter((field) =>
-      field.functions?.some((buildingFunction) => buildingFunction.id === 24),
+      field.functions?.some((buildingFunction) => buildingFunction.id === SHIELD_GENERATOR_FUNCTION_ID),
     )
     .map((field) => ({
       fieldIndex: field.fieldIndex,
@@ -1034,7 +1058,7 @@ export function ColonyDetail({
     detail?.defense?.shields.max != null &&
     detail.defense.shields.max > 0 &&
     detail.featureAccess?.functions.present.some((fn) =>
-      [24, 25].includes(fn.id),
+      [SHIELD_GENERATOR_FUNCTION_ID, SHIELD_BATTERY_FUNCTION_ID].includes(fn.id),
     )
       ? detail.defense.shields
       : undefined;
@@ -1381,7 +1405,10 @@ export function ColonyDetail({
             initialView={hangarInitialView}
             yard={hangarYard}
             shipClasses={shipClasses}
-            onBack={() => handleOpenContext('shipyard', 5)}
+            // Hull building and launching belong to the fighter yard; the hangar itself leads to all yards.
+            onBack={() =>
+              handleOpenContext('shipyard', hangarInitialView === 'actions' ? undefined : FIGHTER_YARD_FUNCTION_ID)
+            }
             commodityMap={commodityMap}
             onBuildAirfieldRump={onBuildAirfieldRump}
             onStartHangarShip={onStartHangarShip}
@@ -1429,6 +1456,8 @@ export function ColonyDetail({
             onDisassembleShip={onDisassembleShip}
             onQueueShipRepair={onQueueShipRepair}
             onQueueShipRetrofit={onQueueShipRetrofit}
+            hangarShips={detail.hangar?.refittable}
+            onQueueLandedRetrofit={onQueueLandedRetrofit}
             onCancelShipyardQueue={onCancelShipyardQueue}
             onReactivateShipyardQueue={onReactivateShipyardQueue}
             onCreateBuildplan={onCreateBuildplan}
@@ -1603,6 +1632,18 @@ export function ColonyDetail({
               setCommodityLocations({ commodityId, trigger });
             }}
           />
+          <HangarDock
+            hangar={detail?.hangar}
+            onOpenHangar={
+              isContextViewAvailable('hangar', detail)
+                ? () => {
+                    setHangarInitialView('start');
+                    setHangarYard('airfield');
+                    handleOpenContext('hangar');
+                  }
+                : undefined
+            }
+          />
         </div>
 
         <div className="min-w-0 space-y-3">
@@ -1741,7 +1782,11 @@ export function ColonyDetail({
               t('Lagerfunktion nicht verfügbar'),
           }}
           onClose={() => setSelectedField(null)}
-          onOpenContext={handleOpenContext}
+          onOpenContext={(view, functionId) => {
+            setHangarInitialView('actions');
+            setHangarYard('airfield');
+            handleOpenContext(view, functionId);
+          }}
           onOpenBuildMenu={() => {
             setBuildFieldFilter(selectedField);
             setSelectedField(null);

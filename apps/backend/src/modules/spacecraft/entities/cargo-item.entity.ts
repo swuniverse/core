@@ -6,6 +6,7 @@ import {
   JoinColumn,
   Unique,
 } from 'typeorm';
+import type { LandedShip } from '../landed-ship';
 import { Spacecraft } from './spacecraft.entity';
 
 @Entity('cargo_items')
@@ -26,4 +27,8 @@ export class CargoItem {
 
   @Column({ default: 0 })
   amount: number;
+
+  /** Hull goods only: the ships among `amount` that landed here. The others are new hulls. */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  landedShips: LandedShip[];
 }

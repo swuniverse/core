@@ -91,6 +91,30 @@ describe('SpacecraftStatsService', () => {
     expect(service.calculateStats({ ...shipClass, buildMode: 'MODULE' }, [hullModule]).hullMax).toBeGreaterThan(100);
   });
 
+  it('gives mass-produced fighters shields and a hyperdrive only with the module, broken or not', () => {
+    const service = createService();
+    Object.assign((service as any).gameData, { isMassProduced: () => true });
+    const shield = { moduleType: 'Standard-Deflektorschild', level: 1, integrity: 0, isActive: false } as never;
+    expect(service.calculateStats(shipClass, [])).toMatchObject({ hullMax: 100, shieldsMax: 0, warpdriveMax: 0, warpSpeed: 0 });
+    expect(service.calculateStats(shipClass, [shield])).toMatchObject({ shieldsMax: 50, warpdriveMax: 0 });
+  });
+
+  it('adds armour and shields in percent of the class, 3 points per level off the ship size', () => {
+    const service = createService();
+    const stats = (level: number, sizeClass: number, scale = 1) =>
+      service.calculateStats({ ...shipClass, hullBase: 1000 * scale, shieldBase: 1000 * scale, sizeClass }, [
+        { moduleType: 'Durastahl-Panzerung', level, integrity: 100, isActive: true },
+        { moduleType: 'Standard-Deflektorschild', level, integrity: 100, isActive: true },
+      ] as never);
+    expect(stats(3, 3)).toMatchObject({ hullMax: 1250, shieldsMax: 1200 });
+    expect(stats(5, 5, 10)).toMatchObject({ hullMax: 12500, shieldsMax: 12000 });
+    expect(stats(4, 3)).toMatchObject({ hullMax: 1280, shieldsMax: 1230 });
+    expect(stats(2, 3)).toMatchObject({ hullMax: 1220, shieldsMax: 1170 });
+    // Size 0 takes level 1 as its standard; a module far too small adds nothing instead of taking away.
+    expect(stats(1, 0)).toMatchObject({ hullMax: 1250, shieldsMax: 1200 });
+    expect(stats(1, 20)).toMatchObject({ hullMax: 1000, shieldsMax: 1000 });
+  });
+
   it('changes the hull evade value by 10 % per level in whole numbers, a faction drive gets 10 more', () => {
     const service = createService();
     const hull = { ...shipClass, evadeBase: 20, sizeClass: 2 };
@@ -157,7 +181,7 @@ describe('SpacecraftStatsService', () => {
 
     expect(stats).toMatchObject({
       hullMax: 125,
-      shieldsMax: 74,
+      shieldsMax: 60,
       energyMax: 90,
       epsMax: 90,
       reactorOutput: 20,

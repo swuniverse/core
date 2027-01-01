@@ -35,6 +35,7 @@ describe('Complete catalog fixture reset', () => {
   it('removes an added module with its typed values when restoring a changed fabrication catalog', async () => {
     const [original] = await db.query('SELECT * FROM module_defs ORDER BY "sortOrder" LIMIT 1');
     const name = 'Fixture-added module';
+    const [{ count }] = await db.query('SELECT count(*)::int AS count FROM module_defs');
     await db.query('INSERT INTO module_defs SELECT * FROM jsonb_populate_record(NULL::module_defs,$1::jsonb)', [JSON.stringify({...original,name,sortOrder:5000})]);
     for (const table of ['module_public_values', 'module_secret_values', 'module_costs']) {
       const [values] = await db.query(`SELECT * FROM ${table} WHERE name=$1`, [original.name]);
@@ -44,7 +45,7 @@ describe('Complete catalog fixture reset', () => {
     await resetDatabase(db);
     expect(await db.query('SELECT count(*)::int AS count FROM module_defs WHERE name=$1', [name])).toEqual([{count:0}]);
     const data = new GameDataService(db); await data.onModuleInit();
-    expect(data.getAllModules()).toHaveLength(50);
+    expect(data.getAllModules()).toHaveLength(count);
   });
   it('does not rewrite unchanged catalog definitions or standard plans', async () => {
     const versions=()=>db.query('SELECT id,xmin::text FROM commodity_defs ORDER BY id');

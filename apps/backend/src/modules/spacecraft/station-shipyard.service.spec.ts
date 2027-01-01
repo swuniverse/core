@@ -33,7 +33,7 @@ describe('StationShipyardService', () => {
   withHold(manager, () => state.cargo);
   const gameData: any = {
     getCombatFormulas: jest.fn(() => ({ ship_class_modifiers: {}, damage: { base_multiplier: 1 } })),
-    getAllModules: () => [],
+    getAllModules: () => [{ name: 'M1', public: { reactorLoad: 15 } }],
     isDesignFighter: () => false,
     getShipClassSlotRuleForShipClass: jest.fn(() => ({
       imageKey: 'corvette',
@@ -43,7 +43,7 @@ describe('StationShipyardService', () => {
     })),
     getShipClassDefByKey: jest.fn(() => ({ stuRumpId: 4, buildCosts: [{ commodityId: 800000374, amount: 4 }] })),
     getShipyardRumpStats: jest.fn(() => ({ moduleLevel: 1, specialSlots: 0 })),
-    getFabricationItemByOutputCommodity: jest.fn(() => ({ queueType: 'MODULE', moduleType: 'M1', shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, shipyardModuleStats: { crew: 2 } })),
+    getFabricationItemByOutputCommodity: jest.fn((id: number) => id === 800000374 ? undefined : ({ queueType: 'MODULE', moduleType: 'M1', shipyardType: 'ENERGY_WEAPON', moduleLevel: 3, shipyardModuleStats: { crew: 2 } })),
     getAllFabricationItems: jest.fn(() => [{
       outputCommodityId: 800000001,
       displayName: 'Laserkanone',
@@ -91,7 +91,7 @@ describe('StationShipyardService', () => {
         commodityId: 800000001,
         amount: 1,
         displayName: 'Laserkanone',
-        crewRequired: 2,
+        reactorLoad: 15,
         compatibleShipClassIds: [4],
       }),
     ]);
@@ -109,14 +109,14 @@ describe('StationShipyardService', () => {
 
     await service.processTick(10);
 
-    expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ buildPlanId: undefined, crewRequired: 4 }));
+    expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ buildPlanId: undefined, crewRequired: 2 }));
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.arrayContaining([
       expect.objectContaining({ moduleType: 'M1', category: 'ENERGY_WEAPON', level: 3 }),
     ]));
     expect(manager.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       id: 50,
       dockedAtId: 10,
-      crewRequired: 4,
+      crewRequired: 2,
       hull: 100,
       hullMax: 100,
       cargoMax: 20,

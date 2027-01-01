@@ -90,6 +90,9 @@ export interface BattleParticipant {
   energyFiringMode?: EnergyFiringMode;
 }
 
+/** Energy weapons between fighters: their class damage is tuned against larger ships and would drag duels out. */
+const FIGHTER_DUEL_DAMAGE = 2.5;
+
 interface Combatant extends BattleParticipant {
   role: 'attacker' | 'defender';
   shipClass: string;
@@ -368,6 +371,7 @@ export class CombatEngine {
         target,
         formulas,
         torpedo,
+        weaponDef.secret.fighterHitFactor,
       );
 
       if (this.random.next() > hitChance) {
@@ -416,6 +420,10 @@ export class CombatEngine {
       );
       if (!torpedo) {
         damage = Math.ceil(damage * this.energyWeaponFieldMultiplier(shooter));
+      }
+
+      if (!torpedo && shooter.shipClass === 'FIGHTER' && target.shipClass === 'FIGHTER') {
+        damage = Math.round(damage * FIGHTER_DUEL_DAMAGE);
       }
 
       const critChance = torpedo
@@ -473,7 +481,7 @@ export class CombatEngine {
         systemActive(target, 'SHIELDS') &&
         target.ship.shields > 0 &&
         Math.floor(this.random.next() * 10000) + 1 <= this.shieldPenetration(shooter, weapon);
-      this.applyDamage(target, damage, log, isCrit, torpedo, shieldModifier, shieldPenetration);
+      this.applyDamage(target, damage, log, isCrit, torpedo ?? weaponDef.secret, torpedo, shieldModifier, shieldPenetration);
 
       // Ion weapon system disable
       const isIon = weapon.moduleType.toLowerCase().includes('ion');
@@ -488,6 +496,8 @@ export class CombatEngine {
     damage: number,
     log: CombatLogEntry[],
     isCrit: boolean,
+    /** Share of the damage that reaches shields and hull: the torpedo's, or the weapon module's (ion cannon). */
+    factors: { shieldDamageFactor?: unknown; hullDamageFactor?: unknown },
     torpedo?: TorpedoTypeDef | null,
     shieldModifier = 100,
     shieldPenetration = false,
@@ -495,8 +505,8 @@ export class CombatEngine {
     const factor = (value: unknown) =>
       typeof value === 'number' && Number.isFinite(value) ? value : 100;
     const shieldDamageFactor =
-      ((torpedo ? factor(torpedo.shieldDamageFactor) : 100) * shieldModifier) / 100;
-    let hullDamageFactor = torpedo ? factor(torpedo.hullDamageFactor) : 100;
+      (factor(factors.shieldDamageFactor) * shieldModifier) / 100;
+    let hullDamageFactor = factor(factors.hullDamageFactor);
     const resistance = torpedo
       ? this.getProjectileResistance(target, torpedo.damageType)
       : null;
@@ -637,6 +647,7 @@ export class CombatEngine {
     target: Combatant,
     formulas: CombatFormulas,
     torpedo?: TorpedoTypeDef | null,
+    fighterHitFactor?: unknown,
   ): number {
     const classModShooter = this.getClassModifier(shooter.shipClass, formulas);
     const classModTarget = this.getClassModifier(target.shipClass, formulas);
@@ -661,10 +672,14 @@ export class CombatEngine {
     }
     hitChance = hitChance * (1 - evadeChance / 100);
 
-    return Math.max(
+    const limited = Math.max(
       formulas.hit_chance.min,
       Math.min(formulas.hit_chance.max, hitChance),
     );
+    // Target size: weapons of larger ships are made for large or for small targets. Goes below the usual minimum.
+    return typeof fighterHitFactor === 'number' && target.shipClass === 'FIGHTER' && shooter.shipClass !== 'FIGHTER'
+      ? Math.min(formulas.hit_chance.max, (limited * fighterHitFactor) / 100)
+      : limited;
   }
 
   private energyWeaponFieldMultiplier(shooter: Combatant): number {

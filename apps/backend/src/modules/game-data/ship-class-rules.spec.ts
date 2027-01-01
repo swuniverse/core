@@ -8,6 +8,7 @@ import {
   validateFit,
   validateShipClassRules,
   weaponAllowedForRole,
+  weaponInStandardFit,
 } from './ship-class-rules';
 
 describe('ship class rules', () => {
@@ -64,25 +65,32 @@ describe('ship class rules', () => {
     expect(validateFit({ ...rebel, factionKey: 'OLDTIMER', role: 'PULSE' }, [{ moduleType: 'Imperialer Zwillings-Ionenantrieb', faction: 'GALACTIC_EMPIRE' }])).toEqual([]);
   });
 
-  it('restricts blasters and launchers to the weapon profile of the role', () => {
+  it('restricts launchers to the weapon profile of the role and leaves the guns to the player', () => {
     const light = 'Leichter Turbolaser';
     const heavy = 'Schwerer Turbolaser';
     const proton = 'Protonentorpedo-Werfer';
     const multi = 'Mehrfach-Torpedorampe';
     const empireLauncher = 'Imperiale Torpedorampe';
-    // PULSE: heavy blasters and light launchers only
-    expect([heavy, proton, empireLauncher].map((m) => weaponAllowedForRole('PULSE', m))).toEqual([true, true, true]);
-    expect([light, multi].map((m) => weaponAllowedForRole('PULSE', m))).toEqual([false, false]);
-    // TORPEDO: light blasters and the multi launcher only
-    expect([light, multi].map((m) => weaponAllowedForRole('TORPEDO', m))).toEqual([true, true]);
-    expect([heavy, proton, empireLauncher].map((m) => weaponAllowedForRole('TORPEDO', m))).toEqual([false, false, false]);
-    // STANDARD: light blasters and light launchers only
-    expect([light, proton, empireLauncher].map((m) => weaponAllowedForRole('STANDARD', m))).toEqual([true, true, true]);
-    expect([heavy, multi].map((m) => weaponAllowedForRole('STANDARD', m))).toEqual([false, false]);
+    const ion = 'Ionenkanone';
+    for (const role of ['PULSE', 'TORPEDO', 'STANDARD', 'MULTI', 'SCOUT'])
+      expect([light, heavy, ion].map((m) => weaponAllowedForRole(role, m))).toEqual([true, true, true]);
+    // The standard fit keeps the gun of the role and never takes an ion cannon.
+    expect([light, heavy, ion].map((m) => weaponInStandardFit('PULSE', m))).toEqual([false, true, false]);
+    expect([light, heavy, ion].map((m) => weaponInStandardFit('TORPEDO', m))).toEqual([true, false, false]);
+    expect([light, heavy, ion, proton, multi].map((m) => weaponInStandardFit('SCOUT', m))).toEqual([true, false, false, true, false]);
+    // PULSE: light launchers only
+    expect([proton, empireLauncher].map((m) => weaponAllowedForRole('PULSE', m))).toEqual([true, true]);
+    expect(weaponAllowedForRole('PULSE', multi)).toBe(false);
+    // TORPEDO: the multi launcher only
+    expect(weaponAllowedForRole('TORPEDO', multi)).toBe(true);
+    expect([proton, empireLauncher].map((m) => weaponAllowedForRole('TORPEDO', m))).toEqual([false, false]);
+    // STANDARD: light launchers only
+    expect([proton, empireLauncher].map((m) => weaponAllowedForRole('STANDARD', m))).toEqual([true, true]);
+    expect(weaponAllowedForRole('STANDARD', multi)).toBe(false);
     // other modules and other roles are not restricted
     expect(weaponAllowedForRole('PULSE', 'Durastahl-Panzerung')).toBe(true);
     expect(weaponAllowedForRole('SCOUT', heavy)).toBe(true);
-    expect(validateFit({ key: 'X', role: 'PULSE' }, [{ moduleType: light }])).toHaveLength(1);
+    expect(validateFit({ key: 'X', role: 'PULSE' }, [{ moduleType: multi }])).toHaveLength(1);
   });
 
   it('accepts a consistent class and names every problem of a broken one', () => {

@@ -6,7 +6,7 @@ const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: apiMocks }));
 
 const ship = (shipClassKey: string, shipClassName: string, category: string, price: number, available: boolean) => ({
-  shipClassKey, shipClassName, category, price, available, buildplanName: `Standard ${shipClassName}`, buildplan: null,
+  shipClassKey, shipClassName, category, price, available, delivery: 'SHIP' as 'SHIP' | 'HULL', buildplanName: `Standard ${shipClassName}`, buildplan: null,
 });
 const shop = {
   prestige: 20000,
@@ -46,5 +46,15 @@ describe('TradeFactionShop', () => {
     }
     expect(screen.getByText('Fregatten')).toBeTruthy();
     expect(screen.getByText('Kreuzer', { selector: 'td.font-bold' })).toBeTruthy();
+  });
+
+  it('says when a fighter comes as a hull for the goods account', async () => {
+    apiMocks.get.mockResolvedValue({
+      ...shop,
+      posts: [{ ...shop.posts[0], ships: [{ ...ship('EMPIRE_FIGHTER_TIE_LN', 'TIE', 'Jäger', 110, true), delivery: 'HULL' }, shop.posts[0].ships[0]] }],
+    });
+    render(<TradeFactionShop />);
+    expect((await screen.findByText('TIE')).closest('tr')?.textContent).toContain('Rumpf ins Warenkonto');
+    expect(screen.getByText('X-Wing').closest('tr')?.textContent).not.toContain('Rumpf ins Warenkonto');
   });
 });

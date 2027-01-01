@@ -354,7 +354,7 @@ export function AdminScriptsPage() {
           )}
         </Panel>
 
-        <Panel title="Crewbedarf neu berechnen" description="Crewbedarf gebauter Spielerschiffe aus Rumpf und installierten Modulen neu berechnen.">
+        <Panel title="Crewbedarf neu berechnen" description="Crewbedarf gebauter Spielerschiffe auf den Wert ihrer Schiffsklasse setzen.">
           <button
             type="button"
             className={buttonClass}

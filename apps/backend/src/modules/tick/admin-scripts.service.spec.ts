@@ -39,7 +39,6 @@ function setup(manager: Manager = {}) {
     colonyCrew: { createCrewOnColony: jest.fn(async (_colony: unknown, amount: number) => Array.from({ length: amount })) },
     colonyStats: { calculateSummary: jest.fn(() => ({ effectiveStorageMax: 500 })) },
     colonyStorage: { upperStorage: jest.fn(async () => 120) },
-    shipyard: { installedCrewRequired: jest.fn(() => 7) },
   };
   const service = new AdminScriptsService(
     dataSource as never,
@@ -49,7 +48,6 @@ function setup(manager: Manager = {}) {
     deps.colonyCrew as never,
     deps.colonyStats as never,
     deps.colonyStorage as never,
-    deps.shipyard as never,
   );
   return { service, manager: fullManager, dataSource, ...deps };
 }
@@ -142,17 +140,15 @@ describe('AdminScriptsService', () => {
               ]
             : [];
         }),
-        findOneByOrFail: jest.fn(async () => ({ id: 1 })),
-        findBy: jest.fn(async () => []),
+        findOneByOrFail: jest.fn(async () => ({ id: 1, crewMin: 7 })),
       };
     }
 
-    it('previews ships whose stored crew differs from the shipyard calculation', async () => {
-      const { service, manager, shipyard } = setup(crewManager());
+    it('previews ships whose stored crew differs from the crew of their class', async () => {
+      const { service, manager } = setup(crewManager());
       await expect(service.previewCrewUsage()).resolves.toEqual([
         { spacecraftId: 10, name: 'Falke', userId: 2, before: 5, after: 7 },
       ]);
-      expect(shipyard.installedCrewRequired).toHaveBeenCalledTimes(2);
       expect(manager.findOneByOrFail).toHaveBeenCalledTimes(1);
       expect(String(manager.query.mock.calls[0][0])).toContain('NOT u."isNpc" AND s."buildPlanId" IS NOT NULL');
     });

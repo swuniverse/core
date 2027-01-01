@@ -58,3 +58,53 @@ export function planBuildingPlacement<T extends PlanTarget>(
   }
   return result;
 }
+
+export interface SurfaceSpot {
+  fieldIndex: number;
+  /** New terrain when the field has to be levelled for the building. */
+  terrainTileId: string | null;
+}
+
+/**
+ * Finds surface fields for buildings that must not stand underground: first fields they fit on as they are, then
+ * fields that terraforming could level for them. Plain fields are levelled before mines, water and bonus fields.
+ */
+export function planSurfacePlacement<
+  T extends PlanTarget & { terrainTileId: string | null; bonusMarker?: string | null },
+>(
+  buildings: PlanBuilding[],
+  freeFields: T[],
+  fits: (buildingId: number, target: T) => boolean,
+  terrain: { next(tile: string): string[]; categories(tile: string): string[] },
+): Array<SurfaceSpot | null> {
+  const surface = freeFields.filter((field) => field.layer === 'SURFACE');
+  // A building without use for a bonus leaves those fields free where it can.
+  const direct = planBuildingPlacement(buildings, surface, fits, (_id, field) => !field.bonusMarker);
+  const taken = new Set(direct);
+  const rest = surface.filter((field) => !taken.has(field.fieldIndex));
+  const levels = new Map(rest.map((field) => [field.fieldIndex, reachableTerrain(field.terrainTileId, terrain.next)]));
+  const levelled = (buildingId: number, field: T) =>
+    levels.get(field.fieldIndex)!.find((terrainTileId) => fits(buildingId, { ...field, terrainTileId })) ?? null;
+  const open = buildings.flatMap((building, index) => (direct[index] == null ? [{ ...building, buildingId: index }] : []));
+  const second = planBuildingPlacement(
+    open,
+    rest,
+    (index, field) => levelled(buildings[index].buildingId, field) != null,
+    (_index, field) => !field.bonusMarker && terrain.categories(field.terrainTileId ?? '').length === 0,
+  );
+  const result: Array<SurfaceSpot | null> = direct.map((fieldIndex) =>
+    fieldIndex == null ? null : { fieldIndex, terrainTileId: null });
+  open.forEach(({ buildingId: index }, at) => {
+    const field = rest.find(({ fieldIndex }) => fieldIndex === second[at]);
+    if (field) result[index] = { fieldIndex: field.fieldIndex, terrainTileId: levelled(buildings[index].buildingId, field) };
+  });
+  return result;
+}
+
+/** Every terrain that terraforming can make of a tile, fewest steps first. */
+function reachableTerrain(tile: string | null, next: (tile: string) => string[]): string[] {
+  const found = tile == null ? [] : [tile];
+  for (let at = 0; at < found.length; at += 1)
+    for (const target of next(found[at])) if (!found.includes(target)) found.push(target);
+  return found.slice(1);
+}
