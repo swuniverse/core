@@ -22,6 +22,7 @@ import type {
   ColonyStorageItem,
   CommodityDef,
   FieldCategoriesSummary,
+  HangarRefitShip,
   ShipClassDef,
   ShipModuleSelection,
   TerraformingDef,
@@ -585,6 +586,14 @@ export function ColoniesPage() {
           loadColonyDetail(selected.id);
         })
       }
+      onQueueLandedRetrofit={(ship, moduleSelections, buildPlanName, buildingFunctionId) =>
+        act(async () => {
+          await api.post(`/colonies/${selected.id}/hangar/retrofit-queue`, {
+            shipClassId: ship.shipClassId, landedKey: ship.key ?? undefined, moduleSelections, buildPlanName, buildingFunctionId,
+          });
+          loadColonyDetail(selected.id);
+        })
+      }
       onCancelShipyardQueue={(queueId) =>
         act(async () => {
           await api.delete(
@@ -809,6 +818,7 @@ export function ColonyDetail({
   onTransferOrbitShipShuttles,
   onQueueShipRepair,
   onQueueShipRetrofit,
+  onQueueLandedRetrofit,
   onCancelShipyardQueue,
   onReactivateShipyardQueue,
   onCreateBuildplan,
@@ -884,6 +894,12 @@ export function ColonyDetail({
     items: Array<{ commodityId: number; amount: number }>,
   ) => Promise<void> | void;
   onQueueShipRepair: (shipId: number) => Promise<void> | void;
+  onQueueLandedRetrofit: (
+    ship: HangarRefitShip,
+    moduleSelections: ShipModuleSelection[],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ) => Promise<void> | void;
   onQueueShipRetrofit: (
     shipId: number,
     moduleSelections: ShipModuleSelection[],
@@ -1439,6 +1455,8 @@ export function ColonyDetail({
             onDisassembleShip={onDisassembleShip}
             onQueueShipRepair={onQueueShipRepair}
             onQueueShipRetrofit={onQueueShipRetrofit}
+            hangarShips={detail.hangar?.refittable}
+            onQueueLandedRetrofit={onQueueLandedRetrofit}
             onCancelShipyardQueue={onCancelShipyardQueue}
             onReactivateShipyardQueue={onReactivateShipyardQueue}
             onCreateBuildplan={onCreateBuildplan}

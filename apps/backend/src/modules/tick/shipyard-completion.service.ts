@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { WsEventType } from '@swuniverse/shared';
+import { MessageTargetKind, WsEventType } from '@swuniverse/shared';
 import { EntityManager, In, LessThanOrEqual, Repository } from 'typeorm';
 import { ColonyShipyardService } from '../colony/colony-shipyard.service';
 import {
@@ -78,12 +78,29 @@ export class ShipyardCompletionService {
         { manager, afterCommit },
       );
     };
+    let landedRefit = false;
+    const onLandedRefit = async (manager: EntityManager, shipName: string) => {
+      landedRefit = true;
+      await this.messaging.sendSystem(
+        job.userId,
+        `Die Umrüstung von ${shipName} wurde abgeschlossen.`,
+        `shipyard-completed:${job.id}`,
+        MessageFolder.SHIP,
+        job.colonyId == null ? undefined : { kind: MessageTargetKind.COLONY, id: job.colonyId },
+        false,
+        { manager, afterCommit },
+      );
+    };
     const ship =
       job.source === ShipBuildSource.STATION
         ? await this.stationShipyard.completeJob(job, onCompleted)
-        : await this.colonyShipyard.completeJob(job, onCompleted);
-    if (!ship) return;
+        : await this.colonyShipyard.completeJob(job, onCompleted, onLandedRefit);
+    if (!ship && !landedRefit) return;
     for (const notify of afterCommit) notify();
+    if (!ship) {
+      this.gateway.emitToUser(job.userId, WsEventType.COLONY_UPDATED, { colonyId: job.colonyId });
+      return;
+    }
     const detail = retrofit
       ? `Die Umrüstung von ${ship.name} wurde abgeschlossen.`
       : `${ship.name} wurde fertiggestellt.`;

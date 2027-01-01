@@ -89,7 +89,7 @@ import {
 import type { ColonyFieldYieldDto } from '@swuniverse/shared';
 import { resolveBuildingEpsProc, SWU_SOLAR_BUILDING_ENERGY_FACTOR } from '@swuniverse/shared';
 import { shipFitModules } from '../spacecraft/ship-commissioning';
-import type { LandedShip } from '../spacecraft/landed-ship';
+import { landedModules, type LandedShip, newHullAsShip, newHulls } from '../spacecraft/landed-ship';
 import { hangarCrewRequired, hangarFit } from '../spacecraft/small-craft-launch';
 import { hangarStartLockReason } from './hangar-start-lock';
 import { PERCENT_PER_LEVEL, SpacecraftStatsService } from '../spacecraft/spacecraft-stats.service';
@@ -1616,17 +1616,22 @@ export class ColonyProjectionService {
                 name: ship.name,
                 modules: ship.fit.map(({ moduleType, level }) => ({ name: moduleType, level })),
                 crewRequired: ship.crewRequired,
-                startLockReason: hangarStartLockReason({
-                  colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
-                  crewAvailable: assignedToColony,
-                  crewRequired: ship.crewRequired,
-                }),
+                startLockReason: ship.refitting
+                  ? 'Wird gerade umgerüstet'
+                  : hangarStartLockReason({
+                      colonizerLockReason: shipClass.isColonizer ? colonizerLockReason : null,
+                      crewAvailable: assignedToColony,
+                      crewRequired: ship.crewRequired,
+                    }),
               })),
               startEnergyCost: hangarDef.startEnergyCost,
               startCosts: hangarDef.startCosts ?? [],
               defaultModules: this.defaultModuleSummaries(hangarDef),
               crewRequired: hangarCrewRequired(this.gameData, shipClass),
             }),
+          ),
+          refittable: startableHangarShips.flatMap(({ shipClass, amount, landedShips }) =>
+            this.refittableHangarShips(shipClass, amount, landedShips, activeShipyardFunctionIds),
           ),
           landableOrbitShips: orbitShips
             .filter((ship) => {
@@ -1903,6 +1908,34 @@ export class ColonyProjectionService {
       });
     }
     return inventory;
+  }
+
+  /** Ships in the hangar a yard here can refit: every landed one, and one entry for the new hulls. */
+  private refittableHangarShips(
+    shipClass: ShipClassDef,
+    amount: number,
+    landedShips: LandedShip[],
+    activeShipyardFunctionIds: number[],
+  ) {
+    // Every other hangar hull has a fixed fit, like in `ShipbuildingCoreService.prepare`.
+    if (amount <= 0 || this.gameData.isMassProduced?.(shipClass) || !this.gameData.buildsLikeFighterInYard?.(shipClass)) return [];
+    try {
+      this.assertShipyardCompatibility(shipClass, activeShipyardFunctionIds);
+    } catch {
+      return [];
+    }
+    const fresh = newHulls({ amount, landedShips });
+    return [
+      ...landedShips.filter(({ refitting }) => !refitting),
+      ...(fresh > 0 ? [{ ...newHullAsShip(this.gameData, shipClass), key: null }] : []),
+    ].map((ship) => ({
+      key: ship.key,
+      name: ship.name,
+      amount: ship.key ? 1 : fresh,
+      shipClassId: shipClass.id,
+      shipClassName: shipClass.name,
+      modules: this.normalizeInstalledModuleSelections(shipClass, landedModules(ship)),
+    }));
   }
 
   private async getStartableHangarShips(

@@ -189,8 +189,35 @@ describe('PanelShipyard EPS cost and function occupation', () => {
     it('says why nothing can be refitted when only shuttles are in orbit', () => {
       renderPanel([], vi.fn(), 50, [orbit(false)[1]], noop, yard, classes);
       fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
-      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*Kein umrüstbarer Jäger im Orbit/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Schiffsumrüstung.*Kein umrüstbarer Jäger im Hangar oder Orbit/ })).toBeTruthy();
       expect(screen.getByRole('button', { name: /Schiffsreparatur.*0 beschädigte/ })).toBeTruthy();
+    });
+
+    it('refits landed fighters and new hulls like ships in orbit', async () => {
+      const refit = vi.fn();
+      const modules = [{ slotId: 'weapon', commodityId: 1 }];
+      const hangarShips = [
+        { key: 'a', name: 'Rot 5', amount: 1, shipClassId: 1, shipClassName: 'X-Wing', modules },
+        { key: null, name: 'X-Wing', amount: 2, shipClassId: 1, shipClassName: 'X-Wing', modules },
+        { key: 'b', name: 'Fähre', amount: 1, shipClassId: 2, shipClassName: 'U-Wing', modules },
+      ];
+      const { rerender } = renderPanel([], vi.fn(), 50, [], noop, yard, classes);
+      rerender(
+        <PanelShipyard
+          shipyard={yard as never} shipClasses={classes as never} queue={[]} availableModules={[]} availableCrew={0}
+          commodityMap={{}} orbitShips={[]} buildplans={[]} hangarShips={hangarShips} onQueueLandedRetrofit={refit}
+          onBuildShip={noop} onDisassembleShip={noop} onQueueShipRepair={noop} onQueueShipRetrofit={noop}
+          onCancelShipyardQueue={noop} onReactivateShipyardQueue={noop} onCreateBuildplan={noop}
+          onRenameBuildplan={noop} onDeleteBuildplan={noop} onBuildFromBuildplan={noop}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Werft öffnen' }));
+      fireEvent.click(screen.getByRole('button', { name: /Schiffsumrüstung.*2 passende Schiffe/ }));
+      expect(screen.getByText('X-Wing · gelandet')).toBeTruthy();
+      expect(screen.getByText('Neuer Rumpf mit Standardausrüstung ×2')).toBeTruthy();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Umrüsten' })[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Umrüstung starten' }));
+      await vi.waitFor(() => expect(refit).toHaveBeenCalledWith(hangarShips[0], modules, 'Rot 5 Umrüstung', fighterYard));
     });
 
     it('offers only hulls when no fighter can be designed', () => {

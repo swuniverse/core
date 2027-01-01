@@ -8,6 +8,7 @@ import { formatBuildTime } from '../utils';
 import type {
   ColonyDetailV2,
   CommodityDef,
+  HangarRefitShip,
   ShipClassDef,
   ShipModuleSelection,
   ShipyardQueueMode,
@@ -49,6 +50,15 @@ function hullCategoryLabel(category: string): string {
 }
 
 type DesignerMode = 'build' | 'retrofit';
+/** A ship the yard can refit, in orbit or standing in the hangar. */
+interface RetrofitTarget {
+  id: number | string;
+  name: string;
+  shipClassId: number;
+  info: string;
+  modules: ReadonlyArray<{ slotId?: string | null; commodityId?: number | null }>;
+  hangarShip?: HangarRefitShip;
+}
 
 type LayoutSlot = NonNullable<
   NonNullable<ColonyDetailV2['shipyard']['shipClassLayouts']>
@@ -279,6 +289,14 @@ type PanelShipyardProps = {
   onQueueShipRepair: (shipId: number) => Promise<void> | void;
   onQueueShipRetrofit: (
     shipId: number,
+    moduleSelections: ShipModuleSelection[],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ) => Promise<void> | void;
+  /** Ships standing in the hangar, and how to refit one of them. */
+  hangarShips?: HangarRefitShip[];
+  onQueueLandedRetrofit?: (
+    ship: HangarRefitShip,
     moduleSelections: ShipModuleSelection[],
     buildPlanName?: string,
     buildingFunctionId?: number,
@@ -971,6 +989,8 @@ export function PanelShipyard({
   onDisassembleShip,
   onQueueShipRepair,
   onQueueShipRetrofit,
+  hangarShips = [],
+  onQueueLandedRetrofit,
   onCancelShipyardQueue,
   onReactivateShipyardQueue,
   onCreateBuildplan,
@@ -993,7 +1013,7 @@ export function PanelShipyard({
   const [moduleSelections, setModuleSelections] = useState<
     ShipModuleSelection[]
   >([]);
-  const [retrofitShipId, setRetrofitShipId] = useState<number | null>(null);
+  const [retrofitShipId, setRetrofitShipId] = useState<number | string | null>(null);
   const [building, setBuilding] = useState(false);
   const [busyShipyardAction, setBusyShipyardAction] = useState<string | null>(
     null,
@@ -1013,8 +1033,27 @@ export function PanelShipyard({
   const selectedLayout = selectedClass
     ? shipLayouts.find((layout) => layout.shipClassId === selectedClass.id)
     : undefined;
+  const retrofitTargets: RetrofitTarget[] = [
+    ...orbitShips.filter((ship) => ship.canRetrofit).map((ship) => ({
+      id: ship.id,
+      name: ship.name,
+      shipClassId: ship.shipClassId,
+      info: t('{{shipClassName}} · Hülle {{hull}}/{{hullMax}}', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), hull: ship.hull, hullMax: ship.hullMax }),
+      modules: ship.modules ?? [],
+    })),
+    ...hangarShips.map((ship) => ({
+      id: ship.key ?? `new-${ship.shipClassId}`,
+      name: ship.name,
+      shipClassId: ship.shipClassId,
+      info: ship.key
+        ? t('{{shipClassName}} · gelandet', { shipClassName: ship.shipClassName })
+        : t('Neuer Rumpf mit Standardausrüstung ×{{amount}}', { amount: ship.amount }),
+      modules: ship.modules,
+      hangarShip: ship,
+    })),
+  ];
   const selectedShip =
-    orbitShips.find((ship) => ship.id === retrofitShipId) ?? null;
+    retrofitTargets.find((ship) => ship.id === retrofitShipId) ?? null;
   const fixedModuleSelections = useMemo(() => {
     if (!selectedLayout?.fixedModuleCommodityIds?.length) return [];
     const freeSlotsByType = new Map<ShipyardTypeKey, LayoutSlot[]>();
@@ -1112,12 +1151,12 @@ export function PanelShipyard({
     setView('moduleDesign');
   };
 
-  const startRetrofitFlow = (shipId: number) => {
-    const ship = orbitShips.find((entry) => entry.id === shipId);
+  const startRetrofitFlow = (shipId: number | string) => {
+    const ship = retrofitTargets.find((entry) => entry.id === shipId);
     if (!ship) return;
     const shipClass =
       shipClasses.find((entry) => entry.id === ship.shipClassId) ?? null;
-    const selections = (ship.modules ?? [])
+    const selections = ship.modules
       .filter((module) => module.slotId && module.commodityId != null)
       .map((module) => ({
         slotId: module.slotId as string,
@@ -1165,14 +1204,15 @@ export function PanelShipyard({
   };
 
   const handleRetrofit = async () => {
-    if (!retrofitShipId) return;
+    if (!selectedShip) return;
     await runShipyardAction(`retrofit-${retrofitShipId}`, async () => {
-      await onQueueShipRetrofit(
-        retrofitShipId,
+      const order = [
         designerModuleSelections,
         buildPlanName.trim() || undefined,
         selectedShipyardFunctionId ?? undefined,
-      );
+      ] as const;
+      if (selectedShip.hangarShip) await onQueueLandedRetrofit?.(selectedShip.hangarShip, ...order);
+      else await onQueueShipRetrofit(Number(selectedShip.id), ...order);
       resetDesigner();
     });
   };
@@ -1262,12 +1302,11 @@ export function PanelShipyard({
     : orbitShips;
   const repairableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canRepair);
-  const retrofitShipsForSelectedShipyard = orbitShipsForSelectedShipyard.filter(
-    (ship) =>
-      ship.canRetrofit &&
-      (!isFighterYard ||
-        isDesignableInSelectedShipyard(shipClasses.find((entry) => entry.id === ship.shipClassId))),
-  );
+  const retrofitShipsForSelectedShipyard = retrofitTargets.filter((ship) => {
+    const shipClass = shipClasses.find((entry) => entry.id === ship.shipClassId);
+    return isShipClassCompatibleWithSelectedShipyard(shipClass) &&
+      (!isFighterYard || isDesignableInSelectedShipyard(shipClass));
+  });
   const disassemblableShipsForSelectedShipyard =
     orbitShipsForSelectedShipyard.filter((ship) => ship.canDisassemble);
   const buildplansForSelectedShipyard = buildplans.filter((plan) =>
@@ -1451,7 +1490,7 @@ export function PanelShipyard({
                 {t('Schiffsumrüstung')}
                 <div className="mt-1 text-[10px] font-normal text-swu-muted">
                   {isFighterYard && retrofitShipsForSelectedShipyard.length === 0
-                  ? t('Kein umrüstbarer Jäger im Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.')
+                  ? t('Kein umrüstbarer Jäger im Hangar oder Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.')
                   : retrofitShipsForSelectedShipyard.length === 1
                   ? t('1 passendes Schiff umrüstbar.')
                   : t('{{total}} passende Schiffe umrüstbar.', { total: retrofitShipsForSelectedShipyard.length })}
@@ -1675,7 +1714,7 @@ export function PanelShipyard({
           <div className="bg-swu-surface border border-swu-border rounded px-3 py-2 text-xs space-y-2">
             {retrofitShipsForSelectedShipyard.length === 0 && (
               <div className="text-swu-muted">
-                {t('Keine passenden umrüstbaren Schiffe im Orbit.')}
+                {t('Keine passenden umrüstbaren Schiffe im Hangar oder Orbit.')}
               </div>
             )}
             {retrofitShipsForSelectedShipyard.map((ship) => (
@@ -1688,7 +1727,7 @@ export function PanelShipyard({
                     <ShipName name={ship.name} />
                   </div>
                   <div className="text-[10px] text-swu-muted">
-                    {t('{{shipClassName}} · Hülle {{hull}}/{{hullMax}}', { shipClassName: ship.shipClassName ?? t('Klasse #{{shipClassId}}', { shipClassId: ship.shipClassId }), hull: ship.hull, hullMax: ship.hullMax })}
+                    {ship.info}
                   </div>
                 </div>
                 <button
@@ -2107,7 +2146,7 @@ export function PanelShipyard({
                   {t('Umrüstungs-Delta')}
                 </div>
                 {selectedLayout.slots.map((slot) => {
-                  const previousCommodityId = (selectedShip.modules ?? []).find(
+                  const previousCommodityId = selectedShip.modules.find(
                     (module) => module.slotId === slot.slotId,
                   )?.commodityId;
                   const nextCommodityId = designerModuleSelections.find(

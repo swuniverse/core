@@ -5,6 +5,7 @@ import { ColonyShipBuildplan } from '../colony/entities/colony-ship-buildplan.en
 import type { GameDataService } from '../game-data/game-data.service';
 import type { ShipClassDef } from './entities/ship-class-def.entity';
 import type { Spacecraft } from './entities/spacecraft.entity';
+import type { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { SpacecraftTorpedoStorage } from './entities/spacecraft-torpedo-storage.entity';
 import type { ModuleFit } from './ship-commissioning';
 import { hangarCrewRequired, hangarFit } from './small-craft-launch';
@@ -20,6 +21,8 @@ export interface LandedShip {
   crewRequired: number;
   buildPlanId: number | null;
   torpedoes: Array<Pick<SpacecraftTorpedoStorage, 'torpedoTypeId' | 'commodityId' | 'amount' | 'isActive'>>;
+  /** A shipyard is refitting it; it stays in the hangar until the job is finished or cancelled. */
+  refitting?: boolean;
 }
 
 /** Hull goods in a storage or hold. */
@@ -58,6 +61,24 @@ export async function toLandedShip(
   };
 }
 
+/** The modules of a landed ship as the intact module rows it would have in space. */
+export const landedModules = (ship: Pick<LandedShip, 'fit'>): SpacecraftModule[] =>
+  ship.fit.map((module, id) => ({ ...module, id, integrity: 100 }) as SpacecraftModule);
+
+function assertNotRefitting(ship: LandedShip): void {
+  if (ship.refitting) throw new BadRequestException(`${ship.name} wird gerade umgerüstet`);
+}
+
+/** A new hull as the ship it would start as, so that a shipyard can refit it. */
+export const newHullAsShip = (gameData: GameDataService, hull: ShipClassDef): LandedShip => ({
+  key: randomUUID(),
+  name: hull.name,
+  fit: hangarFit(gameData, hull).map(({ slotId, moduleType, category, level }) => ({ slotId: slotId ?? null, moduleType, category, level })),
+  crewRequired: hangarCrewRequired(gameData, hull),
+  buildPlanId: null,
+  torpedoes: [],
+});
+
 /** New hulls in a row, without the landed ships. */
 export const newHulls = (row: HullRow | null | undefined): number =>
   Math.max(0, (row?.amount ?? 0) - (row?.landedShips?.length ?? 0));
@@ -71,15 +92,20 @@ export function pickLandedShip(row: HullRow | null | undefined, key?: string): L
   if (key) {
     const chosen = ships.find((ship) => ship.key === key);
     if (!chosen) throw new BadRequestException('Dieses Schiff steht nicht mehr im Hangar');
+    assertNotRefitting(chosen);
     return chosen;
   }
-  return newHulls(row) > 0 ? null : (ships[0] ?? null);
+  if (newHulls(row) > 0 || !ships.length) return null;
+  const ready = ships.find((ship) => !ship.refitting) ?? ships[0];
+  assertNotRefitting(ready);
+  return ready;
 }
 
 /** Landed ships that have to go along once `amount` has been lowered: new hulls leave first. */
 export function takeSurplusShips(row: HullRow): LandedShip[] {
   const ships = row.landedShips ?? [];
   if (ships.length <= row.amount) return [];
+  ships.slice(row.amount).forEach(assertNotRefitting);
   row.landedShips = ships.slice(0, row.amount);
   return ships.slice(row.amount);
 }

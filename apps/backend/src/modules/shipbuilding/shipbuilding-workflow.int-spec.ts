@@ -155,7 +155,7 @@ function gameDataFixtures() {
     modules,
     getShipClassSlotRuleForShipClass: () => layout,
     isDesignFighter: () => false,
-    getHangarShipDef: () => undefined,
+    getHangarShipDef: (_key: string): { hangarCommodityId: number; defaultModuleCommodityIds: number[] } | undefined => undefined,
     getShipClassDefByKey: () => ({
       stuRumpId: 42,
       allowedBuildingFunctionIds: [800400027],
@@ -1397,6 +1397,97 @@ describe('shipbuilding workflow (Nest + PostgreSQL)', () => {
 
     expect((await modules.findBy({ spacecraftId: ship.id })).map((module) => module.slotId).sort()).toEqual(['a', 'b']);
     expect(await database.getRepository(ColonyStorage).findOneByOrFail({ colonyId: colony.id, commodityId: 102 })).toMatchObject({ amount: before + 2 });
+  });
+
+  describe('refit of ships standing in the hangar', () => {
+    const HULL = 700;
+    const desired = [selections[0], { slotId: 'b', commodityId: 103 }];
+    const landed = {
+      key: 'landed-a', name: 'Rot 5', crewRequired: 4, buildPlanId: null,
+      fit: [
+        { slotId: 'a', moduleType: 'Durasteel hull', category: 'HULL', level: 2 },
+        { slotId: 'b', moduleType: 'Energieverteiler', category: 'EPS', level: 1 },
+      ],
+      torpedoes: [{ torpedoTypeId: 1, commodityId: 55, amount: 3, isActive: true }],
+    };
+    let colony: Colony;
+    const hullRow = () => database.getRepository(ColonyStorage).findOneByOrFail({ colonyId: colony.id, commodityId: HULL });
+    const stock = async (commodityId: number) =>
+      (await database.getRepository(ColonyStorage).findOneBy({ colonyId: colony.id, commodityId }))?.amount ?? 0;
+    const refit = (key?: string) =>
+      colonyShipyard.queueLandedRetrofit(colony.id, user.id, hull.id, key, desired, undefined, 800400027);
+
+    beforeEach(async () => {
+      jest.spyOn(gameData, 'getHangarShipDef').mockReturnValue({ hangarCommodityId: HULL, defaultModuleCommodityIds: [101, 102] });
+      // Hangar hulls are only open for other modules when they are designed like the X-Wing.
+      Object.assign(gameData, { isDesignFighter: () => true });
+      const eps = gameData.modules[1];
+      landed.fit[1] = { slotId: 'b', moduleType: eps.moduleType!, category: eps.shipyardType!, level: eps.moduleLevel! };
+      gameData.modules.push({ ...eps, outputCommodityId: 103, moduleType: 'Energieverteiler II' });
+      colony = await createColony();
+      await database.getRepository(ColonyStorage).save([
+        { colonyId: colony.id, commodityId: HULL, amount: 2, landedShips: [landed] },
+        { colonyId: colony.id, commodityId: 103, amount: 1 },
+      ]);
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      Object.assign(gameData, { isDesignFighter: undefined });
+    });
+
+    it('exchanges the modules of a landed ship once and leaves it in the hangar', async () => {
+      const before = await stock(102);
+      const job = await refit('landed-a');
+      expect(await stock(103)).toBe(0);
+      expect((await hullRow()).landedShips).toEqual([{ ...landed, refitting: true }]);
+
+      await makeDue(job.id);
+      const { runner, gateway } = minuteRunner();
+      await Promise.all([runner.checkBuildingCompletions(), runner.checkBuildingCompletions()]);
+
+      const row = await hullRow();
+      expect(row.amount).toBe(2);
+      expect(row.landedShips).toEqual([
+        { ...landed, fit: [landed.fit[0], { ...landed.fit[1], moduleType: 'Energieverteiler II' }] },
+      ]);
+      expect([await stock(102), await stock(103)]).toEqual([before + 1, 0]);
+      expect(await database.getRepository(ColonyShipBuildQueue).findOneByOrFail({ id: job.id })).toMatchObject({
+        status: ColonyShipBuildQueueStatus.COMPLETED, spacecraftId: null, retrofitSnapshot: { returnedModuleCommodityIds: [102] },
+      });
+      expect((await database.getRepository(Message).find()).map(({ body }) => body)).toEqual(['Die Umrüstung von Rot 5 wurde abgeschlossen.']);
+      expect(gateway.emitToUser).toHaveBeenCalledWith(user.id, 'COLONY_UPDATED', { colonyId: colony.id });
+    });
+
+    it('gives the ship and the paid modules back when the job is cancelled', async () => {
+      const job = await refit('landed-a');
+      await colonyShipyard.cancelShipBuildQueue(colony.id, user.id, job.id);
+      expect((await hullRow()).landedShips).toEqual([landed]);
+      expect(await stock(103)).toBe(1);
+    });
+
+    it('refits a new hull into a ship of its own, and a cancelled job makes it a new hull again', async () => {
+      const cancelled = await refit();
+      expect((await hullRow()).landedShips).toHaveLength(2);
+      await colonyShipyard.cancelShipBuildQueue(colony.id, user.id, cancelled.id);
+      expect(await hullRow()).toMatchObject({ amount: 2, landedShips: [landed] });
+
+      await makeDue((await refit()).id);
+      await minuteRunner().runner.checkBuildingCompletions();
+      const row = await hullRow();
+      expect(row.amount).toBe(2);
+      expect(row.landedShips[1]).toMatchObject({ name: hull.name, fit: [{ slotId: 'a' }, { slotId: 'b', moduleType: 'Energieverteiler II' }] });
+      expect(row.landedShips[1].refitting).toBeUndefined();
+    });
+
+    it('pays nothing when the ship is gone, in the yard already, or unchanged', async () => {
+      await expect(refit('weg')).rejects.toThrow('steht nicht mehr im Hangar');
+      await expect(
+        colonyShipyard.queueLandedRetrofit(colony.id, user.id, hull.id, 'landed-a', selections, undefined, 800400027),
+      ).rejects.toThrow('No retrofit changes selected');
+      expect(await stock(103)).toBe(1);
+      await refit('landed-a');
+      await expect(refit('landed-a')).rejects.toThrow('wird gerade umgerüstet');
+    });
   });
 
   it('minute shipyard: a cancellation after discovery prevents completion', async () => {

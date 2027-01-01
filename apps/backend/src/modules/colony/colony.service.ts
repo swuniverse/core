@@ -1335,6 +1335,20 @@ export class ColonyService {
     );
   }
 
+  async queueLandedRetrofit(
+    colonyId: number,
+    userId: number,
+    shipClassId: number,
+    landedKey: string | undefined,
+    moduleSelections: ShipModuleSelection[] = [],
+    buildPlanName?: string,
+    buildingFunctionId?: number,
+  ): Promise<ColonyShipBuildQueue> {
+    return this.colonyShipyardService.queueLandedRetrofit(
+      colonyId, userId, shipClassId, landedKey, moduleSelections, buildPlanName, buildingFunctionId,
+    );
+  }
+
   async cancelShipBuildQueue(
     colonyId: number,
     userId: number,

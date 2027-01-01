@@ -72,6 +72,15 @@ export interface ColonyStorageItem {
   amount: number;
 }
 
+export interface HangarRefitShip {
+  key: string | null;
+  name: string;
+  amount: number;
+  shipClassId: number;
+  shipClassName: string;
+  modules: ShipModuleSelection[];
+}
+
 export type ShipyardQueueMode = 'BUILD' | 'REPAIR' | 'RETROFIT';
 export type ShipyardQueueEntry = {
   id: number;
@@ -620,6 +629,8 @@ export interface ColonyDetailV2 {
       hull?: number;
       shields?: number;
     }>;
+    /** Ships in the hangar that a yard here can refit; `key` null stands for the new hulls of the class. */
+    refittable?: HangarRefitShip[];
     startable: Array<{
       shipClassId: number;
       shipClassKey: string;

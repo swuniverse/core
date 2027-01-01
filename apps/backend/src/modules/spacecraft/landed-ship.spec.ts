@@ -13,6 +13,14 @@ describe('landed ships among the hulls of a storage', () => {
     expect(() => pickLandedShip(row, 'weg')).toThrow('steht nicht mehr im Hangar');
   });
 
+  it('keeps a ship in the hangar while a shipyard refits it', () => {
+    const refitting = { ...ship('a'), refitting: true };
+    expect(() => pickLandedShip({ amount: 1, landedShips: [refitting] })).toThrow('Schiff a wird gerade umgerüstet');
+    expect(() => pickLandedShip({ amount: 2, landedShips: [refitting, ship('b')] }, 'a')).toThrow('umgerüstet');
+    expect(pickLandedShip({ amount: 2, landedShips: [refitting, ship('b')] })?.key).toBe('b');
+    expect(() => takeSurplusShips({ amount: 0, landedShips: [refitting] })).toThrow('umgerüstet');
+  });
+
   it('lets new hulls leave first', () => {
     const row = { amount: 2, landedShips: [ship('a'), ship('b')] };
     expect(takeSurplusShips(row)).toEqual([]);

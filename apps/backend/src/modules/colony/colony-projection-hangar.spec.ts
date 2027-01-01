@@ -21,4 +21,25 @@ describe('colony hangar projection (STU StartAirfieldShip)', () => {
       ['BOUGHT', false, 1],
     ]);
   });
+
+  it('offers landed ships and new hulls for a refit, but none in the yard, mass-produced or with a fixed fit', () => {
+    const landed = (key: string, refitting?: boolean) => ({ key, name: key, fit: [], crewRequired: 1, buildPlanId: null, torpedoes: [], refitting });
+    const list = (kind: { massProduced?: boolean; designed?: boolean }, compatible = true) => {
+      const projection = Object.assign(Object.create(ColonyProjectionService.prototype), {
+        gameData: {
+          isMassProduced: () => !!kind.massProduced,
+          buildsLikeFighterInYard: () => !!kind.designed,
+          getHangarShipDef: () => ({ defaultModuleCommodityIds: [] }),
+          getShipClassSlotRuleForShipClass: () => ({ slots: [] }),
+        },
+        assertShipyardCompatibility: () => { if (!compatible) throw new Error('no yard'); },
+      });
+      return projection['refittableHangarShips']({ id: 1, name: 'X-Wing', crewMin: 1 }, 4, [landed('a'), landed('b', true)], [])
+        .map(({ key, amount }: { key: string | null; amount: number }) => [key, amount]);
+    };
+    expect(list({ designed: true })).toEqual([['a', 1], [null, 2]]);
+    expect(list({ designed: true }, false)).toEqual([]);
+    expect(list({ designed: true, massProduced: true })).toEqual([]);
+    expect(list({})).toEqual([]);
+  });
 });

@@ -766,7 +766,9 @@ export const en: Record<string, string> = {
   'Keine beschädigten passenden Schiffe im Orbit.': 'No damaged suitable ships in orbit.',
   'Hülle {{hull}}/{{hullMax}} · Schaden {{hullDamage}} · Module beschädigt {{damagedModules}}':
     'Hull {{hull}}/{{hullMax}} · Damage {{hullDamage}} · Modules damaged {{damagedModules}}',
-  'Keine passenden umrüstbaren Schiffe im Orbit.': 'No suitable ships to refit in orbit.',
+  'Keine passenden umrüstbaren Schiffe im Hangar oder Orbit.': 'No suitable ships to refit in the hangar or in orbit.',
+  '{{shipClassName}} · gelandet': '{{shipClassName}} · landed',
+  'Neuer Rumpf mit Standardausrüstung ×{{amount}}': 'New hull with standard equipment ×{{amount}}',
   '{{shipClassName}} · Hülle {{hull}}/{{hullMax}}': '{{shipClassName}} · Hull {{hull}}/{{hullMax}}',
   'Umrüsten': 'Refit',
   'Rumpf auswählen': 'Select hull',
@@ -1375,8 +1377,8 @@ export const en: Record<string, string> = {
   '1 beschädigtes passendes Schiff.': '1 damaged suitable ship.',
   '{{total}} beschädigte passende Schiffe.': '{{total}} damaged suitable ships.',
   '1 passendes Schiff umrüstbar.': '1 suitable ship can be refitted.',
-  'Kein umrüstbarer Jäger im Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.':
-    'No fighter to refit in the orbit of this colony. Shuttles and freighters cannot be refitted.',
+  'Kein umrüstbarer Jäger im Hangar oder Orbit dieser Kolonie. Fähren und Frachter lassen sich nicht umrüsten.':
+    'No fighter to refit in the hangar or orbit of this colony. Shuttles and freighters cannot be refitted.',
   '{{total}} passende Schiffe umrüstbar.': '{{total}} suitable ships can be refitted.',
   'Nicht genug {{resource}}: benötigt {{need}}, vorhanden {{have}}':
     'Not enough {{resource}}: {{need}} required, {{have}} available',

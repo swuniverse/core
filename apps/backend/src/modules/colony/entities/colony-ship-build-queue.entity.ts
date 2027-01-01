@@ -43,6 +43,10 @@ export interface ColonyShipRetrofitSnapshot {
   newModuleTypes: string[];
   returnedModuleCommodityIds: number[];
   consumedModuleCommodityIds: number[];
+  /** Refit of a ship in the hangar: its `LandedShip.key`; the job has no spacecraft then. */
+  landedKey?: string;
+  /** The ship was a new hull before this job; a cancelled job makes it one again. */
+  newHull?: boolean;
 }
 
 @Entity('colony_ship_build_queue')
