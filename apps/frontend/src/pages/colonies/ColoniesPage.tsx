@@ -49,6 +49,7 @@ import { ColonyContextPanel } from './components/ColonyContextPanel';
 import { ColonyCommandBar } from './components/ColonyCommandBar';
 import { ColonySandboxPanel } from './components/ColonySandboxPanel';
 import { ColonyMap, colonyFieldTimeState } from './components/ColonyMap';
+import { HangarDock } from './components/HangarDock';
 import { SupplyDock } from './components/SupplyDock';
 import { CommodityLocationsDialog } from './components/CommodityLocationsDialog';
 import { ColonyPrimaryNav } from './components/ColonyPrimaryNav';
@@ -1630,6 +1631,18 @@ export function ColonyDetail({
               commodityLocationsRequestSequenceRef.current += 1;
               setCommodityLocations({ commodityId, trigger });
             }}
+          />
+          <HangarDock
+            hangar={detail?.hangar}
+            onOpenHangar={
+              isContextViewAvailable('hangar', detail)
+                ? () => {
+                    setHangarInitialView('start');
+                    setHangarYard('airfield');
+                    handleOpenContext('hangar');
+                  }
+                : undefined
+            }
           />
         </div>
 

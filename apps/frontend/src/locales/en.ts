@@ -767,6 +767,8 @@ export const en: Record<string, string> = {
   'Hülle {{hull}}/{{hullMax}} · Schaden {{hullDamage}} · Module beschädigt {{damagedModules}}':
     'Hull {{hull}}/{{hullMax}} · Damage {{hullDamage}} · Modules damaged {{damagedModules}}',
   'Keine passenden umrüstbaren Schiffe im Hangar oder Orbit.': 'No suitable ships to refit in the hangar or in orbit.',
+  'Schiffe im Hangar': 'Ships in the hangar',
+  '{{landed}} gelandet · {{fresh}} neue Rümpfe': '{{landed}} landed · {{fresh}} new hulls',
   '{{shipClassName}} · gelandet': '{{shipClassName}} · landed',
   'Neuer Rumpf mit Standardausrüstung ×{{amount}}': 'New hull with standard equipment ×{{amount}}',
   '{{shipClassName}} · Hülle {{hull}}/{{hullMax}}': '{{shipClassName}} · Hull {{hull}}/{{hullMax}}',
