@@ -838,6 +838,22 @@ describe('GameDataService building function mapping', () => {
     );
   });
 
+  it('gives buildings on other terrain the functions of their building', () => {
+    const buildings = service.getAllBuildings();
+    const reachable = new Set([
+      ...buildings.flatMap((building) => (building.fieldAlternatives ?? []).map((variant) => variant.alternateBuildingId)),
+      ...buildings.flatMap((building) => service.getBuildingUpgradesForBuilding(building.id)).map((upgrade) => upgrade.toBuildingId),
+    ]);
+    const variants = buildings.filter((building) => !building.visible && reachable.has(building.id));
+    const differing = variants.filter((variant) => {
+      const base = service.getBuilding(variant.id - 1);
+      return base?.name === variant.name && String(service.getBuildingFunctions(variant.id)) !== String(service.getBuildingFunctions(base.id));
+    });
+    expect(variants.length).toBeGreaterThan(36);
+    expect(differing.map(({ id, name }) => `${id} ${name}`)).toEqual([]);
+    expect(service.buildingHasFunction(800300512, FUNCTIONS.AIRFIELD)).toBe(true);
+  });
+
   it('maps airfields and shipyards by function instead of hardcoded building ids', () => {
     expect(service.buildingHasFunction(800300503, FUNCTIONS.AIRFIELD)).toBe(
       true,

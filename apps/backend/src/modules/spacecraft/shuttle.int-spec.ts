@@ -16,6 +16,7 @@ import { SpacecraftModule } from './entities/spacecraft-module.entity';
 import { CargoItem } from './entities/cargo-item.entity';
 import { Crew } from '../colony/entities/crew.entity';
 import { CrewAssignment } from '../colony/entities/crew-assignment.entity';
+import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
 import { Colony } from '../colony/entities/colony.entity';
 import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
@@ -204,7 +205,8 @@ describe('Shuttles (PostgreSQL)', () => {
         calculateSummary: () => ({ effectiveStorageMax: storageMax }),
       } as unknown as ColonyStatsService,
       {
-        hasActiveFunction: () => activeAirfield,
+        // The number has to be the landing pad's, otherwise no shuttle ever lands.
+        hasActiveFunction: (_colony: Colony, id: number) => activeAirfield && id === COLONY_FUNCTION_IDS.AIRFIELD,
       } as unknown as ColonyEconomyService,
       { getLocalCrewLimit: () => crewLimit } as unknown as ColonyCrewService,
       messaging as unknown as MessagingService,

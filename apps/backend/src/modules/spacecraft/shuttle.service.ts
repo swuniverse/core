@@ -19,6 +19,7 @@ import { ColonyField } from '../colony/entities/colony-field.entity';
 import { ColonyStorage } from '../colony/entities/colony-storage.entity';
 import { ColonyChangeable } from '../colony/entities/colony-changeable.entity';
 import { ColonyStatsService } from '../colony/colony-stats.service';
+import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
 import { ColonyEconomyService } from '../colony/colony-economy.service';
 import { ColonyCrewService } from '../colony/colony-crew.service';
 import {
@@ -667,7 +668,7 @@ export class ShuttleService {
       this.actorReason(ship, crew.length);
     if (reason) return reason;
     if (ship.dockedAtId != null) return 'Shuttle muss zuerst abdocken';
-    if (!this.colonyEconomy.hasActiveFunction(colony, 4))
+    if (!this.colonyEconomy.hasActiveFunction(colony, COLONY_FUNCTION_IDS.AIRFIELD))
       return 'Aktiver Landeplatz erforderlich';
     const assigned = await manager.find(CrewAssignment, {
       where: { colonyId: colony.id },
