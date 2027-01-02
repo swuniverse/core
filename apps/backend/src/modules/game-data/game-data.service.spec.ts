@@ -68,6 +68,14 @@ describe('GameDataService research ship rewards', () => {
     expect(() => loadWith(reward)).toThrow('has no module');
   });
 
+  it.each(['REBEL_ALLIANCE', 'GALACTIC_EMPIRE'])('allows %s the same number of colonies, home planet included', (faction) => {
+    const limits = { planet: 0, moon: 0, asteroid: 0 };
+    for (const tech of loadRealGameData().getTechTree())
+      if (tech.faction === faction)
+        for (const { type, amount } of [tech.colonyLimit ?? []].flat()) limits[type] += amount;
+    expect(limits).toEqual({ planet: 4, moon: 4, asteroid: 1 });
+  });
+
   it('grants the STU stations award with Raumkonstrukt (sc-AUD-28)', () => {
     const productive = loadRealGameData();
     const awarded = productive
