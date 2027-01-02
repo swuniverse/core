@@ -73,6 +73,21 @@ describe('ColonyEventService', () => {
     ]);
   });
 
+  it('says what geoengineering turned into what', async () => {
+    const repository = { create: jest.fn((value) => value), save: jest.fn(async (value) => value) };
+    const service = new ColonyEventService(repository as never);
+    const created = await service.createTickEvents(7, 4, [
+      { type: 'TERRAFORMING_FINISHED', fieldIndex: 23, fromTerrain: 'Bewachsene Felsplatte', toTerrain: 'Felsplatte', measure: 'Roden' },
+      { type: 'TERRAFORMING_FINISHED', fieldIndex: 24, fromTerrain: 'Wiese', toTerrain: 'Wiese', measure: 'Roden' },
+      { type: 'TERRAFORMING_FINISHED', fieldIndex: 25 },
+    ]);
+    expect(created.map((message) => message.body)).toEqual([
+      'Geoengineering auf Feld 23 abgeschlossen: Bewachsene Felsplatte wurde in Felsplatte umgewandelt.',
+      'Geoengineering auf Feld 24 abgeschlossen: Roden (Wiese).',
+      'Geoengineering auf Feld 25 wurde abgeschlossen.',
+    ]);
+  });
+
   it('names the field like STU, so several buildings of one kind finishing together stay distinguishable', async () => {
     const repository = { create: jest.fn((value) => value), save: jest.fn(async (value) => value) };
     const service = new ColonyEventService(repository as never);

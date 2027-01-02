@@ -7,7 +7,7 @@ import { catalogDomains, catalogIds } from '../../game-data/testing/real-game-da
 const root = path.resolve(__dirname, '../../../../../..');
 const constantsPath = path.join(
   root,
-  'apps/frontend/src/pages/colonies/constants.ts',
+  'packages/shared/src/lib/colony/terrain-names.ts',
 );
 
 const commodityId = (sourceId: number) => catalogIds.commodity.map[String(sourceId)];

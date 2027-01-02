@@ -409,7 +409,7 @@ describe('Colony completions (PostgreSQL)', () => {
       }
       if (type === 'TERRAFORMING_FINISHED') {
         expect(messages[0].body).toBe(
-          'Geoengineering auf Feld 43 wurde abgeschlossen.',
+          'Geoengineering auf Feld 43 abgeschlossen: Wiese wurde in Wasser umgewandelt.',
         );
         expect(current.fields[0]).toMatchObject({
           terraformingId: null,
@@ -659,7 +659,7 @@ describe('Colony completions (PostgreSQL)', () => {
     expect(
       messages.every(
         (item) =>
-          item.body === 'Geoengineering auf Feld 43 wurde abgeschlossen.',
+          item.body === 'Geoengineering auf Feld 43 abgeschlossen: Wiese wurde in Wasser umgewandelt.',
       ),
     ).toBe(true);
     expect(

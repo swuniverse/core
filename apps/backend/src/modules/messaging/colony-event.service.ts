@@ -17,6 +17,16 @@ import {
 const onField = (event: ColonyTickEvent) =>
   event.fieldIndex == null ? '' : ` auf Feld ${event.fieldIndex}`;
 
+/** Some measures keep the terrain name (a cleared meadow stays "Wiese"), so those name the measure instead. */
+const terraformingMessage = (event: ColonyTickEvent) => {
+  const { fieldIndex = '?', fromTerrain, toTerrain, measure } = event;
+  if (fromTerrain && toTerrain && fromTerrain !== toTerrain)
+    return `Geoengineering auf Feld ${fieldIndex} abgeschlossen: ${fromTerrain} wurde in ${toTerrain} umgewandelt.`;
+  if (toTerrain && measure)
+    return `Geoengineering auf Feld ${fieldIndex} abgeschlossen: ${measure} (${toTerrain}).`;
+  return `Geoengineering auf Feld ${fieldIndex} wurde abgeschlossen.`;
+};
+
 @Injectable()
 export class ColonyEventService {
   constructor(
@@ -131,7 +141,7 @@ export class ColonyEventService {
         return {
           type: ColonyEventType.TERRAFORMING_FINISHED,
           severity: ColonyEventSeverity.INFO,
-          message: `Geoengineering auf Feld ${event.fieldIndex ?? '?'} wurde abgeschlossen.`,
+          message: terraformingMessage(event),
           payload: { ...event },
         };
       case 'WRECK_REPAIRED':
