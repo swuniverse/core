@@ -112,6 +112,7 @@ function fixture(members = [member(1), member(2)]) {
   let rows: Record<string, any[]> = {
     Spacecraft: structuredClone(members.map((entry) => entry.ship)),
     Colony: [{ userId: 1 }, { userId: 2 }],
+    SpacecraftTorpedoStorage: members.map(({ ship }) => ({ spacecraftId: ship.id, isActive: true, amount: 1 })),
     Anomaly: [],
     ColonyShipBuildQueue: [],
     ColonyStorage: [],

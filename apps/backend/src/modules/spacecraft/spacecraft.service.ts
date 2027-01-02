@@ -6,7 +6,6 @@ import { ResourceCollectionService } from './resource-collection.service';
 import {
   canDetectCloakedTarget,
   tachyonScanExpiresAt,
-  TACHYON_ACTIVATION_EPS,
 } from './spacecraft-tachyon-scan';
 import { stationBatteryReload } from './station-battery-reload';
 import {
@@ -48,7 +47,7 @@ import { SpacecraftTakeover } from './entities/spacecraft-takeover.entity';
 import { Buoy, toBuoyDto } from './entities/buoy.entity';
 import { CargoItem } from './entities/cargo-item.entity';
 import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
-import { SpacecraftTrackerService } from './spacecraft-tracker.service';
+import { SpacecraftTrackerService, stopTracking } from './spacecraft-tracker.service';
 import { Fleet } from './entities/fleet.entity';
 import { ShipClassDef } from './entities/ship-class-def.entity';
 import { StarSystem } from '../starmap/entities/star-system.entity';
@@ -62,7 +61,8 @@ import { AnomalyQueryService } from '../anomaly/anomaly-query.service';
 import { GalaxyFieldDetailsQuery } from '../starmap/galaxy-field-details.query';
 import { SystemField } from '../starmap/entities/system-field.entity';
 import { SpaceLocation } from '../starmap/entities/space-location.entity';
-import { CLOAK_ACTIVATION_EPS, CLOAK_EXCLUSIVE_SYSTEMS, mayUseCloak } from './spacecraft-cloak';
+import { activationBlock, activateSystem, type ActivationContext } from './system-activation';
+import { mayUseCloak } from './spacecraft-cloak';
 import { GameDataService } from '../game-data/game-data.service';
 import { COLONY_SPHERE_MODULE_NAME, MULTI_ROLE, fleetPoints, validateFit } from '../game-data/ship-class-rules';
 import { commissionShip, resolveShipFit, type ShipFit } from './ship-commissioning';
@@ -78,7 +78,6 @@ import { SpacecraftCrewService } from './spacecraft-crew.service';
 import { SpacecraftTorpedoService } from './spacecraft-torpedo.service';
 import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.service';
 import {
-  getRuntimeSystemsForModule,
   isCoolingDown,
   isMatrixScannerHealthy,
   SpacecraftRuntimeStateService,
@@ -155,6 +154,8 @@ import {
 import { FlightSignatureService, isSubspaceTraceHighlighted } from './flight-signature.service';
 import { StationConstructionService, canShipBuildConstruction } from './station-construction.service';
 import { StationScrappingService } from './station-scrapping.service';
+import { SpacecraftRepairService } from './spacecraft-repair.service';
+import { cancelShipyardJobs } from './shipyard-job-cancel';
 import { StationRepairService } from './station-repair.service';
 import { REPAIR_THRESHOLD } from './spacecraft-repair.service';
 import { COLONY_FUNCTION_IDS } from '../colony/colony.constants';
@@ -320,6 +321,7 @@ export class SpacecraftService {
     @Optional() private readonly rpgShipDatabase?: RpgShipDatabaseService,
     @Optional() private readonly foreignCrewExperience?: ForeignCrewExperience,
     @Optional() private readonly tradePostDatabase?: TradePostDatabaseService,
+    private readonly repairService?: SpacecraftRepairService,
   ) {}
 
   async getTorpedoStorage(shipId: number, userId: number) {
@@ -1155,13 +1157,15 @@ export class SpacecraftService {
       operatingMode === SpacecraftOperatingMode.STANDBY &&
       (systems.WARPDRIVE?.active === true || systems.CLOAK?.active === true);
     if (operatingMode === SpacecraftOperatingMode.STANDBY) {
+      if (systems.TRACKER?.active || systems.TRACKER?.targetId != null)
+        stopTracking(systems);
+      const automatic = ['LIFE_SUPPORT', 'BEAM_BLOCKER', 'COMPUTER', 'REACTOR', 'EPS', 'REACTOR_CHARGE_TRANSFER'];
       for (const [key, state] of Object.entries(systems)) {
-        if (state && key !== 'LIFE_SUPPORT' && key !== 'BEAM_BLOCKER') state.active = false;
+        if (state && !automatic.includes(key)) state.active = false;
       }
-      systems.LIFE_SUPPORT = {
-        ...(systems.LIFE_SUPPORT ?? { cooldown: 0, integrity: 100 }),
-        active: true,
-      };
+      if (systems.COMPUTER) ship.alertState = AlertState.GREEN;
+      ship.tractoredShipId = null;
+      ship.tractoredShip = null;
     }
     ship.operatingMode = operatingMode;
     ship.runtimeSystems = systems;
@@ -1174,30 +1178,61 @@ export class SpacecraftService {
     return { operatingMode, systems: current.runtimeSystems, combatReports: current.combatReports };
   }
 
+  private async shieldBlockReason(ship: Spacecraft): Promise<string | undefined> {
+    if (await this.shipRepo.findOneBy({ tractoredShipId: ship.id }))
+      return 'Das Schiff wird von einem Traktorstrahl gehalten';
+    const anomalies = await this.anomalyQuery?.findAtLocation(ship.locationId);
+    if (anomalies?.some(entry => ['ION_STORM', 'SUBSPACE_ELLIPSE'].includes(entry.type)))
+      return 'Ionensturm oder Subraumellipse am Ort';
+    return undefined;
+  }
+
+  private async canUseShortRangeSensors(ship: Spacecraft): Promise<boolean> {
+    return ship.user?.isNpc === true ||
+      (await this.dataSource.getRepository(Colony).count({ where: { userId: ship.userId } })) > 0 ||
+      this.userRepo.existsBy({ id: ship.userId, isNpc: true });
+  }
+
+  private async hasTorpedoes(ship: Spacecraft): Promise<boolean> {
+    return (await this.spacecraftTorpedoService.getStorage(ship.id)).some(row => row.isActive && row.amount > 0);
+  }
+
   async setAlertState(
     shipId: number,
     userId: number,
     alertState: AlertState,
   ): Promise<SpacecraftAlertMutationResultDto> {
     const ship = await this.findOne(shipId, userId);
+    const hasEnoughCrew = await this.spacecraftCrewService.hasEnoughCrew(ship);
+    if (!hasEnoughCrew) throw new BadRequestException('Nicht ausreichend Crew zum Wechsel der Alarmstufe');
+    if (alertState === AlertState.RED && this.spacecraftRuntimeStateService.initialize(ship).CLOAK?.active)
+      throw new BadRequestException('Tarnung verhindert den Wechsel zu Alarm Rot');
+    if (alertState === AlertState.YELLOW && !this.spacecraftRuntimeStateService.initialize(ship).COMPUTER)
+      throw new BadRequestException('Alarm Gelb erfordert einen Bordcomputer');
     const options = alertState === AlertState.GREEN
       ? {}
       : {
-          hasEnoughCrew: await this.spacecraftCrewService.hasEnoughCrew(ship),
-          hasColony: (await this.dataSource.getRepository(Colony).count({
-            where: { userId },
-          })) > 0,
-          shieldBlocked: (await this.shipRepo.findOneBy({ tractoredShipId: ship.id }))
-            ? 'Das Schiff wird von einem Traktorstrahl gehalten'
-            : (await this.anomalyQuery?.findAtLocation(ship.locationId))?.some(
-                (entry) => ['ION_STORM', 'SUBSPACE_ELLIPSE'].includes(entry.type),
-              )
-              ? 'Ionensturm oder Subraumellipse am Ort'
-              : undefined,
+          hasEnoughCrew,
+          hasColony: await this.canUseShortRangeSensors(ship),
+          hasTorpedoes: alertState === AlertState.RED && await this.hasTorpedoes(ship),
+          shieldBlocked: alertState === AlertState.RED ? await this.shieldBlockReason(ship) : undefined,
         };
     const previousAlertState = ship.alertState;
     const result = this.spacecraftAlertService.apply(ship, alertState, options);
-    await this.shipRepo.save(ship);
+    if (alertState === AlertState.YELLOW && previousAlertState !== alertState) {
+      // STU changeAlertState cancels work only after a successful level change.
+      const repairs = this.repairService;
+      if (!repairs) throw new Error('SpacecraftRepairService fehlt');
+      await this.dataSource.transaction(async manager => {
+        await manager.save(Spacecraft, ship);
+        const cancelled = await repairs.cancelTasks(manager, [ship.id]);
+        const jobs = await cancelShipyardJobs(manager, ship.id);
+        if (cancelled.length || jobs.length)
+          result.messages.push('Laufende Reparatur oder Umrüstung abgebrochen');
+      });
+    } else {
+      await this.shipRepo.save(ship);
+    }
     // STU AlertStateManager: only an actual change to yellow or red.
     if (alertState !== AlertState.GREEN && alertState !== previousAlertState) {
       await this.crewEnhancementService
@@ -1238,6 +1273,7 @@ export class SpacecraftService {
     /** The fleet switch runs the alert check once for the whole fleet. */
     alertCheck = true,
   ): Promise<{ systems: unknown; combatReports?: CombatReportDto[] }> {
+    if (typeof active !== 'boolean') throw new BadRequestException('active muss ein boolescher Wert sein');
     if (systemKey === 'COLONY_SPHERE') throw new BadRequestException('Die Kolonisierungssphäre ist ein passives System');
     if (systemKey === 'SHUTTLE_RAMP') throw new BadRequestException('Der Schiffshangar ist ein passives System');
     if (systemKey === 'UPLINK') {
@@ -1248,16 +1284,16 @@ export class SpacecraftService {
     if (systemKey === 'RESOURCE_CONVERTER') throw new BadRequestException('Bitte das Raffinerie-Fenster verwenden');
     if (systemKey === 'RESOURCE_COLLECTOR') throw new BadRequestException('Bitte das Ressourcensammel-Fenster verwenden');
     const ship = await this.findOne(shipId, userId);
-    if (active && systemKey !== 'LIFE_SUPPORT') {
-      ship.operatingMode = SpacecraftOperatingMode.NORMAL;
-    }
+    if (['TRACKER', 'TRACTOR_BEAM', 'HYPERSPACE_COIL', 'HYPERDRIVE_BOOSTER'].includes(systemKey))
+      throw new BadRequestException('Bitte die zugehörige Systemaktion verwenden');
+    if (['COMPUTER', 'REACTOR', 'EPS', 'LIFE_SUPPORT', 'REACTOR_CHARGE_TRANSFER'].includes(systemKey))
+      throw new BadRequestException('Dieses System wird automatisch gesteuert');
     const systems = this.spacecraftRuntimeStateService.initialize(ship);
     const system = systems[systemKey];
-    if (!system) throw new BadRequestException(`Unbekanntes System: ${systemKey}`);
+    if (!system || !Object.hasOwn(systems, systemKey)) throw new BadRequestException(`Unbekanntes System: ${systemKey}`);
     if (systemKey === 'BEAM_BLOCKER' && !active)
       throw new BadRequestException('Der Transferblocker ist ein dauerhaft aktives Stationssystem');
     if (systemKey === 'BEAM_BLOCKER' && active) {
-      this.spacecraftRuntimeStateService.requireActivation(systems, systemKey);
       if (!systems.EPS) throw new BadRequestException('Transferblocker benötigt ein Energiesystem');
     }
     const cloakState = systems.CLOAK;
@@ -1274,119 +1310,40 @@ export class SpacecraftService {
         }
       }
     }
-    if (active && systemKey !== 'CLOAK' && systems.CLOAK?.active) {
-      if (CLOAK_EXCLUSIVE_SYSTEMS.includes(systemKey as never)) {
-        throw new BadRequestException(
-          `${systemKey} kann nicht aktiviert werden, solange die Tarnung aktiviert ist`,
-        );
-      }
-    }
-    // STU Energy/ProjectileWeaponShipSystem: weapons stay off while unalerted
-    // (green alert or no computer), after the cloak check like STU.
-    if (
-      active &&
-      (systemKey === 'WEAPONS' || systemKey === 'TORPEDO_BANK') &&
-      (ship.alertState === AlertState.GREEN || !systems.COMPUTER)
-    ) {
-      throw new BadRequestException(
-        `${ship.name}: System ${systemKey === 'WEAPONS' ? 'Strahlenwaffe' : 'Projektilwaffe'} konnte nicht aktiviert werden, weil die Alarmstufe Grün ist`,
-      );
-    }
-    if (active && systemKey === 'CLOAK') {
-      const cloakBlock = this.cloakActivationBlock(ship);
-      if (cloakBlock) {
-        throw new BadRequestException(
-          `Die Tarnung kann nicht aktiviert werden, ${cloakBlock}`,
-        );
-      }
-      if (!system.active && ship.energy < CLOAK_ACTIVATION_EPS) {
-        throw new BadRequestException('Nicht genug Energie');
-      }
-    }
-    if (active && systemKey === 'SUBSPACE_SCANNER' && !system.active) {
-      if (ship.energy < 30) throw new BadRequestException('Nicht genug Energie');
-    }
-    if (active && systemKey === 'TACHYON_SCANNER' && !system.active) {
-      if (ship.energy < TACHYON_ACTIVATION_EPS) {
-        throw new BadRequestException('Nicht genug Energie');
-      }
-    }
-    if (active && systemKey === 'MATRIX_SCANNER') {
+    if (systemKey === 'MATRIX_SCANNER')
       throw new BadRequestException('Matrixsensoren sind ein passives System');
-    }
-    if (active && systemKey === 'ASTROMETRY_LAB') {
-      const shortRangeSensors = systems.SHORT_RANGE_SENSORS;
-      const longRangeSensors = systems.LONG_RANGE_SENSORS;
-      if (
-        !shortRangeSensors ||
-        !shortRangeSensors.active ||
-        shortRangeSensors.integrity <= 0 ||
-        !longRangeSensors ||
-        !longRangeSensors.active ||
-        longRangeSensors.integrity <= 0
-      ) {
-        throw new BadRequestException(
-          'Astrometrie-Labor benötigt aktive intakte Kurz- und Langstreckensensoren',
-        );
-      }
-      if (ship.energy < 1) throw new BadRequestException('Nicht genug Energie');
-    }
-    if (
-      active &&
-      systemKey === 'WARPDRIVE' &&
-      resolveSpacecraftLocation(ship)?.scope === 'SYSTEM'
-    ) {
-      throw new BadRequestException(
-        'Der Hyperantrieb kann nur außerhalb eines Sternensystems aktiviert werden',
-      );
-    }
     if (active) {
-      if (system.integrity <= 0)
-        throw new BadRequestException('System zerstört');
-      await this.assertCrewForActivation(ship, systemKey);
-      if (systemKey === 'ASTROMETRY_LAB' && !system.active) {
-        ship.energy--;
+      this.spacecraftRuntimeStateService.requireActivation(systems, systemKey);
+      const block = activationBlock(ship, systems, systemKey);
+      if (block) throw new BadRequestException(block);
+      if (systemKey === 'CLOAK') {
+        const cloakBlock = this.cloakActivationBlock(ship);
+        if (cloakBlock)
+          throw new BadRequestException(`Die Tarnung kann nicht aktiviert werden, ${cloakBlock}`);
       }
-      if (systemKey === 'SUBSPACE_SCANNER' && !system.active) {
-        ship.energy -= 30;
-      }
-      if (systemKey === 'TACHYON_SCANNER' && !system.active) {
-        ship.energy -= TACHYON_ACTIVATION_EPS;
-      }
-      if (systemKey === 'CLOAK' && !system.active) {
-        ship.energy -= CLOAK_ACTIVATION_EPS;
-        for (const key of CLOAK_EXCLUSIVE_SYSTEMS) {
-          const other = systems[key];
-          if (other?.active) systems[key] = { ...other, active: false };
-        }
-        ship.dockedAtId = null;
-      }
-      if (['SHORT_RANGE_SENSORS', 'LONG_RANGE_SENSORS'].includes(systemKey)) {
-        if (systemKey === 'SHORT_RANGE_SENSORS') {
-          const colonies = await this.dataSource
-            .getRepository(Colony)
-            .count({ where: { userId } });
-          if (colonies === 0)
-            throw new BadRequestException(
-              'Zur Aktivierung der Nahbereichssensoren wird eine Kolonie benötigt',
-            );
-        }
-        if (!system.active) {
-          if (ship.energy < 1) throw new BadRequestException('Nicht genug Energie');
-          ship.energy--;
-        }
-      }
-    } else if (
-      systemKey === 'SHORT_RANGE_SENSORS' &&
-      ship.alertState === AlertState.RED
-    ) {
-      throw new BadRequestException(
-        'Nahbereichssensoren können bei Alarmstufe Rot nicht deaktiviert werden',
-      );
+      const context: ActivationContext = {
+        hasEnoughCrew: await this.spacecraftCrewService.hasEnoughCrew(ship),
+      };
+      if (systemKey === 'SHIELDS') context.shieldBlocked = await this.shieldBlockReason(ship);
+      if (systemKey === 'TORPEDO_BANK' && !system.active) context.hasTorpedoes = await this.hasTorpedoes(ship);
+      if (systemKey === 'SHORT_RANGE_SENSORS')
+        context.hasColony = await this.canUseShortRangeSensors(ship);
+      if ((systemKey === 'CLOAK' || systemKey === 'WARPDRIVE') &&
+          await this.shipRepo.findOneBy({ tractoredShipId: ship.id }))
+        throw new BadRequestException('Das Schiff wird von einem Traktorstrahl gehalten');
+      const reason = activateSystem(ship, systems, systemKey, context);
+      if (reason) throw new BadRequestException(reason);
+      ship.operatingMode = SpacecraftOperatingMode.NORMAL;
+    } else if (systemKey === 'SHORT_RANGE_SENSORS' || systemKey === 'LONG_RANGE_SENSORS') {
+      if (systemKey === 'SHORT_RANGE_SENSORS' && ship.alertState === AlertState.RED)
+        throw new BadRequestException('Nahbereichssensoren können bei Alarmstufe Rot nicht deaktiviert werden');
+      if (systems.TRACKER?.targetId != null)
+        throw new BadRequestException('Der Peilsender verfolgt noch ein Ziel');
+      if (systems.ASTROMETRY_LAB) systems.ASTROMETRY_LAB.active = false;
     }
     // STU `DeactivateSystem`: dropping out of hyperspace or cloak exposes the ship.
     const exposed = !active && system.active && (systemKey === 'WARPDRIVE' || systemKey === 'CLOAK');
-    systems[systemKey] = { ...system, active };
+    if (!active) systems[systemKey] = { ...system, active: false };
     ship.runtimeSystems = systems;
     // The laboratory brings its own LSS view, which marks the fields still to be surveyed.
     if (active && systemKey === 'ASTROMETRY_LAB') {
@@ -1485,29 +1442,6 @@ export class SpacecraftService {
       warpdrive: ship.warpdrive,
       battery: ship.battery,
     };
-  }
-
-  private async assertCrewForActivation(
-    ship: Spacecraft,
-    systemKey: SpacecraftRuntimeSystemKey,
-  ): Promise<void> {
-    const modules = ship.modules ?? [];
-    if (
-      systemKey !== 'BEAM_BLOCKER' &&
-      !modules.some((module) =>
-        getRuntimeSystemsForModule(module).includes(systemKey),
-      )
-    )
-      return;
-    const [crewNeeded, assigned] = await Promise.all([
-      this.spacecraftCrewService.getRequiredCrew(ship),
-      ship.kind === 'STATION' ? this.spacecraftCrewService.getOwnCrewCount(ship) : this.spacecraftCrewService.getAssignedCrewCount(ship.id),
-    ]);
-    if (crewNeeded > assigned) {
-      throw new BadRequestException(
-        `Nicht genügend Crew, um ${SYSTEM_NAMES[systemKey]} zu aktivieren: benötigt ${crewNeeded}, vorhanden ${assigned}`,
-      );
-    }
   }
 
   async getModules(shipId: number, userId: number) {

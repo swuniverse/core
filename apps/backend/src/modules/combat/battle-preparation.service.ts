@@ -1,3 +1,4 @@
+import { SpacecraftTorpedoStorage } from '../spacecraft/entities/spacecraft-torpedo-storage.entity';
 import { escapePodClassIds, isEscapePod } from '../spacecraft/escape-pod.service';
 import {
   Injectable,
@@ -170,7 +171,11 @@ export class BattlePreparationService {
               {
                 hasEnoughCrew,
                 hasColony,
-                activateSystems: !wasGreen,
+                hasTorpedoes: ship.alertState === AlertState.RED && !!systems.TORPEDO_BANK &&
+                  await manager.exists(SpacecraftTorpedoStorage, {
+                    where: { spacecraftId: ship.id, isActive: true, amount: MoreThan(0) },
+                  }),
+                combatReaction: wasGreen ? 'raise-only' : 'prepare',
                 shieldBlocked: held
                   ? HELD_BY_TRACTOR
                   : blocked

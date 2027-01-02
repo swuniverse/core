@@ -103,6 +103,7 @@ function createService() {
     initialize: jest.fn((value) => {
       const systems = value.runtimeSystems as Record<string, any>;
       for (const key of [
+        'EPS',
         'LIFE_SUPPORT',
         'COMPUTER',
         'LONG_RANGE_SENSORS',
@@ -240,7 +241,95 @@ describe('spacecraft core detail controls', () => {
     (ship.runtimeSystems as any).SHIELDS.regenerationStartedAt = Date.now();
     expect(await rates()).toEqual([0, 0]);
   });
-  it('enters standby with only life support active', async () => {
+  it('charges only once and undocks when raising shields manually', async () => {
+    const { service, ship } = createService();
+    Object.assign(ship, { dockedAtId: 9 });
+    ship.runtimeSystems = { SHIELDS: { active: false, integrity: 100, cooldown: 0 } };
+    await service.toggleSystem(2, 1, 'SHIELDS', true);
+    await service.toggleSystem(2, 1, 'SHIELDS', true);
+    expect(ship).toMatchObject({ dockedAtId: null, energy: 19, runtimeSystems: { SHIELDS: { active: true } } });
+  });
+
+  it.each([{ shields: 0 }, { energy: 0 }, { tractoredShipId: 4 }])('keeps the dock on shield rejection %j', async overrides => {
+    const { service, ship } = createService();
+    Object.assign(ship, { dockedAtId: 9 }, overrides);
+    const energy = ship.energy;
+    ship.runtimeSystems = { SHIELDS: { active: false, integrity: 100, cooldown: 0 } };
+    await expect(service.toggleSystem(2, 1, 'SHIELDS', true)).rejects.toThrow();
+    expect(ship).toMatchObject({ dockedAtId: 9, energy, runtimeSystems: { SHIELDS: { active: false } } });
+  });
+
+  it.each(['SHORT_RANGE_SENSORS', 'LONG_RANGE_SENSORS'] as const)('protects %s while tracking', async key => {
+    const { service, ship } = createService();
+    ship.runtimeSystems = { TRACKER: { active: true, targetId: 4 } };
+    await expect(service.toggleSystem(2, 1, key, false)).rejects.toThrow('Peilsender');
+  });
+
+  it('checks each fleet member before charging and releasing its dock', async () => {
+    const { service, ship, shipRepo } = createService();
+    Object.assign(ship, { dockedAtId: 9 });
+    ship.runtimeSystems = { SHIELDS: { active: false, integrity: 100, cooldown: 0 } };
+    const held = { ...structuredClone(ship), id: 3, name: 'Held' };
+    Object.assign(service, { requireFleet: async () => ({ leaderId: ship.id }) });
+    Object.assign(shipRepo, {
+      find: async () => [ship, held],
+      findOneBy: async ({ tractoredShipId }: any) => tractoredShipId === held.id ? { id: 7 } : null,
+    });
+    jest.spyOn(service, 'findOne').mockImplementation(async id => (id === ship.id ? ship : held) as any);
+    const result = await service.toggleFleetSystem(1, 4, 'SHIELDS', true);
+    expect(result.applied).toEqual([{ shipId: ship.id, shipName: ship.name }]);
+    expect(result.failed).toEqual([expect.objectContaining({ shipId: held.id, reason: expect.stringContaining('Traktorstrahl') })]);
+    expect(ship).toMatchObject({ dockedAtId: null, energy: 19 });
+    expect(held).toMatchObject({ dockedAtId: 9, energy: 20 });
+  });
+
+  it.each(['ION_STORM', 'SUBSPACE_ELLIPSE'])('blocks manual shields in %s', async type => {
+    const { service, ship, shipRepo } = createService();
+    Object.assign(service, { anomalyQuery: { findAtLocation: async () => [{ type }] } });
+    ship.runtimeSystems = { SHIELDS: { active: false, integrity: 100, cooldown: 0 } };
+    await expect(service.toggleSystem(2, 1, 'SHIELDS', true)).rejects.toThrow('Ionensturm');
+    expect(shipRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('requires a working reactor before engaging hyperdrive and undocking', async () => {
+    const { service, ship } = createService();
+    Object.assign(ship, { dockedAtId: 9 });
+    const reactor = { active: true, integrity: 0, cooldown: 0 };
+    ship.runtimeSystems = { REACTOR: reactor, WARPDRIVE: { active: false, integrity: 100, cooldown: 0 } };
+    await expect(service.toggleSystem(2, 1, 'WARPDRIVE', true)).rejects.toThrow('Reaktor');
+    expect(ship).toMatchObject({ dockedAtId: 9, energy: 20 });
+    reactor.integrity = 100;
+    await service.toggleSystem(2, 1, 'WARPDRIVE', true);
+    expect(ship).toMatchObject({ dockedAtId: null, energy: 19 });
+  });
+
+  it('does not raise red alert while cloaked', async () => {
+    const { service, ship } = createService();
+    ship.runtimeSystems = { CLOAK: { active: true, integrity: 100, cooldown: 0 } };
+    await expect(service.setAlertState(2, 1, AlertState.RED)).rejects.toThrow('Tarnung');
+    expect(ship).toMatchObject({ alertState: 'GREEN', energy: 20 });
+  });
+
+  it('refuses a manual alert change or activation without crew', async () => {
+    const { service, ship } = createService();
+    (service as any).spacecraftCrewService.hasEnoughCrew.mockResolvedValue(false);
+    ship.runtimeSystems = { SHIELDS: { active: false, integrity: 100, cooldown: 0 } };
+    await expect(service.setAlertState(2, 1, AlertState.YELLOW)).rejects.toThrow('Crew');
+    await expect(service.toggleSystem(2, 1, 'SHIELDS', true)).rejects.toThrow('Crew');
+    expect(ship.energy).toBe(20);
+  });
+
+  it('drops target links on standby, preserving tracker cooldown and the computer', async () => {
+    const { service, ship } = createService();
+    Object.assign(ship, { alertState: AlertState.RED, tractoredShipId: 7 });
+    ship.runtimeSystems = { TRACKER: { active: true, targetId: 5, ticksRemaining: 3, cooldown: 0 } };
+    const { systems } = await service.setOperatingMode(2, 1, SpacecraftOperatingMode.STANDBY);
+    expect(ship).toMatchObject({ alertState: AlertState.GREEN, tractoredShipId: null });
+    expect(systems.TRACKER).toMatchObject({ active: false, targetId: undefined, cooldown: 1 });
+    expect(systems.COMPUTER?.active).toBe(true);
+  });
+
+  it('enters standby with life support and automatic systems preserved', async () => {
     const { service, ship } = createService();
     const result = await service.setOperatingMode(
       2,
@@ -330,7 +419,15 @@ describe('spacecraft core detail controls', () => {
     const { service, ship } = createService();
     const crewEnhancement = { enhanceSpacecraft: jest.fn(async () => undefined) };
     (service as any).crewEnhancementService = crewEnhancement;
-    (service as any).dataSource = { getRepository: () => ({ count: async () => 1 }) };
+    const manager = { save: jest.fn(), find: jest.fn(async () => []) };
+    const cancelTasks = jest.fn(async () => []);
+    Object.assign(service, {
+      repairService: { cancelTasks },
+      dataSource: {
+        getRepository: () => ({ count: async () => 1 }),
+        transaction: (work: (manager: unknown) => Promise<void>) => work(manager),
+      },
+    });
     (service as any).spacecraftCrewService = { hasEnoughCrew: async () => true };
     (service as any).spacecraftAlertService.apply = jest.fn((target, state) => {
       target.alertState = state;
@@ -342,6 +439,9 @@ describe('spacecraft core detail controls', () => {
     await service.setAlertState(2, 1, AlertState.YELLOW);
     await service.setAlertState(2, 1, AlertState.GREEN);
 
+    expect(cancelTasks).toHaveBeenCalledTimes(1);
+    expect(cancelTasks).toHaveBeenCalledWith(manager, [2]);
+    expect(manager.find).toHaveBeenCalledTimes(1);
     expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledTimes(1);
     expect(crewEnhancement.enhanceSpacecraft).toHaveBeenCalledWith(2, 'SET_ALERT_YELLOW_OR_RED');
   });
@@ -585,6 +685,7 @@ describe('spacecraft core detail controls', () => {
       const ctx = createService();
       const off = () => ({ active: false, cooldown: 0, integrity: 100 });
       ctx.ship.runtimeSystems = {
+        EPS: { ...off(), active: true },
         WEAPONS: off(),
         TORPEDO_BANK: off(),
         ...(withComputer ? { COMPUTER: { ...off(), active: true } } : {}),
@@ -616,6 +717,17 @@ describe('spacecraft core detail controls', () => {
       await expect(service.toggleSystem(2, 1, 'WEAPONS', true)).rejects.toThrow(
         'weil die Alarmstufe Grün ist',
       );
+    });
+
+    it('requires loaded ammunition to activate the launcher', async () => {
+      const { service, ship } = armed(true);
+      ship.alertState = AlertState.YELLOW;
+      const storage = [{ isActive: false, amount: 5 }];
+      Object.assign(service, { spacecraftTorpedoService: { getStorage: async () => storage } });
+      await expect(service.toggleSystem(2, 1, 'TORPEDO_BANK', true)).rejects.toThrow('Torpedos');
+      storage[0].isActive = true;
+      await service.toggleSystem(2, 1, 'TORPEDO_BANK', true);
+      expect(ship.energy).toBe(19);
     });
 
     it('activates weapons on yellow alert with a computer', async () => {
@@ -691,6 +803,7 @@ describe('spacecraft core detail controls', () => {
       };
 
       await service.toggleSystem(2, 1, systemKey, false);
+      expect((ship.runtimeSystems as any).ASTROMETRY_LAB.active).toBe(false);
 
       expect(
         (service as any).cartographyPlanService.resetFinishingForSpacecraft,
@@ -790,6 +903,13 @@ describe('spacecraft core detail controls', () => {
       ).spacecraftCrewService.getAssignedCrewCount.mockResolvedValue(1);
       return { service, ship: ship as any };
     };
+
+    it.each(['TRACTOR_BEAM', 'SUBSPACE_SCANNER'])('refuses cloak with active %s', async key => {
+      const { service, ship } = cloakShip();
+      ship.runtimeSystems[key] = { active: true, integrity: 100, cooldown: 0 };
+      await expect(service.toggleSystem(2, 1, 'CLOAK', true)).rejects.toThrow(/Traktor|Subraum/);
+      expect(ship).toMatchObject({ dockedAtId: 9, energy: 20 });
+    });
 
     it('shuts down shields, weapons and the laboratory, undocks and charges EPS', async () => {
       const { service, ship } = cloakShip();

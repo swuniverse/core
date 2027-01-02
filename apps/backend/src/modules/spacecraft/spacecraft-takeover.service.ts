@@ -49,6 +49,7 @@ export class SpacecraftTakeoverService {
       if (!attacker || attacker.userId !== userId) throw new NotFoundException('Schiff nicht gefunden');
       if (!target) throw new BadRequestException('Ziel nicht gefunden');
       this.validate(attacker, target);
+      if (attacker.energy <= 0) throw new BadRequestException('Keine Energie für die Übernahme');
       const assigned = await manager.count(CrewAssignment, { where: { spacecraftId: attacker.id } });
       if (assigned < Math.max(1, attacker.crewRequired)) throw new BadRequestException('Nicht genug Crew');
       const existing = await manager.findOne(SpacecraftTakeover, {

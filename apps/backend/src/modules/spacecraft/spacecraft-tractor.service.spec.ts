@@ -443,6 +443,14 @@ describe('SpacecraftTractorService', () => {
     );
   });
 
+  it('cannot release a tow in hyperspace', async () => {
+    const { service, source, target } = setup();
+    source.tractoredShipId = target.id;
+    source.runtimeSystems.WARPDRIVE.active = true;
+    await expect(service.deactivate(source.id, source.userId)).rejects.toThrow('Hyperantrieb');
+    expect(source.tractoredShipId).toBe(target.id);
+  });
+
   it('releases the target without an EPS cost', async () => {
     const { service, source, target } = setup();
     source.tractoredShipId = target.id;

@@ -1626,6 +1626,18 @@ export const serverEn: Record<string, string> = {
   'Nicht genügend Energie zum Wechsel der Alarmstufe': 'Not enough energy to change the alert level',
   '{{0}} bereits aktiviert': '{{0:t}} already activated',
   'Nicht ausreichend Crew': 'Not enough crew',
+  'Der Hyperantrieb ist beschädigt': 'The hyperdrive is damaged',
+  'Keine Energie für die Übernahme': 'No energy available for the takeover',
+  'Nicht ausreichend Crew zum Wechsel der Alarmstufe': 'Not enough crew to change the alert level',
+  'Tarnung verhindert den Wechsel zu Alarm Rot': 'Decloak before switching to Red Alert',
+  'Alarm Gelb erfordert einen Bordcomputer': 'Yellow Alert requires an onboard computer',
+  'Bitte die zugehörige Systemaktion verwenden': 'Please use the dedicated action for this system',
+  'Dieses System wird automatisch gesteuert': 'This system is controlled automatically',
+  'Der Peilsender verfolgt noch ein Ziel': 'The tracking device is still tracking a target',
+  'Keine Torpedos vorhanden': 'No torpedoes available',
+  'Kein funktionsfähiger Reaktor': 'No operational reactor',
+  'Subraumfeldsensoren sind aktiviert': 'Subspace field sensors are active',
+  'Laufende Reparatur oder Umrüstung abgebrochen': 'Repair or retrofit in progress cancelled',
   'Schildemitter sind erschöpft': 'Shield emitters are exhausted',
   'Schildstörung am Feld': 'Shield disruption on the field',
   'Noch keine Kolonie kolonisiert': 'No colony colonized yet',
@@ -2620,8 +2632,8 @@ export const serverEn: Record<string, string> = {
   'An Stationen kannst du andocken, wenn ihr Besitzer es erlaubt. Zum Weiterfliegen dockst du wieder ab.':
     'You can dock at stations if their owner allows it. Undock again to fly on.',
   'Alarmstufe und Kampf': 'Alert Level and Combat',
-  'Grün: Schilde und Waffen sind aus. Gelb: Schilde und Waffen gehen an, das Schiff reagiert auf Feinde. Rot: Es reagiert auf alle, die keine Freunde sind. Vorsicht, Rot kann einen Kampf auslösen.':
-    'Green: shields and weapons are off. Yellow: shields and weapons come on, the ship reacts to enemies. Red: it reacts to everyone who is not a friend. Careful, red can start a battle.',
+  'Grün: Schilde und Waffen sind aus. Bei Gelb schalten sich die Nahbereichssensoren ein. Erst im Kampf versucht das Schiff, Schilde und Strahlenwaffen zu aktivieren. Rot: Es reagiert auf alle, die keine Freunde sind. Vorsicht, Rot kann einen Kampf auslösen.':
+    'Green: shields and weapons are off. Yellow turns on short-range sensors. In combat, the ship attempts to activate shields and energy weapons. Red: it reacts to everyone who is not a friend. Careful, red can start a battle.',
   'Schnellzugriff': 'Quick Access',
   'Hier findest du Karte, Kommunikation, Reparatur und den Sparmodus. Parkst du ein Schiff länger, spart „Energieverbrauch minimieren“ viel Energie.':
     'Here you find the map, communication, repairs and the power-saving mode. If you park a ship for longer, “Minimize energy consumption” saves a lot of energy.',

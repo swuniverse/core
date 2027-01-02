@@ -238,7 +238,9 @@ export class SpacecraftEngineeringService {
           'Hyperantriebs-Notladegerät ist noch nicht bereit',
         );
       }
-      if (!runtime.active) {
+      if (!systems.WARPDRIVE || systems.WARPDRIVE.integrity <= 0)
+        throw new BadRequestException('Der Hyperantrieb ist beschädigt');
+      if (!runtime.active || runtime.integrity <= 0) {
         throw new BadRequestException(
           'Hyperantriebs-Notladegerät ist nicht verfügbar',
         );

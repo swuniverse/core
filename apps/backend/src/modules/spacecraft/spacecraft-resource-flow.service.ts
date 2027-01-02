@@ -12,10 +12,11 @@ import {
 
 // STU-aligned system EPS costs per tick when active
 const SYSTEM_EPS_USAGE: Partial<Record<SpacecraftRuntimeSystemKey, number>> = {
-  SHIELDS: 0,
+  SHIELDS: 1,
   REACTOR: 0,
   EPS: 0,
-  WARPDRIVE: 0,
+  WARPDRIVE: 1,
+  TRACTOR_BEAM: 2,
   SUBLIGHT_DRIVE: 0,
   LONG_RANGE_SENSORS: 1,
   SHORT_RANGE_SENSORS: 1,
@@ -29,7 +30,7 @@ const SYSTEM_EPS_USAGE: Partial<Record<SpacecraftRuntimeSystemKey, number>> = {
   TACHYON_SCANNER: 3,
   MATRIX_SCANNER: 0,
   LIFE_SUPPORT: 1,
-  DEFLECTOR: 1,
+  DEFLECTOR: 0,
   BEAM_BLOCKER: 0,
   UPLINK: 5,
   RESOURCE_COLLECTOR: 10,
@@ -43,6 +44,7 @@ const SYSTEM_LABELS: Partial<Record<SpacecraftRuntimeSystemKey, string>> = {
   REACTOR: 'Reaktor',
   EPS: 'Energiesystem',
   WARPDRIVE: 'Hyperantrieb',
+  TRACTOR_BEAM: 'Traktorstrahl',
   SUBLIGHT_DRIVE: 'Sublichtantrieb',
   LONG_RANGE_SENSORS: 'Langstreckensensoren',
   SHORT_RANGE_SENSORS: 'Nahbereichssensoren',
@@ -176,6 +178,9 @@ export class SpacecraftResourceFlowService {
       'SPECIAL',
       'TORPEDO_BANK',
       'WEAPONS',
+      'SHIELDS',
+      'WARPDRIVE',
+      'TRACTOR_BEAM',
       'LONG_RANGE_SENSORS',
       'SHORT_RANGE_SENSORS',
     ];
@@ -199,6 +204,10 @@ export class SpacecraftResourceFlowService {
         ship.battery -= needed - fromEps;
         remaining -= needed;
         continue;
+      }
+      if (key === 'TRACTOR_BEAM') {
+        ship.tractoredShipId = null;
+        ship.tractoredShip = null;
       }
       systems[key] = { ...system, active: false };
       deactivatedSystems.push(SYSTEM_LABELS[key] ?? key);

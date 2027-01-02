@@ -17,6 +17,7 @@ function fixture() {
     dockedAtId: 9,
     runtimeSystems: {},
     modules: [
+      ['COMPUTER', 'Computer'],
       ['SHIELDS', 'Schilde'],
       ['SENSORS', 'Sensoren'],
       ['WEAPONS', 'Laser'],
@@ -37,25 +38,35 @@ function fixture() {
 }
 
 describe('SpacecraftAlertService shared reactions', () => {
-  it('manual yellow activates shields, NBS and energy weapons, uncloaks and pays each activation once', () => {
+  it('manual yellow powers only short range sensors and preserves cloak and docking', () => {
     const { ship, service } = fixture();
     ship.runtimeSystems.CLOAK.active = true;
     const result = service.apply(ship, AlertState.YELLOW);
-    for (const key of ['SHIELDS', 'SHORT_RANGE_SENSORS', 'WEAPONS'])
-      expect(ship.runtimeSystems[key].active).toBe(true);
-    expect(ship.runtimeSystems.TORPEDO_BANK.active).toBe(false);
-    expect(ship.runtimeSystems.CLOAK.active).toBe(false);
-    expect(ship.energy).toBe(16); // 1 level change + 3 activations
-    expect(ship.dockedAtId).toBeNull();
+    expect(ship.runtimeSystems.SHORT_RANGE_SENSORS.active).toBe(true);
+    for (const key of ['SHIELDS', 'WEAPONS', 'TORPEDO_BANK'])
+      expect(ship.runtimeSystems[key].active).toBe(false);
+    expect(ship.runtimeSystems.CLOAK.active).toBe(true);
+    expect(ship.dockedAtId).toBe(9);
     expect(result.rejections).toEqual([]);
+    expect(ship.energy).toBe(18);
     service.apply(ship, AlertState.YELLOW);
-    expect(ship.energy).toBe(16);
+    expect(ship.energy).toBe(18);
+  });
+
+  it('preserves active shields and weapons when lowering red to yellow', () => {
+    const { ship, service } = fixture();
+    service.apply(ship, AlertState.RED, { hasTorpedoes: true });
+    const before = structuredClone(ship.runtimeSystems);
+    const energy = ship.energy;
+    service.apply(ship, AlertState.YELLOW);
+    expect(ship.runtimeSystems).toEqual(before);
+    expect(ship.energy).toBe(energy);
   });
 
   it('red additionally activates projectiles and green preserves cloak while switching weapons/shields off', () => {
     const { ship, service } = fixture();
     ship.runtimeSystems.CLOAK.active = true;
-    service.apply(ship, AlertState.RED);
+    service.apply(ship, AlertState.RED, { hasTorpedoes: true });
     expect(ship.runtimeSystems.TORPEDO_BANK.active).toBe(true);
     expect(ship.runtimeSystems.CLOAK.active).toBe(false);
     expect(ship.energy).toBe(14); // 2 level change + 4 activations
@@ -67,9 +78,16 @@ describe('SpacecraftAlertService shared reactions', () => {
     expect(ship.runtimeSystems.TORPEDO_BANK.active).toBe(false);
   });
 
+  it('leaves an empty torpedo bank off without charging for it on red', () => {
+    const { ship, service } = fixture();
+    const result = service.apply(ship, AlertState.RED, { hasTorpedoes: false });
+    expect(result.rejections).toContainEqual({ systemKey: 'TORPEDO_BANK', reason: 'Keine Torpedos vorhanden' });
+    expect(ship.energy).toBe(15);
+  });
+
   it('STU combat GREEN only raises the level on this cycle', () => {
     const { ship, service } = fixture();
-    service.apply(ship, AlertState.YELLOW, { activateSystems: false });
+    service.apply(ship, AlertState.YELLOW, { combatReaction: 'raise-only' });
     expect(ship.alertState).toBe(AlertState.YELLOW);
     expect(ship.runtimeSystems.SHIELDS.active).toBe(false);
     expect(ship.runtimeSystems.WEAPONS.active).toBe(false);
@@ -90,7 +108,7 @@ describe('SpacecraftAlertService shared reactions', () => {
     const { ship, service } = fixture();
     ship.alertState = AlertState.YELLOW;
     ship.energy = 1;
-    const result = service.apply(ship, AlertState.YELLOW);
+    const result = service.apply(ship, AlertState.YELLOW, { combatReaction: 'prepare' });
     expect(ship.runtimeSystems.SHIELDS.active).toBe(true);
     expect(ship.energy).toBe(0);
     expect(result.rejections.map((entry) => entry.systemKey)).toEqual([
@@ -113,7 +131,7 @@ describe('SpacecraftAlertService shared reactions', () => {
     (reason) => {
       const { ship, service } = fixture();
       ship.alertState = AlertState.YELLOW;
-      const options: any = {};
+      const options: any = { combatReaction: 'prepare' };
       if (reason === 'destroyed') ship.runtimeSystems.SHIELDS.integrity = 0;
       if (reason === 'cooldown') ship.runtimeSystems.SHIELDS.cooldown = 1;
       if (reason === 'crew') options.hasEnoughCrew = false;

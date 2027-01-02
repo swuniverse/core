@@ -6,11 +6,23 @@ import { DataSource, EntityManager } from 'typeorm';
 import { Spacecraft } from './entities/spacecraft.entity';
 import { InteractionContextService } from './interaction-context.service';
 import { checkInteraction, InteractionRule } from './interaction-policy';
-import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
+import { SpacecraftRuntimeStateService, type SpacecraftRuntimeSystems } from './spacecraft-runtime-state.service';
 
 export const TRACKER_MAX_TICKS = 70;
 export const TRACKER_ACTIVATION_ENERGY = 15;
 export const TRACKER_TICK_ENERGY = 7;
+
+export function stopTracking(systems: SpacecraftRuntimeSystems): void {
+  const tracker = systems.TRACKER;
+  if (!tracker) return;
+  systems.TRACKER = {
+    ...tracker,
+    active: false,
+    cooldown: Math.max(1, tracker.cooldown ?? 0),
+    targetId: undefined,
+    ticksRemaining: undefined,
+  };
+}
 
 const TRACKING_RULES = [
   InteractionRule.POSITION,
@@ -96,7 +108,7 @@ export class SpacecraftTrackerService {
       relations: { modules: true },
     });
     if (!source || isRpgHidden(source)) throw new NotFoundException('Schiff nicht gefunden');
-    this.clearTracker(source, true);
+    this.clearTracker(source);
     await this.dataSource.manager.save(source);
   }
 
@@ -125,11 +137,11 @@ export class SpacecraftTrackerService {
       relations: { location: { galaxyField: true, systemField: true } },
     });
     if (!target || isRpgHidden(target)) {
-      this.clearTracker(source, true);
+      this.clearTracker(source);
       return;
     }
     if (source.energy < TRACKER_TICK_ENERGY || (tracker.ticksRemaining ?? 0) <= 1) {
-      this.clearTracker(source, true);
+      this.clearTracker(source);
       return;
     }
     source.energy -= TRACKER_TICK_ENERGY;
@@ -142,7 +154,7 @@ export class SpacecraftTrackerService {
     for (const source of ships) {
       const tracker = this.runtimeState.initialize(source).TRACKER;
       if (tracker?.targetId !== targetId) continue;
-      this.clearTracker(source, true);
+      this.clearTracker(source);
       await manager.save(source);
     }
   }
@@ -154,17 +166,9 @@ export class SpacecraftTrackerService {
     }
   }
 
-  private clearTracker(source: Spacecraft, cooldown: boolean): void {
+  private clearTracker(source: Spacecraft): void {
     const systems = this.runtimeState.initialize(source);
-    const tracker = systems.TRACKER;
-    if (!tracker) return;
-    systems.TRACKER = {
-      ...tracker,
-      active: false,
-      cooldown: cooldown ? 1 : tracker.cooldown,
-      targetId: undefined,
-      ticksRemaining: undefined,
-    };
+    stopTracking(systems);
     source.runtimeSystems = systems;
   }
 

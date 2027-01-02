@@ -230,7 +230,7 @@ export const TUTORIAL_DEFINITIONS: TutorialDefinitions = {
       {
         id: 'ship-alert',
         title: 'Alarmstufe und Kampf',
-        text: 'Grün: Schilde und Waffen sind aus. Gelb: Schilde und Waffen gehen an, das Schiff reagiert auf Feinde. Rot: Es reagiert auf alle, die keine Freunde sind. Vorsicht, Rot kann einen Kampf auslösen.',
+        text: 'Grün: Schilde und Waffen sind aus. Bei Gelb schalten sich die Nahbereichssensoren ein. Erst im Kampf versucht das Schiff, Schilde und Strahlenwaffen zu aktivieren. Rot: Es reagiert auf alle, die keine Freunde sind. Vorsicht, Rot kann einen Kampf auslösen.',
         targets: ['ship-alarm'],
       },
       {
