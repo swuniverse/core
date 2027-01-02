@@ -979,6 +979,10 @@ export const serverEn: Record<string, string> = {
     '{{0:t}}{{1:t}} was completed but not activated ({{2:t}}).',
   'Grund unbekannt': 'reason unknown',
   ' Es wurden {{0}} Orbitalgebäude reaktiviert.': ' {{0}} orbital buildings were reactivated.',
+  'Geoengineering auf Feld {{0}} abgeschlossen: {{1}} wurde in {{2}} umgewandelt.':
+    'Geoengineering on field {{0}} completed: {{1:t}} was converted to {{2:t}}.',
+  'Geoengineering auf Feld {{0}} abgeschlossen: {{1}} ({{2}}).':
+    'Geoengineering on field {{0}} completed: {{1:t}} ({{2:t}}).',
   'Geoengineering auf Feld {{0}} wurde abgeschlossen.': 'Geoengineering on field {{0}} was completed.',
   'Das Wrack auf Feld {{0}} wurde repariert{{1}}{{2}}.':
     'The wreck on field {{0}} was repaired{{1:t}}{{2:t}}.',

@@ -22,6 +22,12 @@ describe('server texts in English', () => {
     );
   });
 
+  it('translates the terrain names of a finished geoengineering', () => {
+    expect(
+      english('Geoengineering auf Feld 23 abgeschlossen: Bewachsene Felsplatte wurde in Felsplatte umgewandelt.'),
+    ).toBe('Geoengineering on field 23 completed: Overgrown Rock Slab was converted to Rock Slab.');
+  });
+
   it('translates a battle report line by line and keeps unknown lines', () => {
     expect(
       english(

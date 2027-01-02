@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   clearDomeOffDomeTerrain,
   pickWreckShip,
+  TILE_TYPE_NAMES,
   WRECK_SALVAGED_TILE_ID,
   type ColonyTickEvent,
 } from '@swuniverse/shared';
@@ -315,6 +316,7 @@ export class ColonyTickProcessorService {
                   ),
               ) ?? selectedTerraforming)
           : undefined;
+        const fromTerrain = this.terrainName(field);
         if (terraforming) {
           // fieldType bleibt eine reine Gameplay-Zahl - bei SWU-Zielen (z.B.
           // "E433") gibt es noch keine numerische Entsprechung, also nur bei
@@ -333,6 +335,13 @@ export class ColonyTickProcessorService {
         events.push({
           type: 'TERRAFORMING_FINISHED',
           fieldIndex: field.fieldIndex,
+          ...(terraforming
+            ? {
+                fromTerrain,
+                toTerrain: this.terrainName(field),
+                measure: terraforming.description,
+              }
+            : {}),
         });
       }
 
@@ -412,6 +421,14 @@ export class ColonyTickProcessorService {
         });
       }
     }
+  }
+
+  /** Same lookup as the colony page; variants of a tile use the name of their field type. */
+  private terrainName(field: ColonyField): string | undefined {
+    return (
+      TILE_TYPE_NAMES[field.terrainTileId ?? field.fieldType] ??
+      TILE_TYPE_NAMES[field.fieldType]
+    );
   }
 
   private normalizeTerraformingTarget(toFieldType: string): string {

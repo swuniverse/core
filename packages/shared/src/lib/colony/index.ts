@@ -9,6 +9,7 @@ export * from './telescope.js';
 export * from './production-boost.js';
 export * from './bonus-marker-yield.js';
 export * from './field-yield.js';
+export * from './terrain-names.js';
 
 export type ColonyTickEventType =
   | 'BUILDING_DEACTIVATED'
@@ -24,6 +25,10 @@ export interface ColonyTickEvent {
   fieldIndex?: number;
   buildingId?: number | null;
   buildingName?: string;
+  /** Geoengineering: terrain names before and after, and the name of the measure. */
+  fromTerrain?: string;
+  toTerrain?: string;
+  measure?: string;
   commodityId?: number;
   reason?: string;
   activated?: boolean;
