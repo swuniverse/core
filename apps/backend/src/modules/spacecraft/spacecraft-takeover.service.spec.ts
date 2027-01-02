@@ -10,7 +10,7 @@ import { SpacecraftTakeoverService } from './spacecraft-takeover.service';
 import { SpacecraftKind, SpacecraftStatus } from './entities/spacecraft.entity';
 
 describe('SpacecraftTakeoverService', () => {
-  const attacker = { id: 1, userId: 10, name: 'Angreifer', kind: SpacecraftKind.SHIP, status: SpacecraftStatus.IDLE, locationId: 7, crew: 2, crewRequired: 2, modules: [], user: { prestige: 20, isNpc: false }, runtimeSystems: {} };
+  const attacker = { id: 1, userId: 10, name: 'Angreifer', kind: SpacecraftKind.SHIP, status: SpacecraftStatus.IDLE, locationId: 7, energy: 1, crew: 2, crewRequired: 2, modules: [], user: { prestige: 20, isNpc: false }, runtimeSystems: {} };
   const target = { id: 2, userId: 20, name: 'Ziel', kind: SpacecraftKind.SHIP, status: SpacecraftStatus.IDLE, locationId: 7, crew: 0, modules: [{ level: 2 }, { level: 1 }], user: { prestige: 20, isNpc: false }, runtimeSystems: {}, fleetId: 9, tractoredShipId: null };
 
   function setup() {
@@ -46,6 +46,13 @@ describe('SpacecraftTakeoverService', () => {
     );
     return { service, manager, prestige, messaging, gameEvents, setTakeover: (value: any) => { takeover = value; } };
   }
+
+  it('rejects a takeover without EPS before charging prestige', async () => {
+    const { service, manager, prestige } = setup();
+    manager.find.mockResolvedValueOnce([{ ...attacker, energy: 0 }, target]);
+    await expect(service.start(1, 2, 10)).rejects.toThrow('Energie');
+    expect(prestige.change).not.toHaveBeenCalled();
+  });
 
   it('starts for ten ticks and charges base plus three per target module level', async () => {
     const { service, prestige } = setup();

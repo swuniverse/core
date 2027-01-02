@@ -2,6 +2,14 @@ import { SpacecraftResourceFlowService } from './spacecraft-resource-flow.servic
 import { SpacecraftRuntimeStateService } from './spacecraft-runtime-state.service';
 
 describe('SpacecraftResourceFlowService', () => {
+  it('uses the STU operating costs for shields, drive, tractor and deflector', () => {
+    const service = createService();
+    expect(service.getSystemCost('SHIELDS')).toBe(1);
+    expect(service.getSystemCost('WARPDRIVE')).toBe(1);
+    expect(service.getSystemCost('TRACTOR_BEAM')).toBe(2);
+    expect(service.getSystemCost('DEFLECTOR')).toBe(0);
+  });
+
   it('charges scanner EPS only after explicit activation, including the unhydrated fallback', () => {
     const service = createService();
     const modules = [

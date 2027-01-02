@@ -214,12 +214,26 @@ describe('SpacecraftEngineeringService', () => {
     ).rejects.toThrow('Hyperantrieb und Schilde müssen deaktiviert sein');
   });
 
+  it('does not spend booster energy on a destroyed drive', async () => {
+    const { service, ship } = setup({
+      energy: 150,
+      modules: [
+        { category: 'HYPERDRIVE', moduleType: 'Hyperantrieb', integrity: 0, isActive: false },
+        { category: 'SPECIAL', moduleType: 'Hyperantriebs-Notladegerät', integrity: 100, isActive: true },
+      ],
+      runtimeSystems: { HYPERDRIVE_BOOSTER: { active: true, cooldown: 0, integrity: 100 } },
+    });
+    await expect(service.boostHyperdrive(2, 1)).rejects.toThrow('Hyperantrieb ist beschädigt');
+    expect(ship.energy).toBe(150);
+  });
+
   it('boosts the hyperdrive by one third of its maximum for 100 EPS', async () => {
     const { service, ship, manager } = setup({
       energy: 150,
       warpdrive: 10,
       warpdriveMax: 100,
       modules: [
+        { category: 'HYPERDRIVE', moduleType: 'Hyperantrieb', integrity: 100, isActive: true },
         {
           moduleType: 'Hyperantriebs-Notladegerät',
           category: 'SPECIAL',

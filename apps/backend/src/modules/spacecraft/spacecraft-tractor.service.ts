@@ -259,6 +259,8 @@ export class SpacecraftTractorService {
       if (!source || source.userId !== userId) {
         throw new NotFoundException('Schiff nicht gefunden');
       }
+      if (this.runtimeState.initialize(source).WARPDRIVE?.active)
+        throw new BadRequestException('Der Hyperantrieb ist aktiviert');
       const target = source.tractoredShipId
         ? await manager.findOne(Spacecraft, { where: { id: source.tractoredShipId } })
         : null;
